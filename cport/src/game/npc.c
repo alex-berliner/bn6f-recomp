@@ -2624,17 +2624,21 @@ Next NPCCommand_jack_out(void) {
 }
 
 /* ── setNPCScript_809F506 ── */
-/* setNPCScript_809F506(r0 = script, r5 = npc):
- * Assign a new animation/script to an overworld NPC and reset its
- * script-run state (termination flags, chat flag, pending script ptr). */
+/* Point an overworld NPC at a new animation script and clear its script state:
+ * the terminate and chat-trigger flags and the secondary script pointer. */
+static void set_npc_script(u32 npc, u32 script) {
+    ST32(npc + oOverworldNPCObject_AnimationScriptPtr, script);
+    ST8(npc + oOverworldNPCObject_TerminateScript_19, 0);
+    ST8(npc + oOverworldNPCObject_ChatTriggered, 0);
+    ST8(npc + oOverworldNPCObject_TerminateScript_1f, 0);
+    ST32(npc + oOverworldNPCObject_UnkNPCScriptPtr_5c, 0);
+}
+
+/* setNPCScript_809F506(r0 = script, r5 = NPC object); returns nothing.
+ * The original leaves r0 at 0 on return. */
 Next setNPCScript_809F506(void) {
-    ST32(R5 + oOverworldNPCObject_AnimationScriptPtr, R0);
-
-    ST8(R5 + oOverworldNPCObject_TerminateScript_19, 0);
-    ST8(R5 + oOverworldNPCObject_ChatTriggered, 0);
-    ST8(R5 + oOverworldNPCObject_TerminateScript_1f, 0);
-    ST32(R5 + oOverworldNPCObject_UnkNPCScriptPtr_5c, 0);
-
+    set_npc_script(R5, R0);
+    R0 = 0;
     RETURN_TO_CALLER();
 }
 

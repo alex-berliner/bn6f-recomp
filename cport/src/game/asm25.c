@@ -291,9 +291,10 @@ static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectl
     return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R7 };
 }
 
-/* register form: generated wrapper: owPlayer_clearInteractionLocked_809e23c has no typed C interface yet */
+u32 clear_player_interaction_locked(u32 toolkit);
+/* generated wrapper: owPlayer_clearInteractionLocked_809e23c calls its typed function clear_player_interaction_locked directly (C values, no guest registers) */
 static inline void call_owPlayer_clearInteractionLocked_809e23c(void) {
-    GUEST_CALL(owPlayer_clearInteractionLocked_809e23c);
+    clear_player_interaction_locked(A_eToolkit);
 }
 
 /* loc_809E306 is an alternate entry with no generated wrapper; it takes its value in r0. */
@@ -554,9 +555,10 @@ Next busStation_runBusMoveSequence_controller_808F900(void) {
 
 /* ── ow_seatPlayerForBusRide ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: owPlayer_setInteractionLocked_809e230 has no typed C interface yet */
+u32 owPlayer_lockInteraction(u32 toolkit);
+/* generated wrapper: owPlayer_setInteractionLocked_809e230 calls its typed function owPlayer_lockInteraction directly (C values, no guest registers) */
 static inline void call_owPlayer_setInteractionLocked_809e230(void) {
-    GUEST_CALL(owPlayer_setInteractionLocked_809e230);
+    owPlayer_lockInteraction(A_eToolkit);
 }
 
 /* register form: generated wrapper: sub_809E304 has no typed C interface yet */

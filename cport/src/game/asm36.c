@@ -1081,36 +1081,60 @@ Next saveMenu_8132EF4(void) {
 }
 
 /* ── saveMenuTextGfx_8132F4C ── */
-/* saveMenuTextGfx_8132F4C: build and draw the text graphics used by the
- * save menu.  Runs sub_8132F78 first, then renders the text script
- * eTextScript201BF00 into the VRAM tile area at 0x06004800, with the
- * destination buffer unk_2018A00 and palette data dword_86B7AE0.
- * r0-r3 on return are whatever renderTextGfx_8045F8C left there;
- * r4-r7 are preserved for the caller. */
-Next saveMenuTextGfx_8132F4C(void) {
-    /* The original pushes r4-r7 and pops them, so they reach the caller
-     * unchanged even though both callees receive arguments in them. */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8132F78 has no typed C interface yet */
+static inline void call_sub_8132F78(void) {
     GUEST_CALL(sub_8132F78);
+}
 
-    /* renderTextGfx_8045F8C(script, scriptBank=4, dest, vram=0x6004800,
-     *                       width=7, ?=1, palette, ?=0) */
-    R0 = A_eTextScript201BF00;
-    R1 = 4;
-    R2 = A_unk_2018A00;
-    R3 = 0x6004800;
-    R4 = 7;
-    R5 = 1;
-    R6 = A_dword_86B7AE0;
-    R7 = 0;
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_saveMenuTextGfx_8132F4C;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_saveMenuTextGfx_8132F4C call_renderTextGfx_8045F8C_saveMenuTextGfx_8132F4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_saveMenuTextGfx_8132F4C){ R0, R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* r0-r3 stay as renderTextGfx_8045F8C returned them. */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Draw the save menu's text: run the setup step, then render the text script
+ * at eTextScript201BF00 through the buffer at unk_2018A00 into BG VRAM. */
+static void render_save_menu_text(void) {
+    call_sub_8132F78();
+    call_renderTextGfx_8045F8C_saveMenuTextGfx_8132F4C(A_eTextScript201BF00,
+                               4,
+                               A_unk_2018A00,    /* graphics work buffer */
+                               0x6004800,        /* VRAM destination */
+                               7,
+                               1,
+                               A_dword_86B7AE0,
+                               0);
+}
+
+/* register form: the renderTextGfx_8045F8C wrapper leaves its r4-r7 arguments in
+ * those registers, but callers of this function expect their own r4-r7 back. */
+static void draw_save_menu_text(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    render_save_menu_text();
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* saveMenuTextGfx_8132F4C() */
+Next saveMenuTextGfx_8132F4C(void) {
+    draw_save_menu_text();
     RETURN_TO_CALLER();
 }
 
@@ -8302,9 +8326,10 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
     return (call_ZeroFillByWord_result){ R1, R2, R3 };
 }
 
-/* register form: generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 has no typed C interface yet */
+void unlock_player_after_nonnpc_dialogue(void);
+/* generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 calls its typed function unlock_player_after_nonnpc_dialogue directly (C values, no guest registers) */
 static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
-    GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
+    unlock_player_after_nonnpc_dialogue();
 }
 
 void exit_to_map(u32 toolkit);
@@ -13541,21 +13566,33 @@ Next RunTextScriptNaviCustDialog(void) {
 }
 
 /* ── setUnkFieldOfChipCodeInChipPack_81376b8 ── */
-/* setUnkFieldOfChipCodeInChipPack_81376b8(r0 = chip pack entry base, r1 = chip index):
- * Copies the current count kept at byte_20065B4 into the halfword field at
- * entry_base + 2*chip_index + 4, then decrements that count.
- * Leaves r1 = chip index * 2 and r2 = pointer to the count for the caller. */
+/* Chip-pack update: the counter at byte_20065B4 is a 16-bit value. Its current
+ * value is written to the slot at (base + index + 4), and then the counter is
+ * decremented. Returns the doubled index (the original leaves it in r1) and the
+ * counter's address (left in r2). */
+typedef struct {
+    u32 doubled_index;
+    u32 counter_addr;
+} ChipPackUpdate;
+
+static ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index) {
+    u32 counter_addr = A_byte_20065B4;
+    u32 count = LD16(counter_addr);
+
+    ST16(base + index + 4, count);
+    ST16(counter_addr, count - 1);
+
+    ChipPackUpdate result;
+    result.doubled_index = index << 1;
+    result.counter_addr = counter_addr;
+    return result;
+}
+
+/* setUnkFieldOfChipCodeInChipPack_81376b8(r0 = base, r1 = index) -> r1, r2 */
 Next setUnkFieldOfChipCodeInChipPack_81376b8(void) {
-    u16 count = LD16(A_byte_20065B4);
-
-    /* entry address: r0 - r1 + 2*r1 == r0 + r1 (byte offset of the entry) */
-    u32 entry = R0 + R1;
-    ST16(entry + 4, count);
-
-    ST16(A_byte_20065B4, count - 1);
-
-    R1 = R1 << 1;          /* byte offset of the entry's code field */
-    R2 = A_byte_20065B4;
+    ChipPackUpdate update = store_chip_slot_and_decrement(R0, R1);
+    R1 = update.doubled_index;
+    R2 = update.counter_addr;
     RETURN_TO_CALLER();
 }
 

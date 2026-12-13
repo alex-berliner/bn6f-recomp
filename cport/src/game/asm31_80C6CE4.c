@@ -94134,21 +94134,35 @@ Next battle_objectTickTimer_80E05C4(void) {
 }
 
 /* ── spawn_t1_0x0_EffectObject ── */
-/* spawn_t1_0x0_EffectObject: spawn a type-4 battle object with effect type 0.
- * The remaining arguments (r1-r3) and the r5 context pointer are passed
- * straight through to object_spawnType4. Returns the object the callee
- * leaves in r5 (flags reflect that value), while restoring the caller's r5. */
-Next spawn_t1_0x0_EffectObject(void) {
-    u32 callerR5 = R5;
-
-    R0 = 0;                            /* effect type 0 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_spawn_t1_0x0_EffectObject;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_spawn_t1_0x0_EffectObject call_object_spawnType4_spawn_t1_0x0_EffectObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_spawn_t1_0x0_EffectObject){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* mov r0, r5 (encoded as ADDS r0, r5, #0, so it sets the flags) */
-    R0 = R5;
-    SET_FLAGS_ADD(R5, 0);
+/* Object type index passed to the spawner: effect object #0. */
+#define EFFECT_OBJECT_INDEX 0
 
-    R5 = callerR5;
+/* Spawn effect object #0 at (x, y, z) with the given spawn parameters.
+ * Returns the new object, which the spawner hands back in r5. */
+static u32 spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params) {
+    return call_object_spawnType4_spawn_t1_0x0_EffectObject(EFFECT_OBJECT_INDEX, x, y, z, params).r5;
+}
+
+/* spawn_t1_0x0_EffectObject(r1 = x, r2 = y, r3 = z, r4 = params) -> r0 = object
+ * r5 is preserved for the caller. */
+Next spawn_t1_0x0_EffectObject(void) {
+    u32 caller_r5 = R5;
+    R0 = spawn_effect_object_0(R1, R2, R3, R4);
+    R5 = caller_r5;
+    SET_FLAGS_ADD(R0, 0);   /* mov r0, r5: N/Z from the object, C and V clear */
     RETURN_TO_CALLER();
 }
 

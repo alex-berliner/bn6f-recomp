@@ -2823,7 +2823,7 @@ static inline call_SetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusC
 
 /* Reads the current navi's stat 0x3E, adds it to the 16-bit counter that the
  * toolkit points to, and stores the sum in stat 0x42 of the same navi. */
-static void set_stat42_to_stat3e_plus_counter(u32 toolkit) {
+void set_stat42_to_stat3e_plus_counter(u32 toolkit) {
     u32 navi = call_GetCurPETNavi_petnavi_setStat42ToStat3EPlusCounter_803CED4().r0;
     u32 stat3e = call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x3E).r0;
     u32 counter_ptr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
@@ -3946,9 +3946,15 @@ Next link_getModeSelector_803DD30(void) {
 }
 
 /* ── setFlag_200A284_803DE5C ── */
-/* setFlag_200A284_803DE5C: set unk_200A284 (a boolean flag) to 1. */
-Next setFlag_200A284_803DE5C(void) {
+/* Sets the 32-bit word at unk_200A284 to 1. The original's push/pop of LR is
+ * replaced by the adapter's RETURN_TO_CALLER(). */
+static void set_unk_200A284_to_one(void) {
     ST32(A_unk_200A284, 1);
+}
+
+/* setFlag_200A284_803DE5C: no register inputs or outputs. */
+Next setFlag_200A284_803DE5C(void) {
+    set_unk_200A284_to_one();
     RETURN_TO_CALLER();
 }
 
@@ -5020,14 +5026,16 @@ Next clear_e200AD04(void) {
 }
 
 /* ── setByte_200AD04_803F4EC ── */
-/* setByte_200AD04_803F4EC(r0 = value): store the low byte at word_200AD04.
- * Also leaves the address of word_200AD04 in r1. */
+/* Store the low byte of value at word_200AD04 (strb r0, [r1]).
+ * Returns the address written, which the original leaves in r1. */
+static u32 store_byte_word_200AD04(u8 value) {
+    ST8(A_word_200AD04, value);
+    return A_word_200AD04;
+}
+
+/* setByte_200AD04_803F4EC(r0 = value) -> r1 = &word_200AD04 */
 Next setByte_200AD04_803F4EC(void) {
-    u32 *ptr = (u32 *)A_word_200AD04;
-
-    ST8((u32)ptr, R0);
-    R1 = (u32)ptr;
-
+    R1 = store_byte_word_200AD04((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -5661,28 +5669,32 @@ Next rng_FillSeedBuffer_803FAEE(void) {
 }
 
 /* ── save_CommitWorkBufferToGamePak_803FB04 ── */
-/* save_CommitWorkBufferToGamePak_803FB04(r0 = save work buffer value):
- * Store r0 into the save work buffer at eSaveWorkBuffer, then copy 0x80 bytes
- * from that buffer to the Game Pak save area at 0xE007F80.
- * The original pushes/pops r0-r7, so every register is preserved. */
-Next save_CommitWorkBufferToGamePak_803FB04(void) {
-    u32 inR0 = R0, inR1 = R1, inR2 = R2, inR3 = R3;
-    u32 inR4 = R4, inR5 = R5, inR6 = R6, inR7 = R7;
-
-    /* Remember the value being saved, in the save work buffer. */
-    ST32(A_eSaveWorkBuffer, inR0);
-
-    /* libSave_CopyToGamePak(src = eSaveWorkBuffer, dest = 0xE007F80, len = 0x80).
-     * The callee also expects the source pointer in r4. */
-    R0 = A_eSaveWorkBuffer;
-    R1 = 0xE007F80;
-    R2 = 0x80;
-    R4 = A_eSaveWorkBuffer;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: libSave_CopyToGamePak has no typed C interface yet */
+static inline void call_libSave_CopyToGamePak(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(libSave_CopyToGamePak);
+}
 
-    /* Restore the caller's registers (the original's pop {r0-r7,pc}). */
-    R0 = inR0; R1 = inR1; R2 = inR2; R3 = inR3;
-    R4 = inR4; R5 = inR5; R6 = inR6; R7 = inR7;
+/* Stores the work-buffer pointer in eSaveWorkBuffer, then copies 0x80 bytes
+ * from that buffer to the game pak save area at 0x0E007F80. */
+static void commit_work_buffer_to_game_pak(u32 buffer_ptr) {
+    ST32(A_eSaveWorkBuffer, buffer_ptr);
+    call_libSave_CopyToGamePak(A_eSaveWorkBuffer, 0xE007F80, 0x80);
+}
+
+/* save_CommitWorkBufferToGamePak_803FB04(r0 = buffer pointer) -> -
+ * The original pops r0-r3 back to their entry values after the copy call,
+ * so the adapter restores them after the typed call. */
+Next save_CommitWorkBufferToGamePak_803FB04(void) {
+    u32 buffer_ptr = R0, saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
+    commit_work_buffer_to_game_pak(buffer_ptr);
+    R0 = buffer_ptr;
+    R1 = saved_r1;
+    R2 = saved_r2;
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 

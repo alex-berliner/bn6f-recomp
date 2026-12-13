@@ -5408,49 +5408,47 @@ Next folder_findFirstChipWithFlag_802806C(void) {
 }
 
 /* ── selectChipTableEntryIntoActiveSlot9_80280A2 ── */
-/* selectChipTableEntryIntoActiveSlot9_80280A2: register one of the table entries (byte_802A828, halfwords indexed
- * 1..11) into the object at R5.
- *
- * R5+0x10 holds a selection index. Index 0 and anything above 11 are ignored, as
- * is any entry whose bit is already set in the "taken" bitmask word_20349AC
- * (dword_20349A0 + 0xC). Otherwise the entry's halfword is copied to R5+0x22 and
- * active-chip slot 9 is cleared and pointed at that field.
- *
- * On return R2 = (1 << index) whenever the index was in range (it is computed
- * before the bitmask test, so it is also set when the entry turns out to be
- * taken); R4 is preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_selectChipTableEntryIntoActiveSlot9_80280A2;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_selectChipTableEntryIntoActiveSlot9_80280A2 call_getLocOfActiveChips_8027E1C_selectChipTableEntryIntoActiveSlot9_80280A2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_selectChipTableEntryIntoActiveSlot9_80280A2){ R0 };
+}
+
+/* Chip-table entry layout and bn6f globals used by selectChipTableEntryIntoActiveSlot9_80280A2. */
+#define CHIP_ID_OFFSET           0x10  /* u8 chip ID in the caller's object */
+#define CHIP_TABLE_RESULT_OFFSET 0x22  /* halfword table value stored in the object */
+#define IN_USE_FLAGS_ADDR        (A_dword_20349A0 + 0xC)  /* halfword at word_20349AC: bit N set = chip N in use */
+#define CHIP_TABLE_BASE          A_byte_802A828           /* halfword table, one entry per chip ID 1..11 */
+#define ACTIVE_CHIP_SLOT         9
+
+/* If the object's chip ID is 1..11 and that chip is not already in use,
+ * copy its table value into the object and set up the active-chip slot
+ * (slot 9) to point at that value. Otherwise do nothing. */
+static void select_chip_table_entry(u32 obj) {
+    u32 chip_id = LD8(obj + CHIP_ID_OFFSET);
+    if (chip_id == 0 || chip_id > 11)
+        return;
+
+    u32 in_use_flags = LD16(IN_USE_FLAGS_ADDR);
+    if (in_use_flags & (1u << chip_id))
+        return;
+
+    u32 entry_addr = CHIP_TABLE_BASE + (chip_id - 1) * 2;
+    u32 result_addr = obj + CHIP_TABLE_RESULT_OFFSET;
+    ST16(result_addr, LD16(entry_addr));
+
+    u32 slot = call_getLocOfActiveChips_8027E1C_selectChipTableEntryIntoActiveSlot9_80280A2(ACTIVE_CHIP_SLOT).r0;
+    ST8(slot, 0);
+    ST8(slot + 4, 0);
+    ST32(slot + 8, result_addr);
+}
+
+/* Thin adapter. r4 is restored by the original's pop, so it is never written here. */
 Next selectChipTableEntryIntoActiveSlot9_80280A2(void) {
-    u32 index = LD8(R5 + 0x10);
-
-    if (index != 0 && index <= 0xB) {
-        u32 takenMask = LD16(A_dword_20349A0 + 0xC);
-        u32 entryBit = 1u << index;
-
-        R2 = entryBit;
-
-        if (!(takenMask & entryBit)) {
-            /* The table pointer lives in r4 between the lookup and the call;
-             * r4 itself is saved/restored by the original, so it is unchanged
-             * on return. */
-            u32 savedR4 = R4;
-            u32 table = A_byte_802A828;
-
-            R4 = table + (index - 1) * 2;
-            ST16(R5 + 0x22, LD16(R4));
-
-            R0 = 9;
-            R1 = table; /* the original still holds the table base in r1 here */
-            GUEST_CALL(getLocOfActiveChips_8027E1C);
-            u32 slot = R0;
-
-            ST8(slot, 0);
-            ST8(slot + 4, 0);
-            ST32(slot + 8, R5 + 0x22);
-
-            R4 = savedR4;
-        }
-    }
-
+    select_chip_table_entry(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5718,23 +5716,36 @@ Next gfx_QueueNextChunkedGfxTransfer_80281C4(void) {
 }
 
 /* ── sprite_CopyObjTilesToVramSlot_80281D4 ── */
-/* sprite_CopyObjTilesToVramSlot_80281D4(r1 = slot index, r0/r2..r7 = passthrough to gfx_QueueNextChunkedGfxTransfer_80281C4):
- * Points at one 0x80-byte chunk of OBJ VRAM tile memory, 0x0600A4A0 + 0x80 * r1,
- * and lets gfx_QueueNextChunkedGfxTransfer_80281C4 perform the (de)compression/copy for that chunk.
- * r1 and r2 are saved across the call and restored for the caller. */
-Next sprite_CopyObjTilesToVramSlot_80281D4(void) {
-    u32 saved_r1 = R1;
-    u32 saved_r2 = R2;
-
-    u32 vram_offset = 0x80 * saved_r1;
-    u32 vram_dest = 0x0600A4A0 + vram_offset;
-
-    R1 = vram_dest;
-    R2 = vram_offset;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4;
+/* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
+static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 call_gfx_QueueNextChunkedGfxTransfer_80281C4_sprite_CopyObjTilesToVramSlot_80281D4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
+    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4){ R3, R4, R5, R6, R7 };
+}
 
-    R1 = saved_r1;
-    R2 = saved_r2;
+/* VRAM address of OBJ tile slot `slot`: the slot table starts at 0x600A4A0 and each slot is 0x80 bytes. */
+#define OBJ_TILE_TABLE_VRAM   0x600A4A0u
+#define OBJ_TILE_SLOT_BYTES   0x80u
+
+/* Queue a chunked transfer of `source` into the OBJ tile slot `slot`.
+ * Returns the callee's result registers (r3..r7) unchanged. */
+static call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4
+copy_obj_tiles_to_vram_slot(u32 source, u32 slot) {
+    u32 vram_dest = OBJ_TILE_TABLE_VRAM + slot * OBJ_TILE_SLOT_BYTES;
+    return call_gfx_QueueNextChunkedGfxTransfer_80281C4_sprite_CopyObjTilesToVramSlot_80281D4(source, vram_dest);
+}
+
+/* sprite_CopyObjTilesToVramSlot_80281D4(r0 = source, r1 = slot) -> r4..r7
+ * r1 and r2 are restored to their entry values, as the original's pop does. */
+Next sprite_CopyObjTilesToVramSlot_80281D4(void) {
+    u32 entry_r1 = R1, entry_r2 = R2;
+    call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 res =
+        copy_obj_tiles_to_vram_slot(R0, entry_r1);
+    R4 = res.r4, R5 = res.r5, R6 = res.r6, R7 = res.r7;
+    R1 = entry_r1, R2 = entry_r2;
     RETURN_TO_CALLER();
 }
 
@@ -5809,17 +5820,33 @@ Next data_getRecordPtrById_8028214(void) {
 }
 
 /* ── sprite_clearObjVramEntry_8028238 ── */
-/* sprite_clearObjVramEntry_8028238(r0 = entry index):
- * Clears one 0xC0-byte entry of OBJ tile VRAM: the block at
- * 0x6009C20 + index*0xC0 is filled/reset by gfx_QueueNextChunkedGfxTransfer_80281C4 (0x1FF = fill pattern).
- * R2-R7 pass through untouched, so the callee's register contract is preserved. */
-Next sprite_clearObjVramEntry_8028238(void) {
-    u32 entryOffset = R0 * 0xC0;   /* 0xC0 bytes per entry */
-
-    R1 = 0x6009C20 + entryOffset;  /* VRAM destination for this entry */
-    R0 = 0x1FF;                    /* fill value for gfx_QueueNextChunkedGfxTransfer_80281C4 */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_clearObjVramEntry_8028238;
+/* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
+static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_clearObjVramEntry_8028238 call_gfx_QueueNextChunkedGfxTransfer_80281C4_sprite_clearObjVramEntry_8028238(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
+    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_clearObjVramEntry_8028238){ R2, R4, R5, R6, R7 };
+}
+
+/* OBJ VRAM entries are 0xC0 bytes apart, starting at 0x6009C20. */
+#define OBJ_VRAM_ENTRY_SIZE  0xC0u
+#define OBJ_VRAM_ENTRY_BASE  0x6009C20u
+/* Fixed argument passed as the first transfer parameter. */
+#define OBJ_VRAM_CLEAR_ARG   0x1FFu
+
+/* Queue the chunked transfer that clears OBJ VRAM entry `index`.
+ * The callee's extra results (r4-r7) are left in place by the wrapper,
+ * so nothing is returned here. */
+static void clear_obj_vram_entry(u32 index) {
+    u32 entry_addr = OBJ_VRAM_ENTRY_BASE + index * OBJ_VRAM_ENTRY_SIZE;
+    call_gfx_QueueNextChunkedGfxTransfer_80281C4_sprite_clearObjVramEntry_8028238(OBJ_VRAM_CLEAR_ARG, entry_addr);
+}
+
+/* sprite_clearObjVramEntry_8028238(r0 = entry index) */
+Next sprite_clearObjVramEntry_8028238(void) {
+    clear_obj_vram_entry(R0);
     RETURN_TO_CALLER();
 }
 

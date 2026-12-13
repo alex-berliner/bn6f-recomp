@@ -634,11 +634,10 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     return (call_IsScreenFadeActive_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3; } call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122_result;
-/* register form: generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 has no typed C interface yet */
-static inline call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122_result call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
-    GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
-    return (call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122_result){ R3 };
+void unlock_player_after_nonnpc_dialogue(void);
+/* generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 calls its typed function unlock_player_after_nonnpc_dialogue directly (C values, no guest registers) */
+static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
+    unlock_player_after_nonnpc_dialogue();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_resetGameStateToOpening_8005F84_result;

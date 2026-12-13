@@ -5819,10 +5819,23 @@ Next battle_canAllianceAct_800A772(void) {
 }
 
 /* ── sfx_playSfx0C_800A79C ── */
-/* sfx_playSfx0C_800A79C: play sound effect #0x0C (battle_SetStateUnk5c_80013A2 is the sfx player). */
-Next sfx_playSfx0C_800A79C(void) {
-    R0 = 0xC;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_SetStateUnk5c_80013A2 has no typed C interface yet */
+static inline void call_battle_SetStateUnk5c_80013A2(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_SetStateUnk5c_80013A2);
+}
+
+/* sfx_playSfx0C_800A79C: 0800A79C-0800A7A6 THUMB
+ * Requests sound effect 0x0C by passing it to the battle state routine.
+ * The original saves and restores lr around the call; RETURN_TO_CALLER() handles the return. */
+static void play_sfx_0c(void) {
+    call_battle_SetStateUnk5c_80013A2(0xC);
+}
+
+/* sfx_playSfx0C_800A79C: no inputs used, no outputs. */
+Next sfx_playSfx0C_800A79C(void) {
+    play_sfx_0c();
     RETURN_TO_CALLER();
 }
 
@@ -5949,20 +5962,26 @@ Next battle_getStateByteNibbles_800A832(void) {
 }
 
 /* ── setTwoStructs_800A840 ── */
-/* setTwoStructs_800A840(r0 = battle result byte, r10 = toolkit):
- * Writes the byte into the current battle state, then updates the battle
- * result via eStruct200A008_setBattleResult. Returns that function's r1. */
-Next setTwoStructs_800A840(void) {
-    u32 resultByte = R0;
-
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    ST8(battleState + oBattleState_BattleResult, resultByte);
-
-    /* eStruct200A008_setBattleResult takes the same byte in r0 and reads
-     * the toolkit from r10; both are already in place. Its result in r1
-     * is passed through to the caller. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_eStruct200A008_setBattleResult_result;
+/* register form: generated wrapper: eStruct200A008_setBattleResult has no typed C interface yet */
+static inline call_eStruct200A008_setBattleResult_result call_eStruct200A008_setBattleResult(u32 r0) {
+    R0 = r0;
     GUEST_CALL(eStruct200A008_setBattleResult);
+    return (call_eStruct200A008_setBattleResult_result){ R1 };
+}
 
+/* Store the result byte in the battle state reached through the toolkit,
+ * then run the battle-result routine with the same value. */
+static void store_battle_result(u32 toolkit, u32 battle_result) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    ST8(battle_state + oBattleState_BattleResult, battle_result);
+    call_eStruct200A008_setBattleResult(battle_result);
+}
+
+/* setTwoStructs_800A840(r0 = battle result, r10 = toolkit) -> r1 as left by the callee */
+Next setTwoStructs_800A840(void) {
+    store_battle_result(R10, R0);
     RETURN_TO_CALLER();
 }
 
@@ -6270,17 +6289,17 @@ Next LoadVirusNameIDsForUpToFourSlots_800A998(void) {
 }
 
 /* ── setBattleStateUnk11Flag_800A9CA ── */
-/* setBattleStateUnk11Flag_800A9CA(r0 = flag bits, r10 = toolkit):
- * set the given bits in the battle state's Unk_11 flags byte.
- * r3 = pointer to the battle state struct. */
+/* Set flag bits in the current battle state's StateFlags byte.
+ * Returns the battle state pointer, which the original leaves in r3. */
+static u32 set_battle_state_flags(u32 toolkit, u32 flags) {
+    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
+    ST8(state + oBattleState_StateFlags, LD8(state + oBattleState_StateFlags) | flags);
+    return state;
+}
+
+/* setBattleStateUnk11Flag_800A9CA(r0 = flags, r10 = toolkit) -> r3 = battle state */
 Next setBattleStateUnk11Flag_800A9CA(void) {
-    u32 flags = R0;
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-
-    ST8(battle + oBattleState_StateFlags,
-        LD8(battle + oBattleState_StateFlags) | flags);
-
-    R3 = battle;
+    R3 = set_battle_state_flags(R10, R0);
     RETURN_TO_CALLER();
 }
 

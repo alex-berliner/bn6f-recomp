@@ -482,13 +482,10 @@ static inline call_rfu_initializeAPI_result call_rfu_initializeAPI(u32 r0, u32 r
     return (call_rfu_initializeAPI_result){ R0, R2, R3, R4, R5, R6, R7, R8, R12 };
 }
 
-typedef struct { u32 r2, r3, r5; } call_rfu_setTimerInterrupt_result;
-/* register form: generated wrapper: rfu_setTimerInterrupt has no typed C interface yet */
-static inline call_rfu_setTimerInterrupt_result call_rfu_setTimerInterrupt(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_setTimerInterrupt);
-    return (call_rfu_setTimerInterrupt_result){ R2, R3, R5 };
+void init_timer_interrupt(u32 timer_arg, u32 timer_word);
+/* generated wrapper: rfu_setTimerInterrupt calls its typed function init_timer_interrupt directly (C values, no guest registers) */
+static inline void call_rfu_setTimerInterrupt(u32 timer_word, u32 timer_arg) {
+    init_timer_interrupt(timer_arg, timer_word);
 }
 
 void link_request_disconnect(void);
@@ -817,7 +814,7 @@ static inline call_STWI_init_timer_result call_STWI_init_timer(u32 r0, u32 r1) {
 
 /* Passes the low byte of the second argument as the timer id.
  * STWI_init_timer receives the first argument unchanged. */
-static void init_timer_interrupt(u32 timer_arg, u32 timer_word) {
+void init_timer_interrupt(u32 timer_arg, u32 timer_word) {
     /* The callee's wrapper leaves r2, r3 and r5 in the guest registers. */
     call_STWI_init_timer(timer_arg, timer_word & 0xFF);
 }

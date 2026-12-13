@@ -3179,11 +3179,10 @@ static inline call_sprite_updateAnimFacingPlayer_result call_sprite_updateAnimFa
     return (call_sprite_updateAnimFacingPlayer_result){ R4, R5 };
 }
 
-typedef struct { bool c, v; } call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result;
-/* register form: generated wrapper: owPlayer_lockPlayerForNonNPCDialogue_809E0B0 has no typed C interface yet */
-static inline call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
-    GUEST_CALL(owPlayer_lockPlayerForNonNPCDialogue_809E0B0);
-    return (call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+void lock_player_for_non_npc_dialogue(void);
+/* generated wrapper: owPlayer_lockPlayerForNonNPCDialogue_809E0B0 calls its typed function lock_player_for_non_npc_dialogue directly (C values, no guest registers) */
+static inline void call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
+    lock_player_for_non_npc_dialogue();
 }
 
 void face_owplayer_toward_object(u32 target_obj);
@@ -3216,9 +3215,10 @@ static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C
     return (call_chatbox_GetState_8045F4C_result){ R0 };
 }
 
-/* register form: generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 has no typed C interface yet */
+void unlock_player_after_nonnpc_dialogue(void);
+/* generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 calls its typed function unlock_player_after_nonnpc_dialogue directly (C values, no guest registers) */
 static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
-    GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
+    unlock_player_after_nonnpc_dialogue();
 }
 
 typedef struct {
@@ -15562,7 +15562,7 @@ static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
 
 /* Copy the 8-byte palette-table row selected by rowIndex (row = 8 bytes)
  * into the palette copy work buffer. Always returns 0 (the original sets r0 = 0). */
-static u32 copy_palette_table_row(u32 rowIndex) {
+u32 copy_palette_table_row(u32 rowIndex) {
     u32 rowAddr = A_byte_80AA11C + (rowIndex << 3);
     call_CopyBytes(rowAddr, A_paletteCopyWorkBuffer, 8);
     return 0;

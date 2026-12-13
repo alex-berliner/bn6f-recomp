@@ -2601,44 +2601,42 @@ Next setChipsForPlayerObjects_800FDC0(void) {
 }
 
 /* ── setChipsForPlayerObject_800FDEA ── */
-/* setChipsForPlayerObject_800FDEA(r5 = battle object):
- * Record on a battle object which chips it holds from its alliance's battle
- * hand.  The hand buffer starts with a count byte followed by halfword chip
- * entries; this object's entries are the ones after the first `hand[0]` of
- * them, up to the 0xFFFF terminator.  The number of those entries is stored
- * in oBattleObject_ChipsHeld and the first entry's chip ID (or 0xFFFF if
- * there are none) in oBattleObject_Chip.
- *
- * Register side effects left for callers: r1 points at the terminator entry,
- * r2 and r3 both hold 0xFFFF.  r4 and r5 are preserved. */
-Next setChipsForPlayerObject_800FDEA(void) {
-    u32 object = R5;
-
-    R0 = LD8(object + oBattleObject_Alliance);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA;
+/* register form: generated wrapper: getBattleHandAddr_8010018 has no typed C interface yet */
+static inline call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA call_getBattleHandAddr_8010018_setChipsForPlayerObject_800FDEA(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getBattleHandAddr_8010018);
-    u32 hand = R0;
+    return (call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA){ R0 };
+}
 
-    /* Start of this object's section: skip the count byte and the halfword
-     * entries it accounts for. */
-    u32 cursor = hand + 2 + 2 * LD8(hand);
-    u32 firstChip = LD16(cursor);
+/* Stores the number of chips in the alliance's hand list and the first chip
+ * into the battle object. Counts entries up to the 0xFFFF terminator.
+ * The original saves r4 on entry and restores it on return, so r4 is never
+ * changed by this function. The first chip is stored, not returned. */
+static void set_chips_for_player_object(u32 object) {
+    u8 alliance = LD8(object + oBattleObject_Alliance);
+    u32 hand = call_getBattleHandAddr_8010018_setChipsForPlayerObject_800FDEA(alliance).r0;
 
-    /* Count this object's chip entries up to the 0xFFFF terminator. */
-    u32 count = 0;
-    u32 entry = firstChip;
-    while (entry != 0xFFFF) {
-        count++;
-        cursor += 2;
-        entry = LD16(cursor);
+    /* The chip list starts after a count byte and one padding halfword. */
+    u32 list = hand + 2 * LD8(hand) + 2;
+    u16 firstChip = LD16(list);
+
+    u32 chipCount = 0;
+    u32 entry = list;
+    while (LD16(entry) != 0xFFFF) {
+        chipCount++;
+        entry += 2;
     }
 
-    ST8(object + oBattleObject_ChipsHeld, count);
+    ST8(object + oBattleObject_ChipsHeld, chipCount);
     ST16(object + oBattleObject_Chip, firstChip);
+}
 
-    /* State the original leaves behind in the output registers. */
-    R1 = cursor;   /* address of the terminator entry */
-    R2 = entry;    /* terminator value, i.e. 0xFFFF */
-    R3 = 0xFFFF;
+/* setChipsForPlayerObject_800FDEA(r5 = battle object) -> nothing.
+ * r4 is preserved (restored by the original's pop), so it is not written. */
+Next setChipsForPlayerObject_800FDEA(void) {
+    set_chips_for_player_object(R5);
     RETURN_TO_CALLER();
 }
 

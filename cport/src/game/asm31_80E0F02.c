@@ -9,36 +9,58 @@
 #include "runtime.h"
 
 /* ── spawnChargeShotChargeObject_80E0F02 ── */
-/* spawnChargeShotChargeObject_80E0F02(r5 = owner object, r7 = result slot):
- * Spawns the charge-up effect object that appears while a charge shot is
- * building (object_spawnType4, 8-byte object). The spawner hands the new
- * object back in r5. If it spawned, the effect is linked to its owner
- * (RelatedObject1Ptr), stored into *r7, and remembers r7 in ExtraVars so it
- * can clear that slot when it dies; its header flags also get bit 4 set.
- * The caller's r5 is preserved (the original push/pop {r5} around the call
- * exists because the spawner clobbers it). NZ reflect the new object pointer,
- * from the "mov r0, r5" null check that gates the linking; v and c are left
- * untouched, as in the original (movs r0, r5 = lsls #0 does not set them). */
-
-
-Next spawnChargeShotChargeObject_80E0F02(void) {
-    u32 owner = R5;       /* object the charge effect belongs to */
-    u32 resultSlot = R7;  /* where the caller keeps track of the effect */
-
-    R0 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_spawnChargeShotChargeObject_80E0F02;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_spawnChargeShotChargeObject_80E0F02 call_object_spawnType4_spawnChargeShotChargeObject_80E0F02(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_spawnChargeShotChargeObject_80E0F02){ R4, R5, R6, R7 };
+}
 
-    u32 newObject = R5;      /* spawner returns the new object in r5 */
-    SET_FLAGS_NZ(newObject); /* mov r0, r5: null check for the branch below */
-    R5 = owner;              /* restore caller's r5 (original pop {r5}) */
+/* Object-link helper: the new charge object points back to the object that
+ * spawned it (related), the caller's slot receives the object pointer, and
+ * the object's header gets bit 2 set. */
+static void link_charge_object(u32 object, u32 related, u32 slot) {
+    ST32(object + oBattleObject_RelatedObject1Ptr, related);
+    ST32(slot, object);
+    ST32(object + oBattleObject_ExtraVars, slot);
+    ST8(object + oObjectHeader_Flags,
+        LD8(object + oObjectHeader_Flags) | 0x04);
+}
 
-    if (newObject != 0) {
-        ST32(newObject + oBattleObject_RelatedObject1Ptr, owner);
-        ST32(resultSlot, newObject);
-        ST32(newObject + oBattleObject_ExtraVars, resultSlot);
-        ST8(newObject + oObjectHeader_Flags,
-            LD8(newObject + oObjectHeader_Flags) | 4);
-    }
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r7;
+} ChargeObjectRegs;
+
+/* Spawns object type 8 and, if the spawn succeeded, links it to the caller.
+ * caller_r5 is the caller's r5 on entry, which the original restores before
+ * linking, so it is also the value linked as related and returned as r5. */
+static ChargeObjectRegs spawn_charge_shot_charge(u32 r1, u32 r2, u32 r3,
+                                                 u32 r4, u32 caller_r5) {
+    call_object_spawnType4_result_spawnChargeShotChargeObject_80E0F02 spawned =
+        call_object_spawnType4_spawnChargeShotChargeObject_80E0F02(8, r1, r2, r3, r4);
+    u32 object = spawned.r5;
+
+    if (object != 0)
+        link_charge_object(object, caller_r5, spawned.r7);
+
+    ChargeObjectRegs out = { spawned.r4, caller_r5, spawned.r7 };
+    return out;
+}
+
+/* spawnChargeShotChargeObject_80E0F02: r1..r4 in, r5 in (restored), r4/r5/r7 out */
+Next spawnChargeShotChargeObject_80E0F02(void) {
+    ChargeObjectRegs regs = spawn_charge_shot_charge(R1, R2, R3, R4, R5);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 

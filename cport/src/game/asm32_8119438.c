@@ -645,37 +645,61 @@ Next nullStub_8119800(void) {
 }
 
 /* ── setFieldsInThreeTableEntries_811980C ── */
-/* setFieldsInThreeTableEntries_811980C(r0 = halfword value for struct+0x0E, r1 = byte value for struct+0x0C,
- *             r2 = first table index, r3 = halfword value for struct+0x18):
- * For the three table entries starting at index r2, look up the matching
- * struct in the table rooted at 0x2008450 (getStructFrom2008450 returns a
- * status in r0 and the struct pointer in r1). If an entry exists, store the
- * three given values into it (halfword +0x0E, byte +0x0C, halfword +0x18).
- * r4-r7 are callee-saved in the original (push/pop), so they are left
- * untouched; r0/r1 hold the last loop iteration's results, and the flags
- * come from the final loop counter compare (always equal on exit). */
-Next setFieldsInThreeTableEntries_811980C(void) {
-    u32 halfwordE  = R0;   /* value stored at struct+0x0E */
-    u32 byteC      = R1;   /* value stored at struct+0x0C */
-    u32 first      = R2;   /* first of the three entries to fill in */
-    u32 halfword18 = R3;   /* value stored at struct+0x18 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; bool z, n; } call_getStructFrom2008450_result_setFieldsInThreeTableEntries_811980C;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_setFieldsInThreeTableEntries_811980C call_getStructFrom2008450_setFieldsInThreeTableEntries_811980C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_setFieldsInThreeTableEntries_811980C){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    u32 index = first;
-    u32 end   = first + 3;
+/* Writes three fields into the table entries at first_index, first_index+1 and first_index+2.
+ * Entries that getStructFrom2008450 reports as absent (Z set) are skipped.
+ * Returns r0 (the last value loaded into r0), and the operands of the final
+ * compare (index after the last increment, and the loop bound), which set the flags. */
+typedef struct {
+    u32 r0;
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} SetFieldsResult;
 
-    for (; (s32)index < (s32)end; index++) {
-        R0 = index;
-        GUEST_CALL(getStructFrom2008450);   /* -> r0 = status, r1 = struct */
-        if (R0 != 0) {
-            ST16(R1 + 0xE, halfwordE);
-            ST8(R1 + 0xC, byteC);
-            ST16(R1 + 0x18, halfword18);
-            R0 = halfword18;    /* matches the original's last `ldr r0, [sp,#0xC]` */
+static SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b,
+                                                   u32 first_index, u32 field_c) {
+    u32 index = first_index;
+    u32 end_index = first_index + 3;
+    u32 r0_out;
+
+    do {
+        call_getStructFrom2008450_result_setFieldsInThreeTableEntries_811980C entry = call_getStructFrom2008450_setFieldsInThreeTableEntries_811980C(index);
+        r0_out = entry.r0;
+
+        /* Only fill entries the lookup found. */
+        if (!entry.z) {
+            ST16(entry.r1 + 0x0E, field_a);
+            ST8(entry.r1 + 0x0C, field_b);
+            ST16(entry.r1 + 0x18, field_c);
+            r0_out = field_c;
         }
-        /* r0/r1 keep the last call's values when the entry was empty */
-    }
 
-    SET_FLAGS_CMP(index, end);
+        index = index + 1;
+    } while ((s32)index < (s32)end_index);
+
+    {
+        SetFieldsResult result;
+        result.r0 = r0_out;
+        result.cmp_lhs = index;
+        result.cmp_rhs = end_index;
+        return result;
+    }
+}
+
+/* setFieldsInThreeTableEntries_811980C(r0 = field_a, r1 = field_b, r2 = first index, r3 = field_c)
+ * -> r0; flags from the loop's final compare. r1 and r2 are left by the lookup call. */
+Next setFieldsInThreeTableEntries_811980C(void) {
+    SetFieldsResult res = set_fields_in_three_entries(R0, R1, R2, R3);
+    R0 = res.r0;
+    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -1375,14 +1399,41 @@ Next buildPetStatusIconSprite_8119AEC(void) {
 }
 
 /* ── sprite_applyComputedPaletteAndUpdate_8119BD0 ── */
-/* sprite_applyComputedPaletteAndUpdate_8119BD0: refresh one sprite's palette and push the update through.
- * Calls pet_getStatusIconIndex (which computes the palette index into r0), applies it
- * with sprite_setPalette, then runs sprite_update. */
-Next sprite_applyComputedPaletteAndUpdate_8119BD0(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_pet_getStatusIconIndex_result;
+/* register form: generated wrapper: pet_getStatusIconIndex has no typed C interface yet */
+static inline call_pet_getStatusIconIndex_result call_pet_getStatusIconIndex(void) {
     GUEST_CALL(pet_getStatusIconIndex);
-    /* pet_getStatusIconIndex leaves the palette index in r0 for sprite_setPalette */
+    return (call_pet_getStatusIconIndex_result){ R0, R5 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_sprite_applyComputedPaletteAndUpdate_8119BD0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setPalette);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0 call_sprite_update_sprite_applyComputedPaletteAndUpdate_8119BD0(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_applyComputedPaletteAndUpdate_8119BD0: fetch the pet's status icon index,
+ * apply it as the sprite palette, then refresh the sprite.
+ * The sprite_update wrapper leaves r2, r3 and r5 as the original does, so nothing is returned. */
+static void apply_computed_palette_and_update(void) {
+    call_pet_getStatusIconIndex_result icon = call_pet_getStatusIconIndex();
+    call_sprite_setPalette_sprite_applyComputedPaletteAndUpdate_8119BD0(icon.r0, icon.r5);
+    call_sprite_update_sprite_applyComputedPaletteAndUpdate_8119BD0(icon.r5);
+}
+
+/* sprite_applyComputedPaletteAndUpdate_8119BD0 (0x08119BD0): no register results to write */
+Next sprite_applyComputedPaletteAndUpdate_8119BD0(void) {
+    apply_computed_palette_and_update();
     RETURN_TO_CALLER();
 }
 

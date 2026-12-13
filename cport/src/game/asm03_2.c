@@ -27,7 +27,7 @@ static u32 call_text_renderer_raw(u32 entry_ptr) {
 
 /* Points the toolkit's text buffer at 'text_base', then renders the entry at 'entry_index'
  * of the halfword offset table found at 'text_base'. Returns r0 as the renderer leaves it. */
-static u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit) {
+u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit) {
     u32 text_buffer = LD32(toolkit + oToolkit_Unk200a220_Ptr);
     ST32(text_buffer + 0x40, text_base);
 
@@ -939,15 +939,25 @@ Next battle_initEmotionTableEntry_8046670(void) {
 }
 
 /* ── sprite_clearScaleCounterAndMakeUnscalable_804668A ── */
-/* sprite_clearScaleCounterAndMakeUnscalable_804668A(r5 = pointer to the sprite's scale/cycle counter):
- * Clears the byte at *r5 to 0, then rebuilds the sprite with
- * sprite_makeUnscalable (called with r0 = 0). r4-r7 are preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_makeUnscalable_result_sprite_clearScaleCounterAndMakeUnscalable_804668A;
+/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
+static inline call_sprite_makeUnscalable_result_sprite_clearScaleCounterAndMakeUnscalable_804668A call_sprite_makeUnscalable_sprite_clearScaleCounterAndMakeUnscalable_804668A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_makeUnscalable);
+    return (call_sprite_makeUnscalable_result_sprite_clearScaleCounterAndMakeUnscalable_804668A){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the scale counter byte at scale_counter_addr, then make the sprite unscalable.
+ * sprite_makeUnscalable leaves its own r0-r3 and flags in place, which this function returns. */
+static void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr) {
+    ST8(scale_counter_addr, 0);
+    call_sprite_makeUnscalable_sprite_clearScaleCounterAndMakeUnscalable_804668A(scale_counter_addr);
+}
+
+/* sprite_clearScaleCounterAndMakeUnscalable_804668A: r5 = scale counter address -> r0-r3, flags from callee */
 Next sprite_clearScaleCounterAndMakeUnscalable_804668A(void) {
-    R0 = 0;             /* mov r0, #0 */
-    ST8(R5, R0);        /* strb r0, [r5] */
-
-    GUEST_CALL(sprite_makeUnscalable); /* bl sprite_makeUnscalable */
-
+    clear_scale_counter_and_make_unscalable(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4644,87 +4654,81 @@ Next shop_checkUniqueItemLocked_8048C24(void) {
 }
 
 /* ── shop_resetStockTable_8048C68 ── */
-/* shop_resetStockTable_8048C68:
- * (Re)initialize the shop data buffer owned by the toolkit: clear all 0xE80
- * bytes, then copy the default stock table from ROM over it. The table is a
- * run of 8-byte entries; an entry whose second byte is 0 is an empty slot and
- * is left zeroed instead of copied.
- *
- * inputs:  r2 r3 r10 (toolkit) lr
- * outputs: r2 (leftover byte count from the copy loop, negative on exit)
- * clobbers: r0 r1 r3 lr, flags
- */
-Next shop_resetStockTable_8048C68(void) {
-    u32 shopData = LD32(R10 + oToolkit_ShopDataPtr);
-
-    R0 = shopData;
-    R1 = 0xE80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline void call_ZeroFillByWord_shop_resetStockTable_8048C68(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+}
 
+/* register form: generated wrapper: CopyBytes has no typed C interface yet */
+static inline void call_CopyBytes_shop_resetStockTable_8048C68(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyBytes);
+}
+
+/* Stock table layout: 8-byte entries. Byte 1 of an entry is non-zero when the
+ * entry should be filled from the ROM stock template at byte_8047DA0. */
+#define SHOP_STOCK_ENTRY_SIZE 8
+#define SHOP_STOCK_TABLE_SIZE 0xE80
+
+/* Clear the shop's stock table, then copy each entry whose flag byte is set
+ * from the ROM template. */
+static void shop_reset_stock_table(u32 toolkit) {
+    u32 stock = LD32(toolkit + oToolkit_ShopDataPtr);
+    call_ZeroFillByWord_shop_resetStockTable_8048C68(stock, SHOP_STOCK_TABLE_SIZE);
+
+    /* Reload the table pointer after the clear, as the original does. */
     u32 src = A_byte_8047DA0;
-    u32 dest = shopData;
-    u32 remaining = 0xE80;
+    u32 dest = LD32(toolkit + oToolkit_ShopDataPtr);
 
-    for (;;) {
-        remaining -= 8;
-        if ((s32)remaining < 0)
-            break;
-
-        if (LD8(src + 1) != 0) {
-            R0 = src;
-            R1 = dest;
-            R2 = 8;
-            GUEST_CALL(CopyBytes);
-        }
-
-        src += 8;
-        dest += 8;
+    for (s32 remaining = SHOP_STOCK_TABLE_SIZE;
+         remaining >= SHOP_STOCK_ENTRY_SIZE;
+         remaining -= SHOP_STOCK_ENTRY_SIZE) {
+        if (LD8(src + 1) != 0)
+            call_CopyBytes_shop_resetStockTable_8048C68(src, dest, SHOP_STOCK_ENTRY_SIZE);
+        src += SHOP_STOCK_ENTRY_SIZE;
+        dest += SHOP_STOCK_ENTRY_SIZE;
     }
+}
 
-    R2 = remaining;
+/* shop_resetStockTable_8048C68(r10 = toolkit) -> - */
+Next shop_resetStockTable_8048C68(void) {
+    shop_reset_stock_table(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── shop_copyItemTableToShopData_8048C98 ── */
-/* shop_copyItemTableToShopData_8048C98: copy the shop item table (byte_8047DA0) into the current
- * shop's data buffer (toolkit->shopDataPtr). Each entry is 8 bytes:
- *   +0: item id (byte)   +2: price (halfword)
- *   +4: extra (byte)     +6: count/flags (halfword)
- * Entries whose byte at +1 is zero are empty slots and are skipped, but the
- * destination still advances so slots line up. The table is 0xE80 bytes
- * (464 entries) total. Leaves R2 = remaining byte count after the final
- * iteration (0xFFFFFFF8 when done) and R3 = the last value loaded (on a
- * skipped entry that is the empty-slot check byte itself), as the original
- * does. */
-Next shop_copyItemTableToShopData_8048C98(void) {
+/* Copy one 8-byte shop item entry from the item table to the shop data slot.
+ * Only entries whose flag byte (src+1) is nonzero are copied. */
+static void copy_shop_item_entry(u32 src, u32 dst) {
+    if (LD8(src + 1) == 0)
+        return;
+    ST8(dst, LD8(src));
+    ST16(dst + 2, LD16(src + 2));
+    ST8(dst + 4, LD8(src + 4));
+    ST16(dst + 6, LD16(src + 6));
+}
+
+/* Walk all 0xE80 bytes of the item table in 8-byte entries (462 slots) and
+ * copy each in-use entry into the toolkit's shop data buffer. */
+static void shop_copyItemTableToShopData(u32 toolkit) {
     u32 src = A_byte_8047DA0;
-    u32 dst = LD32(R10 + oToolkit_ShopDataPtr);
-    u32 bytesLeft = 0xE80;
-    u32 lastLoaded = 0;
+    u32 dst = LD32(toolkit + oToolkit_ShopDataPtr);
 
-    for (;;) {
-        bytesLeft -= 8;
-        if ((s32)bytesLeft < 0)
-            break;
-
-        lastLoaded = LD8(src + 1);    /* empty-slot check byte */
-        if (lastLoaded != 0) {
-            lastLoaded = LD8(src);        /* item id */
-            ST8(dst, lastLoaded);
-            lastLoaded = LD16(src + 2);   /* price */
-            ST16(dst + 2, lastLoaded);
-            lastLoaded = LD8(src + 4);    /* extra byte */
-            ST8(dst + 4, lastLoaded);
-            lastLoaded = LD16(src + 6);   /* count/flags */
-            ST16(dst + 6, lastLoaded);
-        }
-
+    for (s32 remaining = 0xE80; remaining >= 8; remaining -= 8) {
+        copy_shop_item_entry(src, dst);
         src += 8;
         dst += 8;
     }
+}
 
-    R2 = bytesLeft;
-    R3 = lastLoaded;
+/* shop_copyItemTableToShopData_8048C98: inputs r10 (toolkit), lr; no outputs */
+Next shop_copyItemTableToShopData_8048C98(void) {
+    shop_copyItemTableToShopData(R10);
     RETURN_TO_CALLER();
 }
 
@@ -7575,9 +7579,10 @@ static inline void call_battle_resetEStructRecords_8046664_e_giveChipStep(void) 
     reset_entity_records();
 }
 
-/* register form: generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 has no typed C interface yet */
+void unlock_player_after_nonnpc_dialogue(void);
+/* generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 calls its typed function unlock_player_after_nonnpc_dialogue directly (C values, no guest registers) */
 static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
-    GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
+    unlock_player_after_nonnpc_dialogue();
 }
 
 void exit_to_map(u32 toolkit);

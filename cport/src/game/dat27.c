@@ -115,12 +115,10 @@ Next sub_80958BC(void) {
 
 /* ── sub_80958CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r7; } call_palette_copyTableRow_80AA104_result;
-/* register form: generated wrapper: palette_copyTableRow_80AA104 has no typed C interface yet */
-static inline call_palette_copyTableRow_80AA104_result call_palette_copyTableRow_80AA104(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(palette_copyTableRow_80AA104);
-    return (call_palette_copyTableRow_80AA104_result){ R1, R2, R3, R4, R5, R7 };
+u32 copy_palette_table_row(u32 rowIndex);
+/* generated wrapper: palette_copyTableRow_80AA104 calls its typed function copy_palette_table_row directly (C values, no guest registers) */
+static inline void call_palette_copyTableRow_80AA104(u32 rowIndex) {
+    copy_palette_table_row(rowIndex);
 }
 
 enum { PALETTE_TABLE_ROW = 2 };
@@ -140,12 +138,10 @@ Next sub_80958CC(void) {
 
 /* ── sub_8095B0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r7; } call_palette_copyTableRow_80AA104_result_sub_8095B0C;
-/* register form: generated wrapper: palette_copyTableRow_80AA104 has no typed C interface yet */
-static inline call_palette_copyTableRow_80AA104_result_sub_8095B0C call_palette_copyTableRow_80AA104_sub_8095B0C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(palette_copyTableRow_80AA104);
-    return (call_palette_copyTableRow_80AA104_result_sub_8095B0C){ R1, R2, R3, R4, R5, R7 };
+u32 copy_palette_table_row(u32 rowIndex);
+/* generated wrapper: palette_copyTableRow_80AA104 calls its typed function copy_palette_table_row directly (C values, no guest registers) */
+static inline void call_palette_copyTableRow_80AA104_sub_8095B0C(u32 rowIndex) {
+    copy_palette_table_row(rowIndex);
 }
 
 /* Copy row 1 of the palette table. Always returns 0, which callers see as the Z flag set. */

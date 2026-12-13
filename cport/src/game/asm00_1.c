@@ -4734,9 +4734,10 @@ static inline call_SetScreenFade_result_pet_menuUpdateAndHandleExit_8005462 call
     return (call_SetScreenFade_result_pet_menuUpdateAndHandleExit_8005462){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: owPlayer_ClearStateBytes_D_E_F_809E04C has no typed C interface yet */
+void clear_owplayer_state_bytes(void);
+/* generated wrapper: owPlayer_ClearStateBytes_D_E_F_809E04C calls its typed function clear_owplayer_state_bytes directly (C values, no guest registers) */
 static inline void call_owPlayer_ClearStateBytes_D_E_F_809E04C(void) {
-    GUEST_CALL(owPlayer_ClearStateBytes_D_E_F_809E04C);
+    clear_owplayer_state_bytes();
 }
 
 typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result;

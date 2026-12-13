@@ -2349,7 +2349,7 @@ Next ow_findInteractableNPC_809E01C(void) {
 /* ── owPlayer_ClearStateBytes_D_E_F_809E04C ── */
 /* Zero the three state bytes at +0xD, +0xE and +0xF of the overworld player object
  * (byte_2009F4D..byte_2009F4F). Only memory changes; r0, r1 and the flags are untouched. */
-static void clear_owplayer_state_bytes(void) {
+void clear_owplayer_state_bytes(void) {
     u32 player = A_eOWPlayerObject;
     ST8(player + 0xD, 0);
     ST8(player + 0xE, 0);
@@ -2363,45 +2363,50 @@ Next owPlayer_ClearStateBytes_D_E_F_809E04C(void) {
 }
 
 /* ── spawnOWPlayerObjectForEnterMap_809e064 ── */
-/* spawnOWPlayerObjectForEnterMap_809e064:
- * Spawn the overworld player object when entering a map, then hook it into
- * the game state: record it as the current overworld player object and copy
- * the player's saved X/Y/Z position and facing direction into it.
- *
- * Inputs: r1-r3, r6, r7 are passed through to SpawnOWPlayerObject;
- *         r10 = toolkit pointer.
- * Outputs: r5 = spawned object pointer (0 if none spawned).
- * r2, r3, r4, r6, r7 are preserved: the original pushes r4/r6/r7 and pops
- * them on return, so the scratch game-state pointer it keeps in r6 never
- * escapes to the caller. */
-Next spawnOWPlayerObjectForEnterMap_809e064(void) {
-    /* Mirror the original's push {r4,r6,r7,lr}: these three registers are
-     * restored to their entry values no matter what the spawner did. */
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    R0 = 0; /* SpawnOWPlayerObject: create a fresh object */
-    R4 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5; } call_SpawnOWPlayerObject_result;
+/* register form: generated wrapper: SpawnOWPlayerObject has no typed C interface yet */
+static inline call_SpawnOWPlayerObject_result call_SpawnOWPlayerObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(SpawnOWPlayerObject);
+    return (call_SpawnOWPlayerObject_result){ R3, R5 };
+}
 
-    u32 player = R5;
-    if (player != 0) {
-        /* Keep the game-state pointer in a local: the original holds it in
-         * r6 only transiently and pops the caller's value back over it. */
-        u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
+/* Spawn the overworld player object for a map entry, then point the game state
+ * at it and copy the saved warp position and facing into it. Returns the new
+ * object (0 if none was spawned). The game state is read only when an object exists. */
+static u32 spawn_ow_player_for_enter_map(u32 arg1, u32 arg2, u32 arg3, u32 toolkit) {
+    u32 player_obj = call_SpawnOWPlayerObject(0, arg1, arg2, arg3, 0).r5;
+    if (player_obj == 0)
+        return player_obj;
 
-        ST32(gameState + oGameState_OverworldPlayerObjectPtr, player);
-        ST32(player + oOWPlayerObject_X, LD32(gameState + oGameState_PlayerX));
-        ST32(player + oOWPlayerObject_Y, LD32(gameState + oGameState_PlayerY));
-        ST32(player + oOWPlayerObject_Z, LD32(gameState + oGameState_PlayerZ));
-        ST8(player + oOWPlayerObject_FacingDirection,
-            LD32(gameState + oGameState_FacingDirectionAfterWarp));
-    }
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST32(game_state + oGameState_OverworldPlayerObjectPtr, player_obj);
 
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+    /* Place the new object at the position saved for this map entry. */
+    ST32(player_obj + oOWPlayerObject_X, LD32(game_state + oGameState_PlayerX));
+    ST32(player_obj + oOWPlayerObject_Y, LD32(game_state + oGameState_PlayerY));
+    ST32(player_obj + oOWPlayerObject_Z, LD32(game_state + oGameState_PlayerZ));
+
+    /* Only the low byte of the facing value is stored, as the original strb does. */
+    ST8(player_obj + oOWPlayerObject_FacingDirection,
+        LD32(game_state + oGameState_FacingDirectionAfterWarp));
+    return player_obj;
+}
+
+/* spawnOWPlayerObjectForEnterMap_809e064(r1, r2, r3, r10 = toolkit) -> r5 */
+Next spawnOWPlayerObjectForEnterMap_809e064(void) {
+    /* The spawn call overwrites r4 (its argument 0) and may change r6/r7. The original
+     * pushes and pops those registers, so they leave with their entry values. */
+    u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
+    R5 = spawn_ow_player_for_enter_map(R1, R2, R3, R10);
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2419,7 +2424,7 @@ static inline void call_SetEventFlagFromImmediate_SetPlayerCanMoveEventFlag(u32 
 static const u32 PLAYER_CAN_MOVE_FLAG_ID = 0x17;
 static const u32 PLAYER_CAN_MOVE_FLAG_ARG = 0x14;
 
-static void set_player_can_move_event_flag(void) {
+void set_player_can_move_event_flag(void) {
     call_SetEventFlagFromImmediate_SetPlayerCanMoveEventFlag(PLAYER_CAN_MOVE_FLAG_ID, PLAYER_CAN_MOVE_FLAG_ARG);
 }
 
@@ -2471,7 +2476,7 @@ static inline call_ClearPlayerCanMoveEventFlag_result call_ClearPlayerCanMoveEve
 /* Lock player movement for non-NPC dialogue (break, jack-in, object talk).
  * Sets the lock byte, then sets event flag EVENT_1718 (0x17, 0x18), which must be
  * set before the map-location change, and clears the player-can-move flag. */
-static void lock_player_for_non_npc_dialogue(void) {
+void lock_player_for_non_npc_dialogue(void) {
     ST8(A_eStruct200ace0, 1);
     call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(0x17, 0x18);  /* EVENT_1718 */
     call_ClearPlayerCanMoveEventFlag();
@@ -2521,9 +2526,10 @@ Next owPlayer_809E0C8(void) {
 
 /* ── owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetPlayerCanMoveEventFlag has no typed C interface yet */
+void set_player_can_move_event_flag(void);
+/* generated wrapper: SetPlayerCanMoveEventFlag calls its typed function set_player_can_move_event_flag directly (C values, no guest registers) */
 static inline void call_SetPlayerCanMoveEventFlag(void) {
-    GUEST_CALL(SetPlayerCanMoveEventFlag);
+    set_player_can_move_event_flag();
 }
 
 typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122;
@@ -2537,7 +2543,7 @@ static inline call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfter
 
 /* Ends non-NPC dialogue: clears the dialogue byte, re-enables player movement,
  * and clears the EVENT_1719 event flag (flag arguments 0x17, 0x19). */
-static void unlock_player_after_nonnpc_dialogue(void) {
+void unlock_player_after_nonnpc_dialogue(void) {
     ST8(A_eStruct200ace0, 0);
     call_SetPlayerCanMoveEventFlag();
     call_ClearEventFlagFromImmediate_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(0x17, 0x19);
@@ -2772,7 +2778,7 @@ Next returnZero_809E228(void) {
 /* Locks interaction with the overworld player object by setting its
  * InteractionLocked byte to TRUE. toolkit is the toolkit pointer (r10).
  * Returns the player object pointer (r3). */
-static u32 owPlayer_lockInteraction(u32 toolkit) {
+u32 owPlayer_lockInteraction(u32 toolkit) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
     ST8(playerObject + oOWPlayerObject_InteractionLocked, TRUE);
@@ -2789,7 +2795,7 @@ Next owPlayer_setInteractionLocked_809e230(void) {
 /* ── owPlayer_clearInteractionLocked_809e23c ── */
 /* Clear the interaction-lock flag on the overworld player object.
  * Takes the toolkit pointer (r10) and returns the player object pointer (r3). */
-static u32 clear_player_interaction_locked(u32 toolkit) {
+u32 clear_player_interaction_locked(u32 toolkit) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
     ST8(player + oOWPlayerObject_InteractionLocked, FALSE);

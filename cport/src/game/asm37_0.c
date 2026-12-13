@@ -2018,11 +2018,10 @@ static inline call_getWorkAreaPtr_2006CC0_813BD14_result call_getWorkAreaPtr_200
     return (call_getWorkAreaPtr_2006CC0_813BD14_result){ R7 };
 }
 
-typedef struct { u32 r2; } call_petnavi_setStat42ToStat3EPlusCounter_803CED4_result;
-/* register form: generated wrapper: petnavi_setStat42ToStat3EPlusCounter_803CED4 has no typed C interface yet */
-static inline call_petnavi_setStat42ToStat3EPlusCounter_803CED4_result call_petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
-    GUEST_CALL(petnavi_setStat42ToStat3EPlusCounter_803CED4);
-    return (call_petnavi_setStat42ToStat3EPlusCounter_803CED4_result){ R2 };
+void set_stat42_to_stat3e_plus_counter(u32 toolkit);
+/* generated wrapper: petnavi_setStat42ToStat3EPlusCounter_803CED4 calls its typed function set_stat42_to_stat3e_plus_counter directly (C values, no guest registers) */
+static inline void call_petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
+    set_stat42_to_stat3e_plus_counter(A_eToolkit);
 }
 
 void check_chip_vs_navi_stat(u32 toolkit);

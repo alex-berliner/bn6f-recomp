@@ -12333,52 +12333,98 @@ Next battleObject_navigationArrowInit_8116B00(void) {
 }
 
 /* ── sprite_dispatchVariantUpdate_8116B9C ── */
-/* sprite_dispatchVariantUpdate_8116B9C(r5 = sprite/object pointer):
- * Run the per-variant update routine selected by the byte at [r5+9], then
- * advance the sprite animation. The selector byte indexes a 3-entry word
- * table, so it only ever holds 0, 4 or 8 (byte offsets into the table).
- * All registers except r0/r1 (clobbered by the call) are passed through. */
-Next sprite_dispatchVariantUpdate_8116B9C(void) {
-    switch (LD8(R5 + 9)) {
-    case 0: GUEST_CALL(sprite_fallingObjectStepDown_8116BC0); break; /* off_8116BB4[0] */
-    case 4: GUEST_CALL(battleObject_sprOutWindTick_8116BFC); break; /* off_8116BB4[1] */
-    case 8: GUEST_CALL(sprite_scrollStepAndCullOffscreen_8116C14); break; /* off_8116BB4[2] */
-    }
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_dispatchVariantUpdate_8116B9C;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_dispatchVariantUpdate_8116B9C call_sprite_update_sprite_dispatchVariantUpdate_8116B9C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_dispatchVariantUpdate_8116B9C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Call the variant handler at a code address. The handler gets the variant
+ * index in r1 and the object in r5, and its r5 is read back afterwards,
+ * since the original passes that value on to sprite_update.
+ * register form: the handler is reached through a code address (mov lr, pc; bx r0). */
+static u32 call_variant_handler(u32 handler, u32 variant, u32 object) {
+    R1 = variant;
+    R5 = object;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+/* Run the handler for this object's variant, then the common sprite update.
+ * The variant index is the byte at object+9, used as a raw byte offset into
+ * the handler table (not scaled by 4). The outputs r2 r3 r5 r10 r11 are left
+ * by call_sprite_update_sprite_dispatchVariantUpdate_8116B9C. */
+static void dispatch_variant_then_update(u32 object) {
+    u32 variant = LD8(object + 9);
+    u32 handler = LD32(A_off_8116BB4 + variant);
+    u32 object_after_handler = call_variant_handler(handler, variant, object);
+    call_sprite_update_sprite_dispatchVariantUpdate_8116B9C(object_after_handler);
+}
+
+/* sprite_dispatchVariantUpdate_8116B9C: r5 = object -> r2 r3 r5 r10 r11 (from sprite_update) */
+Next sprite_dispatchVariantUpdate_8116B9C(void) {
+    dispatch_variant_then_update(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_fallingObjectStepDown_8116BC0 ── */
-/* sprite_fallingObjectStepDown_8116BC0(r5 = falling object state):
- * Move a falling object 8 pixels further down, then check it against the
- * stop depth selected by the state byte at [r5+4] (an index into the
- * halfword table at byte_8116BEC: 0x20, 0x30, ... 0x90). While the object
- * is still above its stop depth, nothing else happens; once it has reached
- * or passed it, snap its coordinate to the stop depth and store phase 4
- * into the state byte at [r5+9].
- *
- * Register results: r0/r1 = the coordinates read back (r0 becomes 4 when
- * the object settles), r2 = state byte * 2, r3 = the table entry
- * (or whatever sprite_setCoordinates leaves in r3 when it is called). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
+static inline void call_sprite_addCoordinates_sprite_fallingObjectStepDown_8116BC0(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_addCoordinates);
+}
+
+typedef struct { u32 r0, r1; } call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0;
+/* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
+static inline call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0 call_sprite_getCoordinates_sprite_fallingObjectStepDown_8116BC0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getCoordinates);
+    return (call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0){ R0, R1 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_sprite_fallingObjectStepDown_8116BC0;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sprite_fallingObjectStepDown_8116BC0 call_sprite_setCoordinates_sprite_fallingObjectStepDown_8116BC0(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sprite_fallingObjectStepDown_8116BC0){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Falling object: each step it moves 8 units down. Once its Y reaches the
+ * landing row for its fall index (a halfword table at byte_8116BEC), it snaps
+ * onto that row and moves to the landed state. */
+#define FALL_INDEX_OFFSET 4   /* byte: index into the landing-row table */
+#define FALL_STATE_OFFSET 9   /* byte: object state */
+#define FALL_STATE_LANDED 4
+
+static void sprite_fallingObjectStepDown(u32 sprite) {
+    call_sprite_addCoordinates_sprite_fallingObjectStepDown_8116BC0(0, 8, sprite);
+
+    call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0 pos = call_sprite_getCoordinates_sprite_fallingObjectStepDown_8116BC0(sprite);
+
+    /* Landing row for this fall index (halfword table, signed compare). */
+    u32 index = LD8(sprite + FALL_INDEX_OFFSET);
+    s32 landing_y = (s32)LD16(A_byte_8116BEC + index * 2);
+
+    /* Not down far enough yet: keep falling. */
+    if (landing_y > (s32)pos.r1)
+        return;
+
+    /* Reached the landing row: snap onto it and mark the object landed. */
+    call_sprite_setCoordinates_sprite_fallingObjectStepDown_8116BC0(pos.r0, (u32)landing_y, sprite);
+    ST8(sprite + FALL_STATE_OFFSET, FALL_STATE_LANDED);
+}
+
 Next sprite_fallingObjectStepDown_8116BC0(void) {
-    R0 = 0;
-    R1 = 8;
-    GUEST_CALL(sprite_addCoordinates);   /* move down by (0, 8) */
-    GUEST_CALL(sprite_getCoordinates);   /* r0 = x, r1 = y */
-
-    R2 = LD8(R5 + 4) << 1;               /* state byte -> halfword offset */
-    R3 = LD16(A_byte_8116BEC + R2);      /* stop depth for this state */
-
-    SET_FLAGS_CMP(R3, R1);
-    if ((s32)R3 <= (s32)R1) {            /* depth reached: settle here */
-        R1 = R3;
-        GUEST_CALL(sprite_setCoordinates);
-        R0 = 4;
-        ST8(R5 + 9, R0);                 /* advance to phase 4 */
-        SET_FLAGS_NZ(R0);
-    }
+    sprite_fallingObjectStepDown(R5);
     RETURN_TO_CALLER();
 }
 
@@ -12451,11 +12497,10 @@ Next sprite_scrollStepAndCullOffscreen_8116C14(void) {
 
 /* ── record_adjustNthSubRecordFieldC_8116C40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: record_getNthSubRecordPtr_8116CD4 has no typed C interface yet */
-static inline u32 call_record_getNthSubRecordPtr_8116CD4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(record_getNthSubRecordPtr_8116CD4);
-    return R0;
+u32 record_getNthSubRecordPtr(u32 record);
+/* generated wrapper: record_getNthSubRecordPtr_8116CD4 calls its typed function record_getNthSubRecordPtr directly (C values, no guest registers) */
+static inline u32 call_record_getNthSubRecordPtr_8116CD4(u32 record) {
+    return record_getNthSubRecordPtr(record);
 }
 
 /* Steps a sub-record's field at +0xC by 2 toward a bound, once per call.
@@ -12576,7 +12621,7 @@ Next sprite_tickMatchPaletteAnim_8116C78(void) {
 /* Return the address of the Nth sub-record of a record. The sub-record index is
  * the high nibble of the header byte at +2, scaled to a 16-byte stride (the
  * original's lsr #4 then lsl #4 is the same as masking with 0xF0). */
-static u32 record_getNthSubRecordPtr(u32 record) {
+u32 record_getNthSubRecordPtr(u32 record) {
     u32 header = LD8(record + 2);
     u32 subRecordOffset = header & 0xF0;
     return record + subRecordOffset;
@@ -18447,26 +18492,41 @@ Next sprite_initBattle_8118F44(void) {
 }
 
 /* ── sprite_dispatchUpdate_8118FC0 ── */
-/* sprite_dispatchUpdate_8118FC0: run the per-object update handler selected by byte 6 of the
- * object whose pointer is in R5, then advance the object's sprite animation.
- *
- * The handler table off_8118FD8 is indexed by that byte:
- *   0 -> nullsub_8118FE0  (a plain "bx lr" stub: no per-object update)
- *   1 -> battleObject_tickStateAndRefreshAnim_8118FE4
- * All registers are passed through to the handler untouched, and whatever
- * R0/R1 it leaves behind are forwarded to sprite_update (the original
- * dispatches with "mov lr, pc / bx r0" and then falls into "bl sprite_update"). */
-Next sprite_dispatchUpdate_8118FC0(void) {
-    u32 handlerIndex = LD8(R5 + 6);
-
-    /* Index 0 selects the nullsub stub; since that stub only does "bx lr",
-     * branching to it has no observable effect, so only the real handler
-     * needs to run here. */
-    if (handlerIndex != 0)
-        GUEST_CALL(battleObject_tickStateAndRefreshAnim_8118FE4);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_dispatchUpdate_8118FC0;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_dispatchUpdate_8118FC0 call_sprite_update_sprite_dispatchUpdate_8118FC0(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_dispatchUpdate_8118FC0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Indirect call to a dispatch target (bx rN). The target runs with the sprite
+ * object in r5 and may leave a different r5, which the sprite_update call below
+ * must see, so this returns r5 as the callee left it.
+ * register form: the target is a code address read from a table, so there is
+ * no typed function to call, and the updated r5 must be carried out of the call. */
+static u32 call_dispatch_target(u32 target, u32 sprite) {
+    R5 = sprite;
+    GUEST_CALL_ADDR(target);
+    return R5;
+}
+
+/* Run the handler chosen by the sprite's dispatch index, then update the sprite.
+ * The index is the byte at sprite+6 and selects a word in the handler table. */
+static void update_sprite(u32 sprite) {
+    u32 dispatch_index = LD8(sprite + 6);
+    u32 handler = LD32(A_off_8118FD8 + (dispatch_index << 2));
+    u32 sprite_after_handler = call_dispatch_target(handler, sprite);
+    call_sprite_update_sprite_dispatchUpdate_8118FC0(sprite_after_handler);
+}
+
+/* sprite_dispatchUpdate_8118FC0(r5 = sprite) -> r2 r3 r5 r10 r11
+ * The return address is saved first because the calls above overwrite LR. */
+Next sprite_dispatchUpdate_8118FC0(void) {
+    u32 return_address = LR;
+    update_sprite(R5);
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 

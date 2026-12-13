@@ -3540,41 +3540,40 @@ Next stateMachine_stepDispatch_801CE28(void) {
 }
 
 /* ── screenFadeOutStepTick_801CE6C ── */
-/* screenFadeOutStepTick_801CE6C: tick the staged fade driven by the work block at R5.
- *
- * work[7] counts the steps and work[6] is a per-block parameter. Each tick
- * calls sprite_setAffineTransform_802FE7A(0, 0x40, 0xE0 - 0x20 * step, work[6]); the third
- * argument shrinks by 0x20 per step, so the effect fades out in stages.
- * Once the step counter reaches 5 the block moves to state 4 (work[0])
- * and the counter is cleared.
- *
- * On early ticks r0 = step counter; on the finishing tick r0 = 0 and
- * r1..r3 are whatever sprite_setAffineTransform_802FE7A left. Flags: the original ends with
- * `cmp r0,#5` (c/v and, on the early-exit path, nz) followed by a
- * flag-setting `movs r0,#0` on the finishing path, so c/v always come
- * from the comparison and nz is overridden to "zero" only when the
- * counter reached 5. */
-Next screenFadeOutStepTick_801CE6C(void) {
-    u32 counter = LD8(R5 + 7);
-
-    R0 = 0;
-    R1 = 0x40;
-    R2 = 0xE0 - counter * 0x20;
-    R3 = LD8(R5 + 6);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setAffineTransform_802FE7A_result_screenFadeOutStepTick_801CE6C;
+/* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
+static inline call_sprite_setAffineTransform_802FE7A_result_screenFadeOutStepTick_801CE6C call_sprite_setAffineTransform_802FE7A_screenFadeOutStepTick_801CE6C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sprite_setAffineTransform_802FE7A);
+    return (call_sprite_setAffineTransform_802FE7A_result_screenFadeOutStepTick_801CE6C){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    counter = LD8(R5 + 7);
-    if ((s32)counter < 5) {
-        R0 = counter;
-        SET_FLAGS_CMP(counter, 5);
-    } else {
-        ST8(R5, 4);        /* state = 4 */
-        R0 = 0;
-        ST8(R5 + 7, 0);    /* step counter = 0 */
-        /* cmp then movs r0,#0: c/v from the comparison, nz from the mov. */
-        SET_FLAGS_CMP(counter, 5);
-        SET_FLAGS_NZ(0);
-    }
+/* screenFadeOutStepTick_801CE6C: advance a screen fade-out by one step.
+ * `fade` is the fade object: byte +7 is the step counter, byte +6 is a
+ * parameter passed to the affine setup. The callee's register results are
+ * left in the guest registers by the wrapper, so nothing is returned here. */
+static void screen_fade_out_step_tick(u32 fade) {
+    u32 step = LD8(fade + 7);
+    u32 scroll = 0xE0 - step * 0x20;     /* vertical position shrinks with each step */
+    u32 param = LD8(fade + 6);
+
+    call_sprite_setAffineTransform_802FE7A_screenFadeOutStepTick_801CE6C(0, 0x40, scroll, param);
+
+    /* Re-read the step counter: the call may have changed memory. */
+    if (LD8(fade + 7) < 5)
+        return;
+
+    /* Fade finished: move to state 4 and restart the step counter. */
+    ST8(fade, 4);
+    ST8(fade + 7, 0);
+}
+
+Next screenFadeOutStepTick_801CE6C(void) {
+    screen_fade_out_step_tick(R5);
     RETURN_TO_CALLER();
 }
 

@@ -9813,32 +9813,73 @@ Next chatbox_checkMaskPollInputs_812AEFC(void) {
 }
 
 /* ── scene_loadAndStartCutscene_812AF18 ── */
-/* scene_loadAndStartCutscene_812AF18: set up a scene — run its init routine, decompress and copy its
- * asset reference table, then load its graphics/text/sprite resources and start
- * its chatbox script. All registers the callers rely on are preserved. */
-Next scene_loadAndStartCutscene_812AF18(void) {
-    /* Initialize the scene state. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_decomp_buildInitRefTable_812AF3C_result;
+/* register form: generated wrapper: decomp_buildInitRefTable_812AF3C has no typed C interface yet */
+static inline call_decomp_buildInitRefTable_812AF3C_result call_decomp_buildInitRefTable_812AF3C(void) {
     GUEST_CALL(decomp_buildInitRefTable_812AF3C);
+    return (call_decomp_buildInitRefTable_812AF3C_result){ R4, R5, R6, R7 };
+}
 
-    /* Decompress the asset reference table and copy it into place. */
-    R0 = A_off_812B08C;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_scene_loadAndStartCutscene_812AF18;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_scene_loadAndStartCutscene_812AF18 call_decompAndCopyData_scene_loadAndStartCutscene_812AF18(u32 r0) {
+    R0 = r0;
     GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_scene_loadAndStartCutscene_812AF18){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* Load the decompressed tile/palette asset. */
+typedef struct { u32 r4, r5, r6, r7; } call_loadDecompressedAsset_812AF78_result;
+/* register form: generated wrapper: loadDecompressedAsset_812AF78 has no typed C interface yet */
+static inline call_loadDecompressedAsset_812AF78_result call_loadDecompressedAsset_812AF78(void) {
     GUEST_CALL(loadDecompressedAsset_812AF78);
+    return (call_loadDecompressedAsset_812AF78_result){ R4, R5, R6, R7 };
+}
 
-    /* Load and run the embedded text script archive. */
+typedef struct { u32 r4, r5, r6, r7; } call_textScript_loadAndRunEmbeddedArchive_812AF84_result;
+/* register form: generated wrapper: textScript_loadAndRunEmbeddedArchive_812AF84 has no typed C interface yet */
+static inline call_textScript_loadAndRunEmbeddedArchive_812AF84_result call_textScript_loadAndRunEmbeddedArchive_812AF84(void) {
     GUEST_CALL(textScript_loadAndRunEmbeddedArchive_812AF84);
+    return (call_textScript_loadAndRunEmbeddedArchive_812AF84_result){ R4, R5, R6, R7 };
+}
 
-    /* Initialize the sprite decomp tables. */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_decompInitRefs_812AF98_result;
+/* register form: generated wrapper: sprite_decompInitRefs_812AF98 has no typed C interface yet */
+static inline call_sprite_decompInitRefs_812AF98_result call_sprite_decompInitRefs_812AF98(void) {
     GUEST_CALL(sprite_decompInitRefs_812AF98);
+    return (call_sprite_decompInitRefs_812AF98_result){ R4, R5, R6, R7 };
+}
 
-    /* Scene-specific extra setup. */
+typedef struct { u32 r4, r5, r6; } call_sprite_decompressInitRefAssets_812AFA4_result;
+/* register form: generated wrapper: sprite_decompressInitRefAssets_812AFA4 has no typed C interface yet */
+static inline call_sprite_decompressInitRefAssets_812AFA4_result call_sprite_decompressInitRefAssets_812AFA4(void) {
     GUEST_CALL(sprite_decompressInitRefAssets_812AFA4);
+    return (call_sprite_decompressInitRefAssets_812AFA4_result){ R4, R5, R6 };
+}
 
-    /* Start the chatbox overlay for this scene. */
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline void call_chatbox_8040818_scene_loadAndStartCutscene_812AF18(void) {
     GUEST_CALL(chatbox_8040818);
+}
 
+/* Load and start a cutscene: build the init-ref table, decompress the
+ * cutscene data, then run its text script, sprites and chatbox.
+ * The original restores r5 from the stack on return, so the caller's r5
+ * comes back out unchanged. */
+static u32 load_and_start_cutscene(u32 callers_r5) {
+    call_decomp_buildInitRefTable_812AF3C();
+    call_decompAndCopyData_scene_loadAndStartCutscene_812AF18(A_off_812B08C);
+    call_loadDecompressedAsset_812AF78();
+    call_textScript_loadAndRunEmbeddedArchive_812AF84();
+    call_sprite_decompInitRefs_812AF98();
+    call_sprite_decompressInitRefAssets_812AFA4();
+    call_chatbox_8040818_scene_loadAndStartCutscene_812AF18();
+    return callers_r5;
+}
+
+/* scene_loadAndStartCutscene_812AF18: inputs r10 lr, output r5 (unchanged) */
+Next scene_loadAndStartCutscene_812AF18(void) {
+    R5 = load_and_start_cutscene(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9940,21 +9981,47 @@ Next textScript_loadAndRunEmbeddedArchive_812AF84(void) {
 }
 
 /* ── sprite_decompInitRefs_812AF98 ── */
-/* sprite_decompInitRefs_812AF98: decompress and copy the initRefs data at byte_812B1A0. */
-Next sprite_decompInitRefs_812AF98(void) {
-    R0 = A_byte_812B1A0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_sprite_decompInitRefs_812AF98;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_sprite_decompInitRefs_812AF98 call_decompAndCopyData_sprite_decompInitRefs_812AF98(u32 r0) {
+    R0 = r0;
     GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_sprite_decompInitRefs_812AF98){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Decompress the sprite init reference table (byte_812B1A0) into memory.
+ * The original pushes and pops LR around the call, so RETURN_TO_CALLER() covers that. */
+static void decomp_init_refs(void) {
+    call_decompAndCopyData_sprite_decompInitRefs_812AF98(A_byte_812B1A0);
+}
+
+/* sprite_decompInitRefs_812AF98: no inputs used; outputs r4-r7 are left as the callee sets them. */
+Next sprite_decompInitRefs_812AF98(void) {
+    decomp_init_refs();
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_decompressInitRefAssets_812AFA4 ── */
-/* sprite_decompressInitRefAssets_812AFA4: decompress the data referenced by the literal byte_812B1C0
- * (its initRefs blob) and copy it into place via decompAndCopyData.
- * All arguments were already set up by the caller; R0 must point at the
- * source word stream when the callee is entered. */
-Next sprite_decompressInitRefAssets_812AFA4(void) {
-    R0 = A_byte_812B1C0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_decompAndCopyData_result_sprite_decompressInitRefAssets_812AFA4;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_sprite_decompressInitRefAssets_812AFA4 call_decompAndCopyData_sprite_decompressInitRefAssets_812AFA4(u32 r0) {
+    R0 = r0;
     GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_sprite_decompressInitRefAssets_812AFA4){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Decompress and copy the init-refs data block (bn6f sprite_decompressInitRefAssets_812AFA4).
+ * The original loads the address byte_812B1C0 from a literal pool and passes it as r0. */
+static void load_init_refs(void) {
+    call_decompAndCopyData_sprite_decompressInitRefAssets_812AFA4(A_byte_812B1C0);
+}
+
+/* sprite_decompressInitRefAssets_812AFA4: 0812AFA4-0812AFB0 THUMB. Callers pass nothing; r4-r7 are whatever
+ * decompAndCopyData leaves, so the adapter writes no output registers. */
+Next sprite_decompressInitRefAssets_812AFA4(void) {
+    load_init_refs();
     RETURN_TO_CALLER();
 }
 
@@ -10700,35 +10767,72 @@ Next battle_submenuOpenTextWindows_812B4AC(void) {
 }
 
 /* ── sprite_drawIfFlagSet_812B504 ── */
-/* sprite_drawIfFlagSet_812B504(r5 = pointer to an object):
- * Test the flag byte at r5+0x1B for bit 4 (0x10). If set, invoke
- * battleObject_queueOamFromTableRow_811FAF4 with a fixed argument block (0xC80008, 0x20004, 0,
- * &dword_8129184, 0x80004000); otherwise return immediately.
- * r0 and r1 are always written (the load and the #0x10 happen before
- * the branch), r4 is preserved around the call, and on the early-exit
- * path the flags come from the TST. */
-Next sprite_drawIfFlagSet_812B504(void) {
-    u32 flagByte = LD8(R5 + 0x1B);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504 call_battleObject_queueOamFromTableRow_811FAF4_sprite_drawIfFlagSet_812B504(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = flagByte;   /* ldrb r0, [r5,#0x1b] */
-    R1 = 0x10;       /* mov r1, #0x10 */
+/* sprite_drawIfFlagSet_812B504: if the object's flag byte (+0x1B) has bit 0x10 set,
+ * queue its OAM table row with fixed arguments. Otherwise return the flag byte in r0,
+ * 0x10 in r1, and the flags from the TST. */
 
-    if ((flagByte & 0x10) == 0) {
-        /* Bit clear: TST result was zero, return with those flags. */
-        SET_FLAGS_NZ(flagByte & 0x10);
-    } else {
-        u32 savedR4 = R4;
+#define OBJ_DRAW_FLAGS_OFFSET 0x1B  /* flag byte inside the battle object */
+#define OBJ_DRAW_FLAG_DRAW    0x10  /* bit: draw this object's sprite */
 
-        R0 = 0xC80008;
-        R1 = 0x20004;
-        R2 = 0;
-        R3 = A_dword_8129184;
-        R4 = 0x80004000;
+/* Values the adapter writes back to guest registers. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r4;        /* entry value of r4, restored (the call overwrote it) */
+    u32 nzSource;  /* value whose N/Z flags match the original's flags */
+} SpriteDrawResult;
 
-        GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+/* Returns a value for SET_FLAGS_NZ that gives N = n and Z = z. */
+static u32 nz_source_from_flags(bool z, bool n) {
+    if (n)
+        return 0x80000000u;
+    return z ? 0 : 1;
+}
 
-        R4 = savedR4;   /* the original pushes/pops r4 around the call */
+static SpriteDrawResult sprite_drawIfFlagSet(u32 r4Entry, u32 object) {
+    SpriteDrawResult res;
+    u32 flagByte = LD8(object + OBJ_DRAW_FLAGS_OFFSET);
+    u32 flagBit = flagByte & OBJ_DRAW_FLAG_DRAW;
+
+    if (flagBit == 0) {
+        /* Not set: nothing is drawn. TST leaves Z set and N clear. */
+        res.r0 = flagByte;
+        res.r1 = OBJ_DRAW_FLAG_DRAW;
+        res.r4 = r4Entry;
+        res.nzSource = flagBit;
+        return res;
     }
+
+    /* Set: queue the OAM row. The callee's flags and results are left in place. */
+    call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504 draw =
+        call_battleObject_queueOamFromTableRow_811FAF4_sprite_drawIfFlagSet_812B504(0xC80008, 0x20004, 0,
+                                                       A_dword_8129184, 0x80004000);
+    res.r0 = draw.r0;
+    res.r1 = draw.r1;
+    res.r4 = r4Entry;
+    res.nzSource = nz_source_from_flags(draw.z, draw.n);
+    return res;
+}
+
+Next sprite_drawIfFlagSet_812B504(void) {
+    SpriteDrawResult res = sprite_drawIfFlagSet(R4, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R4 = res.r4;
+    SET_FLAGS_NZ(res.nzSource);
     RETURN_TO_CALLER();
 }
 

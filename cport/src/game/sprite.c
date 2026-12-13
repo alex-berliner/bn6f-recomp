@@ -1246,29 +1246,46 @@ Next sprite_clearFinalPalette(void) {
 }
 
 /* ── sprite_getFrameParameters ── */
-/* sprite_getFrameParameters(r5 = object header):
- * Reads the sprite parameters of the object's current animation frame.
- * Computes the sprite data address from the object's type/sprite-offset byte
- * at header +2 (low nibble dropped, so the offset is a multiple of 0x10), then
- * loads:
- *   r0 = attribute byte at sprite +2 (with the 0xC0 flip bits masked off
- *        when the byte at sprite +1 is nonzero),
- *   r1 = r2 = frame index byte at sprite +0,
- *   r3 = sprite data address.
- * Flags: the CMP against #0 leaves c set and v clear, nz per the tested byte. */
+/* Result of sprite_getFrameParameters: the attribute byte (cleared of the
+ * flip bits when the frame has a duration), the animation index, the sprite
+ * block address, and the frame duration that the original's CMP tested. */
+struct sprite_frame_params {
+    u32 attr_flags;
+    u32 anim_frame_duration;
+    u32 anim_index;
+    u32 sprite;
+};
+
+/* Bits cleared from the attribute byte when the frame duration is non-zero. */
+#define FRAME_ATTR_CLEAR_MASK 0xC0u
+
+/* Locate an object's sprite block (stored in the high nibble of its type byte,
+ * in 16-byte units from the object) and read its frame parameters. */
+static struct sprite_frame_params read_sprite_frame_params(u32 object) {
+    struct sprite_frame_params p;
+    u32 type_and_sprite_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+
+    p.sprite = (type_and_sprite_offset & 0xF0u) + object;
+    p.attr_flags = LD8(p.sprite + oObjectSprite_AttributeFlags);
+    p.anim_frame_duration = LD8(p.sprite + oObjectSprite_AnimFrameDuration);
+
+    /* A frame with a duration keeps only the attribute bits outside the mask. */
+    if (p.anim_frame_duration != 0)
+        p.attr_flags &= ~FRAME_ATTR_CLEAR_MASK;
+
+    p.anim_index = LD8(p.sprite + oObjectSprite_AnimationIndex);
+    return p;
+}
+
+/* sprite_getFrameParameters(r5 = object) -> r0 attr, r1/r2 anim index, r3 sprite block.
+ * C and V come from the original's CMP r1, #0 (C set, V clear); N/Z are clobbered. */
 Next sprite_getFrameParameters(void) {
-    u32 sprite = R5 + (LD8(R5 + 2) & 0xF0);
-    u32 flipTest = LD8(sprite + 1);
-    u32 attrs = LD8(sprite + 2);
-
-    SET_FLAGS_CMP(flipTest, 0); /* c = 1, v = 0 regardless of the branch below */
-    if (flipTest != 0)
-        attrs &= ~0xC0u; /* clear the h/v flip bits */
-
-    R0 = attrs;
-    R1 = LD8(sprite);
-    R2 = R1; /* the original loads the same byte twice */
-    R3 = sprite;
+    struct sprite_frame_params p = read_sprite_frame_params(R5);
+    R0 = p.attr_flags;
+    R1 = p.anim_index;
+    R2 = p.anim_index;
+    R3 = p.sprite;
+    SET_FLAGS_CMP(p.anim_frame_duration, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1303,64 +1320,91 @@ Next checkSubEntryHiddenFlag_8002E04(void) {
 }
 
 /* ── sprite_hasShadow ── */
-/* Object struct offsets used here (from the disassembly; the shared header
- * doesn't export them, so define them locally):
- *   +2: type/sprite-select byte -- upper nibble picks which 0x10-byte sprite
- *       struct belongs to this object
- *   +3: sprite state byte within that struct */
-#define oObjectHeader_TypeAndSpriteOffset_sprite_hasShadow 2
-#define oObjectSprite_SpriteFlags2              3
+/* sprite_hasShadow: 08002E3C-08002E52 THUMB, bn6f sprite.s:1383
+ * Sets the shadow bit (bit 0) and clears bit 2 of the object's sprite SpriteFlags2.
+ * The sprite lives at object + (TypeAndSpriteOffset & 0xF0).
+ * Flags: N/Z come from the final flag value, C/V from the address add. */
 
-/* sprite_hasShadow(r5 = object):
- * Mark the object's current sprite as casting a shadow: set bit 0 and clear
- * bit 2 of the sprite state byte.
- * Leaves r0 = new state byte, r1 = 4, r3 = sprite struct address.
- * Flags: N/Z come from the stored byte (the final BIC), while C/V come from
- * the earlier ADDS that built the sprite address -- BIC/ORR leave C/V alone. */
+typedef struct {
+    u32 flags;   /* new SpriteFlags2 value, the result of the final bit operation */
+    u32 mask;    /* r1 after the original runs: the last mask constant, 4 */
+    u32 sprite;  /* address of the sprite struct, left in r3 */
+    u32 offset;  /* masked sprite offset that was added to the object address */
+} ShadowFlagResult;
+
+static ShadowFlagResult set_sprite_shadow_flags(u32 object) {
+    ShadowFlagResult res;
+
+    /* Upper nibble of TypeAndSpriteOffset, scaled to a byte offset (value & 0xF0). */
+    u32 offset = (LD8(object + oObjectHeader_TypeAndSpriteOffset) >> 4) << 4;
+    u32 sprite = object + offset;
+
+    /* Set the shadow bit, clear bit 2, and store back as a byte. */
+    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags2);
+    flags = (flags | 1u) & ~4u;
+    ST8(sprite + oObjectSprite_SpriteFlags2, flags);
+
+    res.flags = flags;
+    res.mask = 4;
+    res.sprite = sprite;
+    res.offset = offset;
+    return res;
+}
+
+/* sprite_hasShadow(r5 = object) -> r0 = new flags, r1 = 4, r3 = sprite address */
 Next sprite_hasShadow(void) {
-    u32 select = (LD8(R5 + oObjectHeader_TypeAndSpriteOffset_sprite_hasShadow) >> 4) << 4;
-
-    /* adds r3, r3, r5: this is where C and V are established */
-    u32 sprite = select + R5;
-    SET_FLAGS_ADD(select, R5);
-
-    u32 state = LD8(sprite + oObjectSprite_SpriteFlags2);
-    state |= 1;   /* has shadow */
-    state &= ~4;  /* clear the "no shadow" flag */
-    ST8(sprite + oObjectSprite_SpriteFlags2, state);
-    /* bic only updates N/Z; C/V from the ADDS above must survive */
-    SET_FLAGS_NZ(state);
-
-    R0 = state;
-    R1 = 4;
-    R3 = sprite;
+    ShadowFlagResult res = set_sprite_shadow_flags(R5);
+    R0 = res.flags;
+    R1 = res.mask;
+    R3 = res.sprite;
+    /* The original's last ADDS sets C and V (offset + object), then the BIC sets N and Z. */
+    SET_FLAGS_ADD(res.offset, R5);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_removeShadow ── */
-/* Offsets from the disassembly that game.h doesn't define. */
-#define oObjectHeader_TypeAndSpriteOffset_sprite_removeShadow 2 /* header byte: high nibble = sprite struct index */
-#define oObjectSprite_Unk_03_sprite_removeShadow              3 /* sprite status byte */
+/* sprite_removeShadow: clears the shadow bits (0x01 and 0x04) in the
+ * SpriteFlags2 byte of the object's sprite block. The sprite block sits at
+ * object + (TypeAndSpriteOffset & 0xF0).
+ * Returns the sprite pointer, the new flags byte, the 0xF0-masked offset
+ * used by the pointer add (for the C and V flags), and the last mask value
+ * left in r1. */
+#define SPRITE_FLAG2_SHADOW_A 0x01
+#define SPRITE_FLAG2_SHADOW_B 0x04
 
-/* sprite_removeShadow(r5 = object header):
- * The high nibble of the header's type byte selects the object's sprite
- * struct (scaled by 16 as the offset from the header). This clears the
- * shadow bit (bit 0) and the bit-2 flag in that sprite's status byte.
- * Leaves r0 = new status byte, r1 = 4, r3 = sprite struct address,
- * nz from the status byte and c/v from the address add. */
+typedef struct {
+    u32 sprite;      /* r3: pointer to the sprite block */
+    u32 offset;      /* left operand of the pointer add (sets C/V) */
+    u32 flags;       /* r0: new SpriteFlags2 value (sets N/Z) */
+    u32 last_mask;   /* r1: last mask constant loaded */
+} ShadowClearResult;
+
+static ShadowClearResult clear_shadow_flags(u32 object) {
+    ShadowClearResult res;
+    /* The high nibble of the type byte is the offset to the sprite block. */
+    res.offset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
+    res.sprite = object + res.offset;
+
+    u32 flags = LD8(res.sprite + oObjectSprite_SpriteFlags2);
+    flags &= ~SPRITE_FLAG2_SHADOW_A;
+    flags &= ~SPRITE_FLAG2_SHADOW_B;
+    ST8(res.sprite + oObjectSprite_SpriteFlags2, flags);
+
+    res.flags = flags;
+    res.last_mask = SPRITE_FLAG2_SHADOW_B;
+    return res;
+}
+
+/* sprite_removeShadow(r5 = object) -> r0, r1, r3, nz, c, v */
 Next sprite_removeShadow(void) {
-    u32 spriteOffset = LD8(R5 + oObjectHeader_TypeAndSpriteOffset_sprite_removeShadow) & 0xF0;
-    u32 sprite = spriteOffset + R5;
-    SET_FLAGS_ADD(spriteOffset, R5); /* flags of the original ADDS r3, r3, r5 */
-
-    /* Drop the shadow flag and the bit-2 flag from the sprite status byte. */
-    u32 status = LD8(sprite + oObjectSprite_Unk_03_sprite_removeShadow) & ~0x05u;
-    SET_FLAGS_NZ(status);
-    ST8(sprite + oObjectSprite_Unk_03_sprite_removeShadow, status);
-
-    R0 = status;
-    R1 = 4;
-    R3 = sprite;
+    ShadowClearResult res = clear_shadow_flags(R5);
+    /* The pointer ADDS sets C and V; the later BICS set only N and Z. */
+    SET_FLAGS_ADD(res.offset, R5);
+    SET_FLAGS_NZ(res.flags);
+    R0 = res.flags;
+    R1 = res.last_mask;
+    R3 = res.sprite;
     RETURN_TO_CALLER();
 }
 
@@ -1405,17 +1449,22 @@ Next sprite_setColorShader(void) {
 }
 
 /* ── sprite_getColorShader ── */
-/* sprite_getColorShader(r0 = object header pointer):
- * Returns the color/palette shader halfword of the object's sprite. The sprite
- * data starts at the address given by the high nibble of the header's
- * TypeAndSpriteOffset field (a multiple-of-16 byte offset from the header),
- * and the shader value lives at +6 within it. Result in r0. */
+/* Returns the color-shader halfword of the sprite attached to an object.
+ * The sprite block sits at the object address plus the high nibble of
+ * oObjectHeader_TypeAndSpriteOffset, in 16-byte steps. */
+static u16 get_sprite_color_shader(u32 object) {
+    u8 typeAndSpriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+    u32 spriteBase = object + (u32)(typeAndSpriteOffset & 0xF0);
+    return LD16(spriteBase + oObjectSprite_ColorShader);
+}
+
+/* sprite_getColorShader: 08002EDC-08002EE8 THUMB, bn6f sprite.s:1503
+ *   inputs:  r0 lr
+ *   outputs: r0
+ *   clobbers (unused by callers): nz c v r3
+ *   preserved: - */
 Next sprite_getColorShader(void) {
-    u32 header = R0;
-
-    u32 spriteOffset = (LD8(header + 2) >> 4) << 4;
-    R0 = LD16(header + spriteOffset + 6);
-
+    R0 = get_sprite_color_shader(R0);
     RETURN_TO_CALLER();
 }
 

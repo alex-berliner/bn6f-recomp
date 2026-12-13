@@ -8010,26 +8010,41 @@ Next battle_findSpecificBossOnOpposingSide_802CA1E(void) {
 }
 
 /* ── sound_pushRequest_802CA5C ── */
-/* sound_pushRequest_802CA5C(r5 = sound request source):
- * Pack the signed sound id stored at offset 6 of the struct in r5 into a
- * FIFO record for the ARM7 sound handler and push it. The record value is
- *
- *     0x40000000 | (((id << 3) + 13) & 0x1FF) << 16 | 0x15
- *
- * i.e. bit 30 flags the record as a sound request, bits 16..24 carry the
- * packed id (9 bits, as used by the ARM7 side), and the low byte 0x15
- * selects the command. The remaining record words are the fixed tag/data
- * pair 0xB200, 0, 0. R5 is only read; R4/R6/R7 are untouched. */
-Next sound_pushRequest_802CA5C(void) {
-    u32 id = (u32)(s32)(s8)LD8(R5 + 6);
-    u32 packed = ((id << 3) + 13) & 0x1FF;
-
-    R0 = 0x40000000 | (packed << 16) | 0x15;
-    R1 = 0xB200;
-    R2 = 0;
-    R3 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; bool z, n, c, v; } call_fifo_pushRecord16_8009FF8_result_sound_pushRequest_802CA5C;
+/* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
+static inline call_fifo_pushRecord16_8009FF8_result_sound_pushRequest_802CA5C call_fifo_pushRecord16_8009FF8_sound_pushRequest_802CA5C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(fifo_pushRecord16_8009FF8);
+    return (call_fifo_pushRecord16_8009FF8_result_sound_pushRequest_802CA5C){ R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Sound FIFO request packing. Each request is a 32-bit word built from the
+ * channel/slot byte at offset 6 of the caller's struct, then sent with fixed
+ * parameters 0xB200, 0, 0 to fifo_pushRecord16. */
+#define SOUND_REQ_SLOT_OFFSET   6
+#define SOUND_REQ_SLOT_MASK     0x1FF
+#define SOUND_REQ_FIELD_MASK    0xFFFF00FFu
+#define SOUND_REQ_FLAG_BIT      0x40000000u
+#define SOUND_REQ_PARAM         0xB200u
+
+static void sound_pushRequest(u32 base) {
+    s32 slot = LDS8(base + SOUND_REQ_SLOT_OFFSET);
+    u32 word = ((u32)slot << 3) + 0xD;
+    word &= SOUND_REQ_SLOT_MASK;
+    word <<= 16;
+    word += 0x15;
+    word &= SOUND_REQ_FIELD_MASK;
+    word += SOUND_REQ_FLAG_BIT;
+    call_fifo_pushRecord16_8009FF8_sound_pushRequest_802CA5C(word, SOUND_REQ_PARAM, 0, 0);
+}
+
+/* sound_pushRequest_802CA5C(r5 = request base) */
+Next sound_pushRequest_802CA5C(void) {
+    sound_pushRequest(R5);
     RETURN_TO_CALLER();
 }
 

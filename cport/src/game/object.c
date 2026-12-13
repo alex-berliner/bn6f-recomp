@@ -6650,20 +6650,30 @@ Next GetAllianceDependentPanelParamArgs2(void) {
 }
 
 /* ── selectVirusOrNaviNamesAndWhich_800EC56 ── */
-/* selectVirusOrNaviNamesAndWhich_800EC56(r0 = battle chip ID):
- * Pick the text script holding the chip-name strings for the given chip ID:
- * IDs above 0xFF are navi chips, everything else is a regular virus chip.
- * Outputs: r0 = TextScript address (Virus or Navi chip name list),
- *          r1 = chip ID truncated to its low byte. */
+/* Result of selecting a chip-name table: the table's text script address and
+ * the chip index (low byte of the selector) that the caller uses within it. */
+typedef struct {
+    u32 textScript;
+    u32 chipIndex;
+} ChipNameSelection;
+
+/* Signed selector <= 0xFF uses the Virus chip-name table, larger values use
+ * the Navi chip-name table. The chip index is always the low byte. */
+static ChipNameSelection select_chip_name_table(u32 selector) {
+    ChipNameSelection result;
+    if ((s32)selector <= 0xFF)
+        result.textScript = A_TextScriptVirusChipNames;
+    else
+        result.textScript = A_TextScriptNaviChipNames;
+    result.chipIndex = selector & 0xFF;
+    return result;
+}
+
+/* selectVirusOrNaviNamesAndWhich_800EC56(r0 = selector) -> r0 = text script, r1 = chip index */
 Next selectVirusOrNaviNamesAndWhich_800EC56(void) {
-    u32 chipId = R0;
-
-    u32 nameScript = A_TextScriptVirusChipNames;
-    if ((s32)chipId > 0xFF)
-        nameScript = A_TextScriptNaviChipNames;
-
-    R0 = nameScript;
-    R1 = chipId & 0xFF;
+    ChipNameSelection selection = select_chip_name_table(R0);
+    R0 = selection.textScript;
+    R1 = selection.chipIndex;
     RETURN_TO_CALLER();
 }
 

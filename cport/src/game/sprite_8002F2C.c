@@ -9,32 +9,36 @@
 #include "runtime.h"
 
 /* ── sprite_clearMosaic ── */
-/* Field offsets the disassembly references symbolically. Define them here in
- * case they are not already provided by the shared header. */
+/* Clears the mosaic bit of a sprite sub-object. The sprite sub-object sits at
+ * the object address plus the high nibble of the header's TypeAndSpriteOffset
+ * byte, scaled by 16. */
+#define SPRITE_MOSAIC_BIT 0x10
 
+typedef struct {
+    u32 r0;     /* always the mosaic bit value (the original leaves r0 = 0x10) */
+    u32 r1;     /* sprite flags after the mosaic bit is cleared */
+    u32 r3;     /* address of the sprite sub-object */
+} ClearMosaicResult;
 
-/* sprite_clearMosaic(r5 = object):
- * Clears the mosaic bit (0x10) in the object's sprite flag byte.
- * The sprite struct is selected by the high nibble of the object's
- * type/sprite-offset byte, so the flag byte lives at
- * r5 + (typeAndSpriteOffset & 0xF0) + oObjectSprite_SpriteFlags.
- * Leaves r0 = 0x10 (the cleared mask), r1 = new flag byte,
- * r3 = address of the sprite struct, and flags from the address add. */
-Next sprite_clearMosaic(void) {
-    u32 obj = R5;
+static ClearMosaicResult clear_sprite_mosaic(u32 object) {
+    ClearMosaicResult result;
+    u32 sprite = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
+    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags) & ~SPRITE_MOSAIC_BIT;
 
-    u32 spriteOffset = LD8(obj + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
-    u32 sprite = obj + spriteOffset;
-
-    /* ADDS sets c/v/nz, which callers inspect */
-    R3 = sprite;
-    SET_FLAGS_ADD(spriteOffset, obj);
-
-    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags) & ~0x10;
     ST8(sprite + oObjectSprite_SpriteFlags, flags);
 
-    R0 = 0x10;
-    R1 = flags;
+    result.r0 = SPRITE_MOSAIC_BIT;
+    result.r1 = flags;
+    result.r3 = sprite;
+    return result;
+}
+
+/* sprite_clearMosaic(r5 = object) -> r0, r1, r3 */
+Next sprite_clearMosaic(void) {
+    ClearMosaicResult result = clear_sprite_mosaic(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -72,48 +76,58 @@ Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
 }
 
 /* ── sprite_getFlip ── */
-/* sprite_getFlip(r0 = object header pointer):
- * Returns the flip value (0-3) stored in bits 4-5 of the sprite's Unk_16
- * field. The sprite offset byte's low nibble is masked off (the offset is
- * always a multiple of 16), then used to step from the header to the
- * sprite struct.
- * Outputs: r0 = flip value. */
+/* Flip bits of an object's current sprite frame (bits 4-5 of CurFrame).
+ * The sprite struct lives at the object address plus the SpriteOffset
+ * byte with its low nibble cleared. */
+static u32 get_sprite_flip_bits(u32 object) {
+    u32 sprite_offset = LD8(object + oObjectHeader_SpriteOffset) & 0xF0;
+    u32 sprite = object + sprite_offset;
+    u32 cur_frame = LD8(sprite + oObjectSprite_CurFrame);
+    return (cur_frame & 0x30) >> 4;
+}
+
+/* sprite_getFlip(r0 = object) -> r0 */
 Next sprite_getFlip(void) {
-    u32 header = R0;
-
-    /* oObjectHeader_SpriteOffset (byte at +2): sprite data offset, 16-aligned */
-    u32 sprite = header + (LD8(header + 2) & 0xF0);
-    R0 = (LD8(sprite + oObjectSprite_CurFrame) & 0x30) >> 4;
-
+    R0 = get_sprite_flip_bits(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_noShadow ── */
-/* sprite_noShadow(r5 = object):
- * Marks the object's current sprite as having no shadow. The sprite record
- * lives at obj + (oObjectHeader_SpriteOffset & ~0xF) (offsets 0x02 in the
- * header, sprite records are 16-byte aligned), and the flag byte at offset 3
- * of the sprite (the "Unk_03" attribute) gets bit 2 set and bit 0 cleared.
- *
- * Returns:
- *   r0 = updated attribute byte, r1 = 1, r3 = address of the sprite record
- *   nz = from the final BIC on the attribute byte; c/v = from the ADDS that
- *   forms the sprite address (logical ops in Thumb don't touch c/v). */
+/* sprite_noShadow: set the sprite's shadow-off bit and clear bit 0 of SpriteFlags2.
+ * The sprite block is found from the high nibble of the object's SpriteOffset
+ * (times 16), added to the object pointer. */
+
+typedef struct {
+    u32 flags;       /* new SpriteFlags2 byte, zero-extended (r0) */
+    u32 sprite;      /* sprite block pointer (r3) */
+    u32 spriteBase;  /* SpriteOffset high nibble * 16, the first addend of the ADDS */
+    u32 mask;        /* last value written to r1 (always 1) */
+} SpriteNoShadowResult;
+
+static SpriteNoShadowResult set_sprite_no_shadow(u32 object) {
+    SpriteNoShadowResult result;
+    u32 spriteOffset = LD8(object + oObjectHeader_SpriteOffset);
+
+    result.spriteBase = spriteOffset & 0xF0;   /* lsr #4 then lsl #4 */
+    result.sprite = result.spriteBase + object;
+
+    result.flags = LD8(result.sprite + oObjectSprite_SpriteFlags2);
+    result.flags = (result.flags | 4) & ~1u;   /* set shadow-off bit 2, clear bit 0 */
+    ST8(result.sprite + oObjectSprite_SpriteFlags2, result.flags);
+
+    result.mask = 1;
+    return result;
+}
+
+/* sprite_noShadow(r5 = object) -> r0 (new flags), r1 (1), r3 (sprite pointer), nz c v.
+ * C and V come from the ADDS that forms the sprite pointer; N and Z come from the final BIC. */
 Next sprite_noShadow(void) {
-    u32 offset = LD8(R5 + 2);               /* oObjectHeader_SpriteOffset */
-    u32 sprite = R5 + (offset & ~0xFu);     /* round down to 16-byte record */
-    SET_FLAGS_ADD(sprite, R5);
-
-    u32 attrs = LD8(sprite + 3);            /* oObjectSprite_SpriteFlags2 */
-    attrs |= 4;                             /* no-shadow bit on */
-    attrs &= ~1u;                           /* bit 0 off */
-    SET_FLAGS_NZ(attrs);
-
-    ST8(sprite + 3, attrs);
-
-    R0 = attrs;
-    R1 = 1;
-    R3 = sprite;
+    SpriteNoShadowResult res = set_sprite_no_shadow(R5);
+    R3 = res.sprite;
+    SET_FLAGS_ADD(res.spriteBase, R5);
+    R0 = res.flags;
+    R1 = res.mask;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -135,17 +149,32 @@ Next sprite_setUnk0x2c(void) {
 }
 
 /* ── sprite_getUnk0x2c ── */
-/* sprite_getUnk0x2c(r5 = object):
- * The object header's TypeAndSprite field (offset 2) packs the sprite's
- * offset within the object into its high nibble; use it (as a multiple of
- * 0x10) to reach the object's sprite record and return its Unk_2c word.
- * The ADD is the last flag-setting instruction, so carry is produced. */
+/* sprite_getUnk0x2c: 08002FB2-08002FBE THUMB, bn6f sprite.s:1683.
+ * Reads the script parameter of the sprite that belongs to an object. The sprite
+ * sits at the object address plus the high nibble of the header's type/sprite byte,
+ * scaled by 16. The adapter sets C from that final add, as the original's ADDS does.
+ * Returns r0 = script parameter; C = carry out of (sprite offset + object). */
+typedef struct {
+    u32 scriptParam;   /* value for r0 */
+    u32 spriteOffset;  /* operand of the address add, for the carry flag */
+} SpriteScriptParam;
+
+static SpriteScriptParam get_sprite_script_param(u32 object) {
+    u32 typeAndSpriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+    u32 spriteOffset = (typeAndSpriteOffset >> 4) << 4;  /* keep the high nibble, times 16 */
+    u32 spriteAddr = spriteOffset + object;
+
+    SpriteScriptParam result;
+    result.scriptParam = LD32(spriteAddr + oObjectSprite_ScriptParam);
+    result.spriteOffset = spriteOffset;
+    return result;
+}
+
+/* sprite_getUnk0x2c: inputs r5 = object; outputs r0 = script parameter, C flag */
 Next sprite_getUnk0x2c(void) {
-    u32 spriteOffset = LD8(R5 + 2) & 0xF0;
-
-    R0 = LD32(R5 + spriteOffset + oObjectSprite_ScriptParam);
-    SET_FLAGS_ADD(spriteOffset, R5);
-
+    SpriteScriptParam res = get_sprite_script_param(R5);
+    R0 = res.scriptParam;
+    SET_FLAGS_ADD(res.spriteOffset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -212,16 +241,24 @@ Next sprite_setSubRecordFieldA_8003060(void) {
 }
 
 /* ── slotList_storeHalfwordAndClearField_800306C ── */
-/* slotList_storeHalfwordAndClearField_800306C(r0 = value, r5 = list base):
- * The high nibble of the byte at r5+2 selects a 16-byte slot in the list.
- * Store r0 as a halfword at slot+8 and clear the 32-bit field at slot+0x24
- * (which extends into the following slot). */
+/* Header byte at slot+2 holds the slot's pool index in its high nibble.
+ * Returns the entry base: slot plus that nibble with the low 4 bits cleared. */
+static u32 slot_entry_base(u32 slot) {
+    u8 header = LD8(slot + 2);
+    return slot + (header & 0xF0);
+}
+
+/* Store a halfword at entry+8 and zero the 32-bit field at entry+0x24. */
+static void slot_store_halfword_and_clear_field(u16 value, u32 slot) {
+    u32 entry = slot_entry_base(slot);
+    ST16(entry + 8, value);
+    ST32(entry + 0x24, 0);
+}
+
+/* slotList_storeHalfwordAndClearField_800306C (0800306C): r0 = halfword value, r5 = slot.
+ * Clobbers r0 and r3; no outputs and no flags. */
 Next slotList_storeHalfwordAndClearField_800306C(void) {
-    u32 slot = R5 + (LD8(R5 + 2) & 0xF0);
-
-    ST16(slot + 8, R0);
-    ST32(slot + 0x24, 0);
-
+    slot_store_halfword_and_clear_field((u16)R0, R5);
     RETURN_TO_CALLER();
 }
 
