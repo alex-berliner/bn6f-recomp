@@ -41,9 +41,10 @@ static inline call_object_getFrontDirection_result_battle_aiAttackWindupTick cal
     return (call_object_getFrontDirection_result_battle_aiAttackWindupTick){ R0 };
 }
 
-/* register form: generated wrapper: nullsub_12 has no typed C interface yet */
+void nullsub_12_body(void);
+/* generated wrapper: nullsub_12 calls its typed function nullsub_12_body directly (C values, no guest registers) */
 static inline void call_nullsub_12(void) {
-    GUEST_CALL(nullsub_12);
+    nullsub_12_body();
 }
 
 typedef struct { u32 r1, r3, r5, r8, r9, r10; } call_battle_aiBusterAttackTick_80EBE54_result;

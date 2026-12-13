@@ -1387,32 +1387,40 @@ Next sprite_applyComputedPaletteAndUpdate_8119BD0(void) {
 }
 
 /* ── object_setSpritePosition_8119BE8 ── */
-/* object_setSpritePosition_8119BE8(r0 = x, r1 = y, r2 = object index):
- * Look up the object's struct in the table rooted at 0x2008450; if the
- * lookup succeeds, move its sprite to (x, y). The lookup also yields a
- * value in r1 which is handed to sprite_setCoordinates via r5.
- * r4-r7 (and r3) are preserved for the caller. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_object_setSpritePosition_8119BE8;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_object_setSpritePosition_8119BE8 call_getStructFrom2008450_object_setSpritePosition_8119BE8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_object_setSpritePosition_8119BE8){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_object_setSpritePosition_8119BE8;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_object_setSpritePosition_8119BE8 call_sprite_setCoordinates_object_setSpritePosition_8119BE8(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_object_setSpritePosition_8119BE8){ R3 };
+}
+
+/* Move the sprite of the object slot `slot` to (x, y), if that slot has one.
+ * Returns the caller's r5 unchanged: the original borrows r5 to hold the sprite
+ * struct for sprite_setCoordinates, then restores it. */
+static u32 set_object_sprite_position(u32 x, u32 y, u32 slot, u32 caller_r5) {
+    call_getStructFrom2008450_result_object_setSpritePosition_8119BE8 sprite = call_getStructFrom2008450_object_setSpritePosition_8119BE8(slot);
+
+    if (!sprite.z)
+        call_sprite_setCoordinates_object_setSpritePosition_8119BE8(x, y, sprite.r1);   /* r1 = sprite struct */
+
+    return caller_r5;
+}
+
+/* object_setSpritePosition_8119BE8(r0 = x, r1 = y, r2 = slot); r5 is preserved */
 Next object_setSpritePosition_8119BE8(void) {
-    u32 x = R0;
-    u32 y = R1;
-
-    /* r0 = struct lookup for object r2; the callee's null check gives
-     * the Z flag the original branches on. */
-    R0 = R2;
-    GUEST_CALL(getStructFrom2008450); /* answers in Z; the original branches on it */
-
-    if (!ZERO_FLAG()) {
-        u32 sprite = R1;   /* sprite/bank id returned by the lookup */
-        u32 savedR5 = R5;  /* sprite_setCoordinates clobbers r5 */
-
-        R5 = sprite;
-        R0 = x;
-        R1 = y;
-        GUEST_CALL(sprite_setCoordinates);
-
-        R5 = savedR5;      /* original restores the caller's r5 via pop */
-    }
-
+    R5 = set_object_sprite_position(R0, R1, R2, R5);
     RETURN_TO_CALLER();
 }
 

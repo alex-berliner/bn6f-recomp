@@ -60913,11 +60913,10 @@ static inline call_object_spawnCollisionEffect_result call_object_spawnCollision
     return (call_object_spawnCollisionEffect_result){ R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_sub_80C69AC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_sub_80C69AC(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 r2; } call_object_setFlag1_result_sub_80C69AC;

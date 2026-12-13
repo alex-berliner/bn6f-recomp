@@ -150,21 +150,19 @@ Next sprite_getUnk0x2c(void) {
 }
 
 /* ── object_writeSubstructField30_8002FEC ── */
-/* object_writeSubstructField30_8002FEC(r0 = value, r5 = object):
- * Store `value` into a field of one of the sub-structures attached to `object`.
- * The high nibble of the byte at object+2 selects which sub-structure
- * (index * 0x10 bytes), and the value goes to its field at +0x30.
- * Returns the address written to in r3; the v flag reflects the address
- * computation (ADDS), as callers expect. */
+/* Store value at the 0x30 field of the object's substructure. The substructure
+ * starts at the object base plus the high nibble of byte +2, with the low
+ * nibble cleared, so it sits on a 16-byte boundary. */
+static void object_write_substruct_field30(u32 value, u32 object) {
+    u32 substruct_offset = (u32)(LD8(object + 2) & 0xF0);
+    u32 substruct = object + substruct_offset;
+    ST32(substruct + 0x30, value);
+}
+
+/* object_writeSubstructField30_8002FEC(r0 = value, r5 = object base); no results.
+ * Flags and r3 are clobbered, but callers don't rely on them. */
 Next object_writeSubstructField30_8002FEC(void) {
-    u32 base = R5;
-    u32 offset = (LD8(base + 2) >> 4) << 4; /* high nibble -> byte offset */
-    u32 target = offset + base;
-
-    ST32(target + 0x30, R0);
-
-    R3 = target;
-    SET_FLAGS_ADD(offset, base);
+    object_write_substruct_field30(R0, R5);
     RETURN_TO_CALLER();
 }
 

@@ -946,11 +946,10 @@ Next battle_objectCleanup(void) {
 
 /* ── battle_killObjectWithDependents ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_killObjectWithDependents(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battle_killObjectWithDependents(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 r0, r2, r4, r6; } call_battle_findPlayerByAlliance_800EB6C_result;
@@ -8512,12 +8511,10 @@ static inline call_sprite_setAlpha_result call_sprite_setAlpha(u32 r0, u32 r2, u
     return (call_sprite_setAlpha_result){ R3, R7 };
 }
 
-typedef struct { u32 r2, r3, r5, r6; } call_object_setPanelsFromCoordinates_result;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result call_object_setPanelsFromCoordinates(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result){ R2, R3, R5, R6 };
+u32 set_panels_from_object(u32 obj);
+/* generated wrapper: object_setPanelsFromCoordinates calls its typed function set_panels_from_object directly (C values, no guest registers) */
+static inline void call_object_setPanelsFromCoordinates(u32 obj) {
+    set_panels_from_object(obj);
 }
 
 typedef struct { bool z, n, c, v; } call_object_isCurrentPanelValid_result_battleObject_updateAttachedArmCoords_80E4AAE;
@@ -8528,11 +8525,10 @@ static inline call_object_isCurrentPanelValid_result_battleObject_updateAttached
     return (call_object_isCurrentPanelValid_result_battleObject_updateAttachedArmCoords_80E4AAE){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_updateAttachedArmCoords_80E4AAE(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_updateAttachedArmCoords_80E4AAE(u32 object) {
+    return object_read_flags(object);
 }
 
 /* Calls loc_8002F02 (0x08002F02), which has no generated wrapper.
@@ -14864,7 +14860,7 @@ Next battle_spawnKind80InheritingElement(void) {
 /* ── nullsub_12 ── */
 /* nullsub_12 (080E956E): empty routine. The original is a bare `mov pc, lr`,
  * so it does nothing and returns to its caller. */
-static void nullsub_12_body(void) {
+void nullsub_12_body(void) {
     /* Intentionally empty. */
 }
 
@@ -18110,9 +18106,10 @@ static inline call_object_getFrontDirection_result_battleAi_spawnTempAttackObjec
     return (call_object_getFrontDirection_result_battleAi_spawnTempAttackObjectStep_80EB862){ R0 };
 }
 
-/* register form: generated wrapper: nullsub_12 has no typed C interface yet */
+void nullsub_12_body(void);
+/* generated wrapper: nullsub_12 calls its typed function nullsub_12_body directly (C values, no guest registers) */
 static inline void call_nullsub_12(void) {
-    GUEST_CALL(nullsub_12);
+    nullsub_12_body();
 }
 
 typedef struct { u32 flip; } call_object_getFlip_result_battleAi_spawnTempAttackObjectStep_80EB862;

@@ -539,9 +539,10 @@ Next enemy_getArmPosition_800F26C(void) {
 
 /* ── battleObject_runEmptyNameHook_800F2AA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: nullsub_3 has no typed C interface yet */
+void nullsub_3_body(void);
+/* generated wrapper: nullsub_3 calls its typed function nullsub_3_body directly (C values, no guest registers) */
 static inline void call_nullsub_3(void) {
-    GUEST_CALL(nullsub_3);
+    nullsub_3_body();
 }
 
 /* Calls an empty hook for a battle object. The original loads the object's name ID
@@ -560,7 +561,7 @@ Next battleObject_runEmptyNameHook_800F2AA(void) {
 /* ── nullsub_3 ── */
 /* nullsub_3: 0800F2B4-0800F2B6 THUMB, bn6f asm00_2.s:819
  * A no-op hook. Callers use it as a placeholder, so it does nothing and returns. */
-static void nullsub_3_body(void) {
+void nullsub_3_body(void) {
 }
 
 /* nullsub_3(inputs: lr) -> none
@@ -571,24 +572,38 @@ Next nullsub_3(void) {
 }
 
 /* ── object_setAnimation ── */
-/* object_setAnimation(r0 = animation id, r5 = battle object):
- * Start playing the given animation on the object: store it as the current
- * animation, then write 0xFF into the "queued animation" slot, which the
- * animation task picks up on its next update.
- * The call to nullsub_3 is an empty hook; it changes nothing, so the value
- * stored as the current animation is the animation id passed in r0.
- * Returns r0 = 0xFF (the value written to CurAnimCopy) and
- * r1 = the object's NameID, which the original loads before the hook call. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: nullsub_3 has no typed C interface yet */
+static inline void call_nullsub_3_object_setAnimation(void) {
+    GUEST_CALL(nullsub_3);
+}
+
+/* object_setAnimation: sets the object's current animation to r0 and marks the
+ * animation copy as unset (0xFF). Returns r0 = 0xFF and r1 = the object's NameID,
+ * which the original leaves in r1 after its call to nullsub_3. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} SetAnimationResult;
+
+static SetAnimationResult set_object_animation(u32 object, u32 animation) {
+    SetAnimationResult res;
+    u32 name_id = LD16(object + oBattleObject_NameID);
+
+    call_nullsub_3_object_setAnimation();
+    ST8(object + oBattleObject_CurAnim, animation);
+    ST8(object + oBattleObject_CurAnimCopy, 0xFF);
+
+    res.r0 = 0xFF;
+    res.r1 = name_id;
+    return res;
+}
+
+/* object_setAnimation(r0 = animation, r5 = object) -> r0 = 0xFF, r1 = NameID */
 Next object_setAnimation(void) {
-    u32 anim = R0;
-    u32 obj = R5;
-
-    R1 = LD16(obj + oBattleObject_NameID);
-
-    ST8(obj + oBattleObject_CurAnim, anim);
-    ST8(obj + oBattleObject_CurAnimCopy, 0xFF);
-
-    R0 = 0xFF;
+    SetAnimationResult res = set_object_animation(R5, R0);
+    R0 = res.r0;
+    R1 = res.r1;
     RETURN_TO_CALLER();
 }
 
@@ -1429,11 +1444,10 @@ Next battle_objectDestroyBlinkStep(void) {
 
 /* ── battleObject_tryGetNextPanelInFacingDirection_800F964 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_tryGetNextPanelInFacingDirection_800F964(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_tryGetNextPanelInFacingDirection_800F964(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 dx, dy, extra; } call_dirOffsetFromAlliance_800F9DE_result;
@@ -2514,14 +2528,25 @@ Next battle_aiActorKind_getBeastOutCostBase_800FD0A(void) {
 }
 
 /* ── object_setDefaultCounterTime ── */
-/* object_setDefaultCounterTime:
- * Reset the counter timer of the object the caller is working on (the callee
- * picks the object up from r5/r10) to the game's default of 0x10 frames.
- * Everything else (result registers, flags, LR) is whatever the callee leaves
- * behind; this wrapper only supplies the default time in r0. */
-Next object_setDefaultCounterTime(void) {
-    R0 = 0x10;                       /* default counter time */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_setCounterTime_result;
+/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
+static inline call_object_setCounterTime_result call_object_setCounterTime(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_setCounterTime);
+    return (call_object_setCounterTime_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_setDefaultCounterTime: sets an object's counter to the default time (0x10).
+ * The callee's results and flags are left as the wrapper call leaves them. */
+static void set_object_default_counter_time(u32 object) {
+    call_object_setCounterTime(0x10, object);
+}
+
+/* object_setDefaultCounterTime(r5 = object) -> r0..r3, c, v as left by object_setCounterTime */
+Next object_setDefaultCounterTime(void) {
+    set_object_default_counter_time(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3279,11 +3304,10 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     return (call_PlaySoundEffect_result){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 r2; } call_object_setFlag1_result;

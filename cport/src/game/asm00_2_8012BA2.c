@@ -4176,11 +4176,10 @@ static inline call_battle_isPaused_result_battle_runObjectAI_80143FC call_battle
     return (call_battle_isPaused_result_battle_runObjectAI_80143FC){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_runObjectAI_80143FC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battle_runObjectAI_80143FC(u32 object) {
+    return object_read_flags(object);
 }
 
 void increment_ai_script_counter(u32 battle_object_addr);
@@ -6217,10 +6216,10 @@ static inline call_sprite_setFlip_result_battle_ai_attackVars_step3_8014E08 call
     return (call_sprite_setFlip_result_battle_ai_attackVars_step3_8014E08){ R3 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 typedef struct { u32 r1, r6, r7; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_ai_attackVars_step3_8014E08;
@@ -6324,12 +6323,10 @@ static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result call_battle_s
     return (call_battle_setPlayerNaviStatsField0E_8015BEC_result){ R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result;
-/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
-static inline call_object_clearInvulnerableTime_result call_object_clearInvulnerableTime(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearInvulnerableTime);
-    return (call_object_clearInvulnerableTime_result){ R1, R2 };
+void clear_invulnerable_time(u32 object);
+/* generated wrapper: object_clearInvulnerableTime calls its typed function clear_invulnerable_time directly (C values, no guest registers) */
+static inline void call_object_clearInvulnerableTime(u32 object) {
+    clear_invulnerable_time(object);
 }
 
 typedef struct { u32 r1, r3; bool c, v; } call_sprite_clearFinalPalette_result;
@@ -6737,10 +6734,10 @@ static inline void call_sprite_setFlip_ai_stepForwardAttackUpdate(u32 r0, u32 r5
     GUEST_CALL(sprite_setFlip);
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_ai_stepForwardAttackUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_ai_stepForwardAttackUpdate(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 typedef struct { u32 spawn_arg; u32 scratch_6; u32 vars; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_stepForwardAttackUpdate;
@@ -6840,10 +6837,10 @@ static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result_ai_stepForwar
     return (call_battle_setPlayerNaviStatsField0E_8015BEC_result_ai_stepForwardAttackUpdate){ R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
-static inline void call_object_clearInvulnerableTime_ai_stepForwardAttackUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearInvulnerableTime);
+void clear_invulnerable_time(u32 object);
+/* generated wrapper: object_clearInvulnerableTime calls its typed function clear_invulnerable_time directly (C values, no guest registers) */
+static inline void call_object_clearInvulnerableTime_ai_stepForwardAttackUpdate(u32 object) {
+    clear_invulnerable_time(object);
 }
 
 enum {
@@ -7880,10 +7877,10 @@ static inline call_sprite_setFlip_result_battle_naviAttackIntroStep call_sprite_
     return (call_sprite_setFlip_result_battle_naviAttackIntroStep){ R3 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battle_naviAttackIntroStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_naviAttackIntroStep(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 typedef struct { u32 r6, r7; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviAttackIntroStep;
@@ -7966,12 +7963,10 @@ static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_naviAt
     return (call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_naviAttackIntroStep){ R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result_battle_naviAttackIntroStep;
-/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
-static inline call_object_clearInvulnerableTime_result_battle_naviAttackIntroStep call_object_clearInvulnerableTime_battle_naviAttackIntroStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearInvulnerableTime);
-    return (call_object_clearInvulnerableTime_result_battle_naviAttackIntroStep){ R1, R2 };
+void clear_invulnerable_time(u32 object);
+/* generated wrapper: object_clearInvulnerableTime calls its typed function clear_invulnerable_time directly (C values, no guest registers) */
+static inline void call_object_clearInvulnerableTime_battle_naviAttackIntroStep(u32 object) {
+    clear_invulnerable_time(object);
 }
 
 typedef struct { u32 r1, r3; bool c, v; } call_sprite_clearFinalPalette_result_battle_naviAttackIntroStep;
@@ -8249,10 +8244,10 @@ static inline call_object_removePanelReserve_result_ai_attackEmergeAtTargetPanel
     return (call_object_removePanelReserve_result_ai_attackEmergeAtTargetPanel){ R3 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_ai_attackEmergeAtTargetPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_ai_attackEmergeAtTargetPanel(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 typedef struct { u32 scratch_a, scratch_b, scratch_c, scratch_d, scratch_e; } call_object_updateCollisionPanels_result;
@@ -8431,12 +8426,10 @@ static inline void call_ai_resetAIState(u32 r5) {
     GUEST_CALL(ai_resetAIState);
 }
 
-typedef struct { u32 scratch; } call_object_clearInvulnerableTime_result_ai_attackEmergeAtTargetPanel;
-/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
-static inline call_object_clearInvulnerableTime_result_ai_attackEmergeAtTargetPanel call_object_clearInvulnerableTime_ai_attackEmergeAtTargetPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearInvulnerableTime);
-    return (call_object_clearInvulnerableTime_result_ai_attackEmergeAtTargetPanel){ R2 };
+void clear_invulnerable_time(u32 object);
+/* generated wrapper: object_clearInvulnerableTime calls its typed function clear_invulnerable_time directly (C values, no guest registers) */
+static inline void call_object_clearInvulnerableTime_ai_attackEmergeAtTargetPanel(u32 object) {
+    clear_invulnerable_time(object);
 }
 
 typedef struct { u32 scratch_a, object, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f, scratch_g, scratch_h; } call_dispatchMode_8011268_result;
@@ -8687,10 +8680,10 @@ static inline call_object_removePanelReserve_result_ai_attackRushForward call_ob
     return (call_object_removePanelReserve_result_ai_attackRushForward){ R3 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_ai_attackRushForward(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_ai_attackRushForward(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 typedef struct { u32 r3, r4, r6; } call_object_updateCollisionPanels_result_ai_attackRushForward;
@@ -8901,12 +8894,10 @@ static inline call_battleObject_setCustomGaugeBarAnimate_801DC06_result_ai_attac
     return (call_battleObject_setCustomGaugeBarAnimate_801DC06_result_ai_attackRushForward){ R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2; } call_object_clearInvulnerableTime_result_ai_attackRushForward;
-/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
-static inline call_object_clearInvulnerableTime_result_ai_attackRushForward call_object_clearInvulnerableTime_ai_attackRushForward(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearInvulnerableTime);
-    return (call_object_clearInvulnerableTime_result_ai_attackRushForward){ R2 };
+void clear_invulnerable_time(u32 object);
+/* generated wrapper: object_clearInvulnerableTime calls its typed function clear_invulnerable_time directly (C values, no guest registers) */
+static inline void call_object_clearInvulnerableTime_ai_attackRushForward(u32 object) {
+    clear_invulnerable_time(object);
 }
 
 typedef struct { u32 r1; } call_object_clearCollisionRegion_result;
@@ -12339,11 +12330,10 @@ static inline call_battle_isTimeStop_result_blindVisualHandledHere_8016934 call_
     return (call_battle_isTimeStop_result_blindVisualHandledHere_8016934){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_blindVisualHandledHere_8016934(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_blindVisualHandledHere_8016934(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_blindVisualHandledHere_8016934;
@@ -12493,11 +12483,10 @@ static inline call_battle_findPlayer_result_handleRenderBlindForSpecificObjectsM
     return (call_battle_findPlayer_result_handleRenderBlindForSpecificObjectsMaybe_80169BE){ R0, R1, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_handleRenderBlindForSpecificObjectsMaybe_80169BE(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_handleRenderBlindForSpecificObjectsMaybe_80169BE(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_handleRenderBlindForSpecificObjectsMaybe_80169BE;
@@ -12736,11 +12725,10 @@ static inline void call_battle_resetCollisionState_80101C4_battleObject_initAndR
     battle_resetCollisionState(battleObject);
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_initAndRunAI_8016B02(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_initAndRunAI_8016B02(u32 object) {
+    return object_read_flags(object);
 }
 
 /* battleObject_initAndRunAI_8016B02, 08016B02-08016B36 THUMB (bn6f asm00_2.s:18518).
@@ -13210,7 +13198,7 @@ static inline call_object_freeMemory_result_object_genericDestroy call_object_fr
 /* object_genericDestroy: free a battle object's panel reserves, collision data,
  * and memory block, in that order.
  * Input: r5 = battle object pointer. Results and flags are left by the last callee. */
-static void destroy_battle_object_object_genericDestroy(u32 battleObject) {
+void destroy_battle_object_object_genericDestroy(u32 battleObject) {
     call_RemoveBattleObjectPanelReserves_object_genericDestroy(battleObject);
 
     u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);

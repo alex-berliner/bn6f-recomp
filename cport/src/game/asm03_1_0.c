@@ -376,21 +376,52 @@ Next battle_initBattleStartOverlay_8033A80(void) {
 }
 
 /* ── onUpdateInRealWorld_8033A96 ── */
-/* onUpdateInRealWorld_8033A96(self: *S2011E30 in r5):
- * Per-frame update while in the real world: clear two per-frame state
- * flags, run the real-world update logic, then queue a graphics transfer. */
-Next onUpdateInRealWorld_8033A96(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result_onUpdateInRealWorld_8033A96;
+/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
+static inline call_sprite_queueOamByFrameIndex_8033B80_result_onUpdateInRealWorld_8033A96 call_sprite_queueOamByFrameIndex_8033B80_onUpdateInRealWorld_8033A96(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
+    return (call_sprite_queueOamByFrameIndex_8033B80_result_onUpdateInRealWorld_8033A96){ R4, R5, R6, R7 };
+}
 
-    R0 = 0;
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInRealWorld_8033A96;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInRealWorld_8033A96 call_battle_drawBattleStartOverlay_8033F80_onUpdateInRealWorld_8033A96(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInRealWorld_8033A96){ R2, R4, R5, R6, R7 };
+}
 
+typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_onUpdateInRealWorld_8033A96;
+/* register form: generated wrapper: battleObject_queueRealWorldNaviIconOAM_8033BE8 has no typed C interface yet */
+static inline call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_onUpdateInRealWorld_8033A96 call_battleObject_queueRealWorldNaviIconOAM_8033BE8_onUpdateInRealWorld_8033A96(void) {
     GUEST_CALL(battleObject_queueRealWorldNaviIconOAM_8033BE8);
+    return (call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_onUpdateInRealWorld_8033A96){ R1, R2, R4, R5, R6, R7 };
+}
 
-    R0 = 0;
+typedef struct { u32 r2, r3, r5; bool c, v; } call_gfxTransfer_8033DA0_result;
+/* register form: generated wrapper: gfxTransfer_8033DA0 has no typed C interface yet */
+static inline call_gfxTransfer_8033DA0_result call_gfxTransfer_8033DA0_onUpdateInRealWorld_8033A96(u32 r0) {
+    R0 = r0;
     GUEST_CALL(gfxTransfer_8033DA0);
+    return (call_gfxTransfer_8033DA0_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Per-frame update of the real-world battle object: queue its sprite frame,
+ * draw the battle-start overlay, queue the Navi icon OAM entry, then run the
+ * graphics transfer. Each call uses argument 0 except the sprite queue, which
+ * takes the battle object. */
+static void update_real_world_battle_object(u32 battle_object) {
+    call_sprite_queueOamByFrameIndex_8033B80_onUpdateInRealWorld_8033A96(0, battle_object);
+    call_battle_drawBattleStartOverlay_8033F80_onUpdateInRealWorld_8033A96(0);
+    call_battleObject_queueRealWorldNaviIconOAM_8033BE8_onUpdateInRealWorld_8033A96();
+    call_gfxTransfer_8033DA0_onUpdateInRealWorld_8033A96(0);
+}
+
+Next onUpdateInRealWorld_8033A96(void) {
+    update_real_world_battle_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -512,18 +543,41 @@ Next noop_8033B08(void) {
 }
 
 /* ── onUpdateInInternet_8033B1E ── */
-/* onUpdateInInternet_8033B1E(self: *S2011E30 in r5): per-frame update hook
- * while the player is navigating the Internet. Runs the common Internet
- * update step, flags state 1 for battle_drawBattleStartOverlay_8033F80, then redraws the map name
- * display. All callee flag/register effects are passed through to callers. */
-Next onUpdateInInternet_8033B1E(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E;
+/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
+static inline call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E call_internet_drawHpDigits_8033E0C_onUpdateInInternet_8033B1E(u32 r5) {
+    R5 = r5;
     GUEST_CALL(internet_drawHpDigits_8033E0C);
+    return (call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E){ R2, R4, R5, R6, R7, R8 };
+}
 
-    R0 = 1;
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInInternet_8033B1E;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInInternet_8033B1E call_battle_drawBattleStartOverlay_8033F80_onUpdateInInternet_8033B1E(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInInternet_8033B1E){ R2, R4, R5, R6, R7 };
+}
 
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_onUpdateInInternet_8033B1E;
+/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
+static inline call_RenderMapName_8033EE8_result_onUpdateInInternet_8033B1E call_RenderMapName_8033EE8_onUpdateInInternet_8033B1E(void) {
     GUEST_CALL(RenderMapName_8033EE8);
+    return (call_RenderMapName_8033EE8_result_onUpdateInInternet_8033B1E){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Draw the Internet HP digits, draw the battle-start overlay with flag 1,
+ * then render the map name. Matches the original's three calls in order. */
+static void update_in_internet(u32 self) {
+    call_internet_drawHpDigits_8033E0C_onUpdateInInternet_8033B1E(self);
+    call_battle_drawBattleStartOverlay_8033F80_onUpdateInInternet_8033B1E(1);
+    call_RenderMapName_8033EE8_onUpdateInInternet_8033B1E();
+}
+
+/* onUpdateInInternet_8033B1E: (r5 = self) -> r8 r9 r10 r11 r12 (left by RenderMapName) */
+Next onUpdateInInternet_8033B1E(void) {
+    update_in_internet(R5);
     RETURN_TO_CALLER();
 }
 

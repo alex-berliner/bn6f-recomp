@@ -3582,15 +3582,22 @@ Next checkLeftRightInputForFolderEdit_8133E3C(void) {
 }
 
 /* ── object_saveStateAndSetState8_8133E7C ── */
-/* object_saveStateAndSetState8_8133E7C(r5 = object):
- * Remember the object's current state byte in a "previous state" slot
- * (offset 0xD), then set its state to 8. */
+/* Object field offsets used by this routine (the original uses literal offsets). */
+#define OBJ_STATE_OFFSET_object_saveStateAndSetState8_8133E7C        0x03   /* current state byte */
+#define OBJ_SAVED_STATE_OFFSET  0x0D   /* where the previous state is kept */
+#define OBJ_STATE_NEXT          8      /* state the object switches to */
+
+/* Remember the object's current state, then switch it to state 8.
+ * The original leaves r0 holding the new state; callers do not use it. */
+static void save_state_and_set_state8(u32 obj) {
+    u8 current_state = LD8(obj + OBJ_STATE_OFFSET_object_saveStateAndSetState8_8133E7C);
+    ST8(obj + OBJ_SAVED_STATE_OFFSET, current_state);
+    ST8(obj + OBJ_STATE_OFFSET_object_saveStateAndSetState8_8133E7C, OBJ_STATE_NEXT);
+}
+
+/* object_saveStateAndSetState8_8133E7C(r5 = object) */
 Next object_saveStateAndSetState8_8133E7C(void) {
-    u32 obj = R5;
-
-    ST8(obj + 0xD, LD8(obj + 3)); /* save old state */
-    ST8(obj + 3, 8);              /* new state = 8 */
-
+    save_state_and_set_state8(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4483,28 +4490,67 @@ Next menu_drawSubmenuBox_8134490(void) {
 }
 
 /* ── object_resolveTableEntryByIndex_8134538 ── */
-/* object_resolveTableEntryByIndex_8134538: thin wrapper that invokes object_resolveTableEntry_8134558 with the fixed argument
- * set (226, 28, 30, 36); result and condition flags are whatever the callee
- * leaves behind. r4-r7 pass through untouched. */
-Next object_resolveTableEntryByIndex_8134538(void) {
-    R0 = 0xE2;
-    R1 = 0x1C;
-    R2 = 0x1E;
-    R3 = 0x24;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_object_resolveTableEntry_8134558_result;
+/* register form: generated wrapper: object_resolveTableEntry_8134558 has no typed C interface yet */
+static inline call_object_resolveTableEntry_8134558_result call_object_resolveTableEntry_8134558(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
     GUEST_CALL(object_resolveTableEntry_8134558);
+    return (call_object_resolveTableEntry_8134558_result){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Callee results: r4..r7 as the table-entry resolver leaves them. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} object_resolve_regs;
+
+/* Resolve the table entry for index 0xE2, using the fixed parameters
+ * 0x1C, 0x1E and 0x24 as the original does. r5 is passed through. */
+static object_resolve_regs resolve_table_entry_by_index(u32 r5) {
+    call_object_resolveTableEntry_8134558_result res =
+        call_object_resolveTableEntry_8134558(0xE2, 0x1C, 0x1E, 0x24, r5);
+    object_resolve_regs regs = { res.r4, res.r5, res.r6, res.r7 };
+    return regs;
+}
+
+/* object_resolveTableEntryByIndex_8134538: inputs r5, outputs r4 r5 r6 r7.
+ * Flags and r0-r3 are clobbered, so nothing else needs to be set. */
+Next object_resolveTableEntryByIndex_8134538(void) {
+    object_resolve_regs regs = resolve_table_entry_by_index(R5);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 
 /* ── object_resolveTableEntryWrapper_8134548 ── */
-/* object_resolveTableEntryWrapper_8134548: tail-call wrapper for object_resolveTableEntry_8134558 with fixed arguments
- *   r0 = 0x182, r1 = 0x1C, r2 = 0x28, r3 = 0x2E.
- * Registers r0-r3 and the condition flags are whatever object_resolveTableEntry_8134558 leaves. */
-Next object_resolveTableEntryWrapper_8134548(void) {
-    R0 = 0x182;
-    R1 = 0x1C;
-    R2 = 0x28;
-    R3 = 0x2E;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_resolveTableEntry_8134558_result_object_resolveTableEntryWrapper_8134548;
+/* register form: generated wrapper: object_resolveTableEntry_8134558 has no typed C interface yet */
+static inline call_object_resolveTableEntry_8134558_result_object_resolveTableEntryWrapper_8134548 call_object_resolveTableEntry_8134558_object_resolveTableEntryWrapper_8134548(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
     GUEST_CALL(object_resolveTableEntry_8134558);
+    return (call_object_resolveTableEntry_8134558_result_object_resolveTableEntryWrapper_8134548){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_resolveTableEntryWrapper_8134548: calls object_resolveTableEntry_8134558 with fixed
+ * arguments r0 = 0x182, r1 = 0x1C, r2 = 0x28, r3 = 0x2E, and passes r5 through.
+ * All outputs (r0-r7, flags) are left by the callee, so nothing is computed here. */
+static void resolve_table_entry_fixed_args(u32 r5_arg) {
+    call_object_resolveTableEntry_8134558_object_resolveTableEntryWrapper_8134548(0x182, 0x1C, 0x28, 0x2E, r5_arg);
+}
+
+Next object_resolveTableEntryWrapper_8134548(void) {
+    resolve_table_entry_fixed_args(R5);
     RETURN_TO_CALLER();
 }
 

@@ -1005,26 +1005,68 @@ Next battle_allocActorAndStartAffine_8026A50(void) {
 }
 
 /* ── object_runFrameUpdate_8026A6C ── */
-/* object_runFrameUpdate_8026A6C(r5 = self object, struct S20364C0) -> r0 = self->04 (u8):
- * Run this object's standard per-frame update sequence: refresh its
- * animation/timer state, then pass its +0x0E attribute through the shared
- * flags_clearFlagWordBit_802FE6A/screenFade_resetSecondSlot_80062EC helpers, run the object-wide update passes
- * (sound_playCrossTransformationJingle_802A3CC, battle_DispatchPendingEvent_802A0F8), and finally report the object's state byte
- * stored at +0x04. Flags are left as battle_DispatchPendingEvent_802A0F8 returned them; r6/r7 are
- * preserved for the caller. */
-Next object_runFrameUpdate_8026A6C(void) {
-    u32 self = R5;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_customGauge_EndTurn_8027D78_result;
+/* register form: generated wrapper: battle_customGauge_EndTurn_8027D78 has no typed C interface yet */
+static inline call_battle_customGauge_EndTurn_8027D78_result call_battle_customGauge_EndTurn_8027D78_object_runFrameUpdate_8026A6C(void) {
     GUEST_CALL(battle_customGauge_EndTurn_8027D78);
+    return (call_battle_customGauge_EndTurn_8027D78_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
+}
 
-    R0 = LD8(self + 0x0E);
+typedef struct { u32 r3; } call_flags_clearFlagWordBit_802FE6A_result;
+/* register form: generated wrapper: flags_clearFlagWordBit_802FE6A has no typed C interface yet */
+static inline call_flags_clearFlagWordBit_802FE6A_result call_flags_clearFlagWordBit_802FE6A(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearFlagWordBit_802FE6A);
+    return (call_flags_clearFlagWordBit_802FE6A_result){ R3 };
+}
+
+typedef struct { u32 r5; } call_screenFade_resetSecondSlot_80062EC_result;
+/* register form: generated wrapper: screenFade_resetSecondSlot_80062EC has no typed C interface yet */
+static inline call_screenFade_resetSecondSlot_80062EC_result call_screenFade_resetSecondSlot_80062EC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(screenFade_resetSecondSlot_80062EC);
+    return (call_screenFade_resetSecondSlot_80062EC_result){ R5 };
+}
 
+typedef struct { u32 r3, r4, r5, r6, r10; } call_sound_playCrossTransformationJingle_802A3CC_result;
+/* register form: generated wrapper: sound_playCrossTransformationJingle_802A3CC has no typed C interface yet */
+static inline call_sound_playCrossTransformationJingle_802A3CC_result call_sound_playCrossTransformationJingle_802A3CC(void) {
     GUEST_CALL(sound_playCrossTransformationJingle_802A3CC);
-    GUEST_CALL(battle_DispatchPendingEvent_802A0F8);
+    return (call_sound_playCrossTransformationJingle_802A3CC_result){ R3, R4, R5, R6, R10 };
+}
 
-    R0 = LD8(self + 0x04);
+typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_DispatchPendingEvent_802A0F8_result;
+/* register form: generated wrapper: battle_DispatchPendingEvent_802A0F8 has no typed C interface yet */
+static inline call_battle_DispatchPendingEvent_802A0F8_result call_battle_DispatchPendingEvent_802A0F8(void) {
+    GUEST_CALL(battle_DispatchPendingEvent_802A0F8);
+    return (call_battle_DispatchPendingEvent_802A0F8_result){ R2, R3, R4, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+/* Per-frame update for a battle object: runs the custom gauge end-turn step,
+ * clears the object's flag bit, then dispatches pending battle events.
+ * Each step may hand back the object pointer in r5, so later steps use the
+ * latest one. Returns the object's byte at +4 (the original's final ldrb). */
+static u32 battle_object_frame_update(u32 object) {
+    u32 flagBit;
+
+    object = call_battle_customGauge_EndTurn_8027D78_object_runFrameUpdate_8026A6C().r5;
+
+    flagBit = LD8(object + 0xE);
+    call_flags_clearFlagWordBit_802FE6A(flagBit);
+
+    object = call_screenFade_resetSecondSlot_80062EC(object).r5;
+
+    object = call_sound_playCrossTransformationJingle_802A3CC().r5;
+
+    object = call_battle_DispatchPendingEvent_802A0F8().r5;
+
+    return LD8(object + 4);
+}
+
+/* object_runFrameUpdate_8026A6C: r5 = object -> r0 = byte at object+4 */
+Next object_runFrameUpdate_8026A6C(void) {
+    R0 = battle_object_frame_update(R5);
     RETURN_TO_CALLER();
 }
 

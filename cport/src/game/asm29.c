@@ -15890,28 +15890,101 @@ Next battle_object_dispatchSpriteState3_80AA2D8(void) {
 }
 
 /* ── object_initSpriteState3_80AA2F8 ── */
-/* object_initSpriteState3_80AA2F8: sprite setup for an object whose struct pointer is in r5.
- * Stores the object's initial state fields (+0 = 3, +4 = 0, +8 = 4), loads
- * its sprite (gfx 0x80, palette 0x1C, sprite 0x98), resets the animation,
- * and finishes with the follow-up init in ow_npc_updateSpriteForCutscene_80AA322. */
-Next object_initSpriteState3_80AA2F8(void) {
-    ST8(R5, 3);                       /* object state = 3 */
-
-    R0 = 0x80;                        /* sprite_load(gfx, palette, sprite) */
-    R1 = 0x1C;
-    R2 = 0x98;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_object_initSpriteState3_80AA2F8;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_object_initSpriteState3_80AA2F8 call_sprite_load_object_initSpriteState3_80AA2F8(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_object_initSpriteState3_80AA2F8){ R4, R5 };
+}
 
-    ST8(R5 + 4, 0);                   /* animation counter = 0 */
-    R0 = 0;
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_object_initSpriteState3_80AA2F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_initSpriteState3_80AA2F8;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_object_initSpriteState3_80AA2F8 call_sprite_loadAnimationData_object_initSpriteState3_80AA2F8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_object_initSpriteState3_80AA2F8){ R2, R4, R5 };
+}
+
+typedef struct { u32 r3; } call_sprite_noShadow_result_object_initSpriteState3_80AA2F8;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_object_initSpriteState3_80AA2F8 call_sprite_noShadow_object_initSpriteState3_80AA2F8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_object_initSpriteState3_80AA2F8){ R3 };
+}
 
-    ST8(R5 + 8, 4);                   /* next state = 4 */
-    R0 = 4;
+typedef struct { u32 r2, r10, r11; } call_ow_npc_updateSpriteForCutscene_80AA322_result;
+/* register form: generated wrapper: ow_npc_updateSpriteForCutscene_80AA322 has no typed C interface yet */
+static inline call_ow_npc_updateSpriteForCutscene_80AA322_result call_ow_npc_updateSpriteForCutscene_80AA322(u32 r5) {
+    R5 = r5;
     GUEST_CALL(ow_npc_updateSpriteForCutscene_80AA322);
+    return (call_ow_npc_updateSpriteForCutscene_80AA322_result){ R2, R10, R11 };
+}
 
+/* object_initSpriteState3_80AA2F8: 080AA2F8-080AA322 THUMB.
+ * Sets up a sprite-state-3 object at r5: stores type 3, loads sprite 0x80/0x1C/0x98,
+ * clears the anim field, loads animation data and shadow state, stores 4 in the
+ * final field, then runs the follow-up init (ow_npc_updateSpriteForCutscene_80AA322).
+ * Returns the follow-up init's r2, r10 and r11. */
+
+typedef struct {
+    u32 r2;
+    u32 r10;
+    u32 r11;
+} ObjectInitResult;
+
+/* Field offsets within the object (names not yet known). */
+#define SPRITE3_TYPE_OFFSET      0x00
+#define SPRITE3_ANIM_OFF_OFFSET  0x04
+#define SPRITE3_FINAL_OFFSET     0x08
+
+static ObjectInitResult init_sprite_state3(u32 object) {
+    /* Object type 3. */
+    ST8(object + SPRITE3_TYPE_OFFSET, 3);
+
+    /* Load the sprite. sprite_load may change r5, so keep the returned value. */
+    call_sprite_load_result_object_initSpriteState3_80AA2F8 load = call_sprite_load_object_initSpriteState3_80AA2F8(0x80, 0x1C, 0x98, object);
+    object = load.r5;
+
+    /* Clear the animation-off flag, then set up the animation. */
+    ST8(object + SPRITE3_ANIM_OFF_OFFSET, 0);
+    call_sprite_setAnimation_object_initSpriteState3_80AA2F8(0, object);
+
+    /* Load animation data; keep the returned object pointer. */
+    call_sprite_loadAnimationData_result_object_initSpriteState3_80AA2F8 anim = call_sprite_loadAnimationData_object_initSpriteState3_80AA2F8(object);
+    object = anim.r5;
+
+    call_sprite_noShadow_object_initSpriteState3_80AA2F8(object);
+
+    /* Final state marker, then the follow-up init. */
+    ST8(object + SPRITE3_FINAL_OFFSET, 4);
+    call_ow_npc_updateSpriteForCutscene_80AA322_result follow = call_ow_npc_updateSpriteForCutscene_80AA322(object);
+
+    ObjectInitResult result;
+    result.r2 = follow.r2;
+    result.r10 = follow.r10;
+    result.r11 = follow.r11;
+    return result;
+}
+
+/* object_initSpriteState3_80AA2F8(r5 = object, r10 = passed through) -> r2 r10 r11 */
+Next object_initSpriteState3_80AA2F8(void) {
+    ObjectInitResult result = init_sprite_state3(R5);
+    R2 = result.r2;
+    R10 = result.r10;
+    R11 = result.r11;
     RETURN_TO_CALLER();
 }
 

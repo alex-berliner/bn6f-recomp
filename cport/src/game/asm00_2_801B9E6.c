@@ -444,100 +444,166 @@ Next battleObject_clearCollisionIfHitAction_801BADE(void) {
 }
 
 /* ── object_reservePanel ── */
-/* object_reservePanel(r0 = object whose panel is looked up, r5 = object that
- * wants to claim it):
- * If the panel under r0 exists and has no reserver yet, record r5 as the
- * reserver, set the panel's "reserved" flag (0x80) and the object's
- * "standing on a reserved panel" flag (0x20), and return 1. Otherwise leave
- * everything untouched and return 0. */
-Next object_reservePanel(void) {
-    u32 reserver = R5;
-
-    /* Which panel (if any) is under the object in r0? */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_reservePanel;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_reservePanel call_object_getPanelDataOffset_object_reservePanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(object_getPanelDataOffset);
-    u32 panel = R0;
+    return (call_object_getPanelDataOffset_result_object_reservePanel){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (panel == 0) {
-        /* No panel there: nothing to reserve. */
-        R0 = 0;
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
-    }
+/* Result of object_reservePanel. The adapter writes r0, r1 and r2 from it.
+ * r0 = 1 if the panel was reserved, else 0.
+ * r1 = 0x20 when reserved, else the callee's r1 (the original leaves it alone).
+ * r2 = the reserver pointer when already reserved, 0x80 when reserved now, else the callee's r2.
+ * Pass-through values equal what the getPanelDataOffset wrapper already left in the registers. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+} reserve_panel_result;
 
-    u32 currentReserver = LD32(panel + oPanelData_ReserverObjectPtr);
-    if (currentReserver != 0) {
-        /* Someone else already reserved this panel. */
-        R0 = 0;
-        R2 = currentReserver;
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
-    }
+/* Reserve the panel for an object. The panel must exist and have no reserver yet.
+ * On success the panel records the object as its reserver and gets flag 0x80,
+ * and the object gets flag 0x20. */
+static reserve_panel_result reserve_panel(u32 x, u32 y, u32 object) {
+    call_object_getPanelDataOffset_result_object_reservePanel found = call_object_getPanelDataOffset_object_reservePanel(x, y);
+    reserve_panel_result res;
+    u32 panel = found.r0;
+    u32 reserver;
+    u32 panel_flags;
+    u8 object_flags;
 
-    /* Claim the panel for r5 and mark it as reserved. */
-    ST32(panel + oPanelData_ReserverObjectPtr, reserver);
-    R1 = LD32(panel + oPanelData_Flags);
-    R2 = 0x80;
-    R1 |= R2;
-    ST32(panel + oPanelData_Flags, R1);
+    res.r0 = 0;
+    res.r1 = found.r1;
+    res.r2 = found.r2;
+    if (panel == 0)
+        return res;
 
-    /* Flag the reserving object as occupying a reserved panel
-     * (oObjectHeader_Flags is at offset 0 of the object header). */
-    R1 = 0x20;
-    R0 = LD8(reserver) | R1;
-    ST8(reserver, R0);
+    reserver = LD32(panel + oPanelData_ReserverObjectPtr);
+    res.r2 = reserver;
+    if (reserver != 0)                     /* already reserved by someone */
+        return res;
 
-    R0 = 1;
+    ST32(panel + oPanelData_ReserverObjectPtr, object);
+
+    panel_flags = LD32(panel + oPanelData_Flags) | 0x80;
+    ST32(panel + oPanelData_Flags, panel_flags);
+
+    object_flags = (u8)(LD8(object + oObjectHeader_Flags) | 0x20);
+    ST8(object + oObjectHeader_Flags, object_flags);
+
+    /* The original leaves r1 = 0x20 (from the mov before the object flag update)
+     * and r2 = 0x80 on this path. */
+    res.r0 = 1;
+    res.r1 = 0x20;
+    res.r2 = 0x80;
+    return res;
+}
+
+/* object_reservePanel(r0 = x, r1 = y, r5 = object) -> r0 = 1 if reserved, else 0 */
+Next object_reservePanel(void) {
+    reserve_panel_result res = reserve_panel(R0, R1, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── object_removePanelReserve ── */
-/* object_removePanelReserve(r0, r1 = panel lookup params, r5 = requesting object):
- * Look up the panel at the given position; if it is currently reserved by the
- * given object, clear the reservation (reserver pointer and reserved bit) and
- * return 1, otherwise return 0.
- *
- * Flags: the original's last flag-setting instruction differs per path.
- *   - no panel found:  tst r0, r0, then movs r0, #0  -> N=0 Z=1,
- *                      C/V untouched since object_getPanelDataOffset
- *   - wrong reserver:  cmp r1, r5, then movs r0, #0  -> C/V from the compare,
- *                      N=0 Z=1
- *   - success:         cmp r1, r5, then movs r0, #1  -> C/V from the compare,
- *                      N=0 Z=0
- * On the failure paths r1 holds the panel's reserver pointer (unchanged if no
- * panel was found); on success r1 holds the updated panel flags and r2 the
- * cleared bit mask. */
-Next object_removePanelReserve(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_removePanelReserve;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_removePanelReserve call_object_getPanelDataOffset_object_removePanelReserve(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_removePanelReserve){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    u32 panel = R0;
+/* object_removePanelReserve: clears the reservation on a panel if the given
+ * object holds it. Returns 1 if released, else 0.
+ *
+ * Register notes (from the original's flag and register behavior):
+ *   - r1 holds the panel flags after a release, the reserver pointer on a
+ *     mismatch, and the lookup's r1 when there is no panel.
+ *   - r2 is 0x80 after a release, and the lookup's r2 otherwise.
+ *   - r3 and lr are left behind by the lookup call; nothing here writes them.
+ *   - C and V come from the lookup when there is no panel, and from the
+ *     reserver compare otherwise. The adapter reproduces them with a CMP.
+ */
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+    u32 cmp_a;   /* CMP operands whose C and V flags match the original's */
+    u32 cmp_b;
+} RemovePanelReserveResult;
+
+/* Picks CMP operands that set C and V to the given values. Z and N are set
+ * separately by the adapter. */
+static void cmp_operands_for_cv(bool c, bool v, u32 *a, u32 *b) {
+    if (c && !v) {          /* 1 - 0: no borrow, no overflow */
+        *a = 1;          *b = 0;
+    } else if (!c && !v) {  /* 0 - 1: borrow, no overflow */
+        *a = 0;          *b = 1;
+    } else if (c && v) {    /* 0x80000000 - 1: no borrow, overflow */
+        *a = 0x80000000u; *b = 1;
+    } else {                /* 0x7FFFFFFF - (-1): borrow, overflow */
+        *a = 0x7FFFFFFFu; *b = 0xFFFFFFFFu;
+    }
+}
+
+static RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver) {
+    call_object_getPanelDataOffset_result_object_removePanelReserve lookup = call_object_getPanelDataOffset_object_removePanelReserve(gridX, gridY);
+    RemovePanelReserveResult res;
+    u32 panel = lookup.r0;
+
     if (panel == 0) {
-        /* No panel at that position; r1/r2 stay as the callee left them. */
-        R0 = 0;
-        SET_FLAGS_NZ(0);                /* tst r0, r0 / movs r0, #0 */
-        RETURN_TO_CALLER();
+        /* No panel here: flags are the lookup's own. */
+        res.r0 = 0;
+        res.r1 = lookup.r1;
+        res.r2 = lookup.r2;
+        cmp_operands_for_cv(lookup.c, lookup.v, &res.cmp_a, &res.cmp_b);
+        return res;
     }
 
-    u32 reserver = LD32(panel + oPanelData_ReserverObjectPtr);
-    /* cmp r1, r5 sets C/V on both remaining paths (MOVS afterwards only
-     * rewrites N/Z, so the compare flags survive until the caller). */
-    if (reserver != R5) {
-        /* Reserved by someone else (or not at all). */
-        R1 = reserver;
-        R0 = 0;
-        SET_FLAGS_CMP(reserver, R5);
-        SET_FLAGS_NZ(0);                /* movs r0, #0 */
-        RETURN_TO_CALLER();
+    u32 reserverPtr = LD32(panel + oPanelData_ReserverObjectPtr);
+    if (reserverPtr != reserver) {
+        /* Another object holds the panel: compare flags as the original does. */
+        res.r0 = 0;
+        res.r1 = reserverPtr;
+        res.r2 = lookup.r2;
+        res.cmp_a = reserverPtr;
+        res.cmp_b = reserver;
+        return res;
     }
 
-    /* Panel was reserved by us: release it. */
+    /* Release the reservation and clear the 0x80 flag bit. */
     ST32(panel + oPanelData_ReserverObjectPtr, 0);
-    R2 = 0x80;
-    R1 = LD32(panel + oPanelData_Flags) & ~0x80u;
-    ST32(panel + oPanelData_Flags, R1);
-    R0 = 1;
-    SET_FLAGS_CMP(reserver, R5);
-    SET_FLAGS_NZ(1);                    /* movs r0, #1 */
+    u32 flags = LD32(panel + oPanelData_Flags) & ~0x80u;
+    ST32(panel + oPanelData_Flags, flags);
+
+    res.r0 = 1;
+    res.r1 = flags;
+    res.r2 = 0x80;
+    res.cmp_a = reserverPtr;   /* equal operands: C = 1, V = 0 */
+    res.cmp_b = reserver;
+    return res;
+}
+
+/* object_removePanelReserve(r0 = grid x, r1 = grid y, r5 = reserving object) -> r0 */
+Next object_removePanelReserve(void) {
+    RemovePanelReserveResult res = remove_panel_reserve(R0, R1, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -736,40 +802,92 @@ Next object_updateSprite(void) {
 }
 
 /* ── object_updateSpriteTimestop ── */
-/* object_updateSpriteTimestop (r5 = battle object header, r4/r10 unused inputs):
- * advance one battle object's sprite animation. Nothing happens while the
- * battle is paused, if the object has no sprite at all (flags bit 0), or if
- * the time stop has frozen its animation (flags bit 3). Otherwise, when the
- * object's current animation id no longer matches the copy the sprite was
- * last set up with, reapply the animation and reload its frame data, then
- * update the sprite frame. */
-Next object_updateSpriteTimestop(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_object_updateSpriteTimestop;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_object_updateSpriteTimestop call_battle_isPaused_object_updateSpriteTimestop(void) {
     GUEST_CALL(battle_isPaused);
-    if (R0 != 0)                            /* battle paused: sprites hold still */
-        RETURN_TO_CALLER();
+    return (call_battle_isPaused_result_object_updateSpriteTimestop){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R0 = LD8(R5);                           /* object flags (oObjectHeader_Flags, offset 0) */
-    R1 = 1;
-    if (!(R0 & R1)) {                       /* bit 0 clear: object has no sprite */
-        SET_FLAGS_NZ(R0 & R1);
-        RETURN_TO_CALLER();
-    }
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_object_updateSpriteTimestop(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
 
-    R1 = 8;
-    if (R0 & R1) {                          /* bit 3 set: animation frozen by time stop */
-        SET_FLAGS_NZ(R0 & R1);
-        RETURN_TO_CALLER();
-    }
+typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_object_updateSpriteTimestop;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_object_updateSpriteTimestop call_sprite_loadAnimationData_object_updateSpriteTimestop(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_object_updateSpriteTimestop){ R4, R5 };
+}
 
-    R0 = LD8(R5 + oBattleObject_CurAnim);
-    R1 = LD8(R5 + oBattleObject_CurAnimCopy);
-    if (R0 != R1) {                         /* animation changed since last setup */
-        GUEST_CALL(sprite_setAnimation);    /* r0 = new animation id */
-        GUEST_CALL(sprite_loadAnimationData);
-        ST8(R5 + oBattleObject_CurAnimCopy, LD8(R5 + oBattleObject_CurAnim));
-    }
-
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_updateSpriteTimestop;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_object_updateSpriteTimestop call_sprite_update_object_updateSpriteTimestop(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_object_updateSpriteTimestop){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_updateSpriteTimestop (0801BBF4): advance a battle object's sprite unless the
+ * battle is paused or the object's header flags say to skip it.
+ * Header flag bits: bit 0 must be set, bit 3 must be clear. */
+#define HEADER_FLAG_ACTIVE 0x01 /* bit 0 */
+#define HEADER_FLAG_SKIP   0x08 /* bit 3 */
+
+/* Value for SET_FLAGS_NZ that gives the requested N/Z:
+ * 0 sets Z, 0x80000000 sets N, 1 sets neither. */
+static u32 nz_source(bool z, bool n) {
+    if (z)
+        return 0;
+    return n ? 0x80000000u : 1u;
+}
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 nz_source;
+} TimestopResult;
+
+static TimestopResult update_sprite_timestop(u32 obj) {
+    /* Battle paused: return battle_isPaused's registers and flags.
+     * The adapter cannot tell the paths apart, so callee results are carried through here. */
+    call_battle_isPaused_result_object_updateSpriteTimestop paused = call_battle_isPaused_object_updateSpriteTimestop();
+    if (!paused.z)
+        return (TimestopResult){ paused.r0, paused.r1, nz_source(paused.z, paused.n) };
+
+    /* Header flags: the tst results are the flags, and r0/r1 keep the flag byte and mask. */
+    u32 flags = LD8(obj + oObjectHeader_Flags);
+    if ((flags & HEADER_FLAG_ACTIVE) == 0)
+        return (TimestopResult){ flags, HEADER_FLAG_ACTIVE, flags & HEADER_FLAG_ACTIVE };
+    if (flags & HEADER_FLAG_SKIP)
+        return (TimestopResult){ flags, HEADER_FLAG_SKIP, flags & HEADER_FLAG_SKIP };
+
+    /* Switch animation if the requested one differs from the one on screen. */
+    u32 anim = LD8(obj + oBattleObject_CurAnim);
+    u32 animCopy = LD8(obj + oBattleObject_CurAnimCopy);
+    if (anim != animCopy) {
+        call_sprite_setAnimation_object_updateSpriteTimestop(anim, obj);
+        call_sprite_loadAnimationData_result_object_updateSpriteTimestop loaded = call_sprite_loadAnimationData_object_updateSpriteTimestop(obj);
+        obj = loaded.r5;
+        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+    }
+
+    /* Advance the sprite. Its registers and flags are the result of this path. */
+    call_sprite_update_result_object_updateSpriteTimestop updated = call_sprite_update_object_updateSpriteTimestop(obj);
+    return (TimestopResult){ updated.r0, updated.r1, nz_source(updated.z, updated.n) };
+}
+
+/* object_updateSpriteTimestop(r5 = obj) -> r0 r1 nz (r2-r5 and c/v come from the callees) */
+Next object_updateSpriteTimestop(void) {
+    TimestopResult result = update_sprite_timestop(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_NZ(result.nz_source);
     RETURN_TO_CALLER();
 }
 
@@ -1406,7 +1524,7 @@ Next calc8DirBitmaskTowardsPoint_801BE04(void) {
 /* ── nullsub_10 ── */
 /* nullsub_10 (0801BE28): empty routine. The original is just "mov pc, lr",
  * so it leaves every register and flag unchanged and returns to the caller. */
-static void nullsub_10_body(void) {
+void nullsub_10_body(void) {
     /* Nothing to do. */
 }
 

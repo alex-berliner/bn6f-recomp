@@ -842,11 +842,10 @@ static inline call_object_setFlag1_result_battleObject_initMoveStep_80178D4 call
     return (call_object_setFlag1_result_battleObject_initMoveStep_80178D4){ R2 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_initMoveStep_80178D4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_initMoveStep_80178D4(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 spare2, battle_object, spare6, spare7, spare8, spare9, spare10, spare11, spare12; } call_sub_8011450_result;
@@ -880,10 +879,10 @@ static inline call_sprite_setFlip_result_battleObject_initMoveStep_80178D4 call_
     return (call_sprite_setFlip_result_battleObject_initMoveStep_80178D4){ R3 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battleObject_initMoveStep_80178D4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battleObject_initMoveStep_80178D4(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 typedef struct { u32 spare3, spare4, spare6; bool carry, overflow; } call_object_updateCollisionPanels_result_battleObject_initMoveStep_80178D4;
@@ -1417,11 +1416,10 @@ static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
     return (call_battle_findPlayer_result){ R0, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_hideSummonsWhenBlind_80181F6(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_hideSummonsWhenBlind_80181F6(u32 object) {
+    return object_read_flags(object);
 }
 
 #define OBJ_FLAG_HIDDEN   0x02    /* bit 1 of oObjectHeader_Flags: summon is hidden */
@@ -2219,135 +2217,165 @@ Next object_setupCollisionData(void) {
 }
 
 /* ── object_removeCollisionData ── */
-/* object_removeCollisionData (0x0801A00E):
- * THUMB trampoline into the ARM helper _object_removeCollisionData.
- * The helper is invoked with the caller's r4-r7 (and r10) still in place as
- * its arguments; the surrounding push/pop in the original exists only to
- * preserve r4-r7 and the original return address across the call, since the
- * ARM helper does not follow the standard callee-saved register discipline.
- * Results come back in r1-r3 and the condition flags; r4-r7 are unchanged. */
+/* object_removeCollisionData: 0801A00E-0801A018 THUMB.
+ * Hands off to the collision-data removal routine through its code address.
+ * The callee does all the work and returns straight to our caller, so there
+ * is nothing to do afterwards: the original pop restores the saved frame and
+ * returns, and the callee's results and flags pass through unchanged. */
+
+/* Calls the removal routine through its thumb entry address. */
+static void call_removeCollisionData_routine(void) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(A__object_removeCollisionData + 1);
+}
+
+/* Removes the collision data for the current object. */
+static void remove_collision_data(void) {
+    call_removeCollisionData_routine();
+}
+
+/* Thin adapter: the removal routine's results and flags are left as the callee sets them. */
 Next object_removeCollisionData(void) {
-    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-
-    GUEST_CALL(_object_removeCollisionData);
-
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+    remove_collision_data();
     RETURN_TO_CALLER();
 }
 
 /* ── object_presentCollisionData ── */
-/* object_presentCollisionData (r5 = battle object, r1 = new collision flags, r3 = context):
- * Called when an object is present in a collision. Refreshes the object's
- * collision data block: records the new collision flags, clears one-shot hit
- * state unless time is currently stopped, wipes the per-object interaction
- * block, and finally runs the shared collision handler (object_updateCollisionPanels_300777C) on the
- * collision data.
- * Preserves r4-r7; returns with r0-r3 as left by object_updateCollisionPanels_300777C. */
-Next object_presentCollisionData(void) {
-    u32 savedR4 = R4;
-    u32 object = R5;
-    u32 newFlags = R1;
-
-    u32 coll = LD32(object + oBattleObject_CollisionDataPtr);
-    R4 = coll; /* callees see r4 = collision data, as in the original */
-
-    /* Merge the flags still pending in the collision data with the ones the
-     * current collision produced, then store the new flags passed in r1. */
-    u32 flagsFromCollision = LD32(coll + oCollisionData_FlagsFromCollision);
-    u32 mergedFlags = LD32(coll + oCollisionData_CollisionFlagsAccumulator) | flagsFromCollision;
-    ST32(coll + oCollisionData_CollisionFlagsAccumulator, newFlags);
-
-    R0 = mergedFlags;
-    R2 = flagsFromCollision;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_isTimeStop_result_object_presentCollisionData;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_object_presentCollisionData call_battle_isTimeStop_object_presentCollisionData(void) {
     GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_object_presentCollisionData){ R0 };
+}
 
-    if (R0 == 0) {
-        /* Time is not stopped: drop the hit modifier, its follow-up byte and
-         * the pending collision flags. */
-        ST8(coll + oCollisionData_HitModifierFinal, 0);
-        ST8(coll + 3, 0);
-        ST32(coll + oCollisionData_CollisionFlagsAccumulator, 0);
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline void call_ZeroFillByHalfword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByHalfword);
+}
+
+/* object_presentCollisionData: 0801A018-0801A04C THUMB, bn6f asm00_2.s:23162.
+ * Stores this hit's collision flags, clears the per-hit results unless time is
+ * stopped, clears the status-effect byte, zero-fills the result block, then
+ * refreshes the collision panels. */
+
+/* object_updateCollisionPanels lives in IWRAM and is reached through a code
+ * address (mov lr, pc; bx r3), so no generated wrapper exists. The +1 sets the
+ * Thumb bit, as the original's literal pool does. */
+static u32 call_object_updateCollisionPanels_by_address(u32 collision_data) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = collision_data;
+    GUEST_CALL_ADDR(A_object_updateCollisionPanels_300777C + 1);
+    return R0;
+}
+
+/* Returns the r0 that object_updateCollisionPanels leaves. */
+static u32 present_collision_data(u32 collision_flags, u32 battle_object) {
+    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
+
+    /* The original ORs the old accumulator with FlagsFromCollision, but that
+     * value in r0 is overwritten by battle_isTimeStop's result. It is dropped. */
+    ST32(collision_data + oCollisionData_CollisionFlagsAccumulator, collision_flags);
+
+    /* Without time stop, clear this hit's final results and accumulator. */
+    if (call_battle_isTimeStop_object_presentCollisionData().r0 == 0) {
+        ST8(collision_data + oCollisionData_HitModifierFinal, 0);
+        ST8(collision_data + oCollisionData_HitFlagMask, 0);
+        ST32(collision_data + oCollisionData_CollisionFlagsAccumulator, 0);
     }
 
-    /* Always clear the resolved status effect and zero the object's
-     * interaction block (0x40 halfwords = 128 bytes at coll+0x68). */
-    ST8(coll + oCollisionData_StatusEffectFinal, 0);
-    R0 = coll + 0x68;
-    R1 = 0x40;
-    GUEST_CALL(ZeroFillByHalfword);
+    ST8(collision_data + oCollisionData_StatusEffectFinal, 0);
 
-    /* Invoke the collision handler on the (reloaded, possibly updated)
-     * collision data pointer. */
-    R0 = LD32(object + oBattleObject_CollisionDataPtr);
-    GUEST_CALL(object_updateCollisionPanels_300777C);
+    /* Zero 0x40 halfwords (0x80 bytes) starting at offset 0x68. */
+    call_ZeroFillByHalfword(collision_data + 0x68, 0x40);
 
-    R4 = savedR4;
+    /* The original re-reads the collision-data pointer before the panel update. */
+    return call_object_updateCollisionPanels_by_address(
+        LD32(battle_object + oBattleObject_CollisionDataPtr));
+}
+
+/* Entry point. r1 = collision flags, r5 = battle object. Returns r0 from the
+ * panel update. The original's pop restores r4 and lr, so they are saved here
+ * and restored before returning. */
+Next object_presentCollisionData(void) {
+    u32 saved_r4 = R4;
+    u32 saved_lr = LR;
+    R0 = present_collision_data(R1, R5);
+    R4 = saved_r4;
+    LR = saved_lr;
     RETURN_TO_CALLER();
 }
 
 /* ── object_updateCollisionPanels ── */
-/* object_updateCollisionPanels(r4/r6 = scratch (restored), r5 = battle object):
- * Copies the object's current panel coordinates into its collision data record,
- * remembers the previous coordinates, then asks object_classifyPanelDeltaDirection_800E994 which way the
- * object should face for the move from the old panel to the new one and stores
- * that as the collision data's direction.
- * Returns r0 = direction, r1/r2/r3 = new Y / old X / old Y (as passed to the
- * helper), with r4 and r6 preserved and the helper's flags left intact. */
-Next object_updateCollisionPanels(void) {
-    u32 object = R5;
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n, c, v; } call_object_classifyPanelDeltaDirection_800E994_result;
+/* register form: generated wrapper: object_classifyPanelDeltaDirection_800E994 has no typed C interface yet */
+static inline call_object_classifyPanelDeltaDirection_800E994_result call_object_classifyPanelDeltaDirection_800E994(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_classifyPanelDeltaDirection_800E994);
+    return (call_object_classifyPanelDeltaDirection_800E994_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* object_updateCollisionPanels: 0801A04C-0801A066 THUMB, bn6f asm00_2.s:23194
+ *
+ * Records the object's current panel in its collision data, asks object_classifyPanelDeltaDirection_800E994
+ * for the facing direction (passing the old and new panel and the alliance),
+ * and stores the result as the collision direction.
+ * Returns the direction. */
+static u32 update_collision_panels(u32 object) {
     u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
 
-    /* Previous panel position stored in the collision data. */
-    u32 prevPanelX = LD8(collision + oCollisionData_PanelX);
-    u32 prevPanelY = LD8(collision + oCollisionData_PanelY);
+    u32 old_x = LD8(collision + oCollisionData_PanelX);
+    u32 old_y = LD8(collision + oCollisionData_PanelY);
 
-    /* Overwrite it with the object's current panel position. */
-    u32 panelX = LD8(object + oBattleObject_PanelX);
-    ST8(collision + oCollisionData_PanelX, panelX);
-    u32 panelY = LD8(object + oBattleObject_PanelY);
-    ST8(collision + oCollisionData_PanelY, panelY);
+    u32 new_x = LD8(object + oBattleObject_PanelX);
+    ST8(collision + oCollisionData_PanelX, new_x);
 
-    /* direction = facing for the step (prevX, prevY) -> (panelX, panelY) */
-    R0 = panelX;
-    R1 = panelY;
-    R2 = prevPanelX;
-    R3 = prevPanelY;
-    R4 = LD8(object + oBattleObject_Alliance);
-    R6 = collision;
-    GUEST_CALL(object_classifyPanelDeltaDirection_800E994);
-    u32 direction = R0;
+    u32 new_y = LD8(object + oBattleObject_PanelY);
+    ST8(collision + oCollisionData_PanelY, new_y);
 
-    /* Restore the caller's r4/r6, as the original's push/pop does. */
-    R4 = savedR4;
-    R6 = savedR6;
+    u32 alliance = LD8(object + oBattleObject_Alliance);
 
+    u32 direction = call_object_classifyPanelDeltaDirection_800E994(new_x, new_y, old_x, old_y, alliance).r0;
     ST8(collision + oCollisionData_Direction, direction);
+    return direction;
+}
+
+/* object_updateCollisionPanels(r5 = object, lr = return address) -> r0 = direction
+ * The original's push/pop restores r4, r6 and lr, so they are put back here. */
+Next object_updateCollisionPanels(void) {
+    u32 return_addr = LR;
+    u32 caller_r4 = R4;
+    u32 caller_r6 = R6;
+
+    R0 = update_collision_panels(R5);
+
+    R4 = caller_r4;
+    R6 = caller_r6;
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
 /* ── object_setCollisionPanelsToCurrent ── */
-/* object_setCollisionPanelsToCurrent(r4 = ?, r5 = battle object, lr = return):
- * Copy the object's current panel coordinates into its collision data record.
- * Leaves r0 = panel X, r1 = panel Y, r2 = collision data pointer; preserves r4. */
+/* Copy the object's current panel position into its collision data.
+ * Returns the panel Y value, which the original leaves in r1. */
+static u32 set_collision_panels_to_current(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u8 panel_x = LD8(object + oBattleObject_PanelX);
+    ST8(collision + oCollisionData_PanelX, panel_x);
+    u8 panel_y = LD8(object + oBattleObject_PanelY);
+    ST8(collision + oCollisionData_PanelY, panel_y);
+    return panel_y;
+}
+
+/* object_setCollisionPanelsToCurrent(r5 = object) -> r1 = panel Y.
+ * r4 is preserved by the original, so the adapter never writes it. */
 Next object_setCollisionPanelsToCurrent(void) {
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-
-    u32 panelX = LD8(R5 + oBattleObject_PanelX);
-    ST8(collision + oCollisionData_PanelX, panelX);
-    R0 = panelX;
-
-    u32 panelY = LD8(R5 + oBattleObject_PanelY);
-    ST8(collision + oCollisionData_PanelY, panelY);
-    R1 = panelY;
-
-    R2 = collision;
-    R4 = R4; /* r4 is preserved */
+    R1 = set_collision_panels_to_current(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2370,16 +2398,17 @@ Next object_clearCollisionRegion(void) {
 }
 
 /* ── object_setCollisionRegion ── */
-/* object_setCollisionRegion(r0 = region index, r5 = battle object):
- * Write the region index into the object's collision data
- * (offset oCollisionData_Region == 1, no macro is defined for it).
- * Returns r1 = the object's collision data pointer. */
+/* Store a collision region into the object's collision data.
+ * Returns the collision data pointer, which the original leaves in r1. */
+static u32 set_collision_region(u32 object, u8 region) {
+    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
+    ST8(collision_data + oCollisionData_Region, region);
+    return collision_data;
+}
+
+/* object_setCollisionRegion(r0 = region, r5 = battle object) -> r1 = collision data */
 Next object_setCollisionRegion(void) {
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-
-    ST8(collisionData + 1 /* oCollisionData_Region */, R0);
-
-    R1 = collisionData;
+    R1 = set_collision_region(R5, (u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -2459,38 +2488,48 @@ Next object_updateCollisionData(void) {
 }
 
 /* ── object_getTableEntry_801A0BA ── */
-/* object_getTableEntry_801A0BA(r0 = column index, r1 = row index):
- * fetch one 32-bit entry from the two-dimensional table at byte_8019C7C
- * (8 bytes per row, 4 bytes per entry). Leaves r0 = table entry,
- * r1 = byte offset of the entry within the table, r3 = table base.
- * The C/V flags come from the offset addition, as in the original. */
+/* Result of a table lookup: the loaded word, plus the byte offset and table base
+ * the original leaves in r1 and r3. */
+typedef struct {
+    u32 entry;
+    u32 offset;
+    u32 table;
+} TableEntryLookup;
+
+/* Reads the 32-bit word at table[(index << 2) + (sub_index << 3)]. */
+static TableEntryLookup lookup_table_entry(u32 index, u32 sub_index) {
+    TableEntryLookup found;
+    u32 table = A_byte_8019C7C;
+    u32 offset = (index << 2) + (sub_index << 3);
+
+    found.entry = LD32(table + offset);
+    found.offset = offset;
+    found.table = table;
+    return found;
+}
+
+/* object_getTableEntry_801A0BA(r0 = index, r1 = sub_index) -> r0 = entry, r1 = offset, r3 = table */
 Next object_getTableEntry_801A0BA(void) {
-    u32 column = R0;
-    u32 row = R1;
-
-    R0 = column << 2;            /* byte offset of the entry within its row */
-    R3 = A_byte_8019C7C;         /* base of the lookup table */
-    R1 = row << 3;               /* byte offset of the row */
-
-    /* add r1, r1, r0 — flags come from the original operand values */
-    SET_FLAGS_ADD(R1, R0);
-    R1 = R1 + R0;                /* absolute offset of the entry in the table */
-
-    R0 = LD32(R3 + R1);          /* the table entry itself */
-
+    TableEntryLookup found = lookup_table_entry(R0, R1);
+    R0 = found.entry;
+    R1 = found.offset;
+    R3 = found.table;
     RETURN_TO_CALLER();
 }
 
 /* ── object_setCollisionHitEffect ── */
-/* object_setCollisionHitEffect(r0 = hit effect, r5 = battle object):
- * store the hit-effect type into the object's collision data.
- * r3 = collision data pointer. */
+/* Store the low byte of hit_effect into the collision data block that
+ * battle_object points to. Returns that collision data pointer, which the
+ * original leaves in r3. */
+static u32 set_collision_hit_effect(u32 battle_object, u8 hit_effect) {
+    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    ST8(collision_data + oCollisionData_HitEffect, hit_effect);
+    return collision_data;
+}
+
+/* object_setCollisionHitEffect (0x0801A140): r0 = hit effect, r5 = battle object -> r3 = collision data */
 Next object_setCollisionHitEffect(void) {
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-
-    R3 = collisionData;
-    ST8(collisionData + 9, R0); /* offset 9 = oCollisionData_HitEffect */
-
+    R3 = set_collision_hit_effect(R5, (u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -2510,14 +2549,27 @@ Next battle_setCollisionHitEffectFromElement(void) {
 }
 
 /* ── object_setFlag1 ── */
-/* object_setFlag1(r0 = flag bits, r5 = battle object):
- * OR the given bits into the object's CollisionData flags1 word.
- * Returns: r1 = collision data pointer, r2 = updated flags word, nz = flags word. */
+/* Set object flag bits in the object's collision data.
+ * Returns the collision data pointer and the new flag word. */
+typedef struct {
+    u32 collisionData;
+    u32 flags;
+} SetFlagResult;
+
+static SetFlagResult object_set_flag1(u32 flagBits, u32 object) {
+    SetFlagResult res;
+    res.collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    res.flags = LD32(res.collisionData + oCollisionData_ObjectFlags1) | flagBits;
+    ST32(res.collisionData + oCollisionData_ObjectFlags1, res.flags);
+    return res;
+}
+
+/* object_setFlag1(r0 = flag bits, r5 = object) -> r1 = collision data, r2 = new flags; sets N/Z from r2 */
 Next object_setFlag1(void) {
-    R1 = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R2 = LD32(R1 + oCollisionData_ObjectFlags1) | R0;
-    ST32(R1 + oCollisionData_ObjectFlags1, R2);
-    SET_FLAGS_NZ(R2);
+    SetFlagResult res = object_set_flag1(R0, R5);
+    R1 = res.collisionData;
+    R2 = res.flags;
+    SET_FLAGS_NZ(res.flags);
     RETURN_TO_CALLER();
 }
 
@@ -2549,7 +2601,7 @@ Next object_clearFlag(void) {
 /* object_getFlag: 0801A166-0801A16C THUMB, bn6f asm00_2.s:23426
  * Reads the object's collision data pointer, then returns that collision
  * data's first object flags word. Returns the flags in r0; r1 is scratch. */
-static u32 object_read_flags(u32 object) {
+u32 object_read_flags(u32 object) {
     u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
     return LD32(collision_data + oCollisionData_ObjectFlags1);
 }
@@ -2561,16 +2613,28 @@ Next object_getFlag(void) {
 }
 
 /* ── object_setFlag2 ── */
-/* object_setFlag2(r0 = flag bits, r5 = battle object):
- * set the given bits in the object's "flags 2" field of its collision data.
- * Returns r1 = collision data pointer, r2 = updated flags, and NZ from the ORR. */
+/* object_setFlag2: OR the bits in r0 into the object's collision ObjectFlags2.
+ * Returns the collision data pointer (r1) and the new flags (r2); flags are set from the new flags. */
+typedef struct {
+    u32 collisionData;
+    u32 flags2;
+} ObjectFlags2Update;
+
+static ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, u32 battleObject) {
+    ObjectFlags2Update result;
+
+    /* Find this object's collision data and merge in the new flag bits */
+    result.collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    result.flags2 = LD32(result.collisionData + oCollisionData_ObjectFlags2) | flagsToSet;
+    ST32(result.collisionData + oCollisionData_ObjectFlags2, result.flags2);
+    return result;
+}
+
+/* object_setFlag2(r0 = flags to set, r5 = battle object) -> r1 = collision data, r2 = new flags */
 Next object_setFlag2(void) {
-    u32 flags = R0;
-
-    R1 = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R2 = LD32(R1 + oCollisionData_ObjectFlags2) | flags;
-    ST32(R1 + oCollisionData_ObjectFlags2, R2);
-
+    ObjectFlags2Update update = object_setFlag2_update(R0, R5);
+    R1 = update.collisionData;
+    R2 = update.flags2;
     SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
@@ -4582,11 +4646,10 @@ static inline call_battle_isBattleOver_result_battleObject_processCollisionResul
     return (call_battle_isBattleOver_result_battleObject_processCollisionResults_801A9B8){ R0, R1, R3 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_processCollisionResults_801A9B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_processCollisionResults_801A9B8(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 out_2; u32 out_7; } call_object_updatePoisonPanelStatus_801A186_result_battleObject_processCollisionResults_801A9B8;
@@ -4773,11 +4836,10 @@ static inline call_battle_isBattleOver_result_battleObject_runPerFrameUpdate_801
     return (call_battle_isBattleOver_result_battleObject_runPerFrameUpdate_801AA48){ R0, R1, R3 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_runPerFrameUpdate_801AA48(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 barrierWord, barrierContext, barrierScratch; } call_battleObject_updateBarrierStatus_801A802_result_battleObject_runPerFrameUpdate_801AA48;
@@ -5080,11 +5142,10 @@ static inline call_battle_isBattleOver_result_battleObject_processCollisionResul
     return (call_battle_isBattleOver_result_battleObject_processCollisionResultsByMode_801AAC0){ R0, R1, R3 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_processCollisionResultsByMode_801AAC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_processCollisionResultsByMode_801AAC0(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 r2, r4, r6; } call_battleObject_updateBarrierStatus_801A802_result;
@@ -5353,11 +5414,10 @@ static inline call_battle_isBattleOver_result_battleObject_handleCollisionAndSta
     return (call_battle_isBattleOver_result_battleObject_handleCollisionAndStatusTick_801AB40){ R0, R1, R3 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_handleCollisionAndStatusTick_801AB40(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 barrier_result; u32 barrier_aux_a; u32 barrier_aux_b; } call_battleObject_updateBarrierStatus_801A802_result_battleObject_handleCollisionAndStatusTick_801AB40;
@@ -5612,11 +5672,10 @@ static inline call_battle_isPaused_result_battleObject_processCollisionResultsFo
     return (call_battle_isPaused_result_battleObject_processCollisionResultsForEnemy_801ABB8){ R0 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 barrier_result, aux1, aux2; } call_battleObject_updateBarrierStatus_801A802_result_battleObject_processCollisionResultsForEnemy_801ABB8;
@@ -5871,11 +5930,10 @@ static inline call_battle_isBattleOver_result call_battle_isBattleOver(void) {
     return (call_battle_isBattleOver_result){ R0, R3 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag(u32 object) {
+    return object_read_flags(object);
 }
 
 typedef struct { u32 r2, r4, r6; } call_sub_801A802_result;
@@ -7924,11 +7982,10 @@ Next battleObject_runCurActionState_801B878(void) {
 
 /* ── battleObject_killIfBubbleFlag_801B9BC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_killIfBubbleFlag_801B9BC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_killIfBubbleFlag_801B9BC(u32 object) {
+    return object_read_flags(object);
 }
 
 /* Kills the object (HP = 0) when its bubble source has flag 0x100 set,

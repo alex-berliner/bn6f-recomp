@@ -1610,15 +1610,16 @@ Next ow_playerAdvanceForwardStep(void) {
 }
 
 /* ── overworldObj_testStateBit10_809DAF8 ── */
-/* overworldObj_testStateBit10_809DAF8(r5 = overworld object):
- * Tests the object's state flags at +0x4C for bit 4 (0x10).
- * Returns: r0 = flag value (0 or 0x10), r1 = 0x10, r3 = 0x4C. Flags reflect r0. */
+/* overworldObj_testStateBit10: returns bit 4 (0x10) of the 16-bit state word at
+ * object+0x4C, masked and not normalized to 0/1. Callers test the result for zero. */
+static u32 overworldObj_testStateBit10(u32 obj) {
+    u16 state = LD16(obj + 0x4C);
+    return (u32)(state & 0x10);
+}
+
+/* overworldObj_testStateBit10_809DAF8(r5 = object) -> r0 */
 Next overworldObj_testStateBit10_809DAF8(void) {
-    R3 = 0x4C;
-    R0 = LD16(R5 + R3);
-    R1 = 0x10;
-    R0 &= R1;
-    SET_FLAGS_NZ(R0);
+    R0 = overworldObj_testStateBit10(R5);
     RETURN_TO_CALLER();
 }
 

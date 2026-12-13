@@ -44293,12 +44293,10 @@ Next t3_0x6c_80D1C20(void) {
 
 /* ── object_releaseRelatedAndDestroy_80D1C44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_sub_80D1C44;
-/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
-static inline call_object_genericDestroy_result_sub_80D1C44 call_object_genericDestroy_sub_80D1C44(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_genericDestroy);
-    return (call_object_genericDestroy_result_sub_80D1C44){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void destroy_battle_object_object_genericDestroy(u32 battleObject);
+/* generated wrapper: object_genericDestroy calls its typed function destroy_battle_object_object_genericDestroy directly (C values, no guest registers) */
+static inline void call_object_genericDestroy_sub_80D1C44(u32 battleObject) {
+    destroy_battle_object_object_genericDestroy(battleObject);
 }
 
 /* Release this object's related object (drop its refcount), clear the extra
@@ -46325,9 +46323,10 @@ static inline u32 call_battle_getFlags_battleObject_clearActiveOnDeletionState_8
     return R0;
 }
 
-/* register form: generated wrapper: nullsub_10 has no typed C interface yet */
+void nullsub_10_body(void);
+/* generated wrapper: nullsub_10 calls its typed function nullsub_10_body directly (C values, no guest registers) */
 static inline void call_nullsub_10(void) {
-    GUEST_CALL(nullsub_10);
+    nullsub_10_body();
 }
 
 /* Battle object deletion: if the battle is active (flag bit 0 set), clear the object's
@@ -52661,12 +52660,10 @@ Next t3_0x79_80D4440(void) {
 
 /* ── battle_destroyObjectClearExtraVars_80D4464 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_sub_80D4464;
-/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
-static inline call_object_genericDestroy_result_sub_80D4464 call_object_genericDestroy_sub_80D4464(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_genericDestroy);
-    return (call_object_genericDestroy_result_sub_80D4464){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void destroy_battle_object_object_genericDestroy(u32 battleObject);
+/* generated wrapper: object_genericDestroy calls its typed function destroy_battle_object_object_genericDestroy directly (C values, no guest registers) */
+static inline void call_object_genericDestroy_sub_80D4464(u32 battleObject) {
+    destroy_battle_object_object_genericDestroy(battleObject);
 }
 
 /* Tear down a battle object: the object pointer stays in r5 throughout.
@@ -70480,9 +70477,10 @@ static inline u32 call_battle_getFlags_sub_80D852C(void) {
     return R0;
 }
 
-/* register form: generated wrapper: nullsub_10 has no typed C interface yet */
+void nullsub_10_body(void);
+/* generated wrapper: nullsub_10 calls its typed function nullsub_10_body directly (C values, no guest registers) */
 static inline void call_nullsub_10_sub_80D852C(void) {
-    GUEST_CALL(nullsub_10);
+    nullsub_10_body();
 }
 
 /* Clears bit 2 and sets bit 1 of the object's header flags, then starts
@@ -95437,9 +95435,10 @@ static inline call_object_isValidPanel_result_battle_updateTypeSpriteObject_80E0
     return (call_object_isValidPanel_result_battle_updateTypeSpriteObject_80E0B8C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: nullsub_10 has no typed C interface yet */
+void nullsub_10_body(void);
+/* generated wrapper: nullsub_10 calls its typed function nullsub_10_body directly (C values, no guest registers) */
 static inline void call_nullsub_10_battle_updateTypeSpriteObject_80E0B8C(void) {
-    GUEST_CALL(nullsub_10);
+    nullsub_10_body();
 }
 
 typedef struct { u32 r0; } call_object_getFlipDirection_result;

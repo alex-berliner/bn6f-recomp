@@ -5643,13 +5643,10 @@ static inline call_call_sub_3005EBA_result_objStepFinishSetState4_802BE0C call_c
     return (call_call_sub_3005EBA_result_objStepFinishSetState4_802BE0C){ R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_eStruct2035280_postEvent_801E0A0_result;
-/* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
-static inline call_battle_eStruct2035280_postEvent_801E0A0_result call_battle_eStruct2035280_postEvent_801E0A0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
-    return (call_battle_eStruct2035280_postEvent_801E0A0_result){ R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+void post_battle_event(u32 event_kind, u32 event_arg);
+/* generated wrapper: battle_eStruct2035280_postEvent_801E0A0 calls its typed function post_battle_event directly (C values, no guest registers) */
+static inline void call_battle_eStruct2035280_postEvent_801E0A0(u32 event_kind, u32 event_arg) {
+    post_battle_event(event_kind, event_arg);
 }
 
 /* Offset of the object's halfword state field, and the state entered when this step ends. */
