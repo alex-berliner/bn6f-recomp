@@ -3711,52 +3711,34 @@ Next event_raiseFlag8000AndDispatch_801CEFA(void) {
 }
 
 /* ── state_dispatchHandler_801CF0E ── */
-/* state_dispatchHandler_801CF0E: state-machine dispatcher for the block at byte_2036840.
- *
- * byte_2036848 holds the current state index; the matching handler from the
- * ROM table at off_801CF28 is tail-called with:
- *   r0 = handler address (as loaded from the table, thumb bit set)
- *   r1 = &off_801CF28 (the table itself)
- *   r7 = &byte_2036840 (the state block the handlers operate on)
- * and the caller's r7 is restored afterwards (the original pushes/pops it
- * around the call). Control never comes back here: the handlers return
- * straight to our caller, so this behaves like a tail call. */
-Next state_dispatchHandler_801CF0E(void) {
-    u32 callerR7 = R7;
+/* Handler table: entry i holds the Thumb address (low bit set) of the handler for state i. */
 
-    u32 state = LD8(A_byte_2036840 + 8);
-    u32 tableOffset = state * 4;
+/* Reads the current state byte and returns the address of its handler from the table. */
+static u32 state_handler_address(void) {
+    u32 state = LD8(A_byte_2036848);
+    return LD32(A_off_801CF28 + (state << 2));
+}
 
-    /* Condition flags exactly as the original's `lsl r0, r0, #2` leaves them:
-     * nz from the shifted index, carry out of bit 30, v untouched. */
-    SET_FLAGS_NZ(tableOffset);
-    cpu.c = (state >> 30) & 1;
-
-    u32 handler = LD32(A_off_801CF28 + tableOffset);
-
-    /* Registers as the tail-called handler sees them. */
-    R0 = handler;
-    R1 = A_off_801CF28;
+/* register form: the handler expects r7 = state block base (A_byte_2036840) and r1 = the
+ * table address, as the original sets them before bx. The dispatcher's own r7 is
+ * preserved for its caller, so it is read here and restored after the call. */
+static void call_state_handler_state_dispatchHandler_801CF0E(u32 handler_address) {
+    u32 caller_r7 = R7;
     R7 = A_byte_2036840;
+    R1 = A_off_801CF28;
+    GUEST_CALL_ADDR(handler_address);
+    R7 = caller_r7;
+}
 
-    /* off_801CF28: entries 0-2 share dmaFillMapTiles_801CF3C, 3 is sprite_queueObjectOamParts_801CF9E,
-     * 4 is eBgCounterDrawStep. */
-    switch (state) {
-    case 0:
-    case 1:
-    case 2:
-        GUEST_CALL(dmaFillMapTiles_801CF3C);
-        break;
-    case 3:
-        GUEST_CALL(sprite_queueObjectOamParts_801CF9E);
-        break;
-    case 4:
-        GUEST_CALL(eBgCounterDrawStep);
-        break;
-    }
+/* Calls the handler for the current state byte. */
+static void dispatch_current_state(void) {
+    call_state_handler_state_dispatchHandler_801CF0E(state_handler_address());
+}
 
-    /* pop {r7, pc}: hand our caller back its r7 and return to it. */
-    R7 = callerR7;
+/* state_dispatchHandler_801CF0E: 0801CF0E-0801CF3C THUMB, bn6f asm00_2.s:30058
+ * Calls the handler for the current state byte, then returns to the caller. */
+Next state_dispatchHandler_801CF0E(void) {
+    dispatch_current_state();
     RETURN_TO_CALLER();
 }
 

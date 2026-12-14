@@ -1427,24 +1427,25 @@ Next sub_8002EAC(void) {
 }
 
 /* ── sprite_setColorShader ── */
-/* Field offsets used by sprite_setColorShader (not declared in game.h). */
-enum { oObjectHeader_TypeAndSpriteOffset_sprite_setColorShader = 2 };
+/* sprite_setColorShader: 08002ED0-08002EDC THUMB, bn6f sprite.s:1490
+ * Stores the color shader halfword (r0) into the object's sprite block.
+ * The sprite block sits at the object's address with its low nibble cleared
+ * from the type-and-sprite-offset byte. Returns the sprite block address.
+ * The original's last flag-setting instruction is the ADDS that forms that
+ * address, so the flags come from adding the object address to the masked offset. */
+static u32 set_color_shader(u32 color_shader, u32 object) {
+    u32 type_and_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+    u32 sprite_offset = (type_and_offset >> 4) << 4;   /* clear the low nibble */
+    u32 sprite = sprite_offset + object;
+    ST16(sprite + oObjectSprite_ColorShader, (u16)color_shader);
+    return sprite;
+}
 
-/* sprite_setColorShader(r0 = color shader id, r5 = object header):
- * Pick the sprite block selected by the high nibble of the object's
- * type/sprite-offset byte and store the color shader id into it.
- * Returns r3 = address of that sprite block, with flags from the ADD. */
+/* sprite_setColorShader(r0 = color shader, r5 = object) -> r3; flags from the address add */
 Next sprite_setColorShader(void) {
-    u32 header = R5;
-    u32 shaderId = R0;
-
-    /* Sprite block base = header + (typeAndSpriteOffset high nibble << 4) */
-    u32 spriteBlock = header + (LD8(header + oObjectHeader_TypeAndSpriteOffset_sprite_setColorShader) & 0xF0);
-
-    ST16(spriteBlock + oObjectSprite_ColorShader, shaderId);
-
-    R3 = spriteBlock;
-    SET_FLAGS_ADD(spriteBlock, header); /* ADDS r3, r3, r5 */
+    R3 = set_color_shader(R0, R5);
+    /* ADDS(masked offset, object): the masked offset is R3 - R5 modulo 2^32 */
+    SET_FLAGS_ADD(R3 - R5, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1452,7 +1453,7 @@ Next sprite_setColorShader(void) {
 /* Returns the color-shader halfword of the sprite attached to an object.
  * The sprite block sits at the object address plus the high nibble of
  * oObjectHeader_TypeAndSpriteOffset, in 16-byte steps. */
-static u16 get_sprite_color_shader(u32 object) {
+u16 get_sprite_color_shader(u32 object) {
     u8 typeAndSpriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
     u32 spriteBase = object + (u32)(typeAndSpriteOffset & 0xF0);
     return LD16(spriteBase + oObjectSprite_ColorShader);
@@ -1469,21 +1470,28 @@ Next sprite_getColorShader(void) {
 }
 
 /* ── sprite_zeroColorShader ── */
-/* sprite_zeroColorShader(r5 = object header):
- * Compute the address of the object's sprite data (the sprite index in the
- * header's type/sprite byte selects which oObjectSprite struct follows the
- * header) and clear the halfword at offset +6 of that struct, resetting the
- * sprite's color shader / palette effect.
- * Returns r3 = address of the sprite data; c/v reflect the final ADD. */
+/* Clears the color shader of the sprite block that an object's header points to.
+ * The header byte's low nibble is masked off, and the result is added to the
+ * object pointer. The sum is kept so the adapter can set C and V from that add. */
+typedef struct {
+    u32 sum;   /* block address (r3) */
+    u32 lhs;   /* first addend, for C/V */
+    u32 rhs;   /* second addend, for C/V */
+} ShaderSlot;
+
+static ShaderSlot zero_color_shader_slot(u32 object) {
+    ShaderSlot slot;
+    slot.lhs = (u32)LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0u;
+    slot.rhs = object;
+    slot.sum = slot.lhs + slot.rhs;
+    ST16(slot.sum + oObjectSprite_ColorShader, 0);
+    return slot;
+}
+
+/* sprite_zeroColorShader(r5 = object) -> r3 = block address; C/V from the add */
 Next sprite_zeroColorShader(void) {
-    /* The low byte at +2 holds the sprite index in its high nibble; the
-     * structs are 16 bytes apart, so shift left/right 4 to scale it. */
-    u32 sprite = R5 + ((LD8(R5 + 2) >> 4) << 4);
-
-    ST16(sprite + 6, 0);
-
-    R3 = sprite;
-    R0 = 0;
-    SET_FLAGS_ADD(sprite, R5);
+    ShaderSlot slot = zero_color_shader_slot(R5);
+    R3 = slot.sum;
+    SET_FLAGS_ADD(slot.lhs, slot.rhs);
     RETURN_TO_CALLER();
 }

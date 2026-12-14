@@ -9814,11 +9814,10 @@ Next chatbox_checkMaskPollInputs_812AEFC(void) {
 
 /* ── scene_loadAndStartCutscene_812AF18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_decomp_buildInitRefTable_812AF3C_result;
-/* register form: generated wrapper: decomp_buildInitRefTable_812AF3C has no typed C interface yet */
-static inline call_decomp_buildInitRefTable_812AF3C_result call_decomp_buildInitRefTable_812AF3C(void) {
-    GUEST_CALL(decomp_buildInitRefTable_812AF3C);
-    return (call_decomp_buildInitRefTable_812AF3C_result){ R4, R5, R6, R7 };
+void build_and_load_init_refs(void);
+/* generated wrapper: decomp_buildInitRefTable_812AF3C calls its typed function build_and_load_init_refs directly (C values, no guest registers) */
+static inline void call_decomp_buildInitRefTable_812AF3C(void) {
+    build_and_load_init_refs();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_scene_loadAndStartCutscene_812AF18;
@@ -9829,11 +9828,10 @@ static inline call_decompAndCopyData_result_scene_loadAndStartCutscene_812AF18 c
     return (call_decompAndCopyData_result_scene_loadAndStartCutscene_812AF18){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_loadDecompressedAsset_812AF78_result;
-/* register form: generated wrapper: loadDecompressedAsset_812AF78 has no typed C interface yet */
-static inline call_loadDecompressedAsset_812AF78_result call_loadDecompressedAsset_812AF78(void) {
-    GUEST_CALL(loadDecompressedAsset_812AF78);
-    return (call_loadDecompressedAsset_812AF78_result){ R4, R5, R6, R7 };
+void load_decompressed_asset(void);
+/* generated wrapper: loadDecompressedAsset_812AF78 calls its typed function load_decompressed_asset directly (C values, no guest registers) */
+static inline void call_loadDecompressedAsset_812AF78(void) {
+    load_decompressed_asset();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_textScript_loadAndRunEmbeddedArchive_812AF84_result;
@@ -9843,18 +9841,16 @@ static inline call_textScript_loadAndRunEmbeddedArchive_812AF84_result call_text
     return (call_textScript_loadAndRunEmbeddedArchive_812AF84_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_decompInitRefs_812AF98_result;
-/* register form: generated wrapper: sprite_decompInitRefs_812AF98 has no typed C interface yet */
-static inline call_sprite_decompInitRefs_812AF98_result call_sprite_decompInitRefs_812AF98(void) {
-    GUEST_CALL(sprite_decompInitRefs_812AF98);
-    return (call_sprite_decompInitRefs_812AF98_result){ R4, R5, R6, R7 };
+void decomp_init_refs(void);
+/* generated wrapper: sprite_decompInitRefs_812AF98 calls its typed function decomp_init_refs directly (C values, no guest registers) */
+static inline void call_sprite_decompInitRefs_812AF98(void) {
+    decomp_init_refs();
 }
 
-typedef struct { u32 r4, r5, r6; } call_sprite_decompressInitRefAssets_812AFA4_result;
-/* register form: generated wrapper: sprite_decompressInitRefAssets_812AFA4 has no typed C interface yet */
-static inline call_sprite_decompressInitRefAssets_812AFA4_result call_sprite_decompressInitRefAssets_812AFA4(void) {
-    GUEST_CALL(sprite_decompressInitRefAssets_812AFA4);
-    return (call_sprite_decompressInitRefAssets_812AFA4_result){ R4, R5, R6 };
+void load_init_refs(void);
+/* generated wrapper: sprite_decompressInitRefAssets_812AFA4 calls its typed function load_init_refs directly (C values, no guest registers) */
+static inline void call_sprite_decompressInitRefAssets_812AFA4(void) {
+    load_init_refs();
 }
 
 /* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
@@ -9909,7 +9905,7 @@ static inline call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C cal
  * table entry that becomes the ref's first word, and the other two words are
  * copied unchanged. A source record is 16 bytes only if all four are distinct,
  * so the loop advances by 4 bytes per word read. */
-static void build_and_load_init_refs(void) {
+void build_and_load_init_refs(void) {
     u32 src = 0;
     u32 dst = 0;
 
@@ -9951,7 +9947,7 @@ static inline call_decompAndCopyData_result_loadDecompressedAsset_812AF78 call_d
 
 /* Hand the init-refs table at off_812B0E8 to decompAndCopyData.
  * Its results (r1-r7) stay in the registers the wrapper leaves them in. */
-static void load_decompressed_asset(void) {
+void load_decompressed_asset(void) {
     call_decompAndCopyData_loadDecompressedAsset_812AF78(A_off_812B0E8);
 }
 
@@ -9992,7 +9988,7 @@ static inline call_decompAndCopyData_result_sprite_decompInitRefs_812AF98 call_d
 
 /* Decompress the sprite init reference table (byte_812B1A0) into memory.
  * The original pushes and pops LR around the call, so RETURN_TO_CALLER() covers that. */
-static void decomp_init_refs(void) {
+void decomp_init_refs(void) {
     call_decompAndCopyData_sprite_decompInitRefs_812AF98(A_byte_812B1A0);
 }
 
@@ -10014,7 +10010,7 @@ static inline call_decompAndCopyData_result_sprite_decompressInitRefAssets_812AF
 
 /* Decompress and copy the init-refs data block (bn6f sprite_decompressInitRefAssets_812AFA4).
  * The original loads the address byte_812B1C0 from a literal pool and passes it as r0. */
-static void load_init_refs(void) {
+void load_init_refs(void) {
     call_decompAndCopyData_sprite_decompressInitRefAssets_812AFA4(A_byte_812B1C0);
 }
 

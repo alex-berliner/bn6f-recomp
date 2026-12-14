@@ -2536,7 +2536,7 @@ Next battle_getStateUnk5c_800139A(void) {
 /* ── battle_SetStateUnk5c_80013A2 ── */
 /* Store the alliance permission flags into the current battle state.
  * Returns the battle state pointer. */
-static u32 set_alliance_permission_flags(u32 flags) {
+u32 set_alliance_permission_flags(u32 flags) {
     BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
     battle_state->AlliancePermissionFlags = flags;
     return (uintptr_t)battle_state;

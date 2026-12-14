@@ -2260,11 +2260,15 @@ Next initStateBlock_803C352(void) {
 }
 
 /* ── sub_803C3E0 ── */
-/* sub_803C3E0: test the flag byte at word_2006770+2 and return it.
- * r0 = flag byte; Z set when it is zero, N set when bit 7 is set. */
+/* Read the status byte at 0x2006772 (the word at 0x2006770, offset +2).
+ * Callers test the returned value for zero. */
+static u32 read_status_byte(void) {
+    return LD8(A_byte_2006772);
+}
+
+/* sub_803C3E0(-> r0 = status byte, N/Z set from it) */
 Next sub_803C3E0(void) {
-    u32 flag = LD8(A_word_2006770 + 2);
-    R0 = flag;
+    R0 = read_status_byte();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4266,53 +4270,49 @@ Next init_eStartScreenAnimationControl200B1A0_2(void) {
 }
 
 /* ── startScreen_IsTitleAnimationFinished_803E928 ── */
-/* startScreen_IsTitleAnimationFinished_803E928:
- * Check the start screen animation's current state. Loads the animation
- * control byte and compares it against 2 (animation finished).
- * Outputs: R0 = state byte, flags set from `R0 - 2` (Z set when state == 2).
- */
+/* Title animation state byte, read from the start screen control block. */
+static u32 read_title_animation_state(void) {
+    return LD8(A_eStartScreenAnimationControl200B1A0);
+}
+
+/* startScreen_IsTitleAnimationFinished_803E928: compares the title animation state with 2.
+ * Sets N/Z as CMP state, 2 would. Returns to lr. */
 Next startScreen_IsTitleAnimationFinished_803E928(void) {
-    R0 = LD8(A_eStartScreenAnimationControl200B1A0);
+    R0 = read_title_animation_state();
     SET_FLAGS_CMP(R0, 2);
     RETURN_TO_CALLER();
 }
 
 /* ── startScreen_TstZero ── */
-/* startScreen_TstZero: always clear the flags as "zero" (Z set, N clear).
- * Despite the name, it unconditionally tests 0 against itself. */
+/* startScreen_TstZero: 0803E930-0803E938 THUMB.
+ * Sets r0 to 0 and tests it against itself, so the result is always zero
+ * and the Z flag is set. Callers branch on Z after the call. */
+static u32 start_screen_zero_value(void) {
+    return 0;
+}
+
+/* startScreen_TstZero() -> nz (r0 is clobbered; set to 0 by the call) */
 Next startScreen_TstZero(void) {
-    R0 = 0;
-    SET_FLAGS_NZ(0); /* tst r0, r0 with r0 == 0 */
+    R0 = start_screen_zero_value();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── startScreen_DecrementPressStartPauseAnimationTimer ── */
-/* startScreen_DecrementPressStartPauseAnimationTimer (0803E964):
- * Tick down the pause timer (byte at eStartScreenAnimationControl200B1A0+3)
- * that holds the "PRESS START" screen on its current animation frame. When the
- * timer reaches zero (i.e. it was 1), byte 0 of the animation control is set
- * to 1 so the animation advances, and the timer value reported to callers is 1.
- * Outputs: r0 = raw decremented timer, r6/r7 pass through unchanged, and the
- * flags are those of the "sub r0,#1" (or of "mov r0,#1" on the restart path). */
+/* Counts down the press-start blink timer (byte at +3 of the animation control block).
+ * When it reaches zero, sets the animation state byte to 1. Returns the new timer value. */
+static u32 decrement_press_start_timer(void) {
+    u32 control = A_eStartScreenAnimationControl200B1A0;
+    u32 remaining = LD8(control + 3) - 1;
+    ST8(control + 3, remaining);
+    if (remaining == 0)
+        ST8(control, 1);
+    return remaining;
+}
+
+/* startScreen_DecrementPressStartPauseAnimationTimer(lr) -> none (r6/r7 preserved) */
 Next startScreen_DecrementPressStartPauseAnimationTimer(void) {
-    u32 ctrl = A_eStartScreenAnimationControl200B1A0;
-
-    u32 timer = LD8(ctrl + 3);
-
-    /* timer--; the flags of this subtraction tell callers whether it hit zero */
-    SET_FLAGS_CMP(timer, 1);
-    timer -= 1;
-    ST8(ctrl + 3, timer);
-
-    if (timer != 0) {
-        R0 = timer;
-        RETURN_TO_CALLER();
-    }
-
-    /* timer expired: flag the animation control to move on, timer reads as 1 */
-    ST8(ctrl, 1);
-    SET_FLAGS_NZ(1); /* mov r0,#1 */
-    R0 = 1;
+    R0 = decrement_press_start_timer();
     RETURN_TO_CALLER();
 }
 
@@ -5670,12 +5670,10 @@ Next rng_FillSeedBuffer_803FAEE(void) {
 
 /* ── save_CommitWorkBufferToGamePak_803FB04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: libSave_CopyToGamePak has no typed C interface yet */
-static inline void call_libSave_CopyToGamePak(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(libSave_CopyToGamePak);
+u32 copy_to_gamepak(u32 src, u32 dst, u32 count);
+/* generated wrapper: libSave_CopyToGamePak calls its typed function copy_to_gamepak directly (C values, no guest registers) */
+static inline void call_libSave_CopyToGamePak(u32 src, u32 dst, u32 count) {
+    copy_to_gamepak(src, dst, count);
 }
 
 /* Stores the work-buffer pointer in eSaveWorkBuffer, then copies 0x80 bytes

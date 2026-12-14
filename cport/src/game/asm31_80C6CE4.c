@@ -94830,26 +94830,42 @@ Next battleObject_initSpriteFromParam1Row_80E0864(void) {
 }
 
 /* ── sprite_updateDestroyWhenAnimEnds_80E08A6 ── */
-/* sprite_updateDestroyWhenAnimEnds_80E08A6 (r5 = object header):
- * Sprite update callback for an object whose animation has finished.
- * Asks the sprite for its current frame parameters; if they signal
- * "sequence finished" (bit 7 set), clear the object's flag bit 1 (bit 0x2
- * of the header flags, at offset 0) and move the object into the DESTROY
- * state (8), so the shared object state machine will take it down.
- * Finally ticks the sprite to its next frame.  Returns with whatever
- * r0-r3 and the condition flags sprite_update left behind. */
-Next sprite_updateDestroyWhenAnimEnds_80E08A6(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_sprite_getFrameParameters_result_sprite_updateDestroyWhenAnimEnds_80E08A6;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_sprite_updateDestroyWhenAnimEnds_80E08A6 call_sprite_getFrameParameters_sprite_updateDestroyWhenAnimEnds_80E08A6(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getFrameParameters);
-    u32 frameParams = R0;
+    return (call_sprite_getFrameParameters_result_sprite_updateDestroyWhenAnimEnds_80E08A6){ R0 };
+}
 
-    if (frameParams & 0x80) {
-        /* oObjectHeader_Flags == 0 */
-        u32 flags = LD8(R5);
-        ST8(R5, flags & ~0x2u);
-        ST32(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 8 /* CUR_STATE_DESTROY */);
-    }
-
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateDestroyWhenAnimEnds_80E08A6;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_updateDestroyWhenAnimEnds_80E08A6 call_sprite_update_sprite_updateDestroyWhenAnimEnds_80E08A6(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_updateDestroyWhenAnimEnds_80E08A6){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Frame-parameter bit meaning the current animation has finished. */
+#define FRAME_FLAG_ANIM_END_sprite_updateDestroyWhenAnimEnds_80E08A6 0x80
+/* Bit 1 of the object header flags, cleared when the object is destroyed. */
+#define OBJECT_FLAG_ALIVE_BIT 0x02
+
+/* Destroy the object once its animation has ended, then run its per-frame update.
+ * Returns the object pointer (r5) as sprite_update left it. */
+static u32 destroy_when_anim_ends(u32 object) {
+    if (call_sprite_getFrameParameters_sprite_updateDestroyWhenAnimEnds_80E08A6(object).r0 & FRAME_FLAG_ANIM_END_sprite_updateDestroyWhenAnimEnds_80E08A6) {
+        u8 flags = LD8(object + oObjectHeader_Flags);
+        ST8(object + oObjectHeader_Flags, (u8)(flags & ~OBJECT_FLAG_ALIVE_BIT));
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    }
+    return call_sprite_update_sprite_updateDestroyWhenAnimEnds_80E08A6(object).r5;
+}
+
+/* sprite_updateDestroyWhenAnimEnds_80E08A6(r5 = object) -> r5 */
+Next sprite_updateDestroyWhenAnimEnds_80E08A6(void) {
+    R5 = destroy_when_anim_ends(R5);
     RETURN_TO_CALLER();
 }
 

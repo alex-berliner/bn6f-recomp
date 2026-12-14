@@ -1757,7 +1757,7 @@ Next sub_814D8F0(void) {
 /* Sets the SRAM wait-state field of WAITCNT to 3 (slowest), then copies `count`
  * bytes from src to dst one at a time. Returns 0xFFFFFFFF, the value the original
  * leaves in r3: its loop counter ends at -1 on every path. */
-static u32 copy_to_gamepak(u32 src, u32 dst, u32 count) {
+u32 copy_to_gamepak(u32 src, u32 dst, u32 count) {
     u16 waitcnt = LD16(GamePakWaitstateControl);
     ST16(GamePakWaitstateControl, (waitcnt & 0xFFFC) | 3);
 

@@ -1354,11 +1354,10 @@ Next battleObject_initVisualsFromRelatedObject(void) {
 
 /* ── battleObject_syncVisualStateFromRelatedObject_80B863A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -2395,11 +2394,10 @@ static inline call_sprite_getShadowOffsetForFrame_80030BA_result call_sprite_get
     return (call_sprite_getShadowOffsetForFrame_80030BA_result){ R0, R1, R5, R6 };
 }
 
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_battleObject_syncSpriteFromRelatedObject_80B8932(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_battleObject_syncSpriteFromRelatedObject_80B8932(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -3459,11 +3457,10 @@ Next battle_initNaviSprite_80B8CF8(void) {
 
 /* ── battleObject_syncSpriteFromOwner_80B8DA6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_battleObject_syncSpriteFromOwner_80B8DA6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_battleObject_syncSpriteFromOwner_80B8DA6(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -3499,11 +3496,10 @@ static inline call_sprite_setAlpha_result_battleObject_syncSpriteFromOwner_80B8D
     return (call_sprite_setAlpha_result_battleObject_syncSpriteFromOwner_80B8DA6){ R7 };
 }
 
-/* register form: generated wrapper: sprite_getFlip has no typed C interface yet */
-static inline u32 call_sprite_getFlip(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getFlip);
-    return R0;
+u32 get_sprite_flip_bits(u32 object);
+/* generated wrapper: sprite_getFlip calls its typed function get_sprite_flip_bits directly (C values, no guest registers) */
+static inline u32 call_sprite_getFlip(u32 object) {
+    return get_sprite_flip_bits(object);
 }
 
 typedef struct { u32 r2, r3; bool c, v; } call_sprite_setFlip_result;
@@ -20025,11 +20021,10 @@ static inline u32 call_GetBattleMode(void) {
     return R0;
 }
 
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -21986,11 +21981,10 @@ Next battle_initAttachedEffect(void) {
 
 /* ── battle_syncSpriteStateFromRelated ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_battle_syncSpriteStateFromRelated(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_battle_syncSpriteStateFromRelated(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -29747,11 +29741,10 @@ Next snakearmRelatedObject_t1_0x22_init_80BE4F8(void) {
 
 /* ── snakearmRelatedObject_t1_0x22_update_80BE55C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_snakearmRelatedObject_t1_0x22_update_80BE55C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_snakearmRelatedObject_t1_0x22_update_80BE55C(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -35928,11 +35921,10 @@ static inline void call_sprite_setPalette_sprite_syncFromRelatedObject(u32 r0, u
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_sprite_syncFromRelatedObject(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_sprite_syncFromRelatedObject(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -36310,11 +36302,10 @@ Next battle_initSpriteForObject(void) {
 
 /* ── object_syncSpriteWithRelated ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_object_syncSpriteWithRelated(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_object_syncSpriteWithRelated(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -37046,11 +37037,10 @@ Next battle_setupObjectSpriteEnterUpdate(void) {
 
 /* ── battleObject_mirrorRelatedSpriteState_80C01D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_battleObject_mirrorRelatedSpriteState_80C01D8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_battleObject_mirrorRelatedSpriteState_80C01D8(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -40123,11 +40113,10 @@ Next battle_initSpriteFromRelatedObject(void) {
 
 /* ── sub_80C1204 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_sub_80C1204(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_sub_80C1204(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -50995,11 +50984,10 @@ static inline void call_sprite_setPalette_t1_0x54_updateFromRelatedObject_80C3F5
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_t1_0x54_updateFromRelatedObject_80C3F52(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_t1_0x54_updateFromRelatedObject_80C3F52(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -51556,11 +51544,10 @@ static inline void call_sprite_setPalette_t1_0x55_updateFromRelatedObject_80C414
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_t1_0x55_updateFromRelatedObject_80C4146(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_t1_0x55_updateFromRelatedObject_80C4146(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -51932,11 +51919,10 @@ static inline void call_sprite_setPalette_battleObject_syncSpriteWithRelatedObje
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_battleObject_syncSpriteWithRelatedObject_80C43C4(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -52478,11 +52464,10 @@ static inline void call_sprite_setPalette_battleObject_copyStateAndSyncSpriteFro
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_battleObject_copyStateAndSyncSpriteFromRelated_80C458C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_battleObject_copyStateAndSyncSpriteFromRelated_80C458C(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -53115,11 +53100,10 @@ static inline void call_sprite_setPalette_sub_80C4766(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
-static inline u32 call_sprite_getColorShader_sub_80C4766(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getColorShader);
-    return R0;
+u16 get_sprite_color_shader(u32 object);
+/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
+static inline u32 call_sprite_getColorShader_sub_80C4766(u32 object) {
+    return get_sprite_color_shader(object);
 }
 
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */

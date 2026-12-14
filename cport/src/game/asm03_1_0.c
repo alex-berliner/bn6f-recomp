@@ -1996,23 +1996,27 @@ Next ow_worldMapTick(void) {
 }
 
 /* ── sub_80342DC ── */
-/* sub_80342DC(r5 = state byte to set):
- * Write 4 (phase "4") to the byte pointed at by r5; r0 = 4 and flags report a
- * nonzero result. */
+/* Stores 4 into the byte at addr. */
+static void store_byte_four(u32 addr) {
+    ST8(addr, 4);
+}
+
+/* sub_80342DC(r5 = addr). Clobbers r0 (the original leaves it as 4). */
 Next sub_80342DC(void) {
-    R0 = 4;
-    ST8(R5, R0);
-    SET_FLAGS_NZ(R0);
+    store_byte_four(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80342E4 ── */
-/* sub_80342E4: store 8 to *r5 (e.g. mark a battle object's state/counter byte).
- * Outputs: r0 = 8, nz flags set from that value. */
+/* Store 8 into the byte at addr. Called with the target address in r5.
+ * The original also clobbers r0 and the flags; callers do not use them. */
+static void store_byte_eight(u32 addr) {
+    ST8(addr, 8);
+}
+
+/* sub_80342E4(r5 = byte address) -> nothing (clobbers r0 and flags) */
 Next sub_80342E4(void) {
-    R0 = 8;
-    ST8(R5, R0);
-    SET_FLAGS_NZ(R0);
+    store_byte_eight(R5);
     RETURN_TO_CALLER();
 }
 

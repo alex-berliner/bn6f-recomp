@@ -570,42 +570,51 @@ Next npc_stepChainSetState0x10_811975C(void) {
 }
 
 /* ── sprite_stepZoomShrinkOut_811976C ── */
-/* sprite_stepZoomShrinkOut_811976C(r5 = sprite state record):
- * One step of a sprite's zoom animation. The scale byte at +0x12 counts down
- * in steps of 0x30; while it is still above 0x40 the new scale is applied to
- * the sprite. Once it drops to 0x40 or below (including wrapping below zero,
- * since the comparison is signed on the full 32-bit subtract result) the zoom
- * is finished: the scale snaps back to 0xC0, the animation counter at +0x09
- * is cleared and the sprite is marked as no longer scalable. The "scaling"
- * bit (0x02) is set in the state byte at +0x00 on every step.
- * On return the N/Z flags are whatever the called sprite routine left. */
-Next sprite_stepZoomShrinkOut_811976C(void) {
-    u32 scale;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_makeUnscalable_result_sprite_stepZoomShrinkOut_811976C;
+/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
+static inline call_sprite_makeUnscalable_result_sprite_stepZoomShrinkOut_811976C call_sprite_makeUnscalable_sprite_stepZoomShrinkOut_811976C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_makeUnscalable);
+    return (call_sprite_makeUnscalable_result_sprite_stepZoomShrinkOut_811976C){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Set the "scale in progress" flag (r1 = 2 stays live into the call). */
-    R1 = 2;
-    ST8(R5, LD8(R5) | R1);
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result_sprite_stepZoomShrinkOut_811976C;
+/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
+static inline call_sprite_setScaleParameters_result_sprite_stepZoomShrinkOut_811976C call_sprite_setScaleParameters_sprite_stepZoomShrinkOut_811976C(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_setScaleParameters);
+    return (call_sprite_setScaleParameters_result_sprite_stepZoomShrinkOut_811976C){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* Step the scale byte down by 0x30; the subtract wraps in 32 bits just
-     * like the original `sub r0, #0x30`, and the store keeps only the low
-     * byte. The signed comparison against 0x40 uses the full value. */
-    scale = LD8(R5 + 0x12) - 0x30;
-    ST8(R5 + 0x12, scale);
+/* sprite_stepZoomShrinkOut_811976C: one frame of the shrink-out zoom.
+ * Sets bit 1 of the sprite's flags byte and steps its scale byte (+0x12) down by 0x30.
+ * While the scale is still above 0x40, the sprite is scaled with the new value.
+ * Once it reaches 0x40 or below, the scale is pinned to 0xC0 and the sprite becomes unscalable.
+ * The offsets 0x00, 0x09 and 0x12 are not named in the disassembly. */
+static void sprite_zoom_shrink_step(u32 sprite) {
+    ST8(sprite, (u8)(LD8(sprite) | 2));
+
+    /* The scale is computed as a full 32-bit value, so it can go negative for small bytes. */
+    u32 scale = (u32)LD8(sprite + 0x12) - 0x30u;
+    ST8(sprite + 0x12, (u8)scale);
 
     if ((s32)scale > 0x40) {
-        /* Still shrinking: apply the intermediate scale. */
-        R0 = 0;
-        R1 = scale;
-        R2 = 0x40;
-        GUEST_CALL(sprite_setScaleParameters);
-    } else {
-        /* Zoom finished: reset the scale and drop the scaling state. */
-        ST8(R5 + 0x12, 0xC0);
-        ST8(R5 + 9, 0);
-        R0 = 0;
-        GUEST_CALL(sprite_makeUnscalable);
+        call_sprite_setScaleParameters_sprite_stepZoomShrinkOut_811976C(0, scale, 0x40, sprite);
+        return;
     }
 
+    ST8(sprite + 0x12, 0xC0);
+    ST8(sprite + 9, 0);
+    call_sprite_makeUnscalable_sprite_stepZoomShrinkOut_811976C(sprite);
+}
+
+/* sprite_stepZoomShrinkOut_811976C: inputs r5 (sprite), outputs r5 (left by the callee). */
+Next sprite_stepZoomShrinkOut_811976C(void) {
+    sprite_zoom_shrink_step(R5);
     RETURN_TO_CALLER();
 }
 
@@ -730,36 +739,58 @@ Next e_setField13(void) {
 }
 
 /* ── sprite_setPositionForIdRange3_8119854 ── */
-/* sprite_setPositionForIdRange3_8119854(r0 = x, r1 = y, r2 = first sprite id):
- * Position the group of three sprites whose ids run from r2 to r2+2 at
- * the coordinates (x, y). Each id is looked up in the sprite table rooted
- * at 0x2008450; ids with no entry there are skipped. The lookup's r1
- * result is handed to sprite_setCoordinates in r5, and its r2/r3 results
- * are forwarded to that call unchanged. On return the flags are those of
- * the loop's final `cmp id, end` (i.e. the loop counter against its limit). */
-Next sprite_setPositionForIdRange3_8119854(void) {
-    u32 x = R0;
-    u32 y = R1;
-    u32 firstId = R2;
-    u32 savedR5 = R5;   /* r5 is borrowed as an argument below, then restored */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; bool z, n; } call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854 call_getStructFrom2008450_sprite_setPositionForIdRange3_8119854(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    u32 end = firstId + 3;
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854 call_sprite_setCoordinates_sprite_setPositionForIdRange3_8119854(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854){ R3 };
+}
+
+/* sprite_setPositionForIdRange3_8119854: sets the position of the three sprites
+ * with ids firstId, firstId+1, firstId+2. Entities that do not exist are skipped.
+ * Flags come from the final loop comparison (counter vs. end).
+ * r5 is used as scratch by the original but restored from the stack on return,
+ * so it is passed in and returned unchanged. */
+typedef struct {
+    u32 counter;  /* loop counter after the last iteration */
+    u32 end;      /* exclusive end id */
+    u32 r5;       /* r5 as on entry (the original restores it by pop) */
+} IdRangeLoopEnd;
+
+static IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 entryR5) {
     u32 id = firstId;
-    while ((s32)id < (s32)end) {
-        R0 = id;
-        GUEST_CALL(getStructFrom2008450);
-        if (R0 != 0) {              /* sprite exists: move it */
-            R5 = R1;                /* lookup's second result -> r5 argument */
-            R0 = x;
-            R1 = y;
-            /* r2/r3 still hold the lookup's results and are passed on as-is */
-            GUEST_CALL(sprite_setCoordinates);
-        }
-        id++;
-    }
-    SET_FLAGS_CMP(id, end);
+    u32 end = firstId + 3;
 
-    R5 = savedR5;
+    do {
+        call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854 found = call_getStructFrom2008450_sprite_setPositionForIdRange3_8119854(id);
+        /* Skip ids whose entity does not exist (Z set by getStructFrom2008450). */
+        if (!found.z) {
+            call_sprite_setCoordinates_sprite_setPositionForIdRange3_8119854(x, y, found.r1);
+        }
+        id += 1;
+    } while ((s32)id < (s32)end);
+
+    IdRangeLoopEnd loop = { id, end, entryR5 };
+    return loop;
+}
+
+/* sprite_setPositionForIdRange3_8119854(r0 = x, r1 = y, r2 = firstId, r5 preserved) */
+Next sprite_setPositionForIdRange3_8119854(void) {
+    IdRangeLoopEnd loop = setPositionForIdRange3(R0, R1, R2, R5);
+    R5 = loop.r5;
+    SET_FLAGS_CMP(loop.counter, loop.end);
     RETURN_TO_CALLER();
 }
 

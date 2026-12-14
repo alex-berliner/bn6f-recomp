@@ -661,18 +661,38 @@ Next sprite_setupEffect_80A4BFC(void) {
 }
 
 /* ── sprite_tickWithFlagReset_80A4C46 ── */
-/* sprite_tickWithFlagReset_80A4C46(r4 = unused context, r5 = sprite object):
- * Sprite animation tick: fetch the current frame's parameters, and if the
- * frame carries the 0x80 flag, reset the object's byte at +8 to 8 (probably
- * a sub-action/animation counter), then advance the sprite animation.
- * Flags and r0-r3 on return are whatever sprite_update leaves. */
-Next sprite_tickWithFlagReset_80A4C46(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_sprite_getFrameParameters_result_sprite_tickWithFlagReset_80A4C46;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_sprite_tickWithFlagReset_80A4C46 call_sprite_getFrameParameters_sprite_tickWithFlagReset_80A4C46(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_sprite_tickWithFlagReset_80A4C46){ R0 };
+}
 
-    if (R0 & 0x80)
-        ST8(R5 + 8, 8);
-
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_tickWithFlagReset_80A4C46;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_tickWithFlagReset_80A4C46 call_sprite_update_sprite_tickWithFlagReset_80A4C46(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_tickWithFlagReset_80A4C46){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_tickWithFlagReset_80A4C46: if the sprite's frame parameters have bit 0x80 set,
+ * mark the sprite with state 8, then run the regular sprite update.
+ * Input: sprite pointer (r5). The callee's registers are left as the update call leaves them. */
+static void sprite_tick_with_flag_reset(u32 sprite) {
+    u32 frame_params = call_sprite_getFrameParameters_sprite_tickWithFlagReset_80A4C46(sprite).r0;
+
+    if (frame_params & 0x80)
+        ST8(sprite + 8, 8);        /* offset 8 of the sprite: set state to 8 */
+
+    call_sprite_update_sprite_tickWithFlagReset_80A4C46(sprite);
+}
+
+/* sprite_tickWithFlagReset_80A4C46(r5 = sprite) -> r2 r4 r5 (left by sprite_update) */
+Next sprite_tickWithFlagReset_80A4C46(void) {
+    sprite_tick_with_flag_reset(R5);
     RETURN_TO_CALLER();
 }
 

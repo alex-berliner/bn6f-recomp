@@ -633,26 +633,45 @@ Next battle_endingBgUpdate_8029D34(void) {
 }
 
 /* ── sub_8029D80 ── */
-/* sub_8029D80 (asm03_0.s:7860): fixed-argument wrapper around call_sub_3005EBA.
- * It loads the constant argument set (0xF, 4, 3, 0, 7, 2) into r0-r5, makes the
- * call, and returns. The callee's results in r1-r3 pass through to our caller,
- * while r4/r5 — which the callee is free to clobber — are restored to the
- * values sub_8029D80 itself received (the original does this via push/pop). */
-Next sub_8029D80(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-
-    R0 = 0xF;
-    R1 = 4;
-    R2 = 3;
-    R3 = 0;
-    R4 = 7;
-    R5 = 2;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r6, r7; } call_call_sub_3005EBA_result_sub_8029D80;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_sub_8029D80 call_call_sub_3005EBA_sub_8029D80(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_sub_8029D80){ R1, R2, R6, R7 };
+}
 
-    R4 = saved_r4;
-    R5 = saved_r5;
+/* sub_8029D80: 08029D80-08029D94 THUMB, bn6f asm03_0.s:8523.
+ * Calls sub_3005EBA with fixed parameters (0xF, 4, 3, 0, 7, 2).
+ * Returns the callee's r2, r6, r7. The caller's r4 and r5 are restored,
+ * since the original pops them back from the stack. */
+typedef struct {
+    u32 r2;
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} probe_result;
+
+static probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5) {
+    call_call_sub_3005EBA_result_sub_8029D80 res = call_call_sub_3005EBA_sub_8029D80(0xF, 4, 3, 0, 7, 2);
+    probe_result out = { res.r2, saved_r4, saved_r5, res.r6, res.r7 };
+    return out;
+}
+
+Next sub_8029D80(void) {
+    probe_result res = call_probe_with_fixed_params(R4, R5);
+    R2 = res.r2;
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 
@@ -1009,20 +1028,24 @@ Next chipIDIs13f_8029FF4(void) {
 }
 
 /* ── sub_802A00C ── */
-/* sub_802A00C(r0 = id):
- * Returns r0 = 1 if the low 9 bits of r0 match either of the two words stored
- * at dword_802A02C / dword_802A030 (both 0x13F in this build), else r0 = 0.
- * All other registers are preserved.
- * Flag note: the final "mov r0, r3" is the flag-setting Thumb encoding
- * (LSLS r0, r3, #0): N/Z come from the result, and C/V end up 0. */
+/* Low 9 bits of the argument are the value being matched. */
+#define MATCH_VALUE_MASK 0x1FF
+
+/* Returns 1 if the low 9 bits of value equal either of the two table words
+ * (both 0x13F), else 0. The original's stack save/restore is not reproduced;
+ * the callee-saved registers it restores are left untouched here. */
+static u32 matches_table_value(u32 value) {
+    u32 key = value & MATCH_VALUE_MASK;
+    if (key == LD32(A_dword_802A02C))
+        return 1;
+    if (key == LD32(A_dword_802A030))
+        return 1;
+    return 0;
+}
+
+/* sub_802A00C(r0 = lr) -> r0 */
 Next sub_802A00C(void) {
-    u32 id = (R0 << 23) >> 23; /* keep only the low 9 bits */
-    u32 table = A_dword_802A02C;
-
-    u32 match = (id == LD32(table)) || (id == LD32(table + 4));
-
-    R0 = match;
-    SET_FLAGS_ADD(R0, 0); /* N/Z from result, C = 0, V = 0 */
+    R0 = matches_table_value(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5522,15 +5545,27 @@ Next battle_initChipSelect_802BD60(void) {
 }
 
 /* ── sub_802BDB4 ── */
-/* sub_802BDB4: tail work after battle_checkTimerWindowSubstate_802C97E -- store the value 4 into the
- * word pointed to by r5 (likely a state/step counter being advanced). */
-Next sub_802BDB4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battle_checkTimerWindowSubstate_802C97E_result;
+/* register form: generated wrapper: battle_checkTimerWindowSubstate_802C97E has no typed C interface yet */
+static inline call_battle_checkTimerWindowSubstate_802C97E_result call_battle_checkTimerWindowSubstate_802C97E(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_checkTimerWindowSubstate_802C97E);
+    return (call_battle_checkTimerWindowSubstate_802C97E_result){ R5 };
+}
 
-    R0 = 4;
-    ST32(R5, R0);
-    SET_FLAGS_NZ(R0);
+/* Ends the timer-window step: the substate check runs first, then the
+ * state word at the returned address is set to 4. Returns that address
+ * (the original leaves r5 as the callee returned it). */
+static u32 finish_timer_window_step(u32 window_ptr) {
+    u32 target = call_battle_checkTimerWindowSubstate_802C97E(window_ptr).r5;
+    ST32(target, 4);
+    return target;
+}
 
+/* sub_802BDB4(r5 = window ptr) -> r5 */
+Next sub_802BDB4(void) {
+    R5 = finish_timer_window_step(R5);
     RETURN_TO_CALLER();
 }
 
@@ -8798,9 +8833,14 @@ Next initStateCounters100_802D08C(void) {
 }
 
 /* ── sub_802D150 ── */
-/* sub_802D150: clear the 32-bit counter/flag at dword_2006740. */
-Next sub_802D150(void) {
+/* Zero the 32-bit word at dword_2006740. */
+static void clear_dword_2006740(void) {
     ST32(A_dword_2006740, 0);
+}
+
+/* sub_802D150: no arguments; r0 and r1 are clobbered, so no outputs are written. */
+Next sub_802D150(void) {
+    clear_dword_2006740();
     RETURN_TO_CALLER();
 }
 
@@ -9729,15 +9769,15 @@ Next ai_CheckSpecialFlagPair_802DCEC(void) {
 }
 
 /* ── sub_802DD1E ── */
-/* sub_802DD1E: stub that always yields 0.
- * The original clears r7, copies it into r0 (an "adds r0, r7, #0", which is why
- * the flags come out as Z set / C, V clear) and immediately returns; the pushes
- * of r5/r7 are undone by the pop, so both are preserved untouched.
- *   inputs:  r0 (ignored)          outputs: r0 = 0, flags nz/c/v
- *   preserved: r5 r7 */
+/* Returns 0. The original zeroes r7 and returns it in r0; its push/pop of
+ * r5, r7 and lr leaves those registers unchanged, so only r0 is set. */
+static u32 zero_return_value(void) {
+    return 0;
+}
+
+/* sub_802DD1E: returns r0 = 0. r5 and r7 are preserved; nz c v are clobbered. */
 Next sub_802DD1E(void) {
-    R0 = 0;
-    SET_FLAGS_ADD(0, 0);   /* "adds r0, r7, #0" with r7 = 0: N=0, Z=1, C=0, V=0 */
+    R0 = zero_return_value();
     RETURN_TO_CALLER();
 }
 

@@ -4082,12 +4082,10 @@ static inline void call_eStruct200FE00_setUnk04To15h(void) {
     GUEST_CALL(eStruct200FE00_setUnk04To15h);
 }
 
-typedef struct { u32 r1; } call_setTwoStructs_800A840_result;
-/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
-static inline call_setTwoStructs_800A840_result call_setTwoStructs_800A840(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setTwoStructs_800A840);
-    return (call_setTwoStructs_800A840_result){ R1 };
+void store_battle_result(u32 toolkit, u32 battle_result);
+/* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
+static inline void call_setTwoStructs_800A840(u32 battle_result) {
+    store_battle_result(A_eToolkit, battle_result);
 }
 
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
@@ -4651,10 +4649,10 @@ static inline u32 call_eStruct2038160_getBattleTerminate01_battle_update_8007A44
     return R0;
 }
 
-/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
-static inline void call_setTwoStructs_800A840_battle_update_8007A44(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setTwoStructs_800A840);
+void store_battle_result(u32 toolkit, u32 battle_result);
+/* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
+static inline void call_setTwoStructs_800A840_battle_update_8007A44(u32 battle_result) {
+    store_battle_result(A_eToolkit, battle_result);
 }
 
 u32 fifo_clearWriteCounter(void);
@@ -5371,10 +5369,10 @@ static inline u32 call_battleSettings_802D2B2(void) {
     return R0;
 }
 
-/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
-static inline void call_setTwoStructs_800A840_battle_state_tick_8007CA0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setTwoStructs_800A840);
+void store_battle_result(u32 toolkit, u32 battle_result);
+/* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
+static inline void call_setTwoStructs_800A840_battle_state_tick_8007CA0(u32 battle_result) {
+    store_battle_result(A_eToolkit, battle_result);
 }
 
 /* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
@@ -5399,11 +5397,10 @@ static inline call_battle_snapshotPlayerHP_800FAE0_result call_battle_snapshotPl
     return (call_battle_snapshotPlayerHP_800FAE0_result){ R4, R5, R6 };
 }
 
-typedef struct { u32 r4, r7; } call_sub_800A86E_result;
-/* register form: generated wrapper: sub_800A86E has no typed C interface yet */
-static inline call_sub_800A86E_result call_sub_800A86E(void) {
-    GUEST_CALL(sub_800A86E);
-    return (call_sub_800A86E_result){ R4, R7 };
+void scan_alive_battle_actors(u32 toolkit);
+/* generated wrapper: sub_800A86E calls its typed function scan_alive_battle_actors directly (C values, no guest registers) */
+static inline void call_sub_800A86E(void) {
+    scan_alive_battle_actors(A_eToolkit);
 }
 
 typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;

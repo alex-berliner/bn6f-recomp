@@ -2644,14 +2644,16 @@ Next battle_runScriptBatchAndWait_8027332(void) {
 }
 
 /* ── sub_8027394 ── */
-/* sub_8027394(r5 = object/state pointer):
- * Reset the entity at r5 to state 4 and clear its halfword field.
- * Leaves r0 = 0 with flags set accordingly. */
+/* Sets the object's state byte at +1 to 4 and clears the halfword at +2.
+ * Called by sub_8027394 with the object pointer in r5. */
+static void reset_object_state(u32 object) {
+    ST8(object + 1, 4);
+    ST16(object + 2, 0);
+}
+
+/* sub_8027394(r5 = object) */
 Next sub_8027394(void) {
-    ST8(R5 + 1, 4);
-    R0 = 0;
-    ST16(R5 + 2, 0);
-    SET_FLAGS_NZ(R0);
+    reset_object_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5839,7 +5841,7 @@ static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_clearOb
 /* Queue the chunked transfer that clears OBJ VRAM entry `index`.
  * The callee's extra results (r4-r7) are left in place by the wrapper,
  * so nothing is returned here. */
-static void clear_obj_vram_entry(u32 index) {
+void clear_obj_vram_entry(u32 index) {
     u32 entry_addr = OBJ_VRAM_ENTRY_BASE + index * OBJ_VRAM_ENTRY_SIZE;
     call_gfx_QueueNextChunkedGfxTransfer_80281C4_sprite_clearObjVramEntry_8028238(OBJ_VRAM_CLEAR_ARG, entry_addr);
 }
@@ -7533,12 +7535,10 @@ static inline call_customScreen_redrawChipSlot_8029CD4_result_customScreen_confi
     return (call_customScreen_redrawChipSlot_8029CD4_result_customScreen_confirmPlaceChip){ R2, R3, R4, R5, R6 };
 }
 
-typedef struct { u32 r4, r5, r6; } call_sprite_clearObjVramEntry_8028238_result;
-/* register form: generated wrapper: sprite_clearObjVramEntry_8028238 has no typed C interface yet */
-static inline call_sprite_clearObjVramEntry_8028238_result call_sprite_clearObjVramEntry_8028238(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_clearObjVramEntry_8028238);
-    return (call_sprite_clearObjVramEntry_8028238_result){ R4, R5, R6 };
+void clear_obj_vram_entry(u32 index);
+/* generated wrapper: sprite_clearObjVramEntry_8028238 calls its typed function clear_obj_vram_entry directly (C values, no guest registers) */
+static inline void call_sprite_clearObjVramEntry_8028238(u32 index) {
+    clear_obj_vram_entry(index);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_customScreen_ExitSequence_8028E32_result_customScreen_confirmPlaceChip;

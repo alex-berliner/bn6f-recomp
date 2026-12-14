@@ -2499,46 +2499,59 @@ Next camera_moveByDelta_80310B0(void) {
 }
 
 /* ── sprite_worldToScreenPos_80310EC ── */
-/* sprite_worldToScreenPos_80310EC(r0 = sprite position struct, r5 = parent object, r6 = world coords):
- * Converts a sprite's world coordinates to screen coordinates.
- *
- * r5 -> +0x10: camera/screen struct; its +4/+8 fields (<<2) are the pixel
- *              scroll offsets that get subtracted from every result.
- * r6 -> +0x00/+0x04: fixed-point (1/16384) x/y base position,
- *      +0x0C/+0x10: already-scaled x/y positions used as-is.
- * r0 -> +0x18/+0x1C: per-object x/y offsets added to the base position;
- *      results are stored to r0's +0x00/+0x04/+0x0C/+0x10 fields. */
-Next sprite_worldToScreenPos_80310EC(void) {
-    u32 *pos = (u32 *)R0;
-    u32 camera = LD32(R5 + 0x10);
-    s32 scrollX = (s32)LD32(camera + 4) << 2;
-    s32 scrollY = (s32)LD32(camera + 8) << 2;
-    u32 *world = (u32 *)R6;
+/* Converts a world-space position to screen space. Each world value is 18.14
+ * fixed point (>> 14). The view offsets stored at view+4 and view+8 are in
+ * pixels, scaled by << 2 here as in the original. Writes the four screen
+ * coordinates (left, top, right, bottom) into the sprite. */
+static u32 fixed_to_pixels(u32 fixedValue) {
+    return (u32)((s32)fixedValue >> 14);
+}
 
-    pos[0] = (u32)((((s32)world[0] + (s32)LD32(R0 + 0x18)) >> 14) - scrollX);
-    pos[1] = (u32)((((s32)world[1] + (s32)LD32(R0 + 0x1C)) >> 14) - scrollY);
-    pos[3] = (u32)(((s32)world[3] >> 14) - scrollX);
-    pos[4] = (u32)(((s32)world[4] >> 14) - scrollY);
+static void sprite_worldToScreenPos(u32 sprite, u32 owner, u32 worldPos) {
+    u32 view = LD32(owner + 0x10);
+    u32 viewX = LD32(view + 4) << 2;
+    u32 viewY = LD32(view + 8) << 2;
+
+    /* Left edge: world X plus the sprite's X offset, minus the view X. */
+    ST32(sprite + 0x00, fixed_to_pixels(LD32(worldPos + 0x00) + LD32(sprite + 0x18)) - viewX);
+    /* Top edge: world Y plus the sprite's Y offset, minus the view Y. */
+    ST32(sprite + 0x04, fixed_to_pixels(LD32(worldPos + 0x04) + LD32(sprite + 0x1C)) - viewY);
+    /* Right edge: world X2 minus the view X. */
+    ST32(sprite + 0x0C, fixed_to_pixels(LD32(worldPos + 0x0C)) - viewX);
+    /* Bottom edge: world Y2 minus the view Y. */
+    ST32(sprite + 0x10, fixed_to_pixels(LD32(worldPos + 0x10)) - viewY);
+}
+
+Next sprite_worldToScreenPos_80310EC(void) {
+    sprite_worldToScreenPos(R0, R5, R6);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8031122 ── */
-/* sub_8031122(r0 = state object, r5 = forwarded to callee):
- * Zeroes the two counter/flag words of the state struct at dword_200F3E0
- * (fields dword_200F3F8 and dword_200F3FC), then runs sprite_worldToScreenPos_80310EC on it.
- * The original r0 argument is handed to the callee in r6; r0 comes back
- * holding the callee's result. */
-Next sub_8031122(void) {
-    u32 stateObj = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */
+static inline void call_sprite_worldToScreenPos_80310EC_sub_8031122(u32 r0, u32 r5, u32 r6) {
+    R0 = r0;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sprite_worldToScreenPos_80310EC);
+}
+
+/* sub_8031122: clear the two words at dword_200F3F8/dword_200F3FC, then
+ * project the sprite with the caller's owner value. r0 and r5 pass through
+ * to the callee as in the original. */
+static void reset_and_project_sprite(u32 owner, u32 aux) {
     u32 state = A_dword_200F3E0;
 
-    ST32(state + 0x18, 0); /* dword_200F3F8 = 0 */
-    ST32(state + 0x1C, 0); /* dword_200F3FC = 0 */
+    ST32(state + 0x18, 0);   /* dword_200F3F8 = 0 */
+    ST32(state + 0x1C, 0);   /* dword_200F3FC = 0 */
 
-    R0 = state;
-    R6 = stateObj;
-    GUEST_CALL(sprite_worldToScreenPos_80310EC);
+    call_sprite_worldToScreenPos_80310EC_sub_8031122(state, aux, owner);
+}
 
+/* sub_8031122(r0 = owner, r5 = aux) -> r0 (left by the callee) */
+Next sub_8031122(void) {
+    reset_and_project_sprite(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -3727,20 +3740,20 @@ Next math_pointLeftOfLineTest_80315DC(void) {
 }
 
 /* ── sub_8031600 ── */
-/* sub_8031600(r0 = pointer to a text command entry):
- * Feed one text command to the text printer state block at dword_2011A20:
- * copy the command's halfword operand into the printer's current-character
- * slot, advance the printer's read pointer past this 4-byte entry, and set
- * the two trailing state bytes to 0xFE (the printer's idle/end marker). */
+/* Copies the 16-bit word at *cursor into the record at dword_2011A20 (low half only),
+ * advances the record's cursor past it, and sets the two bytes after the value to 0xFE. */
+static void advance_read_cursor(u32 cursor) {
+    u32 record = A_dword_2011A20;
+    u32 value = LD32(cursor);
+    ST16(record + (A_word_2011A24 - 0x2011A20), (u16)value);
+    ST32(record, cursor + 4);
+    ST8(record + (A_byte_2011A26 - 0x2011A20), 0xFE);
+    ST8(record + (A_byte_2011A27 - 0x2011A20), 0xFE);
+}
+
+/* sub_8031600(r0 = cursor) -> no results; r0, r1, r5 are clobbered */
 Next sub_8031600(void) {
-    u32 state = A_dword_2011A20;
-    u32 cmd   = R0;
-
-    ST16(state + 4, LD32(cmd));   /* word_2011A24: operand of this command */
-    ST32(state, cmd + 4);         /* next command follows this one */
-    ST8(state + 6, 0xFE);         /* byte_2011A26 */
-    ST8(state + 7, 0xFE);         /* byte_2011A27 */
-
+    advance_read_cursor(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4937,12 +4950,39 @@ Next FreeOWPlayerObject(void) {
 }
 
 /* ── sub_8031C5A ── */
-/* sub_8031C5A: enable the flag passed to chatbox_getCursorBlinkState_8031B7C as r0 = 1 (e.g. mark
- * something as done/on); all results (r0, r2, r5, flags) come straight from
- * the callee. */
-Next sub_8031C5A(void) {
-    R0 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A call_chatbox_getCursorBlinkState_8031B7C_sub_8031C5A(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A){ R0, R5 };
+}
+
+/* sub_8031C5A: calls chatbox_getCursorBlinkState(1) and returns its result.
+ * The original pushes and pops lr around the call, so the caller's lr is
+ * left unchanged, which RETURN_TO_CALLER() already does. */
+
+typedef struct {
+    u32 r0;
+    u32 r5;
+} ChatboxBlinkResult_sub_8031C5A;
+
+/* Ask the chatbox for the cursor blink state of cursor slot 1. */
+static ChatboxBlinkResult_sub_8031C5A get_chatbox_cursor_blink_state_slot1(void) {
+    call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A res =
+        call_chatbox_getCursorBlinkState_8031B7C_sub_8031C5A(1);
+    ChatboxBlinkResult_sub_8031C5A out;
+    out.r0 = res.r0;
+    out.r5 = res.r5;
+    return out;
+}
+
+/* sub_8031C5A(lr) -> r0, r5 (lr returned unchanged) */
+Next sub_8031C5A(void) {
+    ChatboxBlinkResult_sub_8031C5A res = get_chatbox_cursor_blink_state_slot1();
+    R0 = res.r0;
+    R5 = res.r5;
     RETURN_TO_CALLER();
 }
 

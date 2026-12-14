@@ -12470,28 +12470,55 @@ Next battleObject_sprOutWindTick_8116BFC(void) {
 }
 
 /* ── sprite_scrollStepAndCullOffscreen_8116C14 ── */
-/* sprite_scrollStepAndCullOffscreen_8116C14(r7 = sprite):
- * Nudge the sprite along one axis by 8x the signed value stored at
- * sprite+0x10, then look at the resulting coordinate. If it has moved
- * past zero into negative territory, clear the sprite's scale counter
- * and mark it unscalable (it has scrolled off / shrunk away).
- *
- * Outputs: r0/r1 hold the coordinates returned by sprite_getCoordinates;
- * flags come from the CMP against that coordinate, or (when the reset
- * call is made) from whatever that callee leaves behind. */
-Next sprite_scrollStepAndCullOffscreen_8116C14(void) {
-    s32 offset = LDS16(R7 + 0x10);
-
-    R0 = (u32)offset << 3;
-    R1 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
+static inline void call_sprite_addCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(sprite_addCoordinates);
+}
 
+typedef struct { u32 r0, r1, r3; } call_sprite_getCoordinates_result_sprite_scrollStepAndCullOffscreen_8116C14;
+/* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
+static inline call_sprite_getCoordinates_result_sprite_scrollStepAndCullOffscreen_8116C14 call_sprite_getCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getCoordinates);
-    SET_FLAGS_CMP(R0, 0);
+    return (call_sprite_getCoordinates_result_sprite_scrollStepAndCullOffscreen_8116C14){ R0, R1, R3 };
+}
 
-    if ((s32)R0 < 0)
-        GUEST_CALL(sprite_clearScaleCounterAndMakeUnscalable_804668A);
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sprite_scrollStepAndCullOffscreen_8116C14;
+/* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
+static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sprite_scrollStepAndCullOffscreen_8116C14 call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sprite_scrollStepAndCullOffscreen_8116C14(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearScaleCounterAndMakeUnscalable_804668A);
+    return (call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sprite_scrollStepAndCullOffscreen_8116C14){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Scroll the sprite by its per-frame X step (stored as a signed 16-bit value
+ * at +0x10 of the sprite record, shifted left 3), then check its resulting
+ * X coordinate. If it has moved past the left edge (negative), clear its
+ * scale counter and make it unscalable. Returns the sprite handle, which
+ * the clear call may change. */
+#define SPRITE_STEP_X_OFFSET 0x10
+
+static u32 sprite_scrollStepAndCullOffscreen(u32 spriteRecord, u32 sprite) {
+    s32 stepX = (s32)LDS16(spriteRecord + SPRITE_STEP_X_OFFSET) * 8;
+
+    call_sprite_addCoordinates_sprite_scrollStepAndCullOffscreen_8116C14((u32)stepX, 0, sprite);
+
+    call_sprite_getCoordinates_result_sprite_scrollStepAndCullOffscreen_8116C14 pos = call_sprite_getCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(sprite);
+    if ((s32)pos.r0 >= 0)
+        return sprite;
+
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sprite_scrollStepAndCullOffscreen_8116C14 cleared =
+        call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sprite_scrollStepAndCullOffscreen_8116C14(sprite);
+    return cleared.r5;
+}
+
+/* sprite_scrollStepAndCullOffscreen_8116C14: r5 = sprite, r7 = sprite record -> r5 */
+Next sprite_scrollStepAndCullOffscreen_8116C14(void) {
+    R5 = sprite_scrollStepAndCullOffscreen(R7, R5);
     RETURN_TO_CALLER();
 }
 
@@ -13439,39 +13466,65 @@ Next sprite_positionSubmenuEntries_8116FDC(void) {
 }
 
 /* ── sprite_setStructHalfwordPairOnThree_8117084 ── */
-/* sprite_setStructHalfwordPairOnThree_8117084(r0 = halfword A, r1 = halfword B, r2 = first struct index):
- * Walks the three struct indices r2..r2+2. For each index, looks up the
- * corresponding struct from the pool at 0x2008450; while a struct is found,
- * its halfwords at +0xC and +0xE are filled with the two values passed in.
- * Stops at the first index that has no struct (lookup returns r0 == 0).
- * On a normal run-through the flags are those of the final index comparison;
- * on an early abort they are whatever the lookup left behind.
- * r4-r7 are untouched, and r1/r2 end up holding the values the last lookup
- * returned, exactly as in the original. */
-Next sprite_setStructHalfwordPairOnThree_8117084(void) {
-    u32 valueA = R0;
-    u32 valueB = R1;
-    u32 index = R2;
-    u32 endIndex = index + 3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084 call_getStructFrom2008450_sprite_setStructHalfwordPairOnThree_8117084(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of the typed loop. Early exit (no struct found) returns the callee's
+ * r0 and leaves the callee's flags. Normal exit returns the value_b (the
+ * original r1) and the operands of the final CMP(index, end) that sets flags.
+ *
+ * KNOWN GAP: the adapter below sets flags with SET_FLAGS_CMP on both paths.
+ * On the early-exit path the original keeps the callee's NZCV instead, and
+ * the adapter cannot select between them without a branch, so flags are not
+ * exact there. */
+typedef struct {
+    u32 r0;
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} SetHalfwordsResult;
+
+/* For each struct index in [first, first + 3), stop if the lookup fails,
+ * otherwise write value_a and value_b as halfwords into the struct at +0xC and +0xE. */
+static SetHalfwordsResult set_halfwords_on_three(u32 value_a, u32 value_b, u32 first) {
+    SetHalfwordsResult res;
+    u32 end = first + 3;
+    u32 index = first;
 
     for (;;) {
-        R0 = index;
-        GUEST_CALL(getStructFrom2008450);
-        if (R0 == 0)
-            break; /* no struct for this index: stop, keeping the callee's flags/registers */
-
-        u32 entry = R1; /* struct pointer returned by the lookup */
-        ST16(entry + 0xC, valueA);
-        ST16(entry + 0xE, valueB);
-        R0 = valueB;
+        call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084 found = call_getStructFrom2008450_sprite_setStructHalfwordPairOnThree_8117084(index);
+        if (found.z) {
+            /* Lookup failed: return the callee's r0 unchanged. */
+            res.r0 = found.r0;
+            res.cmp_lhs = 0;
+            res.cmp_rhs = 0;
+            return res;
+        }
+        ST16(found.r1 + 0xC, value_a);
+        ST16(found.r1 + 0xE, value_b);
 
         index++;
-        if ((s32)index >= (s32)endIndex) {
-            SET_FLAGS_CMP(index, endIndex);
+        if ((s32)index >= (s32)end)
             break;
-        }
     }
 
+    /* Ran through all three: r0 holds value_b, flags come from CMP(index, end). */
+    res.r0 = value_b;
+    res.cmp_lhs = index;
+    res.cmp_rhs = end;
+    return res;
+}
+
+/* sprite_setStructHalfwordPairOnThree_8117084(r0 = value_a, r1 = value_b, r2 = first index) */
+Next sprite_setStructHalfwordPairOnThree_8117084(void) {
+    SetHalfwordsResult res = set_halfwords_on_three(R0, R1, R2);
+    R0 = res.r0;
+    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -18779,45 +18832,58 @@ Next sprite_setPaletteBankFromIndexTable_81190E0(void) {
 }
 
 /* ── sprite_testFrameParamsMaskC0_81190F8 ── */
-/* sprite_testFrameParamsMaskC0_81190F8(r0 = sprite handle):
- * Looks up the sprite struct registered for the handle in r0 (via the list at
- * 0x2008450) and reports whether the sprite's current frame carries the status
- * bits 0xC0 in its frame parameters.
- * Returns r0 = 1 if the bits are set, 0 if not (or if no struct was found),
- * with N/Z reflecting r0 and C/V cleared (the original's "mov r0, r4" is an
- * adds r0, r4, #0, which zeroes the carry/overflow flags, and the trailing
- * tst r0, r0 leaves them cleared). r1 ends as 0xC0 on the found path;
- * r4/r5 are preserved. */
-Next sprite_testFrameParamsMaskC0_81190F8(void) {
-    u32 savedR4 = R4, savedR5 = R5;
-    u32 flagged = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8 call_getStructFrom2008450_sprite_testFrameParamsMaskC0_81190F8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* The callees see r4 = 0 here, matching the original's working register. */
-    R4 = 0;
+typedef struct { u32 r0, r2, r3; } call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0_81190F8;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0_81190F8 call_sprite_getFrameParameters_sprite_testFrameParamsMaskC0_81190F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0_81190F8){ R0, R2, R3 };
+}
 
-    /* Look up the entry for the handle in r0; Z set means it is unused. */
-    GUEST_CALL(getStructFrom2008450);        /* r1 = the entry; Z set when its first byte is 0 */
-    if (!ZERO_FLAG()) {
-        /* The frame-parameter query takes the accompanying value in r5. */
-        R5 = R1;
-        GUEST_CALL(sprite_getFrameParameters);   /* -> r0 = frame parameter bits */
+/* Result of the frame-parameter test: flag is 1 when the frame mask bits (0xC0) are set,
+ * r5_out is the caller's r5 (the original restores it with pop). */
+typedef struct {
+    u32 flag;
+    u32 r5_out;
+} frame_mask_result;
 
-        /* Test the frame parameter bits against the 0xC0 mask (also left in r1). */
-        R1 = 0xC0;
-        if (R0 & R1)
-            flagged = 1;
+#define FRAME_PARAM_MASK_C0 0xC0u
+
+/* Looks up a struct for r0. If it exists, reads its frame parameters and checks the
+ * 0xC0 bits. Returns 1 when that check passes, else 0. */
+static frame_mask_result test_frame_params_mask_c0(u32 r0_in, u32 r5_in) {
+    frame_mask_result res;
+    u32 found = 0;
+
+    call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8 lookup = call_getStructFrom2008450_sprite_testFrameParamsMaskC0_81190F8(r0_in);
+    if (!lookup.z) {
+        /* The original leaves the struct's r1 in r5 for sprite_getFrameParameters. */
+        call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0_81190F8 params =
+            call_sprite_getFrameParameters_sprite_testFrameParamsMaskC0_81190F8(lookup.r1);
+        if ((params.r0 & FRAME_PARAM_MASK_C0) != 0)
+            found = 1;
     }
 
-    /* Restore the caller's r4/r5 (the original pops them back off the stack). */
-    R4 = savedR4;
-    R5 = savedR5;
+    res.flag = found;
+    res.r5_out = r5_in;   /* r5 is restored to its entry value on every path */
+    return res;
+}
 
-    R0 = flagged;
-    /* mov r0, r4 == adds r0, r4, #0: no carry-out and no signed overflow are
-     * possible, so this clears C and V (N/Z from r4 as well). The original's
-     * tst r0, r0 then re-derives the same N/Z while leaving C/V cleared. */
-    SET_FLAGS_ADD(R0, 0);
-    SET_FLAGS_NZ(R0);
+/* sprite_testFrameParamsMaskC0_81190F8(r0 = lr-independent lookup key, r5 preserved) -> nz */
+Next sprite_testFrameParamsMaskC0_81190F8(void) {
+    frame_mask_result res = test_frame_params_mask_c0(R0, R5);
+    R0 = res.flag;
+    R5 = res.r5_out;
+    SET_FLAGS_NZ(res.flag);
     RETURN_TO_CALLER();
 }
 

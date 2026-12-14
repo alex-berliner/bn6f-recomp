@@ -79,7 +79,7 @@ Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
 /* Flip bits of an object's current sprite frame (bits 4-5 of CurFrame).
  * The sprite struct lives at the object address plus the SpriteOffset
  * byte with its low nibble cleared. */
-static u32 get_sprite_flip_bits(u32 object) {
+u32 get_sprite_flip_bits(u32 object) {
     u32 sprite_offset = LD8(object + oObjectHeader_SpriteOffset) & 0xF0;
     u32 sprite = object + sprite_offset;
     u32 cur_frame = LD8(sprite + oObjectSprite_CurFrame);
@@ -132,19 +132,28 @@ Next sprite_noShadow(void) {
 }
 
 /* ── sprite_setUnk0x2c ── */
-/* sprite_setUnk0x2c(r0 = value, r5 = object header):
- * The object header's TypeAndSpriteOffset byte (offset 2) holds the sprite ID
- * in its high nibble. Compute the address of the object's sprite struct from
- * that ID and store the value into its field at oObjectSprite_ScriptParam.
- * Leaves r3 pointing at that sprite struct; flags come from the address add. */
+/* Result of finding a sprite slot: the object's sprite address, and the
+ * aligned base it was built from (the add's first operand). */
+typedef struct {
+    u32 sum;
+    u32 base;
+} SpriteAddr;
+
+/* Align the object's sprite-offset nibble down to a 16-byte boundary, add
+ * the object address, and store the script parameter there. */
+static SpriteAddr store_script_param(u32 obj, u32 param) {
+    u32 type_and_offset = LD8(obj + oObjectHeader_TypeAndSpriteOffset);
+    u32 base = (type_and_offset >> 4) << 4;
+    u32 sum = base + obj;
+    ST32(sum + oObjectSprite_ScriptParam, param);
+    return (SpriteAddr){ sum, base };
+}
+
+/* sprite_setUnk0x2c(r0 = script param, r5 = object) -> r3, flags from the add */
 Next sprite_setUnk0x2c(void) {
-    u32 typeAndSprite = LD8(R5 + 2);            /* oObjectHeader_TypeAndSpriteOffset */
-    u32 spriteId = (typeAndSprite >> 4) << 4;   /* keep only the sprite ID nibble */
-
-    R3 = spriteId + R5;
-    SET_FLAGS_ADD(spriteId, R5);
-
-    ST32(R3 + oObjectSprite_ScriptParam, R0);
+    SpriteAddr slot = store_script_param(R5, R0);
+    R3 = slot.sum;
+    SET_FLAGS_ADD(slot.base, R5);
     RETURN_TO_CALLER();
 }
 
@@ -196,47 +205,89 @@ Next object_writeSubstructField30_8002FEC(void) {
 }
 
 /* ── sprite_setSubEntryPaletteBank_800304A ── */
-/* sprite_setSubEntryPaletteBank_800304A(r0 = palette bank, r5 = object base):
- * The high nibble of the object's byte at +2 selects one 0x10-byte
- * sub-entry within the object; store the palette bank (r0) into the high
- * nibble of that sub-entry's byte at +0x15, leaving its low nibble intact.
- * Leaves r0 = bank << 4, r1 = new byte value, r2 = 0xF0, r3 = byte address.
- * Flags: NZ from the stored value, C from the carry-out of the LSL #4,
- * V from the pointer addition. */
+/* Result of sprite_setSubEntryPaletteBank_800304A: r2, r3, and the two
+ * operands whose ADDS result reproduces the C and V flags. */
+typedef struct {
+    u32 r2;
+    u32 flag_a;
+    u32 flag_b;
+    u32 r3;
+} PaletteBankResult;
+
+/* Pick operands a, b such that ADDS a, b leaves the wanted carry and overflow. */
+static void flag_operands_for(bool carry, bool overflow, u32 *a, u32 *b) {
+    if (carry) {
+        if (overflow) {
+            *a = 0x80000000u;  *b = 0x80000000u;  /* C=1, V=1 */
+        } else {
+            *a = 0xFFFFFFFFu;  *b = 1;            /* C=1, V=0 */
+        }
+    } else {
+        if (overflow) {
+            *a = 0x7FFFFFFFu;  *b = 1;            /* C=0, V=1 */
+        } else {
+            *a = 0;            *b = 0;            /* C=0, V=0 */
+        }
+    }
+}
+
+/* Set the palette bank nibble (high nibble of the byte at +0x15) of the
+ * sub-entry selected by the byte at +2 of the base object.
+ * The entry pointer is base + (byte at +2 & 0xF0), and the flags come from
+ * the final ADDS that formed the entry pointer and from the LSL of the bank. */
+static PaletteBankResult set_sub_entry_palette_bank(u32 bank, u32 base) {
+    PaletteBankResult res;
+    u32 offset = LD8(base + 2) & 0xF0;
+    u32 entry = offset + base;
+
+    /* Overflow of the ADDS that formed the entry pointer (signed add). */
+    bool overflow = ((((offset ^ entry) & (base ^ entry)) >> 31) & 1) != 0;
+
+    /* Carry comes from bit 28 of the bank value shifted left by 4. */
+    bool carry = ((bank >> 28) & 1) != 0;
+
+    /* Replace the high nibble of the palette byte with the bank nibble. */
+    u32 old_byte = LD8(entry + 0x15);
+    u32 new_byte = (old_byte & 0x0F) | ((bank & 0x0F) << 4);
+    ST8(entry + 0x15, new_byte);
+
+    res.r2 = 0xF0;
+    res.r3 = entry;
+    flag_operands_for(carry, overflow, &res.flag_a, &res.flag_b);
+    return res;
+}
+
+/* sprite_setSubEntryPaletteBank_800304A(r0 = bank, r5 = base) -> r2, r3, flags C/V */
 Next sprite_setSubEntryPaletteBank_800304A(void) {
-    u32 slot = LD8(R5 + 2) & 0xF0;   /* sub-entry index * 0x10 */
-    u32 addr = R5 + slot;
-
-    SET_FLAGS_ADD(slot, R5);         /* adds r3, r3, r5 */
-
-    R2 = 0xF0;
-    R1 = LD8(addr + 0x15) & ~R2;     /* bic: clear palette nibble */
-
-    cpu.c = (R0 >> 28) & 1;          /* carry out of lsl r0, r0, #4 */
-    R0 <<= 4;
-
-    R1 |= R0;                        /* orr: insert new palette nibble */
-    SET_FLAGS_NZ(R1);
-
-    ST8(addr + 0x15, R1);
-    R3 = addr;
+    PaletteBankResult res = set_sub_entry_palette_bank(R0, R5);
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_setSubRecordFieldA_8003060 ── */
-/* sprite_setSubRecordFieldA_8003060(r0 = value, r5 = sprite object):
- * Store r0 into a field of the sprite object's 16-byte-aligned record.
- * The object holds a bank/index in bits 4-7 of its byte at +2; masking it
- * back down selects the base of the record, and the value is written to
- * that record's byte at +0xA. r3 is left pointing at the record base.
- * Flags: c/v come from the ADD that forms the record base. */
+/* Result of sprite_setSubRecordFieldA: the target address and the block base
+ * it was derived from (the add's operands, needed for the carry/overflow flags). */
+typedef struct {
+    u32 target;
+    u32 base;
+} SubRecordAddr;
+
+/* Byte at record+2 selects a 16-byte sub-record block by its high nibble.
+ * Stores value at field A (record+0xA) of that block. */
+static SubRecordAddr set_sub_record_field_a(u32 record, u8 value) {
+    u32 base = LD8(record + 2) & 0xF0;   /* (x >> 4) << 4 clears the low nibble */
+    u32 target = base + record;          /* ADDS: the block's address */
+    ST8(target + 0xA, value);
+    return (SubRecordAddr){ target, base };
+}
+
+/* sprite_setSubRecordFieldA_8003060(r0 = value, r5 = record) -> r3, C/V from the add */
 Next sprite_setSubRecordFieldA_8003060(void) {
-    u32 record = R5 + ((LD8(R5 + 2) >> 4) << 4);
-
-    ST8(record + 0xA, R0);
-
-    R3 = record;
-    SET_FLAGS_ADD(record, R5);
+    SubRecordAddr addr = set_sub_record_field_a(R5, (u8)R0);
+    R3 = addr.target;
+    SET_FLAGS_ADD(addr.base, R5);
     RETURN_TO_CALLER();
 }
 
@@ -263,19 +314,38 @@ Next slotList_storeHalfwordAndClearField_800306C(void) {
 }
 
 /* ── sprite_setCoordinates ── */
-/* sprite_setCoordinates(r0 = x, r1 = y, r5 = sprite resource pointer):
- * Byte 2 of the resource holds an index whose high nibble selects a
- * sub-entry 0x10 bytes into the resource; store the coordinates into
- * that entry's position fields.
- * Returns the selected entry address in r3, flags from its computation. */
+/* sprite_setCoordinates: 0800307C-0800308A THUMB, bn6f sprite.s:1849 */
+
+/* Byte offset within the sprite structure whose high nibble selects a
+ * 16-byte-aligned sub-block. */
+#define SPRITE_SELECTOR_OFFSET  2
+/* Offsets of the X and Y coordinate halfwords within that sub-block. */
+#define SPRITE_X_OFFSET         0xC
+#define SPRITE_Y_OFFSET         0xE
+
+typedef struct {
+    u32 block;   /* sprite base + aligned sub-block offset (the new r3) */
+    u32 offset;  /* aligned sub-block offset before the base is added */
+} SpriteBlock;
+
+/* Store the X and Y coordinates into the sprite's selected sub-block. */
+static SpriteBlock set_sprite_coordinates(u32 x, u32 y, u32 sprite) {
+    u32 selector = LD8(sprite + SPRITE_SELECTOR_OFFSET);
+    u32 offset = (selector >> 4) << 4;   /* clear the low nibble */
+    u32 block = offset + sprite;
+
+    ST16(block + SPRITE_X_OFFSET, (u16)x);
+    ST16(block + SPRITE_Y_OFFSET, (u16)y);
+
+    SpriteBlock result = { block, offset };
+    return result;
+}
+
+/* sprite_setCoordinates(r0 = x, r1 = y, r5 = sprite) -> r3 */
 Next sprite_setCoordinates(void) {
-    u32 entry = R5 + (LD8(R5 + 2) & 0xF0);
-
-    ST16(entry + 0xC, R0); /* x */
-    ST16(entry + 0xE, R1); /* y */
-
-    R3 = entry;
-    SET_FLAGS_ADD(entry, R5);
+    SpriteBlock block = set_sprite_coordinates(R0, R1, R5);
+    R3 = block.block;
+    SET_FLAGS_ADD(block.offset, R5);
     RETURN_TO_CALLER();
 }
 

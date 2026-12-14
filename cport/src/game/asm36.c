@@ -1181,16 +1181,17 @@ Next sub_8132FB8(void) {
 }
 
 /* ── storeTableEntryIntoUnk200a220Field8_8132FC4 ── */
-/* storeTableEntryIntoUnk200a220Field8_8132FC4(r0 = index, r1 = table base):
- * Read the word at table[index] and store it into the "unk 200a220"
- * work struct (field +8) pointed to by the toolkit. Clobbers r0/r2;
- * everything else passes through untouched. */
+/* Copy the table entry at table_base + offset into the field at +8 of the
+ * Unk200a220 block that the toolkit points to. */
+static void store_table_entry_into_unk200a220(u32 table_base, u32 offset, u32 toolkit) {
+    u32 unk200a220 = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    u32 entry = LD32(table_base + offset);
+    ST32(unk200a220 + 8, entry);
+}
+
+/* storeTableEntryIntoUnk200a220Field8_8132FC4(r0 = offset, r1 = table base, r10 = toolkit) */
 Next storeTableEntryIntoUnk200a220Field8_8132FC4(void) {
-    u32 work = LD32(R10 + oToolkit_Unk200a220_Ptr);
-    u32 value = LD32(R1 + R0);
-
-    ST32(work + 8, value);
-
+    store_table_entry_into_unk200a220(R1, R0, R10);
     RETURN_TO_CALLER();
 }
 

@@ -950,7 +950,7 @@ static inline call_sprite_makeUnscalable_result_sprite_clearScaleCounterAndMakeU
 
 /* Clear the scale counter byte at scale_counter_addr, then make the sprite unscalable.
  * sprite_makeUnscalable leaves its own r0-r3 and flags in place, which this function returns. */
-static void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr) {
+void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr) {
     ST8(scale_counter_addr, 0);
     call_sprite_makeUnscalable_sprite_clearScaleCounterAndMakeUnscalable_804668A(scale_counter_addr);
 }
@@ -1015,12 +1015,10 @@ Next sub_8046696(void) {
 
 /* ── e_clearAllEntitySpriteScales ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result;
-/* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
-static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result call_sprite_clearScaleCounterAndMakeUnscalable_804668A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_clearScaleCounterAndMakeUnscalable_804668A);
-    return (call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result){ R2, R3, R4, R5, R6, R7 };
+void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+/* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
+static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A(u32 scale_counter_addr) {
+    clear_scale_counter_and_make_unscalable(scale_counter_addr);
 }
 
 #define SPRITE_SLOT_COUNT 15
@@ -4444,11 +4442,17 @@ Next shop_buildFilteredList_8047B88(void) {
 }
 
 /* ── stub_doNothingReturnZero_8047CA0 ── */
-/* stub_doNothingReturnZero_8047CA0: stub that does nothing except return 0 in r0.
- * Sets the flags as `tst r0, r0` with r0 = 0 would (Z set, N clear);
- * r2-r7 are preserved. */
+/* stub_doNothingReturnZero_8047CA0: 08047CA0-08047CA8 THUMB, bn6f asm03_2.s:3813
+ * Empty stub: the original saves r2-r7, sets r0 = 0, tests it, restores the
+ * saved registers and returns. Net effect: r0 = 0 and Z set (N clear).
+ * Returns 0 (the original leaves r2-r7 and lr as they were). */
+static u32 stub_return_zero(void) {
+    return 0;
+}
+
+/* stub_doNothingReturnZero_8047CA0(lr = return address) -> r0 = 0, flags from TST r0, r0 */
 Next stub_doNothingReturnZero_8047CA0(void) {
-    R0 = 0;
+    R0 = stub_return_zero();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

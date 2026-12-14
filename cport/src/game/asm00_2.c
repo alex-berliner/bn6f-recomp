@@ -2553,12 +2553,10 @@ Next object_setDefaultCounterTime(void) {
 
 /* ── setChipsForPlayerObjects_800FDC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; } call_setChipsForPlayerObject_800FDEA_result;
-/* register form: generated wrapper: setChipsForPlayerObject_800FDEA has no typed C interface yet */
-static inline call_setChipsForPlayerObject_800FDEA_result call_setChipsForPlayerObject_800FDEA(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(setChipsForPlayerObject_800FDEA);
-    return (call_setChipsForPlayerObject_800FDEA_result){ R4 };
+void set_chips_for_player_object(u32 object);
+/* generated wrapper: setChipsForPlayerObject_800FDEA calls its typed function set_chips_for_player_object directly (C values, no guest registers) */
+static inline void call_setChipsForPlayerObject_800FDEA(u32 object) {
+    set_chips_for_player_object(object);
 }
 
 #define ALIVE_PLAYER_ACTOR_SLOTS 8
@@ -2614,7 +2612,7 @@ static inline call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800F
  * into the battle object. Counts entries up to the 0xFFFF terminator.
  * The original saves r4 on entry and restores it on return, so r4 is never
  * changed by this function. The first chip is stored, not returned. */
-static void set_chips_for_player_object(u32 object) {
+void set_chips_for_player_object(u32 object) {
     u8 alliance = LD8(object + oBattleObject_Alliance);
     u32 hand = call_getBattleHandAddr_8010018_setChipsForPlayerObject_800FDEA(alliance).r0;
 

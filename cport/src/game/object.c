@@ -126,24 +126,26 @@ Next entryTable_isSlotIdMatch_800B8C2(void) {
 }
 
 /* ── sub_800B8D8 ── */
-/* sub_800B8D8(r0 = entry index):
- * Fetch the entry for this index via byte_203CF00_getEntryPtr_800BF5C and compare its byte at
- * offset 3 (the entry's type/kind field) against the index we were given.
- * Returns r0 = 1 on a match, 0 otherwise; r2 is left holding the index and
- * the flags reflect the comparison (CMP) so callers can branch directly.
- */
-Next sub_800B8D8(void) {
-    u32 index = R0;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_byte_203CF00_getEntryPtr_800BF5C_result_sub_800B8D8;
+/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
+static inline call_byte_203CF00_getEntryPtr_800BF5C_result_sub_800B8D8 call_byte_203CF00_getEntryPtr_800BF5C_sub_800B8D8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
-    u32 entry = R0;
+    return (call_byte_203CF00_getEntryPtr_800BF5C_result_sub_800B8D8){ R0 };
+}
 
-    u32 kind = LD8(entry + 3);
+/* Returns 1 if the byte at offset 3 of the entry for `id` equals `id`, else 0.
+ * Compares the full 32-bit id, so ids above 0xFF never match. */
+static u32 entry_tag_matches_id(u32 id) {
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_sub_800B8D8(id).r0;
+    u32 tag = LD8(entry + 3);
+    return (tag == id) ? 1u : 0u;
+}
 
-    R2 = index;
-    SET_FLAGS_CMP(kind, index);
-    R0 = (kind == index) ? 1 : 0;
-
+/* sub_800B8D8(r0 = id) -> r0 = 1 if the entry's tag matches id, else 0 */
+Next sub_800B8D8(void) {
+    R0 = entry_tag_matches_id(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1190,35 +1192,34 @@ Next zeroFill_800BF66(void) {
 }
 
 /* ── sub_800BF88 ── */
-/* sub_800BF88: reset the six two-byte selection slots at byte_2036740.
- * Each slot gets its "count" byte cleared to 0 and its partner byte set to a
- * descending default value (0xE, 0xD, ..., 9). Before that it calls
- * battle_buildPlayerPanelGrid_800C4BC (whose r2/r3/r5 results and carry/overflow flags the callers
- * of this function rely on) and stores 0x8C into the state word at
- * byte_203CB04. r4/r6/r7 are only used across the call, so they come back
- * unchanged, as in the original's push/pop. */
-Next sub_800BF88(void) {
-    /* battle_buildPlayerPanelGrid_800C4BC may clobber r4/r6/r7; the original saves and restores
-     * them around the call, so capture them here and put them back. */
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battle_buildPlayerPanelGrid_800C4BC_result;
+/* register form: generated wrapper: battle_buildPlayerPanelGrid_800C4BC has no typed C interface yet */
+static inline call_battle_buildPlayerPanelGrid_800C4BC_result call_battle_buildPlayerPanelGrid_800C4BC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(battle_buildPlayerPanelGrid_800C4BC);
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+    return (call_battle_buildPlayerPanelGrid_800C4BC_result){ R5 };
+}
+
+/* Calls the panel grid builder, writes the 0x8C control word, and sets up the
+ * six-entry panel table at byte_2036740: each entry's first byte is cleared and
+ * its second byte gets a descending index, 14 down to 9. */
+static void init_player_panel_tables(u32 arg0, u32 arg1) {
+    call_battle_buildPlayerPanelGrid_800C4BC(arg0, arg1);
 
     ST32(A_byte_203CB04, 0x8C);
 
-    u32 slots = A_byte_2036740;
     for (u32 i = 0; i < 6; i++) {
-        ST8(slots + 2 + 2 * i, 0);      /* even byte: count = 0        */
-        ST8(slots + 3 + 2 * i, 0xE - i); /* odd byte: 0xE, 0xD, ... 9 */
+        ST8(A_byte_2036740 + 2 + 2 * i, 0);
+        ST8(A_byte_2036740 + 3 + 2 * i, (u8)(14 - i));
     }
+}
 
-    /* Last flag-setting instruction of the original is "mov r0, #9". */
-    SET_FLAGS_NZ(9);
+/* sub_800BF88(r0, r1, r10, lr) -> none (r5-r7 are left as the callees and the
+ * original's push/pop leave them) */
+Next sub_800BF88(void) {
+    init_player_panel_tables(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -5282,11 +5283,27 @@ Next object_getFlip(void) {
 }
 
 /* ── sub_800E45E ── */
-/* sub_800E45E: tail-call wrapper that invokes battle_objectResolveContactOffset_800E468 with r0 = 1.
- * All other registers (and the flags left behind by the callee) pass through. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r8, r9, r10, r11, r12; bool v; } call_battle_objectResolveContactOffset_800E468_result;
+/* register form: generated wrapper: battle_objectResolveContactOffset_800E468 has no typed C interface yet */
+static inline call_battle_objectResolveContactOffset_800E468_result call_battle_objectResolveContactOffset_800E468(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(battle_objectResolveContactOffset_800E468);
+    return (call_battle_objectResolveContactOffset_800E468_result){ R0, R1, R2, R3, R4, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+/* sub_800E45E: tail-call wrapper. Calls battle_objectResolveContactOffset_800E468
+ * with r0 = 1 and passes its r2/r5 arguments through. The callee's outputs stay
+ * in the guest registers after the wrapper returns, so nothing is copied back. */
+static void call_contact_offset_with_flag(u32 r2, u32 r5) {
+    call_battle_objectResolveContactOffset_800E468(r2, r5);
+}
+
+/* sub_800E45E(r2, r5) -> the callee's r0..r12 are left in place. */
 Next sub_800E45E(void) {
     R0 = 1;
-    GUEST_CALL(battle_objectResolveContactOffset_800E468);
+    call_contact_offset_with_flag(R2, R5);
     RETURN_TO_CALLER();
 }
 

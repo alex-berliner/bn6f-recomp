@@ -1974,10 +1974,10 @@ static inline call_eStruct200A008_setUnk03_result call_eStruct200A008_setUnk03(u
     return (call_eStruct200A008_setUnk03_result){ R1 };
 }
 
-/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
-static inline void call_setTwoStructs_800A840(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setTwoStructs_800A840);
+void store_battle_result(u32 toolkit, u32 battle_result);
+/* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
+static inline void call_setTwoStructs_800A840(u32 battle_result) {
+    store_battle_result(A_eToolkit, battle_result);
 }
 
 typedef struct { u32 r0, r2, r3, r5, r6, r7; bool c, v; } call_battle_bustingLevelCategoryForEffect_800AF84_result;
@@ -5820,10 +5820,10 @@ Next battle_canAllianceAct_800A772(void) {
 
 /* ── sfx_playSfx0C_800A79C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_SetStateUnk5c_80013A2 has no typed C interface yet */
-static inline void call_battle_SetStateUnk5c_80013A2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_SetStateUnk5c_80013A2);
+u32 set_alliance_permission_flags(u32 flags);
+/* generated wrapper: battle_SetStateUnk5c_80013A2 calls its typed function set_alliance_permission_flags directly (C values, no guest registers) */
+static inline void call_battle_SetStateUnk5c_80013A2(u32 flags) {
+    set_alliance_permission_flags(flags);
 }
 
 /* sfx_playSfx0C_800A79C: 0800A79C-0800A7A6 THUMB
@@ -5973,7 +5973,7 @@ static inline call_eStruct200A008_setBattleResult_result call_eStruct200A008_set
 
 /* Store the result byte in the battle state reached through the toolkit,
  * then run the battle-result routine with the same value. */
-static void store_battle_result(u32 toolkit, u32 battle_result) {
+void store_battle_result(u32 toolkit, u32 battle_result) {
     u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
     ST8(battle_state + oBattleState_BattleResult, battle_result);
     call_eStruct200A008_setBattleResult(battle_result);
@@ -6000,31 +6000,33 @@ Next battle_getPhase(void) {
 }
 
 /* ── sub_800A86E ── */
-/* sub_800A86E: scan the current battle state's 8 "alive battle actor" slots.
- * Every slot is read: r3 ends up holding the raw contents of the last slot
- * (0 if empty), r2 the AI-data pointer of the last occupied slot (or its
- * incoming value if none was occupied), and r0/r1 the unk_0e byte / HP of
- * that actor (HP is skipped when unk_0e is 0xFF). r4 and r7 are preserved;
- * the flags left behind are those of the final loop-counter compare (8 vs 8). */
-Next sub_800A86E(void) {
-    u32 slotPtr = LD32(R10 + oToolkit_BattleStatePtr) + oBattleState_AliveBattleActors;
-    u32 actor;
-    u32 aiData = R2; /* r2 keeps its incoming value if no slot is occupied */
+/* sub_800A86E: 0800A86E-0800A892 THUMB, bn6f asm00_1.s:17389
+ *
+ * Walks the eight alive-actor slots of the battle state. For each slot that holds
+ * an actor whose AI data has a subordinate slot other than 0xFF, the original loads
+ * that actor's HP into r1. No caller reads r1, and the function writes no memory,
+ * so the scan has no visible effect and the HP load is dropped here.
+ *
+ * The original's push/pop restores r4 and r7 on return, so this port never writes
+ * them. Its only input is r10, the toolkit pointer, which is passed as a parameter.
+ */
+void scan_alive_battle_actors(u32 toolkit) {
+    u32 slot_base = LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_AliveBattleActors;
 
-    for (u32 i = 0; i < 8; i++) {
-        actor = LD32(slotPtr);
-        if (actor != 0) {
-            aiData = LD32(actor + oBattleObject_AIDataPtr);
-            R0 = LD8(aiData + oAIData_AISubordinateSlot);
-            if (R0 != 0xFF)
-                R1 = LD16(actor + oBattleObject_HP);
-        }
-        slotPtr += 4;
+    for (s32 slot = 0; slot < 8; slot++) {
+        u32 actor = LD32(slot_base + 4 * slot);
+        if (actor == 0)
+            continue;
+
+        u32 ai_data = LD32(actor + oBattleObject_AIDataPtr);
+        if (LD8(ai_data + oAIData_AISubordinateSlot) == 0xFF)
+            continue;
     }
+}
 
-    R2 = aiData;
-    R3 = actor;             /* contents of the last slot, occupied or not */
-    SET_FLAGS_CMP(8, 8);    /* cmp r4, #8 with r4 == 8 at loop exit */
+/* sub_800A86E(r10 = toolkit) -> nothing; r4 and r7 are restored by the original's pop */
+Next sub_800A86E(void) {
+    scan_alive_battle_actors(R10);
     RETURN_TO_CALLER();
 }
 
@@ -6155,15 +6157,25 @@ Next clearBattleStateCounter_800A908(void) {
 }
 
 /* ── sub_800A954 ── */
-/* sub_800A954: run initIdListStruct_800A964 over each of the two work buffers at
- * byte_20349C0 and byte_2034A10. r2/r3/r4 pass through untouched. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_initIdListStruct_800A964_result;
+/* register form: generated wrapper: initIdListStruct_800A964 has no typed C interface yet */
+static inline call_initIdListStruct_800A964_result call_initIdListStruct_800A964(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(initIdListStruct_800A964);
+    return (call_initIdListStruct_800A964_result){ R2 };
+}
+
+/* Clears the two ID list structs at byte_20349C0 and byte_2034A10 (via initIdListStruct_800A964).
+ * Returns the r2 left by the second call; the first call's result is discarded. */
+static u32 init_both_id_lists(void) {
+    call_initIdListStruct_800A964(A_byte_20349C0);
+    return call_initIdListStruct_800A964(A_byte_2034A10).r2;
+}
+
+/* sub_800A954: outputs r2 only. Nothing else is needed from the caller. */
 Next sub_800A954(void) {
-    R0 = A_byte_20349C0;
-    GUEST_CALL(initIdListStruct_800A964);
-
-    R0 = A_byte_2034A10;
-    GUEST_CALL(initIdListStruct_800A964);
-
+    R2 = init_both_id_lists();
     RETURN_TO_CALLER();
 }
 
@@ -6606,10 +6618,10 @@ Next getNextEntryAddress_800AAAE(void) {
 
 /* ── battle_stateGotoPhase14_800AABC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
-static inline void call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setTwoStructs_800A840);
+void store_battle_result(u32 toolkit, u32 battle_result);
+/* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
+static inline void call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(u32 battle_result) {
+    store_battle_result(A_eToolkit, battle_result);
 }
 
 /* battle_stateGotoPhase14_800AABC: 0800AABC-0800AAD6 THUMB, bn6f asm00_1.s:17853
@@ -8091,22 +8103,40 @@ Next transferBattleHandNaviStats_800B3D8(void) {
 }
 
 /* ── sub_800B428 ── */
-/* sub_800B428:
- * Reinitializes the record whose pointer lives at dword_203CBE4 (via battle_fillBattleResultRecord_802C8FA),
- * writes the marker word 0x1F2F3F4F to dword_203CBE0, then invokes battle_requestSetBattleMode_80200A4
- * with mode 4. battle_requestSetBattleMode_80200A4's r1-r3 results pass straight through to our caller. */
-Next sub_800B428(void) {
-    /* Reset/clear the structure at dword_203CBE4. */
-    R0 = A_dword_203CBE4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_battle_fillBattleResultRecord_802C8FA_result;
+/* register form: generated wrapper: battle_fillBattleResultRecord_802C8FA has no typed C interface yet */
+static inline call_battle_fillBattleResultRecord_802C8FA_result call_battle_fillBattleResultRecord_802C8FA(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_fillBattleResultRecord_802C8FA);
+    return (call_battle_fillBattleResultRecord_802C8FA_result){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Stamp the magic value into dword_203CBE0. */
-    ST32(A_dword_203CBE0, 0x1F2F3F4F);
-
-    /* Continue with operation mode 4; r1-r3 are left exactly as the callee set them. */
-    R0 = 4;
+typedef struct { u32 r1, r3; } call_battle_requestSetBattleMode_80200A4_result_sub_800B428;
+/* register form: generated wrapper: battle_requestSetBattleMode_80200A4 has no typed C interface yet */
+static inline call_battle_requestSetBattleMode_80200A4_result_sub_800B428 call_battle_requestSetBattleMode_80200A4_sub_800B428(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_requestSetBattleMode_80200A4);
+    return (call_battle_requestSetBattleMode_80200A4_result_sub_800B428){ R1, R3 };
+}
 
+/* Sentinel stored to dword_203CBE0 before the battle mode change is requested. */
+#define BATTLE_MODE_SENTINEL 0x1F2F3F4Fu
+/* Battle mode requested at the end of setup. */
+#define BATTLE_MODE_REQUEST 4u
+
+/* Runs battle_fillBattleResultRecord_802C8FA on the state at dword_203CBE4, stores the sentinel,
+ * then requests battle mode 4. */
+static void prepare_and_request_battle_mode(void) {
+    call_battle_fillBattleResultRecord_802C8FA(A_dword_203CBE4);
+    ST32(A_dword_203CBE0, BATTLE_MODE_SENTINEL);
+    call_battle_requestSetBattleMode_80200A4_sub_800B428(BATTLE_MODE_REQUEST);
+}
+
+/* sub_800B428: takes no arguments. The callee wrappers leave r1-r7 and c/v
+ * as the original does, so the adapter writes no results itself. */
+Next sub_800B428(void) {
+    prepare_and_request_battle_mode();
     RETURN_TO_CALLER();
 }
 
@@ -8415,44 +8445,63 @@ Next battle_scanPendingEventFlags_800B6F2(void) {
 }
 
 /* ── sub_800B75A ── */
-/* sub_800B75A: store 0xFF (a "cancel/back out" flag?) into byte_203C960. */
-Next sub_800B75A(void) {
+/* Clears the byte at 0x0203C960 to 0xFF (the "none" value).
+ * Called from sub_800B75A; the original clobbers r0 and r1 only. */
+static void clear_byte_203C960(void) {
     ST8(A_byte_203C960, 0xFF);
+}
+
+/* sub_800B75A: 0800B75A-0800B762 THUMB, bn6f asm00_1.s:19817
+ * inputs:  lr
+ * outputs: -
+ * clobbers (unused by callers): nz r0 r1
+ * preserved: - */
+Next sub_800B75A(void) {
+    clear_byte_203C960();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_800B79A ── */
-/* sub_800B79A: dispatch the command id in r0 to one of five handlers.
- * Valid ids are 0x11E..0x122, mapping to table entries 0..4; anything else
- * is ignored. The selected handler is invoked with its own table entry in
- * r0 (the original does this by loading the pointer and doing `bx r0`),
- * and when it returns, control goes back to this function's caller.
- * Trashes r0, r1, r6, r7 and the flags; passes everything else through. */
+/* sub_800B79A: dispatches navi stat index r0 through the 5-entry handler table at
+ * off_800B7BC for indices 0x11E..0x122. Any other index returns at once, with r1
+ * clamped to the nearest table bound (0x11E or 0x122). */
+
+#define NAVI_STAT_INDEX_MIN    0x11E
+#define NAVI_STAT_INDEX_MAX    0x122
+#define NAVI_STAT_HANDLER_SIZE 4
+
+/* Clamp the index into the table range. On an early exit this is the value r1 keeps. */
+static u32 clamp_navi_stat_index(s32 index) {
+    if (index < NAVI_STAT_INDEX_MIN)
+        return NAVI_STAT_INDEX_MIN;
+    if (index > NAVI_STAT_INDEX_MAX)
+        return NAVI_STAT_INDEX_MAX;
+    return (u32)index;
+}
+
+/* Call a table handler the way the original does: r0 = handler address,
+ * r1 = table base, lr = return point (set by GUEST_CALL_ADDR). */
+static void call_navi_stat_handler(u32 handler, u32 table_base) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = table_base;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Look up and call the handler for an in-range index; do nothing otherwise. */
+static void dispatch_navi_stat(s32 index) {
+    u32 table = A_off_800B7BC;
+    u32 handler;
+
+    if (index < NAVI_STAT_INDEX_MIN || index > NAVI_STAT_INDEX_MAX)
+        return;
+    handler = LD32(table + (u32)(index - NAVI_STAT_INDEX_MIN) * NAVI_STAT_HANDLER_SIZE);
+    call_navi_stat_handler(handler, table);
+}
+
+/* sub_800B79A(r0 = index) -> r1 is the clamped index on early exits; the handler's r1 otherwise */
 Next sub_800B79A(void) {
-    s32 id = (s32)R0;
-
-    R1 = 0x122;
-    if (id > 0x122)
-        RETURN_TO_CALLER();
-
-    R1 = 0x11E;
-    if (id < 0x11E)
-        RETURN_TO_CALLER();
-
-    u32 index = (u32)(id - 0x11E);
-
-    /* Handlers see their own table entry in r0, exactly as the original
-     * leaves it after `ldr r0, [r1,r0]`. */
-    R0 = LD32(A_off_800B7BC + index * 4);
-
-    switch (index) {
-    case 0: GUEST_CALL(battleObject_raiseNaviStatByTwoCapped_800B7D0); break;
-    case 1: GUEST_CALL(battle_incrementNaviStatsByte18Saturating); break;
-    case 2: GUEST_CALL(battle_setNaviStatsByte18To7); break;
-    case 3: GUEST_CALL(nullsub_2);   break;
-    case 4: GUEST_CALL(battle_naviStatsRaiseByFourCapped_800B80E); break;
-    }
-
+    R1 = clamp_navi_stat_index((s32)R0);   /* pre-set r1 for early exits; a dispatched handler overwrites it */
+    dispatch_navi_stat((s32)R0);
     RETURN_TO_CALLER();
 }
 
