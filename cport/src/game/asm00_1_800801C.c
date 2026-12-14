@@ -6740,32 +6740,67 @@ Next setIndexedTableByte(void) {
 }
 
 /* ── table_GetByte16Row_203EAE0_800AB3A ── */
-/* table_GetByte16Row_203EAE0_800AB3A(r0 = row, r1 = column):
- * read one byte from a 16-byte-per-row table at byte_203EAE0.
- * Returns the byte in r0 and the table address of that byte in r3. */
+/* Row stride of the byte table at byte_203EAE0, in bytes. */
+#define BYTE_TABLE_ROW_STRIDE 0x10
+
+/* Result of a table lookup: the byte read, and the start address of its row. */
+typedef struct {
+    u32 byte_value;
+    u32 row_address;
+} ByteRowLookup;
+
+/* Look up one byte in a 16-byte row of byte_203EAE0. */
+static ByteRowLookup get_byte_in_row(u32 row, u32 index) {
+    ByteRowLookup result;
+    result.row_address = A_byte_203EAE0 + row * BYTE_TABLE_ROW_STRIDE;
+    result.byte_value = LD8(result.row_address + index);
+    return result;
+}
+
+/* table_GetByte16Row_203EAE0_800AB3A(r0 = row, r1 = index) -> r0 = byte, r3 = row address */
 Next table_GetByte16Row_203EAE0_800AB3A(void) {
-    u32 row = R0, column = R1;
-    u32 entry = A_byte_203EAE0 + row * 0x10;
-    R0 = LD8(entry + column);
-    R3 = entry;
+    ByteRowLookup lookup = get_byte_in_row(R0, R1);
+    R0 = lookup.byte_value;
+    R3 = lookup.row_address;
     RETURN_TO_CALLER();
 }
 
 /* ── tableAddSaturatedByte_800AB46 ── */
-/* tableAddSaturatedByte_800AB46(r0 = row, r1 = column, r2 = addend):
- * Adds r2 to one byte of the table at byte_203EAE0 (16-byte rows selected
- * by r0, byte within the row by r1), saturating the result at 0xFF.
- * Sets c/v from the CMP against 0xFF and leaves the row base address in r3. */
+/* Table of 16-byte rows at byte_203EAE0. Adds addend to the byte at
+ * (row, column), saturating at 0xFF when the signed sum exceeds 0xFF.
+ * Returns the row base address (r3 on exit) and the unsaturated sum,
+ * which sets the V flag as the original's CMP does. */
+#define TABLE_ROW_STRIDE     0x10
+#define TABLE_SATURATE_LIMIT 0xFF
+
+typedef struct {
+    u32 row_base;
+    u32 sum;
+} TableAddResult;
+
+static TableAddResult add_saturated_table_byte(u32 row, u32 column, u32 addend) {
+    TableAddResult result;
+    u32 row_base = A_byte_203EAE0 + row * TABLE_ROW_STRIDE;
+    u32 entry_addr = row_base + column;
+    u32 sum = LD8(entry_addr) + addend;
+    u32 stored = sum;
+
+    /* Signed comparison, as the original's BLE: clamp anything above 0xFF. */
+    if ((s32)sum > (s32)TABLE_SATURATE_LIMIT)
+        stored = TABLE_SATURATE_LIMIT;
+
+    ST8(entry_addr, stored);
+
+    result.row_base = row_base;
+    result.sum = sum;
+    return result;
+}
+
+/* tableAddSaturatedByte_800AB46(r0 = row, r1 = column, r2 = addend) -> r3 */
 Next tableAddSaturatedByte_800AB46(void) {
-    u32 entry = A_byte_203EAE0 + R0 * 0x10;
-
-    u32 sum = LD8(entry + R1) + R2;
-    SET_FLAGS_CMP(sum, 0xFF);
-    if ((s32)sum > 0xFF)
-        sum = 0xFF;
-
-    ST8(entry + R1, sum);
-    R3 = entry;
+    TableAddResult result = add_saturated_table_byte(R0, R1, R2);
+    R3 = result.row_base;
+    SET_FLAGS_CMP(result.sum, TABLE_SATURATE_LIMIT);
     RETURN_TO_CALLER();
 }
 

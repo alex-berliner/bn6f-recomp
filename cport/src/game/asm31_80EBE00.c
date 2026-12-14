@@ -19103,11 +19103,26 @@ Next sub_80FDF38(void) {
 }
 
 /* ── sub_80FDF4C ── */
-/* sub_80FDF4C: fetch the address of the dword_80FDF5C work area and pass it
- * to sub_800FE28, which does the real work. Its results (r0, r2) are ours. */
-Next sub_80FDF4C(void) {
-    R0 = A_dword_80FDF5C;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_80FDF4C;
+/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+static inline call_sub_800FE28_result_sub_80FDF4C call_sub_800FE28_sub_80FDF4C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_800FE28);
+    return (call_sub_800FE28_result_sub_80FDF4C){ R0, R2 };
+}
+
+/* sub_80FDF4C: forwards its r5 argument to sub_800FE28 with r0 = &dword_80FDF5C,
+ * and returns sub_800FE28's r0. */
+static u32 forward_to_sub_800FE28(u32 arg) {
+    call_sub_800FE28_result_sub_80FDF4C callee = call_sub_800FE28_sub_80FDF4C(A_dword_80FDF5C, arg);
+    return callee.r0;
+}
+
+/* sub_80FDF4C(r5 = arg) -> r0 */
+Next sub_80FDF4C(void) {
+    R0 = forward_to_sub_800FE28(R5);
     RETURN_TO_CALLER();
 }
 
@@ -19151,21 +19166,49 @@ Next sub_80FDF60(void) {
 }
 
 /* ── sub_80FDF84 ── */
-/* sub_80FDF84: calls the helper sub_800FE28 with the constant data table
- * dword_80FDF94 (a single word, 0x02020202) as its argument; the helper's
- * results in r0/r2 are passed straight through to the caller. */
-Next sub_80FDF84(void) {
-    R0 = A_dword_80FDF94; /* &dword_80FDF94 (== 0x080FDF94, .word 0x02020202) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_80FDF84;
+/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+static inline call_sub_800FE28_result_sub_80FDF84 call_sub_800FE28_sub_80FDF84(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_800FE28);
+    return (call_sub_800FE28_result_sub_80FDF84){ R0, R2 };
+}
+
+/* sub_800FE28(r0 = &dword_80FDF94, r5 = r5) -> r0.
+ * R5 passes through unchanged; the result is sub_800FE28's r0. */
+static u32 call_sub_800FE28_with_const_ptr(u32 r5) {
+    return call_sub_800FE28_sub_80FDF84(A_dword_80FDF94, r5).r0;
+}
+
+/* sub_80FDF84: tail-calls sub_800FE28 with the address of the constant 0x02020202.
+ * Returns sub_800FE28's r0; the original's pop {pc} returns straight to the caller. */
+Next sub_80FDF84(void) {
+    R0 = call_sub_800FE28_with_const_ptr(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80FDF98 ── */
-/* sub_80FDF98: call sub_800FE28 with a pointer to the ROM constant
- * dword_80FDFA8 (word 0x181E242A); returns sub_800FE28's result in r0. */
-Next sub_80FDF98(void) {
-    R0 = A_dword_80FDFA8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_sub_800FE28_result_sub_80FDF98;
+/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+static inline call_sub_800FE28_result_sub_80FDF98 call_sub_800FE28_sub_80FDF98(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_800FE28);
+    return (call_sub_800FE28_result_sub_80FDF98){ R0 };
+}
+
+/* Calls sub_800FE28 with the address of the word 0x181E242A (dword_80FDFA8) as its
+ * first argument, passing the caller's r5 through unchanged. Returns sub_800FE28's r0. */
+static u32 call_800FE28_with_table_word(u32 arg_r5) {
+    return call_sub_800FE28_sub_80FDF98(A_dword_80FDFA8, arg_r5).r0;
+}
+
+/* sub_80FDF98(r5) -> r0: thin adapter for the typed function above. */
+Next sub_80FDF98(void) {
+    R0 = call_800FE28_with_table_word(R5);
     RETURN_TO_CALLER();
 }
 

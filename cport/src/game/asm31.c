@@ -53898,48 +53898,67 @@ Next battle_spawnAlliedLinkedObject(void) {
 }
 
 /* ── t1_0x5e_pinkRingOnCounter_80C4B18 ── */
-/* t1_0x5e_pinkRingOnCounter_80C4B18: tick function of the tutorial battle
- * object that draws the pink "counter hit" ring over MegaMan.
- *
- * Each tick it runs the handler for the object's current state (the handler
- * table holds one routine per state: init, update, free), and then animates
- * the object's sprite unless the battle is in a time-stop or is paused.
- * Omitting those two guards is what keeps the pink ring from showing up when
- * MegaMan lands a counter hit. */
-enum {
-    PINKRING_STATE_INIT = 0,
-    PINKRING_STATE_RUN  = 4,
-    PINKRING_STATE_FREE = 8,
-};
-
-/* Offset of the current-state byte in a battle object (oBattleObject_CurState). */
-#define OBJ_CUR_STATE_OFFSET 8
-
-Next t1_0x5e_pinkRingOnCounter_80C4B18(void) {
-    u32 state = LD8(R5 + OBJ_CUR_STATE_OFFSET);
-
-    /* Dispatch to the state handler; the handler sees R0 = state and
-     * R1 = handler address, exactly as the original leaves them. */
-    R0 = state;
-    R1 = LD32(A_off_80C4B3C + state);
-    switch (state) {
-    case PINKRING_STATE_INIT: GUEST_CALL(battle_stateEnter_loadSprite0x80_80C4B48);       break;
-    case PINKRING_STATE_RUN:  GUEST_CALL(battleObject_refreshAndMirrorRelated_80C4B84);       break;
-    case PINKRING_STATE_FREE: GUEST_CALL(object_freeMemory); break;
-    }
-
-    /* Freeze the sprite while time-stopped (e.g. during a counter hit). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_t1_0x5e_pinkRingOnCounter_80C4B18;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_t1_0x5e_pinkRingOnCounter_80C4B18 call_battle_isTimeStop_t1_0x5e_pinkRingOnCounter_80C4B18(void) {
     GUEST_CALL(battle_isTimeStop);
-    if (R0 != 0)
-        RETURN_TO_CALLER();
+    return (call_battle_isTimeStop_result_t1_0x5e_pinkRingOnCounter_80C4B18){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* ...and while the battle is paused. */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_t1_0x5e_pinkRingOnCounter_80C4B18;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_t1_0x5e_pinkRingOnCounter_80C4B18 call_battle_isPaused_t1_0x5e_pinkRingOnCounter_80C4B18(void) {
     GUEST_CALL(battle_isPaused);
-    if (R0 != 0)
-        RETURN_TO_CALLER();
+    return (call_battle_isPaused_result_t1_0x5e_pinkRingOnCounter_80C4B18){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
+typedef struct { u32 r1, r2, r3, r5; } call_UpdateBattleObjectSprite_result_t1_0x5e_pinkRingOnCounter_80C4B18;
+/* register form: generated wrapper: UpdateBattleObjectSprite has no typed C interface yet */
+static inline call_UpdateBattleObjectSprite_result_t1_0x5e_pinkRingOnCounter_80C4B18 call_UpdateBattleObjectSprite_t1_0x5e_pinkRingOnCounter_80C4B18(u32 r5) {
+    R5 = r5;
     GUEST_CALL(UpdateBattleObjectSprite);
+    return (call_UpdateBattleObjectSprite_result_t1_0x5e_pinkRingOnCounter_80C4B18){ R1, R2, R3, R5 };
+}
 
+/* t1_0x5e_pinkRingOnCounter_80C4B18: shows the pink ring on the battle object
+ * when Mega Man hits a counter, unless time is stopped or the battle is paused.
+ *
+ * The original reaches a per-state handler through the table at
+ * A_off_80C4B3C, indexed by the object's current state byte, and then runs
+ * the regular sprite update. Only the handler table lookup is a register-form
+ * call; the remaining calls go through typed wrappers. */
+
+/* register form: the handler is called through a code address read from the
+ * state table (mov lr, pc; bx rN). r0 = state index. r5 still holds the
+ * battle object on entry, so it is not touched here. */
+static void call_state_handler_t1_0x5e_pinkRingOnCounter_80C4B18(u32 handler, u8 state) {
+    R0 = state;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Assumes the state handler leaves r5 holding the battle object, as the caller
+ * expects. */
+static void pink_ring_on_counter(u32 battle_object) {
+    u8 cur_state = LD8(battle_object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80C4B3C + cur_state);
+
+    call_state_handler_t1_0x5e_pinkRingOnCounter_80C4B18(handler, cur_state);
+
+    /* Do not show the ring while time is stopped. */
+    if (!call_battle_isTimeStop_t1_0x5e_pinkRingOnCounter_80C4B18().z)
+        return;
+
+    /* Do not show the ring while the battle is paused. */
+    if (!call_battle_isPaused_t1_0x5e_pinkRingOnCounter_80C4B18().z)
+        return;
+
+    call_UpdateBattleObjectSprite_t1_0x5e_pinkRingOnCounter_80C4B18(battle_object);
+}
+
+/* Thin adapter: r5 = battle object. */
+Next t1_0x5e_pinkRingOnCounter_80C4B18(void) {
+    pink_ring_on_counter(R5);
     RETURN_TO_CALLER();
 }
 
@@ -61371,49 +61390,38 @@ Next spawn_t3_0x12_80C6ADA(void) {
 }
 
 /* ── t3_0x16_80C6B40 ── */
-/* t3_0x16_80C6B40 — per-frame update for battle object type 3, id 0x16.
- *
- * Runs the handler selected by the object's current state (r5 = battle
- * object), then refreshes the object's sprite. The dispatch table at
- * off_80C6B58 is indexed by the raw state byte; because the table holds
- * 32-bit entries and there is no shift before the load, the state byte
- * stores word offsets:
- *   0 -> battle_objectInitFromParamTable_80C6B64            (state handler 0)
- *   4 -> battleObject_kind0x16Handler_80C6C14            (state handler 1)
- *   8 -> object_genericDestroy  (final state: remove the object)
- *
- * The handler is entered with r0 = state byte and r1 = its own table
- * entry; r2-r12 pass through untouched. The original calls it with
- * mov lr, pc / bx r1, so control comes back right after the bx — the
- * state handler returns here rather than tail-calling. Afterwards
- * object_updateSprite finishes the frame using whatever the handler
- * left in the argument registers.
- */
-Next t3_0x16_80C6B40(void) {
-    u32 state = LD8(R5 + 8 /* oBattleObject_CurState */);
-
-    R0 = state;
-    R1 = LD32(A_off_80C6B58 + state); /* handler address from the table */
-
-    switch (state) {
-    case 0:
-        GUEST_CALL(battle_objectInitFromParamTable_80C6B64);
-        break;
-    case 4:
-        GUEST_CALL(battleObject_kind0x16Handler_80C6C14);
-        break;
-    case 8:
-        GUEST_CALL(object_genericDestroy);
-        break;
-    default:
-        /* Unreachable in practice: the original would jump through a
-         * garbage table entry here and crash. */
-        break;
-    }
-
-    /* The state handler has returned; refresh the sprite. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x16_80C6B40;
+/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
+static inline call_object_updateSprite_result_t3_0x16_80C6B40 call_object_updateSprite_t3_0x16_80C6B40(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_updateSprite);
+    return (call_object_updateSprite_result_t3_0x16_80C6B40){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Calls the state handler for the object's current state, then updates its sprite.
+ * The handler table is indexed by the raw CurState byte, as the original does. */
+
+/* register form: calls a handler through a code address read from the table
+ * (mov lr, pc; bx r1). Sets r0 = CurState and r5 = object, as the original does. */
+static void invoke_state_handler(u32 cur_state, u32 handler_addr, u32 obj) {
+    R0 = cur_state;
+    R1 = handler_addr;
+    R5 = obj;
+    GUEST_CALL_ADDR(handler_addr);
+}
+
+static void battle_object_run_state_handler(u32 obj) {
+    u32 cur_state = LD8(obj + oBattleObject_CurState);
+    u32 handler_addr = LD32(A_off_80C6B58 + cur_state);
+
+    invoke_state_handler(cur_state, handler_addr, obj);
+    call_object_updateSprite_t3_0x16_80C6B40(obj);
+}
+
+/* t3_0x16_80C6B40: inputs r4 r5 r7 r8 r10 lr; outputs r5 r8 r9 r10 r11 r12 */
+Next t3_0x16_80C6B40(void) {
+    battle_object_run_state_handler(R5);
     RETURN_TO_CALLER();
 }
 

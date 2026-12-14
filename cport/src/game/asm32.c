@@ -12471,12 +12471,10 @@ Next battleObject_sprOutWindTick_8116BFC(void) {
 
 /* ── sprite_scrollStepAndCullOffscreen_8116C14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
-static inline void call_sprite_addCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_addCoordinates);
+u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj);
+/* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_addCoordinates_sprite_scrollStepAndCullOffscreen_8116C14(u32 dx, u32 dy, u32 obj) {
+    sprite_add_coordinates(dx, dy, obj);
 }
 
 typedef struct { u32 r0, r1, r3; } call_sprite_getCoordinates_result_sprite_scrollStepAndCullOffscreen_8116C14;
@@ -13962,16 +13960,26 @@ Next battleObject_dispatchStateHandler_8117690(void) {
 }
 
 /* ── sub_81176B0 ── */
-/* sub_81176B0(r5 = state struct):
- * Mark the entity as active (flag 1) and set its mode/counter field at +8 to 4,
- * then run the shared update at battleObject_runTripleSoundDispatch_81176C0. Flags and r0-r3 on return come
- * from that call. */
-Next sub_81176B0(void) {
-    ST8(R5, 1);
-    ST8(R5 + 8, 4);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5, r10, r11; } call_battleObject_runTripleSoundDispatch_81176C0_result;
+/* register form: generated wrapper: battleObject_runTripleSoundDispatch_81176C0 has no typed C interface yet */
+static inline call_battleObject_runTripleSoundDispatch_81176C0_result call_battleObject_runTripleSoundDispatch_81176C0(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObject_runTripleSoundDispatch_81176C0);
+    return (call_battleObject_runTripleSoundDispatch_81176C0_result){ R2, R3, R5, R10, R11 };
+}
 
+/* Set two state bytes on a battle object, then run the triple-sound dispatch on it.
+ * The dispatch leaves its own results in the guest registers, so nothing is returned here. */
+static void start_object_triple_sound(u32 object) {
+    ST8(object, 1);             /* byte 0: state flag set to 1 */
+    ST8(object + 8, 4);         /* byte at +8: state set to 4 */
+    call_battleObject_runTripleSoundDispatch_81176C0(object);
+}
+
+/* sub_81176B0(r5 = battle object) -> r2 r3 r5 r10 r11 (set by the dispatch call) */
+Next sub_81176B0(void) {
+    start_object_triple_sound(R5);
     RETURN_TO_CALLER();
 }
 
@@ -14439,23 +14447,32 @@ Next sprite_refreshAnimationAndPosition_811794C(void) {
 }
 
 /* ── sub_8117998 ── */
-/* sub_8117998: fetches a lookup-table pointer from battle_getCursorCellAddress_8047D84, then computes
- * (byte[table] - 1) * 2 + byte[r5 + 4]; r0 = the resulting offset.
- * The entry index is 1-based, hence the -1. r4-r7 and lr are only shuffled
- * through the stack in the original; the "mov r6, #0" there is dead because
- * the pop overwrites r6, so this wrapper simply preserves r4-r7. */
-Next sub_8117998(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_battle_getCursorCellAddress_8047D84_result;
+/* register form: generated wrapper: battle_getCursorCellAddress_8047D84 has no typed C interface yet */
+static inline call_battle_getCursorCellAddress_8047D84_result call_battle_getCursorCellAddress_8047D84(void) {
     GUEST_CALL(battle_getCursorCellAddress_8047D84);
-    u32 table = R0;
+    return (call_battle_getCursorCellAddress_8047D84_result){ R0, R5 };
+}
 
-    R0 = ((LD8(table) - 1) << 1) + LD8(savedR5 + 4);
+/* Look up an entry through battle_getCursorCellAddress_8047D84, then combine its first byte with the
+ * byte at offset 4 of the object battle_getCursorCellAddress_8047D84 returns in r5.
+ * The original restores r4-r7 from the stack, so only the result is returned. */
+static u32 compute_table_offset(void) {
+    call_battle_getCursorCellAddress_8047D84_result lookup = call_battle_getCursorCellAddress_8047D84();
+    u32 entry = lookup.r0;
+    u32 object = lookup.r5;   /* the original reads [r5,#4] after the call, so use the callee's r5 */
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    u32 entry_value = LD8(entry);
+    u32 scaled = (entry_value - 1) << 1;   /* 32-bit wraparound matches the original sub/lsl */
+    u32 extra = LD8(object + 4);
+
+    return scaled + extra;
+}
+
+/* sub_8117998(r5 = object) -> r0 = table offset; r5 and r7 are left as on entry */
+Next sub_8117998(void) {
+    R0 = compute_table_offset();
     RETURN_TO_CALLER();
 }
 
@@ -14676,19 +14693,31 @@ Next folder_DrawSelectedChipCodeCounts_8117A14(void) {
 }
 
 /* ── sub_8117A84 ── */
-/* sub_8117A84(r0 = record index, r6 = destination buffer):
- * Copies the 0x40-byte record with index r0 from the table at unk_2031344
- * into the buffer pointed to by r6 (via CopyByEightWords), then advances r6
- * past the record. If the index is out of range (> 0x1A), only the advance
- * happens. r3 is preserved. */
-Next sub_8117A84(void) {
-    if ((s32)R0 <= 0x1A) {
-        R0 = (u32)R0 * 0x40 + A_unk_2031344; /* src = table + index * 0x40 */
-        R1 = R6;                             /* dest = caller's buffer */
-        R2 = 0x40;                           /* size = one record */
-        GUEST_CALL(CopyByEightWords);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyByEightWords_result_sub_8117A84;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_sub_8117A84 call_CopyByEightWords_sub_8117A84(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_sub_8117A84){ R2, R3 };
+}
+
+/* Copies 64-byte slot `slot_index` of unk_2031344 to `cursor` when the index is
+ * 0x1A or less, then advances the cursor by 0x40 whether or not it copied.
+ * Returns the new cursor. */
+static u32 copy_slot_and_advance(s32 slot_index, u32 cursor) {
+    if (slot_index <= 0x1A) {
+        u32 source = A_unk_2031344 + ((u32)slot_index << 6);
+        call_CopyByEightWords_sub_8117A84(source, cursor, 0x40);
     }
-    R6 += 0x40;
+    return cursor + 0x40;
+}
+
+/* sub_8117A84(r0 = slot index, r6 = cursor) -> r6 */
+Next sub_8117A84(void) {
+    R6 = copy_slot_and_advance((s32)R0, R6);
     RETURN_TO_CALLER();
 }
 
@@ -18407,25 +18436,36 @@ Next sprite_updateWrapper_8118F14(void) {
 }
 
 /* ── sub_8118F24 ── */
-/* sub_8118F24(r5 = battle object pointer): sprite-update trampoline.
- * Dispatches to one of three Thumb handlers via a ROM jump table indexed
- * by the state byte at [r5+8], preserving LR across the call. All output
- * registers (r2/r3/r5/r10/r11) come from the dispatched handler. */
-Next sub_8118F24(void) {
-    u32 obj = R5;
-    u32 lr_save = LR;
+/* sub_8118F24: 08118F24-08118F44 THUMB
+ *   inputs:  r5 r10 lr
+ *   outputs: r2 r3 r5 r10 r11 (left by the handler, not written here)
+ *   clobbers (unused by callers): nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr
+ *   preserved: -
+ *
+ * Calls the state handler selected by the byte at object+8. The handler
+ * table off_8118F38 holds Thumb code addresses (low bit set). Because the
+ * original pops the saved LR after the handler returns, the return address
+ * is preserved for RETURN_TO_CALLER().
+ */
 
-    u32 state = LD8(obj + 8);
-    u32 target = LD32(A_off_8118F38 + state);
-
-    /* register form: indirect call through a ROM jump table; the target is
-     * a Thumb address (low bit set) and LR must be preserved across it so
-     * the callee returns to us. */
+/* Call a guest code address with r0 = handler and r1 = state, as the
+ * original's `mov lr, pc; bx r0` does. */
+static void call_state_handler_code(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
     R1 = state;
-    R0 = target;
-    GUEST_CALL_ADDR(target);
+    GUEST_CALL_ADDR(handler);
+}
 
-    LR = lr_save;
+/* Pick the handler for this object's state byte (object+8) and call it. */
+static void dispatch_object_state_sub_8118F24(u32 object) {
+    u32 state = LD8(object + 8);
+    u32 handler = LD32(A_off_8118F38 + state);
+    call_state_handler_code(handler, state);
+}
+
+/* sub_8118F24: r5 = object pointer. Results come from the handler. */
+Next sub_8118F24(void) {
+    dispatch_object_state_sub_8118F24(R5);
     RETURN_TO_CALLER();
 }
 

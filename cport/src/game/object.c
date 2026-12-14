@@ -137,7 +137,7 @@ static inline call_byte_203CF00_getEntryPtr_800BF5C_result_sub_800B8D8 call_byte
 
 /* Returns 1 if the byte at offset 3 of the entry for `id` equals `id`, else 0.
  * Compares the full 32-bit id, so ids above 0xFF never match. */
-static u32 entry_tag_matches_id(u32 id) {
+u32 entry_tag_matches_id(u32 id) {
     u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_sub_800B8D8(id).r0;
     u32 tag = LD8(entry + 3);
     return (tag == id) ? 1u : 0u;
@@ -167,11 +167,10 @@ static inline call_dispatch_801DACC_result_object_timefreezeBegin call_dispatch_
     return (call_dispatch_801DACC_result_object_timefreezeBegin){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sub_800B8D8 has no typed C interface yet */
-static inline u32 call_sub_800B8D8_object_timefreezeBegin(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_800B8D8);
-    return R0;
+u32 entry_tag_matches_id(u32 id);
+/* generated wrapper: sub_800B8D8 calls its typed function entry_tag_matches_id directly (C values, no guest registers) */
+static inline u32 call_sub_800B8D8_object_timefreezeBegin(u32 id) {
+    return entry_tag_matches_id(id);
 }
 
 /* register form: generated wrapper: battle_setFlags has no typed C interface yet */
@@ -978,11 +977,10 @@ static inline u32 call_battleObject_getIndex_800B892(u32 object) {
     return battleObject_getIndex(object);
 }
 
-/* register form: generated wrapper: sub_800B8D8 has no typed C interface yet */
-static inline u32 call_sub_800B8D8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_800B8D8);
-    return R0;
+u32 entry_tag_matches_id(u32 id);
+/* generated wrapper: sub_800B8D8 calls its typed function entry_tag_matches_id directly (C values, no guest registers) */
+static inline u32 call_sub_800B8D8(u32 id) {
+    return entry_tag_matches_id(id);
 }
 
 typedef struct { u32 r0; } call_byte_203CF00_getEntryPtr_800BF5C_result;
@@ -1205,7 +1203,7 @@ static inline call_battle_buildPlayerPanelGrid_800C4BC_result call_battle_buildP
 /* Calls the panel grid builder, writes the 0x8C control word, and sets up the
  * six-entry panel table at byte_2036740: each entry's first byte is cleared and
  * its second byte gets a descending index, 14 down to 9. */
-static void init_player_panel_tables(u32 arg0, u32 arg1) {
+void init_player_panel_tables(u32 arg0, u32 arg1) {
     call_battle_buildPlayerPanelGrid_800C4BC(arg0, arg1);
 
     ST32(A_byte_203CB04, 0x8C);

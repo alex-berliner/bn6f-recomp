@@ -5325,27 +5325,45 @@ Next battle_findFirstRegularChipSlot(void) {
 }
 
 /* ── table_findFirstOccupiedEntry_8028050 ── */
-/* table_findFirstOccupiedEntry_8028050(r4 = table cursor, r5 = record):
- * Scans a table of 12-byte entries starting at r4. A leading byte of 0x0A or
- * 0x0B marks an empty entry, so skip those; any other byte marks an occupied
- * entry, which stops the scan. Stores the index of the first occupied entry
- * (or 0x0A if all 12 entries were empty) to r5[7]. r4 and r6 are callee-saved
- * and end unchanged; the cursor/count live in locals (the original pushes and
- * pops r4/r6 around the scan). */
-Next table_findFirstOccupiedEntry_8028050(void) {
-    u32 entry = R4;
-    u32 slot = 0;
+/* Table layout: 12 entries of 12 bytes each. An entry whose first byte is
+ * 0x0A or 0x0B is skipped. The owner's slot byte (at +7) receives the index
+ * of the first other entry, or 0x0A if every entry was skipped. */
+#define TABLE_ENTRY_SIZE      0xC
+#define TABLE_ENTRY_COUNT     0xC
+#define ENTRY_SKIP_MARK_A     0xA
+#define ENTRY_SKIP_MARK_B     0xB
+#define SLOT_NONE_FOUND       0xA
+#define OWNER_SLOT_OFFSET     7
 
-    while (LD8(entry) == 0xA || LD8(entry) == 0xB) {
-        entry += 0xC;
-        if (++slot == 0xC) {
-            /* No occupied entry in the whole table: report 0x0A. */
-            slot = 0xA;
+static bool entry_is_skipped(u8 mark) {
+    return mark == ENTRY_SKIP_MARK_A || mark == ENTRY_SKIP_MARK_B;
+}
+
+/* Finds the first entry of the table that is not skipped and stores its index
+ * in the owner's slot byte. Returns the table pointer unchanged (the original
+ * restores r4 from the stack on return). */
+static u32 find_first_free_entry(u32 table, u32 owner) {
+    u32 entry = table;
+    u32 index = 0;
+
+    while (index < TABLE_ENTRY_COUNT) {
+        if (!entry_is_skipped(LD8(entry)))
             break;
-        }
+        entry += TABLE_ENTRY_SIZE;
+        index++;
     }
 
-    ST8(R5 + 7, slot);
+    {
+        u32 slot = (index == TABLE_ENTRY_COUNT) ? SLOT_NONE_FOUND : index;
+        ST8(owner + OWNER_SLOT_OFFSET, (u8)slot);
+    }
+
+    return table;
+}
+
+/* table_findFirstOccupiedEntry_8028050(r4 = table, r5 = owner) -> r4 */
+Next table_findFirstOccupiedEntry_8028050(void) {
+    R4 = find_first_free_entry(R4, R5);
     RETURN_TO_CALLER();
 }
 

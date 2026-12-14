@@ -7110,58 +7110,81 @@ Next chipFolder_ClearTilemapArea_802C59C(void) {
 }
 
 /* ── textWindow_openDialog_802C5B0 ── */
-/* textWindow_openDialog_802C5B0(r0 = value to record):
- * Opens the in-game dialog/upgrade window: remembers the caller's value in
- * the toolkit's unk_200A220-backed state, renders the window's text
- * graphics into VRAM, then queues the follow-up draw job (whose r1/r2
- * results are returned to the caller). r4-r7 and r8/r9 are preserved. */
-Next textWindow_openDialog_802C5B0(void) {
-    u32 value = R0;
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    /* Reserve the original's 0x70-byte stack frame. Its address briefly
-     * lands in r6 and is spilled below SP across the calls, but the frame
-     * itself is never otherwise used. */
-    u32 frame = SP - 0x70;
-    SP = frame;
-    SP -= 4;
-    ST32(SP, frame);                    /* push {r6} */
-
-    /* Stash the caller's value in the state struct pointed to by the
-     * toolkit's oToolkit_Unk200a220_Ptr entry. */
-    u32 statePtr = LD32(R10 + oToolkit_Unk200a220_Ptr);
-    ST32(statePtr + 8, value);
-
-    /* renderTextGfx_8045F8C(script = TextScript8736D74, 5, tiles = unk_2035320,
-     * vram = 0x600BA80, 10, 1, palette = dword_86B7AE0, 8):
-     * blit the window's text graphics. */
-    R0 = A_TextScript8736D74;
-    R1 = 5;
-    R2 = A_unk_2035320;
-    R3 = 0x600BA80;
-    R4 = 0xA;
-    R5 = 1;
-    R6 = A_dword_86B7AE0;
-    R7 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0 call_renderTextGfx_8045F8C_textWindow_openDialog_802C5B0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* blitTileBlockToRowBuffer_802C4B6(2, 12, byte_802C6C4, 10, 2): queue the window's
-     * tilemap/animation update; its r1/r2 are this function's result. */
-    R0 = 2;
-    R1 = 0xC;
-    R2 = A_byte_802C6C4;
-    R3 = 0xA;
-    R4 = 2;
+typedef struct { u32 r2; } call_blitTileBlockToRowBuffer_802C4B6_result_textWindow_openDialog_802C5B0;
+/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
+static inline call_blitTileBlockToRowBuffer_802C4B6_result_textWindow_openDialog_802C5B0 call_blitTileBlockToRowBuffer_802C4B6_textWindow_openDialog_802C5B0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
+    return (call_blitTileBlockToRowBuffer_802C4B6_result_textWindow_openDialog_802C5B0){ R2 };
+}
 
-    /* Tear down the frame and hand back the callee's r1/r2/r3, restoring
-     * the caller's r4-r7 as the original's pop {r4-r7,pc} does. */
-    SP += 4;                            /* pop {r6} (value unused) */
-    SP += 0x70;
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Results of textWindow_openDialog: r2 from the blit call; r4..r7 are the entry
+ * values the original restores with its pop; r8..r12 come from the text render call. */
+typedef struct {
+    u32 r2;
+    u32 r4, r5, r6, r7;
+    u32 r8, r9, r10, r11, r12;
+} TextWindowOpenRegs;
+
+/* Open the dialog window: record the window id in the toolkit's window state,
+ * then render the dialog text and draw its tile block into the row buffer.
+ * savedR4..savedR7 are the caller's values, which the original restores on return. */
+static TextWindowOpenRegs textWindow_openDialog(u32 windowId, u32 toolkit,
+                                                u32 savedR4, u32 savedR5,
+                                                u32 savedR6, u32 savedR7) {
+    u32 windowState = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    ST32(windowState + 8, windowId);
+
+    call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0 render =
+        call_renderTextGfx_8045F8C_textWindow_openDialog_802C5B0(A_TextScript8736D74, 5, A_unk_2035320, 0x600BA80,
+                                   0xA, 1, A_dword_86B7AE0, 8);
+    call_blitTileBlockToRowBuffer_802C4B6_result_textWindow_openDialog_802C5B0 blit =
+        call_blitTileBlockToRowBuffer_802C4B6_textWindow_openDialog_802C5B0(2, 0xC, A_byte_802C6C4, 0xA, 2);
+
+    TextWindowOpenRegs out;
+    out.r2  = blit.r2;
+    out.r4  = savedR4;
+    out.r5  = savedR5;
+    out.r6  = savedR6;
+    out.r7  = savedR7;
+    out.r8  = render.r8;
+    out.r9  = render.r9;
+    out.r10 = render.r10;
+    out.r11 = render.r11;
+    out.r12 = render.r12;
+    return out;
+}
+
+/* sub_802C5B0(r0 = window id, r10 = toolkit) */
+Next textWindow_openDialog_802C5B0(void) {
+    /* register form: the callees must run on the original's stack frame, which sits
+     * 0x88 bytes below the entry SP (saved r4-r7/lr, the 0x70 buffer, the pushed r6),
+     * so their stack traffic lands at the same addresses. */
+    SP -= 0x88;
+    TextWindowOpenRegs out = textWindow_openDialog(R0, R10, R4, R5, R6, R7);
+    SP += 0x88;
+    R2 = out.r2, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7,
+    R8 = out.r8, R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12;
     RETURN_TO_CALLER();
 }
 

@@ -1982,14 +1982,37 @@ Next battle_objectAdvanceCounterToState8_8046DDC(void) {
 }
 
 /* ── sub_8046DF8 ── */
-/* sub_8046DF8: run two update passes (battleMenu_navigate_8047950 then shopBuyMenu_updateFrame_8047134) and
- * return 0. Always yields r0 = 0 with N/Z set accordingly. */
-Next sub_8046DF8(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r10; } call_battleMenu_navigate_8047950_result;
+/* register form: generated wrapper: battleMenu_navigate_8047950 has no typed C interface yet */
+static inline call_battleMenu_navigate_8047950_result call_battleMenu_navigate_8047950(u32 r2, u32 r3, u32 r5) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
     GUEST_CALL(battleMenu_navigate_8047950);
-    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
+    return (call_battleMenu_navigate_8047950_result){ R5, R10 };
+}
 
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_shopBuyMenu_updateFrame_8047134_result_sub_8046DF8;
+/* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
+static inline call_shopBuyMenu_updateFrame_8047134_result_sub_8046DF8 call_shopBuyMenu_updateFrame_8047134_sub_8046DF8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
+    return (call_shopBuyMenu_updateFrame_8047134_result_sub_8046DF8){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Runs battleMenu_navigate, then one shopBuyMenu_updateFrame with the r5 it leaves behind.
+ * Returns nothing: r10 and r11 are left by the callees, and r0 is a clobbered
+ * register (the original sets it to 0 at the end, but callers never read it). */
+static void battle_menu_then_shop_frame(u32 navR2, u32 navR3, u32 navR5) {
+    call_battleMenu_navigate_8047950_result nav =
+        call_battleMenu_navigate_8047950(navR2, navR3, navR5);
+    call_shopBuyMenu_updateFrame_8047134_sub_8046DF8(nav.r5);
+}
+
+/* sub_8046DF8(r2, r3, r5, r10) -> r10, r11 (left by the callees) */
+Next sub_8046DF8(void) {
+    battle_menu_then_shop_frame(R2, R3, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2953,29 +2976,31 @@ Next shopBuyMenu_updateFrame_8047134(void) {
 }
 
 /* ── text_decompressMessageAssets_80471F8 ── */
-/* text_decompressMessageAssets_80471F8: decompress the three LZ77-compressed blobs the message
- * system works from into their EWRAM buffers.
- *
- * The first blob's address is fetched through r5: r5->[0x1C]->[4]. The other
- * two are fixed data files. r4-r7 must come out unchanged. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R2, R3 };
+}
+
+/* Unpacks the three LZ77-compressed message text assets into their RAM buffers.
+ * The first source is found by following the pointer chain at object+0x1C, then +4.
+ * The caller's r5 (the object) is preserved. */
+static void text_decompress_message_assets(u32 object) {
+    u32 asset_table = LD32(object + 0x1C);
+    u32 first_source = LD32(asset_table + 4);
+
+    call_SWI_LZ77UnCompReadNormalWrite8bit(first_source, A_unk_2029A00);
+    call_SWI_LZ77UnCompReadNormalWrite8bit(A_CompText873DE4C, A_eDecomp202BA00);
+    call_SWI_LZ77UnCompReadNormalWrite8bit(A_CompText873ECC8, A_eDecompressedTextArchive202DA00);
+}
+
+/* text_decompressMessageAssets_80471F8: input r5, output r5 (unchanged) */
 Next text_decompressMessageAssets_80471F8(void) {
-    u32 sceneSrc = LD32(LD32(R5 + 0x1C) + 4);
-
-    /* Blob reached through the r5 handle -> unk_2029A00. */
-    R0 = sceneSrc;
-    R1 = A_unk_2029A00;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-
-    /* CompText873DE4C -> eDecomp202BA00. */
-    R0 = A_CompText873DE4C;
-    R1 = A_eDecomp202BA00;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-
-    /* CompText873ECC8 -> eDecompressedTextArchive202DA00. */
-    R0 = A_CompText873ECC8;
-    R1 = A_eDecompressedTextArchive202DA00;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-
+    text_decompress_message_assets(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4471,10 +4496,14 @@ Next sub_8047CA8(void) {
 }
 
 /* ── sub_8047CB0 ── */
-/* sub_8047CB0: a stub that always reports "no"/zero; callers branch on the
- * flags it leaves (Z set, N clear, as produced by `mov r0, #0`). */
+/* Stub that always yields 0. The original sets r0 = 0 and returns straight to the caller. */
+static u32 stub_returns_zero(void) {
+    return 0;
+}
+
+/* sub_8047CB0(lr = return address) -> r0 = 0, N/Z set from r0 */
 Next sub_8047CB0(void) {
-    R0 = 0;
+    R0 = stub_returns_zero();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -6994,31 +7023,37 @@ Next folder_fillNameWindow_804A1D0(void) {
 }
 
 /* ── textScript_copyFolderNameToWide_804A1FC ── */
-/* textScript_copyFolderNameToWide_804A1FC(r0 = folder index, r1 = destination buffer):
- * Copy a folder name from the text script folder-name table into the destination
- * buffer, which stores one character per 2 bytes. Copying stops at the 0xE6 end
- * marker (not copied). An 0xE4 escape byte is copied together with the byte that
- * follows it. R4-R7 are preserved; R0/R1 and the flags are clobbered. */
-Next textScript_copyFolderNameToWide_804A1FC(void) {
-    u32 table = A_TextScriptFolderNames;
-    u32 src = table + LD16(table + (R0 << 1));
-    u32 dst = R1;
+/* Copy the folder name selected by folder_index into dest as a wide (16-bit) string.
+ * Each source byte becomes one 16-bit slot. The 0xE4 token takes the following byte as
+ * a second unit, and 0xE6 ends the string. The original leaves r5 unchanged (it is
+ * pushed and popped), so the adapter does not write it. Other tokens above 0xE4 are
+ * skipped without consuming source. The original loops forever on them, and this
+ * port keeps that behavior. */
+static void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest) {
+    u32 src = A_TextScriptFolderNames;
+    src += LD16(src + (folder_index << 1));
 
     for (;;) {
-        u32 ch = LD8(src);
-        if (ch == 0xE6)
-            break;
-        if (ch == 0xE4) {
-            /* two-byte escape sequence: copy it and the next byte verbatim */
-            ST8(dst, ch);
-            ST8(dst + 1, LD8(src + 1));
-            src += 2;
-        } else {
-            ST8(dst, ch);
+        u8 ch = LD8(src);
+
+        if (ch < 0xE4) {
+            ST8(dest, ch);
             src += 1;
+        } else if (ch == 0xE4) {
+            ST8(dest, ch);
+            ST8(dest + 1, LD8(src + 1));
+            src += 2;
+        } else if (ch == 0xE6) {
+            return;
         }
-        dst += 2;
+
+        dest += 2;
     }
+}
+
+/* textScript_copyFolderNameToWide_804A1FC(r0 = folder index, r1 = dest) */
+Next textScript_copyFolderNameToWide_804A1FC(void) {
+    copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(R0, R1);
     RETURN_TO_CALLER();
 }
 

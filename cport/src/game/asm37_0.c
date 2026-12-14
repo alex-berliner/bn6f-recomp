@@ -4237,26 +4237,41 @@ Next rfu_callVBlankHandler_813D5DC(void) {
 }
 
 /* ── test0x200bc50_0x5_813D60C ── */
-/* test0x200bc50_0x5_813D60C:
- * Test the byte at eS200BC50+5 and return it (and the struct address) so
- * callers can branch on whether the flag is set.
- *   r0 = byte value, r1 = &eS200BC50, flags = Z/N from the byte. */
-Next test0x200bc50_0x5_813D60C(void) {
-    u32 flags = LD8(A_eS200BC50 + 5);
+/* Result of reading the byte at eS200BC50+5: the value in r0 and the block address in r1. */
+typedef struct {
+    u32 value;
+    u32 block;
+} FlagByteRead;
 
-    R0 = flags;
-    R1 = A_eS200BC50;
-    SET_FLAGS_NZ(flags);
+/* Reads the flag byte at offset 5 of the eS200BC50 block.
+ * Callers test it with TST, so the Z flag reports whether the byte is zero. */
+static FlagByteRead read_eS200BC50_flag_byte(void) {
+    FlagByteRead result;
+    result.block = A_eS200BC50;
+    result.value = LD8(result.block + 5);
+    return result;
+}
+
+/* test0x200bc50_0x5_813D60C (inputs: lr; outputs: nz r0 r1)
+ * Returns r0 = flag byte, r1 = eS200BC50 block address; N/Z set from r0 (TST r0, r0). */
+Next test0x200bc50_0x5_813D60C(void) {
+    FlagByteRead read = read_eS200BC50_flag_byte();
+    R0 = read.value;
+    R1 = read.block;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_813D62C ── */
-/* sub_813D62C(r0 = value): store the value into byte_200BC55 (offset 5 of
- * the eS200BC50 struct); r1 = struct base address. */
+/* Store the low byte of value at eS200BC50 + 5 (byte_200BC55).
+ * The original is a plain strb of r0; nothing else is read or written. */
+static void store_byte_200BC55(u8 value) {
+    ST8(A_eS200BC50 + 5, value);
+}
+
+/* sub_813D62C(r0 = value) -> nothing; r1 is clobbered and left unused. */
 Next sub_813D62C(void) {
-    u32 base = A_eS200BC50;
-    ST8(base + 5, R0);
-    R1 = base;
+    store_byte_200BC55((u8)R0);
     RETURN_TO_CALLER();
 }
 

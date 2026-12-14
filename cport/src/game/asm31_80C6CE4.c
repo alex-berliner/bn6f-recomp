@@ -93626,27 +93626,37 @@ Next sub_80DFE28(void) {
 }
 
 /* ── t3_0xd3_80DFE40 ── */
-/* t3_0xd3_80DFE40(r5 = battle object):
- * Runs the object's current state handler, then refreshes its sprite.
- * The state byte doubles as a byte offset into the handler table (states are
- * stored pre-multiplied by 4: 0/4/8 select the three entries), so no shift
- * is applied when indexing. r0/r1 hold the state and the handler's own table
- * entry when the handler is entered; r0 afterwards is whatever the handler
- * and object_updateSprite leave behind. */
-Next t3_0xd3_80DFE40(void) {
-    u32 state = LD8(R5 + 8);               /* oBattleObject_CurState */
-
-    R0 = state;                            /* handlers receive the state index */
-    R1 = LD32(A_off_80DFE58 + state);      /* ...and their own table entry */
-
-    switch (state) {
-    case 0 * 4: GUEST_CALL(object_battleInitPhase_80DFE64);          break; /* alive/normal */
-    case 1 * 4: GUEST_CALL(battleObject_destroyOnCollision_80DFEA8);          break; /* second phase */
-    case 2 * 4: GUEST_CALL(object_genericDestroy); break; /* destroyed */
-    }
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0xd3_80DFE40;
+/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
+static inline call_object_updateSprite_result_t3_0xd3_80DFE40 call_object_updateSprite_t3_0xd3_80DFE40(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_updateSprite);
+    return (call_object_updateSprite_result_t3_0xd3_80DFE40){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Calls the state handler whose code address is in `handler`.
+ * r0 = state index (the raw CurState byte), r1 = handler address (Thumb, bit 0 set).
+ * register form: calls through a guest code address (noted by the tool) */
+static void run_state_handler_t3_0xd3_80DFE40(u32 state, u32 handler) {
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Runs the state handler for one battle object, then refreshes its sprite.
+ * The handler table is indexed by the raw CurState byte (not scaled by 4), as the original does.
+ * The handler is assumed to leave the object in r5 for object_updateSprite, as its callers expect. */
+static u32 battle_object_state_frame(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80DFE58 + state);
+    run_state_handler_t3_0xd3_80DFE40(state, handler);
+    return call_object_updateSprite_t3_0xd3_80DFE40(object).r5;
+}
+
+/* t3_0xd3_80DFE40(r5 = battle object) -> r5 (r8-r12 are left as the callees leave them) */
+Next t3_0xd3_80DFE40(void) {
+    R5 = battle_object_state_frame(R5);
     RETURN_TO_CALLER();
 }
 
@@ -94707,42 +94717,32 @@ Next battleObject_spawnChildInheritingPanel_80E07E0(void) {
 }
 
 /* ── t4_0x4_80E0844 ── */
-/* t4_0x4_80E0844: per-tick dispatcher for a battle object (r5 = object).
+/* t4_0x4_80E0844: 080E0844-080E0864 THUMB, bn6f asm31.s:91711
  *
- * Reads the object's state byte (offset oBattleObject_CurState = 8) and calls
- * the handler selected from the jump table at off_80E0858. The state byte is
- * used directly as a byte offset into the table, so the values stored in the
- * field are 0, 4 or 8:
- *   0 -> battleObject_initSpriteFromParam1Row_80E0864        (init/idle step)
- *   4 -> sprite_updateDestroyWhenAnimEnds_80E08A6        (main step)
- *   8 -> object_freeMemory  (teardown: release the object)
- *
- * The handler is entered with R0 = state byte and R1 = the table entry it was
- * fetched from (the original's `ldr r1,[r1,r0]; bx r1` leaves the handler's
- * Thumb address in R1). `mov lr, pc; bx r1` followed by `pop {pc}` makes this
- * a pass-through call: the handler's register results and flags flow straight
- * through to our caller, and LR/SP end up unchanged. States outside 0/4/8
- * never occur in the game; the original would index past the table. */
+ * Runs the per-state handler for a battle object. The handler is looked up in a
+ * table at A_off_80E0858 using the object's CurState byte as a raw byte offset
+ * (not scaled by 4, as in the original). The handler receives the state in r0
+ * and the object in r5, and the object pointer in r5 is left as the handler
+ * leaves it.
+ */
+
+/* Calls the handler at `handler` with r0 = state. The tool sets R0 and R1 from
+ * the parameters; the call goes through a code address, so it is a register-form
+ * helper. */
+static void call_state_handler_t4_0x4_80E0844(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Looks up the handler for the object's current state and calls it. */
+static void run_state_handler_t4_0x4_80E0844(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E0858 + state);
+    call_state_handler_t4_0x4_80E0844(state, handler);
+}
+
+/* Thin adapter: r5 = battle object. */
 Next t4_0x4_80E0844(void) {
-    u32 state = LD8(R5 + 8); /* oBattleObject_CurState */
-
-    R0 = state;
-    R1 = LD32(A_off_80E0858 + state);
-
-    switch (state) {
-    case 0:
-        GUEST_CALL(battleObject_initSpriteFromParam1Row_80E0864);
-        break;
-    case 4:
-        GUEST_CALL(sprite_updateDestroyWhenAnimEnds_80E08A6);
-        break;
-    default:
-        /* state == 8 (and, impossible in practice, anything larger): the
-         * table's last entry is the object destructor. */
-        GUEST_CALL(object_freeMemory);
-        break;
-    }
-
+    run_state_handler_t4_0x4_80E0844(R5);
     RETURN_TO_CALLER();
 }
 

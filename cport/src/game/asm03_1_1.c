@@ -4010,10 +4010,27 @@ Next eLinkState_ResetForNewUse_803DE88(void) {
 }
 
 /* ── sub_803DEAC ── */
-/* sub_803DEAC: tail-call wrapper that simply invokes link_initAndReset_8144240.
- * r4-r7 are preserved (link_initAndReset_8144240 keeps them intact). */
-Next sub_803DEAC(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: link_initAndReset_8144240 has no typed C interface yet */
+static inline void call_link_initAndReset_8144240(void) {
     GUEST_CALL(link_initAndReset_8144240);
+}
+
+/* Reset the link state, then return to the caller.
+ * The original pushes and pops r4-r7 around the call, so the
+ * adapter restores them after the call. */
+static void link_reset_and_return(void) {
+    call_link_initAndReset_8144240();
+}
+
+/* sub_803DEAC(lr = return address) -> r4-r7 unchanged, returns to lr */
+Next sub_803DEAC(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    link_reset_and_return();
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     RETURN_TO_CALLER();
 }
 
@@ -4948,29 +4965,58 @@ Next resetAndInitStruct200BC30_803EBC8(void) {
 }
 
 /* ── sub_803EF60 ── */
-/* sub_803EF60: reset some state, then zero-fill the buffer sub_803EF7C
- * returned a pointer to (0x100 bytes, filled eight words at a time). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_803EF7C has no typed C interface yet */
+static inline u32 call_sub_803EF7C(void) {
+    GUEST_CALL(sub_803EF7C);
+    return R0;
+}
+
+typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_ZeroFillByEightWords_result;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_803EF60: calls sub_803EF7C, then zero-fills with count 0x100, using
+ * sub_803EF7C's r0 result as the first argument. The wrappers leave r1-r3
+ * and the C/V flags as the callee set them, so nothing is returned. */
+static void zero_fill_after_setup(void) {
+    u32 fill_target = call_sub_803EF7C();
+    call_ZeroFillByEightWords(fill_target, 0x100);
+}
+
+/* sub_803EF60: push {lr}; bl sub_803EF7C; ldr r1, =0x100; bl ZeroFillByEightWords; pop {pc} */
 Next sub_803EF60(void) {
-    GUEST_CALL(sub_803EF7C);   /* returns buffer address in r0 */
-    R1 = 0x100;
-    GUEST_CALL(ZeroFillByEightWords); /* ZeroFillByEightWords(r0, 0x100) */
+    zero_fill_after_setup();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_803EF7C ── */
-/* sub_803EF7C: return eCamera.unk_84 (the camera's end value). */
+/* Reads the 32-bit word at offset 0x34 of the eLinkState block.
+ * The disassembly labels this field eCamera.unk_84 (camera data inside the link-state block). */
+static u32 read_link_state_word_34(void) {
+    return LD32(A_eLinkState + 0x34);
+}
+
+/* sub_803EF7C(lr) -> r0 = [eLinkState + 0x34] */
 Next sub_803EF7C(void) {
-    R0 = LD32(A_eLinkState + 0x34);
+    R0 = read_link_state_word_34();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_803EF84 ── */
-/* sub_803EF84(r0 = value):
- * Store r0 into the link-state camera field at eLinkState+0x34, which the
- * disassembly also refers to as eCamera.unk_84 (the eLinkState symbol sits at
- * the same address as A_eLinkState, hence the alias in the original literal). */
+/* Store a 32-bit value at eLinkState+0x34 (eCamera.unk_84 in the camera view of the same address). */
+static void store_link_state_34(u32 value) {
+    ST32(A_eLinkState + 0x34, value);
+}
+
+/* sub_803EF84(r0 = value) -> nothing; r1 is clobbered (scratch, as in the original). */
 Next sub_803EF84(void) {
-    ST32(A_eLinkState + 0x34, R0);
+    store_link_state_34(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5040,10 +5086,15 @@ Next setByte_200AD04_803F4EC(void) {
 }
 
 /* ── sub_803F500 ── */
-/* sub_803F500:
- * Store 0xB4 into word_200AD06 (likely resetting some counter/timer). */
+/* Stores 0xB4 into the halfword at word_200AD06 (word_200AD04 + 2).
+ * Takes no arguments and returns nothing. */
+static void store_b4_to_word_200AD06(void) {
+    ST16(A_word_200AD06, 0xB4);
+}
+
+/* sub_803F500: no inputs or outputs; clobbers r0, r1 and the flags. */
 Next sub_803F500(void) {
-    ST16(A_word_200AD04 + 2, 0xB4);
+    store_b4_to_word_200AD06();
     RETURN_TO_CALLER();
 }
 
@@ -5063,54 +5114,73 @@ Next notZero_eByte200AD04(void) {
 }
 
 /* ── tickCountdownGate_803F530 ── */
-/* tickCountdownGate_803F530: countdown gate attached to the flag byte at byte_200AD04.
- *
- * While the flag byte is set, consults battle_getLinkStateCode_803F560 each tick; when it
- * approves, decrements the halfword counter at 200AD06. The flag byte is
- * rewritten (via setByte_200AD04_803F4EC) either when the counter reaches
- * zero or when battle_getLinkStateCode_803F560 vetoes immediately. On return, the Z flag
- * reports whether the countdown is still active (r6 == 1 internally means
- * "still counting"); r4/r6 themselves are callee-saved and restored. */
-Next tickCountdownGate_803F530(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-
-    R6 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_notZero_eByte200AD04_result_tickCountdownGate_803F530;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result_tickCountdownGate_803F530 call_notZero_eByte200AD04_tickCountdownGate_803F530(void) {
     GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result_tickCountdownGate_803F530){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    if (R0 != 0) {                      /* flag byte at 200AD04 is set */
-        R4 = 1;
-        GUEST_CALL(battle_getLinkStateCode_803F560); /* answers in Z; the original branches on it */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530;
+/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
+static inline call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530 call_battle_getLinkStateCode_803F560_tickCountdownGate_803F530(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_getLinkStateCode_803F560);
+    return (call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-        if (!ZERO_FLAG()) {
-            /* Approved: count one step down. */
-            R4 = 0;
-            R6 = 1;
-            R1 = A_word_200AD04;
-            R0 = LD16(R1 + 2);          /* counter at word_200AD06 */
-            SET_FLAGS_CMP(R0, 1);       /* subs r0, #1 */
-            R0 -= 1;
-            ST16(R1 + 2, R0);
-            if (R0 == 0) {
-                /* Counter finished: clear the flag byte. */
-                R6 = 0;
-                R0 = R4;
-                GUEST_CALL(setByte_200AD04_803F4EC);
-            }
-            /* else: still counting, skip the flag write. */
-        } else {
-            /* Vetoed: write the flag byte right away. */
-            R0 = R4;
-            GUEST_CALL(setByte_200AD04_803F4EC);
-        }
+typedef struct { u32 r1; } call_setByte_200AD04_803F4EC_result_tickCountdownGate_803F530;
+/* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
+static inline call_setByte_200AD04_803F4EC_result_tickCountdownGate_803F530 call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setByte_200AD04_803F4EC);
+    return (call_setByte_200AD04_803F4EC_result_tickCountdownGate_803F530){ R1 };
+}
+
+/* tickCountdownGate_803F530 (0x0803F530): decrements a countdown while the
+ * link state is non-zero. Returns the value the original's final tst r6, r6
+ * examines (0 sets Z, nonzero sets N/NZ). */
+static u32 tick_countdown_gate(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    /* Nothing to do while the gate byte at 200AD04 is zero. */
+    if (call_notZero_eByte200AD04_tickCountdownGate_803F530().z)
+        return 0;
+
+    /* Query the link state code with r4 = 1. */
+    call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530 link =
+        call_battle_getLinkStateCode_803F560_tickCountdownGate_803F530(1, r5, r8, r9, r11, r12);
+    if (link.z) {
+        /* Link state code is zero: flush the byte, passing the callee's r4. */
+        call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(link.r4);
+        return link.r6;
     }
-    /* Flag byte clear: nothing to do this tick. */
 
-    /* tst r6, r6: Z clear while the countdown is still running. */
-    SET_FLAGS_NZ(R6);
+    /* Otherwise count the halfword at 200AD06 down by one. */
+    u32 remaining = (u32)LD16(A_word_200AD06) - 1;
+    ST16(A_word_200AD06, remaining);
+    if (remaining != 0)
+        return 1;   /* Still counting: the original leaves r6 = 1. */
 
-    R4 = saved_r4;                      /* pop {r4,r6} */
-    R6 = saved_r6;
+    /* Countdown finished: flush the byte with r4 = 0. */
+    call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(0);
+    return 0;
+}
+
+/* Thin adapter: the original pops r4 and r6 on return, so they are restored
+ * to their entry values after the calls. The flags come from the typed
+ * function's result. */
+Next tickCountdownGate_803F530(void) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    u32 flags = tick_countdown_gate(R5, R8, R9, R11, R12);
+    R4 = savedR4;
+    R6 = savedR6;
+    SET_FLAGS_NZ(flags);
     RETURN_TO_CALLER();
 }
 
@@ -5350,28 +5420,29 @@ Next link_getSlotState_803F740(void) {
 }
 
 /* ── sub_803F798 ── */
-/* sub_803F798: shared entry stub for a multi-entry routine.
- * It stores r1-r7 and lr on the stack exactly like `push {r1-r7,lr}`
- * (low word = r1, high word = lr), zeroes r4 as the loop counter seed,
- * and then continues into the shared body at loc_803F7A2, whose
- * epilogue pops these values back (pc = saved lr returns to the caller). */
-Next sub_803F798(void) {
-    u32 frame = SP - 32;
-    SP = frame;
+/* Entry into the loop shared with loc_803F7A2, starting at index 0.
+ *
+ * register form: loc_803F7A2 is the rest of this function's body. It runs on the
+ * frame pushed here (r1-r7, lr) and pops that frame itself when it finishes, so
+ * the frame must be on the guest stack and the start index must be in r4. */
+static void start_at_first_index(void) {
+    SP -= 32;
+    ST32(SP, R1);
+    ST32(SP + 4, R2);
+    ST32(SP + 8, R3);
+    ST32(SP + 12, R4);
+    ST32(SP + 16, R5);
+    ST32(SP + 20, R6);
+    ST32(SP + 24, R7);
+    ST32(SP + 28, LR);
 
-    ST32(frame + 0x00, R1);
-    ST32(frame + 0x04, R2);
-    ST32(frame + 0x08, R3);
-    ST32(frame + 0x0C, R4);
-    ST32(frame + 0x10, R5);
-    ST32(frame + 0x14, R6);
-    ST32(frame + 0x18, R7);
-    ST32(frame + 0x1C, LR);
-
-    R4 = 0;
-
-    /* tail jump: loc_803F7A2 pops {r1-r7,pc} at its end */
+    R4 = 0;    /* start index */
     GUEST_CALL(loc_803F7A2);
+}
+
+/* sub_803F798: results and flags are those left by loc_803F7A2 */
+Next sub_803F798(void) {
+    start_at_first_index();
     RETURN_TO_CALLER();
 }
 

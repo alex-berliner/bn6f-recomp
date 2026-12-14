@@ -2800,35 +2800,68 @@ Next battle_initObjectStoryFlags_801C984(void) {
 }
 
 /* ── syncCurrentFieldsAndNotify_801C9A4 ── */
-/* syncCurrentFieldsAndNotify_801C9A4: keep the "current" byte fields of the struct at R5 in sync with
- * the "target" ones.  Whenever [R5+8] differs from [R5+7], it is updated and
- * background_drawPresetTileBlock_801C9C8 is notified with event 6; likewise [R5+0xA] vs [R5+9] with
- * event 0x1A.  On return, R0/R1 hold [R5+0xA]/[R5+9] (or the callee's R1 on
- * the second update path), and the flags come from the final compare or from
- * the last background_drawPresetTileBlock_801C9C8 call. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_background_drawPresetTileBlock_801C9C8_result;
+/* register form: generated wrapper: background_drawPresetTileBlock_801C9C8 has no typed C interface yet */
+static inline call_background_drawPresetTileBlock_801C9C8_result call_background_drawPresetTileBlock_801C9C8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(background_drawPresetTileBlock_801C9C8);
+    return (call_background_drawPresetTileBlock_801C9C8_result){ R3, R4, R5, R6, R7 };
+}
+
+/* syncCurrentFieldsAndNotify_801C9A4: 0801C9A4-0801C9C8 THUMB, bn6f asm00_2.s:29262.
+ * Field layout at the pointer in r5:
+ *   +7 / +8  : latest value / value last notified (tile block 6)
+ *   +9 / +10 : latest value / value last notified (tile block 0x1A)
+ * When a pair differs, the last-notified byte is updated and the tile block
+ * is redrawn. The callee's r3..r7 results are kept, and r3/r4/r6/r7 pass
+ * through unchanged when nothing is notified. */
+
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+} SyncRegs;
+
+#define SYNC_TILE_BLOCK_A 6
+#define SYNC_TILE_BLOCK_B 0x1A
+
+static SyncRegs sync_current_fields_and_notify(SyncRegs regs)
+{
+    /* regs.r5 is the fields pointer on entry. */
+    u32 fields = regs.r5;
+
+    /* First pair: +7 (latest) against +8 (last notified). */
+    u8 latestA = LD8(fields + 7);
+    if (LD8(fields + 8) != latestA) {
+        ST8(fields + 8, latestA);
+        call_background_drawPresetTileBlock_801C9C8_result res =
+            call_background_drawPresetTileBlock_801C9C8(SYNC_TILE_BLOCK_A, latestA);
+        regs = (SyncRegs){ res.r3, res.r4, res.r5, res.r6, res.r7 };
+    }
+
+    /* The second pair is read through the r5 value the callee left behind. */
+    fields = regs.r5;
+
+    /* Second pair: +9 (latest) against +10 (last notified). */
+    u8 latestB = LD8(fields + 9);
+    if (LD8(fields + 10) != latestB) {
+        ST8(fields + 10, latestB);
+        call_background_drawPresetTileBlock_801C9C8_result res =
+            call_background_drawPresetTileBlock_801C9C8(SYNC_TILE_BLOCK_B, latestB);
+        regs = (SyncRegs){ res.r3, res.r4, res.r5, res.r6, res.r7 };
+    }
+
+    return regs;
+}
+
+/* Thin adapter: registers in, one typed call, registers out. */
 Next syncCurrentFieldsAndNotify_801C9A4(void) {
-    u32 newFirst = LD8(R5 + 7);
-
-    if (LD8(R5 + 8) != newFirst) {
-        ST8(R5 + 8, newFirst);
-        R0 = 6;
-        R1 = newFirst;
-        GUEST_CALL(background_drawPresetTileBlock_801C9C8);
-    }
-
-    u32 newSecond = LD8(R5 + 9);
-    u32 curSecond = LD8(R5 + 0xA);
-    R0 = curSecond;
-    R1 = newSecond;
-
-    if (curSecond == newSecond) {
-        SET_FLAGS_CMP(curSecond, newSecond);
-    } else {
-        ST8(R5 + 0xA, newSecond);
-        R0 = 0x1A;
-        GUEST_CALL(background_drawPresetTileBlock_801C9C8);
-    }
-
+    SyncRegs out = sync_current_fields_and_notify((SyncRegs){ R3, R4, R5, R6, R7 });
+    R3 = out.r3;
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 

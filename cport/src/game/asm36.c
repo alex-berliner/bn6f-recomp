@@ -1139,44 +1139,55 @@ Next saveMenuTextGfx_8132F4C(void) {
 }
 
 /* ── sub_8132F78 ── */
-/* Convert two BCD digits (a high nibble and a low nibble packed in a byte)
- * into a plain binary number in 0..99, e.g. 0x57 -> 57. */
-static u32 bcd_byte_to_number(u32 packed)
-{
-    u32 ones = packed & 0xF;
-    u32 tens = (packed >> 4) & 0xF;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_memory_bcd_8000D84_result;
+/* register form: generated wrapper: memory_bcd_8000D84 has no typed C interface yet */
+static inline call_memory_bcd_8000D84_result call_memory_bcd_8000D84(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcd_8000D84);
+    return (call_memory_bcd_8000D84_result){ R0 };
+}
+
+/* Two-digit decimal from one BCD byte: high nibble = tens, low nibble = ones. */
+static u32 bcd_byte_to_decimal(u32 bcd_byte) {
+    u32 tens = (bcd_byte >> 4) & 0xF;
+    u32 ones = bcd_byte & 0xF;
     return tens * 10 + ones;
 }
 
-/* sub_8132F78:
- * Read a BCD-coded counter from the S2001c04 structure (via memory_bcd_8000D84),
- * split its upper 16 bits into four BCD digits, and store them as two 2-digit
- * numbers in the Unk200a220 structure: the low pair (digits 1-0) at +0xC and
- * the high pair (digits 3-2) at +8. */
-Next sub_8132F78(void)
-{
-    u32 bcdSource = LD32(LD32(R10 + oToolkit_S2001c04_Ptr) + 0x18);
+/* Converts the BCD value at toolkit->S2001c04->+0x18 into two decimal counters
+ * in the block at toolkit->Unk200a220:
+ *   +0x0C = decimal of bits 16-23 of the BCD value
+ *   +0x08 = decimal of bits 24-31 of the BCD value */
+static void refresh_bcd_counters(u32 toolkit) {
+    u32 state = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    u32 counters = LD32(toolkit + oToolkit_Unk200a220_Ptr);
 
-    R0 = bcdSource;
-    GUEST_CALL(memory_bcd_8000D84);
+    u32 bcd = call_memory_bcd_8000D84(LD32(state + 0x18)).r0;
 
-    u32 bcd = R0 >> 16; /* only the upper half of the BCD result is used */
-    u32 dest = LD32(R10 + oToolkit_Unk200a220_Ptr);
+    ST32(counters + 0xC, bcd_byte_to_decimal(bcd >> 16));
+    ST32(counters + 0x8, bcd_byte_to_decimal(bcd >> 24));
+}
 
-    ST32(dest + 0xC, bcd_byte_to_number(bcd));      /* digits 1..0 */
-    ST32(dest + 8,  bcd_byte_to_number(bcd >> 8));  /* digits 3..2 */
-
+/* sub_8132F78(r10 = toolkit) -> no results, no flags */
+Next sub_8132F78(void) {
+    refresh_bcd_counters(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8132FB8 ── */
-/* sub_8132FB8(r0 = index into table at r1, r10 = toolkit):
- * Read the halfword at table[index] and write it into the struct pointed to
- * by the toolkit's oToolkit_Unk200a220 pointer, at offset +8. */
+/* Reads a halfword from base + index and stores it, zero-extended, at offset 8
+ * of the block that the toolkit's Unk200a220 pointer refers to. */
+static void store_table_halfword_sub_8132FB8(u32 index, u32 base, u32 toolkit) {
+    u32 block = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    u32 value = LD16(base + index);
+    ST32(block + 8, value);
+}
+
+/* sub_8132FB8(r0 = index, r1 = table base, r10 = toolkit) -> nothing.
+ * r0 and r2 are clobbers, so the loaded value is not returned in r0. */
 Next sub_8132FB8(void) {
-    u32 value = LD16(R1 + R0);
-    u32 structPtr = LD32(R10 + oToolkit_Unk200a220_Ptr);
-    ST32(structPtr + 8, value);
+    store_table_halfword_sub_8132FB8(R0, R1, R10);
     RETURN_TO_CALLER();
 }
 
@@ -2982,24 +2993,41 @@ Next battleObject_submenuLoopStep_8133944(void) {
 }
 
 /* ── sub_813399C ── */
-/* sub_813399C: virtual-method dispatch on the object at r5, followed by a
- * fixed tail call.
- *
- * The byte at (r5 + 2) selects a handler from the two-entry table at
- * off_81339B4 — both entries hold petNavi_perFrameUpdate_81339BC+1, so the fetched pointer is
- * always that function. The original performs the call with the classic
- * "mov lr, pc / bx r0" idiom: the handler is entered with R0 still holding
- * the fetched table entry (its own address) and R1 holding the selector,
- * and it returns straight into the call below. */
-Next sub_813399C(void) {
-    u32 method = LD8(R5 + 2);
-    u32 handler = LD32(A_off_81339B4 + method); /* both entries: petNavi_perFrameUpdate_81339BC+1 */
-
-    R0 = handler;
-    R1 = method;
-    GUEST_CALL(petNavi_perFrameUpdate_81339BC);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_menu_drawSubmenuBox_8134490_result_sub_813399C;
+/* register form: generated wrapper: menu_drawSubmenuBox_8134490 has no typed C interface yet */
+static inline call_menu_drawSubmenuBox_8134490_result_sub_813399C call_menu_drawSubmenuBox_8134490_sub_813399C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(menu_drawSubmenuBox_8134490);
+    return (call_menu_drawSubmenuBox_8134490_result_sub_813399C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Calls the handler found in the state table through its code address
+ * (the original's `mov lr, pc; bx r0`). r0 = handler, r1 = state index.
+ * Returns r5 as the handler left it, because the menu call that follows
+ * takes r5 as its argument. */
+/* register form: the handler's r5 result is the argument of the next call */
+static u32 call_state_handler_sub_813399C(u32 handler, u32 state) {
+    R0 = handler;
+    R1 = state;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+/* Runs the per-state handler for the object in r5, then draws the submenu box
+ * for that object. The state index is the byte at object + 2. */
+static void run_state_handler_and_draw_box(u32 object) {
+    u32 state = LD8(object + 2);
+    u32 handler = LD32(A_off_81339B4 + state);
+    u32 object_after_handler = call_state_handler_sub_813399C(handler, state);
+    call_menu_drawSubmenuBox_8134490_sub_813399C(object_after_handler);
+}
+
+/* sub_813399C: 0813399C-081339BC THUMB, bn6f asm36.s:7586
+ * inputs: r5 r10 lr; outputs: nz c v r0 r1 r2 r3 r8 r9 r10 r11 r12 lr
+ * The wrapper call leaves r0-r3 and the flags as the callee set them. */
+Next sub_813399C(void) {
+    run_state_handler_and_draw_box(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6434,15 +6462,17 @@ Next battle_incHitCounter_8134F40(void) {
 }
 
 /* ── sub_8134F78 ── */
-/* sub_8134F78: flag a result in the S2001c04 buffer (both bytes set to 0xFF).
- * r10 = toolkit pointer; returns 0xFF in r1. */
+/* Marks the toolkit's S2001c04 status bytes as 0xFF (done). Byte 0 and byte 2
+ * of the block that the toolkit points to are set. */
+static void mark_toolkit_status_done(u32 toolkit) {
+    u32 status = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    ST8(status, 0xFF);
+    ST8(status + 2, 0xFF);
+}
+
+/* sub_8134F78(r10 = toolkit) -> no results; r0/r1 are clobbered. */
 Next sub_8134F78(void) {
-    u32 data = LD32(R10 + oToolkit_S2001c04_Ptr);
-
-    ST8(data, 0xFF);
-    ST8(data + 2, 0xFF);
-
-    R1 = 0xFF;
+    mark_toolkit_status_done(R10);
     RETURN_TO_CALLER();
 }
 
@@ -7259,19 +7289,22 @@ Next battle_CheckSpawnLimit_8135500(void) {
 }
 
 /* ── submenu_isOpen_81355D8 ── */
-/* submenu_isOpen_81355D8: check the currently open submenu (sSubmenu).
- * Returns r1 = 0 if it is 0x20 (the "no submenu / main" state),
- * r1 = 1 if anything else is open. N/Z reflect r1; C/V are left
- * over from the submenu comparison, matching the original. */
-Next submenu_isOpen_81355D8(void) {
-    u32 currentSubmenu = LD8(A_sSubmenu);
+/* Submenu state byte value that the original compares against (0x20). */
+#define SUBMENU_STATE_0X20 0x20
 
-    SET_FLAGS_CMP(currentSubmenu, 0x20);
-    if (currentSubmenu == 0x20)
-        R1 = 0;
-    else
-        R1 = 1;
-    SET_FLAGS_NZ(R1);
+/* Returns 0 when sSubmenu holds 0x20, otherwise 1. The Z flag that the
+ * caller sees is set exactly when this returns 0. */
+static u32 submenu_state_not_0x20(void) {
+    u8 state = LD8(A_sSubmenu);
+    if (state == SUBMENU_STATE_0X20)
+        return 0;
+    return 1;
+}
+
+/* submenu_isOpen_81355D8(lr) -> flags nz (r1 is clobbered, so only nz is set) */
+Next submenu_isOpen_81355D8(void) {
+    u32 result = submenu_state_not_0x20();
+    SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 

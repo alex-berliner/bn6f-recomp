@@ -453,31 +453,44 @@ Next sub_8126524(void) {
 }
 
 /* ── sub_8126554 ── */
-/* sub_8126554: thin argument-setup wrapper around battle_queueAnimatedOamEntry.
- * It loads a fixed set of arguments (counts/positions 90, 32, 60, 12 plus
- * pointers to the data tables byte_8124A84 and dword_8124A94, and the
- * 0x40000000 flag word), invokes battle_queueAnimatedOamEntry, and hands its r1-r3 results
- * and flags straight back to the caller. r4-r7 are preserved for the
- * caller, exactly as the original's push/pop does. */
-Next sub_8126554(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    R0 = 0x5A;
-    R1 = 0x20;
-    R2 = 0x3C;
-    R3 = 0xC;
-    R4 = A_byte_8124A84;
-    R6 = 0x40000000;
-    R7 = A_dword_8124A94;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_queueAnimatedOamEntry_result_sub_8126554;
+/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
+static inline call_battle_queueAnimatedOamEntry_result_sub_8126554 call_battle_queueAnimatedOamEntry_sub_8126554(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_queueAnimatedOamEntry);
+    return (call_battle_queueAnimatedOamEntry_result_sub_8126554){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* pop {r4-r7}: the callee's r4-r7 do not escape this wrapper */
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* sub_8126554: queue the battle animated OAM entry with fixed arguments.
+ * Returns the callee's r2; r5 is passed through unchanged. */
+static u32 queue_battle_animated_oam(u32 r5) {
+    call_battle_queueAnimatedOamEntry_result_sub_8126554 res =
+        call_battle_queueAnimatedOamEntry_sub_8126554(0x5A, 0x20, 0x3C, 0xC,
+                                          A_byte_8124A84, r5,
+                                          0x40000000, A_dword_8124A94);
+    return res.r2;
+}
 
+/* sub_8126554(r5, r10, lr) -> r2 r5 r7 */
+Next sub_8126554(void) {
+    /* register form: the wrapper's call sets r4, r6 and r7 to its fixed arguments,
+     * but the original's pop restores their entry values, so they are saved before
+     * the call and written back after it. */
+    u32 entry_r4 = R4;
+    u32 entry_r6 = R6;
+    u32 entry_r7 = R7;
+    R2 = queue_battle_animated_oam(R5);
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4992,14 +5005,16 @@ Next sub_812848C(void) {
 }
 
 /* ── sub_81284A4 ── */
-/* sub_81284A4: store the mode/state pair (7, 4) at byte_2000FE0,
- * exactly as the original does via the byte_2000FE0 base pointer. */
+/* Writes two state bytes at 0x2000FE0 (7) and 0x2000FE1 (4).
+ * Only memory is written; no registers are returned. */
+static void store_state_byte_pair(void) {
+    ST8(A_byte_2000FE0, 7);
+    ST8(A_byte_2000FE1, 4);
+}
+
+/* sub_81284A4(lr) -> no outputs (r0/r1 are clobbered, so their final values don't matter) */
 Next sub_81284A4(void) {
-    R0 = A_byte_2000FE0;   /* original loads the pointer into r0 */
-    R1 = 7;
-    ST8(R0, R1);
-    R1 = 4;
-    ST8(R0 + 1, R1);       /* byte_2000FE1 = byte_2000FE0 + 1 */
+    store_state_byte_pair();
     RETURN_TO_CALLER();
 }
 
@@ -9958,21 +9973,59 @@ Next loadDecompressedAsset_812AF78(void) {
 }
 
 /* ── textScript_loadAndRunEmbeddedArchive_812AF84 ── */
-/* textScript_loadAndRunEmbeddedArchive_812AF84: decompress the embedded text archive (byte_812B168) into the
- * decomp buffer, then hand the decompressed script (eTextScript201BA20) and
- * its descriptor (off_812AFE4) to the text-script engine (battle_loadTileGridByNavi_8123300).
- * Result registers (r1-r7) are whatever battle_loadTileGridByNavi_8123300 leaves behind. */
-Next textScript_loadAndRunEmbeddedArchive_812AF84(void) {
-    /* Decompress the packed data blob into work RAM. */
-    R0 = A_byte_812B168;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive_812AF84;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive_812AF84 call_decompAndCopyData_textScript_loadAndRunEmbeddedArchive_812AF84(u32 r0) {
+    R0 = r0;
     GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive_812AF84){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Point the text engine at the decompressed script and run it. */
-    R0 = A_off_812AFE4;
-    R1 = A_eTextScript201BA20;
-    R2 = A_eDecompBuffer2013A00;
+typedef struct { u32 r4, r7; } call_battle_loadTileGridByNavi_8123300_result;
+/* register form: generated wrapper: battle_loadTileGridByNavi_8123300 has no typed C interface yet */
+static inline call_battle_loadTileGridByNavi_8123300_result call_battle_loadTileGridByNavi_8123300(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(battle_loadTileGridByNavi_8123300);
+    return (call_battle_loadTileGridByNavi_8123300_result){ R4, R7 };
+}
 
+/* Results of loading the embedded text-script archive: r4 and r7 come from the
+ * tile-grid loader, r5 and r6 from the decompression step. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} TextScriptLoadResult;
+
+/* Decompress the script's init-reference table, then load the tile grid for the
+ * embedded archive from its three fixed buffers. */
+static TextScriptLoadResult load_and_run_embedded_archive(void) {
+    TextScriptLoadResult out;
+    call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive_812AF84 init =
+        call_decompAndCopyData_textScript_loadAndRunEmbeddedArchive_812AF84(A_byte_812B168);
+    call_battle_loadTileGridByNavi_8123300_result grid =
+        call_battle_loadTileGridByNavi_8123300(A_off_812AFE4,
+                                               A_eTextScript201BA20,
+                                               A_eDecompBuffer2013A00);
+    out.r4 = grid.r4;
+    out.r5 = init.r5;
+    out.r6 = init.r6;
+    out.r7 = grid.r7;
+    return out;
+}
+
+/* textScript_loadAndRunEmbeddedArchive_812AF84 (0812AF84): no arguments,
+ * returns r4-r7 as described above. */
+Next textScript_loadAndRunEmbeddedArchive_812AF84(void) {
+    TextScriptLoadResult res = load_and_run_embedded_archive();
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 

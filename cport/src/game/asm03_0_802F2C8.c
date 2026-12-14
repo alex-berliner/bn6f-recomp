@@ -3811,29 +3811,43 @@ Next battle_calcRelPosToTarget_803172E(void) {
 }
 
 /* ── table_GetCurrentEntryHeader_8031760 ── */
-/* table_GetCurrentEntryHeader_8031760(r0 = mode): read the header of the current entry from the table
- * whose base pointer is stored at dword_2011A20 (the entry pointer itself is
- * the dword_2011A34 field at +0x14).
- *   r0 = sign-extended byte at +0 (count/charge, signed)
- *   r3 = byte at +1
- *   r2 = entry pointer
- *   r1 = byte at +2 when mode == 1, otherwise 0
- *   r5 = table base pointer */
-Next table_GetCurrentEntryHeader_8031760(void) {
-    u32 mode = R0;
+/* Result registers of table_GetCurrentEntryHeader_8031760. */
+typedef struct {
+    s32 signed_byte0;   /* r0: header byte 0, sign-extended */
+    u32 byte2;          /* r1: header byte 2 when selector == 1, else 0 */
+    u32 header_ptr;     /* r2: current entry header address */
+    u32 byte1;          /* r3: header byte 1 */
+    u32 table_base;     /* r5: table base, dword_2011A20 */
+} EntryHeaderRegs;
 
-    R5 = A_dword_2011A20;
-    u32 entry = LD32(R5 + 0x14); /* dword_2011A34 */
-    R2 = entry;
+/* Reads the current entry header. selector == 1 also reads byte 2;
+ * otherwise that field is 0. */
+static EntryHeaderRegs get_current_entry_header(u32 selector) {
+    EntryHeaderRegs regs;
 
-    R0 = (s8)LD8(entry + 0);
-    R3 = LD8(entry + 1);
+    regs.table_base = A_dword_2011A20;
+    /* Header pointer lives at dword_2011A34, i.e. table_base + 0x14. */
+    regs.header_ptr = LD32(A_dword_2011A34);
+    regs.signed_byte0 = LDS8(regs.header_ptr);
 
-    if (mode == 1)
-        R1 = LD8(entry + 2);
+    if (selector == 1)
+        regs.byte2 = LD8(regs.header_ptr + 2);
     else
-        R1 = 0;
+        regs.byte2 = 0;
 
+    regs.byte1 = LD8(regs.header_ptr + 1);
+    return regs;
+}
+
+/* table_GetCurrentEntryHeader_8031760(r0 = selector, lr) -> r0 r1 r2 r3 r5 */
+Next table_GetCurrentEntryHeader_8031760(void) {
+    EntryHeaderRegs regs = get_current_entry_header(R0);
+
+    R0 = (u32)regs.signed_byte0;
+    R1 = regs.byte2;
+    R2 = regs.header_ptr;
+    R3 = regs.byte1;
+    R5 = regs.table_base;
     RETURN_TO_CALLER();
 }
 
@@ -4628,46 +4642,121 @@ Next battleObject_checkCollisionWithTarget_8031B9A(void) {
 }
 
 /* ── text_setupTextboxAndStartPrint_8031BB2 ── */
-/* text_setupTextboxAndStartPrint_8031BB2 (r0, r5 = arguments passed through to the first helper):
- * text-engine routine that runs the standard three-step textbox setup:
- * initialise the textbox state, open its window box, then kick off the
- * text print. All further register results are simply whatever the last
- * called helper leaves behind (r2 is set to 8, r3 to 8, r4 to 0 and
- * r5 to 0x10 before the window call). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_text_setupTextboxAndStartPrint_8031BB2;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_text_setupTextboxAndStartPrint_8031BB2 call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndStartPrint_8031BB2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_text_setupTextboxAndStartPrint_8031BB2){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_textbox_computeCursorBlinkAdvance_80315B8_result_text_setupTextboxAndStartPrint_8031BB2;
+/* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
+static inline call_textbox_computeCursorBlinkAdvance_80315B8_result_text_setupTextboxAndStartPrint_8031BB2 call_textbox_computeCursorBlinkAdvance_80315B8_text_setupTextboxAndStartPrint_8031BB2(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(textbox_computeCursorBlinkAdvance_80315B8);
+    return (call_textbox_computeCursorBlinkAdvance_80315B8_result_text_setupTextboxAndStartPrint_8031BB2){ R0, R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2 call_chatbox_getCursorBlinkState_8031B7C_text_setupTextboxAndStartPrint_8031BB2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2){ R0, R5 };
+}
+
+/* Result of the two-value return: the final r0 and r5 of the original. */
+typedef struct {
+    u32 r0;
+    u32 r5;
+} TextboxSetupResult;
+
+/* Locate the target relative to the object, start the cursor-blink textbox
+ * print with fixed parameters (8, 8, 0, 0x10), then query the chatbox blink state. */
+static TextboxSetupResult setup_textbox_and_start_print(u32 object, u32 target) {
+    call_battle_calcRelPosToTarget_803172E_result_text_setupTextboxAndStartPrint_8031BB2 rel =
+        call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndStartPrint_8031BB2(object, target);
+
+    call_textbox_computeCursorBlinkAdvance_80315B8_result_text_setupTextboxAndStartPrint_8031BB2 advance =
+        call_textbox_computeCursorBlinkAdvance_80315B8_text_setupTextboxAndStartPrint_8031BB2(rel.r0, 8, 8, 0, 0x10);
+
+    call_chatbox_getCursorBlinkState_8031B7C_result_text_setupTextboxAndStartPrint_8031BB2 state =
+        call_chatbox_getCursorBlinkState_8031B7C_text_setupTextboxAndStartPrint_8031BB2(advance.r0);
+
+    TextboxSetupResult result = { state.r0, state.r5 };
+    return result;
+}
+
+/* text_setupTextboxAndStartPrint_8031BB2: r0 r5 -> r0 r5 */
 Next text_setupTextboxAndStartPrint_8031BB2(void) {
-    GUEST_CALL(battle_calcRelPosToTarget_803172E); /* initialise textbox state (uses r0, r5) */
-
-    R2 = 8;
-    R4 = 0;
-    R3 = 8;
-    R5 = 0x10;
-    GUEST_CALL(textbox_computeCursorBlinkAdvance_80315B8); /* open the message window box */
-
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C); /* start the text print */
-
+    TextboxSetupResult result = setup_textbox_and_start_print(R0, R5);
+    R0 = result.r0;
+    R5 = result.r5;
     RETURN_TO_CALLER();
 }
 
 /* ── textbox_StepAndRefreshWindow_8031BCA ── */
-/* textbox_StepAndRefreshWindow_8031BCA: text-box helper. Runs one step of the text engine, then
- * blits a window region (x=0/16, y=8 wide) and refreshes the box.
- * Inputs arrive in r0/r5 for the first callee; everything else is set up
- * here. All final register/flag state comes out of the last callee. */
-Next textbox_StepAndRefreshWindow_8031BCA(void) {
-    /* Advance the text engine state (reads r0/r5, returns updated r0). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_textbox_StepAndRefreshWindow_8031BCA;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_textbox_StepAndRefreshWindow_8031BCA call_battle_calcRelPosToTarget_803172E_textbox_StepAndRefreshWindow_8031BCA(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_textbox_StepAndRefreshWindow_8031BCA){ R0 };
+}
 
-    /* Blit parameters: source column 0, row 8, width 0x10, height 8.
-     * Results come back in r2/r3/r4; r5 is preserved by the callee. */
-    R2 = 0;
-    R4 = 8;
-    R3 = 0x10;
-    R5 = 8;
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_textbox_computeCursorBlinkAdvance_80315B8_result_textbox_StepAndRefreshWindow_8031BCA;
+/* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
+static inline call_textbox_computeCursorBlinkAdvance_80315B8_result_textbox_StepAndRefreshWindow_8031BCA call_textbox_computeCursorBlinkAdvance_80315B8_textbox_StepAndRefreshWindow_8031BCA(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(textbox_computeCursorBlinkAdvance_80315B8);
+    return (call_textbox_computeCursorBlinkAdvance_80315B8_result_textbox_StepAndRefreshWindow_8031BCA){ R0, R2, R3, R4, R6, R7 };
+}
 
-    /* Redraw/refresh the text box using the blit results in r2..r5. */
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA call_chatbox_getCursorBlinkState_8031B7C_textbox_StepAndRefreshWindow_8031BCA(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA){ R0, R5 };
+}
 
+/* textbox_StepAndRefreshWindow_8031BCA: 08031BCA-08031BE2 THUMB, bn6f asm03_0.s:26471
+ * Steps the textbox cursor: derive the battle target's relative position, advance the
+ * cursor blink with fixed parameters, then read back the blink state.
+ * Returns the blink state's r0 and r5, which the original leaves in r0 and r5. */
+typedef struct {
+    u32 r0;
+    u32 r5;
+} CursorRefreshResult;
+
+static CursorRefreshResult textbox_stepAndRefreshWindow(u32 targetArg, u32 r5Arg) {
+    CursorRefreshResult result;
+    u32 relPos = call_battle_calcRelPosToTarget_803172E_textbox_StepAndRefreshWindow_8031BCA(targetArg, r5Arg).r0;
+    u32 blinkAdvance = call_textbox_computeCursorBlinkAdvance_80315B8_textbox_StepAndRefreshWindow_8031BCA(relPos, 0, 0x10, 8, 8).r0;
+    call_chatbox_getCursorBlinkState_8031B7C_result_textbox_StepAndRefreshWindow_8031BCA state = call_chatbox_getCursorBlinkState_8031B7C_textbox_StepAndRefreshWindow_8031BCA(blinkAdvance);
+    result.r0 = state.r0;
+    result.r5 = state.r5;
+    return result;
+}
+
+/* Thin adapter: r0 and r5 in, r0 and r5 out. */
+Next textbox_StepAndRefreshWindow_8031BCA(void) {
+    CursorRefreshResult res = textbox_stepAndRefreshWindow(R0, R5);
+    R0 = res.r0;
+    R5 = res.r5;
     RETURN_TO_CALLER();
 }
 

@@ -505,15 +505,16 @@ Next sprite_setupScaledSprite_8119730(void) {
 }
 
 /* ── sub_811974C ── */
-/* sub_811974C(r5 = state byte block):
- * Clear bit 1 of the byte at [r5] and write 0xC to the byte at [r5,#9].
- * Leaves r0 = 0xC, r1 = 2, and NZ flags from the "mov r0, #0xC". */
+/* Clears bit 1 of the status byte at the object's base, then sets the byte at +9 to 0x0C. */
+static void clear_status_bit1_and_set_byte9(u32 object) {
+    u8 status = LD8(object);
+    ST8(object, status & ~2);
+    ST8(object + 9, 0x0C);
+}
+
+/* sub_811974C(r5 = object) -> nothing; r0/r1 are clobbered and unused by callers. */
 Next sub_811974C(void) {
-    ST8(R5, LD8(R5) & ~2u);   /* bic r0, r1 with r1 = 2 */
-    R1 = 2;
-    R0 = 0xC;
-    ST8(R5 + 9, R0);
-    SET_FLAGS_NZ(R0);
+    clear_status_bit1_and_set_byte9(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1235,31 +1236,23 @@ Next copyBgTilesFromTable(void) {
 }
 
 /* ── sub_8119ACC ── */
-/* sub_8119ACC: indirect call through the three-entry jump table at
- * off_8119AE0. The byte at [r5+8] is used as a *byte offset* into the
- * table (values 0, 4, 8 select the three handlers), so it is added to
- * the table base before the word load, not used as an entry index.
- * The handler is entered exactly as `bx r0` in the original leaves the
- * registers: R0 = the table word (the handler's own Thumb address),
- * R1 = the selector byte, R2-R12 and the flags untouched. When the
- * handler returns, the original executes `pop {pc}` and returns to this
- * routine's caller, so the caller sees whatever the handler left in
- * R0-R3 and the flags. */
+/* Calls the sprite handler at `handler`. R1 carries the table index, as the original
+ * leaves it at the indirect call. R5 and R10 pass through to the handler untouched. */
+static void call_sprite_handler(u32 handler, u32 index) { /* register form: calls through a guest code address (noted by the tool) */
+    R1 = index;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Picks a handler from the table by the object's byte at +8 and runs it.
+ * The table is indexed by the raw byte value, not scaled by 4. */
+static void run_pet_status_handler(u32 object) {
+    u32 index = LD8(object + 8);
+    u32 handler = LD32(A_off_8119AE0 + index);
+    call_sprite_handler(handler, index);
+}
+
 Next sub_8119ACC(void) {
-    u32 selector = LD8(R5 + 8);
-
-    R0 = LD32(A_off_8119AE0 + selector); /* handler address, as `bx r0` sees it */
-    R1 = selector;
-
-    if (selector == 0)
-        GUEST_CALL(buildPetStatusIconSprite_8119AEC);
-    else if (selector == 4)
-        GUEST_CALL(sprite_applyComputedPaletteAndUpdate_8119BD0);
-    else if (selector == 8)
-        GUEST_CALL(sub_8119BE0);
-    /* any other selector would branch to garbage past the table; the
-     * game never produces one, so there is nothing to do here */
-
+    run_pet_status_handler(R5);
     RETURN_TO_CALLER();
 }
 

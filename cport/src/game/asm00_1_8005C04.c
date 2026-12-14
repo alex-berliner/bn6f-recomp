@@ -4494,13 +4494,10 @@ static inline u32 call_GetBattlePanelColumnPattern(void) {
     return get_battle_panel_column_pattern(A_eToolkit);
 }
 
-typedef struct { u32 r5, r6, r7; } call_sub_800BF88_result;
-/* register form: generated wrapper: sub_800BF88 has no typed C interface yet */
-static inline call_sub_800BF88_result call_sub_800BF88(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sub_800BF88);
-    return (call_sub_800BF88_result){ R5, R6, R7 };
+void init_player_panel_tables(u32 arg0, u32 arg1);
+/* generated wrapper: sub_800BF88 calls its typed function init_player_panel_tables directly (C values, no guest registers) */
+static inline void call_sub_800BF88(u32 arg0, u32 arg1) {
+    init_player_panel_tables(arg0, arg1);
 }
 
 typedef struct { u32 r5, r6, r7; } call_battle_populateBattleFolder_800A3E4_result;
