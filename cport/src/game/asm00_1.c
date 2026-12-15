@@ -2326,9 +2326,12 @@ static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_sprite_fina
     GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
 }
 
-/* Queues the battle sprite group's palette count into slot 3 and finishes the queue. */
+/* Byte slot of the battle sprite group's palette count in the per-group counter array. */
+enum { BATTLE_GROUP_PALETTE_COUNT_SLOT = 3 };
+
+/* Queues the battle sprite group's palette count into its slot and finishes the queue. */
 void finalize_battle_sprite_group_queue(void) {
-    call_sprite_recordPaletteCountToGroupSlot_80028C0_sprite_finalizeBattleSpriteGroupQueue_8004298(3);
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_sprite_finalizeBattleSpriteGroupQueue_8004298(BATTLE_GROUP_PALETTE_COUNT_SLOT);
 }
 
 /* sprite_finalizeBattleSpriteGroupQueue_8004298: 08004298-080042A6 THUMB
@@ -4213,6 +4216,15 @@ Next battle_init_80052D8(void) {
 }
 
 /* ── endBattleAndEnterMap_800531C ── */
+/* Object type bits freed at the end of a battle (the battle object types). */
+#define BATTLE_OBJECT_TYPE_MASK 0x21
+
+/* Subsystem index of the map entry handler that cbGameState_80050EC triggers. */
+#define SUBSYSTEM_MAP_ENTRY 0xC
+
+/* Fill word for the logo screen state block, written at the end of a battle. */
+#define LOGO_SCREEN_STATE_FILL_WORD 0x2180
+
 /* Register-form helpers: every callee in this sequence is a game function that
  * has no typed C interface yet, so each is invoked through the guest registers. */
 
@@ -4222,7 +4234,7 @@ static void call_chatbox_8040818_sub_800531C(void) {
 }
 
 /* register form: calls FreeAllObjectsOfSpecifiedTypes outside this file, which has no typed C interface yet */
-static void free_objects_of_type(u32 typeBits) {
+void free_objects_of_type(u32 typeBits) {
     R0 = typeBits;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
 }
@@ -4260,7 +4272,7 @@ static void init_battle_structs_and_vram(u32 battleData, u32 gameState) {
 }
 
 /* register form: calls WordFill outside this file, which has no typed C interface yet */
-static void word_fill(u32 dst, u32 word, u32 count) {
+void word_fill(u32 dst, u32 word, u32 count) {
     R0 = dst;
     R1 = word;
     R2 = count;
@@ -4268,33 +4280,31 @@ static void word_fill(u32 dst, u32 word, u32 count) {
 }
 
 /* End-of-battle teardown: free the chatbox and all battle objects, reset the
- * misc state blocks, then switch the game state to subsystem 0xC (the handler
- * cbGameState_80050EC waits for battle main to end and then triggers the map
- * entry), rebuild the battle structures/VRAM one last time, and fill the logo
- * screen state buffer with 0x2180. Leaves r0-r3 and the flags exactly as the
- * final WordFill call leaves them, matching the original. */
-static void finish_battle_and_enter_map(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+ * misc state blocks, then switch the game state to the map entry subsystem
+ * (the handler cbGameState_80050EC waits for battle main to end and then
+ * triggers the map entry), rebuild the battle structures/VRAM one last time,
+ * and fill the logo screen state buffer with the logo fill word. */
+static void finish_battle_and_enter_map(void) {
     call_chatbox_8040818_sub_800531C();
-    free_objects_of_type(0x21);
+    free_objects_of_type(BATTLE_OBJECT_TYPE_MASK);
     call_sub_8004702_sub_800531C();
     call_zero_fill_80024A2_sub_800531C();
     call_scenario_initEffectState();
     call_zero_fill_8003AB2_sub_800531C();
     call_randomize_extra_toolkit_pointers();
 
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
 
-    /* queue the enter-map transition (subsystem index 0xC) */
-    gameState->SubsystemIndex = 0xC;
+    /* queue the enter-map transition */
+    gameState->SubsystemIndex = SUBSYSTEM_MAP_ENTRY;
 
     init_battle_structs_and_vram((uintptr_t)gameState->CurBattleDataPtr, (uintptr_t)gameState);
 
-    word_fill(A_eLogoScreenState, 0x2180, ~0u);
+    word_fill(A_eLogoScreenState, LOGO_SCREEN_STATE_FILL_WORD, ~0u);
 }
 
 Next endBattleAndEnterMap_800531C(void) {
-    finish_battle_and_enter_map(R10);
+    finish_battle_and_enter_map();
     RETURN_TO_CALLER();
 }
 

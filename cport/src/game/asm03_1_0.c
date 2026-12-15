@@ -137,13 +137,50 @@ Next gfxTransfer_8033978(void) {
  * (PetNavi active picks the even entry, otherwise the odd one). If the
  * PET menu data check fails the scene does nothing this tick.
  *
- * The original wraps the whole dispatch in push/pop {r4-r7}: the handlers
- * are guest code that clobbers r4-r7 (and r5 is even repurposed to hold
- * the scene object), so the caller's r4-r7 always come back unchanged.
+ * The original wraps the whole dispatch in a push/pop of the callee-saved
+ * values: the handlers are guest code that clobber them, so the caller's
+ * values always come back unchanged (handled by the adapter).
  */
 
+#define HANDLER_ENTRY_BYTES 4      /* each jump table entry is 4 bytes */
+#define STATE_SLOT_BYTES 8         /* a scene state owns two adjacent entries */
+
+#define PET_MENU_FLAG_BANK 0x17        /* event flag bank for CopyBot / PetNavi */
+#define PET_MENU_FLAG_COPYBOT 0x29     /* EVENT_COPYBOT_ACTIVE */
+#define PET_MENU_FLAG_PET_NAVI 0x1D    /* EVENT_PET_NAVI_ACTIVE */
+
+/* Byte offsets of the real-world handler table entries (entry * 4). */
+enum {
+    REAL_SLOT_NOOP = 0,              /* entry 0: state 0 */
+    REAL_SLOT_START_OVERLAY = 4,     /* entry 1 */
+    REAL_SLOT_UPDATE_A = 8,          /* entry 2 */
+    REAL_SLOT_START_ANIM = 12,       /* entry 3 */
+    REAL_SLOT_RESET = 16,            /* entry 4 */
+    REAL_SLOT_STEP_OVERLAY = 20,     /* entry 5 */
+    REAL_SLOT_INTRO_OAM = 24,        /* entry 6 */
+    REAL_SLOT_UPDATE_B = 28,         /* entry 7 */
+    REAL_SLOT_UPDATE_C = 32,         /* entry 8 */
+    REAL_SLOT_START_OVERLAY_B = 36,  /* entry 9 */
+    REAL_SLOT_START_OVERLAY_C = 40   /* entry 10 */
+};
+
+/* Byte offsets of the internet handler table entries (entry * 4). */
+enum {
+    INTERNET_SLOT_NOOP = 0,              /* entry 0: state 0 */
+    INTERNET_SLOT_OVERLAY = 4,           /* entry 1 */
+    INTERNET_SLOT_UPDATE_A = 8,          /* entry 2 */
+    INTERNET_SLOT_HUD = 12,              /* entry 3 */
+    INTERNET_SLOT_REDRAW = 16,           /* entry 4 */
+    INTERNET_SLOT_HUD_OVERLAYS = 20,     /* entry 5 */
+    INTERNET_SLOT_OVERWORLD_HUD = 24,    /* entry 6 */
+    INTERNET_SLOT_UPDATE_B = 28,         /* entry 7 */
+    INTERNET_SLOT_UPDATE_C = 32,         /* entry 8 */
+    INTERNET_SLOT_OVERLAY_B = 36,        /* entry 9 */
+    INTERNET_SLOT_OVERLAY_C = 40         /* entry 10 */
+};
+
 /* register form: calls TestPETMenuDataFlag outside this file, which has no typed C interface yet */
-static bool pet_menu_data_flag_set(u32 mode) {
+bool pet_menu_data_flag_set(u32 mode) {
     R0 = mode;
     GUEST_CALL(TestPETMenuDataFlag);
     return !ZERO_FLAG();          /* Z clear: check says "skip the scene update" */
@@ -242,29 +279,32 @@ static void call_sub_8033B6E(u32 self) {
 }
 
 /* Run the real-world handler for the table byte offset `slot`
- * (JumpTable8033A1C entry slot / 4). The scene state byte only reaches 5,
- * so slots stay within the 11-entry table. */
+ * (JumpTable8033A1C entry slot / 4). */
 static void run_real_world_handler(u32 slot, u32 self) {
     switch (slot) {
-    case 0:                       /* entry 0: state 0 */
+    case REAL_SLOT_NOOP:
         call_callback_noop_8033A7C(self);
         break;
-    case 4: case 36: case 40:     /* entries 1, 9, 10 */
+    case REAL_SLOT_START_OVERLAY:
+    case REAL_SLOT_START_OVERLAY_B:
+    case REAL_SLOT_START_OVERLAY_C:
         call_sub_8033A80(self);
         break;
-    case 8: case 28: case 32:     /* entries 2, 7, 8 */
+    case REAL_SLOT_UPDATE_A:
+    case REAL_SLOT_UPDATE_B:
+    case REAL_SLOT_UPDATE_C:
         call_onUpdateInRealWorld_8033A96(self);
         break;
-    case 12:                      /* entry 3 */
+    case REAL_SLOT_START_ANIM:
         call_sub_8033AB0(self);
         break;
-    case 16:                      /* entry 4 */
+    case REAL_SLOT_RESET:
         call_battle_resetState_8033AC4(self);
         break;
-    case 20:                      /* entry 5 */
+    case REAL_SLOT_STEP_OVERLAY:
         call_sub_8033ADC(self);
         break;
-    case 24:                      /* entry 6 */
+    case REAL_SLOT_INTRO_OAM:
         call_sub_8033AF0(self);
         break;
     }
@@ -274,44 +314,47 @@ static void run_real_world_handler(u32 slot, u32 self) {
  * (JumpTableInternet8033A4C entry slot / 4). */
 static void run_internet_handler(u32 slot, u32 self) {
     switch (slot) {
-    case 0:                       /* entry 0: state 0 */
+    case INTERNET_SLOT_NOOP:
         call_noop_8033B08(self);
         break;
-    case 4: case 36: case 40:     /* entries 1, 9, 10 */
+    case INTERNET_SLOT_OVERLAY:
+    case INTERNET_SLOT_OVERLAY_B:
+    case INTERNET_SLOT_OVERLAY_C:
         call_sub_8033B0C(self);
         break;
-    case 8: case 28: case 32:     /* entries 2, 7, 8 */
+    case INTERNET_SLOT_UPDATE_A:
+    case INTERNET_SLOT_UPDATE_B:
+    case INTERNET_SLOT_UPDATE_C:
         call_onUpdateInInternet_8033B1E(self);
         break;
-    case 12:                      /* entry 3 */
+    case INTERNET_SLOT_HUD:
         call_sub_8033B30(self);
         break;
-    case 16:                      /* entry 4 */
+    case INTERNET_SLOT_REDRAW:
         call_sub_8033B46(self);
         break;
-    case 20:                      /* entry 5 */
+    case INTERNET_SLOT_HUD_OVERLAYS:
         call_sub_8033B5C(self);
         break;
-    case 24:                      /* entry 6 */
+    case INTERNET_SLOT_OVERWORLD_HUD:
         call_sub_8033B6E(self);
         break;
     }
 }
 
 /* Advance the PET menu scene by one tick. The handler callees leave their
- * results in the guest registers (r2, r3, r8-r12 pass through untouched);
- * r4-r7 are restored by the adapter, matching the original's pop. */
-static void dispatch_pet_menu_scene(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+ * results in the guest registers; the adapter restores the caller's
+ * saved values afterwards. */
+static void dispatch_pet_menu_scene(void) {
     if (pet_menu_data_flag_set(1))
         return;
 
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
 
     if (mapGroup >= INTERNET_MAP_GROUP_START) {
         /* Internet: the state byte indexes the internet table directly. */
-        u32 slot = (u32)eS2011E30.Idx_04 * 8;
+        u32 slot = eS2011E30.Idx_04 * STATE_SLOT_BYTES;
         run_internet_handler(slot, A_eS2011E30);
         return;
     }
@@ -322,25 +365,23 @@ static void dispatch_pet_menu_scene(u32 toolkit_addr) {
     u32 state = eS2011E30.Idx_04;
     u32 slot;
     if (state == 0)
-        slot = 0;
-    else if (event_flag_set_dispatch_80339CC(0x17, 0x29))      /* EVENT_COPYBOT_ACTIVE */
-        slot = state * 8 - 4;
-    else if (event_flag_set_dispatch_80339CC(0x17, 0x1D))      /* EVENT_PET_NAVI_ACTIVE */
-        slot = state * 8;
+        slot = REAL_SLOT_NOOP;
+    else if (event_flag_set_dispatch_80339CC(PET_MENU_FLAG_BANK, PET_MENU_FLAG_COPYBOT))
+        slot = state * STATE_SLOT_BYTES - HANDLER_ENTRY_BYTES;
+    else if (event_flag_set_dispatch_80339CC(PET_MENU_FLAG_BANK, PET_MENU_FLAG_PET_NAVI))
+        slot = state * STATE_SLOT_BYTES;
     else
-        slot = state * 8 - 4;                 /* neither flag: odd entry */
+        slot = state * STATE_SLOT_BYTES - HANDLER_ENTRY_BYTES;  /* neither flag: odd entry */
 
     run_real_world_handler(slot, A_eS2011E30);
 }
 
-/* dispatch_80339CC(r10 = toolkit) -> c, v from the last callee; r2, r3,
- * r8-r12 pass through from the callee; r4-r7 preserved (the original's
- * push/pop {r4-r7} shields them from the handler callees). */
+/* Entry point: runs one tick of the PET menu scene dispatcher. The
+ * caller's saved values are handed back unchanged, since the handlers
+ * are guest code that clobbers them. */
 Next dispatch_80339CC(void) {
-    /* push {r4-r7,lr}: the handlers are guest code and trash r4-r7. */
     u32 callerR4 = R4, callerR5 = R5, callerR6 = R6, callerR7 = R7;
-    dispatch_pet_menu_scene(R10);
-    /* pop {r4-r7}: hand the caller's values back, clobbers and all. */
+    dispatch_pet_menu_scene();
     R4 = callerR4, R5 = callerR5, R6 = callerR6, R7 = callerR7;
     RETURN_TO_CALLER();
 }
@@ -2741,7 +2782,7 @@ static bool func_809E462_nonzero(void) {
 /* register form: calls chatbox_mask_eFlags2009F38 outside this file, which has no typed C interface yet */
 /* register form: relies on chatbox_mask_eFlags2009F38 leaving r0: its Z is r0 == 0 (and r0, r1), so testing
  * r0 is the original's branch on Z */
-static s32 chatbox_mask_flag(s32 flag) {
+s32 chatbox_mask_flag(s32 flag) {
     R0 = (u32)flag;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
     return (s32)R0;
@@ -2753,19 +2794,27 @@ static bool cutscene_script_nonnull(void) {
     return !ZERO_FLAG();          /* Z set when script IS null */
 }
 
+/* Event flags tested by the gate (group and flag number) and the chatbox mask bit. */
+enum {
+    EVENT_GROUP_PLAYER_MOVEMENT = 0x17,
+    EVENT_FLAG_PLAYER_ADVANCE_FORWARD = 0x17,
+    EVENT_FLAG_IN_SLIPRUN_STATE = 0x3D,
+    CHATBOX_MASK_BLOCKS_ADVANCE = 0x80
+};
+
 /* Gate check for player movement: returns true only when the screen is fading,
  * neither the advance-forward nor sliprun event flags are set, owPlayer_isBusyOrCutsceneActive_809E462
- * returns zero, chatbox mask 0x80 is clear, and no cutscene script is loaded. */
+ * returns zero, the chatbox mask bit is clear, and no cutscene script is loaded. */
 static bool player_advance_allowed(void) {
     if (!screen_fade_active_sub_8034C36())
         return false;
-    if (event_flag_set_sub_8034C36(0x17, 0x17))       /* EVENT_1717_PLAYER_ADVANCE_FORWARD */
+    if (event_flag_set_sub_8034C36(EVENT_GROUP_PLAYER_MOVEMENT, EVENT_FLAG_PLAYER_ADVANCE_FORWARD))
         return false;
-    if (event_flag_set_sub_8034C36(0x17, 0x3D))       /* EVENT_IN_SLIPRUN_STATE */
+    if (event_flag_set_sub_8034C36(EVENT_GROUP_PLAYER_MOVEMENT, EVENT_FLAG_IN_SLIPRUN_STATE))
         return false;
     if (func_809E462_nonzero())
         return false;
-    if (chatbox_mask_flag(0x80) != 0)
+    if (chatbox_mask_flag(CHATBOX_MASK_BLOCKS_ADVANCE) != 0)
         return false;
     if (cutscene_script_nonnull())
         return false;

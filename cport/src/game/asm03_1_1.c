@@ -3302,29 +3302,28 @@ static bool encryption_bugfrags_succeeded(u32 arg0, u32 arg1) {
     R0 = arg0;
     R1 = arg1;
     GUEST_CALL(encryption_bugfrags_8006fd0);
-    return !ZERO_FLAG();  /* Z clear → non-zero return → encryption active */
+    return !ZERO_FLAG();  /* Z clear: non-zero return, encryption active */
 }
 
 typedef struct {
-    u32 bugfrags;  /* r0: protected bugfrags count, or 0 if encryption active */
-    u32 state_ptr; /* r1: game-state pointer (unchanged on the 0 path) */
+    u32 bugfrags;   /* protected bugfrags count, or 0 if encryption is active */
+    u32 state_ptr;  /* game-state pointer (unchanged on the 0 path) */
 } BugfragsCheck;
 
 /* Return the protected-bugfrags value from the game state, or 0 if encryption is active. */
-static BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1) {
     if (encryption_bugfrags_succeeded(arg0, arg1))
         return (BugfragsCheck){ 0, arg1 };
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    return (BugfragsCheck){ game_state->ProtectedBugfrags, (uintptr_t)game_state };
+    GameState *game_state = eToolkit.GameStatePtr;
+    return (BugfragsCheck){ game_state->ProtectedBugfrags, (u32)(uintptr_t)game_state };
 }
 
-/* gameState_getProtectedBugfrags_803D0F4(r0, r1, r10 = toolkit) -> r0 (bugfrags or 0), r1 (game state ptr) */
+/* gameState_getProtectedBugfrags_803D0F4(r0, r1) -> r0 (bugfrags or 0), r1 (game state ptr) */
 Next gameState_getProtectedBugfrags_803D0F4(void) {
-    BugfragsCheck res = get_protected_bugfrags(R0, R1, R10);
-    R0 = res.bugfrags;
-    R1 = res.state_ptr;
+    BugfragsCheck check = get_protected_bugfrags(R0, R1);
+    R0 = check.bugfrags;
+    R1 = check.state_ptr;
     RETURN_TO_CALLER();
 }
 

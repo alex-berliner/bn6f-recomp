@@ -376,8 +376,18 @@ Next sub_81264F4(void) {
 }
 
 /* ── wrapper_sub8126570_fixedArgs_812650C ── */
+/* Fixed parameters of the animated overlay queued by this part.
+ * The extents are the values the summary lists as (90, 32, 30, 12). */
+enum {
+    FIXED_ANIM_EXTENT_X = 0x5A,         /* 90 */
+    FIXED_ANIM_EXTENT_Y = 0x20,         /* 32 */
+    FIXED_ANIM_EXTENT_W = 0x1E,         /* 30 */
+    FIXED_ANIM_EXTENT_H = 0xC,          /* 12 */
+    ANIM_QUEUE_FLAG_BIT30 = 0x40000000
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_battle_queueAnimatedOamEntry_result_wrapper_sub8126570_fixedArgs_812650C;
+typedef struct { u32 entry_slot, anim_state; } call_battle_queueAnimatedOamEntry_result_wrapper_sub8126570_fixedArgs_812650C;
 /* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
 static inline call_battle_queueAnimatedOamEntry_result_wrapper_sub8126570_fixedArgs_812650C call_battle_queueAnimatedOamEntry_wrapper_sub8126570_fixedArgs_812650C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -392,12 +402,13 @@ static inline call_battle_queueAnimatedOamEntry_result_wrapper_sub8126570_fixedA
     return (call_battle_queueAnimatedOamEntry_result_wrapper_sub8126570_fixedArgs_812650C){ R2, R3 };
 }
 
-/* Queues the fixed-parameter animated OAM entry for the object in r5 and returns
- * the callee's r2 result. */
+/* Queues the fixed-parameter animated OAM entry for the object and returns
+ * the callee's entry slot. */
 static u32 queue_fixed_animated_oam_wrapper_sub8126570_fixedArgs_812650C(u32 object) {
-    return call_battle_queueAnimatedOamEntry_wrapper_sub8126570_fixedArgs_812650C(0x5A, 0x20, 0x1E, 0xC,
+    return call_battle_queueAnimatedOamEntry_wrapper_sub8126570_fixedArgs_812650C(FIXED_ANIM_EXTENT_X, FIXED_ANIM_EXTENT_Y,
+                                             FIXED_ANIM_EXTENT_W, FIXED_ANIM_EXTENT_H,
                                              A_byte_8124A84, object,
-                                             0x40000000, A_dword_8124A94).r2;
+                                             ANIM_QUEUE_FLAG_BIT30, A_dword_8124A94).entry_slot;
 }
 
 /* wrapper_sub8126570_fixedArgs_812650C (0812650C-08126524 THUMB):
@@ -415,7 +426,7 @@ Next wrapper_sub8126570_fixedArgs_812650C(void) {
 
 /* ── sub_8126524 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_battle_queueAnimatedOamEntry_result_sub_8126524;
+typedef struct { u32 result_first, result_second; } call_battle_queueAnimatedOamEntry_result_sub_8126524;
 /* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
 static inline call_battle_queueAnimatedOamEntry_result_sub_8126524 call_battle_queueAnimatedOamEntry_sub_8126524(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -430,13 +441,23 @@ static inline call_battle_queueAnimatedOamEntry_result_sub_8126524 call_battle_q
     return (call_battle_queueAnimatedOamEntry_result_sub_8126524){ R2, R3 };
 }
 
-/* Queue the fixed animated OAM entry (size/attribute constants 0x5A, 0x20, 0x28, 0xC,
- * tile table byte_8124A84, flag word 0x40000000, table dword_8124A94). The caller's r5
- * is passed through. The callee leaves its result in r2/r3. */
-static void queue_fixed_anim_entry(u32 caller_r5) {
-    call_battle_queueAnimatedOamEntry_sub_8126524(0x5A, 0x20, 0x28, 0xC,
-                                      A_byte_8124A84, caller_r5,
-                                      0x40000000, A_dword_8124A94);
+/* Placement of the fixed animated overlay: a 40x12 rect at x=90, y=32. */
+enum {
+    FIXED_ANIM_X = 0x5A,
+    FIXED_ANIM_Y = 0x20,
+    FIXED_ANIM_WIDTH = 0x28,
+    FIXED_ANIM_HEIGHT = 0xC,
+};
+/* Flag word passed to battle_queueAnimatedOamEntry for this overlay. */
+#define FIXED_ANIM_FLAGS 0x40000000
+
+/* Queue the fixed animated OAM entry. The caller's value is passed through unchanged.
+ * The callee's two result words are not used here. */
+static void queue_fixed_anim_entry(u32 caller_value) {
+    call_battle_queueAnimatedOamEntry_sub_8126524(FIXED_ANIM_X, FIXED_ANIM_Y,
+                                      FIXED_ANIM_WIDTH, FIXED_ANIM_HEIGHT,
+                                      A_byte_8124A84, caller_value,
+                                      FIXED_ANIM_FLAGS, A_dword_8124A94);
 }
 
 /* sub_8126524(r5 = caller value, lr = return address) -> r2 from callee; r4-r7 preserved */
@@ -454,7 +475,13 @@ Next sub_8126524(void) {
 
 /* ── sub_8126554 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_queueAnimatedOamEntry_result_sub_8126554;
+typedef struct {
+    u32 anim_state;      /* battle_queueAnimatedOamEntry r1 */
+    u32 oam_entry_index; /* battle_queueAnimatedOamEntry r2 */
+    u32 anim_table;      /* battle_queueAnimatedOamEntry r3 */
+    bool carry;
+    bool overflow;
+} call_battle_queueAnimatedOamEntry_result_sub_8126554;
 /* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
 static inline call_battle_queueAnimatedOamEntry_result_sub_8126554 call_battle_queueAnimatedOamEntry_sub_8126554(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -469,14 +496,25 @@ static inline call_battle_queueAnimatedOamEntry_result_sub_8126554 call_battle_q
     return (call_battle_queueAnimatedOamEntry_result_sub_8126554){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Fixed arguments of the animated OAM entry queued by sub_8126554. */
+enum {
+    FIXED_ANIM_ATTR01 = 0x5A,          /* first OAM attribute argument */
+    FIXED_ANIM_ATTR2 = 0x20,           /* second OAM attribute argument */
+    FIXED_ANIM_LAYER = 0x3C,           /* layer / size argument */
+    FIXED_ANIM_POSITION = 0xC,         /* list position argument */
+    FIXED_ANIM_FLAG_WORD = 0x40000000, /* flag word for the queued entry */
+};
+
 /* sub_8126554: queue the battle animated OAM entry with fixed arguments.
- * Returns the callee's r2; r5 is passed through unchanged. */
-static u32 queue_battle_animated_oam(u32 r5) {
+ * Returns the OAM entry index reported by the callee; the animation element
+ * is passed through unchanged. */
+static u32 queue_battle_animated_oam(u32 anim_element) {
     call_battle_queueAnimatedOamEntry_result_sub_8126554 res =
-        call_battle_queueAnimatedOamEntry_sub_8126554(0x5A, 0x20, 0x3C, 0xC,
-                                          A_byte_8124A84, r5,
-                                          0x40000000, A_dword_8124A94);
-    return res.r2;
+        call_battle_queueAnimatedOamEntry_sub_8126554(FIXED_ANIM_ATTR01, FIXED_ANIM_ATTR2,
+                                          FIXED_ANIM_LAYER, FIXED_ANIM_POSITION,
+                                          A_byte_8124A84, anim_element,
+                                          FIXED_ANIM_FLAG_WORD, A_dword_8124A94);
+    return res.oam_entry_index;
 }
 
 /* sub_8126554(r5, r10, lr) -> r2 r5 r7 */
@@ -964,7 +1002,7 @@ Next sprite_queueBattleOamEntry(void) {
 
 /* ── battle_queueFixedOverlayOam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam;
+typedef struct { u32 status, aux_a, aux_b, aux_c; bool z, n, c, v; } call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam;
 /* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
 static inline call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam call_battle_queueAnimatedOamEntry_battle_queueFixedOverlayOam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -980,68 +1018,87 @@ static inline call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayO
 }
 
 /* battle_queueFixedOverlayOam: 081267F0-08126818 THUMB
- * If the 16-bit field at obj + 0x3A is nonzero, queues the fixed overlay OAM entry.
- * The original's pop restores r4-r7 to their entry values, so the callee's changes
- * to them are undone. r1-r3 pass through unchanged unless the call sets them. */
+ * If the 16-bit field at the object's 0x3A offset is nonzero, queues the fixed overlay OAM entry.
+ * The wrapper call overwrites the argument registers, so the typed function returns
+ * the caller's values for them. The other arguments pass through unchanged unless the call sets them. */
+
+/* Arguments of the fixed overlay OAM entry (the names say the role in the call). */
+static const u32 FIXED_OVERLAY_ANIM_ID = 0x43;      /* OAM animation ID: fixed overlay */
+static const u32 FIXED_OVERLAY_SUBTYPE = 0xE;       /* subtype argument of the fixed overlay entry */
+static const u32 FIXED_OVERLAY_SORT_KEY = 0x11;     /* sort key argument of the fixed overlay entry */
+static const u32 FIXED_OVERLAY_FLAGS = 0x40000000u; /* flag argument of the fixed overlay entry */
 
 /* Results of queue_fixed_overlay_oam, ready for the adapter. */
 typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 r4, r5, r6, r7;
-    u32 nz_source;   /* SET_FLAGS_NZ(nz_source) gives the N and Z the original leaves */
+    u32 status;               /* queue result, or 0 when nothing was queued */
+    u32 aux_a, aux_b, aux_c;  /* values from the call, or the inputs when nothing was queued */
+    u32 arg_d, arg_e, arg_f;  /* caller's values, restored after the call */
+    u32 object_addr;          /* caller's object address, restored after the call */
+    u32 nz_source;            /* SET_FLAGS_NZ(nz_source) gives the N and Z the original leaves */
 } QueueFixedOverlayResult;
+
+/* Sign bit of a 32-bit result (the N flag). */
+static const u32 SIGN_BIT = 0x80000000u;
 
 /* Value whose N and Z match a result: Z when z, N when n, else neither. */
 static u32 nz_value_from(bool z, bool n) {
     if (z)
         return 0;
     if (n)
-        return 0x80000000u;
+        return SIGN_BIT;
     return 1;
 }
 
-static QueueFixedOverlayResult queue_fixed_overlay_oam(u32 r1_in, u32 r2_in, u32 r3_in,
-                                                       u32 r4_in, u32 obj,
-                                                       u32 r6_in, u32 r7_in) {
+static QueueFixedOverlayResult queue_fixed_overlay_oam(u32 arg_a, u32 arg_b, u32 arg_c,
+                                                       u32 arg_d, u32 object_addr,
+                                                       BattleObject *obj,
+                                                       u32 arg_e, u32 arg_f) {
     QueueFixedOverlayResult out;
-    u16 pending = LD16(obj + 0x3A);
+    u16 pending_overlay = obj->Y16;   /* nonzero: the fixed overlay is still to be queued */
 
-    /* r4-r7 come back as they went in (the original pops them). */
-    out.r4 = r4_in;
-    out.r5 = obj;
-    out.r6 = r6_in;
-    out.r7 = r7_in;
+    /* The wrapper call overwrites these, so return them as they came in. */
+    out.arg_d = arg_d;
+    out.object_addr = object_addr;
+    out.arg_e = arg_e;
+    out.arg_f = arg_f;
 
-    if (pending == 0) {
-        /* TST r0, r0 with r0 = 0: Z set, N clear. r1-r3 untouched. */
-        out.r0 = 0;
-        out.r1 = r1_in;
-        out.r2 = r2_in;
-        out.r3 = r3_in;
+    if (pending_overlay == 0) {
+        /* Nothing to queue: result 0, Z set and N clear. The other arguments pass through. */
+        out.status = 0;
+        out.aux_a = arg_a;
+        out.aux_b = arg_b;
+        out.aux_c = arg_c;
         out.nz_source = 0;
         return out;
     }
 
     /* Queue the fixed overlay entry, then pass on its results and flags. */
     call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam res =
-        call_battle_queueAnimatedOamEntry_battle_queueFixedOverlayOam(0x43, 0xE, 0, 0x11,
-                                          A_byte_8124A98, obj,
-                                          0x40000000, A_byte_8124A9E);
-    out.r0 = res.r0;
-    out.r1 = res.r1;
-    out.r2 = res.r2;
-    out.r3 = res.r3;
+        call_battle_queueAnimatedOamEntry_battle_queueFixedOverlayOam(
+            FIXED_OVERLAY_ANIM_ID,
+            FIXED_OVERLAY_SUBTYPE,
+            0,
+            FIXED_OVERLAY_SORT_KEY,
+            A_byte_8124A98,
+            object_addr,
+            FIXED_OVERLAY_FLAGS,
+            A_byte_8124A9E);
+    out.status = res.status;
+    out.aux_a = res.aux_a;
+    out.aux_b = res.aux_b;
+    out.aux_c = res.aux_c;
     out.nz_source = nz_value_from(res.z, res.n);
     return out;
 }
 
 /* Thin adapter for battle_queueFixedOverlayOam.
- * In: r1-r7 (r5 = object pointer). Out: r0-r7, N/Z. */
+ * In: the argument registers (the object pointer is also passed as a typed pointer).
+ * Out: the result registers, the restored registers, and N/Z. */
 Next battle_queueFixedOverlayOam(void) {
     QueueFixedOverlayResult res =
-        queue_fixed_overlay_oam(R1, R2, R3, R4, R5, R6, R7);
-    R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3;
-    R4 = res.r4, R5 = res.r5, R6 = res.r6, R7 = res.r7;
+        queue_fixed_overlay_oam(R1, R2, R3, R4, R5, G(BattleObject, R5), R6, R7);
+    R0 = res.status, R1 = res.aux_a, R2 = res.aux_b, R3 = res.aux_c;
+    R4 = res.arg_d, R5 = res.object_addr, R6 = res.arg_e, R7 = res.arg_f;
     SET_FLAGS_NZ(res.nz_source);
     RETURN_TO_CALLER();
 }

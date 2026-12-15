@@ -4036,7 +4036,8 @@ Next sprite_battleUpdatePosAndFlipSide_8134138(void) {
 
 /* ── chatbox_runScript_803FD9C_on_eTextScript2028A20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_result;
+/* chatbox_runScript_803FD9C has no typed interface, so its results are named by position. */
+typedef struct { u32 out0, out1, out2, out3, out4, out5, out6, out7; bool zero, negative, carry, overflow; } call_chatbox_runScript_803FD9C_result;
 /* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
 static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD9C(u32 r0, u32 r1, u32 r4, u32 r5) {
     R0 = r0;
@@ -4050,8 +4051,8 @@ static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD
 /* chatbox_runScript_803FD9C_on_eTextScript2028A20: 08134190-081341A0 THUMB, bn6f asm36.s:8603.
  * Runs the eTextScript2028A20 archive's script at index scriptIdx by tail-forwarding
  * to chatbox_runScript_803FD9C. Callee's results and flags are left in place by the wrapper. */
-static void run_eTextScript2028A20_script(u32 scriptIdx, u32 r4, u32 r5) {
-    call_chatbox_runScript_803FD9C(A_eTextScript2028A20, scriptIdx, r4, r5);
+static void run_eTextScript2028A20_script(u32 scriptIdx, u32 extra_arg_first, u32 extra_arg_second) {
+    call_chatbox_runScript_803FD9C(A_eTextScript2028A20, scriptIdx, extra_arg_first, extra_arg_second);
 }
 
 /* Thin adapter. The original's push {lr} / pop {pc} keeps the caller's return address,

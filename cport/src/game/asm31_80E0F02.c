@@ -376,7 +376,7 @@ Next object_spawnInitSpriteState(void) {
 
 /* ── object_actionStateUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result;
+typedef struct { u32 scratch0, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_object_updateSprite_result;
 /* register form: generated wrapper: object_updateSprite has no typed C interface yet */
 static inline call_object_updateSprite_result call_object_updateSprite(u32 r5) {
     R5 = r5;
@@ -384,9 +384,11 @@ static inline call_object_updateSprite_result call_object_updateSprite(u32 r5) {
     return (call_object_updateSprite_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Run one action-state handler through its code address. The handler works on the
- * object in r5; r0 and r1 hold the table offset and handler address, as in the original. */
-static void call_action_handler_object_actionStateUpdate(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Run the action-state handler for the given action. The action is a byte offset into
+ * the handler table (no struct covers it), so the handler address is looked up here
+ * and the handler is called through that code address. */
+static void call_action_handler_object_actionStateUpdate(u32 action) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E1020 + action);
     R0 = action;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -394,19 +396,17 @@ static void call_action_handler_object_actionStateUpdate(u32 action, u32 handler
 
 /* Per-frame update of an object: run the handler for its current action
  * (0 = thrown-object physics, 4 = blink tick), then advance its sprite. */
-static void update_action_state(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void update_action_state(BattleObject *object) {
     /* CurAction is stored as a byte offset into the handler table */
     u32 action = object->CurAction;
-    u32 handler = LD32(A_off_80E1020 + action);
 
-    call_action_handler_object_actionStateUpdate(action, handler);
-    call_object_updateSprite(object_addr);
+    call_action_handler_object_actionStateUpdate(action);
+    call_object_updateSprite((u32)(uintptr_t)object);
 }
 
 /* object_actionStateUpdate(r5 = battle object) */
 Next object_actionStateUpdate(void) {
-    update_action_state(R5);
+    update_action_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

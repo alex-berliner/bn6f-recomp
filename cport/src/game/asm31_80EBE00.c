@@ -6536,7 +6536,7 @@ Next aiAttack_dispatchHitElementHandler_80EFEE0(void) {
 
 /* ── battle_aiAttack_checkMysteryDataUnk_80F02A2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_battle_aiAttack_checkMysteryDataUnk_80F02A2;
+typedef struct { u32 ai_flags; u32 ai_data_ptr; } call_GetAIDataUnk0x48Flag_result_battle_aiAttack_checkMysteryDataUnk_80F02A2;
 /* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
 static inline call_GetAIDataUnk0x48Flag_result_battle_aiAttack_checkMysteryDataUnk_80F02A2 call_GetAIDataUnk0x48Flag_battle_aiAttack_checkMysteryDataUnk_80F02A2(u32 r5) {
     R5 = r5;
@@ -6546,42 +6546,42 @@ static inline call_GetAIDataUnk0x48Flag_result_battle_aiAttack_checkMysteryDataU
 
 /* battle_aiAttack_checkMysteryDataUnk_80F02A2 (080F02A2-080F0354, THUMB).
  * Returns 1 (pass) by default. Returns 0 if the attack's timer/cycle counter is
- * nonzero and GetAIDataUnk0x48Flag's result has the mystery-data bit (0x8000) set.
- * r1 is 0x8000 if the flag was read, otherwise the entry value.
+ * nonzero and the AI flags read from the AI data have the mystery-data bit (0x8000) set.
+ * test_mask is 0x8000 if the flags were read, otherwise the incoming value.
  *
- * Final flags: the original ends with `mov r0, r4` (Thumb ADDS r0, r4, #0), so C and V
- * are cleared and N/Z follow the verdict. */
+ * Final flags: the original ends by moving the verdict into the result, which
+ * clears C and V and sets N/Z from the verdict. */
 #define MYSTERY_DATA_FLAG 0x8000u
 
 typedef struct {
     u32 verdict;
-    u32 r1;
+    u32 test_mask;
 } MysteryCheckResult;
 
-static MysteryCheckResult check_mystery_data(u32 ai_data, u32 attack_vars_addr, u32 entry_r1) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static MysteryCheckResult check_mystery_data(u32 ai_data, AIAttackVars *attack_vars, u32 entry_mask) {
     MysteryCheckResult out;
     out.verdict = 1;
-    out.r1 = entry_r1;
+    out.test_mask = entry_mask;
 
     /* No timer or cycles left: nothing to check, the default verdict stands. */
     u8 timer = attack_vars->TimerOrCycles;
     if (timer == 0)
         return out;
 
-    /* The flag read leaves 0x8000 in r1 for the original. */
-    call_GetAIDataUnk0x48Flag_result_battle_aiAttack_checkMysteryDataUnk_80F02A2 flag = call_GetAIDataUnk0x48Flag_battle_aiAttack_checkMysteryDataUnk_80F02A2(ai_data);
-    out.r1 = MYSTERY_DATA_FLAG;
-    if (flag.r0 & MYSTERY_DATA_FLAG)
+    /* The flag read leaves the mystery-data mask as the test value. */
+    call_GetAIDataUnk0x48Flag_result_battle_aiAttack_checkMysteryDataUnk_80F02A2 flags = call_GetAIDataUnk0x48Flag_battle_aiAttack_checkMysteryDataUnk_80F02A2(ai_data);
+    out.test_mask = MYSTERY_DATA_FLAG;
+    if (flags.ai_flags & MYSTERY_DATA_FLAG)
         out.verdict = 0;
     return out;
 }
 
-/* sub_80F02A2(r5 = AI data, r7 = attack vars) -> r0 = verdict, r1 as above, C = V = 0 */
+/* Adapter: AI data and attack vars come in as the first two arguments,
+ * the verdict goes out as the result, C and V are cleared. */
 Next battle_aiAttack_checkMysteryDataUnk_80F02A2(void) {
-    MysteryCheckResult res = check_mystery_data(R5, R7, R1);
+    MysteryCheckResult res = check_mystery_data(R5, G(AIAttackVars, R7), R1);
     R0 = res.verdict;
-    R1 = res.r1;
+    R1 = res.test_mask;
     SET_FLAGS_ADD(res.verdict, 0);
     RETURN_TO_CALLER();
 }

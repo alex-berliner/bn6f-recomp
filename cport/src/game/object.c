@@ -3256,37 +3256,28 @@ Next object_hidePanel(void) {
 }
 
 /* ── object_getPanelsExceptCurrentFiltered ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getPanelParameters_result;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result call_object_getPanelParameters(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result){ R0 };
-}
-
 #define PANEL_COLUMNS 6
 #define PANEL_ROWS_object_getPanelsExceptCurrentFiltered    3
+
+u32 get_panel_parameters(u32 object, u32 extra);
 
 /* List every battlefield panel, other than the one the object stands on, whose
  * parameters have all of the required flags and none of the forbidden ones.
  * Each entry is a byte 0xYX, written to panel_list from the bottom-right panel
  * backwards. Returns the number of entries. */
-static u32 get_other_panels_filtered(u32 required, u32 forbidden, u32 object_addr, u32 panel_list) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 get_other_panels_filtered(u32 required, u32 forbidden, BattleObject *object, u8 *panel_list) {
     u32 count = 0;
 
     for (u32 y = PANEL_ROWS_object_getPanelsExceptCurrentFiltered; y != 0; y--) {
         for (u32 x = PANEL_COLUMNS; x != 0; x--) {
-            u32 params = call_object_getPanelParameters(x, y).r0;
+            u32 params = get_panel_parameters(x, y);
 
             if ((params & forbidden) != 0 || (params & required) != required)
                 continue;
             if (x == object->PanelX && y == object->PanelY)
                 continue;
 
-            ST8(panel_list + count, (y << 4) | x);
+            panel_list[count] = (y << 4) | x;
             count++;
         }
     }
@@ -3297,7 +3288,7 @@ static u32 get_other_panels_filtered(u32 required, u32 forbidden, u32 object_add
  *                                       r5 = battle object, r7 = output list) -> r0 = count */
 Next object_getPanelsExceptCurrentFiltered(void) {
     u32 required = R2, forbidden = R3, panel_list = R7;
-    R0 = get_other_panels_filtered(required, forbidden, R5, panel_list);
+    R0 = get_other_panels_filtered(required, forbidden, G(BattleObject, R5), G(u8, panel_list));
     R1 = 0;                     /* the row counter runs down to zero */
     R2 = required;              /* kept across the panel lookups */
     R3 = forbidden;

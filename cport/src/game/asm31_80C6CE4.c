@@ -56705,7 +56705,14 @@ Next battle_spawnType3FromSourceObject(void) {
 
 /* ── e_spawnElementalCollisionRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_object_spawnCollisionRegion_result_e_spawnElementalCollisionRegion;
+typedef struct {
+    u32 new_object;
+    u32 spawn_flags;
+    u32 spawn_value;
+    u32 spawn_extra;
+    bool carry;
+    bool overflow;
+} call_object_spawnCollisionRegion_result_e_spawnElementalCollisionRegion;
 /* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
 static inline call_object_spawnCollisionRegion_result_e_spawnElementalCollisionRegion call_object_spawnCollisionRegion_e_spawnElementalCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -56724,9 +56731,10 @@ static inline call_object_spawnCollisionRegion_result_e_spawnElementalCollisionR
 #define ELEMENTAL_REGION_PARAMS 0x605FF01
 
 /* Spawn a collision region at the given panel that carries the element of the
- * battle object creating it. r3, r6 and r7 of the spawn call are all zero. */
-static void spawn_elemental_collision_region(u32 panel_x, u32 panel_y, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * battle object creating it. The last three arguments of the spawn call are zero.
+ * object_addr is the guest address of the object, passed on to the spawn call;
+ * object is the same object, read for its element. */
+static void spawn_elemental_collision_region(u32 panel_x, u32 panel_y, u32 object_addr, BattleObject *object) {
     u32 element = object->Element;
 
     call_object_spawnCollisionRegion_e_spawnElementalCollisionRegion(panel_x, panel_y, element, 0,
@@ -56738,7 +56746,7 @@ static void spawn_elemental_collision_region(u32 panel_x, u32 panel_y, u32 objec
 Next e_spawnElementalCollisionRegion(void) {
     /* The spawn call takes arguments in r4, r6 and r7, which the caller expects back. */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_elemental_collision_region(R0, R1, R5);
+    spawn_elemental_collision_region(R0, R1, R5, G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -86394,11 +86402,11 @@ Next battle_setObjectFlag10AtPanel(void) {
 
 /* ── battleObject_checkPanelUnderObject_80DD5C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_object_getPanelParameters_result_sub_80DD5C8;
+typedef struct { u32 panel_params, leftover_word_a, leftover_word_b; bool carry, overflow; } call_object_getPanelParameters_result_sub_80DD5C8;
 /* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_sub_80DD5C8 call_object_getPanelParameters_sub_80DD5C8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_object_getPanelParameters_result_sub_80DD5C8 call_object_getPanelParameters_sub_80DD5C8(u32 panel_x, u32 panel_y) {
+    R0 = panel_x;
+    R1 = panel_y;
     GUEST_CALL(object_getPanelParameters);
     return (call_object_getPanelParameters_result_sub_80DD5C8){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -86410,13 +86418,12 @@ enum { ACTION_OFF_PANEL = 0x0C };
 
 /* If the panel under the battle object lacks bit 0x10, switch the object to action 0x0C
  * and restart its phase. Returns the panel parameters if the bit is set, else 0. */
-static u32 check_panel_under_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 params = call_object_getPanelParameters_sub_80DD5C8(object->PanelX,
-                                                object->PanelY).r0;
+static u32 check_panel_under_object(BattleObject *object) {
+    u32 panel_params = call_object_getPanelParameters_sub_80DD5C8(object->PanelX,
+                                                                  object->PanelY).panel_params;
 
-    if (params & PANEL_PARAM_BIT_10)
-        return params;
+    if (panel_params & PANEL_PARAM_BIT_10)
+        return panel_params;
 
     object->CurAction = ACTION_OFF_PANEL;
     object->CurPhaseAndPhaseInitialized = 0;
@@ -86425,7 +86432,7 @@ static u32 check_panel_under_object(u32 object_addr) {
 
 /* battleObject_checkPanelUnderObject_80DD5C8(r5 = battle object) -> r0, r1 = tested bit, nz */
 Next battleObject_checkPanelUnderObject_80DD5C8(void) {
-    R0 = check_panel_under_object(R5);
+    R0 = check_panel_under_object(G(BattleObject, R5));
     R1 = PANEL_PARAM_BIT_10;
     SET_FLAGS_NZ(R0 & PANEL_PARAM_BIT_10);
     RETURN_TO_CALLER();
@@ -94113,7 +94120,8 @@ Next battle_objectTickTimer_80E05C4(void) {
 
 /* ── spawn_t1_0x0_EffectObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_spawn_t1_0x0_EffectObject;
+/* Fields of object_spawnType4's result. Only `object` is known: it is the spawned object pointer. */
+typedef struct { u32 out1, out2, out3, out4, object, out6, out7; } call_object_spawnType4_result_spawn_t1_0x0_EffectObject;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
 static inline call_object_spawnType4_result_spawn_t1_0x0_EffectObject call_object_spawnType4_spawn_t1_0x0_EffectObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -94129,9 +94137,9 @@ static inline call_object_spawnType4_result_spawn_t1_0x0_EffectObject call_objec
 #define EFFECT_OBJECT_INDEX 0
 
 /* Spawn effect object #0 at (x, y, z) with the given spawn parameters.
- * Returns the new object, which the spawner hands back in r5. */
+ * Returns the new object, which the spawner reports in its object field. */
 static u32 spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params) {
-    return call_object_spawnType4_spawn_t1_0x0_EffectObject(EFFECT_OBJECT_INDEX, x, y, z, params).r5;
+    return call_object_spawnType4_spawn_t1_0x0_EffectObject(EFFECT_OBJECT_INDEX, x, y, z, params).object;
 }
 
 /* spawn_t1_0x0_EffectObject(r1 = x, r2 = y, r3 = z, r4 = params) -> r0 = object
