@@ -7805,7 +7805,7 @@ Next ai_dispatchAttackStep_80F15CE(void) {
 /* Wood attack AI step. The first call arms the attack. Later calls count the
  * step timer down, switch the battle object's animation at the midpoint, and
  * set the hit element once the timer has run out.
- * Register contract: inputs r5 (battle object), r7 (attack vars); flags and r0 clobbered. */
+ * Inputs: the battle object and its attack vars. Flags are clobbered. */
 
 enum {
     ELEMENT_WOOD = 4,
@@ -7838,9 +7838,11 @@ static void ai_attack_step_wood(BattleObject *battleObj, AIAttackVars *attackVar
     if ((s32)timer > 0)
         return;
 
-    /* Timer exhausted: mark the hit element. The original stores to
-     * [r7, #oAIAttackVars_HitElement]; the machine C dropped that offset. */
-    ST16(attackVars + oAIAttackVars_HitElement, ELEMENT_WOOD);
+    /* Timer exhausted: mark the hit element. The original stores the element
+     * as a halfword at HitElement, which also writes the byte after it
+     * (AttackElement) with the high byte of ELEMENT_WOOD, which is 0. */
+    attackVars->HitElement = ELEMENT_WOOD;
+    attackVars->AttackElement = 0;
 }
 
 Next ai_attackStepWood(void) {
@@ -20317,6 +20319,10 @@ Next battle_pickAdjacentPanel_80FE4D0(void) {
 }
 
 /* ── battleObject_panelToPixelOffset_80FE5C0 ── */
+/* A battle panel is PANEL_WIDTH_PX pixels wide and PANEL_HEIGHT_PX pixels tall. */
+#define PANEL_WIDTH_PX  40u
+#define PANEL_HEIGHT_PX 24u
+
 /* register form: BIOS SVC 6: scale (R0) by fixed-point count (R1). Returns R0. */
 static u32 bios_svc6_scale(u32 scale, u32 count) {
     R0 = scale;
@@ -20325,46 +20331,44 @@ static u32 bios_svc6_scale(u32 scale, u32 count) {
     return R0;
 }
 
-/* Pick the X or Y delta, multiply by the input multiplier, scale, then invoke
- * the BIOS scale helper. Returns the four output registers the original writes. */
-static void panel_to_pixel_offset(u32 in_r0, u32 in_r1, u32 in_r2, u32 obj_addr_addr,
-                                  u32 *out_r0, u32 *out_r1, u32 *out_r2, u32 *out_r3) {
-    BattleObject *obj_addr = G(BattleObject, obj_addr_addr);
-    u32 r0_val, r1_val, scale;
+/* Turn a panel position into a pixel offset. If the panel column differs from the
+ * object's column, the object moves along X by the column difference; otherwise it
+ * moves along Y by the row difference. Both deltas are multiplied by the multiplier.
+ * The panel size gives the fixed-point scale, which is divided by the multiplier. */
+static void panel_to_pixel_offset(u32 panel_x, u32 panel_y, u32 multiplier,
+                                  BattleObject *obj,
+                                  u32 *x_offset, u32 *y_offset,
+                                  u32 *scaled_offset, u32 *panel_scale) {
+    u32 x_delta, y_delta, scale;
 
-    if (in_r0 != obj_addr->PanelX) {
-        /* X mismatch path: X-delta scaled by in_r2, Y zero, scale 0x00280000. */
-        r0_val = (in_r0 - obj_addr->PanelX) * in_r2;
-        r1_val = 0;
-        scale  = 0x28u << 16;
+    if (panel_x != obj->PanelX) {
+        /* Column changed: move along X, scaled by the panel width. */
+        x_delta = (panel_x - obj->PanelX) * multiplier;
+        y_delta = 0;
+        scale = PANEL_WIDTH_PX << 16;
     } else {
-        /* X match path: load PanelY, Y-delta scaled by in_r2, X zero, scale 0x00180000. */
-        r1_val = (in_r1 - obj_addr->PanelY) * in_r2;
-        r0_val = 0;
-        scale  = 0x18u << 16;
+        /* Same column: move along Y, scaled by the panel height. */
+        y_delta = (panel_y - obj->PanelY) * multiplier;
+        x_delta = 0;
+        scale = PANEL_HEIGHT_PX << 16;
     }
 
-    /* The original sets up r0/r1, then overwrites them with the SVC inputs/clears,
-     * runs SVC 6, captures the result in r2, restores r0/r1 from the saved pair,
-     * and pops PC. r3 keeps the pre-SVC `mov r0,r3` value of the scale all the way
-     * out (it is never overwritten after the branch setup). */
-    *out_r0 = r0_val;
-    *out_r1 = r1_val;
-    *out_r3 = scale;
-    *out_r2 = bios_svc6_scale(scale, in_r2);
+    *x_offset = x_delta;
+    *y_offset = y_delta;
+    *panel_scale = scale;
+    *scaled_offset = bios_svc6_scale(scale, multiplier);
 }
 
 Next battleObject_panelToPixelOffset_80FE5C0(void) {
-    u32 in_r0 = R0, in_r1 = R1, in_r2 = R2, in_r5 = R5;
-    u32 out_r0, out_r1, out_r2, out_r3;
+    u32 x_offset, y_offset, scaled_offset, panel_scale;
 
-    panel_to_pixel_offset(in_r0, in_r1, in_r2, in_r5,
-                          &out_r0, &out_r1, &out_r2, &out_r3);
+    panel_to_pixel_offset(R0, R1, R2, G(BattleObject, R5),
+                          &x_offset, &y_offset, &scaled_offset, &panel_scale);
 
-    R0 = out_r0;
-    R1 = out_r1;
-    R2 = out_r2;
-    R3 = out_r3;
+    R0 = x_offset;
+    R1 = y_offset;
+    R2 = scaled_offset;
+    R3 = panel_scale;
     RETURN_TO_CALLER();
 }
 

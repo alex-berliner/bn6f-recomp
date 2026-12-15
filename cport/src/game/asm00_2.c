@@ -8351,32 +8351,50 @@ Next battle_resetAIAttackVars(void) {
 }
 
 /* ── sub_8011F10 ── */
-/* Value handed back to the caller in r0; the code here does not show what it selects. */
+/* Value the setup reports back to its caller; the code here does not show what it selects. */
 #define AI_SETUP_RESULT 0x1C
 
+/* Starting values for the AI attack variables. */
+#define AI_CHIP_USE_DELAY_START_sub_8011F10 20
+#define AI_DAMAGE_START 100
+
+/* Result of the setup: the value for the caller and the difficulty tier it stored. */
+typedef struct {
+    u32 result;
+    u32 difficulty_tier;
+} AISetupOutcome;
+
 /* Reset the AI attack variables to this setup's fixed starting values.
- * Returns AI_SETUP_RESULT and also hands back the difficulty tier it stored. */
-static u32 init_ai_attack_vars_sub_8011F10(u32 attack_vars_addr, u32 *difficulty_tier) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+ * Returns the result value and the difficulty tier that was stored. */
+static AISetupOutcome init_ai_attack_vars_sub_8011F10(AIAttackVars *attack_vars) {
+    u32 difficulty_tier = 1;
+
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
-    attack_vars->ChipUseDelay = 20;
+    attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_START_sub_8011F10;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attack_vars->InitFlag = AI_ATTACK_INIT_AI_SETUP;
-    attack_vars->Damage = 100;
+    attack_vars->Damage = AI_DAMAGE_START;
 
-    *difficulty_tier = 1;
-    attack_vars->AiDifficultyTier = *difficulty_tier;
+    attack_vars->AiDifficultyTier = difficulty_tier;
 
-    ST32(attack_vars_addr + oAIAttackVars_AttackBoost2, 0);
-    return AI_SETUP_RESULT;
+    /* clear the four bytes from AttackBoost2 through AttackStepIndex */
+    attack_vars->AttackBoost2 = 0;
+    attack_vars->TimerOrCycles = 0;
+    attack_vars->SubStepIndex = 0;
+    attack_vars->AttackStepIndex = 0;
+
+    return (AISetupOutcome){
+        .result = AI_SETUP_RESULT,
+        .difficulty_tier = difficulty_tier,
+    };
 }
 
-/* sub_8011F10(r7 = AI attack vars) -> r0, r1, NZ of r0 */
+/* sub_8011F10(AI attack vars) -> r0, r1, NZ of r0 */
 Next sub_8011F10(void) {
-    u32 difficulty_tier;
-    R0 = init_ai_attack_vars_sub_8011F10(R7, &difficulty_tier);
-    R1 = difficulty_tier;
+    AISetupOutcome outcome = init_ai_attack_vars_sub_8011F10(G(AIAttackVars, R7));
+    R0 = outcome.result;
+    R1 = outcome.difficulty_tier;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

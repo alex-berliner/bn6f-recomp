@@ -13671,9 +13671,8 @@ static u32 flag_operand(bool carry, bool overflow) {
  * animation when 5 frames remain, then moves on to action 0x18.
  * carry/overflow are the flags on entry: the first frame leaves them unchanged,
  * later frames leave those of the timer comparison (C set, V clear).
- * Returns the last value left in r0, which also determines N and Z. */
-static u32 run_timed_phase(u32 obj_addr, bool carry, bool overflow, u32 *cv_operand) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * Returns the last value, which also determines N and Z. */
+static u32 run_timed_phase(BattleObject *obj, bool carry, bool overflow, u32 *cv_operand) {
     enum {
         PHASE_RUNNING_sub_80BADB4 = 4,
         PHASE_FRAMES = 20,
@@ -13706,10 +13705,10 @@ static u32 run_timed_phase(u32 obj_addr, bool carry, bool overflow, u32 *cv_oper
     return 0;
 }
 
-/* sub_80BADB4(r5 = battle object) -> r0, flags */
+/* sub_80BADB4: battle object -> result, flags */
 Next sub_80BADB4(void) {
     u32 cv_operand;
-    R0 = run_timed_phase(R5, CARRY_FLAG(), OVERFLOW_FLAG(), &cv_operand);
+    R0 = run_timed_phase(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG(), &cv_operand);
     SET_FLAGS_ADD(cv_operand, cv_operand);   /* C and V */
     SET_FLAGS_NZ(R0);                        /* N and Z */
     RETURN_TO_CALLER();
@@ -19547,9 +19546,16 @@ Next battleObject_countdownCollectObjects_80BBFE8(void) {
 }
 
 /* ── sub_80BC024 ── */
-/* Result of one frame of the state: r0, plus the C and V flags left behind. */
+/* Frame counts of the wait timer. */
+enum {
+    WAIT_TIMER_FRAMES = 0x22,           /* length of the whole wait */
+    STEP_BACK_AT_FRAMES_LEFT = 9,       /* frames left when the step-back animation starts */
+    STEP_BACK_RESULT = 0x11,            /* value returned on the frame the step-back animation starts */
+};
+
+/* Result of one frame of the state: the frame value, plus the C and V flags left behind. */
 typedef struct {
-    u32 r0;
+    u32 frameValue;
     bool carry;
     bool overflow;
     u32 addLhs;     /* operands of an addition that yields exactly carry/overflow */
@@ -19562,11 +19568,10 @@ static const u32 sub_80BC024_flag_operands[2][2][2] = {
     { { 0xFFFFFFFF, 1 }, { 0x80000000, 0x80000000 } },
 };
 
-/* Timed animation state of a battle object: start animation 0xF for 0x22 frames,
- * switch to animation 0x11 when 9 frames remain, then change to action 0xC.
- * The first frame leaves C and V as they were on entry. */
-static Sub80BC024Result sub_80BC024_update(u32 obj_addr, bool carry, bool overflow) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+/* Timed animation state of a battle object: start the wait animation for WAIT_TIMER_FRAMES frames,
+ * switch to the step-back animation when STEP_BACK_AT_FRAMES_LEFT frames remain, then change to
+ * the wait-timer action. The first frame leaves C and V as they were on entry. */
+static Sub80BC024Result sub_80BC024_update(BattleObject *obj, bool carry, bool overflow) {
     Sub80BC024Result result;
 
     result.carry = carry;
@@ -19575,8 +19580,8 @@ static Sub80BC024Result sub_80BC024_update(u32 obj_addr, bool carry, bool overfl
     if (obj->CurPhase == 0) {
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         obj->CurAnim = CUR_ANIM_WAIT_TIMER;
-        obj->TimerAndTimer2 = 0x22;
-        result.r0 = 0x22;
+        obj->TimerAndTimer2 = WAIT_TIMER_FRAMES;
+        result.frameValue = WAIT_TIMER_FRAMES;
     } else {
         s32 timer = obj->Timer - 1;
         obj->Timer = timer;
@@ -19585,15 +19590,15 @@ static Sub80BC024Result sub_80BC024_update(u32 obj_addr, bool carry, bool overfl
         result.carry = true;
         result.overflow = false;
 
-        if (timer == 9) {
+        if (timer == STEP_BACK_AT_FRAMES_LEFT) {
             obj->CurAnim = CUR_ANIM_STEP_BACK;
-            result.r0 = 0x11;
+            result.frameValue = STEP_BACK_RESULT;
         } else if (timer > 0) {
-            result.r0 = timer;
+            result.frameValue = timer;
         } else {
             obj->CurAction = CUR_ACTION_WAIT_TIMER;
             obj->CurPhaseAndPhaseInitialized = 0;
-            result.r0 = 0;
+            result.frameValue = 0;
         }
     }
 
@@ -19604,10 +19609,10 @@ static Sub80BC024Result sub_80BC024_update(u32 obj_addr, bool carry, bool overfl
 
 /* sub_80BC024(r5 = battle object) -> r0, flags */
 Next sub_80BC024(void) {
-    Sub80BC024Result result = sub_80BC024_update(R5, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    Sub80BC024Result result = sub_80BC024_update(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.frameValue;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);   /* C and V */
-    SET_FLAGS_NZ(result.r0);                       /* N and Z */
+    SET_FLAGS_NZ(result.frameValue);               /* N and Z */
     RETURN_TO_CALLER();
 }
 

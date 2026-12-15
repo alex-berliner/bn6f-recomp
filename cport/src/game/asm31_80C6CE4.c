@@ -55720,7 +55720,10 @@ Next spawnGuardianObject(void) {
 #define SIDE0_BITS 0x55000000u  /* bits 24, 26, 28, 30 */
 #define SIDE1_BITS 0xAA000000u  /* bits 25, 27, 29, 31 */
 
-/* Which side alone has bits set in `flags`: 0 or 1, or 0xFF if both or neither do. */
+/* Returned when neither side, or both sides, have bits set. */
+#define NO_EXCLUSIVE_SIDE 0xFF
+
+/* Which side alone has bits set in `flags`: 0 or 1, or NO_EXCLUSIVE_SIDE if both or neither do. */
 static u32 exclusive_side_of_flags(u32 flags) {
     bool has_side0 = (flags & SIDE0_BITS) != 0;
     bool has_side1 = (flags & SIDE1_BITS) != 0;
@@ -55729,7 +55732,7 @@ static u32 exclusive_side_of_flags(u32 flags) {
         return 0;
     if (has_side1 && !has_side0)
         return 1;
-    return 0xFF;
+    return NO_EXCLUSIVE_SIDE;
 }
 
 /* sub_80D4FF6(r0 = flags) -> r0 = side, r1 = side 0 mask, r2 = side 1 mask */

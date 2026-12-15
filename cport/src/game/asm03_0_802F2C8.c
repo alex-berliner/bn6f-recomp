@@ -513,55 +513,55 @@ Next camera_dispatchUpdate_8030054(void) {
 }
 
 /* ── camera_updateDerivedOffsets_803007C ── */
-/* Results of camera_updateDerivedOffsets, one field per output register,
- * plus the value the original's final NEG compares against for the flags. */
+/* Scroll offsets derived from the camera's pending target position, one field
+ * per output register, plus the value the final NEG compares against for the flags. */
 typedef struct {
-    u32 scroll_x;      /* r1 */
-    u32 z_from_camera; /* r2: nextZ, reloaded from the camera */
-    u32 zero;          /* r4 */
-    u32 camera_y;      /* r6 */
-    u32 neg_next_y;    /* r7 */
-    u32 neg_next_x;    /* r8 */
-    u32 cmp_operand;   /* flags come from 0 - cmp_operand */
+    u32 scroll_x;      /* ScrollX, before truncation to 16 bits */
+    u32 next_z;        /* nextZ, reloaded from the camera */
+    u32 zero;          /* always 0 */
+    u32 camera_y;      /* CameraYInt, negated */
+    u32 neg_next_y;    /* nextY, negated */
+    u32 neg_next_x;    /* nextX, negated */
+    u32 y_int;         /* flags come from 0 - y_int */
 } CameraOffsets;
 
 /* Recompute the camera's scroll offsets from its next-position targets and
  * store them as 16-bit values in the camera struct. */
-static CameraOffsets camera_update_derived_offsets(u32 camera) {
+static CameraOffsets camera_update_derived_offsets(Camera *camera) {
     CameraOffsets out;
 
     /* Negate the next X and Y targets. */
-    u32 neg_next_x = 0 - LD32(camera + oCamera_nextX_3c);
-    u32 neg_next_y = 0 - LD32(camera + oCamera_nextY_40);
+    u32 neg_next_x = 0 - camera->nextX_3c;
+    u32 neg_next_y = 0 - camera->nextY_40;
 
     /* ScrollX = -((neg_x + neg_y) >> 16), arithmetic shift. */
     u32 sum = neg_next_x + neg_next_y;
     u32 scroll_x = 0 - (u32)((s32)sum >> 16);
-    ST16(camera + oCamera_ScrollX, scroll_x);
+    camera->ScrollX = scroll_x;
 
     /* CameraYInt = -((half of (neg_y - neg_x) + nextZ) >> 16). */
     u32 half_diff = (u32)((s32)(neg_next_y - neg_next_x) >> 1);
-    u32 z = LD32(camera + oCamera_nextZ_44);
-    u32 shifted = (u32)((s32)(half_diff + z) >> 16);
-    u32 camera_y = 0 - shifted;
-    ST16(camera + oCamera_CameraYInt, camera_y);
+    u32 next_z = camera->nextZ_44;
+    u32 y_int = (u32)((s32)(half_diff + next_z) >> 16);
+    u32 camera_y = 0 - y_int;
+    camera->CameraYInt = camera_y;
 
     out.scroll_x = scroll_x;
-    out.z_from_camera = z;
+    out.next_z = next_z;
     out.zero = 0;
     out.camera_y = camera_y;
     out.neg_next_y = neg_next_y;
     out.neg_next_x = neg_next_x;
-    out.cmp_operand = shifted;
+    out.y_int = y_int;
     return out;
 }
 
-/* camera_updateDerivedOffsets_803007C(r5 = camera) -> r1, r2, r4, r6, r7, r8, nz, c, v */
+/* camera_updateDerivedOffsets_803007C(camera = R5) -> R1, R2, R4, R6, R7, R8, nz, c, v */
 Next camera_updateDerivedOffsets_803007C(void) {
-    CameraOffsets res = camera_update_derived_offsets(R5);
-    R1 = res.scroll_x, R2 = res.z_from_camera, R4 = res.zero,
+    CameraOffsets res = camera_update_derived_offsets(G(Camera, R5));
+    R1 = res.scroll_x, R2 = res.next_z, R4 = res.zero,
     R6 = res.camera_y, R7 = res.neg_next_y, R8 = res.neg_next_x;
-    SET_FLAGS_CMP(0, res.cmp_operand);
+    SET_FLAGS_CMP(0, res.y_int);
     RETURN_TO_CALLER();
 }
 

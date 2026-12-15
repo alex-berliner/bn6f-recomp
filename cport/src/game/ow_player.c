@@ -2312,49 +2312,54 @@ Next owPlayer_setJumptableIndex09AndOthers_809e004(void) {
 }
 
 /* ── ow_findInteractableNPC_809E01C ── */
-/* Result of the NPC search: r0 = status (0 = NPC claimed, 1 = none found,
- * otherwise the NPC's UnkFlags_60 word), r2 = end of the NPC table. */
+/* Result of the NPC search: the status (0 = NPC claimed, 1 = none found,
+ * otherwise the NPC's UnkFlags_60 word) and the end address of the NPC table. */
 typedef struct {
-    u32 r0;
-    u32 r2;
+    u32 status;
+    u32 npcTableEnd;
 } FindNpcResult;
+
+/* Size in bytes of the overworld NPC object table. */
+#define OW_NPC_TABLE_SIZE 0xD80
 
 /* Scan the overworld NPC table for a busy NPC the player can talk to.
  * If one is found and not flagged as non-interactable, record it as the
  * player's interacted NPC and return 0. If it is flagged, return its flags.
  * If none is found, return 1. */
-static FindNpcResult find_interactable_npc(u32 player) {
-    FindNpcResult res;
-    u32 npc = A_eOverworldNPCObjects;
-    u32 end = A_eOverworldNPCObjects + 0xD80;
+static FindNpcResult find_interactable_npc(OWPlayerObject *player) {
+    FindNpcResult result;
+    OverworldNPCObject *npcs = &eOverworldNPCObject0;
+    u32 i;
 
-    res.r2 = end;
-    res.r0 = 1;  /* default: no interactable NPC */
+    result.npcTableEnd = A_eOverworldNPCObjects + OW_NPC_TABLE_SIZE;
+    result.status = 1;  /* default: no interactable NPC */
 
-    for (; (s32)npc < (s32)end; npc += oOverworldNPCObject_Size) {
+    for (i = 0; i * sizeof(OverworldNPCObject) < OW_NPC_TABLE_SIZE; i++) {
+        OverworldNPCObject *npc = &npcs[i];
+
         /* Skip NPC slots that are not in use. */
-        if ((LD32(npc + oOverworldNPCObject_BusyFlag) & 1) == 0)
+        if ((npc->BusyFlag & 1) == 0)
             continue;
 
-        u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+        u32 flags = npc->UnkFlags_60;
         if (flags & OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION) {
-            res.r0 = flags;
-            return res;
+            result.status = flags;
+            return result;
         }
 
         /* Remember this NPC as the one the player is interacting with. */
-        ST32(player + oOWPlayerObject_interactedNPCObject_58, npc);
-        res.r0 = 0;
-        return res;
+        player->interactedNPCObject_58 = A_eOverworldNPCObjects + i * sizeof(OverworldNPCObject);
+        result.status = 0;
+        return result;
     }
-    return res;
+    return result;
 }
 
-/* ow_findInteractableNPC_809E01C: r5 = player object -> r0 status, r2 table end */
+/* ow_findInteractableNPC_809E01C: player object -> status, table end */
 Next ow_findInteractableNPC_809E01C(void) {
-    FindNpcResult res = find_interactable_npc(R5);
-    R0 = res.r0;
-    R2 = res.r2;
+    FindNpcResult res = find_interactable_npc(G(OWPlayerObject, R5));
+    R0 = res.status;
+    R2 = res.npcTableEnd;
     RETURN_TO_CALLER();
 }
 

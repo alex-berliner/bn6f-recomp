@@ -7174,30 +7174,36 @@ Next battleObject_computeBButtonOffsets_8028894(void) {
 }
 
 /* ── loadConstArgsAndPairTable_80288D0 ── */
-/* Results of loadConstArgsAndPairTable_80288D0: r0 and r1 hold two constants,
- * r6 points at the byte pair table. */
+/* Two constant arguments for the caller's next operation (dialog or animation
+ * parameters), and the address of the 16-entry byte pair table. */
+enum {
+    PAIR_TABLE_ARG_FIRST = (0x58 + 3),  /* 0x5B */
+    PAIR_TABLE_ARG_SECOND = (0x70 - 2), /* 0x6E */
+};
+
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r6;
+    u32 first_arg;
+    u32 second_arg;
+    u32 pair_table;
 } PairTableArgs;
 
 /* Returns the two constant arguments and the pair table address.
  * The original's flag results are clobbered by callers, so none are reported. */
 static PairTableArgs load_const_args_and_pair_table(void) {
-    PairTableArgs out;
-    out.r0 = 0x58 + 3;              /* 0x5B */
-    out.r1 = 0x70 - 2;              /* 0x6E */
-    out.r6 = A_byte_80288E4;        /* pair table used by the caller */
-    return out;
+    PairTableArgs args;
+    args.first_arg = PAIR_TABLE_ARG_FIRST;
+    args.second_arg = PAIR_TABLE_ARG_SECOND;
+    args.pair_table = A_byte_80288E4;   /* pair table used by the caller */
+    return args;
 }
 
-/* loadConstArgsAndPairTable_80288D0: sets r0, r1 and r6, then returns to the caller. */
+/* loadConstArgsAndPairTable_80288D0: returns the two constant arguments and the
+ * pair table address to the caller. */
 Next loadConstArgsAndPairTable_80288D0(void) {
     PairTableArgs args = load_const_args_and_pair_table();
-    R0 = args.r0;
-    R1 = args.r1;
-    R6 = args.r6;
+    R0 = args.first_arg;
+    R1 = args.second_arg;
+    R6 = args.pair_table;
     RETURN_TO_CALLER();
 }
 
@@ -7207,6 +7213,11 @@ Next loadConstArgsAndPairTable_80288D0(void) {
  *   r6 = address of the byte table at byte_8028918 (entry data used by the caller).
  * The constants are the tail of "mov r0,#0x58; add r0,#3" / "mov r1,#0x88; sub r1,#1". */
 
+enum {
+    TEXTBOX_X = 0x5B,   /* message window x: 0x58 + 3 in the original */
+    TEXTBOX_Y = 0x87,   /* message window y: 0x88 - 1 in the original */
+};
+
 typedef struct {
     u32 box_x;
     u32 box_y;
@@ -7215,8 +7226,8 @@ typedef struct {
 
 static TextBoxSetup get_textbox_setup(void) {
     TextBoxSetup setup;
-    setup.box_x = 0x58 + 3;          /* 0x5B */
-    setup.box_y = 0x88 - 1;          /* 0x87 */
+    setup.box_x = TEXTBOX_X;
+    setup.box_y = TEXTBOX_Y;
     setup.entry_table = A_byte_8028918;
     return setup;
 }
@@ -7231,6 +7242,13 @@ Next chatbox_getWindowLayout_8028904(void) {
 }
 
 /* ── sub_8028938 ── */
+/* Fixed constants of the custom menu's coordinate-pair parameter set.
+ * Their game meaning is not known yet; they are named by role only. */
+enum {
+    CUSTOM_MENU_CONST0 = 0x38,   /* returned in r0 */
+    CUSTOM_MENU_CONST1 = 0x80,   /* returned in r1 */
+};
+
 /* The fixed parameter set this routine hands to its caller. */
 typedef struct {
     u32 value0;   /* returned in r0 */
@@ -7238,13 +7256,13 @@ typedef struct {
     u32 data;     /* returned in r6: address of the byte table */
 } Params8028938;
 
-/* Return two constants and the address of the byte table that follows the
- * function in ROM. */
+/* Return the two constants and the address of the byte table that follows
+ * the function in ROM. */
 static Params8028938 get_params_8028938(void) {
     Params8028938 params;
 
-    params.value0 = 0x38;
-    params.value1 = 0x80;
+    params.value0 = CUSTOM_MENU_CONST0;
+    params.value1 = CUSTOM_MENU_CONST1;
     params.data = A_byte_8028948;
     return params;
 }

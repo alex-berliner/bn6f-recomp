@@ -1715,36 +1715,42 @@ Next battle_dispatchStatePhase_80092A0(void) {
 }
 
 /* ── battle_runState4CountdownOrAdvance_80092C0 ── */
-/* Battle state 4 countdown/advance step (080092C0).
- * While SubPhaseInitFlag is set, count CountdownTimer down; when it runs out,
- * move StatePhaseAndInitFlag to 4. Otherwise, if State4EventCount is nonzero,
- * start a 10-tick countdown; if it is zero, advance to state index 8. */
-static void battle_countdownOrAdvance(u32 battleState_addr) {
-    BattleState *battleState = G(BattleState, battleState_addr);
-    u8 subPhaseInit = battleState->SubPhaseInitFlag;
+/* Battle state 4 countdown/advance step. */
 
-    if (subPhaseInit != 0) {
-        u16 timer = battleState->CountdownTimer;
-        battleState->CountdownTimer = timer - 1;
-        if (timer != 0)
-            return;                      /* still counting down */
-        battleState->StatePhaseAndInitFlag = 4;
+/* Frames the battle state 4 countdown runs before it advances. */
+enum { STATE4_COUNTDOWN_FRAMES = 10 };
+
+/* Battle phase written when the countdown finishes. */
+enum { BATTLE_PHASE_STATE4_COUNTDOWN_DONE = 4 };
+
+/* Battle state index the flow moves to when nothing is pending. */
+enum { BATTLE_STATE_INDEX_ADVANCE = 8 };
+
+/* While SubPhaseInitFlag is set, count CountdownTimer down; when it runs out,
+ * move StatePhaseAndInitFlag to the countdown-done phase. Otherwise, if
+ * State4EventCount is nonzero, start the countdown; if it is zero, advance to
+ * state index 8. */
+static void battle_countdownOrAdvance(BattleState *battle) {
+    if (battle->SubPhaseInitFlag != 0) {
+        /* Count down one tick; the timer is still running while it was nonzero. */
+        if (battle->CountdownTimer-- != 0)
+            return;
+        battle->StatePhaseAndInitFlag = BATTLE_PHASE_STATE4_COUNTDOWN_DONE;
         return;
     }
 
-    u8 eventCount = battleState->State4EventCount;
-    if (eventCount != 0) {
-        battleState->CountdownTimer = 10;
-        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+    if (battle->State4EventCount != 0) {
+        battle->CountdownTimer = STATE4_COUNTDOWN_FRAMES;
+        battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     } else {
-        battleState->Index_01 = 8;
-        battleState->StatePhaseAndInitFlag = 0;
+        battle->Index_01 = BATTLE_STATE_INDEX_ADVANCE;
+        battle->StatePhaseAndInitFlag = 0;
     }
 }
 
 /* battle_runState4CountdownOrAdvance_80092C0(r5 = battle state) */
 Next battle_runState4CountdownOrAdvance_80092C0(void) {
-    battle_countdownOrAdvance(R5);
+    battle_countdownOrAdvance(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3714,34 +3720,41 @@ Next battle_stateDispatchStep_8009A88(void) {
 }
 
 /* ── battleState4EventWaitOrSkip ── */
+/* Frames the state-4 event countdown runs before the battle moves on. */
+#define STATE4_EVENT_COUNTDOWN_FRAMES 0xA
+/* Battle state phase that leaves the event wait. */
+#define BATTLE_STATE_PHASE_LEAVE_EVENT_WAIT 4
+/* Battle state index entered when no state-4 events are pending. */
+#define BATTLE_STATE_INDEX_NO_EVENTS 0xC
+
 /* battleState4EventWaitOrSkip (0x08009AA8): state 4 event handling.
  * With a sub-phase active, count the countdown down and leave the state once it
  * goes negative. Otherwise start the countdown if there are state-4 events to show,
  * or move straight to state 0xC when there are none. */
-static void battle_state4_event_wait_or_skip(u32 state_addr) {
-    BattleState *state = G(BattleState, state_addr);
+static void battle_state4_event_wait_or_skip(BattleState *state) {
     if (state->SubPhaseInitFlag != 0) {
         s32 timer = state->CountdownTimer - 1;
         state->CountdownTimer = timer;
         if (timer >= 0)
             return;
-        state->StatePhaseAndInitFlag = 4;
+        state->StatePhaseAndInitFlag = BATTLE_STATE_PHASE_LEAVE_EVENT_WAIT;
         return;
     }
 
     if (state->State4EventCount != 0) {
-        state->CountdownTimer = 0xA;
+        state->CountdownTimer = STATE4_EVENT_COUNTDOWN_FRAMES;
         state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return;
     }
 
-    state->Index_01 = 0xC;
+    /* no state-4 events: skip to the next state */
+    state->Index_01 = BATTLE_STATE_INDEX_NO_EVENTS;
     state->StatePhaseAndInitFlag = 0;
 }
 
-/* battleState4EventWaitOrSkip(r5 = battle state) */
+/* battleState4EventWaitOrSkip(battle state pointer) */
 Next battleState4EventWaitOrSkip(void) {
-    battle_state4_event_wait_or_skip(R5);
+    battle_state4_event_wait_or_skip(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4110,8 +4123,7 @@ enum {
 
 /* If any State4 events were counted, wait a short countdown and then advance
  * the state phase; otherwise switch straight to the next battle state. */
-static void update_state4_wait(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+static void update_state4_wait(BattleState *battle_state) {
     if (battle_state->SubPhaseInitFlag != 0) {
         /* countdown running: tick it, and advance once it goes below zero */
         s32 timer = battle_state->CountdownTimer - 1;
@@ -4130,9 +4142,9 @@ static void update_state4_wait(u32 battle_state_addr) {
     }
 }
 
-/* battle_state4WaitCountdownTick_8009D98(r5 = battle state) */
+/* battle_state4WaitCountdownTick_8009D98: the battle state is passed in the register R5 */
 Next battle_state4WaitCountdownTick_8009D98(void) {
-    update_state4_wait(R5);
+    update_state4_wait(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
