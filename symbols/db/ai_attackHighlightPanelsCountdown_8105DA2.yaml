@@ -1,0 +1,69 @@
+name: ai_attackHighlightPanelsCountdown_8105DA2
+address: '0x08105DA2'
+kind: function
+status: probable
+summary: 'Proposed name: ai_attackHighlightPanelsCountdown_8105DA2. Attack phase that sets AttackElement
+  to 4 and loads StepTimer from TimerOrCycles on the first call. On later calls it highlights a panel
+  region in front of the object on a fixed cadence, then sets HitElement to 0x10 when the timer ends.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets AttackElement to 4 and copies TimerOrCycles into StepTimer. Later it
+    increments ChargeCycles and every 8 cycles (lsr by 3, carry test) calls object_highlightPanelRegion
+    with a front-direction offset from the object's panel position.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When StepTimer drops to zero or below it writes HitElement = 0x10, which is the value that moves
+    the dispatcher on to the next attack phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached from the sub_8105C96 dispatch table, so it is one state of the AI attack sequence.
+    Calling object_highlightPanelRegion suggests a telegraphed area, but the game-level meaning is not
+    stated in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105DA2|ai_attackHighlightPanelsCountdown_8105DA2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-call branch sets AttackElement to 4, copies TimerOrCycles into StepTimer, and clears
+    ChargeCycles. This sets the attack element and starts the timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105DA2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each later call increments ChargeCycles and shifts it right by 3. The carry flag from that shift
+    decides whether the highlight runs, so the highlight happens on a repeating pattern of frames.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the highlight runs, the code calls object_getFrontDirection and adds the result to PanelX.
+    It then calls object_highlightPanelRegion with PanelY, the 0x28 shape argument, and the alliance and
+    direction flags. This highlights panels in front of the object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The StepTimer countdown ends with mov 0x10 and strh into HitElement, which marks the hit as
+    ready. This matches the summary.
+open_questions:
+- Whether the highlighted region is a visible warning for the player or a targeting preview is inferred,
+  not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8105DA2 -> ai_attackHighlightPanelsCountdown_8105DA2
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8105DA2

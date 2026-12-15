@@ -2132,7 +2132,7 @@ static void call_sprite65_handler(u32 handler, u32 state, u32 work) {
 }
 
 /* Per-frame update of kind 0x23 sprite object 0x65: run the handler for its current state
- * (init sprite, step and set position, or sub_811E8D8). */
+ * (init sprite, step and set position, or sprite_clearScaleModeStep_811E8D8). */
 static void update_sprite65(u32 object) {
     u32 state = LD8(object + SPRITE65_STATE_OFFSET);
     u32 handler = LD32(A_off_811E86C + state);

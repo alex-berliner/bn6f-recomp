@@ -1,0 +1,67 @@
+name: battle_easeSubRecordFieldsStep_8118744
+address: '0x08118744'
+kind: function
+status: probable
+summary: 'Proposed name: battle_easeSubRecordFieldsStep_8118744. Steps two fields of a sub-record (at
+  +0xC and +0xE) halfway toward their targets and returns in r0 the count of fields that have arrived.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls calc_stepHalfwayToTarget_8118320 on two halfword fields of a record, each time comparing
+    against a computed target. It counts matches in a local slot and returns that count, which runs from
+    0 to 2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_81187DC supplies the record pointer by a nibble selector, and sub_81184A8 calls this routine,
+    which suggests a per-frame easing step for a sub-record.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118744|battle_easeSubRecordFieldsStep_8118744'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The sub-record pointer comes from battle_getSubRecordByNibbleSelector_81187DC and is kept in
+    r7. Fields +0xC and +0xE are each read, stepped, and stored back with strh.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118744' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each step calls calc_stepHalfwayToTarget_8118320 with the target in r0 and the current value
+    in r1. The first target is the constant 0xB6. The second is computed from the halfword at [r6,#0x20]
+    times 0x12 plus 0x1B.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function reads r6 without setting it, so the second target depends on the caller leaving
+    a valid pointer in r6.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each field that equals its new value after the step increments a counter kept at [sp,#4]. The
+    function ends with cmp r0,#2, so the caller can test whether both fields have arrived.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_81184A8 is only a hypothesis here, so the beast-out context in its name is not
+    confirmed by this function.
+open_questions:
+- The meaning of the two fields and of the targets (0xb6 and the value derived from r6+0x20) is not known
+  from the context. The caller sub_81184A8 has no description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8118744 -> battle_easeSubRecordFieldsStep_8118744
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8118744

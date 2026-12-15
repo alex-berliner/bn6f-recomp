@@ -1,0 +1,64 @@
+name: battleObject_clearRelatedAndTickHover_8113108
+address: '0x08113108'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_clearRelatedAndTickHover_8113108. Per-frame tick for a hovering
+  battle object: it calls battleObject_clearRelatedObject1Ptr_8113114 on the object and then runs battle_hoverBobObjectUpdate
+  on it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function does nothing but call battleObject_clearRelatedObject1Ptr_8113114 and then battle_hoverBobObjectUpdate,
+    in that order, with no other logic.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_8113038 is described as advancing an attack state one frame, so this wrapper is a per-frame
+    step that combines a pointer reset with the hover bob update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113108|battleObject_clearRelatedAndTickHover_8113108'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly is a plain pair of calls: battleObject_clearRelatedObject1Ptr_8113114, then battle_hoverBobObjectUpdate,
+    with lr saved and restored. The existing C does the same, passing r5 as the object in both calls.'
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113108' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_clearRelatedObject1Ptr_8113114 is confirmed to clear RelatedObject1Ptr to 0, which
+    matches the clear step in the name.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_hoverBobObjectUpdate is only probable, but its description (AI dispatch, collision reset,
+    nulling RelatedObject1Ptr, sound) fits the hover tick part of the name. The caller ai_8113038 is confirmed
+    as an attack-state updater that calls this function.
+  refs:
+  - cport/src/game/asm32.c
+open_questions:
+- Why the hover bob update needs the related pointer cleared first is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8113108 -> battleObject_clearRelatedAndTickHover_8113108
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8113108

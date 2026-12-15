@@ -802,16 +802,16 @@ static bool submenu_is_open_sub_8119880(void) {
     return !ZERO_FLAG();  /* callee sets Z=1 when submenu is NOT open */
 }
 
-/* register form: calls sub_81312F4 outside this file, which has no typed C interface yet */
+/* register form: calls submenu_getStateBlockPtr_81312F4 outside this file, which has no typed C interface yet */
 static u32 get_active_submenu(void) {
-    GUEST_CALL(sub_81312F4);
+    GUEST_CALL(submenu_getStateBlockPtr_81312F4);
     return R0;
 }
 
 /*
  * Gate on the incoming Z flag (ldrb does not set flags in Thumb, so the beq
  * at +0x08 tests whatever Z the caller left).  When Z is clear: r6 = &sSubmenu,
- * probe whether a specific submenu is open (sub_81312F4 returns the active one),
+ * probe whether a specific submenu is open (submenu_getStateBlockPtr_81312F4 returns the active one),
  * then compare the two status bytes at +0xE and +0xF via cmp.
  * Returns (field_E - field_F) for SET_FLAGS_NZ; *out_r6 gets the submenu pointer.
  */
@@ -853,9 +853,9 @@ static bool submenu_is_open_sub_81198B0(void) {
     return !ZERO_FLAG();
 }
 
-/* register form: calls sub_81312F4 outside this file, which has no typed C interface yet */
+/* register form: calls submenu_getStateBlockPtr_81312F4 outside this file, which has no typed C interface yet */
 static u32 get_active_submenu_ptr(void) {
-    GUEST_CALL(sub_81312F4);
+    GUEST_CALL(submenu_getStateBlockPtr_81312F4);
     return R0;
 }
 
@@ -867,7 +867,7 @@ typedef struct {
 } SubmenuCheckResult;
 
 /* Check whether the submenu state at [r5+5] is 1..5 (meaning "skip comparison").
- * If not, determine the active submenu pointer (sub_81312F4 if the popup is open,
+ * If not, determine the active submenu pointer (submenu_getStateBlockPtr_81312F4 if the popup is open,
  * otherwise the global sSubmenu) and compare the byte pair at +0xE / +0xF.
  * r1_in is passed through unchanged on the "skip" path. */
 static SubmenuCheckResult check_submenu_state(u32 submenu_ptr, u32 r1_in) {
@@ -4764,7 +4764,7 @@ Next sub_811C10E(void) {
 
 /* ── battle_dispatchBeastOutGuiState_811C11C ── */
 /* Battle-state dispatcher: the byte at object+8 selects one of three handlers
- * (battleObject_initBeastOutOverworldGui_811C13C / reqBBS_updateFrame_811C18C / sub_811C1A4) from the table at off_811C130,
+ * (battleObject_initBeastOutOverworldGui_811C13C / reqBBS_updateFrame_811C18C / battle_beastOutGuiClearSpriteScale_811C1A4) from the table at off_811C130,
  * which is then called. The handler's results (r2 r3 r5 r10 r11) are left
  * behind in the guest registers by the callee itself, so nothing is passed
  * back through return values here. */
@@ -4966,12 +4966,12 @@ static void call_battle_handler_1(u32 obj, u8 idx,
     GUEST_CALL(sprite_updateAnimPassthrough_811C22C);
 }
 
-/* register form: calls sub_811C234 outside this file, which has no typed C interface yet */
+/* register form: calls battle_objectClearSpriteScale_811C234 outside this file, which has no typed C interface yet */
 static void call_battle_handler_2(u32 obj, u8 idx,
     u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, u32 lr) {
     R1 = idx; R2 = r2; R3 = r3; R4 = r4; R5 = obj;
     R6 = r6; R7 = r7; R8 = r8; R9 = r9; R10 = r10; R11 = r11; R12 = r12; LR = lr;
-    GUEST_CALL(sub_811C234);
+    GUEST_CALL(battle_objectClearSpriteScale_811C234);
 }
 
 /* Select handler by the class-offset byte stored at [obj + 8].
@@ -5193,7 +5193,7 @@ static void call_state_handler_sub_811C25C(u32 handler, u32 state) { /* register
 }
 
 /* Run the handler for the object's current state:
- * sub_811C27C, sub_811C298 or sub_811C2A0. */
+ * sub_811C27C, sprite_updateCurrentObject_811C298 or sub_811C2A0. */
 static void run_state_handler_sub_811C25C(u32 object) {
     u32 state = LD8(object + STATE_OFFSET);
     u32 handler = LD32(A_off_811C270 + state);
@@ -5207,7 +5207,7 @@ Next sub_811C25C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811C298 ── */
+/* ── sprite_updateCurrentObject_811C298 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_811C298;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
@@ -5224,8 +5224,8 @@ static void update_object_sprite(u32 object) {
     call_sprite_update_sub_811C298(object);
 }
 
-/* sub_811C298(r5 = object) */
-Next sub_811C298(void) {
+/* sprite_updateCurrentObject_811C298(r5 = object) */
+Next sprite_updateCurrentObject_811C298(void) {
     update_object_sprite(R5);
     RETURN_TO_CALLER();
 }

@@ -1,0 +1,64 @@
+name: aiAttack_dispatchAllianceParams_80F62EC
+address: '0x080F62EC'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_dispatchAllianceParams_80F62EC. Looks up a two-byte panel pair from
+  a table indexed by the battle object''s alliance, then calls sub_80D16D6 with that pair, the AI init
+  flag, the AI difficulty tier and the AI attack parameter, passing r3 through unchanged.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The alliance byte is doubled and used to index a small table at dword_80F630C, giving two bytes
+    (r0, r1). These, plus the AI attack variables InitFlag, AiDifficultyTier and AiAttackParam, are passed
+    to sub_80D16D6.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is sub_80F5EDE, which is an AI attack function under the aiAttack prefix, so
+    this is a short AI attack step that forwards per-alliance settings.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F62EC|aiAttack_dispatchAllianceParams_80F62EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly reads Alliance, shifts it left by one to index two-byte entries at dword_80F630C,
+    and loads the two bytes into r0 and r1. Those are passed as the first two arguments to sub_80D16D6.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F62EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads AIAttackVars InitFlag into r2, AiDifficultyTier into r4 and AiAttackParam into r6 before
+    the call. r3 is not set here, so it is passed through from the caller, as the C wrapper shows.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C comment that the table values are panel column and row is an inference from the table
+    value 0x01060101. The assembly only shows two bytes per alliance.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- What sub_80D16D6 does with its arguments, and what the two table bytes mean, is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80F62EC -> aiAttack_dispatchAllianceParams_80F62EC
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F62EC

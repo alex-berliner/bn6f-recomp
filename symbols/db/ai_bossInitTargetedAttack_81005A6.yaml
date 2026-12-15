@@ -1,0 +1,62 @@
+name: ai_bossInitTargetedAttack_81005A6
+address: '0x081005A6'
+kind: function
+status: probable
+summary: 'Proposed name: ai_bossInitTargetedAttack_81005A6. Initialises a boss targeted attack: stores
+  the difficulty tier, loads attack pair 0, stores duration, boost and timer or cycle bytes, sets the
+  target to the opposing player, then starts attack action 0xB.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_bossTurnThink calls it as an attack step, and it sits alongside the other two setup routines
+    in the same file.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81005A6|ai_bossInitTargetedAttack_81005A6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It flips the caller's alliance bit and passes it to battle_findPlayer, storing the result as
+    the target object pointer. It also stores a timer or cycles value and an attack boost value, then
+    calls object_setAttack0 with action 11.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function stores the result of battle_getAiDifficultyTier_800FE36 into the difficulty tier
+    slot and sets InitFlag to 1, then calls battle_aiLoadVersionedAttackPair with index 0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81005A6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores the halfword from sub_8100420 as AttackDuration, the byte from sub_8100444 as AttackBoost2,
+    and the byte from sub_810040C as TimerOrCycles, which matches the summary's timer or cycle count.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It computes the opposing alliance with eor and calls battle_findPlayer, storing the result in
+    TargetObjectPtr, which supports the locks onto the opposing player part.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It ends with object_setAttack0 called with 0xB, matching the starts attack action 11 part.
+open_questions:
+- The meaning of the stored timer or cycle count, attack pair index 0 and action 11 are not in the context.
+  The targeting reading depends on battle_findPlayer returning the opposing player.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_81005A6 -> ai_bossInitTargetedAttack_81005A6
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_81005A6

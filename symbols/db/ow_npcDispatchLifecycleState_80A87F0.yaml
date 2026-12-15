@@ -2,27 +2,27 @@ name: ow_npcDispatchLifecycleState_80A87F0
 address: '0x080A87F0'
 kind: function
 status: probable
-summary: 'Proposed name: ow_npcDispatchLifecycleState_80A87F0. Dispatches the overworld NPC lifecycle
-  by indexing a 3-entry word table with the state byte at [r5,#8] and calling the matching handler: load
-  (sub_80A8814), finish load (sprite_finishLoad), or free (ow_clearEventFlagAndFreeObject).'
+summary: 'Proposed name: ow_npcDispatchLifecycleState_80A87F0. Dispatches the overworld NPC lifecycle by indexing
+  a 3-entry word table with the state byte at [r5,#8] and calling the matching handler: load (sub_80A8814), finish
+  load (sprite_finishLoad), or free (ow_clearEventFlagAndFreeObject).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: npc_clearOverworldNpcStateWord_8004702 clears the state word of all 16 overworld NPC slots,
-    which fits a state dispatcher that acts on those words.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A87F0|ow_npcDispatchLifecycleState_80A87F0'
-    bn6f | grep -v '// symdb:'
+  detail: npc_clearOverworldNpcStateWord_8004702 clears the state word of all 16 overworld NPC slots, which fits
+    a state dispatcher that acts on those words.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A87F0|ow_npcDispatchLifecycleState_80A87F0' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at [r5,#8], indexes a three-entry table of handlers and calls the selected
-    one. The entries are sub_80A8814, sprite_finishLoad and ow_clearEventFlagAndFreeObject, which are
-    setup, finish load and teardown steps.
+  detail: It loads the byte at [r5,#8], indexes a three-entry table of handlers and calls the selected one. The
+    entries are sub_80A8814, sprite_finishLoad and ow_clearEventFlagAndFreeObject, which are setup, finish load
+    and teardown steps.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads the state byte from [r5,#8], uses it directly as a byte offset into the table
-    at off_80A8804, and calls the selected entry with mov lr,pc; bx r0. The table holds exactly three
-    handlers, which matches load, finish load and free.
+  detail: The code loads the state byte from [r5,#8], uses it directly as a byte offset into the table at off_80A8804,
+    and calls the selected entry with mov lr,pc; bx r0. The table holds exactly three handlers, which matches load,
+    finish load and free.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A87F0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -31,8 +31,8 @@ evidence:
     sets it to 8, so the offsets 0, 4 and 8 select load, finish load and free in turn.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller npc_clearOverworldNpcStateWord_8004702 only clears a separate state word at offset
-    0xC4, so it does not change the meaning of the dispatch itself.
+  detail: The caller npc_clearOverworldNpcStateWord_8004702 only clears a separate state word at offset 0xC4, so
+    it does not change the meaning of the dispatch itself.
 open_questions:
 - The exact meaning of each state number is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -55,5 +55,9 @@ changes:
   what: rename sub_80A87F0 -> ow_npcDispatchLifecycleState_80A87F0
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f ce3b7e74
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A87F0

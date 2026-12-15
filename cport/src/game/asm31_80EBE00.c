@@ -10202,7 +10202,7 @@ Next aiAttack_loadDifficultyTierByte_80F4A78(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F4C24 ── */
+/* ── aiAttack_runHitElementStepHandler_80F4C24 ── */
 /* Call one attack step handler. The handler expects the table offset in r0, its own
  * address in r1 and the attack vars in r7. r7 is restored afterwards, as the original does. */
 static void call_attack_step_sub_80F4C24(u32 stepOffset, u32 handler, u32 attackVars) { /* register form: calls through a guest code address (noted by the tool) */
@@ -10222,8 +10222,8 @@ static void run_attack_step_sub_80F4C24(u32 attackVars_addr) {
     call_attack_step_sub_80F4C24(stepOffset, handler, attackVars_addr);
 }
 
-/* sub_80F4C24(r7 = attack vars); registers and flags are left as the step handler sets them */
-Next sub_80F4C24(void) {
+/* aiAttack_runHitElementStepHandler_80F4C24(r7 = attack vars); registers and flags are left as the step handler sets them */
+Next aiAttack_runHitElementStepHandler_80F4C24(void) {
     run_attack_step_sub_80F4C24(R7);
     RETURN_TO_CALLER();
 }
@@ -10528,7 +10528,7 @@ Next sub_80F5A8C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F5B84 ── */
+/* ── ai_dispatchMoveAttackStep_80F5B84 ── */
 /* Call one step handler through its code address. The handler is entered with r0 = its
  * jump-table offset and r1 = its own address, as in the original; whatever it leaves in the
  * registers and flags is this function's result. */
@@ -10550,8 +10550,8 @@ static void run_dash_attack_step(u32 attackVars_addr) {
     call_attack_step_sub_80F5B84(stepOffset, handler);
 }
 
-/* sub_80F5B84(r7 = AI attack vars) -> registers and flags as left by the step handler */
-Next sub_80F5B84(void) {
+/* ai_dispatchMoveAttackStep_80F5B84(r7 = AI attack vars) -> registers and flags as left by the step handler */
+Next ai_dispatchMoveAttackStep_80F5B84(void) {
     u32 attackVars = R7;
     run_dash_attack_step(attackVars);
     R7 = attackVars;    /* the original saves and restores r7 around the step */
@@ -10790,7 +10790,7 @@ Next sub_80F5FC0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F5FD4 ── */
+/* ── aiAttack_countdownThenSetHitElement_80F5FD4 ── */
 enum {
     ELEMENT_TO_SET = 4,       /* attack element chosen on the first frame */
     ELEMENT_DURATION = 0x14,  /* frames counted down before the hit element is set */
@@ -10845,8 +10845,8 @@ static ElementTimerResult update_attack_element_timer(u32 attackVars_addr, bool 
     return result;
 }
 
-/* sub_80F5FD4(r7 = AI attack vars) -> r0, flags */
-Next sub_80F5FD4(void) {
+/* aiAttack_countdownThenSetHitElement_80F5FD4(r7 = AI attack vars) -> r0, flags */
+Next aiAttack_countdownThenSetHitElement_80F5FD4(void) {
     ElementTimerResult result = update_attack_element_timer(R7, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.r0;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
@@ -10991,7 +10991,7 @@ Next object_checkPanelOppositeFacing(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F62EC ── */
+/* ── aiAttack_dispatchAllianceParams_80F62EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r5, r7; bool c, v; } call_sub_80D16D6_result;
 /* register form: generated wrapper: sub_80D16D6 has no typed C interface yet */
@@ -11034,8 +11034,8 @@ static void start_attack_from_side_panel(u32 arg3, u32 object_addr, u32 attack_v
                      difficulty_tier, object_addr, attack_param);
 }
 
-/* sub_80F62EC(r3 = passed through, r5 = battle object, r7 = AI attack vars) */
-Next sub_80F62EC(void) {
+/* aiAttack_dispatchAllianceParams_80F62EC(r3 = passed through, r5 = battle object, r7 = AI attack vars) */
+Next aiAttack_dispatchAllianceParams_80F62EC(void) {
     u32 saved_r4 = R4;   /* r4 and r6 carry callee arguments, but are preserved */
     u32 saved_r6 = R6;
     start_attack_from_side_panel(R3, R5, R7);
@@ -11077,7 +11077,7 @@ Next object_savePanelPosAndRefreshCollision(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F650A ── */
+/* ── battleObject_setFuturePanelAndFreeze_80F650A ── */
 /* Frames written to the AI's collision freeze timer. */
 #define COLLISION_FREEZE_FRAMES 1
 
@@ -11097,8 +11097,8 @@ static u32 reserve_saved_panel_and_freeze_collision(u32 obj_addr) {
     return (u32)(uintptr_t)aiData;
 }
 
-/* sub_80F650A(r5 = battle object) -> r0 = freeze timer value, r1 = AI data, nz from r0 */
-Next sub_80F650A(void) {
+/* battleObject_setFuturePanelAndFreeze_80F650A(r5 = battle object) -> r0 = freeze timer value, r1 = AI data, nz from r0 */
+Next battleObject_setFuturePanelAndFreeze_80F650A(void) {
     R1 = reserve_saved_panel_and_freeze_collision(R5);
     R0 = COLLISION_FREEZE_FRAMES;
     SET_FLAGS_NZ(R0);
@@ -14236,7 +14236,7 @@ Next ai_tickAttackWindup_80F87DA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F88BC ── */
+/* ── aiAttack_tickMoveTimerAndResume_80F88BC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
 static inline void call_object_clearFlag_sub_80F88BC(u32 r0, u32 r5) {
@@ -14270,9 +14270,9 @@ static void finish_step_when_timer_expires(u32 object, u32 vars_addr) {
     ST16(vars_addr + oAIAttackVars_HitElement, 0xC);
 }
 
-/* sub_80F88BC(r5 = battle object, r7 = AI attack vars)
+/* aiAttack_tickMoveTimerAndResume_80F88BC(r5 = battle object, r7 = AI attack vars)
  * r1 is whatever object_setFlag1 leaves there (unchanged while the timer runs). */
-Next sub_80F88BC(void) {
+Next aiAttack_tickMoveTimerAndResume_80F88BC(void) {
     finish_step_when_timer_expires(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -14865,7 +14865,7 @@ Next ai_updateAttackHoldState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F8C04 ── */
+/* ── aiAttack_beginMoveAfterDelayTick_80F8C04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
 static inline void call_object_clearFlag_sub_80F8C04(u32 r0, u32 r5) {
@@ -14898,9 +14898,9 @@ static void tick_step_timer_then_start_moving(u32 object, u32 attack_vars_addr) 
     ST16(attack_vars_addr + oAIAttackVars_HitElement, 0xC);
 }
 
-/* sub_80F8C04(r5 = battle object, r7 = AI attack vars)
+/* aiAttack_beginMoveAfterDelayTick_80F8C04(r5 = battle object, r7 = AI attack vars)
  * r1 is whatever object_setFlag1 leaves there when the timer expires. */
-Next sub_80F8C04(void) {
+Next aiAttack_beginMoveAfterDelayTick_80F8C04(void) {
     tick_step_timer_then_start_moving(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -15267,7 +15267,7 @@ static void call_attack_step_handler_sub_80F92D0(u32 step, u32 handler, u32 atta
 
 /* Run the current step of this attack. The byte at oAIAttackVars_HitElement is
  * used as the step: a byte offset (0, 4, 8) into the handler table
- * (sub_80F92F0, sub_80F9358, ai_attackStepDurationIdleExit). */
+ * (sub_80F92F0, aiAttack_commitMoveToReservedPanel_80F9358, ai_attackStepDurationIdleExit). */
 static void run_attack_step_sub_80F92D0(u32 attack_vars) {
     u32 step = LD8(attack_vars + oAIAttackVars_HitElement);
     u32 handler = LD32(A_off_80F92E4 + step);
@@ -15322,7 +15322,7 @@ Next ai_attackStepDurationIdleExit(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F9518 ── */
+/* ── ai_tenguIdleAttackDurationThenExit_80F9518 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_80F9518;
 /* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
@@ -15352,13 +15352,13 @@ static void hold_then_exit_attack(u32 obj, u32 r6, u32 attack_vars) {
         call_object_exitAttackState_sub_80F9518(obj, r6, attack_vars);
 }
 
-/* sub_80F9518(r5 = battle object, r6, r7 = AI attack vars); r1/r3 are only what the callee leaves */
-Next sub_80F9518(void) {
+/* ai_tenguIdleAttackDurationThenExit_80F9518(r5 = battle object, r6, r7 = AI attack vars); r1/r3 are only what the callee leaves */
+Next ai_tenguIdleAttackDurationThenExit_80F9518(void) {
     hold_then_exit_attack(R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F953C ── */
+/* ── aiAttack_runHitElementStateStep_80F953C ── */
 /* Run one step handler of the attack through its code address. The handler receives
  * r0 = step offset and r1 = its own address, and can leave r1 unchanged for the caller. */
 static void call_attack_step_sub_80F953C(u32 step, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
@@ -15370,7 +15370,7 @@ static void call_attack_step_sub_80F953C(u32 step, u32 handler) { /* register fo
 /* Dispatch the current attack step. The byte at oAIAttackVars_HitElement is used here as a
  * byte offset into the step table:
  *   0  ai_stepStrike
- *   4  sub_80F95D4
+ *   4  aiAttack_commitFuturePanelAndWait_80F95D4
  *   8  ai_woodAttackStrikeStep
  *   12 ai_setAttackElementAndDelay */
 static void run_attack_step_sub_80F953C(u32 attack_vars) {
@@ -15379,9 +15379,9 @@ static void run_attack_step_sub_80F953C(u32 attack_vars) {
     call_attack_step_sub_80F953C(step, LD32(A_off_80F9550 + step));
 }
 
-/* sub_80F953C(r7 = AI attack vars); r5, r6 and r10 pass through to the step handler.
+/* aiAttack_runHitElementStateStep_80F953C(r7 = AI attack vars); r5, r6 and r10 pass through to the step handler.
  * r7 is restored afterwards, whatever the handler does with it. */
-Next sub_80F953C(void) {
+Next aiAttack_runHitElementStateStep_80F953C(void) {
     u32 attack_vars = R7;
 
     run_attack_step_sub_80F953C(attack_vars);
@@ -15432,7 +15432,7 @@ Next ai_setAttackElementAndDelay(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F9932 ── */
+/* ── aiAttack_endCurrentAttack_80F9932 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_80F9932;
 /* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
@@ -15450,8 +15450,8 @@ static void end_object_attack(u32 object, u32 r6_value, u32 r7_value) {
     call_object_exitAttackState_sub_80F9932(object, r6_value, r7_value);
 }
 
-/* sub_80F9932(r5 = battle object, r6, r7) -> whatever object_exitAttackState leaves */
-Next sub_80F9932(void) {
+/* aiAttack_endCurrentAttack_80F9932(r5 = battle object, r6, r7) -> whatever object_exitAttackState leaves */
+Next aiAttack_endCurrentAttack_80F9932(void) {
     end_object_attack(R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -15486,7 +15486,7 @@ Next battle_findPanelRowOppositeSide(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F99FC ── */
+/* ── aiAttack_highlightPanelsInFront_80F99FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_80F99FC;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
@@ -15520,8 +15520,8 @@ static void highlight_panels_ahead(u32 obj) {
     }
 }
 
-/* sub_80F99FC(r5 = battle object) -> r1, r3 (from the last panel highlight) */
-Next sub_80F99FC(void) {
+/* aiAttack_highlightPanelsInFront_80F99FC(r5 = battle object) -> r1, r3 (from the last panel highlight) */
+Next aiAttack_highlightPanelsInFront_80F99FC(void) {
     highlight_panels_ahead(R5);
     RETURN_TO_CALLER();
 }
@@ -15711,7 +15711,7 @@ Next ai_getAttackTimingForDifficulty(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F9F00 ── */
+/* ── ai_getTierValueWithFlagBonus_80F9F00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_80F9F00;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -15745,8 +15745,8 @@ static u32 select_value_with_flag_bonus(u32 object) {
     return value;
 }
 
-/* sub_80F9F00(r5 = battle object) -> r0 */
-Next sub_80F9F00(void) {
+/* ai_getTierValueWithFlagBonus_80F9F00(r5 = battle object) -> r0 */
+Next ai_getTierValueWithFlagBonus_80F9F00(void) {
     R0 = select_value_with_flag_bonus(R5);
     RETURN_TO_CALLER();
 }
@@ -16000,7 +16000,7 @@ Next battleGetPanelChooseDuration(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FAEE8 ── */
+/* ── ai_getTierValueFlagOffsetA_80FAEE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_80FAEE8;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -16035,8 +16035,8 @@ static u32 pick_flag_adjusted_value(u32 object) {
     return value;
 }
 
-/* sub_80FAEE8(r5 = battle object) -> r0 */
-Next sub_80FAEE8(void) {
+/* ai_getTierValueFlagOffsetA_80FAEE8(r5 = battle object) -> r0 */
+Next ai_getTierValueFlagOffsetA_80FAEE8(void) {
     R0 = pick_flag_adjusted_value(R5);
     RETURN_TO_CALLER();
 }
@@ -16144,7 +16144,7 @@ Next battle_aiAttackDurationFromTierOrFlag(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FB114 ── */
+/* ── aiAttack_dispatchStepByHitElement_80FB114 ── */
 /* Run one step handler through its code address. The handler works on the
  * object in r5/r6 and the attack variables in r7; r0 and r1 hold the table
  * offset and handler address on entry, as in the original. */
@@ -16156,7 +16156,7 @@ static void call_attack_step_sub_80FB114(u32 stepOffset, u32 handler) { /* regis
 
 /* Dispatch the current step of this attack. The first byte of the attack
  * variables (named HitElement by the disassembly here) is used as a byte offset
- * into the step table: 0 = sub_80FB134, 4 = sub_80FB19C,
+ * into the step table: 0 = sub_80FB134, 4 = aiAttack_startMoveToFuturePanel_80FB19C,
  * 8 = ai_attackStepWaitByDuration. */
 static void run_attack_step_sub_80FB114(u32 attackVars) {
     u32 stepOffset = LD8(attackVars + oAIAttackVars_HitElement);
@@ -16165,8 +16165,8 @@ static void run_attack_step_sub_80FB114(u32 attackVars) {
     call_attack_step_sub_80FB114(stepOffset, handler);
 }
 
-/* sub_80FB114(r5, r6, r7 = AI attack variables); r7 is kept across the step */
-Next sub_80FB114(void) {
+/* aiAttack_dispatchStepByHitElement_80FB114(r5, r6, r7 = AI attack variables); r7 is kept across the step */
+Next aiAttack_dispatchStepByHitElement_80FB114(void) {
     u32 attackVars = R7;
 
     run_attack_step_sub_80FB114(attackVars);
@@ -16174,7 +16174,7 @@ Next sub_80FB114(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FB2EA ── */
+/* ── aiAttack_holdAnimForBoostTimer_80FB2EA ── */
 /* Timed attack pose: the first call starts the animation and loads the timer,
  * later calls count it down and signal when it runs out.
  * AttackElement is used here as the "already started" marker. */
@@ -16193,13 +16193,13 @@ static void update_attack_pose_timer(u32 object, u32 attack_vars) {
         ST16(attack_vars + oAIAttackVars_HitElement, 0xC);
 }
 
-/* sub_80FB2EA(r5 = battle object, r7 = AI attack vars) */
-Next sub_80FB2EA(void) {
+/* aiAttack_holdAnimForBoostTimer_80FB2EA(r5 = battle object, r7 = AI attack vars) */
+Next aiAttack_holdAnimForBoostTimer_80FB2EA(void) {
     update_attack_pose_timer(R5, R7);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FB4DA ── */
+/* ── aiAttack_playWindupAnimThenAdvance_80FB4DA ── */
 /* Two-step attack state: on the first frame, start the pose and its timer;
  * afterwards count the timer down and write HitElement once it expires.
  * AttackElement doubles as the "already started" marker here. */
@@ -16218,8 +16218,8 @@ static void run_timed_attack_pose(u32 object, u32 attack_vars) {
         ST16(attack_vars + oAIAttackVars_HitElement, 0xC);
 }
 
-/* sub_80FB4DA(r5 = battle object, r7 = its AI attack vars) */
-Next sub_80FB4DA(void) {
+/* aiAttack_playWindupAnimThenAdvance_80FB4DA(r5 = battle object, r7 = its AI attack vars) */
+Next aiAttack_playWindupAnimThenAdvance_80FB4DA(void) {
     run_timed_attack_pose(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -16368,7 +16368,7 @@ Next battle_aiSetScriptByDifficulty(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FBC8A ── */
+/* ── battleObject_dispatchPhaseClearExtraVar_80FBC8A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battleObject_dispatchPhaseByPaused_80170C4_result;
 /* register form: generated wrapper: battleObject_dispatchPhaseByPaused_80170C4 has no typed C interface yet */
@@ -16394,8 +16394,8 @@ static u32 dispatch_phase_and_clear_extra_var(u32 r3, u32 object) {
     return phase.r1;
 }
 
-/* sub_80FBC8A(r3, r5 = battle object) -> r1; other outputs come from the phase handler */
-Next sub_80FBC8A(void) {
+/* battleObject_dispatchPhaseClearExtraVar_80FBC8A(r3, r5 = battle object) -> r1; other outputs come from the phase handler */
+Next battleObject_dispatchPhaseClearExtraVar_80FBC8A(void) {
     R1 = dispatch_phase_and_clear_extra_var(R3, R5);
     RETURN_TO_CALLER();
 }
@@ -16791,7 +16791,7 @@ Next ai_attackStepTimerHitCFlags(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FCC02 ── */
+/* ── aiAttack_waitAttackDurationStep_80FCC02 ── */
 /* Marker written to AttackElement once the step timer has started. */
 #define ATTACK_ELEMENT_TIMER_STARTED 4
 
@@ -16855,8 +16855,8 @@ static StepTimerResult tick_attack_step_timer_sub_80FCC02(AIAttackVars *attack, 
     return result;
 }
 
-/* sub_80FCC02(r7 = AI attack vars) -> r0, flags */
-Next sub_80FCC02(void) {
+/* aiAttack_waitAttackDurationStep_80FCC02(r7 = AI attack vars) -> r0, flags */
+Next aiAttack_waitAttackDurationStep_80FCC02(void) {
     StepTimerResult result = tick_attack_step_timer_sub_80FCC02(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.timerValue;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
@@ -16864,7 +16864,7 @@ Next sub_80FCC02(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FCD70 ── */
+/* ── aiAttack_pickPanelWithinRangeOfTarget_80FCD70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool c, v; } call_object_getClosestPanelMatchingRowFiltered_result_sub_80FCD70;
 /* register form: generated wrapper: object_getClosestPanelMatchingRowFiltered has no typed C interface yet */
@@ -16899,8 +16899,8 @@ static u32 find_nearby_panel_in_row(u32 target, u32 actor, u32 filter_a, u32 fil
     return panel_x;
 }
 
-/* sub_80FCD70(r0 = target object, r2/r3 = panel filters, r5 = acting object) -> r0 = panel X or 0 */
-Next sub_80FCD70(void) {
+/* aiAttack_pickPanelWithinRangeOfTarget_80FCD70(r0 = target object, r2/r3 = panel filters, r5 = acting object) -> r0 = panel X or 0 */
+Next aiAttack_pickPanelWithinRangeOfTarget_80FCD70(void) {
     R0 = find_nearby_panel_in_row(R0, R5, R2, R3);
     RETURN_TO_CALLER();
 }
@@ -24152,13 +24152,13 @@ Next ai_highlightTargetPanel(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81003A8 ── */
+/* ── battleObject_noOpAiAction_81003A8 ── */
 /* An empty routine: it does nothing and returns straight to its caller. */
 static void do_nothing_81003A8(void) {
 }
 
-/* sub_81003A8() */
-Next sub_81003A8(void) {
+/* battleObject_noOpAiAction_81003A8() */
+Next battleObject_noOpAiAction_81003A8(void) {
     do_nothing_81003A8();
     RETURN_TO_CALLER();
 }
@@ -24264,7 +24264,7 @@ Next sub_8100420(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81004EC ── */
+/* ── ai_readBossAttackTierValue_81004EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_81004EC;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -24281,8 +24281,8 @@ static u32 sub_800FE28_with_table_81004FC(u32 object) {
     return call_sub_800FE28_sub_81004EC(A_dword_81004FC, object).r0;
 }
 
-/* sub_81004EC(r5 = object) -> r0 */
-Next sub_81004EC(void) {
+/* ai_readBossAttackTierValue_81004EC(r5 = object) -> r0 */
+Next ai_readBossAttackTierValue_81004EC(void) {
     R0 = sub_800FE28_with_table_81004FC(R5);
     RETURN_TO_CALLER();
 }
@@ -24445,7 +24445,7 @@ Next sub_810084E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8100920 ── */
+/* ── aiAttack_holdThenExitAttackStep_8100920 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_8100920;
 /* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
@@ -24479,8 +24479,8 @@ static void wait_then_exit_attack_sub_8100920(u32 obj, u32 r6, u32 attack_vars) 
         call_object_exitAttackState_sub_8100920(obj, r6, attack_vars);
 }
 
-/* sub_8100920(r5 = battle object, r6, r7 = attack vars); r1/r3 are whatever the exit call leaves */
-Next sub_8100920(void) {
+/* aiAttack_holdThenExitAttackStep_8100920(r5 = battle object, r6, r7 = attack vars); r1/r3 are whatever the exit call leaves */
+Next aiAttack_holdThenExitAttackStep_8100920(void) {
     wait_then_exit_attack_sub_8100920(R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -24500,7 +24500,7 @@ static void call_element_handler_ai_callAttackElementHandler(u32 element, u32 ha
 /* Run the attack step that matches the attack's hit element.
  * HitElement is used directly as a byte offset into the handler table:
  *   0: ai_attackWindupStep          4: sub_8100996
- *   8: ai_attackBoostedTargetPanel  12: sub_8100A08 */
+ *   8: ai_attackBoostedTargetPanel  12: aiAttack_waitDurationThenExit_8100A08 */
 static void run_attack_element_handler(AIAttackVars *attackVars) {
     u32 element = attackVars->HitElement;
     u32 handler = LD32(A_off_8100958 + element);
@@ -24558,7 +24558,7 @@ Next ai_attackBoostedTargetPanel(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8100A08 ── */
+/* ── aiAttack_waitDurationThenExit_8100A08 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_8100A08;
 /* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
@@ -24590,9 +24590,9 @@ static void wait_then_exit_attack_sub_8100A08(u32 battle_object, u32 r6, u32 att
     call_object_exitAttackState_sub_8100A08(battle_object, r6, attack_vars);
 }
 
-/* sub_8100A08(r5 = battle object, r6, r7 = attack vars); r1 and r3 are whatever
+/* aiAttack_waitDurationThenExit_8100A08(r5 = battle object, r6, r7 = attack vars); r1 and r3 are whatever
  * object_exitAttackState leaves there, or unchanged. */
-Next sub_8100A08(void) {
+Next aiAttack_waitDurationThenExit_8100A08(void) {
     wait_then_exit_attack_sub_8100A08(R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -24639,7 +24639,7 @@ Next sub_8100DB2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8100DD6 ── */
+/* ── aiAttack_dispatchStepByHitElement_8100DD6 ── */
 /* Call one step handler through its code address. The handler takes its context from
  * r5/r6/r7/r10, which are already in place; r0/r1 hold the step offset and target, as in the
  * original. r7 (the attack variables) is kept across the call. */
@@ -24661,7 +24661,7 @@ static void run_wood_strike_step(u32 attack_vars) {
     call_attack_step_sub_8100DD6(step, handler);
 }
 
-Next sub_8100DD6(void) {
+Next aiAttack_dispatchStepByHitElement_8100DD6(void) {
     run_wood_strike_step(R7);
     RETURN_TO_CALLER();
 }
@@ -24749,7 +24749,7 @@ Next ai_updateAttackStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8100E9C ── */
+/* ── aiAttack_dispatchHitElementPhase_8100E9C ── */
 /* register form: calls the step handler through the jump table; the original also
  * restores r7 (the attack variables) after the handler returns. */
 static void call_attack_step_handler_sub_8100E9C(u32 step_offset, u32 handler) {
@@ -24770,9 +24770,9 @@ static void run_attack_step_sub_8100E9C(u32 attack_vars) {
     call_attack_step_handler_sub_8100E9C(step_offset, handler);
 }
 
-/* sub_8100E9C(r5 = battle object, r6, r7 = attack variables, r10 = toolkit);
+/* aiAttack_dispatchHitElementPhase_8100E9C(r5 = battle object, r6, r7 = attack variables, r10 = toolkit);
  * the output registers are whatever the step handler leaves in them. */
-Next sub_8100E9C(void) {
+Next aiAttack_dispatchHitElementPhase_8100E9C(void) {
     run_attack_step_sub_8100E9C(R7);
     RETURN_TO_CALLER();
 }
@@ -24805,7 +24805,7 @@ Next ai_attackChargeTick(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8100F38 ── */
+/* ── aiAttack_runDurationTimerThenExit_8100F38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_8100F38;
 /* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
@@ -24838,8 +24838,8 @@ static void wait_then_exit_attack_sub_8100F38(u32 obj, u32 r6, u32 attackVars) {
     call_object_exitAttackState_sub_8100F38(obj, r6, attackVars);
 }
 
-/* sub_8100F38(r5 = battle object, r6, r7 = attack vars); r1/r3 are whatever the callee leaves */
-Next sub_8100F38(void) {
+/* aiAttack_runDurationTimerThenExit_8100F38(r5 = battle object, r6, r7 = attack vars); r1/r3 are whatever the callee leaves */
+Next aiAttack_runDurationTimerThenExit_8100F38(void) {
     wait_then_exit_attack_sub_8100F38(R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -24883,7 +24883,7 @@ Next ai_attackTargetPanel(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8101190 ── */
+/* ── aiAttack_checkFrontTargetPanel_8101190 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_8101190;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
@@ -24928,9 +24928,9 @@ static FrontPanel find_front_panel(u32 object) {
     return panel;
 }
 
-/* sub_8101190(r5 = battle object) -> r0 = front panel X (0 if rejected), r1 = panel Y.
+/* aiAttack_checkFrontTargetPanel_8101190(r5 = battle object) -> r0 = front panel X (0 if rejected), r1 = panel Y.
  * r3 and r5 are left as object_checkPanelParameters returns them. */
-Next sub_8101190(void) {
+Next aiAttack_checkFrontTargetPanel_8101190(void) {
     FrontPanel panel = find_front_panel(R5);
     R0 = panel.x;
     R1 = panel.y;
@@ -25214,7 +25214,7 @@ Next sub_81014D4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81014E8 ── */
+/* ── ai_lookupDifficultyTierByteA_81014E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_81014E8;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -25231,8 +25231,8 @@ static u32 resolve_table_value(u32 object) {
     return call_sub_800FE28_sub_81014E8(A_dword_81014F8, object).r0;
 }
 
-/* sub_81014E8(r5 = object) -> r0 */
-Next sub_81014E8(void) {
+/* ai_lookupDifficultyTierByteA_81014E8(r5 = object) -> r0 */
+Next ai_lookupDifficultyTierByteA_81014E8(void) {
     R0 = resolve_table_value(R5);
     RETURN_TO_CALLER();
 }
@@ -25261,7 +25261,7 @@ Next ai_getColonelAttackDuration(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8101510 ── */
+/* ── ai_lookupDifficultyTierByteB_8101510 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_8101510;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -25278,8 +25278,8 @@ static u32 select_table_value_8101510(u32 object) {
     return call_sub_800FE28_sub_8101510(A_dword_8101520, object).r0;
 }
 
-/* sub_8101510(r5 = object) -> r0 */
-Next sub_8101510(void) {
+/* ai_lookupDifficultyTierByteB_8101510(r5 = object) -> r0 */
+Next ai_lookupDifficultyTierByteB_8101510(void) {
     R0 = select_table_value_8101510(R5);
     RETURN_TO_CALLER();
 }
@@ -25307,7 +25307,7 @@ Next sub_8101524(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8101538 ── */
+/* ── ai_readColonelAttackTierByte_8101538 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_8101538;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -25324,8 +25324,8 @@ static u32 lookup_with_table_8101548(u32 obj) {
     return call_sub_800FE28_sub_8101538(A_dword_8101548, obj).r0;
 }
 
-/* sub_8101538(r5 = object) -> r0 */
-Next sub_8101538(void) {
+/* ai_readColonelAttackTierByte_8101538(r5 = object) -> r0 */
+Next ai_readColonelAttackTierByte_8101538(void) {
     R0 = lookup_with_table_8101548(R5);
     RETURN_TO_CALLER();
 }
@@ -25489,7 +25489,7 @@ Next ai_getOpponentNaviStatsByte(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810298C ── */
+/* ── aiAttack_countdownThenAdvanceHit_810298C ── */
 /* Element ids used by the step timer. */
 enum {
     ATTACK_ELEMENT_LOADED = 4, /* AttackElement value once the timer is loaded */
@@ -25531,8 +25531,8 @@ static StepTimerTick_sub_810298C tick_attack_step_timer_sub_810298C(AIAttackVars
     return tick;
 }
 
-/* sub_810298C(r7 = AI attack vars) -> r0, flags */
-Next sub_810298C(void) {
+/* aiAttack_countdownThenAdvanceHit_810298C(r7 = AI attack vars) -> r0, flags */
+Next aiAttack_countdownThenAdvanceHit_810298C(void) {
     StepTimerTick_sub_810298C tick = tick_attack_step_timer_sub_810298C(G(AIAttackVars, R7));
     R0 = tick.timerOrHitElement;
     SET_FLAGS_CMP(tick.timerBefore, 1); /* C and V come from the decrement */
@@ -25596,7 +25596,7 @@ Next sub_81029AA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81030A0 ── */
+/* ── aiAttack_dispatchStepByHitElement_81030A0 ── */
 /* Call one attack-step handler by address. The handler sees the table offset
  * in r0 and its own address in r1, as in the original jump-table call.
  * r5-r7 pass through to it untouched. */
@@ -25616,9 +25616,9 @@ static void run_attack_step_sub_81030A0(u32 attack_vars) {
     call_attack_step_handler_sub_81030A0(step_offset, handler);
 }
 
-/* sub_81030A0(r7 = AIAttackVars); the output registers are whatever the handler
+/* aiAttack_dispatchStepByHitElement_81030A0(r7 = AIAttackVars); the output registers are whatever the handler
  * leaves, except r7, which is preserved across the handler. */
-Next sub_81030A0(void) {
+Next aiAttack_dispatchStepByHitElement_81030A0(void) {
     u32 attack_vars = R7;
     run_attack_step_sub_81030A0(attack_vars);
     R7 = attack_vars;
@@ -25705,7 +25705,7 @@ Next sub_81032D0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81033AC ── */
+/* ── ai_attackStepTimerExpireResumeMove_81033AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
 static inline void call_object_clearFlag_sub_81033AC(u32 r0, u32 r5) {
@@ -25738,9 +25738,9 @@ static void finish_step_when_timer_expires_sub_81033AC(u32 object, u32 attackVar
     ST16(attackVars + oAIAttackVars_HitElement, 0xC);
 }
 
-/* sub_81033AC(r5 = battle object, r7 = AI attack vars)
+/* ai_attackStepTimerExpireResumeMove_81033AC(r5 = battle object, r7 = AI attack vars)
  * r1 is whatever the flag routines leave in it, or unchanged while the timer runs. */
-Next sub_81033AC(void) {
+Next ai_attackStepTimerExpireResumeMove_81033AC(void) {
     finish_step_when_timer_expires_sub_81033AC(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -25825,7 +25825,7 @@ Next ai_attackTimerEnd(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8103682 ── */
+/* ── ai_attackStepHoldForDuration_8103682 ── */
 enum {
     SUB_8103682_STARTED = 4,   /* AttackElement value once the step has been set up */
     SUB_8103682_ANIM = 0xA,
@@ -25855,13 +25855,13 @@ static void update_timed_attack_step_sub_8103682(BattleObject *battle_object,
     }
 }
 
-/* sub_8103682(battle object, AI attack vars) */
-Next sub_8103682(void) {
+/* ai_attackStepHoldForDuration_8103682(battle object, AI attack vars) */
+Next ai_attackStepHoldForDuration_8103682(void) {
     update_timed_attack_step_sub_8103682(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8103754 ── */
+/* ── aiAttack_tickWaitTimerStep_8103754 ── */
 /* AttackElement value that marks the wait step as started. */
 #define WAIT_STEP_STARTED 4
 
@@ -25889,8 +25889,8 @@ static void tick_delayed_hit_element(AIAttackVars *vars) {
     }
 }
 
-/* sub_8103754(r7 = AI attack vars) */
-Next sub_8103754(void) {
+/* aiAttack_tickWaitTimerStep_8103754(r7 = AI attack vars) */
+Next aiAttack_tickWaitTimerStep_8103754(void) {
     tick_delayed_hit_element(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
@@ -26141,7 +26141,7 @@ Next ai_attackStepWaitCurAnim14(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8105C72 ── */
+/* ── aiAttack_holdTimerThenExitAttack_8105C72 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_801171C_result_sub_8105C72;
 /* register form: generated wrapper: object_exitAttackState_801171C has no typed C interface yet */
@@ -26173,14 +26173,14 @@ static void wait_then_exit_attack_sub_8105C72(u32 obj, u32 r6, u32 vars) {
     call_object_exitAttackState_801171C_sub_8105C72(obj, r6, vars);
 }
 
-/* sub_8105C72(r5 = battle object, r7 = AI attack vars)
+/* aiAttack_holdTimerThenExitAttack_8105C72(r5 = battle object, r7 = AI attack vars)
  * r1 and r3 are left as object_exitAttackState sets them, or unchanged. */
-Next sub_8105C72(void) {
+Next aiAttack_holdTimerThenExitAttack_8105C72(void) {
     wait_then_exit_attack_sub_8105C72(R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81061B2 ── */
+/* ── aiAttack_holdForDurationThenExit_81061B2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_801171C_result_sub_81061B2;
 /* register form: generated wrapper: object_exitAttackState_801171C has no typed C interface yet */
@@ -26213,8 +26213,8 @@ static void update_attack_wind_down(u32 object, u32 r6, u32 attackVars) {
     call_object_exitAttackState_801171C_sub_81061B2(object, r6, attackVars);
 }
 
-/* sub_81061B2(r5 = battle object, r6, r7 = AI attack vars) */
-Next sub_81061B2(void) {
+/* aiAttack_holdForDurationThenExit_81061B2(r5 = battle object, r6, r7 = AI attack vars) */
+Next aiAttack_holdForDurationThenExit_81061B2(void) {
     update_attack_wind_down(R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -26272,7 +26272,7 @@ Next sub_81064DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8106590 ── */
+/* ── ai_falzarAttackHitTargetPanel_8106590 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r5; } call_sub_80DCC70_result;
 /* register form: generated wrapper: sub_80DCC70 has no typed C interface yet */
@@ -26301,8 +26301,8 @@ static void launch_attack_at_target(u32 obj, u32 attack_vars) {
     call_sub_80DCC70(panel_x, panel_y, init_flag, 0, tier, obj, damage);
 }
 
-/* sub_8106590(r5 = object, r7 = attack vars); r1, r3, r5 are left as sub_80DCC70 returns them */
-Next sub_8106590(void) {
+/* ai_falzarAttackHitTargetPanel_8106590(r5 = object, r7 = attack vars); r1, r3, r5 are left as sub_80DCC70 returns them */
+Next ai_falzarAttackHitTargetPanel_8106590(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     launch_attack_at_target(R5, R7);
@@ -26384,7 +26384,7 @@ Next object_highlightPanelByAlliance(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810694C ── */
+/* ── ai_loadScriptIdByDifficulty_810694C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; bool z, n, c, v; } call_battle_getAiDifficultyTier_800FE36_result_sub_810694C;
 /* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
@@ -26404,9 +26404,9 @@ static u32 set_ai_script_for_difficulty(u32 battle_object, u32 ai_state) {
     return script_id;
 }
 
-/* sub_810694C(r5 = battle object, r6 = AI state) -> r0 = script id, r1 = script table.
+/* ai_loadScriptIdByDifficulty_810694C(r5 = battle object, r6 = AI state) -> r0 = script id, r1 = script table.
  * r2 and the flags are left as the difficulty-tier lookup set them. */
-Next sub_810694C(void) {
+Next ai_loadScriptIdByDifficulty_810694C(void) {
     R0 = set_ai_script_for_difficulty(R5, R6);
     R1 = A_off_8106960;
     RETURN_TO_CALLER();
@@ -26557,7 +26557,7 @@ static void call_hit_element_handler_ai_attackDispatchByHitElement3(u32 element_
 
 static void dispatch_by_hit_element_ai_attackDispatchByHitElement3(AIAttackVars *attack_vars) {
     u32 element_offset = attack_vars->HitElement;
-    /* Table entries: sub_8106E0C, ai_attackCommitStep, sub_8106E94 */
+    /* Table entries: sub_8106E0C, ai_attackCommitStep, aiAttack_stepTimerTickOrEndAttack_8106E94 */
     u32 handler = LD32(A_off_8106E00 + element_offset);
 
     call_hit_element_handler_ai_attackDispatchByHitElement3(element_offset, handler);
@@ -26811,7 +26811,7 @@ Next sub_8107610(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8107624 ── */
+/* ── aiAttack_tickStepTimerAndArmHit_8107624 ── */
 /* First value written to the AttackElement byte, which doubles as the "countdown started" mark. */
 #define COUNTDOWN_STARTED 4
 /* HitElement value written once the countdown has run out. */
@@ -26880,8 +26880,8 @@ static CountdownResult tick_attack_countdown_sub_8107624(AIAttackVars *attack, b
     return result;
 }
 
-/* sub_8107624(r7 = AI attack vars) -> r0, flags */
-Next sub_8107624(void) {
+/* aiAttack_tickStepTimerAndArmHit_8107624(r7 = AI attack vars) -> r0, flags */
+Next aiAttack_tickStepTimerAndArmHit_8107624(void) {
     CountdownResult result = tick_attack_countdown_sub_8107624(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.returnValue;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);
@@ -27988,11 +27988,11 @@ static inline call_sub_81098C4_result call_sub_81098C4(u32 r5, u32 r7) {
 }
 
 typedef struct { u32 r3; } call_sub_810990E_result;
-/* register form: generated wrapper: sub_810990E has no typed C interface yet */
+/* register form: generated wrapper: aiAttack_setSlideVelocityToTarget_810990E has no typed C interface yet */
 static inline call_sub_810990E_result call_sub_810990E(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_810990E);
+    GUEST_CALL(aiAttack_setSlideVelocityToTarget_810990E);
     return (call_sub_810990E_result){ R3 };
 }
 
@@ -29052,7 +29052,7 @@ Next sub_8109F8A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8109F96 ── */
+/* ── battle_attackExitRunUpdateAndCleanup_8109F96 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_hoverBobObjectUpdate_result_sub_8109F96;
 /* register form: generated wrapper: battle_hoverBobObjectUpdate has no typed C interface yet */
@@ -29083,8 +29083,8 @@ static void hover_bob_and_end_action(u32 object, u32 bob_r7, u32 bob_r8) {
     call_battle_object_onAction8EndClearExtraVars_8109FA2_sub_8109F96(bob.r5);
 }
 
-/* sub_8109F96(r5 = battle object, r7, r8 = passed on to the hover bob update) */
-Next sub_8109F96(void) {
+/* battle_attackExitRunUpdateAndCleanup_8109F96(r5 = battle object, r7, r8 = passed on to the hover bob update) */
+Next battle_attackExitRunUpdateAndCleanup_8109F96(void) {
     hover_bob_and_end_action(R5, R7, R8);
     RETURN_TO_CALLER();
 }
@@ -30707,7 +30707,7 @@ Next ai_dispatchScriptStateHandlers(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810AAD0 ── */
+/* ── aiScript_chooseNextStateByCheck_810AAD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r5, r6; } call_sub_810AC9A_result;
 /* register form: generated wrapper: sub_810AC9A has no typed C interface yet */
@@ -30735,8 +30735,8 @@ static void choose_next_ai_script(u32 obj) {
         ST8(ai_state + oAIState_ScriptId, SCRIPT_ON_FAILURE);
 }
 
-/* sub_810AAD0(r5 = battle object, r6 = AI state); r1, r3, r5 are left as sub_810AC9A sets them */
-Next sub_810AAD0(void) {
+/* aiScript_chooseNextStateByCheck_810AAD0(r5 = battle object, r6 = AI state); r1, r3, r5 are left as sub_810AC9A sets them */
+Next aiScript_chooseNextStateByCheck_810AAD0(void) {
     choose_next_ai_script(R5);
     RETURN_TO_CALLER();
 }
@@ -30842,7 +30842,7 @@ Next battle_pickRandomPanelFromEffectParam(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810AD9E ── */
+/* ── aiAttack_pickRandomPanelByAlliance_810AD9E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_sub_810AD9E;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
@@ -30872,8 +30872,8 @@ static void query_panels_for_alliance(u32 battle_object) {
     call_sub_8015C94(panel_params.r2, panel_params.r3, battle_object);
 }
 
-/* sub_810AD9E(r5 = battle object) -> r0-r3 and N/Z as left by sub_8015C94 */
-Next sub_810AD9E(void) {
+/* aiAttack_pickRandomPanelByAlliance_810AD9E(r5 = battle object) -> r0-r3 and N/Z as left by sub_8015C94 */
+Next aiAttack_pickRandomPanelByAlliance_810AD9E(void) {
     query_panels_for_alliance(R5);
     RETURN_TO_CALLER();
 }

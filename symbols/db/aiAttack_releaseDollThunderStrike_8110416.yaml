@@ -1,0 +1,63 @@
+name: aiAttack_releaseDollThunderStrike_8110416
+address: '0x08110416'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_releaseDollThunderStrike_8110416. Releases the charged attack: sets
+  the attack state, spawns the Doll Thunder strike one panel in front of the attacker, spawns a tethered
+  helper object, stores its pointer, sets a flag, plays the strike sound, and sets the hit element.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackChargeStep says it advances to this function when the charge timer runs out, so this
+    is the strike step after charging.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110416|aiAttack_releaseDollThunderStrike_8110416'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It spawns the Doll Thunder object (spawnDollThunderObject_80D5890) using the front-panel offset
+    from object_getFrontDirection, passing the charge cycles and attack damage, then spawns a tethered
+    object 0x54 and plays a sound effect.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets the attack-state byte to 6, the animation to 2, and the hit element to 8, which marks
+    the attack as now active.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFrontDirection is added to PanelX before spawnDollThunderObject_80D5890 is called,
+    so the strike appears in front of the attacker. This matches the meaning.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110416' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_spawnOwnedObject54 is called right after the strike spawn, and its result is stored at
+    AiAttackParam plus 4. This is the tethered helper object in the meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: PlaySoundEffect is called with 0x9b + 0xff, which is the strike sound. The function also sets
+    HitElement to 8 and writes the charge cycles and damage into the strike, which the summary leaves
+    out but does not contradict.
+open_questions:
+- The exact meaning of the attack-state value 6 and of the tethered object 0x54 is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8110416 -> aiAttack_releaseDollThunderStrike_8110416
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8110416

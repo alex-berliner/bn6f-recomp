@@ -2605,7 +2605,7 @@ Next pet_drawBattleChipCursorOam_8127374(void) {
 /* ── chatbox_event163Progress_81273B4 ── */
 /* chatbox_event163Progress_81273B4:
  * Event-163 chatbox script handler. If the event flag is set, advance the
- * event's progress counter (obtained via sub_8121198 from the toolkit-side
+ * event's progress counter (obtained via battle_getCurNaviStatDelta_8121198 from the toolkit-side
  * record) by one, capping the "finished" state at 15, and queue the matching
  * text script entry (18 normally, 19 once complete).
  * Preserves r4-r7 across the callee calls, as the original's push/pop does. */
@@ -2625,7 +2625,7 @@ Next chatbox_event163Progress_81273B4(void) {
     /* the per-event data record hangs off the toolkit object */
     u32 data = LD32(R10 + oToolkit_Unk200a220_Ptr);
 
-    GUEST_CALL(sub_8121198);          /* returns current progress in R0 */
+    GUEST_CALL(battle_getCurNaviStatDelta_8121198);          /* returns current progress in R0 */
     u32 progress = R0 + 1;
 
     u32 textId;

@@ -1,0 +1,63 @@
+name: battleObject_dispatchGuiSpriteSubstate_811E57C
+address: '0x0811E57C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchGuiSpriteSubstate_811E57C. Reads the object''s sub-state
+  byte at r5+8 and calls the GUI sprite handler that matches it, from a three-entry table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a byte at r5+8, uses it as an index into a three-entry table of handler addresses,
+    and calls the chosen handler through a BX with a saved return address.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first table entry is initGuiTopRightSprite, which sets up a fixed GUI sprite, so the handlers
+    are sprite setup or update routines for the object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_scanHitboxesAndSetFlags_80466D8 calls it while it updates per-object hitbox and
+    on-screen flags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E57C|battleObject_dispatchGuiSpriteSubstate_811E57C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ldrb r1, [r5,#8] reads the sub-state byte, then ldr r0, [r0,r1] loads a handler address from
+    the table at off_811E590, and bx r0 calls it with lr set to the return address.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E57C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The table holds three handler words: initGuiTopRightSprite+1, sub_811E5EC+1 and sub_811E5F8+1.
+    The index is used as a raw byte offset into a word table, so the valid sub-state values are 0, 4 and
+    8. The entry for state 0 is an init routine, not a per-frame tick, which the name does not contradict
+    since it only says the handler is chosen by sub-state.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battleObject_scanHitboxesAndSetFlags_80466D8 is confirmed and handles per-object
+    hitbox and flag updates, so this dispatcher runs as part of a battle object's update. The caller entry
+    does not itself say it calls this function.
+open_questions:
+- What the two other handlers, sub_811E5EC and sub_811E5F8, do, and what the sub-state values stand for.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_811E57C -> battleObject_dispatchGuiSpriteSubstate_811E57C
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_811E57C

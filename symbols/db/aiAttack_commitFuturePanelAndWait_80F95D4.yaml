@@ -1,0 +1,73 @@
+name: aiAttack_commitFuturePanelAndWait_80F95D4
+address: '0x080F95D4'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_commitFuturePanelAndWait_80F95D4. On first entry (AttackElement is 0)
+  it sets AttackElement to 4 (wood), sets the animation to 3, copies the reserved future panel into the
+  current panel, releases the reservation, updates coordinates and collision, sets movement flags and
+  starts a timer of 3. On later calls it counts the timer down, and when it reaches zero it sets HitElement
+  to 8, which selects ai_woodAttackStrikeStep.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call (AttackElement zero) it copies FuturePanelX/Y into PanelX/Y, releases the
+    panel reservation, recomputes coordinates and collision panels, and sets the currently-moving flag.
+    This matches the move commit done by ai_panelMoveStep.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later calls decrement StepTimer and, when it expires, store 8 into HitElement. That is the exit
+    to the next state, so the routine is a timed step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached only through the dispatcher sub_80F953C, as one of the attack-phase handlers in
+    its table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F95D4|aiAttack_commitFuturePanelAndWait_80F95D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first branch runs when AttackElement is 0. It stores 4 into AttackElement, stores 3 into
+    CurAnim, and copies FuturePanelX and FuturePanelY into PanelX and PanelY, which matches moving onto
+    the reserved future panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F95D4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the panel copy the function calls object_removePanelReserve, object_setCoordinatesFromPanels
+    and object_updateCollisionPanels, then clears flag 0x40 and sets the currently-moving flag. These
+    confirmed callees support the panel commit meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first branch stores 3 into StepTimer and returns. The other branch (loc_80F960C, an internal
+    label in this function) decrements StepTimer, returns while it is still above zero, and otherwise
+    stores 8 into HitElement. The existing summary says it advances the hit element state, and this is
+    the exact transition.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller is sub_80F953C, which dispatches on HitElement. Index 4 is this function and
+    index 8 is ai_woodAttackStrikeStep, which fits the state change to 8.
+open_questions:
+- Why element 4 (wood) is assigned here, and the meaning of the value 8 that ends the step, are not clear
+  from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80F95D4 -> aiAttack_commitFuturePanelAndWait_80F95D4
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F95D4

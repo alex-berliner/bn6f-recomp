@@ -1,0 +1,67 @@
+name: aiAttack_tickMoveTimerAndResume_80F88BC
+address: '0x080F88BC'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_tickMoveTimerAndResume_80F88BC. Counts down the attack step timer. When
+  it reaches zero, it clears flag 0x40 on the object, sets the currently-moving flag, and sets the hit
+  element to 12.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It decrements the step timer in the AI attack vars each call and returns while the timer is
+    still above zero.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer runs out it clears flag 0x40 with object_clearFlag, sets the CurrentlyMoving
+    flag with object_setFlag1, and sets HitElement to 0xC.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80F87FE, the same caller as sub_80F882C, which sets the step timer
+    and the move state that this function completes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F88BC|aiAttack_tickMoveTimerAndResume_80F88BC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly decrements StepTimer with ldrh, sub, and strh, then branches with bgt to return
+    if the timer is still greater than zero. The readable C follows the same logic.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F88BC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer runs out, it calls object_clearFlag with 0x40 and object_setFlag1 with the CURRENTLY_MOVING_1
+    bit, then stores 0xC in HitElement. This matches the summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is entry 2 of the jump table in sub_80F87FE, so it is a timed phase handler of the attack.
+    Both callees are confirmed.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The meaning of flag 0x40 and of hit element 0xC is not known from this context. The caller is also unnamed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80F88BC -> aiAttack_tickMoveTimerAndResume_80F88BC
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F88BC

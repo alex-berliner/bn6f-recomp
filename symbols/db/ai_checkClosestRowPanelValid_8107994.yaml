@@ -1,0 +1,58 @@
+name: ai_checkClosestRowPanelValid_8107994
+address: '0x08107994'
+kind: function
+status: probable
+summary: 'Proposed name: ai_checkClosestRowPanelValid_8107994. Finds the closest matching panel row behind
+  the enemy using a table-selected filter. It returns that row value only if the panel passes the flag
+  check, and clears the result to 0 when the panel fails the check or no row is found.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_getClosestPanelMatchingRowFiltered with a table entry chosen by the object's
+    panel-related byte. If a row is found, it runs object_checkPanelParameters on the given coordinates
+    and returns 0 when that check passes, otherwise it returns the row.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is referenced from sub_8106CAC and sub_8106D18, which are unnamed, so the role of the returned
+    value is only partly known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107994|ai_checkClosestRowPanelValid_8107994'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The row search is called first. A zero result exits directly with 0 through beq.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107994' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The row result is saved, object_checkPanelParameters is called on the panel, and the saved
+    row is restored. A nonzero check result returns the row value in r0, while a zero check result sets
+    r0 to 0 (mov r0, #0), which matches the clear-on-fail behaviour.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table byte_81079CC is indexed by the object field at offset 0x16, which selects the filter
+    arguments for the row search.
+open_questions:
+- The meaning of the returned value and the flag masks in the table at byte_81079CC are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8107994 -> ai_checkClosestRowPanelValid_8107994
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8107994

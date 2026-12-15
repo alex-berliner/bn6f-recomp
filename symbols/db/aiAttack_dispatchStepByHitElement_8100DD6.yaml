@@ -1,0 +1,60 @@
+name: aiAttack_dispatchStepByHitElement_8100DD6
+address: '0x08100DD6'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8100DD6. Reads the HitElement byte of the attack
+  vars, uses it as an offset into the wood strike step table, and calls the handler found there, so the
+  attack moves through its phases.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of four handler
+    pointers, and calls the selected handler with a bx through lr. It is a plain jump-table dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The handlers it jumps to are ai_beginWoodStrikeAttack (the first attack phase) and ai_updateAttackStep
+    (the per-frame tick), so the table is a sequence of attack phases. The caller sub_8100144 is a picker
+    that chooses among candidates, which fits a dispatch on the chosen attack state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100DD6|aiAttack_dispatchStepByHitElement_8100DD6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine loads the byte at HitElement with ldrb, reads the word at off_8100DE8 plus that
+    offset, and calls it with mov lr, pc and bx r1. The C wrapper does the same with LD8 and LD32.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100DD6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The table has four entries at offsets 0, 4, 8 and 0xC: ai_beginWoodStrikeAttack, sub_8100E26,
+    sub_8100E54 and ai_updateAttackStep. The step handlers write 4, 8 and 0xC to HitElement to select
+    the next phase, so the value acts as a phase index.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The exact trigger for each hit element value is not visible in this context. The caller sub_8100144
+  may set it.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8100DD6 -> aiAttack_dispatchStepByHitElement_8100DD6
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8100DD6

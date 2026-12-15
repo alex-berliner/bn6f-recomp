@@ -66,5 +66,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f ce3b7e74
+  tool: tools/symdoc.py
 previous_names:
 - sub_809A630

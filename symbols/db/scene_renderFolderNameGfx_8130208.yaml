@@ -1,0 +1,57 @@
+name: scene_renderFolderNameGfx_8130208
+address: '0x08130208'
+kind: function
+status: probable
+summary: 'Proposed name: scene_renderFolderNameGfx_8130208. Renders the folder name text graphics for
+  a folder index taken from the low nibble of the byte at word_2023FA0, into VRAM 0x06010C00.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads a byte from word_2023FA0, masks it to 4 bits, and uses it as an index into the TextScriptFolderNames
+    table, then passes the chosen text and graphics parameters to renderTextGfx_8045F8C.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from the same scene setup code as t4_sceneInit, which handles scene init, so it
+    likely draws a scene label during setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130208|scene_renderFolderNameGfx_8130208'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The index comes from ldrb of word_2023FA0 with the result masked by 0xf, so it is a 4-bit value
+    read from stored state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130208' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: r0 is set to TextScriptFolderNames, which is the table the index selects from, and the call
+    goes to renderTextGfx_8045F8C with that table, index and buffer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The destination word 0x6010C00 is loaded as r3, so the text tiles are written to a fixed graphics
+    address. The callee is confirmed to hand a glyph chunk selected by index to the text renderer.
+open_questions:
+- The meaning of the index in word_2023FA0 and what the rendered folder name is shown for are not known
+  from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8130208 -> scene_renderFolderNameGfx_8130208
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8130208

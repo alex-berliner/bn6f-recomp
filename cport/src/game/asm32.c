@@ -748,7 +748,7 @@ Next battle_cleanupAndUpdateObject(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810E386 ── */
+/* ── ai_clearExtraVarsAndLoadTimer_810E386 ── */
 /* Object field that receives the per-version value. */
 #define OBJECT_VERSION_VALUE_OFFSET 0x7C
 
@@ -768,8 +768,8 @@ static u32 init_version_value(u32 object) {
     return value;
 }
 
-/* sub_810E386(r5 = battle object) -> r0 = stored value, r1 = field offset */
-Next sub_810E386(void) {
+/* ai_clearExtraVarsAndLoadTimer_810E386(r5 = battle object) -> r0 = stored value, r1 = field offset */
+Next ai_clearExtraVarsAndLoadTimer_810E386(void) {
     R0 = init_version_value(R5);
     R1 = OBJECT_VERSION_VALUE_OFFSET;
     SET_FLAGS_NZ(R1);
@@ -796,7 +796,7 @@ Next ai_resetAttackElementAndTimer(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810E6E2 ── */
+/* ── aiAttack_tickStepTimerAndArmHit_810E6E2 ── */
 /* Hit element value written when the step timer runs out. */
 #define HIT_ELEMENT_ARMED 0x18
 
@@ -810,8 +810,8 @@ static void tick_step_timer_then_set_elements(AIAttackVars *attackVars) {
     attackVars->AttackElement = 0;
 }
 
-/* sub_810E6E2(r7 = AI attack vars) */
-Next sub_810E6E2(void) {
+/* aiAttack_tickStepTimerAndArmHit_810E6E2(r7 = AI attack vars) */
+Next aiAttack_tickStepTimerAndArmHit_810E6E2(void) {
     tick_step_timer_then_set_elements(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
@@ -977,10 +977,10 @@ Next sub_810EB5C(void) {
 /* ── battle_getObjPanelXy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5; } call_sub_810EB86_result;
-/* register form: generated wrapper: sub_810EB86 has no typed C interface yet */
+/* register form: generated wrapper: battle_pickRandomPanelForObject_810EB86 has no typed C interface yet */
 static inline call_sub_810EB86_result call_sub_810EB86(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_810EB86);
+    GUEST_CALL(battle_pickRandomPanelForObject_810EB86);
     return (call_sub_810EB86_result){ R0, R1, R2, R3, R5 };
 }
 
@@ -989,7 +989,7 @@ typedef struct {
     u32 y;
 } PanelXy;
 
-/* Get the panel (column, row) for a battle object. sub_810EB86 gets the first say:
+/* Get the panel (column, row) for a battle object. battle_pickRandomPanelForObject_810EB86 gets the first say:
  * if it returns a nonzero r0, its r0/r1 are the answer. Otherwise the answer is the
  * panel of the object that r5 points to after that call. */
 static PanelXy get_obj_panel_xy(u32 obj) {
@@ -2313,7 +2313,7 @@ static void run_actor_state_handler(u32 scriptId, u32 handler) {
 
 /* Run the handler for the actor AI's current script state.
  * The script id is already a byte offset into the handler table (0, 4 or 8):
- * nearby-actor/timeout check, dash attack init, or sub_810FF1C. */
+ * nearby-actor/timeout check, dash attack init, or aiAttack_beginTargetApproach_810FF1C. */
 static void dispatch_actor_state(AIState *aiState) {
     u32 scriptId = aiState->ScriptId;
     u32 handler = LD32(A_off_810FDE4 + scriptId);
@@ -4509,7 +4509,7 @@ Next ai_resetAttackTimerAheadPanel(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8111750 ── */
+/* ── ai_pickRandomOffRowPanelForIndex_8111750 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_ai_pickRandomOffRowPanelFromOffsets_result;
 /* register form: generated wrapper: ai_pickRandomOffRowPanelFromOffsets has no typed C interface yet */
@@ -4536,8 +4536,8 @@ static call_ai_pickRandomOffRowPanelFromOffsets_result pick_off_row_panel_from_l
                                                     offsetList, object, arg6);
 }
 
-/* sub_8111750(r0-r3, r4 = offset list index, r5, r6) -> r0, r1 */
-Next sub_8111750(void) {
+/* ai_pickRandomOffRowPanelForIndex_8111750(r0-r3, r4 = offset list index, r5, r6) -> r0, r1 */
+Next ai_pickRandomOffRowPanelForIndex_8111750(void) {
     u32 listIndex = R4;
     call_ai_pickRandomOffRowPanelFromOffsets_result panel =
         pick_off_row_panel_from_list(R0, R1, R2, R3, listIndex, R5, R6);
@@ -8454,7 +8454,7 @@ Next sub_81130FC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8113108 ── */
+/* ── battleObject_clearRelatedAndTickHover_8113108 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_clearRelatedObject1Ptr_8113114 has no typed C interface yet */
 static inline void call_battleObject_clearRelatedObject1Ptr_8113114_sub_8113108(u32 r4, u32 r5) {
@@ -8481,8 +8481,8 @@ static void update_hovering_object(u32 stepArg, u32 obj, u32 bobArg7, u32 bobArg
     call_battle_hoverBobObjectUpdate_sub_8113108(obj, bobArg7, bobArg8);
 }
 
-/* sub_8113108(r4, r5 = battle object, r7, r8) */
-Next sub_8113108(void) {
+/* battleObject_clearRelatedAndTickHover_8113108(r4, r5 = battle object, r7, r8) */
+Next battleObject_clearRelatedAndTickHover_8113108(void) {
     update_hovering_object(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
@@ -9700,12 +9700,12 @@ static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelPa
 }
 
 typedef struct { u32 r0, r1; } call_sub_8114C90_result;
-/* register form: generated wrapper: sub_8114C90 has no typed C interface yet */
+/* register form: generated wrapper: snakearm_pickRandomMatchingPanel_8114C90 has no typed C interface yet */
 static inline call_sub_8114C90_result call_sub_8114C90(u32 r2, u32 r3, u32 r5) {
     R2 = r2;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(sub_8114C90);
+    GUEST_CALL(snakearm_pickRandomMatchingPanel_8114C90);
     return (call_sub_8114C90_result){ R0, R1 };
 }
 
@@ -11120,7 +11120,7 @@ Next battleObject_tickColorShaderFromExtraVars_81159DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8115CD8 ── */
+/* ── aiAttack_dispatchHitElementTick_8115CD8 ── */
 /* Run the current phase of a charged attack through its handler table:
  * charge update, then attack on the flagged frame, then exit after a delay.
  * The phase byte is already a byte offset into the table (0, 4, 8). */
@@ -11150,9 +11150,9 @@ static void run_charged_attack_phase(u32 attack_vars) {
     call_attack_phase_handler(phase_offset, handler);
 }
 
-/* sub_8115CD8(r7 = AI attack vars); r5, r6 and r10 pass through to the handler,
+/* aiAttack_dispatchHitElementTick_8115CD8(r7 = AI attack vars); r5, r6 and r10 pass through to the handler,
  * and the output registers are whatever the handler leaves. */
-Next sub_8115CD8(void) {
+Next aiAttack_dispatchHitElementTick_8115CD8(void) {
     run_charged_attack_phase(R7);
     RETURN_TO_CALLER();
 }
@@ -11192,7 +11192,7 @@ Next ai_attackOnFlagFrame(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8115E4C ── */
+/* ── ai_dispatchScriptIdTick_8115E4C ── */
 /* Call one script handler through its code address.
  * register form: the handler is reached through a jump table, and r4/r6 (the caller's
  * values, r6 = AI state) must survive it even if the handler changes them. */
@@ -11217,8 +11217,8 @@ static void run_ai_script_step(u32 ai_state) {
     call_script_handler_sub_8115E4C(script_id, handler);
 }
 
-/* sub_8115E4C(r6 = AI state); the other registers pass through to and from the handler */
-Next sub_8115E4C(void) {
+/* ai_dispatchScriptIdTick_8115E4C(r6 = AI state); the other registers pass through to and from the handler */
+Next ai_dispatchScriptIdTick_8115E4C(void) {
     run_ai_script_step(R6);
     RETURN_TO_CALLER();
 }
@@ -13020,7 +13020,7 @@ Next sprite_clearScaleAndMakeUnscalable_8116E08(void) {
  *
  * Reads the word offset of the current state from [R5+8] and tail-calls the
  * matching handler out of the table at off_8116E24:
- *   offset 0 -> battle_objectInit_8116E30, 4 -> battle_objectUpdateByKind_8116F34, 8 -> sub_8116FD4.
+ *   offset 0 -> battle_objectInit_8116E30, 4 -> battle_objectUpdateByKind_8116F34, 8 -> battleObject_stateMakeSpriteUnscalable_8116FD4.
  *
  * The original does this with `mov lr, pc; bx r0` followed by `pop {pc}`,
  * so the handler returns straight to this function's caller: it is a tail
@@ -13044,7 +13044,7 @@ Next stateDispatcher_3states_8116E10(void) {
         GUEST_CALL(battle_objectUpdateByKind_8116F34);
         break;
     case 8:
-        GUEST_CALL(sub_8116FD4);
+        GUEST_CALL(battleObject_stateMakeSpriteUnscalable_8116FD4);
         break;
     }
 
@@ -13831,7 +13831,7 @@ Next battleObject_setBeastOutAnim(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81171CC ── */
+/* ── battleObject_beastOutClearSpriteScale_81171CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_81171CC;
 /* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
@@ -13847,8 +13847,8 @@ static void clear_sprite_scaling(u32 object) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_81171CC(object);
 }
 
-/* sub_81171CC(r5 = object); r2, r3 and r5 are left as the sprite routine sets them */
-Next sub_81171CC(void) {
+/* battleObject_beastOutClearSpriteScale_81171CC(r5 = object); r2, r3 and r5 are left as the sprite routine sets them */
+Next battleObject_beastOutClearSpriteScale_81171CC(void) {
     clear_sprite_scaling(R5);
     RETURN_TO_CALLER();
 }
@@ -14229,7 +14229,7 @@ Next sprite_updatePalette(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811788C ── */
+/* ── object_isLinkedObjectActive_811788C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_sprite_playAnimationFrameSfx_result_sub_811788C;
 /* register form: generated wrapper: sprite_playAnimationFrameSfx has no typed C interface yet */
@@ -14263,8 +14263,8 @@ static u32 play_frame_sfx_and_check_object(u32 spriteOwner) {
     return LD8(object + OBJECT_HEADER_BYTE_1) != 0;
 }
 
-/* sub_811788C(r6) -> r0; r5 is saved across the calls, as in the original */
-Next sub_811788C(void) {
+/* object_isLinkedObjectActive_811788C(r6) -> r0; r5 is saved across the calls, as in the original */
+Next object_isLinkedObjectActive_811788C(void) {
     u32 savedR5 = R5;
     R0 = play_frame_sfx_and_check_object(R6);
     R5 = savedR5;
@@ -14832,7 +14832,7 @@ Next sub_8117B38(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8117B4A ── */
+/* ── palette_appendColourByIndex_8117B4A ── */
 /* Append the byte_8117B78 halfword entry for `id` to the output list at `cursor`.
  * Id 0 appends nothing. Returns the cursor for the next entry. */
 static u32 append_table_entry(u32 id, u32 cursor) {
@@ -14843,8 +14843,8 @@ static u32 append_table_entry(u32 id, u32 cursor) {
     return cursor;
 }
 
-/* sub_8117B4A(r0 = id, r6 = output cursor) -> r6 = advanced cursor */
-Next sub_8117B4A(void) {
+/* palette_appendColourByIndex_8117B4A(r0 = id, r6 = output cursor) -> r6 = advanced cursor */
+Next palette_appendColourByIndex_8117B4A(void) {
     R6 = append_table_entry(R0, R6);
     RETURN_TO_CALLER();
 }
@@ -14886,7 +14886,7 @@ Next copyTwoDigitNumberTiles_8117B94(void) {
 
 /* ── object_dispatchStateHandlerByByte8_8117BC8 ── */
 /* register form: dispatches via table at off_8117BDC indexed by a byte from the object at r5+8;
-   the targets (sprite_initGuiSlotA_8117BE8, sprite_runSubStateHandlerAndUpdate_8117C4C, sub_8117CCC) have no typed C interface yet */
+   the targets (sprite_initGuiSlotA_8117BE8, sprite_runSubStateHandlerAndUpdate_8117C4C, object_resetSpriteScaleHandler_8117CCC) have no typed C interface yet */
 static void dispatch_handler(void) {
     u32 table = A_off_8117BDC;
     u32 idx = LD8(R5 + 8);
@@ -15208,9 +15208,9 @@ static inline call_submenu_isOpen_81355D8_result call_submenu_isOpen_81355D8(voi
     return (call_submenu_isOpen_81355D8_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: sub_81312F4 has no typed C interface yet */
+/* register form: generated wrapper: submenu_getStateBlockPtr_81312F4 has no typed C interface yet */
 static inline u32 call_sub_81312F4(void) {
-    GUEST_CALL(sub_81312F4);
+    GUEST_CALL(submenu_getStateBlockPtr_81312F4);
     return R0;
 }
 
@@ -15226,7 +15226,7 @@ static inline call_sub_812068C_result call_sub_812068C(u32 r0, u32 r1, u32 r2, u
 }
 
 /* Submenu cursor update. If the submenu is not open (per submenu_isOpen_81355D8),
- * the submenu pointer comes from sub_81312F4 instead. The position is the halfword
+ * the submenu pointer comes from submenu_getStateBlockPtr_81312F4 instead. The position is the halfword
  * at +0x18 shifted left by 19 and subtracted from 0xC08003. The mode is 0x5140 when
  * the byte at +0x17 equals the halfword at +0x1E, else 0x6140. The result registers
  * and flags are left as the callee sets them. */
@@ -15955,7 +15955,7 @@ Next battleObject_clearBeastOutSubmenuFlag_8117FF8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811800C ── */
+/* ── battle_beastSpStepHalfwayToTarget_811800C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 step_halfway_to_target(u32 current, u32 target);
 /* generated wrapper: calc_stepHalfwayToTarget_8118320 calls its typed function step_halfway_to_target directly (C values, no guest registers) */
@@ -15983,8 +15983,8 @@ static void ease_toward_target(u32 work) {
     }
 }
 
-/* sub_811800C(r5 = work struct) */
-Next sub_811800C(void) {
+/* battle_beastSpStepHalfwayToTarget_811800C(r5 = work struct) */
+Next battle_beastSpStepHalfwayToTarget_811800C(void) {
     ease_toward_target(R5);
     RETURN_TO_CALLER();
 }
@@ -16740,11 +16740,11 @@ Next beastOutOrProgramAdvanceSetTransform_811842C(void) {
 /* ── sub_81184A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6; } call_sub_8118744_result;
-/* register form: generated wrapper: sub_8118744 has no typed C interface yet */
+/* register form: generated wrapper: battle_easeSubRecordFieldsStep_8118744 has no typed C interface yet */
 static inline call_sub_8118744_result call_sub_8118744(u32 r5, u32 r6) {
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_8118744);
+    GUEST_CALL(battle_easeSubRecordFieldsStep_8118744);
     return (call_sub_8118744_result){ R5, R6 };
 }
 
@@ -18261,7 +18261,7 @@ Next sub_8118DFC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8118E78 ── */
+/* ── npc_getAttachedSubRecordPtr_8118E78 ── */
 /* Mask for the part of the header's sprite offset byte that is used as the offset. */
 enum { SUB_BLOCK_OFFSET_MASK = 0xF0 };
 
@@ -18273,8 +18273,8 @@ static u8 *object_sub_block_address(ObjectHeader *object) {
     return (u8 *)object + offset;
 }
 
-/* sub_8118E78(r5 = object) -> r0 = address of the block inside the object */
-Next sub_8118E78(void) {
+/* npc_getAttachedSubRecordPtr_8118E78(r5 = object) -> r0 = address of the block inside the object */
+Next npc_getAttachedSubRecordPtr_8118E78(void) {
     R0 = (u32)(uintptr_t)object_sub_block_address(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
@@ -18950,7 +18950,7 @@ Next sub_8119118(void) {
 /* ── npc_StateModeDispatcher_8119364 ── */
 /* npc_StateModeDispatcher_8119364: dispatcher for the state machine object in r5. Reads the mode
  * byte at [r5+8] and calls one of three handlers via the table at
- * off_8119378 (battle_spriteInit_8119384 / battle_dispatchSpriteAction_81196A0 / sub_8119804).
+ * off_8119378 (battle_spriteInit_8119384 / battle_dispatchSpriteAction_81196A0 / npc_clearSpriteScaleCounter_8119804).
  *
  * Note the table is indexed with the raw mode byte (`ldr r0, [r0, r1]`), so
  * the byte itself holds the byte offset: 0, 4 or 8, one entry per 4-byte
@@ -18975,7 +18975,7 @@ Next npc_StateModeDispatcher_8119364(void) {
         GUEST_CALL(battle_dispatchSpriteAction_81196A0);
         break;
     case 8:
-        GUEST_CALL(sub_8119804);
+        GUEST_CALL(npc_clearSpriteScaleCounter_8119804);
         break;
     default:
         /* Not reachable in practice: the original would jump through a

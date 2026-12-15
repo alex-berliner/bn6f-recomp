@@ -1,0 +1,57 @@
+name: guiSprite_setPosIfSlotActive_811A838
+address: '0x0811A838'
+kind: function
+status: probable
+summary: 'Proposed name: guiSprite_setPosIfSlotActive_811A838. Moves a GUI sprite to the given x and y
+  only when the in-use flag of the struct entry at index r2 is nonzero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls getStructFrom2008450 with the index in r2, and branches past the update when the returned
+    in-use flag is zero. Otherwise it calls sprite_setCoordinates with the saved x and y arguments.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initGuiSpriteObject calls it while setting up a GUI sprite, and the callee names show it reads
+    a status flag and then sets position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A838|guiSprite_setPosIfSlotActive_811A838'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function saves r0 and r1 on the stack, calls getStructFrom2008450 with r2 as the index,
+    and branches to the epilogue on the zero flag (beq loc_811A852). The position call runs only when
+    the flag is set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A838' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the branch is not taken, it reloads the saved r0 and r1 and calls sprite_setCoordinates,
+    so the two values are the x and y position.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: initGuiSpriteObject is listed as a caller, which fits a GUI sprite setup routine that places
+    objects at preset positions.
+open_questions:
+- The exact meaning of the three preset positions chosen by initGuiSpriteObject is not shown here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_811A838 -> guiSprite_setPosIfSlotActive_811A838
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_811A838

@@ -4731,14 +4731,14 @@ static void sub_8125444_reg(void) {
     GUEST_CALL(battle_runTransition_8125444);
 }
 
-/* register form: calls sub_8126184 outside this file, which has no typed C interface yet */
+/* register form: calls battle_drawChipSlotStripsAltTick_8126184 outside this file, which has no typed C interface yet */
 static void sub_8126184_reg(void) {
-    GUEST_CALL(sub_8126184);
+    GUEST_CALL(battle_drawChipSlotStripsAltTick_8126184);
 }
 
-/* register form: calls sub_8126114 outside this file, which has no typed C interface yet */
+/* register form: calls battle_drawChipSlotStripsTick_8126114 outside this file, which has no typed C interface yet */
 static void sub_8126114_reg(void) {
-    GUEST_CALL(sub_8126114);
+    GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
 }
 
 /* register form: calls sub_8126554 outside this file, which has no typed C interface yet */
@@ -4762,7 +4762,7 @@ static void sub_81267F0_reg(void) {
 }
 
 /* Initialize battle-state fields on the object pointed to by R5, then run the
- * appropriate intro branch (sub_8126184 vs sub_8126114) based on a flag word,
+ * appropriate intro branch (battle_drawChipSlotStripsAltTick_8126184 vs battle_drawChipSlotStripsTick_8126114) based on a flag word,
  * finishing with the standard post-intro calls. */
 static void do_battle_intro(u32 obj_ptr) {
     u32 obj = obj_ptr;
@@ -5067,9 +5067,9 @@ static void call_8125444(void) {
     GUEST_CALL(battle_runTransition_8125444);
 }
 
-/* register form: calls sub_8126114 outside this file, which has no typed C interface yet */
+/* register form: calls battle_drawChipSlotStripsTick_8126114 outside this file, which has no typed C interface yet */
 static void call_8126114(void) {
-    GUEST_CALL(sub_8126114);
+    GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
 }
 
 /* register form: calls sub_8126554 outside this file, which has no typed C interface yet */
@@ -5134,9 +5134,9 @@ static void call_sub_8125E78_sub_8125198(void) {
     GUEST_CALL(bg_drawArenaTiles_8125E78);
 }
 
-/* register form: calls sub_8126184 outside this file, which has no typed C interface yet */
+/* register form: calls battle_drawChipSlotStripsAltTick_8126184 outside this file, which has no typed C interface yet */
 static void call_sub_8126184(void) {
-    GUEST_CALL(sub_8126184);
+    GUEST_CALL(battle_drawChipSlotStripsAltTick_8126184);
 }
 
 /* register form: calls sprite_setStructHalfwordPairOnThree_8117084 outside this file,

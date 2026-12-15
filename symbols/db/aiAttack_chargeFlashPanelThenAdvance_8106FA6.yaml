@@ -1,0 +1,64 @@
+name: aiAttack_chargeFlashPanelThenAdvance_8106FA6
+address: '0x08106FA6'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_chargeFlashPanelThenAdvance_8106FA6. Runs a charge-up phase. The first
+  call sets phase 4, loads StepTimer from AttackBoost2 and clears ChargeCycles. Later calls increment
+  ChargeCycles and highlight a panel region in front of the attacker on some cycles. When the timer expires
+  it sets HitElement to 0x10.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'On entry with AttackElement 0, it sets the element to 4, loads StepTimer from AttackBoost2
+    and clears ChargeCycles. Otherwise it increments ChargeCycles and, on alternating counts (carry from
+    lsr #3), calls object_highlightPanelRegion on a panel offset computed with object_getFrontDirection.'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the StepTimer runs out it sets HitElement to 0x10, which moves the attack to a different
+    handler.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8106FA6 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106FA6|aiAttack_chargeFlashPanelThenAdvance_8106FA6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is zero, the function sets it to 4, loads StepTimer from AttackBoost2 and
+    clears ChargeCycles, then returns without highlighting.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106FA6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Otherwise it increments ChargeCycles and calls object_highlightPanelRegion with the front-direction-plus-PanelX
+    column, PanelY row, shape 4 and the alliance and direction flags. The call is skipped when bit 2 of
+    ChargeCycles is set, so the flash alternates in blocks of four cycles.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On timer expiry it writes 0x10 to HitElement, which sub_8106ECE maps to sub_8106FE6 as the next
+    step.
+open_questions:
+- The meaning of ChargeCycles and AttackBoost2 is inferred from the variable names only, so the charge-up
+  interpretation is a guess.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8106FA6 -> aiAttack_chargeFlashPanelThenAdvance_8106FA6
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8106FA6

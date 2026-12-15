@@ -1,0 +1,58 @@
+name: link_resetOrStartWaitTimer_8130864
+address: '0x08130864'
+kind: function
+status: probable
+summary: 'Proposed name: link_resetOrStartWaitTimer_8130864. Calls eStruct200BC30_getJumpOffset00 and,
+  if it returns 0, resets the link hardware and clears the link buffers. Otherwise it starts a wait timer.
+  Then it sets [r5,#2] to 0x1C and clears [r5,#0xC] and [r5,#3].'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function branches on the result of eStruct200BC30_getJumpOffset00. A zero result calls link_resetHardwareAndClearLinkBuffers_81440D8,
+    and a nonzero result calls battle_initWaitTimer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is loc_812F1E2 inside sub_812F190, a link-related routine, and the callees
+    are all link or timer helpers. The name fits a link-side state transition that either resets or waits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130864|link_resetOrStartWaitTimer_8130864'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code branches on the result of eStruct200BC30_getJumpOffset00. A zero result calls link_resetHardwareAndClearLinkBuffers_81440D8,
+    and any other result calls battle_initWaitTimer. Both paths join at loc_8130878, which matches the
+    summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130864' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the branch the code stores 0x1C to [r5,#2] and zero to [r5,#0xC] and [r5,#3]. That is
+    the sub-state set and the two cleared bytes described in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The 50-frame wait comes from the description of battle_initWaitTimer, which is only probable.
+    The code here does not show the frame count itself.
+open_questions:
+- The exact meaning of the jump offset value and of state 0x1C is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8130864 -> link_resetOrStartWaitTimer_8130864
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8130864

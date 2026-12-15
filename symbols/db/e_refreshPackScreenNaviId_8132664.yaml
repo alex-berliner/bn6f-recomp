@@ -1,0 +1,53 @@
+name: e_refreshPackScreenNaviId_8132664
+address: '0x08132664'
+kind: function
+status: probable
+summary: 'Proposed name: e_refreshPackScreenNaviId_8132664. Computes the pack screen navi id and stores
+  it in the current pack screen navi byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function does nothing but call e_packScreenNaviId and pass its return value to e_setPackScreenNaviId,
+    so it is a simple compute-then-store wrapper.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Four callers, sub_804918A, sub_804946E, sub_804952C and sub_812A168, all run this wrapper, which
+    fits a refresh step before the pack screen is used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132664|e_refreshPackScreenNaviId_8132664'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function calls e_packScreenNaviId and passes its return value straight into e_setPackScreenNaviId.
+    That is exactly the compute and store sequence the meaning describes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132664' bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The callee descriptions match: the first builds the packed id from the screen table and the
+    navi choice, and the second stores it in the global byte. sub_812A168 is described as setting up the
+    packed screen ID during link screen setup, which fits.'
+open_questions:
+- Whether the callers always refresh on entry or only on some events.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8132664 -> e_refreshPackScreenNaviId_8132664
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8132664

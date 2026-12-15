@@ -1,0 +1,55 @@
+name: ai_dispatchStateScriptStep_810B350
+address: '0x0810B350'
+kind: function
+status: probable
+summary: 'Proposed name: ai_dispatchStateScriptStep_810B350. Dispatches the AI state script step selected
+  by the script id byte at the AI state''s oAIState_ScriptId offset, calling the handler from a table
+  of two entries.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The routine reads oAIState_ScriptId, uses it to index a pointer table, and calls the selected
+    handler. The table has two entries: sub_810B36C and ai_waitThenResetScript.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_waitThenResetScript idles for 60 frames and then resets the AI state script to script 0.
+    This suggests the table holds per-script step handlers, and genericAI_exitAttackStateOnStepTimer is
+    the caller that drives it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B350|ai_dispatchStateScriptStep_810B350'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly reads oAIState_ScriptId from r6, uses it as a byte offset into off_810B364, and
+    calls the handler through bx r1. This is a script-step dispatch on the script id.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B350' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds sub_810B36C (hypothesis) and ai_waitThenResetScript (probable). ai_waitThenResetScript
+    idles for 60 frames and then resets the script to 0, which fits a script step. The mapping is still
+    uncertain for ids other than 0, because the unscaled byte offset does not land on a word boundary.
+open_questions:
+- The purpose of sub_810B36C, which has no description, and the full set of script ids.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_810B350 -> ai_dispatchStateScriptStep_810B350
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_810B350

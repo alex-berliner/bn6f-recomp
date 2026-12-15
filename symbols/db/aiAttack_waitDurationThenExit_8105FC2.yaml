@@ -1,0 +1,61 @@
+name: aiAttack_waitDurationThenExit_8105FC2
+address: '0x08105FC2'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_waitDurationThenExit_8105FC2. Wait phase of an AI attack: on the first
+  tick it loads the attack duration into the step timer, then counts the timer down and, when it runs
+  out, sets the current animation to 0x14 and ends the attack.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is zero it sets it to 4 and copies AttackDuration into StepTimer. On later
+    calls it decrements StepTimer and, once it is no longer positive, sets the current anim to 0x14 and
+    calls object_exitAttackState_801171C.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from ai_attackDispatchByHitElement, which sends the current attack step to the
+    handler for the HitElement. Its callee object_exitAttackState_801171C tears down the current AI attack,
+    which fits a final wait-and-finish step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105FC2|aiAttack_waitDurationThenExit_8105FC2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is zero, the function sets it to 4, copies AttackDuration into StepTimer
+    and returns. This is the first-tick setup the meaning describes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105FC2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later ticks it subtracts 1 from StepTimer and returns while the result is greater than zero.
+    Otherwise it writes 0x14 to CurAnim and calls object_exitAttackState_801171C, which matches the exit
+    described.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee object_exitAttackState_801171C is the teardown routine that ends the current attack,
+    so the exit path fits the meaning. The caller ai_attackDispatchByHitElement is listed but does not
+    appear in the sub_8105FE6 jump table, so the dispatch link is unverified.
+open_questions:
+- The exact meaning of anim 0x14 and of AttackElement value 4 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8105FC2 -> aiAttack_waitDurationThenExit_8105FC2
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8105FC2

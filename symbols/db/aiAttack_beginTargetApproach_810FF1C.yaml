@@ -1,0 +1,68 @@
+name: aiAttack_beginTargetApproach_810FF1C
+address: '0x0810FF1C'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_beginTargetApproach_810FF1C. Starts an enemy approach attack: targets
+  the closest enemy, sets the panel choice callback to object_planPanelMove, sets the attack timing (a
+  table value, plus 60 frames when flag 0x8000 is set), then enters the approach movement state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores object_planPanelMove as the panel choose callback and stores the closest
+    enemy object as the attack target. It then sets duration, difficulty, and attack vars, and calls object_setAttack0
+    with a fixed attack id.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It ends by calling genericAI_movementRelated_8109952 and clearing the script id, which is the
+    setup-then-hand-off pattern of an attack start routine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached from ai_actorStateDispatch, the AI state dispatcher for enemy actors, which fits
+    it being one of the entry handlers for an attack state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF1C|aiAttack_beginTargetApproach_810FF1C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function stores object_planPanelMove+1 into the panel choose callback slot, which matches
+    the callee's role as a panel movement chooser.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF1C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It finds the closest enemy with the alliance flipped (eor 1) and stores the result as the attack
+    target object pointer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads the attack duration from a byte table indexed by the AI data version. It adds 0x3C
+    when object_getFlag returns bit 0x8000, which is the timing part of the meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets the attack vars and calls object_setAttack0(0xB) and genericAI_movementRelated_8109952,
+    the confirmed movement state machine whose first phase is approaching the target panel. This supports
+    the 'enters the movement state machine' part.
+open_questions:
+- The exact attack id (0xb) and the meaning of the duration table byte_810FD14 are not known from the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_810FF1C -> aiAttack_beginTargetApproach_810FF1C
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_810FF1C

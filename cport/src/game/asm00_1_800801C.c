@@ -7848,9 +7848,9 @@ static u32 stub_false(u32 battle_buf) {
     return R0;
 }
 
-/* register form: calls sub_8121198 outside this file, which has no typed C interface yet */
+/* register form: calls battle_getCurNaviStatDelta_8121198 outside this file, which has no typed C interface yet */
 static u32 get_flag_163_result(void) {
-    GUEST_CALL(sub_8121198);
+    GUEST_CALL(battle_getCurNaviStatDelta_8121198);
     return R0;
 }
 

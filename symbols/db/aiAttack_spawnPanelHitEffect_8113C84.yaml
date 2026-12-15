@@ -1,0 +1,64 @@
+name: aiAttack_spawnPanelHitEffect_8113C84
+address: '0x08113C84'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_spawnPanelHitEffect_8113C84. If the object passed in r0 is non-null
+  and has a non-zero value at offset 0x24, spawns a hit effect (id 0x20056 with the facing bit) on that
+  object''s panel, then sets the new effect''s Timer to the current object''s byte at offset 0x6e plus
+  0x20.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, ai_attackHitTarget, plays the attack animation and damage sound and marks the
+    target as hit, so an effect drawn on the target panel fits that step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113C84|aiAttack_spawnPanelHitEffect_8113C84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It takes panel column and row from the target object at offsets 0x12 and 0x13, converts them
+    with object_getCoordinatesForPanels, and spawns a type-0 effect with spawn_t1_0x0_EffectObject. It
+    then sets the effect's timer from a per-object value at offset 0x6e plus 0x20.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The panel column and row are read from [r0,#0x12] and [r0,#0x13] and passed to object_getCoordinatesForPanels.
+    So the effect is placed on the panel of the object in r0, which is the target in the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113C84' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function returns early if r0 is null or the halfword at [r0,#0x24] is zero. This is a validity
+    check before spawning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After spawn_t1_0x0_EffectObject, the function writes a halfword to the new object's Timer. The
+    value is the byte at [r5,#0x6e] plus 0x20, where r5 is the current battle object. This matches the
+    summary's per-object timer claim, though the meaning of offset 0x6e is not shown.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller ai_attackHitTarget is described as resolving an enemy attack on a hit. That fits
+    the hit-effect name, but it is only probable.
+open_questions:
+- The exact visual of the effect and the meaning of the 0x20056 flag word are not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8113C84 -> aiAttack_spawnPanelHitEffect_8113C84
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8113C84

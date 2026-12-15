@@ -1,0 +1,65 @@
+name: ai_getTierValueWithFlagBonus_80F9F00
+address: '0x080F9F00'
+kind: function
+status: probable
+summary: 'Proposed name: ai_getTierValueWithFlagBonus_80F9F00. Returns a value from the 4-byte tier table
+  {60, 50, 40, 30}, selected by sub_800FE28, and adds 60 if the battle object has either bonus flag bit
+  (mask 0xA000) set.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a tier table value through sub_800FE28, calls object_getFlag, and tests the
+    result against mask 0xa000. When the bit is set, it adds 0x3C (60) to the value before returning.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80F9FA6 calls this function alongside sub_80F9EC8, which is a sibling tier lookup. Both
+    appear to produce per-tier AI values, and this one adds a conditional bonus.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9F00|ai_getTierValueWithFlagBonus_80F9F00'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The C calls sub_800FE28 with the table address dword_80F9F20 and the object, then adds FLAG_BONUS
+    (0x3C, which is 60) when object_getFlag(object) & 0xA000 is nonzero. This matches the assembly: tst
+    r0, r1 with 0xa000, then add r4, #0x3c.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9F00' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table word 0x1E28323C holds the bytes 0x3C, 0x32, 0x28, 0x1E, which are 60, 50, 40, 30.
+    This matches the comment about the {60, 50, 40, 30} table.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80F9FA6 uses the return value as oAIAttackVars_AttackDuration, so the function returns a
+    timing or duration value for the attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The meaning of flag mask 0xa000 and of the table values (60, 50, 40, 30) is not known. It is also unclear
+  what the bonus represents.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80F9F00 -> ai_getTierValueWithFlagBonus_80F9F00
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F9F00

@@ -1,0 +1,70 @@
+name: sprite_variantWaitCountdownTick_811753C
+address: '0x0811753C'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_variantWaitCountdownTick_811753C. Variant object state step that, on first
+  entry, loads a duration from a table entry and counts it down one unit per call. When the count goes
+  negative it clears its state, advances the sequencer by 4 with object_advanceSequencerOffset, and returns
+  1 (done). Otherwise it returns 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets a flag at [r5+9], loads a halfword from the table entry returned by sub_81175C4
+    into [r5+0x10], and then decrements that counter each frame, returning 0 until it goes negative.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the countdown ends it clears the flag, advances the sequencer offset by 4 through object_advanceSequencerOffset,
+    and returns 1 to report completion.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_updateVariantObject runs this handler repeatedly until it reports done, which fits a
+    timed pause step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811753C|sprite_variantWaitCountdownTick_811753C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call, when the byte at [r5+9] is zero, it sets that byte to 1, gets an entry pointer
+    from sub_81175C4, and copies the halfword at entry+2 into the counter at [r5+0x10]. This is the duration
+    being read from the table entry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811753C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each call subtracts 1 from [r5+0x10]. While the result is still non-negative (bge) it returns
+    0. Once it goes negative, the function clears [r5+9] and the counter, then calls object_advanceSequencerOffset
+    with 4 and returns 1. This is the wait-then-advance behaviour in the name.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The return value of 0 or 1 matches the caller sprite_updateVariantObject, which runs its handlers
+    until one reports done. The callee object_advanceSequencerOffset is probable and matches the sequencer
+    advance described in its summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The countdown runs to -1, so the wait lasts the duration plus one step. This is a small detail
+    and does not change the meaning.
+open_questions:
+- What the table entry's halfword represents in game terms (frame count or similar) and what the wait
+  is for.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_811753C -> sprite_variantWaitCountdownTick_811753C
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_811753C

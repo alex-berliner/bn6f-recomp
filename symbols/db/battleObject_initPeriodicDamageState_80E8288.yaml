@@ -2,8 +2,8 @@ name: battleObject_initPeriodicDamageState_80E8288
 address: '0x080E8288'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_initPeriodicDamageState_80E8288. Gives the battle object name ID
-  0xD3, sets its HP and max HP to 1, switches it to the update state, then runs sub_80E829E on it.'
+summary: 'Proposed name: battleObject_initPeriodicDamageState_80E8288. Gives the battle object name ID 0xD3, sets
+  its HP and max HP to 1, switches it to the update state, then runs sub_80E829E on it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,24 +11,24 @@ evidence:
     to CUR_STATE_UPDATE, and then calls sub_80E829E.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x6e_80E8268 is a state dispatcher that runs handlers and then frees the object
-    slot. The callee sub_80E829E dispatches to battle_stateInitPeriodicElementDamage and battle_statePeriodicElementDamage,
+  detail: The caller t4_0x6e_80E8268 is a state dispatcher that runs handlers and then frees the object slot. The
+    callee sub_80E829E dispatches to battle_stateInitPeriodicElementDamage and battle_statePeriodicElementDamage,
     so this routine is the setup step for that periodic element damage effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8288|battleObject_initPeriodicDamageState_80E8288'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly stores 0xD3 to NameID, then 1 to HP and MaxHP, then writes CUR_STATE_UPDATE to
-    the combined state word, all relative to r5 (the battle object).
+  detail: The assembly stores 0xD3 to NameID, then 1 to HP and MaxHP, then writes CUR_STATE_UPDATE to the combined
+    state word, all relative to r5 (the battle object).
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8288' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The final bl calls sub_80E829E with the object still in r5, so the handler runs on the same
-    object that was just set up.
+  detail: The final bl calls sub_80E829E with the object still in r5, so the handler runs on the same object that
+    was just set up.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -53,5 +53,9 @@ changes:
   what: rename sub_80E8288 -> battleObject_initPeriodicDamageState_80E8288
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f ce3b7e74
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E8288

@@ -1,0 +1,65 @@
+name: ai_clearExtraVarsAndLoadTimer_810E386
+address: '0x0810E386'
+kind: function
+status: probable
+summary: 'Proposed name: ai_clearExtraVarsAndLoadTimer_810E386. Clears four extra variable words at object
+  offsets 0x08, 0x0C, 0x10 and 0x14, then loads a per-AI-version 16-bit value from a table into object+0x7c
+  and returns it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Zeroes four words at ExtraVars+8 to ExtraVars+0x14, then reads a byte from a table indexed by
+    AIData version and stores it at offset 0x7c. This is the same 0x7c slot that sub_810E1F0 fills.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from battle_8108F74, the virus per-frame update that indexes the AI tables, so it is
+    likely an init or reset step for an AI actor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E386|ai_clearExtraVarsAndLoadTimer_810E386'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly stores zero to ExtraVars+8, +0xc, +0x10 and +0x14. The C comment's range 0x08..0x17
+    covers these four words, so the clearing matches the summary.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E386' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code reads oBattleObject_AIDataPtr, then the version byte at oAIData_Version_16, and indexes
+    byte_810E174 with it. The result goes to offset 0x7c with strh, which matches 'loads a per-AI-version
+    value into its 0x7c slot'.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_810E1F0 reads the same byte_810E174 table for AttackDuration and adds 60 to the 0x7c value,
+    so treating that value as a timer or duration is consistent with the nearby code.
+  refs:
+  - cport/src/game/asm32.c
+open_questions:
+- Whether this is a one-time init or a reset on a state change, and what the 0x7c value controls, are
+  not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_810E386 -> ai_clearExtraVarsAndLoadTimer_810E386
+  where: bn6f 27d9d42e
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_810E386
