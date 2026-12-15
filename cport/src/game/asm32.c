@@ -14880,7 +14880,7 @@ Next palette_appendColourByIndex_8117B4A(void) {
 
 /* ── copyTwoDigitNumberTiles_8117B94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyByEightWords_result;
+typedef struct { u32 control_word; u32 last_word; } call_CopyByEightWords_result;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
 static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -14890,21 +14890,27 @@ static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1,
     return (call_CopyByEightWords_result){ R2, R3 };
 }
 
-/* Digit tiles are 0x20 bytes each in the table at A_unk_2031204. The tens tile is
- * skipped when it is zero, and both digit slots advance dest by one tile. The
- * original's BIOS Div (SWI 6) is signed and truncates toward zero, matching C's
+/* Each digit tile is DIGIT_TILE_BYTES long in the table at A_unk_2031204. The tens
+ * tile is skipped when it is zero, and both digit slots advance dest by one tile.
+ * The original's BIOS Div (SWI 6) is signed and truncates toward zero, matching C's
  * / and % on s32, so the digits are computed directly.
  * Returns the advanced destination pointer. */
+enum {
+    DECIMAL_BASE = 10,
+    DIGIT_TILE_BYTES = 0x20,
+    DIGIT_TILE_SHIFT = 5,
+};
+
 static u32 copy_two_digit_tiles(u32 number, u32 dest) {
-    s32 tens = (s32)number / 10;
-    s32 ones = (s32)number % 10;
+    s32 tens = (s32)number / DECIMAL_BASE;
+    s32 ones = (s32)number % DECIMAL_BASE;
 
     if (tens != 0)
-        call_CopyByEightWords(A_unk_2031204 + ((u32)tens << 5), dest, 0x20);
-    dest += 0x20;
+        call_CopyByEightWords(A_unk_2031204 + ((u32)tens << DIGIT_TILE_SHIFT), dest, DIGIT_TILE_BYTES);
+    dest += DIGIT_TILE_BYTES;
 
-    call_CopyByEightWords(A_unk_2031204 + ((u32)ones << 5), dest, 0x20);
-    return dest + 0x20;
+    call_CopyByEightWords(A_unk_2031204 + ((u32)ones << DIGIT_TILE_SHIFT), dest, DIGIT_TILE_BYTES);
+    return dest + DIGIT_TILE_BYTES;
 }
 
 /* copyTwoDigitNumberTiles_8117B94(r0 = number, r6 = dest) -> r6 */

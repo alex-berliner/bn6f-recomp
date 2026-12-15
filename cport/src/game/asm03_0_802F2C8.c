@@ -1460,7 +1460,7 @@ Next LoadGFXAnimsForMapGroup(void) {
 
 /* ── npc_freeAllObjectsThenSpawnObjectsFromList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
+typedef struct { u32 spawn_carry_first, spawn_carry_second, leftover_a, leftover_b, leftover_c, leftover_d, leftover_e, leftover_f, leftover_g; } call_FreeAllObjectsOfSpecifiedTypes_result;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
 static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -1472,7 +1472,7 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSp
     return (call_FreeAllObjectsOfSpecifiedTypes_result){ R3, R4, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r3, r4; } call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result;
+typedef struct { u32 object, script_selector, spawn_carry_first, spawn_carry_second; } call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result;
 /* register form: generated wrapper: npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c has no typed C interface yet */
 static inline call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -1485,8 +1485,8 @@ static inline call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result 
 
 #define NPC_LIST_END 0xFF
 
-/* Final values of r0-r2: the list cursor, the NPC index (or the current list
- * pointer if nothing was done) and the last list entry read. */
+/* Where the list walk ended: the list cursor, the NPC index (or the current
+ * list pointer if nothing was done) and the last list entry read. */
 typedef struct {
     u32 cursor;
     u32 index;
@@ -1495,40 +1495,44 @@ typedef struct {
 
 /* Switch the overworld to a new NPC script list: free every NPC object, then
  * spawn one for each script in the 0xFF-terminated list. Does nothing if the
- * list is already the current one. r5-r7 are only forwarded to the object
- * freeing routine; entry_script is returned unchanged when nothing is done. */
-static NpcListResult load_npc_list(u32 list, u32 entry_script, u32 toolkit,
-                                   u32 r5, u32 r6, u32 r7) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 current_list = LD32(game_state + oGameState_Ptr_20);
+ * list is already the current one. The three free_context values are only
+ * forwarded to the object freeing routine; entry_script is returned unchanged
+ * when nothing is done. */
+static NpcListResult load_npc_list(const u32 *list, u32 entry_script,
+                                   u32 free_context_a, u32 free_context_b,
+                                   u32 free_context_c) {
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 list_address = (u32)(uintptr_t)list;
+    u32 current_list = game_state->Ptr_20;
     NpcListResult result;
 
-    if (list == current_list) {
-        result.cursor = list;
+    if (list_address == current_list) {
+        result.cursor = list_address;
         result.index = current_list;
         result.script = entry_script;
         return result;
     }
-    ST32(game_state + oGameState_Ptr_20, list);
+    game_state->Ptr_20 = list_address;
 
     call_FreeAllObjectsOfSpecifiedTypes_result freed =
-        call_FreeAllObjectsOfSpecifiedTypes(OVERWORLD_NPC_OBJECT_F, game_state, r5, r6, r7);
+        call_FreeAllObjectsOfSpecifiedTypes(OVERWORLD_NPC_OBJECT_F, (u32)(uintptr_t)game_state,
+                                            free_context_a, free_context_b, free_context_c);
 
-    u32 r3 = freed.r3;
-    u32 r4 = freed.r4;
-    u32 cursor = list;
+    u32 carry_first = freed.spawn_carry_first;
+    u32 carry_second = freed.spawn_carry_second;
+    const u32 *entry = list;
     u32 index = 0;
     u32 script;
-    while ((script = LD32(cursor)) != NPC_LIST_END) {
+    while ((script = *entry) != NPC_LIST_END) {
         call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result spawned =
-            call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(index, script, r3, r4);
-        r3 = spawned.r3;
-        r4 = spawned.r4;
-        index = spawned.r1 + 1;
-        cursor += 4;
+            call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(index, script, carry_first, carry_second);
+        carry_first = spawned.spawn_carry_first;
+        carry_second = spawned.spawn_carry_second;
+        index = spawned.script_selector + 1;
+        entry++;
     }
 
-    result.cursor = cursor;
+    result.cursor = (u32)(uintptr_t)entry;
     result.index = index;
     result.script = script;
     return result;
@@ -1537,7 +1541,7 @@ static NpcListResult load_npc_list(u32 list, u32 entry_script, u32 toolkit,
 /* npc_freeAllObjectsThenSpawnObjectsFromList(r0 = NPC script list) */
 Next npc_freeAllObjectsThenSpawnObjectsFromList(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    NpcListResult result = load_npc_list(R0, R2, R10, R5, R6, R7);
+    NpcListResult result = load_npc_list(G(u32, R0), R2, R5, R6, R7);
     R0 = result.cursor;
     R1 = result.index;
     R2 = result.script;

@@ -2681,7 +2681,7 @@ Next battle_aiGetVersionedTableEntry_800FE12(void) {
 
 /* ── sub_800FE28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; bool z, n, c, v; } call_battle_getAiDifficultyTier_800FE36_result;
+typedef struct { u32 tier, scratch; bool z, n, c, v; } call_battle_getAiDifficultyTier_800FE36_result;
 /* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
 static inline call_battle_getAiDifficultyTier_800FE36_result call_battle_getAiDifficultyTier_800FE36(u32 r5) {
     R5 = r5;
@@ -2689,20 +2689,19 @@ static inline call_battle_getAiDifficultyTier_800FE36_result call_battle_getAiDi
     return (call_battle_getAiDifficultyTier_800FE36_result){ R0, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Reads one byte from the table that battle_getAiDifficultyTier_800FE36 returns,
- * indexed by the caller's index (the original pushes r0 and pops it back as the index).
- * The callee's r2 and flags are left as the callee set them. */
-static u32 read_ai_tier_byte(u32 index, u32 tier_source) {
-    call_battle_getAiDifficultyTier_800FE36_result tier = call_battle_getAiDifficultyTier_800FE36(tier_source);
-    return LD8(tier.r0 + index);
+/* Picks the entry of a per-tier byte table that matches the enemy AI's difficulty tier.
+ * The callee's scratch value and flags are left as the callee set them. */
+static u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source) {
+    call_battle_getAiDifficultyTier_800FE36_result difficulty = call_battle_getAiDifficultyTier_800FE36(tier_source);
+    return valuesByTier[difficulty.tier];
 }
 
-/* sub_800FE28(r0 = index, r5 = tier source) -> r0 = table byte, r1 = index.
+/* sub_800FE28(r0 = per-tier byte table, r5 = tier source) -> r0 = table byte, r1 = table.
  * Flags, r2 and lr come from the callee, as in the original. */
 Next sub_800FE28(void) {
-    u32 index = R0;
-    R0 = read_ai_tier_byte(index, R5);
-    R1 = index;
+    u32 table = R0;
+    R0 = read_ai_tier_byte(G(u8, table), R5);
+    R1 = table;
     RETURN_TO_CALLER();
 }
 
