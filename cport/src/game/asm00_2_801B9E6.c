@@ -7681,6 +7681,12 @@ Next chip_queueFourDigitGlyphTransfers_801EA34(void) {
 }
 
 /* ── selectPlayerSide_801EA5A ── */
+/* Palette-byte bases of the two player sides (VRAM addresses). */
+enum {
+    PLAYER_1_PAL_BASE = 0x6016E00,
+    PLAYER_2_PAL_BASE = 0x6017280,
+};
+
 /* register form: reads the side-select word the caller stashed at sp+8.
  * No typed interface exists for the raw sp access, so we keep it in a
  * tiny register-form helper. */
@@ -7696,17 +7702,17 @@ static void select_player_side(u32 *out_base, u32 *out_pal_base) {
     u32 side = side_select_word();
     if (side == 1) {
         *out_base = A_eBattleState_PanelDamage;
-        *out_pal_base = 0x6017280;
+        *out_pal_base = PLAYER_2_PAL_BASE;
     } else {
         *out_base = A_byte_203EDA0;
-        *out_pal_base = 0x6016E00;
+        *out_pal_base = PLAYER_1_PAL_BASE;
     }
 }
 
 Next selectPlayerSide_801EA5A(void) {
-    u32 r2, r3;
-    select_player_side(&r2, &r3);
-    R2 = r2;
-    R3 = r3;
+    u32 vram_base, palette_base;
+    select_player_side(&vram_base, &palette_base);
+    R2 = vram_base;
+    R3 = palette_base;
     RETURN_TO_CALLER();
 }

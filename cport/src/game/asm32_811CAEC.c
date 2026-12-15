@@ -6111,7 +6111,7 @@ Next battleObject_drawIndicatorOrStatusIcon_812053C(void) {
 
 /* ── sprite_queueTwoOamEntries_81205C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0;
+typedef struct { u32 entryAttr01, entryAttr2, entryLayer, entryPosition; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0;
 void forward_to_sprite_queueOamEntry(void);
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 runs its typed function forward_to_sprite_queueOamEntry directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0 call_sprite_queueOamEntryThunk_802FE28_sprite_queueTwoOamEntries_81205C0(u32 r0, u32 r1, u32 r2, u32 r3) {
@@ -6125,6 +6125,10 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEn
 
 #define BIOS_DIV     6
 #define DIGIT_COUNT  2
+#define DECIMAL_BASE 10
+#define U32_BIT_WIDTH 32
+#define DIGIT_X_STEP_ONE_TILE   7   /* X advance when each digit graphic is one tile */
+#define DIGIT_X_STEP_MULTI_TILE 8   /* X advance when each digit graphic spans several tiles */
 
 typedef struct {
     s32 quotient;
@@ -6150,7 +6154,7 @@ static DivResult bios_divide(s32 numerator, s32 denominator) {
  * tileShift is log2 of the tiles per digit graphic.
  * Returns attr01 advanced past both digits. */
 static u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift) {
-    DivResult split = bios_divide(number, 10);
+    DivResult split = bios_divide(number, DECIMAL_BASE);
     u32 digits[DIGIT_COUNT];
     digits[0] = split.quotient;
     digits[1] = split.remainder;
@@ -6163,14 +6167,14 @@ static u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 ti
                 graphic++;
 
             u32 shift = tileShift & 0xFF;
-            u32 tileOffset = shift < 32 ? graphic << shift : 0;
+            u32 tileOffset = shift < U32_BIT_WIDTH ? graphic << shift : 0;
             call_sprite_queueOamEntryThunk_802FE28_sprite_queueTwoOamEntries_81205C0(attr01, tileOffset + baseAttr2, 0, 1);
         }
 
         /* move X right for the next digit, keeping attribute 0 */
         u32 attr0 = attr01 & 0xFFFF;
         s32 x = (s32)attr01 >> 16;
-        x += (tileShift == 0) ? 7 : 8;
+        x += (tileShift == 0) ? DIGIT_X_STEP_ONE_TILE : DIGIT_X_STEP_MULTI_TILE;
         attr01 = (x << 16) | attr0;
     }
     return attr01;

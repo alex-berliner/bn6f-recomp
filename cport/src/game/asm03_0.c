@@ -5688,7 +5688,7 @@ Next battle_getChipElementData_80281A8(void) {
 
 /* ── gfx_QueueNextChunkedGfxTransfer_80281C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_battle_getChipElementData_80281A8_result;
+typedef struct { u32 source, dest; } call_battle_getChipElementData_80281A8_result;
 /* register form: generated wrapper: battle_getChipElementData_80281A8 has no typed C interface yet */
 static inline call_battle_getChipElementData_80281A8_result call_battle_getChipElementData_80281A8(u32 r0) {
     R0 = r0;
@@ -5696,7 +5696,7 @@ static inline call_battle_getChipElementData_80281A8_result call_battle_getChipE
     return (call_battle_getChipElementData_80281A8_result){ R0, R1 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4;
+typedef struct { u32 result_a, result_b, result_c, result_d; } call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4 call_QueueEightWordAlignedGFXTransfer_gfx_QueueNextChunkedGfxTransfer_80281C4(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -5706,36 +5706,37 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedG
     return (call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4){ R4, R5, R6, R7 };
 }
 
+/* Bytes of graphics queued by one call to the transfer queue. */
+enum { GFX_CHUNK_BYTES = 0x80 };
+
 /* Result of queue_next_chunked_gfx_transfer: the advanced destination, plus the
- * r2/r3 values the original restores from its stack before returning. */
+ * two caller words the original restores from its stack before returning. */
 typedef struct {
     u32 dest;
-    u32 r2;
-    u32 r3;
+    u32 caller_word_a;
+    u32 caller_word_b;
 } chunked_gfx_result;
 
-/* Queue the next 0x80-byte chunk of a chip element's graphics. The chunk source
- * and destination come from battle_getChipElementData; the destination advances
- * by one chunk. The original restores r2 and r3 from its stack, so they are
- * passed in and returned unchanged. */
-static chunked_gfx_result queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 saved_r2, u32 saved_r3) {
+/* Queue the next chunk of a chip element's graphics. The chunk source and
+ * destination come from battle_getChipElementData; the destination advances
+ * by one chunk. The caller's two words are passed in and returned unchanged. */
+static chunked_gfx_result queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 caller_word_a, u32 caller_word_b) {
     call_battle_getChipElementData_80281A8_result chip = call_battle_getChipElementData_80281A8(chip_element_id);
-    call_QueueEightWordAlignedGFXTransfer_gfx_QueueNextChunkedGfxTransfer_80281C4(chip.r0, chip.r1, 0x80);
+    call_QueueEightWordAlignedGFXTransfer_gfx_QueueNextChunkedGfxTransfer_80281C4(chip.source, chip.dest, GFX_CHUNK_BYTES);
 
     chunked_gfx_result result;
-    result.dest = chip.r1 + 0x80;
-    result.r2 = saved_r2;
-    result.r3 = saved_r3;
+    result.dest = chip.dest + GFX_CHUNK_BYTES;
+    result.caller_word_a = caller_word_a;
+    result.caller_word_b = caller_word_b;
     return result;
 }
 
-/* gfx_QueueNextChunkedGfxTransfer_80281C4: r0 = chip element id -> r1 = advanced dest;
- * r2 and r3 are restored to their values on entry. */
+/* Chip element id in; advanced destination out. The caller's two words are restored. */
 Next gfx_QueueNextChunkedGfxTransfer_80281C4(void) {
     chunked_gfx_result result = queue_next_chunked_gfx_transfer(R0, R2, R3);
     R1 = result.dest;
-    R2 = result.r2;
-    R3 = result.r3;
+    R2 = result.caller_word_a;
+    R3 = result.caller_word_b;
     RETURN_TO_CALLER();
 }
 

@@ -2082,6 +2082,10 @@ Next sub_8006A6C(void) {
 #define SCREEN_WIDTH_sub_8006B3A 0xF0
 /* Left edge past the right edge of the screen, right edge 0: the line shows nothing of the circle. */
 #define CIRCLE_SPAN_OFFSCREEN 0xFF00
+/* Bits 15 (negative) and 16 (overflow) of the right-edge sum: either one hides the line. */
+#define SPAN_RIGHT_EDGE_HIDDEN_MASK 0x18000
+/* Bit 15 of the left-edge difference: set when the left edge lies left of the screen. */
+#define SPAN_LEFT_EDGE_NEGATIVE_BIT 0x8000
 
 /* BIOS Sqrt: integer square root. */
 static u32 bios_sqrt_sub_8006B3A(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
@@ -2103,9 +2107,9 @@ u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
     edgeY = rowOffset + 1;
     halfWidth = bios_sqrt_sub_8006B3A(radius * radius - edgeY * edgeY);
 
-    /* Right edge: only the low 17 bits matter; negative (bit 15) or overflowed (bit 16) hides the line */
+    /* Right edge: only the low 17 bits matter; negative or overflowed hides the line */
     rightSum = halfWidth + centerX;
-    if (rightSum & 0x18000)
+    if (rightSum & SPAN_RIGHT_EDGE_HIDDEN_MASK)
         return CIRCLE_SPAN_OFFSCREEN;
     right = (u16)rightSum;
     if (right >= SCREEN_WIDTH_sub_8006B3A)
@@ -2113,7 +2117,7 @@ u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
 
     /* Left edge: clamp to the screen's left side, hide the line if it starts past the right side */
     leftDiff = centerX - halfWidth;
-    if (leftDiff & 0x8000) {
+    if (leftDiff & SPAN_LEFT_EDGE_NEGATIVE_BIT) {
         left = 0;
     } else {
         left = (u16)leftDiff;
