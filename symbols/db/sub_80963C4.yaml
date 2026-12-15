@@ -2,8 +2,8 @@ name: sub_80963C4
 address: '0x080963C4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: event_updatePressStartBlinkFlags_80963C4. Code label at the start of a routine;
-  no meaning recorded yet.'
+summary: 'Proposed name: event_updatePressStartBlinkFlags_80963C4. Code label at the start of a routine; no meaning
+  recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,14 +20,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function sets flag 0xE3 unconditionally. It then tests the byte at 0x200AD04 and, if nonzero,
-    sets flag 0x7A and clears flag 0x7B, which the C names EVENT_FLAG_PRESS_START_BLINK.
+  detail: The function sets flag 0xE3 unconditionally. It then tests the byte at 0x200AD04 and, if nonzero, sets
+    flag 0x7A and clears flag 0x7B, which the C names EVENT_FLAG_PRESS_START_BLINK.
   refs:
   - cport/src/game/dat27.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its listed caller cutsceneSkipExitScript_809634C is a shared exit script for skipped cutscenes
-    that clears EVENT_137, so this function is part of the cutscene exit flag setup.
+  detail: Its listed caller cutsceneSkipExitScript_809634C is a shared exit script for skipped cutscenes that clears
+    EVENT_137, so this function is part of the cutscene exit flag setup.
   refs:
   - cport/src/game/dat27.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80963C4|event_updatePressStartBlinkFlags_80963C4'
@@ -41,4 +41,8 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py

@@ -7,23 +7,27 @@ summary: 'Proposed name: battle_isEitherFlagWordClear_803F4D4. Returns true when
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function tests byte 1 of word_200AD04 first. If that byte is zero it jumps to loc_803F4E6,
-    which sets r2 to 1. Otherwise it tests byte 0. If byte 0 is nonzero it jumps to loc_803F4E8 with r2
-    still 0. If byte 0 is zero it falls through to the same r2 = 1 path.
+  detail: The function tests byte 1 of word_200AD04 first. If that byte is zero it jumps to loc_803F4E6, which sets
+    r2 to 1. Otherwise it tests byte 0. If byte 0 is nonzero it jumps to loc_803F4E8 with r2 still 0. If byte 0
+    is zero it falls through to the same r2 = 1 path.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The final tst on r2 means the caller gets a result in the zero flag. The function is a two-byte
-    OR-style check, returning yes when either byte is clear.
+  detail: The final tst on r2 means the caller gets a result in the zero flag. The function is a two-byte OR-style
+    check, returning yes when either byte is clear.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: No caller is listed, and the two callees are local labels with no descriptions. The naming therefore
-    rests only on the bit logic.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F4D4|battle_isEitherFlagWordClear_803F4D4'
-    bn6f | grep -v '// symdb:'
+  detail: No caller is listed, and the two callees are local labels with no descriptions. The naming therefore rests
+    only on the bit logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F4D4|battle_isEitherFlagWordClear_803F4D4' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- What the two bytes of word_200AD04 mean, and what game condition the 'either clear' result gates, are
-  unknown.
+- What the two bytes of word_200AD04 mean, and what game condition the 'either clear' result gates, are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

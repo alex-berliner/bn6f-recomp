@@ -981,7 +981,7 @@ Next mapEntry_onUpdate_80A5268(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A52E4 ── */
+/* ── npc_signalEventAtAnimEnd_80A52E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sprite_getFrameParameters_result;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
@@ -1008,7 +1008,7 @@ static inline call_sprite_update_result_sub_80A52E4 call_sprite_update_sub_80A52
 /* Bit 7 of the frame parameter word from sprite_getFrameParameters. */
 #define FRAME_FLAG_EVENT 0x80u
 
-/* sub_80A52E4: per-frame sprite update. If the current frame's parameters have
+/* npc_signalEventAtAnimEnd_80A52E4: per-frame sprite update. If the current frame's parameters have
  * FRAME_FLAG_EVENT set, raise the event flag named at record+2 and mark the
  * sprite's byte at +8 with 0x10. Then run the regular sprite update. */
 static void update_sprite_frame(u32 sprite, u32 record) {
@@ -1023,8 +1023,8 @@ static void update_sprite_frame(u32 sprite, u32 record) {
     call_sprite_update_sub_80A52E4(sprite);
 }
 
-/* sub_80A52E4: r5 = sprite, r7 = record. Outputs r2 r4 r5 are left by sprite_update. */
-Next sub_80A52E4(void) {
+/* npc_signalEventAtAnimEnd_80A52E4: r5 = sprite, r7 = record. Outputs r2 r4 r5 are left by sprite_update. */
+Next npc_signalEventAtAnimEnd_80A52E4(void) {
     update_sprite_frame(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -3925,7 +3925,7 @@ Next battleObject_updateHopToListEntry_80A6BD8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A6CA4 ── */
+/* ── battleObject_tickListEntryWait_80A6CA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
 static inline u32 call_battleObject_getFromListPair_80A6E78_sub_80A6CA4(u32 r5, u32 r6) {
@@ -3972,9 +3972,9 @@ static u32 tick_list_entry_wait(u32 startedOffset, u32 owner, u32 listSelector, 
     return 1;
 }
 
-/* sub_80A6CA4(r4 = started-byte offset, r5 = owner, r6 = list selector,
+/* battleObject_tickListEntryWait_80A6CA4(r4 = started-byte offset, r5 = owner, r6 = list selector,
  * r7 = timer offset) -> Z clear when the wait is over */
-Next sub_80A6CA4(void) {
+Next battleObject_tickListEntryWait_80A6CA4(void) {
     u32 expired = tick_list_entry_wait(R4, R5, R6, R7);
     SET_FLAGS_NZ(expired);
     RETURN_TO_CALLER();
@@ -7099,9 +7099,9 @@ static inline call_PlaySoundEffect_result_battle_checkBeastSpTrigger_80A7BC0 cal
 }
 
 typedef struct { u32 r3; } call_sub_81418F0_result;
-/* register form: generated wrapper: sub_81418F0 has no typed C interface yet */
+/* register form: generated wrapper: battle_sumBeastSpFlagGroups_81418F0 has no typed C interface yet */
 static inline call_sub_81418F0_result call_sub_81418F0(void) {
-    GUEST_CALL(sub_81418F0);
+    GUEST_CALL(battle_sumBeastSpFlagGroups_81418F0);
     return (call_sub_81418F0_result){ R3 };
 }
 
@@ -10323,7 +10323,7 @@ Next object_updateMovementAngle(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A8AB4 ── */
+/* ── ow_cybercrowUpdateObjectFromRecord_80A8AB4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6; } call_ow_cybercrowGetCrowRecord_result;
 /* register form: generated wrapper: ow_cybercrowGetCrowRecord has no typed C interface yet */
@@ -10375,8 +10375,8 @@ static u32 update_cybercrow(u32 object) {
     return z;
 }
 
-/* sub_80A8AB4(r5 = CyberCrow object) */
-Next sub_80A8AB4(void) {
+/* ow_cybercrowUpdateObjectFromRecord_80A8AB4(r5 = CyberCrow object) */
+Next ow_cybercrowUpdateObjectFromRecord_80A8AB4(void) {
     R2 = update_cybercrow(R5);
     RETURN_TO_CALLER();
 }
@@ -15609,7 +15609,7 @@ Next sub_80AA134(void) {
 
 /* ── ow_dispatchRevealObjectState_80AA140 ── */
 /* Byte at +8 of the object: current state, stored as a byte offset into the handler table
- * (0 = sub_80AA160, 4 = object_revealOnFlag, 8 = object_updateFreeOnFrameFlag). */
+ * (0 = ow_initRevealObjectSprite_80AA160, 4 = object_revealOnFlag, 8 = object_updateFreeOnFrameFlag). */
 #define REVEAL_OBJECT_STATE 8
 
 /* register form: the state handler is reached through a code address and may overwrite r4-r7,
@@ -15641,7 +15641,7 @@ Next ow_dispatchRevealObjectState_80AA140(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA160 ── */
+/* ── ow_initRevealObjectSprite_80AA160 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80AA160;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
@@ -15726,8 +15726,8 @@ static void init_ow_object_sprite(u32 object) {
     call_object_revealOnFlag(object);
 }
 
-/* sub_80AA160(r5 = overworld object) */
-Next sub_80AA160(void) {
+/* ow_initRevealObjectSprite_80AA160(r5 = overworld object) */
+Next ow_initRevealObjectSprite_80AA160(void) {
     init_ow_object_sprite(R5);
     RETURN_TO_CALLER();
 }

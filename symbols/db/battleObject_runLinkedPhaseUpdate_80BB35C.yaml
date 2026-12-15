@@ -1,0 +1,55 @@
+name: battleObject_runLinkedPhaseUpdate_80BB35C
+address: '0x080BB35C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C. Per-frame update of a linked battle
+  object: shows it only while its side''s player exists, then runs the handler for its current phase.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BB35C(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function sets the visible flag (0x02) on the object header. It clears the flag again when
+    battle_findPlayerByAlliance_800EB6C returns 0 for the object's alliance. This matches the stated purpose
+    of showing the object only while the player exists.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function reads CurPhase, looks up a handler in the table off_80BB388, and calls it through
+    a register jump. The table entries are sub_80BB398, battle_phasePeriodicSoundWait, battleObject_tickFieldBreakWindup_80BB42E,
+    and battle_decrementAndDespawnObjectOnTimerExpiry.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callers are t1_0x14_80BB2A0, a per-frame state driver for a second kind of object, and battleObject_initLinkedSpriteAndPanels_80BB2C4,
+    which sets up that object. This fits a per-frame update for a linked object.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB35C|battleObject_runLinkedPhaseUpdate_80BB35C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The handler table has four entries. Only the first and the last are fully described in the context.
+  The exact meaning of the player lookup result is not confirmed.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80BB35C -> battleObject_runLinkedPhaseUpdate_80BB35C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BB35C

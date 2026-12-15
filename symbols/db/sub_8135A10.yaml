@@ -1,9 +1,10 @@
 name: sub_8135A10
 address: '0x08135A10'
 kind: function
-status: hypothesis
-summary: 'Proposed name: beastsp_applyPendingStateFromSave_8135A10. Applies a saved state value to the beast-sp
-  state byte when the mode byte is nonzero, then clears a flag.'
+status: probable
+summary: 'Proposed name: beastsp_applyPendingStateFromSave_8135A10. If the object''s mode byte at offset
+  0xD is nonzero, copies the byte at offset 0x11 into the state byte at offset 2. It then clears the flag
+  byte at offset 0x13.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,21 @@ evidence:
   date: '2026-12-11'
   detail: When the byte at offset 0xd is nonzero, it copies the byte at offset 0x11 into the state byte at offset
     2. It then clears the byte at offset 0x13 on every path.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the byte at r5+0xD and tests it. If it is nonzero, it copies r5+0x11 to r5+2.
+    It then stores 0 to r5+0x13 on every path. This matches the readable C.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135A10' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C's sub_8135A10_update_object function does the same two steps with named fields,
+    and the caller beastsp_dispatchHandler_81357C4 is a beast-sp handler dispatcher. loc_8135A1C is only
+    a local branch label inside this routine, not a separate callee.
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
 - The meaning of the byte at 0x11 and of the mode byte at 0xd is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

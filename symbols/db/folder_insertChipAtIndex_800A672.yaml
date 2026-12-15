@@ -1,0 +1,48 @@
+name: folder_insertChipAtIndex_800A672
+address: '0x0800A672'
+kind: function
+status: probable
+summary: 'Proposed name: folder_insertChipAtIndex_800A672. Inserts a chip id into a folder list at a given
+  index, shifts later entries up by one, and returns the new length.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 99d6513c1; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: git log -1 --format=%h -S'Next sub_800A672(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The loop walks from the last entry down to the insertion index and copies each halfword one
+    slot up, then writes the chip at the freed slot and returns length plus one. If the index is past
+    the end, nothing is written.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller shuffleFolder_800A570 shuffles a 30-chip folder and re-inserts Giga chips at random
+    positions, which matches using this routine as a list insert.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A672|folder_insertChipAtIndex_800A672'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+readable_c: cport/src/game/asm00_1_800801C.c
+open_questions:
+- Whether the chip argument is always a Giga chip is not clear from this function alone, though the caller
+  suggests the Giga re-insert use.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_800A672 -> folder_insertChipAtIndex_800A672
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_800A672

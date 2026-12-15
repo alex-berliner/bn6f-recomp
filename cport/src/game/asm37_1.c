@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_814187C ── */
+/* ── story_initStateAndSetEventFlag700_814187C ── */
 /* Event-block constants (story progress flag lives in group 7, index 0) */
 enum {
     EVENT_BLOCK_FILL_BYTES = 0x10,  /* bytes cleared at eStruct2001010.Unk_08 */
@@ -48,9 +48,9 @@ static u32 reset_event_block_and_set_flag(void) {
     return 0;
 }
 
-/* sub_814187C: no inputs.
+/* story_initStateAndSetEventFlag700_814187C: no inputs.
  * Returns r0 = 0 and sets flags as "MOV r0, #0" does (Z set). */
-Next sub_814187C(void) {
+Next story_initStateAndSetEventFlag700_814187C(void) {
     R0 = reset_event_block_and_set_flag();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -59,23 +59,23 @@ Next sub_814187C(void) {
 /* ── sub_814189A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r7; } call_sub_814187C_result;
-/* register form: generated wrapper: sub_814187C has no typed C interface yet */
+/* register form: generated wrapper: story_initStateAndSetEventFlag700_814187C has no typed C interface yet */
 static inline call_sub_814187C_result call_sub_814187C(void) {
-    GUEST_CALL(sub_814187C);
+    GUEST_CALL(story_initStateAndSetEventFlag700_814187C);
     return (call_sub_814187C_result){ R2, R3, R4, R5, R7 };
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_sub_81418F0_result;
-/* register form: generated wrapper: sub_81418F0 has no typed C interface yet */
+/* register form: generated wrapper: battle_sumBeastSpFlagGroups_81418F0 has no typed C interface yet */
 static inline call_sub_81418F0_result call_sub_81418F0(void) {
-    GUEST_CALL(sub_81418F0);
+    GUEST_CALL(battle_sumBeastSpFlagGroups_81418F0);
     return (call_sub_81418F0_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_814189A: runs sub_814187C, then sub_81418F0, then returns to the caller.
+/* sub_814189A: runs story_initStateAndSetEventFlag700_814187C, then battle_sumBeastSpFlagGroups_81418F0, then returns to the caller.
  * The original's r5 literal load is dropped: r4-r7 are preserved, and
- * sub_814187C only reads r10. r0 is a clobber, so the original's mov r0, #0 is
- * not needed. r1-r3 and c/v are left by the sub_81418F0 call and are not
+ * story_initStateAndSetEventFlag700_814187C only reads r10. r0 is a clobber, so the original's mov r0, #0 is
+ * not needed. r1-r3 and c/v are left by the battle_sumBeastSpFlagGroups_81418F0 call and are not
  * re-set here. */
 void run_both_steps(void) {
     call_sub_814187C();
@@ -175,7 +175,7 @@ Next battle_getAIDataVersionFields_81418E4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81418F0 ── */
+/* ── battle_sumBeastSpFlagGroups_81418F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r4, r5; } call_getSetFlagCount_result;
 /* register form: generated wrapper: getSetFlagCount has no typed C interface yet */
@@ -209,9 +209,9 @@ static FlagSumResult sum_flag_counts_and_store(void) {
     return result;
 }
 
-/* sub_81418F0: sums three getSetFlagCount results, stores the low byte,
+/* battle_sumBeastSpFlagGroups_81418F0: sums three getSetFlagCount results, stores the low byte,
  * and sets C/V from the final add, as the original's ADDS does. */
-Next sub_81418F0(void) {
+Next battle_sumBeastSpFlagGroups_81418F0(void) {
     /* register form: getSetFlagCount clobbers r4/r5; the original pops them back on return */
     u32 entry_r4 = R4, entry_r5 = R5;
 
@@ -1326,7 +1326,7 @@ Next battleObject_perFrameUpdate_8142248(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814227A ── */
+/* ── soulWeapons_setStateForCurrentMap_814227A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_GetSoulWeaponsMapIndex_result;
 /* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
@@ -1349,8 +1349,8 @@ u32 store_soul_weapon_effect(void) {
     return 0;
 }
 
-/* sub_814227A(): no inputs beyond the call; r4-r7 are preserved. */
-Next sub_814227A(void) {
+/* soulWeapons_setStateForCurrentMap_814227A(): no inputs beyond the call; r4-r7 are preserved. */
+Next soulWeapons_setStateForCurrentMap_814227A(void) {
     R0 = store_soul_weapon_effect();
     RETURN_TO_CALLER();
 }
@@ -1877,7 +1877,7 @@ static inline call_TestEventFlag_result_clearSoulWeaponsMapState call_TestEventF
 }
 
 u32 store_soul_weapon_effect(void);
-/* generated wrapper: sub_814227A calls its typed function store_soul_weapon_effect directly (C values, no guest registers) */
+/* generated wrapper: soulWeapons_setStateForCurrentMap_814227A calls its typed function store_soul_weapon_effect directly (C values, no guest registers) */
 static inline void call_sub_814227A(void) {
     store_soul_weapon_effect();
 }
@@ -2439,7 +2439,7 @@ Next battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8142A84 ── */
+/* ── ow_countPanelChipsAtPlayerPos_8142A84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84;
 /* register form: generated wrapper: battleObject_getPanelChipByIndexAtPlayerPos_8142B28 has no typed C interface yet */
@@ -2482,8 +2482,8 @@ static u32 count_matching_overworld_objects(void) {
     return count;
 }
 
-/* sub_8142A84(r10 passed through) -> r0 = count; r4-r7 restored to entry values */
-Next sub_8142A84(void) {
+/* ow_countPanelChipsAtPlayerPos_8142A84(r10 passed through) -> r0 = count; r4-r7 restored to entry values */
+Next ow_countPanelChipsAtPlayerPos_8142A84(void) {
     /* The callees clobber r4-r7; the original restores them with pop. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
 
@@ -2498,7 +2498,7 @@ Next sub_8142A84(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8142ADA ── */
+/* ── ow_countEntriesAdjacentToPlayer_8142ADA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7; } call_ow_getPlayerTileMapIndex_8142990_result_sub_8142ADA;
 /* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 has no typed C interface yet */
@@ -2516,7 +2516,7 @@ static inline call_get_isAdjacentPos_result call_get_isAdjacentPos(u32 r0, u32 r
     return (call_get_isAdjacentPos_result){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* sub_8142ADA: counts the active overworld entries (table at byte_2006670, 20 slots of
+/* ow_countEntriesAdjacentToPlayer_8142ADA: counts the active overworld entries (table at byte_2006670, 20 slots of
  * 8 bytes, tile id at +4) that are adjacent to the player's current tile.
  * Returns the count. r1 holds the tile id of the last active entry, and r5/r7 are
  * restored to their entry values by the original's pop, so they are passed through. */
@@ -2558,7 +2558,7 @@ static AdjacentScan count_adjacent_entries(u32 r1_in, u32 r5_in, u32 r7_in) {
     return out;
 }
 
-Next sub_8142ADA(void) {
+Next ow_countEntriesAdjacentToPlayer_8142ADA(void) {
     AdjacentScan scan = count_adjacent_entries(R1, R5, R7);
     R1 = scan.r1;
     R5 = scan.r5;
@@ -3239,14 +3239,14 @@ Next e_resetEffectStruct(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8143F58 ── */
+/* ── ow_groundmanStoreStateWord_8143F58 ── */
 /* Store the groundman minigame state word in the shared eStruct2001010 block. */
 static void store_groundman_state_word(u32 state_word) {
     eStruct2001010.Unk_10 = state_word;
 }
 
-/* sub_8143F58(value); the caller's saved registers are left unchanged. */
-Next sub_8143F58(void) {
+/* ow_groundmanStoreStateWord_8143F58(value); the caller's saved registers are left unchanged. */
+Next ow_groundmanStoreStateWord_8143F58(void) {
     store_groundman_state_word(R0);
     RETURN_TO_CALLER();
 }

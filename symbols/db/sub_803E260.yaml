@@ -2,16 +2,16 @@ name: sub_803E260
 address: '0x0803E260'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_linkState_idlePhaseReturnZero_803E260. Does nothing and returns 0 for
-  a link phase, apparently an idle phase slot.'
+summary: 'Proposed name: battle_linkState_idlePhaseReturnZero_803E260. Does nothing and returns 0 for a link phase,
+  apparently an idle phase slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
   detail: The body only sets r0 to 0 and returns, so it has no effect beyond the return value.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_803E234 uses this function for two of its six phase table entries, which suggests a placeholder
-    or idle phase.
+  detail: sub_803E234 uses this function for two of its six phase table entries, which suggests a placeholder or
+    idle phase.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E260|battle_linkState_idlePhaseReturnZero_803E260'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -20,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

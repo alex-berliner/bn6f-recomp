@@ -1,0 +1,137 @@
+name: setLinkStateFields_803DCD8
+address: '0x0803DCD8'
+kind: function
+status: confirmed
+summary: 'Proposed name: setLinkStateFields_803DCD8. Stores caller-provided link/companion index and two
+  halfword fields into the global eLinkState struct (used to set up a link state configuration).'
+interface: void setLinkStateFields(u32 linkIdx, u16 field0A, u16 field0E);  // preserves r4-r7, tail-call
+  return
+details: "Resolves the global eLinkState pointer via off_803DCE4 (=eLinkState).\nWrites:\n  - R0 (full\
+  \ word) into eLinkState+0x1C  (treated as a chosen link/companion object index; overlaps a \"pad\" gap\
+  \ in the camera struct view at offset 0x20099D0+0x1C)\n  - R1 (halfword) into eLinkState+0x0A\n  - R2\
+  \ (halfword) into eLinkState+0x0E\nNo reads, no flag usage, no calls. Ends in pop {r4-r7,pc}, so it\
+  \ acts as a tail thunk that itself returns to the caller; r4-r7 are preserved for the caller's frame,\
+  \ not produced by this function.\n\nRegister form, old prompt; queued for retype (the farm's prompt\
+  \ 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
+    sub_803DCD8
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_803DCD8
+
+    ./wf verify --function sub_803DCD8 --snapshots build-snapshots'
+  result: 'captured calls: 11 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261011-203740-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_803DCD8
+
+    ./wf verify --function sub_803DCD8 --snapshots build-snapshots'
+  result: 96 compared, 0 differed, 0 out of domain (verify run convert-20261011-203740-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_803DCD8
+
+    ./wf verify --function sub_803DCD8 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-203740-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^0803dcd8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Callers such as startCompanionInit and e_setupE5rbSceneAfterFade call it right after setting
+    up camera and scene state, and use it to tag the link state for a particular link mode. The existing
+    entry already gives the name setLinkStateFields.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DCD8|setLinkStateFields_803DCD8' bn6f
+    | grep -v '// symdb:'
+  result: '10 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function writes r0 to eLinkState+0x1C, r1 to +0x0A and r2 to +0x0E, with no reads and no
+    calls. It is a plain three-field setter.
+  refs:
+  - cport/src/game/asm03_1_1.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm03_1_1.c
+  where: recomp d9d3211
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_803DCD8 -> setLinkStateFields_803DCD8
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_1_1.c
+coverage:
+- menus3
+open_questions:
+- Exact meaning of the u16 fields at eLinkState+0x0A and +0x0E (likely link partner id / state code, but
+  unconfirmed).
+- Whether 0x1C is the selected link object slot index or some other 32-bit identifier.
+- Which subsystem owns eLinkState (link / comms / battle) - not deducible from this routine alone.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-203740
+- recomp d9d3211
+signature:
+  c: void sub_803DCD8(u32 r0, u16 r1, u32 r2)
+  params:
+  - reg: r0
+    type: u32
+    name: r0
+  - reg: r1
+    type: u16
+    name: r1
+  - reg: r2
+    type: u32
+    name: r2
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r0 r1 r2; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2'
+  - 'r0: captures: 11 calls, int 0x42523545'
+  - 'r1: captures: 11 calls, int 0x2000'
+  - 'r2: captures: 11 calls, int 0x0'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:c37ce56b7c3e5684
+  range: 0x0803DCD8-0x0803DCE8
+  contract: r0 r1 r2 lr -> r4 r5 r6 r7; clobbers -
+  callees: {}
+  headers: 2b251229adca
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261011-203740
+  body: 44df629f0367b823
+  installed: d9d3211
+  stamped: '2026-10-12'
+previous_names:
+- sub_803DCD8

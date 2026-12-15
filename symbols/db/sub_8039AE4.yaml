@@ -2,22 +2,27 @@ name: sub_8039AE4
 address: '0x08039AE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_checkLinkIdAndStepFrame_8039AE4. Checks whether the linked game IDs match;
-  on a mismatch it fades out and shows a network message, then runs one battle frame.'
+summary: 'Proposed name: battle_checkLinkIdAndStepFrame_8039AE4. Checks whether the linked game IDs match; on a
+  mismatch it fades out and shows a network message, then runs one battle frame.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80399CE is a link battle phase dispatcher that runs the current phase handler from a jump
-    table. This function fits as one of those link phase handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039AE4|battle_checkLinkIdAndStepFrame_8039AE4'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80399CE is a link battle phase dispatcher that runs the current phase handler from a jump table. This
+    function fits as one of those link phase handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039AE4|battle_checkLinkIdAndStepFrame_8039AE4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls rfu_checkIdMatch. On a match it sets the state byte to 0x0C. On a mismatch it starts
-    a fade, shows network script 0x13, and sets the state to 0x10. Both paths end by calling battle_stepFrame.
+  detail: It calls rfu_checkIdMatch. On a match it sets the state byte to 0x0C. On a mismatch it starts a fade,
+    shows network script 0x13, and sets the state to 0x10. Both paths end by calling battle_stepFrame.
 open_questions:
 - The meaning of network script 0x13 and of the state values 0x0C and 0x10 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

@@ -1,0 +1,46 @@
+name: battleObject_dispatchCurPhaseHandler_80B8376
+address: '0x080B8376'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80B8376. Looks up the handler for the battle
+  object''s current attack phase and calls it.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B8376(' -- cport/src/game
+  result: b2e7974f5
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It reads the CurPhase byte of the object in r5, uses it as an offset into a two-entry handler
+    table, and calls the handler through a register branch, passing the phase in r0.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller battleObject_runActionAndSprite_80B829C is a per-frame update that runs the object's
+    current action, and the two callees are the phase handlers in that table.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8376|battleObject_dispatchCurPhaseHandler_80B8376'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The table lists only two entries, so it is not known whether other phases exist beyond these two handlers.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80B8376 -> battleObject_dispatchCurPhaseHandler_80B8376
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80B8376

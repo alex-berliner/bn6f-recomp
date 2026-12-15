@@ -1,0 +1,58 @@
+name: battleObject_runCollisionGatedAction_80D0868
+address: '0x080D0868'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runCollisionGatedAction_80D0868. Per-frame step for a battle object:
+  clears it on a collision or battle end, otherwise runs its current action handler and presents its collision
+  data.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 2bc76b990; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80D0868(' -- cport/src/game
+  result: 2bc76b990
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: t3_0x62_80D07CC is described as the per-frame state driver for a battle object that can be time
+    stopped, and this function is the body of its per-state handling, so it runs once per frame for the
+    object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0868|battleObject_runCollisionGatedAction_80D0868'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function checks battle_isBattleOver and the object's collision flags. On a hit or battle
+    end it calls object_clearCollisionRegion and sets CurState to destroy. Otherwise it skips the action
+    when Param1 is 0 and battle_isTimeStop is set, runs the action handler from a jump table indexed by
+    CurAction, then calls object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The jump table targets (battle_countdownPhaseHandler, battle_delayPhaseWait, object_flyOffFieldStep)
+    are timed or movement phase handlers, which fits an action step that is gated by collisions and time
+    stop.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact meaning of the collision flag mask at the table entry indexed by Alliance is not clear from
+  the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80D0868 -> battleObject_runCollisionGatedAction_80D0868
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D0868

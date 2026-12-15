@@ -2,8 +2,8 @@ name: sub_8083C3C
 address: '0x08083C3C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_spawnMapObjectBatch_8083C3C. Code label at the start of a routine; no meaning
-  recorded yet.'
+summary: 'Proposed name: ow_spawnMapObjectBatch_8083C3C. Code label at the start of a routine; no meaning recorded
+  yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,19 +20,19 @@ evidence:
   result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine loads a controller from toolkit+0x3C, compares its byte at +4 with 0x85 to pick
-    a count of 8 or 11, then loops calling SpawnOverworldMapObject with index in r4 and stores the count
-    at byte +5 of each spawned object.
+  detail: The routine loads a controller from toolkit+0x3C, compares its byte at +4 with 0x85 to pick a count of
+    8 or 11, then loops calling SpawnOverworldMapObject with index in r4 and stores the count at byte +5 of each
+    spawned object.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only context is the internal loop label loc_8083C50 and the branch label loc_8083C4C, which
-    confirm the count selection and the spawn loop with no outside caller recorded.
+  detail: The only context is the internal loop label loc_8083C50 and the branch label loc_8083C4C, which confirm
+    the count selection and the spawn loop with no outside caller recorded.
   refs:
   - cport/src/game/dat21.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083C3C|ow_spawnMapObjectBatch_8083C3C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083C3C|ow_spawnMapObjectBatch_8083C3C' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
 open_questions:
 - What sub_8083C3C does; its entry would settle this label.
@@ -42,4 +42,8 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py

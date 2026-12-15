@@ -2,27 +2,27 @@ name: sub_80C791E
 address: '0x080C791E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setLinkedObjectsState_80C791E. Sets the state byte of each linked
-  battle object (up to three, from offset 0x64) to 5.'
+summary: 'Proposed name: battleObject_setLinkedObjectsState_80C791E. Sets the state byte of each linked battle object
+  (up to three, from offset 0x64) to 5.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80C791E(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loops three times over pointer slots at offset 0x64 of the object in r5, skips
-    null pointers, and stores the byte value 5 at offset 0x0B of each linked object.
+  detail: The function loops three times over pointer slots at offset 0x64 of the object in r5, skips null pointers,
+    and stores the byte value 5 at offset 0x0B of each linked object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its caller object_panelRepeatActionTick is a per-frame tick that acts on a parent object's action
-    state, which suggests the linked objects are being moved to a new state together with the parent.
+  detail: Its caller object_panelRepeatActionTick is a per-frame tick that acts on a parent object's action state,
+    which suggests the linked objects are being moved to a new state together with the parent.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C791E|battleObject_setLinkedObjectsState_80C791E'
@@ -33,3 +33,8 @@ open_questions:
 - The game meaning of state value 5 and of the linked objects is not visible in this context.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

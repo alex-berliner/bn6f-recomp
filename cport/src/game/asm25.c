@@ -976,7 +976,7 @@ Next camera_snapToIndexedTarget(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808FC34 ── */
+/* ── ow_setPlayerStateEventFlag_808FC34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result_sub_808FC34;
 /* register form: generated wrapper: SetEventFlag has no typed C interface yet */
@@ -1001,8 +1001,8 @@ static u32 set_event_flag_for_player_state(void) {
     return 0;
 }
 
-/* sub_808FC34() -> nz; r1 and r3 are left as SetEventFlag leaves them */
-Next sub_808FC34(void) {
+/* ow_setPlayerStateEventFlag_808FC34() -> nz; r1 and r3 are left as SetEventFlag leaves them */
+Next ow_setPlayerStateEventFlag_808FC34(void) {
     u32 result = set_event_flag_for_player_state();
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();

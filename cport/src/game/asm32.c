@@ -151,18 +151,18 @@ static inline call_object_getFrontDirection_result_sub_810DA00 call_object_getFr
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_8109708_result_sub_810DA00;
-/* register form: generated wrapper: sub_8109708 has no typed C interface yet */
+/* register form: generated wrapper: pickRandomPanelByAlliance_8109708 has no typed C interface yet */
 static inline call_sub_8109708_result_sub_810DA00 call_sub_8109708_sub_810DA00(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8109708);
+    GUEST_CALL(pickRandomPanelByAlliance_8109708);
     return (call_sub_8109708_result_sub_810DA00){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
 /* Front-panel check for sub_810DA00: read the panel ahead of the object, ask
- * sub_8109708 whether it is blocked, then set the AI state's next script.
+ * pickRandomPanelByAlliance_8109708 whether it is blocked, then set the AI state's next script.
  * Blocked (non-zero): script 0x0C. Free: clear SubState and use script 0x08.
  * The callee's r1, r3 and r5 are left in place by the wrapper call. */
 static void choose_script_for_front_panel(u32 object_addr, u32 aiState_addr) {
@@ -189,7 +189,7 @@ Next sub_810DA00(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810DA24 ── */
+/* ── aiStateDispatch_810DA24 ── */
 /* Calls a handler through its code address: r0 = sub_state, r1 = handler.
  * The handler's return values stay in the registers, as the wrapper leaves them. */
 static void call_sub_state_handler(u32 sub_state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
@@ -218,9 +218,9 @@ static u32 run_ai_substate_handler(u32 ai_state, u32 saved_lr) {
     return popped_lr;
 }
 
-/* sub_810DA24(r6 = AI state, lr = return address). The handler's results remain in
+/* aiStateDispatch_810DA24(r6 = AI state, lr = return address). The handler's results remain in
  * the registers. Returning goes through LR, so LR is set to the popped return address. */
-Next sub_810DA24(void) {
+Next aiStateDispatch_810DA24(void) {
     /* register form: the original returns by popping the saved LR into PC, so LR must
      * hold that address before RETURN_TO_CALLER(). LR is a clobbered register. */
     LR = run_ai_substate_handler(R6, LR);
@@ -238,13 +238,13 @@ static inline call_object_getFrontDirection_result call_object_getFrontDirection
 }
 
 typedef struct { u32 r0, r1; } call_sub_8109708_result;
-/* register form: generated wrapper: sub_8109708 has no typed C interface yet */
+/* register form: generated wrapper: pickRandomPanelByAlliance_8109708 has no typed C interface yet */
 static inline call_sub_8109708_result call_sub_8109708(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8109708);
+    GUEST_CALL(pickRandomPanelByAlliance_8109708);
     return (call_sub_8109708_result){ R0, R1 };
 }
 
@@ -258,7 +258,7 @@ static inline call_sub_80103F8_result call_sub_80103F8(u32 r0, u32 r5) {
 }
 
 /* AI step: find a movement target tile for the battle object.
- * Reads the front direction, checks the panel ahead via sub_8109708,
+ * Reads the front direction, checks the panel ahead via pickRandomPanelByAlliance_8109708,
  * then (if walkable) locates the opposing alliance's object and picks
  * an X-coordinate relative to its panel range.  Writes four fields of
  * the AI state (r6) and leaves r1 = the range lower bound. */
@@ -1115,10 +1115,10 @@ Next battle_aiAttackDispatch_810ED70(void) {
 /* ── aiAttack_fireNextShot_810EE04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r5, r7; } call_sub_810EEDE_result;
-/* register form: generated wrapper: sub_810EEDE has no typed C interface yet */
+/* register form: generated wrapper: aiAttack_pickTargetPanel_810EEDE has no typed C interface yet */
 static inline call_sub_810EEDE_result call_sub_810EEDE(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_810EEDE);
+    GUEST_CALL(aiAttack_pickTargetPanel_810EEDE);
     return (call_sub_810EEDE_result){ R0, R1, R5, R7 };
 }
 
@@ -1302,7 +1302,7 @@ Next aiAttack_stepAttackAnimation_810EE64(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810EEDE ── */
+/* ── aiAttack_pickTargetPanel_810EEDE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_getFlag has no typed C interface yet */
 static inline u32 call_object_getFlag_sub_810EEDE(u32 r5) {
@@ -1346,7 +1346,7 @@ static inline call_sub_8015C94_result_sub_810EEDE call_sub_8015C94_sub_810EEDE(u
     return (call_sub_8015C94_result_sub_810EEDE){ R0, R1, R2, R3, R7 };
 }
 
-/* sub_810EEDE: 0810EEDE-0810EF40 THUMB, bn6f asm32.s:2729
+/* aiAttack_pickTargetPanel_810EEDE: 0810EEDE-0810EF40 THUMB, bn6f asm32.s:2729
  * Picks a target panel for a battle object and returns its panel bytes in r0/r1.
  *   Mask clear: take the closest enemy object (opposite alliance) and return
  *               the bytes at +0x12 and +0x13 of that object.
@@ -1397,8 +1397,8 @@ static PanelPick pick_panel_target(u32 object_addr) {
     return pick;
 }
 
-/* sub_810EEDE: input r5 (battle object), outputs r0 and r1 (see pick_panel_target). */
-Next sub_810EEDE(void) {
+/* aiAttack_pickTargetPanel_810EEDE: input r5 (battle object), outputs r0 and r1 (see pick_panel_target). */
+Next aiAttack_pickTargetPanel_810EEDE(void) {
     PanelPick pick = pick_panel_target(R5);
     R0 = pick.r0;
     R1 = pick.r1;
@@ -7648,7 +7648,7 @@ static inline call_object_getFirstPanelInDirectionFiltered_result call_object_ge
 }
 
 typedef struct { u32 r0, r1, r5; } call_sub_80E3CF2_result;
-/* register form: generated wrapper: sub_80E3CF2 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnPanelObjectAt_80E3CF2 has no typed C interface yet */
 static inline call_sub_80E3CF2_result call_sub_80E3CF2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -7658,7 +7658,7 @@ static inline call_sub_80E3CF2_result call_sub_80E3CF2(u32 r0, u32 r1, u32 r2, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80E3CF2);
+    GUEST_CALL(battleObject_spawnPanelObjectAt_80E3CF2);
     return (call_sub_80E3CF2_result){ R0, R1, R5 };
 }
 
@@ -7668,7 +7668,7 @@ typedef struct { u32 r1; u32 r5; } ai_panel_result;
 /* Per-frame tick of the AI front-panel attack step.
  * First tick initializes element, timer, and wind-up animation.
  * When the step timer expires, queries the panel directly ahead of the attacker
- * and resolves the hit through sub_80E3CF2. */
+ * and resolves the hit through battleObject_spawnPanelObjectAt_80E3CF2. */
 static ai_panel_result ai_attack_tick(u32 object, u32 ai_vars,
                                       u32 in_r1, u32 in_r5) {
     /* First entry: activate element, clear callback, seed timer, start wind-up anim. */
@@ -8141,7 +8141,7 @@ static inline call_sprite_getFrameParameters_result_ai_stepPanelAttack call_spri
 }
 
 typedef struct { u32 r0, r1, r3, r5; } call_sub_80E3CF2_result_ai_stepPanelAttack;
-/* register form: generated wrapper: sub_80E3CF2 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnPanelObjectAt_80E3CF2 has no typed C interface yet */
 static inline call_sub_80E3CF2_result_ai_stepPanelAttack call_sub_80E3CF2_ai_stepPanelAttack(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -8151,7 +8151,7 @@ static inline call_sub_80E3CF2_result_ai_stepPanelAttack call_sub_80E3CF2_ai_ste
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80E3CF2);
+    GUEST_CALL(battleObject_spawnPanelObjectAt_80E3CF2);
     return (call_sub_80E3CF2_result_ai_stepPanelAttack){ R0, R1, R3, R5 };
 }
 
@@ -8426,7 +8426,7 @@ Next battleObject_clearRelatedAndDispatchState_81130F0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81130FC ── */
+/* ── battleObject_clearRelatedAndCommitState_81130FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_clearRelatedObject1Ptr_8113114 has no typed C interface yet */
 static inline void call_battleObject_clearRelatedObject1Ptr_8113114(u32 r4, u32 r5) {
@@ -8453,8 +8453,8 @@ static void update_and_commit_object_state(u32 r4, u32 r5, u32 r7, u32 r8) {
     call_battle_objectStatePendingCommit_sub_81130FC(r4, r5, r7, r8);
 }
 
-/* sub_81130FC(r4, r5, r7, r8) -> registers and flags of battle_objectStatePendingCommit */
-Next sub_81130FC(void) {
+/* battleObject_clearRelatedAndCommitState_81130FC(r4, r5, r7, r8) -> registers and flags of battle_objectStatePendingCommit */
+Next battleObject_clearRelatedAndCommitState_81130FC(void) {
     update_and_commit_object_state(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
@@ -12667,7 +12667,7 @@ Next record_getNthSubRecordPtr_8116CD4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8116CE0 ── */
+/* ── battleObject_dispatchBehaviorStep_8116CE0 ── */
 #define oBattleObject_BehaviorStep 8
 
 /* register form: dispatch the battle object's behavior handler via the 3-entry jump table at
@@ -12681,8 +12681,8 @@ static void dispatch_behavior_step(u32 object_ptr) {
     GUEST_CALL_ADDR(R0);
 }
 
-/* sub_8116CE0(r5 = battle object pointer; r2 r3 r5 r10 r11 output, rest pass through) */
-Next sub_8116CE0(void) {
+/* battleObject_dispatchBehaviorStep_8116CE0(r5 = battle object pointer; r2 r3 r5 r10 r11 output, rest pass through) */
+Next battleObject_dispatchBehaviorStep_8116CE0(void) {
     dispatch_behavior_step(R5);
     RETURN_TO_CALLER();
 }
@@ -16876,7 +16876,7 @@ Next battle_initBeastOutForm(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81184EC ── */
+/* ── battle_beastOutStartSequence_81184EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_alpha_blend(u32 alpha_level, u32 object);
 /* generated wrapper: sprite_setAlpha_8002c7a calls its typed function set_sprite_alpha_blend directly (C values, no guest registers) */
@@ -16950,8 +16950,8 @@ static BeastOutResult_sub_81184EC beast_out_begin(u32 object, u32 param) {
     return result;
 }
 
-/* sub_81184EC: r5 = battle object, r6 = parameter -> r5 r6 r10 r11 */
-Next sub_81184EC(void) {
+/* battle_beastOutStartSequence_81184EC: r5 = battle object, r6 = parameter -> r5 r6 r10 r11 */
+Next battle_beastOutStartSequence_81184EC(void) {
     BeastOutResult_sub_81184EC res = beast_out_begin(R5, R6);
     R5 = res.r5;
     R6 = res.r6;

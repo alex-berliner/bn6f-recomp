@@ -1,9 +1,10 @@
 name: sub_80E0376
 address: '0x080E0376'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_getRelativePanelScreenPos_80E0376. Offsets a given panel column and row by the battle
-  object''s own panel position and returns the matching screen coordinates.'
+status: probable
+summary: 'Proposed name: object_getRelativePanelScreenPos_80E0376. Takes a panel column and row relative
+  to the battle object, adds the object''s own PanelX and PanelY to them, and returns the screen coordinates
+  for that panel through object_getCoordinatesForPanels.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +16,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0376|object_getRelativePanelScreenPos_80E0376'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads the object's PanelX into r2 and adds it to r0, then loads PanelY and adds it to r1.
+    This offsets the given column and row by the object's own panel position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0376' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It then tail-calls object_getCoordinatesForPanels with the adjusted column and row, which is
+    confirmed to convert panel coordinates to 16.16 fixed-point screen pixels.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_slideToNextPanel_80E0118 calls this function while sliding an object between panels,
+    which fits it being used to get a target screen position relative to the object's panel.
 open_questions:
 - The caller sub_80E0118 is unnamed, so it is unclear whether the offset is meant as a relative move or an attack
   position.
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

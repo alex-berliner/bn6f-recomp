@@ -2,29 +2,34 @@ name: sub_812AC14
 address: '0x0812AC14'
 kind: function
 status: hypothesis
-summary: 'Proposed name: subState_dispatchHandler_812AC14. Entry point of the shared sub-state dispatcher,
-  which sets the starting table index to 12 and jumps into the common dispatch loop.'
+summary: 'Proposed name: subState_dispatchHandler_812AC14. Entry point of the shared sub-state dispatcher, which
+  sets the starting table index to 12 and jumps into the common dispatch loop.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function saves registers, loads 0xC into r7, and branches to loc_812AC2A. It does nothing
-    else, so it acts as an entry point into a common loop that uses r7 as a table index or offset.
+  detail: The function saves registers, loads 0xC into r7, and branches to loc_812AC2A. It does nothing else, so
+    it acts as an entry point into a common loop that uses r7 as a table index or offset.
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its nine callers include link_dispatchSubStateHandler_812BC14, battle_dispatchSubStateHandler_812BDC0
-    and battleObject_dispatchSubStateTick_8130EDC. Each of these is described as a sub-state dispatcher,
-    so this function is the shared dispatch entry they all use.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AC14|subState_dispatchHandler_812AC14'
-    bn6f | grep -v '// symdb:'
-  result: '12 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s,
-    and 1 more'
+    and battleObject_dispatchSubStateTick_8130EDC. Each of these is described as a sub-state dispatcher, so this
+    function is the shared dispatch entry they all use.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AC14|subState_dispatchHandler_812AC14' bn6f |
+    grep -v '// symdb:'
+  result: '12 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s, and 1
+    more'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callers are a link dispatcher, a battle dispatcher and a battle object tick. The name therefore
-    uses a neutral subState prefix rather than a link or battle prefix.
+  detail: The callers are a link dispatcher, a battle dispatcher and a battle object tick. The name therefore uses
+    a neutral subState prefix rather than a link or battle prefix.
 open_questions:
-- The body of loc_812AC2A is not in the context, so the exact meaning of the 0xC start value and the dispatch
-  table it indexes are unknown.
+- The body of loc_812AC2A is not in the context, so the exact meaning of the 0xC start value and the dispatch table
+  it indexes are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

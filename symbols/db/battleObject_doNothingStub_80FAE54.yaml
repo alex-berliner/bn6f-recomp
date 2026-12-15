@@ -1,0 +1,46 @@
+name: battleObject_doNothingStub_80FAE54
+address: '0x080FAE54'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_doNothingStub_80FAE54. Empty placeholder handler that does nothing
+  when called.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80FAE54(' -- cport/src/game
+  result: eeaac6ece
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The body is only push lr and pop pc, with no other work, matching the empty stub described in
+    the C comment.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_runTableDrivenAiTick_80F2354 references it through its AI action tables, which
+    suggests an unused table slot filled with a no-op.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAE54|battleObject_doNothingStub_80FAE54'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- Which table slot it fills and whether it is intentionally empty in the original game is not shown.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80FAE54 -> battleObject_doNothingStub_80FAE54
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80FAE54

@@ -1,9 +1,10 @@
 name: sub_80E7A88
 address: '0x080E7A88'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_spawnLinkedGuardObject_80E7A88. Spawns a type 4 guard object (id 0x63) and links it
-  to the calling object, copying the caller''s alliance and direction flip.'
+status: probable
+summary: 'Proposed name: ai_spawnLinkedGuardObject_80E7A88. Spawns a type 4 battle object with id 0x63,
+  links it to the calling object through RelatedObject1Ptr, and copies the caller''s alliance and direction
+  flip onto it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,24 @@ evidence:
   date: '2026-12-11'
   detail: The function loads object id 0x63, calls object_spawnType4, then stores the caller's pointer in RelatedObject1Ptr
     of the new object and copies the AllianceAndDirectionFlip halfword from the caller.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads 0x63 into r0 and calls object_spawnType4, which the context describes as spawning a
+    type 4 object and running its initializer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7A88' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The spawned object pointer is moved from r5 into r0 after the call, and the caller's r5 is restored
+    by the pop, so the stores target the new object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller pointer is stored into the new object's RelatedObject1Ptr, and the caller's AllianceAndDirectionFlip
+    halfword is copied to the new object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The branch on the spawn result skips the linking when the spawn fails, which matches the function
+    only linking on success.
 open_questions:
 - The exact game-side role of object type 0x63 is not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

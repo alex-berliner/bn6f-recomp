@@ -2,27 +2,27 @@ name: sub_813C808
 address: '0x0813C808'
 kind: function
 status: hypothesis
-summary: 'Proposed name: navicust_doNothingProgramHandler_813C808. Empty handler that does nothing, used
-  as a placeholder entry for a NaviCust program.'
+summary: 'Proposed name: navicust_doNothingProgramHandler_813C808. Empty handler that does nothing, used as a placeholder
+  entry for a NaviCust program.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm37_0.c, installed by recomp 12ebf9c43; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm37_0.c, installed by recomp 12ebf9c43; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm37_0.c
   reproduce: git log -1 --format=%h -S'Next sub_813C808(' -- cport/src/game
   result: 12ebf9c43
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The body is only push {lr} and pop {pc}, and the readable C has an empty helper, so the function
-    has no effect.
+  detail: The body is only push {lr} and pop {pc}, and the readable C has an empty helper, so the function has no
+    effect.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: applyNavicustPrograms_813C684 runs the handler from navicust_jt_NCPs for each active program,
-    and it refers to this function, so it is most likely a no-op slot for a program with no effect.
+  detail: applyNavicustPrograms_813C684 runs the handler from navicust_jt_NCPs for each active program, and it refers
+    to this function, so it is most likely a no-op slot for a program with no effect.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813C808|navicust_doNothingProgramHandler_813C808'
@@ -30,7 +30,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 readable_c: cport/src/game/asm37_0.c
 open_questions:
-- Which program ID or table index uses this no-op handler, and whether it is a deliberate placeholder
-  or a removed effect.
+- Which program ID or table index uses this no-op handler, and whether it is a deliberate placeholder or a removed
+  effect.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

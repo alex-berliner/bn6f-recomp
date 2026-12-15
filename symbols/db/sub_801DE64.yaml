@@ -2,35 +2,40 @@ name: sub_801DE64
 address: '0x0801DE64'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_runSetupAndClearFlag_801DE64. Runs a fixed-parameter battle setup routine,
-  then clears flag bit 17 in the global flag word.'
+summary: 'Proposed name: battle_runSetupAndClearFlag_801DE64. Runs a fixed-parameter battle setup routine, then
+  clears flag bit 17 in the global flag word.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp 0cfcd2565; that batch's
-    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: git log -1 --format=%h -S'Next sub_801DE64(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is called from dispatch_801DACC, which runs battle screen update handlers for requested bits
-    that are enabled in the battle flags word. It looks like one of those per-bit handlers.
+  detail: It is called from dispatch_801DACC, which runs battle screen update handlers for requested bits that are
+    enabled in the battle flags word. It looks like one of those per-bit handlers.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DE64|battle_runSetupAndClearFlag_801DE64'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DE64|battle_runSetupAndClearFlag_801DE64' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads six constant parameters (6, 0, 3, 0, 0x12, 2) and calls call_sub_3005EBA. It then calls
-    flags_clearBits_20352C4_801BEC2 with mask 1 << 0x11. The setup routine's purpose is not known.
+  detail: It loads six constant parameters (6, 0, 3, 0, 0x12, 2) and calls call_sub_3005EBA. It then calls flags_clearBits_20352C4_801BEC2
+    with mask 1 << 0x11. The setup routine's purpose is not known.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 readable_c: cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- The game meaning of the 0x3005EBA setup routine and of flag bit 17 is not in the context, so the name
-  only describes the mechanics.
+- The game meaning of the 0x3005EBA setup routine and of flag bit 17 is not in the context, so the name only describes
+  the mechanics.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

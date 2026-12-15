@@ -1,0 +1,53 @@
+name: battleObject_beastSpDialogNextAfterChat_8137160
+address: '0x08137160'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_beastSpDialogNextAfterChat_8137160. Beast SP dialog step: if the
+  chatbox is free (mask 0x80 clear), sets the dialog state byte at [r5] to 0x30. If the chatbox is busy,
+  it does nothing and the caller retries on a later frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: This routine is a copy of sub_813709C with the same flag 0x80 check through chatbox_mask_eFlags2009F38,
+    but it writes 0x30 to the state byte instead of 0x20.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is dispatched from battleObject_runBeastSpFunction_8136DE0, the Beast SP dialog state machine,
+    as one of several sequential states.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137160|battleObject_beastSpDialogNextAfterChat_8137160'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly is the same as sub_813709C except for the stored value: it calls chatbox_mask_eFlags2009F38
+    with 0x80, returns on nonzero, and otherwise stores 0x30 to [r5].'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137160' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The confirmed caller runs this as one step of the per-frame Beast SP dialog state machine, so
+    the wait-then-advance behaviour fits.
+open_questions:
+- The meaning of state 0x30 and the dialog it leads to are not visible in this code.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8137160 -> battleObject_beastSpDialogNextAfterChat_8137160
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8137160

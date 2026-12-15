@@ -2,24 +2,28 @@ name: sub_803EFFC
 address: '0x0803EFFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_setPendingSendFlag_803EFFC. Sets a flag byte in a shared link state struct
-  to 1, which marks a pending send.'
+summary: 'Proposed name: link_setPendingSendFlag_803EFFC. Sets a flag byte in a shared link state struct to 1, which
+  marks a pending send.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads byte_200AC20, writes the value 1 to the byte at offset 7, and returns. It
-    is a one-step flag set with no other work.
+  detail: The function loads byte_200AC20, writes the value 1 to the byte at offset 7, and returns. It is a one-step
+    flag set with no other work.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_803EC54 is listed as the caller, and it is the function that builds and queues the next
-    outgoing link packet. A flag set just before that step fits a send request, but the caller's code
-    is not shown here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EFFC|link_setPendingSendFlag_803EFFC'
-    bn6f | grep -v '// symdb:'
+  detail: sub_803EC54 is listed as the caller, and it is the function that builds and queues the next outgoing link
+    packet. A flag set just before that step fits a send request, but the caller's code is not shown here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EFFC|link_setPendingSendFlag_803EFFC' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- The meaning of the flag at offset 7 of byte_200AC20 is inferred only from the caller's name and purpose,
-  not from reading the caller's code.
+- The meaning of the flag at offset 7 of byte_200AC20 is inferred only from the caller's name and purpose, not from
+  reading the caller's code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

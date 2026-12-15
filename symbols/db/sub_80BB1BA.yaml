@@ -1,9 +1,9 @@
 name: sub_80BB1BA
 address: '0x080BB1BA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setPhaseInitStateAlt_80BB1BA. Sets the object''s extra variable to 1 and its
-  phase-initialized byte to 0xC, selecting an alternate phase state.'
+status: probable
+summary: 'Proposed name: battleObject_setPhaseInitStateAlt_80BB1BA. Sets the battle object''s extra variable
+  at offset 0x18 to 1 and writes 0xC to its PhaseInitialized byte, returning 0xC in r0.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +28,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB1BA|battleObject_setPhaseInitStateAlt_80BB1BA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly is three instructions of work: a str of 1 to [r5, #oBattleObject_ExtraVars+0x18],
+    a strb of 0xC to [r5, #oBattleObject_PhaseInitialized], then return. The C matches this exactly.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB1BA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine has no callees and only one referrer, ho_80BB170, which passes the battle object
+    in r5. That fits a small helper that sets a phase state for the object.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The word alternate in the name and summary is interpretation. The code only sets a flag and
+    a phase byte, so it does not show what the value 0xC means in the game.
+  refs:
+  - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
 - What phase 0xC represents and what the extra variable value 1 controls.
@@ -38,3 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

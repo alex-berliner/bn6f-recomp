@@ -2,8 +2,8 @@ name: sub_803EF7C
 address: '0x0803EF7C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_getTransferBufferPtr_803EF7C. Returns a single 32-bit field at offset 0x34
-  into the eCamera area (labeled eCamera.unk_84), apparently the camera''s "end" value.'
+summary: 'Proposed name: link_getTransferBufferPtr_803EF7C. Returns a single 32-bit field at offset 0x34 into the
+  eCamera area (labeled eCamera.unk_84), apparently the camera''s "end" value.'
 interface: uint32 sub_803EF7C(void)
 details: 'Trivial getter: loads the pointer off_803EF8C (the eLinkState label, which sits directly before the eCamera
   struct in RAM at 0x20099d0), then reads the word at +0x34 (i.e. eCamera.unk_84) and returns it in r0. The readable
@@ -46,18 +46,18 @@ evidence:
   reproduce: grep -l '^0803ef7c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-15'
-  detail: rfu_queueMarkedBlockToRing_803ECFC writes a marker halfword into the structure this function
-    returns and then copies a 16-byte block from it. sub_803EF60 zero-fills the 0x100-byte buffer it returns.
-    Both treat the result as a data buffer, not as a camera position.
+  detail: rfu_queueMarkedBlockToRing_803ECFC writes a marker halfword into the structure this function returns and
+    then copies a 16-byte block from it. sub_803EF60 zero-fills the 0x100-byte buffer it returns. Both treat the
+    result as a data buffer, not as a camera position.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF7C|link_getTransferBufferPtr_803EF7C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF7C|link_getTransferBufferPtr_803EF7C' bn6f |
+    grep -v '// symdb:'
   result: '14 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the eLinkState pointer and returns the word at offset 0x34. camera_init stores
-    a config pointer there, so the field holds a pointer, not a scroll end value.
+  detail: The function loads the eLinkState pointer and returns the word at offset 0x34. camera_init stores a config
+    pointer there, so the field holds a pointer, not a scroll end value.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -70,9 +70,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle

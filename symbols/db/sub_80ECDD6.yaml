@@ -2,8 +2,8 @@ name: sub_80ECDD6
 address: '0x080ECDD6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_elementTimerTickThenExit_80ECDD6. Counts down the element attack step
-  timer, and when it runs out clears the attack''s linked objects and ends the AI attack state.'
+summary: 'Proposed name: aiAttack_elementTimerTickThenExit_80ECDD6. Counts down the element attack step timer, and
+  when it runs out clears the attack''s linked objects and ends the AI attack state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -14,11 +14,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: If the attack element byte is zero, it sets StepTimer to 5 and the element to 4. It then decrements
-    StepTimer and, once it goes negative, clears RelatedObject1Ptr and the temp attack object pointer
-    before calling object_exitAttackState.
+  detail: If the attack element byte is zero, it sets StepTimer to 5 and the element to 4. It then decrements StepTimer
+    and, once it goes negative, clears RelatedObject1Ptr and the temp attack object pointer before calling object_exitAttackState.
 open_questions:
 - The exact meaning of element value 4 and of the 5-frame timer is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

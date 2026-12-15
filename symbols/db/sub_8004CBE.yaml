@@ -2,24 +2,28 @@ name: sub_8004CBE
 address: '0x08004CBE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: text_writeDigitsSpacePadded_8004CBE. Writes a number''s digits into the text
-  buffer, using a space glyph in place of leading zeros.'
+summary: 'Proposed name: text_writeDigitsSpacePadded_8004CBE. Writes a number''s digits into the text buffer, using
+  a space glyph in place of leading zeros.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller text_formatStringToTileStream_80049FC writes formatted strings into the font tile
-    stream, so this is a number-formatting step inside string output.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CBE|text_writeDigitsSpacePadded_8004CBE'
-    bn6f | grep -v '// symdb:'
+  detail: The caller text_formatStringToTileStream_80049FC writes formatted strings into the font tile stream, so
+    this is a number-formatting step inside string output.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CBE|text_writeDigitsSpacePadded_8004CBE' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function sets r6 to 0x20 (the ASCII space code) and then calls sub_8004CCC, which is named
-    text_writeDigitGlyphsToBuffer_8004CCC and skips leading zeros. The space value looks like the padding
-    glyph used in place of the skipped zeros.
+  detail: The function sets r6 to 0x20 (the ASCII space code) and then calls sub_8004CCC, which is named text_writeDigitGlyphsToBuffer_8004CCC
+    and skips leading zeros. The space value looks like the padding glyph used in place of the skipped zeros.
 open_questions:
-- Whether 0x20 is really the padding glyph, and how r3 (adjusted by 0x11) sets the field width. The exact
-  width semantics are not confirmed.
+- Whether 0x20 is really the padding glyph, and how r3 (adjusted by 0x11) sets the field width. The exact width
+  semantics are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

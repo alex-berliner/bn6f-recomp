@@ -2,8 +2,8 @@ name: sub_811C620
 address: '0x0811C620'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_setCoordsFromOffsetTable_811C620. Moves a sprite to a preset screen position
-  picked from a small coordinate table by index, with a fixed 0x80 offset added to both axes.'
+summary: 'Proposed name: sprite_setCoordsFromOffsetTable_811C620. Moves a sprite to a preset screen position picked
+  from a small coordinate table by index, with a fixed 0x80 offset added to both axes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -11,14 +11,19 @@ evidence:
     Both values get 0x80 added before the call to sprite_setCoordinates.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only known caller is sub_811C554, which is unnamed, so the purpose of the table is only
-    inferred from the callee's behavior of setting sprite x/y fields.
+  detail: The only known caller is sub_811C554, which is unnamed, so the purpose of the table is only inferred from
+    the callee's behavior of setting sprite x/y fields.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C620|sprite_setCoordsFromOffsetTable_811C620'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- Which caller-side event selects the index, and what the table entries represent in game terms (for example
-  a fixed anchor point for a battle element).
+- Which caller-side event selects the index, and what the table entries represent in game terms (for example a fixed
+  anchor point for a battle element).
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

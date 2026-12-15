@@ -1,0 +1,54 @@
+name: chip_drawNameGlyphStrip_802B8B0
+address: '0x0802B8B0'
+kind: function
+status: probable
+summary: 'Proposed name: chip_drawNameGlyphStrip_802B8B0. Draws a 9 by 2 tile strip of chip name glyphs
+  on BG2 at the current scroll column, on the row set by a slot number.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: git log -1 --format=%h -S'Next sub_802B8B0(' -- cport/src/game
+  result: ccf17f17d
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Fills a 9 by 2 block of halfword tile numbers in a stack buffer, counting up across each column,
+    then gets the BG2 X scroll in tile units and copies the block with bg_copyTilesIfRequested. The row
+    is slot * 3 + 5.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both callers are chip screen animation routines. chipAnimFolderCycle renders the next chip name
+    into glyph buffers and updates the BG tilemap row, which matches this strip draw.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B8B0|chip_drawNameGlyphStrip_802B8B0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: get_bg2ScrollXTile is described as the chip-preview BG2 X scroll getter, so the strip is placed
+    on the chip screen background.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/asm03_0_80299B6.c
+open_questions:
+- The exact content of the 9 by 2 tile block is inferred from the caller descriptions, not from the data
+  it copies.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_802B8B0 -> chip_drawNameGlyphStrip_802B8B0
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_802B8B0

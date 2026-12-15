@@ -1,0 +1,64 @@
+name: rfu_buildLinkStatusPacket_814794C
+address: '0x0814794C'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_buildLinkStatusPacket_814794C. Builds the 64-byte outgoing wireless status
+  packet at byte_2010290: it sets the link flags, the connected slot count, and per-slot player data before
+  the buffer is sent.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rfu_syncWirelessState calls this function when the link state byte changes, then sends the buffer
+    at byte_2010290 as a 0x40-byte payload, so this function builds that payload.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814794C|rfu_buildLinkStatusPacket_814794C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears the buffer with SWI_CpuSet, counts the set bits of byte_2010280 into the slot count
+    at byte_2010293, and writes a link flag byte at byte_2010292.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It copies name and per-slot fields from the structures pointed to by dword_2010CC0 into the
+    buffer with repeated sub_81469F0 calls, looping over four slots.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It clears byte_2010290 with SWI_CpuSet, using a fill count of 0x20 in 16-bit units, which gives
+    the 64-byte buffer. rfu_syncWirelessState then sends this buffer with size 0x40.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814794C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets the link flag bytes at buffer offsets 0 and 1 from byte_200AF85 and the bit 0x40 of
+    byte_201028C. It sets offset 2 from byte_2010280 and counts the set bits of byte_2010280 into offset
+    3, which is the connected slot count.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It copies a name block and a halfword from the link record into the buffer. It then loops over
+    four slots, and for each slot bit set in byte_2010280 it copies the player name, a 13-byte block and
+    a halfword into the slot area.
+open_questions:
+- The meaning of each buffer field (for example the byte at offset 0x36 or the flags at byte_2010291)
+  is inferred from the code and not documented.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_814794C -> rfu_buildLinkStatusPacket_814794C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_814794C

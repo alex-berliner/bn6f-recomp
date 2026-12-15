@@ -1,0 +1,55 @@
+name: battleObject_spawnChildAtPanel_80B8BA0
+address: '0x080B8BA0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnChildAtPanel_80B8BA0. Spawns a type 1 battle object at a panel
+  position as a child of the calling object, copying its element, damage word, alliance, facing and name
+  from the parent.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B8BA0(' -- cport/src/game
+  result: b2e7974f5
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls object_spawnType1 with object kind 4 and then stores the panel X, panel Y
+    and element into the new object. It also stores the parent in RelatedObject1Ptr and copies the parent's
+    AllianceAndDirectionFlip and NameID.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It sets header flag 0x10 on the new object and writes 1 to the byte pointed to by r7, which
+    links the child to an owner alive byte. The 'child of parent' role is clear from the stored parent
+    pointer.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80E6FCC, proposed as battleObject_spawnTimedChild_80E6FCC, spawns a child object and then
+    runs a timer, which is consistent with this function creating a child object for a parent.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8BA0|battleObject_spawnChildAtPanel_80B8BA0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The meaning of the damage word passed in r6 and the owner alive byte in r7 is not known from this context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80B8BA0 -> battleObject_spawnChildAtPanel_80B8BA0
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80B8BA0

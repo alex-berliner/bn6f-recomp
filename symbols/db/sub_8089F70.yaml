@@ -2,8 +2,8 @@ name: sub_8089F70
 address: '0x08089F70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: cutscene_spinPlayerAroundCenterStep_8089F70. Code label at the start of a routine;
-  no meaning recorded yet.'
+summary: 'Proposed name: cutscene_spinPlayerAroundCenterStep_8089F70. Code label at the start of a routine; no meaning
+  recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,8 +21,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller cutscene_stepPlayerSpinUntilTarget_8089F40 advances the player spin one frame at
-    a time, so this routine is the per-frame step of that cutscene.
+  detail: The caller cutscene_stepPlayerSpinUntilTarget_8089F40 advances the player spin one frame at a time, so
+    this routine is the per-frame step of that cutscene.
   refs:
   - cport/src/game/dat23.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089F70|cutscene_spinPlayerAroundCenterStep_8089F70'
@@ -30,8 +30,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It reads the player position, steps the angle in spin state r5 by 4, computes x and y from sine
-    and cosine tables around center r7, adds 0x8000 to Z, and sets the player coordinates and facing.
+  detail: It reads the player position, steps the angle in spin state r5 by 4, computes x and y from sine and cosine
+    tables around center r7, adds 0x8000 to Z, and sets the player coordinates and facing.
   refs:
   - cport/src/game/dat23.c
 open_questions:
@@ -42,4 +42,8 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py

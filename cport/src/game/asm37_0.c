@@ -224,7 +224,7 @@ Next battle_checkItemFlagFor_813B9B4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813B9C4 ── */
+/* ── navicust_clearPartIdFromGrid_813B9C4 ── */
 /* Clear every entry in the 49-byte table at toolkit->Unk200414c that equals id + 1.
  * Matching entries become 0 (free). */
 void release_matching_slots(u32 id, u32 toolkit) {
@@ -238,8 +238,8 @@ void release_matching_slots(u32 id, u32 toolkit) {
     }
 }
 
-/* sub_813B9C4(r0 = id, r10 = toolkit); no results, flags not used by callers */
-Next sub_813B9C4(void) {
+/* navicust_clearPartIdFromGrid_813B9C4(r0 = id, r10 = toolkit); no results, flags not used by callers */
+Next navicust_clearPartIdFromGrid_813B9C4(void) {
     release_matching_slots(R0, R10);
     RETURN_TO_CALLER();
 }
@@ -3517,7 +3517,7 @@ Next pet_processPETNaviStatSlots_813CBCC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813CD00 ── */
+/* ── pet_setCurNaviStatsFlag24_813CD00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_sub_813CD00;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
@@ -3539,8 +3539,8 @@ static void set_cur_navi_stat_0x24(void) {
     call_SetCurPETNaviStatsByte_sub_813CD00(NAVI_STATS_INDEX, NAVI_STAT_0x24, 1);
 }
 
-/* sub_813CD00() -> r0-r3 and flags as SetCurPETNaviStatsByte leaves them */
-Next sub_813CD00(void) {
+/* pet_setCurNaviStatsFlag24_813CD00() -> r0-r3 and flags as SetCurPETNaviStatsByte leaves them */
+Next pet_setCurNaviStatsFlag24_813CD00(void) {
     set_cur_navi_stat_0x24();
     RETURN_TO_CALLER();
 }
@@ -3788,26 +3788,26 @@ Next sub_813CDA0(void) {
 /* ── sub_813CDC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_813CDD8_result;
-/* register form: generated wrapper: sub_813CDD8 has no typed C interface yet */
+/* register form: generated wrapper: pet_writeNaviStatPair_813CDD8 has no typed C interface yet */
 static inline call_sub_813CDD8_result call_sub_813CDD8(u32 r4, u32 r6) {
     R4 = r4;
     R6 = r6;
-    GUEST_CALL(sub_813CDD8);
+    GUEST_CALL(pet_writeNaviStatPair_813CDD8);
     return (call_sub_813CDD8_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_813CDC0: fixed-argument front end for sub_813CDD8.
- * It calls sub_813CDD8 with r4 = 10 and r6 = 2, passes its r2 result
+/* sub_813CDC0: fixed-argument front end for pet_writeNaviStatPair_813CDD8.
+ * It calls pet_writeNaviStatPair_813CDD8 with r4 = 10 and r6 = 2, passes its r2 result
  * through, and preserves r4-r7: the original pushes them around the call
  * and pops them afterwards, so the caller's values survive the callee. */
 
 typedef struct {
-    u32 r2;     /* the result register sub_813CDD8 leaves behind */
+    u32 r2;     /* the result register pet_writeNaviStatPair_813CDD8 leaves behind */
     u32 r4;     /* caller's r4, restored by the pop */
     u32 r6;     /* caller's r6, restored by the pop */
 } Sub813CDC0Result;
 
-/* Run sub_813CDD8 with its fixed arguments and report what the caller
+/* Run pet_writeNaviStatPair_813CDD8 with its fixed arguments and report what the caller
  * sees afterwards: the callee's r2 plus the saved r4/r6 it popped back. */
 static Sub813CDC0Result sub_813CDC0_body(u32 caller_r4, u32 caller_r6) {
     call_sub_813CDD8_result res = call_sub_813CDD8(0xA, 2);
@@ -3831,7 +3831,7 @@ Next sub_813CDC0(void) {
 /* ── sub_813CDCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_pet_navi_stat_pair(u32 stat_a, u32 stat_b);
-/* generated wrapper: sub_813CDD8 calls its typed function set_pet_navi_stat_pair directly (C values, no guest registers) */
+/* generated wrapper: pet_writeNaviStatPair_813CDD8 calls its typed function set_pet_navi_stat_pair directly (C values, no guest registers) */
 static inline void call_sub_813CDD8_sub_813CDCC(u32 stat_a, u32 stat_b) {
     set_pet_navi_stat_pair(stat_a, stat_b);
 }
@@ -3841,13 +3841,13 @@ enum {
     SUB_813CDD8_ARG_R6 = 3,
 };
 
-/* Run sub_813CDD8 with its fixed parameters (0xD, 3).
+/* Run pet_writeNaviStatPair_813CDD8 with its fixed parameters (0xD, 3).
  * Its r0-r3 and flags are left in place as this function's results. */
 static void run_sub_813CDD8_with_defaults(void) {
     call_sub_813CDD8_sub_813CDCC(SUB_813CDD8_ARG_R4, SUB_813CDD8_ARG_R6);
 }
 
-/* sub_813CDCC() -> r0-r3, nz, c, v as left by sub_813CDD8; r4-r7 preserved */
+/* sub_813CDCC() -> r0-r3, nz, c, v as left by pet_writeNaviStatPair_813CDD8; r4-r7 preserved */
 Next sub_813CDCC(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
@@ -3857,7 +3857,7 @@ Next sub_813CDCC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813CDD8 ── */
+/* ── pet_writeNaviStatPair_813CDD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_sub_813CDD8;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
@@ -3880,8 +3880,8 @@ void set_pet_navi_stat_pair(u32 stat_a, u32 stat_b) {
     call_SetCurPETNaviStatsByte_sub_813CDD8(0, PET_NAVI_STAT_SLOT_B, stat_b);
 }
 
-/* sub_813CDD8(r4 = stat_a, r6 = stat_b) -> r0-r3, flags as left by the last call */
-Next sub_813CDD8(void) {
+/* pet_writeNaviStatPair_813CDD8(r4 = stat_a, r6 = stat_b) -> r0-r3, flags as left by the last call */
+Next pet_writeNaviStatPair_813CDD8(void) {
     set_pet_navi_stat_pair(R4, R6);
     RETURN_TO_CALLER();
 }
@@ -3964,7 +3964,7 @@ Next pet_incrementNaviStatsByte18By2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813CE1C ── */
+/* ── pet_addThreeToNaviStatByte18_813CE1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void add_to_navi_stats_byte18_and_mark_field16(u32 amount);
 /* generated wrapper: pet_addNaviStatsByte18AndMarkField16 calls its typed function add_to_navi_stats_byte18_and_mark_field16 directly (C values, no guest registers) */
@@ -3981,8 +3981,8 @@ static void add_three_to_navi_stats_byte18(void) {
     call_pet_addNaviStatsByte18AndMarkField16_sub_813CE1C(NAVI_STATS_BYTE18_ARG);
 }
 
-/* sub_813CE1C() -> r0-r3, flags from the callee; r4 is preserved */
-Next sub_813CE1C(void) {
+/* pet_addThreeToNaviStatByte18_813CE1C() -> r0-r3, flags from the callee; r4 is preserved */
+Next pet_addThreeToNaviStatByte18_813CE1C(void) {
     u32 saved_r4 = R4;   /* the call below uses r4 for its argument */
     add_three_to_navi_stats_byte18();
     R4 = saved_r4;
@@ -4251,20 +4251,20 @@ Next ow_checkSecretCode(void) {
 /* ── rfu_callVBlankHandler_813D5DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814692C_result;
-/* register form: generated wrapper: sub_814692C has no typed C interface yet */
+/* register form: generated wrapper: rfu_vblankTrampoline_814692C has no typed C interface yet */
 static inline call_sub_814692C_result call_sub_814692C(void) {
-    GUEST_CALL(sub_814692C);
+    GUEST_CALL(rfu_vblankTrampoline_814692C);
     return (call_sub_814692C_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* Runs sub_814692C. Its results (r4-r12) stay in the guest registers,
+/* Runs rfu_vblankTrampoline_814692C. Its results (r4-r12) stay in the guest registers,
  * so this function only needs to make the call. */
 static void run_sub_814692C(void) {
     call_sub_814692C();
 }
 
-/* rfu_callVBlankHandler_813D5DC: no arguments. Calls sub_814692C and returns to the caller,
- * leaving whatever registers sub_814692C set. */
+/* rfu_callVBlankHandler_813D5DC: no arguments. Calls rfu_vblankTrampoline_814692C and returns to the caller,
+ * leaving whatever registers rfu_vblankTrampoline_814692C set. */
 Next rfu_callVBlankHandler_813D5DC(void) {
     run_sub_814692C();
     RETURN_TO_CALLER();

@@ -2,14 +2,13 @@ name: sub_812ADFC
 address: '0x0812ADFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: commMenu_runStateHandlerAndDraw_812ADFC. Runs the current comm-menu state handler
-  picked by a state byte, steps the battle wait update, and draws the sprite when the comm mode allows
-  it'
+summary: 'Proposed name: commMenu_runStateHandlerAndDraw_812ADFC. Runs the current comm-menu state handler picked
+  by a state byte, steps the battle wait update, and draws the sprite when the comm mode allows it'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: HandleCommMenu81291E8 is a comm-menu state dispatcher that tail-calls handlers from a jump table,
-    and this function is one of those handlers, so it belongs to the comm menu.
+  detail: HandleCommMenu81291E8 is a comm-menu state dispatcher that tail-calls handlers from a jump table, and
+    this function is one of those handlers, so it belongs to the comm menu.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812ADFC|commMenu_runStateHandlerAndDraw_812ADFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -19,8 +18,13 @@ evidence:
     or battle_initSceneFromFade. It then runs battle_stepWaitForStateRunUpdate and calls sprite_drawIfFlagSet_812B504
     when the comm offset check passes.
 open_questions:
-- The exact meaning of each state in the jump table and the role of the sub_803C612 call are not fully
-  clear from this context.
+- The exact meaning of each state in the jump table and the role of the sub_803C612 call are not fully clear from
+  this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_8109BC0
 address: '0x08109BC0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_startAttack9WithWaitTimer_8109BC0. Sets a 240 frame wait timer and switches
-  the object into attack state 9.'
+summary: 'Proposed name: aiAttack_startAttack9WithWaitTimer_8109BC0. Sets a 240 frame wait timer and switches the
+  object into attack state 9.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_dispatchStateHandler selects this routine through the oAIState_ScriptId field, so it is one
-    of the AI state entry points.
+  detail: ai_dispatchStateHandler selects this routine through the oAIState_ScriptId field, so it is one of the
+    AI state entry points.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109BC0|aiAttack_startAttack9WithWaitTimer_8109BC0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine stores 0xF0 into StepTimer and then calls object_setAttack0 with attack value 9.
-    The trailing data block is a table that follows the code and is not part of the function.
+  detail: The routine stores 0xF0 into StepTimer and then calls object_setAttack0 with attack value 9. The trailing
+    data block is a table that follows the code and is not part of the function.
 open_questions:
 - What attack 9 does, and whether the 0xF0 timer is a wait before the attack, is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

@@ -4430,7 +4430,7 @@ Next getIndexed20ByteTableEntry_80355DE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80355EC ── */
+/* ── navi_updateRealWorldMapFlag_80355EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SetNaviStatsByte has no typed C interface yet */
 static inline void call_SetNaviStatsByte(u32 r0, u32 r1, u32 r2) {
@@ -4474,8 +4474,8 @@ static void update_navi_stats_real_world(u32 toolkit_addr) {
     }
 }
 
-/* sub_80355EC(r10 = toolkit ptr) -> preserved r4-r7; clobbers r0-r3, lr, flags */
-Next sub_80355EC(void) {
+/* navi_updateRealWorldMapFlag_80355EC(r10 = toolkit ptr) -> preserved r4-r7; clobbers r0-r3, lr, flags */
+Next navi_updateRealWorldMapFlag_80355EC(void) {
     update_navi_stats_real_world(R10);
     RETURN_TO_CALLER();
 }

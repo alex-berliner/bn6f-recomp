@@ -1712,7 +1712,7 @@ static void call_shop_handler(u32 handler_addr, u32 state_offset) {
     case 8:  GUEST_CALL(sub_8046DF8); break;
     case 12: GUEST_CALL(scramblePanel_tick_8046E06); break;
     case 16: GUEST_CALL(dialogueEnd_unlockPlayer_8046E48); break;
-    case 20: GUEST_CALL(sub_8046E84); break;
+    case 20: GUEST_CALL(chatbox_tickBAndExit_8046E84); break;
     case 24: GUEST_CALL(chatbox_confirmShopPurchase_8046ED2); break;
     case 28: GUEST_CALL(chatbox_stepContextScript_8047028); break;
     case 32: GUEST_CALL(shop_stateStepWaitText); break;
@@ -2158,7 +2158,7 @@ Next dialogueEnd_unlockPlayer_8046E48(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8046E84 ── */
+/* ── chatbox_tickBAndExit_8046E84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; bool c, v; } call_sub_8047134_result;
 /* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
@@ -2206,7 +2206,7 @@ static inline void call_chatbox_set_eFlags2009F38(u32 bits) {
     chatbox_or_eFlags2009F38(bits);
 }
 
-/* Chatbox tick logic for sub_8046E84.
+/* Chatbox tick logic for chatbox_tickBAndExit_8046E84.
  * Handles B-cancel, busy-prompt (script 1), and default exit (script 3). */
 
 typedef struct {
@@ -2258,8 +2258,8 @@ static ChatboxTickResult chatbox_tick(u32 cb) {
     return out;
 }
 
-/* sub_8046E84(r5 = chatbox state ptr, r10 = toolkit, lr) -> r10, r11 */
-Next sub_8046E84(void) {
+/* chatbox_tickBAndExit_8046E84(r5 = chatbox state ptr, r10 = toolkit, lr) -> r10, r11 */
+Next chatbox_tickBAndExit_8046E84(void) {
     ChatboxTickResult out = chatbox_tick(R5);
     R10 = out.r10;
     R11 = out.r11;
@@ -3205,11 +3205,11 @@ static inline void call_ZeroFillByWord_chatbox_processPurchaseIfNotOwned(u32 r0,
 }
 
 typedef struct { u32 r5; bool z, n; } call_sub_8006F1E_result;
-/* register form: generated wrapper: sub_8006F1E has no typed C interface yet */
+/* register form: generated wrapper: chip_isChipCodeAcceptable_8006F1E has no typed C interface yet */
 static inline call_sub_8006F1E_result call_sub_8006F1E(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_8006F1E);
+    GUEST_CALL(chip_isChipCodeAcceptable_8006F1E);
     return (call_sub_8006F1E_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -3230,7 +3230,7 @@ static bool purchase_flag_if_not_owned(u32 arg0, u32 arg1, u32 chatbox) {
     bool not_owned;
 
     if (LD32(record) == 2) {
-        /* Kind 2 records are checked by sub_8006F1E alone. */
+        /* Kind 2 records are checked by chip_isChipCodeAcceptable_8006F1E alone. */
         not_owned = !call_sub_8006F1E(arg0, arg1).z;
     } else {
         u32 slot = LD32(record + 0xC);
@@ -6505,7 +6505,7 @@ Next sub_8049DDC(void) {
  *
  * eS200A290 holds the current phase byte. This callback indexes the jump
  * table at off_8049E18 with it and calls the matching handler
- * (chatbox_initNewScreen_8049E28 / submenu_resetVideoDuringFade / sub_8049E84), passing the
+ * (chatbox_initNewScreen_8049E28 / submenu_resetVideoDuringFade / chatbox_dispatchSubstateStep_8049E84), passing the
  * phase byte in r1 and a pointer to the phase byte in r5. The handler also
  * sees the dispatcher's own table entry in r0, exactly as the original's
  * "ldr r0,[table,phase]; mov lr,pc; bx r0" leaves the register file.
@@ -6602,8 +6602,8 @@ Next chatbox_initNewScreen_8049E28(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8049E84 ── */
-/* sub_8049E84: dispatch a chatbox/scene/fade state step based on the sub-state
+/* ── chatbox_dispatchSubstateStep_8049E84 ── */
+/* chatbox_dispatchSubstateStep_8049E84: dispatch a chatbox/scene/fade state step based on the sub-state
  * byte stored at r5+1. The original is a 20-byte trampoline that pushes
  * {r4-r7,lr}, loads a function pointer from a 9-entry table indexed by that
  * byte, sets lr to the return address, and tail-calls the handler via bx.
@@ -6615,7 +6615,7 @@ Next chatbox_initNewScreen_8049E28(void) {
  * Register contract: r4 r5 r6 r7 must come back unchanged (preserved), r8 r9
  * r10 r11 r12 are the outputs the lifter attributes to the callee (so we don't
  * touch them), and r0 r1 r2 r3 lr/nz/c/v are scratch. */
-Next sub_8049E84(void) {
+Next chatbox_dispatchSubstateStep_8049E84(void) {
     /* Index by the sub-state byte the caller placed at r5+1. */
     u32 sub_state = LD8(R5 + 1);
     /* The original does: ldr r0, =off_8049E94 (= &off_8049E98);
@@ -7328,10 +7328,10 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battl
 }
 
 typedef struct { u32 r5; } call_sub_804AF84_result;
-/* register form: generated wrapper: sub_804AF84 has no typed C interface yet */
+/* register form: generated wrapper: chipTrader_spawnLinkedSprites_804AF84 has no typed C interface yet */
 static inline call_sub_804AF84_result call_sub_804AF84(u32 r7) {
     R7 = r7;
-    GUEST_CALL(sub_804AF84);
+    GUEST_CALL(chipTrader_spawnLinkedSprites_804AF84);
     return (call_sub_804AF84_result){ R5 };
 }
 
@@ -8588,12 +8588,12 @@ static inline call_IsButtonPressed_result_submenu_confirmSelection call_IsButton
     return (call_IsButtonPressed_result_submenu_confirmSelection){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: sub_804AB4C has no typed C interface yet */
+/* register form: generated wrapper: pet_latchCoordinatePair_804AB4C has no typed C interface yet */
 static inline void call_sub_804AB4C_submenu_confirmSelection(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_804AB4C);
+    GUEST_CALL(pet_latchCoordinatePair_804AB4C);
 }
 
 typedef struct { u32 r2, r5, r6, r7, r10; } call_submenu_stageEntry_result_submenu_confirmSelection;
@@ -8639,14 +8639,14 @@ static u32 confirm_submenu_selection(u32 menu) {
 
 /* submenu_confirmSelection(r5 = submenu state) -> Z clear if confirmed */
 Next submenu_confirmSelection(void) {
-    u32 saved_r4 = R4; /* sub_804AB4C takes an argument in r4; the caller's value is kept */
+    u32 saved_r4 = R4; /* pet_latchCoordinatePair_804AB4C takes an argument in r4; the caller's value is kept */
     u32 confirmed = confirm_submenu_selection(R5);
     R4 = saved_r4;
     SET_FLAGS_NZ(confirmed);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804AB4C ── */
+/* ── pet_latchCoordinatePair_804AB4C ── */
 /* Offsets in the object at r5. */
 #define OBJ_ALT_PAIR_FIRST      0x20  /* coordinate pair used when the selector is 1 */
 #define OBJ_ALT_PAIR_SECOND     0x24
@@ -8675,8 +8675,8 @@ void latch_coordinate_pair(u32 selector, u32 object, u32 dest_offset) {
     ST16(object + dest_offset + 2, first + second);
 }
 
-/* sub_804AB4C(r0 = selector, r4 = destination offset, r5 = object) */
-Next sub_804AB4C(void) {
+/* pet_latchCoordinatePair_804AB4C(r0 = selector, r4 = destination offset, r5 = object) */
+Next pet_latchCoordinatePair_804AB4C(void) {
     latch_coordinate_pair(R0, R5, R4);
     RETURN_TO_CALLER();
 }
@@ -9143,7 +9143,7 @@ Next chipTrader_runTextScript_804AF10(void) {
 /* ── pet_menuSpinCursorStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void latch_coordinate_pair(u32 selector, u32 object, u32 dest_offset);
-/* generated wrapper: sub_804AB4C calls its typed function latch_coordinate_pair directly (C values, no guest registers) */
+/* generated wrapper: pet_latchCoordinatePair_804AB4C calls its typed function latch_coordinate_pair directly (C values, no guest registers) */
 static inline void call_sub_804AB4C(u32 selector, u32 dest_offset, u32 object) {
     latch_coordinate_pair(selector, object, dest_offset);
 }
@@ -9227,7 +9227,7 @@ Next pet_menuSpinCursorStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804AF84 ── */
+/* ── chipTrader_spawnLinkedSprites_804AF84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_804AF84;
 /* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
@@ -9279,9 +9279,9 @@ static void spawn_and_link_sprites(void) {
     }
 }
 
-/* sub_804AF84() : r4, r5 and r7 are changed by the callees but must come back
+/* chipTrader_spawnLinkedSprites_804AF84() : r4, r5 and r7 are changed by the callees but must come back
  * as they were on entry. */
-Next sub_804AF84(void) {
+Next chipTrader_spawnLinkedSprites_804AF84(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     spawn_and_link_sprites();
     R4 = saved_r4;
@@ -9426,12 +9426,12 @@ static inline call_chipTraderGatherUnownedChips_result call_chipTraderGatherUnow
 }
 
 typedef struct { u32 r0, r1, r5, r8; } call_sub_804BE88_result;
-/* register form: generated wrapper: sub_804BE88 has no typed C interface yet */
+/* register form: generated wrapper: chipTrader_pickRandomGroupEntry_804BE88 has no typed C interface yet */
 static inline call_sub_804BE88_result call_sub_804BE88(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_804BE88);
+    GUEST_CALL(chipTrader_pickRandomGroupEntry_804BE88);
     return (call_sub_804BE88_result){ R0, R1, R5, R8 };
 }
 
@@ -9766,7 +9766,7 @@ Next chipTraderGatherUnownedChips(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804BE88 ── */
+/* ── chipTrader_pickRandomGroupEntry_804BE88 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline void call_ZeroFillByWord_sub_804BE88(u32 r0, u32 r1) {
@@ -9853,9 +9853,9 @@ static PickedEntry pick_random_group_entry(u32 group_list, u32 group_enabled, u3
     return picked;
 }
 
-/* sub_804BE88(r0 = group priority list, r1 = group enable bytes, r5 = object)
+/* chipTrader_pickRandomGroupEntry_804BE88(r0 = group priority list, r1 = group enable bytes, r5 = object)
  * -> r0 = entry value, r1 = entry param */
-Next sub_804BE88(void) {
+Next chipTrader_pickRandomGroupEntry_804BE88(void) {
     PickedEntry picked = pick_random_group_entry(R0, R1, R5);
     R0 = picked.value;
     R1 = picked.param;

@@ -2,23 +2,28 @@ name: sub_8103176
 address: '0x08103176'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_8103176. Reads the attack''s HitElement byte
-  and calls the matching attack step handler from a six-entry table.'
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_8103176. Reads the attack''s HitElement byte and calls
+  the matching attack step handler from a six-entry table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads oAIAttackVars_HitElement, uses it as an offset into a word table of handler addresses,
-    and calls the selected handler with a bx through lr.
+  detail: It loads oAIAttackVars_HitElement, uses it as an offset into a word table of handler addresses, and calls
+    the selected handler with a bx through lr.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Each callee is an attack step (panel advance, step end, sweep update, windup), so this function
-    is the per-frame dispatcher that routes to the current step.
+  detail: Each callee is an attack step (panel advance, step end, sweep update, windup), so this function is the
+    per-frame dispatcher that routes to the current step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103176|aiAttack_dispatchHitElementStep_8103176'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The caller battle_spawnEffectAtObjectPanel is an effect spawner, so the reason it reaches this dispatcher
-  is not clear from the context.
+- The caller battle_spawnEffectAtObjectPanel is an effect spawner, so the reason it reaches this dispatcher is not
+  clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

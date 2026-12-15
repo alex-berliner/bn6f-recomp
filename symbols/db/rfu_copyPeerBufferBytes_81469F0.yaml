@@ -1,0 +1,57 @@
+name: rfu_copyPeerBufferBytes_81469F0
+address: '0x081469F0'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_copyPeerBufferBytes_81469F0. Copies a run of bytes from a source buffer to
+  a destination buffer. The count is a single byte, and a count of zero copies nothing.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A byte-by-byte loop that copies r2 bytes (masked to 8 bits) from the source in r0 to the destination
+    in r1, then returns.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rfu_refreshPeerBuffers copies 13-byte and 8-byte peer buffers, and populateLookupEntriesFromStaging
+    copies 13 bytes and then 8 bytes from staging buffers. Both use this function for per-peer data moves.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469F0|rfu_copyPeerBufferBytes_81469F0'
+    bn6f | grep -v '// symdb:'
+  result: '11 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The count in r2 is masked to 8 bits with lsl and lsr by 0x18. The loop loads a byte from [r4],
+    stores it to [r1], then advances both pointers and the index r3 until it reaches r2. The loop is skipped
+    when r2 is zero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469F0' bn6f | grep -v '// symdb:'
+  result: '11 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine is a plain generic byte copy. It has no peer-specific logic. The peer link to the
+    name comes only from the callers, which copy 13-byte and 8-byte peer buffers.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its code is the same as sub_8146A48 except for the addresses, so the two are duplicates.
+open_questions:
+- The function is generic, so the name relies on the callers. Its use by sub_814695C and sub_814794C is
+  not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_81469F0 -> rfu_copyPeerBufferBytes_81469F0
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_81469F0

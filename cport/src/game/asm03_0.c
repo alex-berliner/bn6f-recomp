@@ -410,7 +410,7 @@ Next battle_probePanelChainRows_8026622(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8026650 ── */
+/* ── battle_beastJumpCheckFacingTableA_8026650 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_8026650;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
@@ -431,8 +431,8 @@ static void check_facing_offsets_8026753(u32 r4, u32 object, u32 r6, u32 r7) {
     call_battle_checkFacingOffsets_sub_8026650(A_byte_8026753, r4, object, r6, r7);
 }
 
-/* sub_8026650(r4, r5, r6, r7) -> r0, r1, r5 (as left by battle_checkFacingOffsets) */
-Next sub_8026650(void) {
+/* battle_beastJumpCheckFacingTableA_8026650(r4, r5, r6, r7) -> r0, r1, r5 (as left by battle_checkFacingOffsets) */
+Next battle_beastJumpCheckFacingTableA_8026650(void) {
     check_facing_offsets_8026753(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -593,7 +593,7 @@ Next battle_checkFacingPanelAlliance_802667C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802668A ── */
+/* ── battle_beastJumpCheckFacingTableB_802668A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_802668A;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
@@ -614,8 +614,8 @@ static void check_facing_offsets_802678E(u32 arg4, u32 arg5, u32 arg6, u32 arg7)
     call_battle_checkFacingOffsets_sub_802668A(A_byte_802678E, arg4, arg5, arg6, arg7);
 }
 
-/* sub_802668A(r4, r5, r6, r7) -> r0, r1, r5 (as left by battle_checkFacingOffsets) */
-Next sub_802668A(void) {
+/* battle_beastJumpCheckFacingTableB_802668A(r4, r5, r6, r7) -> r0, r1, r5 (as left by battle_checkFacingOffsets) */
+Next battle_beastJumpCheckFacingTableB_802668A(void) {
     check_facing_offsets_802678E(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -751,7 +751,7 @@ Next battle_beastJumpCheckFacingOffsets_80266E8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802670E ── */
+/* ── battle_beastJumpCheckFacingAndValidate_802670E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_checkFacingOffsets_result_sub_802670E;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
@@ -785,7 +785,7 @@ static void check_facing_offsets_and_apply_sub_802670E(u32 r4, u32 object, u32 r
     call_sub_80265FE_sub_802670E(check.r0, check.r1, check.r5);
 }
 
-Next sub_802670E(void) {
+Next battle_beastJumpCheckFacingAndValidate_802670E(void) {
     check_facing_offsets_and_apply_sub_802670E(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -1080,8 +1080,8 @@ Next object_runFrameUpdate_8026A6C(void) {
 /* register form: calls the custom-menu state handlers (battle_custMenuAnimateCursorToOK_8026B04,
  * custMenuUpdateWaitSelectionState_8026CCC, scrollStrip_update_8026BF4, battleObject_chipSelectOverlayTick,
  * sub_8026DB0, battle_endChipSelectionBeginTurn_8026DC4, chatbox_stateMaybeFinishText_8026E4C,
- * battle_updateObjectByKind_8026E98, battle_runTutorialDialog_8026FC0, battleObject_chipSelectStateTick, sub_80271F8,
- * chatbox_dispatchStateHandler_802728C, sub_80273A4, chatbox_resetTextStateIfHidden_80273EC,
+ * battle_updateObjectByKind_8026E98, battle_runTutorialDialog_8026FC0, battleObject_chipSelectStateTick, customScreen_runShuffleFrameStep_80271F8,
+ * chatbox_dispatchStateHandler_802728C, battleObject_dispatchModeHandler_80273A4, chatbox_resetTextStateIfHidden_80273EC,
  * customScreen_chipSelectTick_8027406, sub_802753E, battleObject_chipSelectUpdate, battleObjectStep, battleObject_chipSelectAnimTick_802770C,
  * battle_customScreen_playOpenAnimStep_8027834, battle_customScreenChipUseAnimStep, battle_customScreen_refreshSlotStrip_802794A, battleObject_chipSelectTick, battleObject_tickPhaseDispatch_8027A58) outside
  * this file; they have no typed C interface yet */
@@ -1106,9 +1106,9 @@ static void run_state_handler(u32 state_offset, u32 self) {
     case 0x1C: GUEST_CALL(battle_updateObjectByKind_8026E98); break;
     case 0x20: GUEST_CALL(battle_runTutorialDialog_8026FC0); break;
     case 0x24: GUEST_CALL(battleObject_chipSelectStateTick); break;
-    case 0x28: GUEST_CALL(sub_80271F8); break;
+    case 0x28: GUEST_CALL(customScreen_runShuffleFrameStep_80271F8); break;
     case 0x2C: GUEST_CALL(chatbox_dispatchStateHandler_802728C); break;
-    case 0x30: GUEST_CALL(sub_80273A4); break;
+    case 0x30: GUEST_CALL(battleObject_dispatchModeHandler_80273A4); break;
     case 0x34: GUEST_CALL(chatbox_resetTextStateIfHidden_80273EC); break;
     case 0x38: GUEST_CALL(customScreen_chipSelectTick_8027406); break;
     case 0x3C: GUEST_CALL(sub_802753E); break;
@@ -2089,7 +2089,7 @@ Next battle_runTutorialDialog_8026FC0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80271F8 ── */
+/* ── customScreen_runShuffleFrameStep_80271F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8;
 /* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
@@ -2129,8 +2129,8 @@ static void custom_screen_tick(u32 self_addr) {
     call_battleStreamingGfxTransfer_802899C(anim.r5);
 }
 
-/* sub_80271F8(r5 = self); registers and flags are left as the last callee sets them */
-Next sub_80271F8(void) {
+/* customScreen_runShuffleFrameStep_80271F8(r5 = self); registers and flags are left as the last callee sets them */
+Next customScreen_runShuffleFrameStep_80271F8(void) {
     custom_screen_tick(R5);
     RETURN_TO_CALLER();
 }
@@ -2225,11 +2225,11 @@ static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_c
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_8029688_result;
-/* register form: generated wrapper: sub_8029688 has no typed C interface yet */
+/* register form: generated wrapper: customScreen_shuffleBattleFolderStep_8029688 has no typed C interface yet */
 static inline call_sub_8029688_result call_sub_8029688(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8029688);
+    GUEST_CALL(customScreen_shuffleBattleFolderStep_8029688);
     return (call_sub_8029688_result){ R4, R5, R6, R7 };
 }
 
@@ -2661,8 +2661,8 @@ Next sub_8027394(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80273A4 ── */
-/* Battle-object mode dispatcher (sub_80273A4).
+/* ── battleObject_dispatchModeHandler_80273A4 ── */
+/* Battle-object mode dispatcher (battleObject_dispatchModeHandler_80273A4).
  *
  * The original is a trampoline: it reads the object's mode byte at [self+2],
  * loads [self+0x40] into r4 as the handler's context argument, looks the
@@ -2692,9 +2692,9 @@ static void dispatch_battle_object_mode(u32 self) {
     call_mode_handler(target, mode, context);
 }
 
-/* sub_80273A4(r5 = battle object, r10/lr pass through to the handler)
+/* battleObject_dispatchModeHandler_80273A4(r5 = battle object, r10/lr pass through to the handler)
  * -> r2 r3 r5 r6 r8 r9 r10 r11 r12 from the handler; r4 preserved. */
-Next sub_80273A4(void) {
+Next battleObject_dispatchModeHandler_80273A4(void) {
     u32 r4_in = R4;
     dispatch_battle_object_mode(R5);
     R4 = r4_in;                /* pop {r4,pc} restores the caller's r4 */
@@ -2829,7 +2829,7 @@ Next customScreen_chipSelectTick_8027406(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8027434 ── */
+/* ── customScreen_resetChipSelectState_8027434 ── */
 enum {
     LIST_OFFSET = 0x60,
     LIST_ENTRIES = 8,
@@ -2853,8 +2853,8 @@ static u32 reset_work_state(u32 work) {
     return list;
 }
 
-/* sub_8027434(r5 = work state) -> r2 = address of its list */
-Next sub_8027434(void) {
+/* customScreen_resetChipSelectState_8027434(r5 = work state) -> r2 = address of its list */
+Next customScreen_resetChipSelectState_8027434(void) {
     R2 = reset_work_state(R5);
     RETURN_TO_CALLER();
 }
@@ -3122,7 +3122,7 @@ static void battle_object_step(u32 self_addr) {
     S20364C0 *self = G(S20364C0, self_addr);
     /* The byte at +2 is the current state, stored as a byte offset into the handler table:
      * battleObject_enterState4_8027618, t4_waitThenFadeScreen, objectWaitFramesThenSetStateC,
-     * sub_8027672, battle_runFirstTutorialChatboxStep. */
+     * customScreen_rotateSelectedChipsAndExit_8027672, battle_runFirstTutorialChatboxStep. */
     u32 stateOffset = self->StateHandled;
     u32 handler = LD32(A_off_8027604 + stateOffset);
 
@@ -3306,7 +3306,7 @@ Next objectWaitFramesThenSetStateC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8027672 ── */
+/* ── customScreen_rotateSelectedChipsAndExit_8027672 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r7; } call_e_loadHudBattleFormByte_result_sub_8027672;
 /* register form: generated wrapper: e_loadHudBattleFormByte has no typed C interface yet */
@@ -3391,8 +3391,8 @@ static u32 rotate_selected_chips_and_exit(u32 customScreen) {
     return nextState;
 }
 
-/* sub_8027672(r5 = custom screen) -> r0 = new state; c and v are left by SetScreenFade */
-Next sub_8027672(void) {
+/* customScreen_rotateSelectedChipsAndExit_8027672(r5 = custom screen) -> r0 = new state; c and v are left by SetScreenFade */
+Next customScreen_rotateSelectedChipsAndExit_8027672(void) {
     R0 = rotate_selected_chips_and_exit(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -9395,7 +9395,7 @@ Next custMenu_markIdSeenIfNew_8029652(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8029688 ── */
+/* ── customScreen_shuffleBattleFolderStep_8029688 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_sub_8029688;
 /* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
@@ -9507,8 +9507,8 @@ static void shuffle_battle_folder(u32 count, u32 hand, u32 toolkit_addr) {
     copy_remaining_slots(&folder, list, remaining, tag_slot, false);
 }
 
-/* sub_8029688(r2 = list length if no active chips, r5 = hand data, r10 = toolkit) */
-Next sub_8029688(void) {
+/* customScreen_shuffleBattleFolderStep_8029688(r2 = list length if no active chips, r5 = hand data, r10 = toolkit) */
+Next customScreen_shuffleBattleFolderStep_8029688(void) {
     shuffle_battle_folder(R2, R5, R10);
     RETURN_TO_CALLER();
 }

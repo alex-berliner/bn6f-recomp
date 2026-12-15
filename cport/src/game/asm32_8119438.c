@@ -1727,10 +1727,10 @@ Next entity_RunStateHandler_8119E40(void) {
 
 /* ── entity_initSpriteForState_8119E60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8119F88 has no typed C interface yet */
+/* register form: generated wrapper: object_clearVramTileBlocks_8119F88 has no typed C interface yet */
 static inline void call_sub_8119F88_sub_8119E60(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8119F88);
+    GUEST_CALL(object_clearVramTileBlocks_8119F88);
 }
 
 typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_sub_8119E60;
@@ -1816,7 +1816,7 @@ static inline call_object_runTypeUpdateThenSpriteUpdate_811A0A4_result call_obje
 }
 
 /* Sets up one battle object's sprite from its variant (+4) and layout (+5) bytes.
- * Variant 0 also runs sub_8119F88 first. The object's type update runs last, and
+ * Variant 0 also runs object_clearVramTileBlocks_8119F88 first. The object's type update runs last, and
  * r2 r3 r5 r10 r11 are left as that callee leaves them. */
 static void setup_object_sprite_sub_8119E60(u32 obj) {
     u32 variant = LD8(obj + 4);
@@ -1892,10 +1892,10 @@ static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
     return (call_getChip8021DA8_result){ R0 };
 }
 
-/* register form: generated wrapper: sub_8119F88 has no typed C interface yet */
+/* register form: generated wrapper: object_clearVramTileBlocks_8119F88 has no typed C interface yet */
 static inline void call_sub_8119F88(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8119F88);
+    GUEST_CALL(object_clearVramTileBlocks_8119F88);
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_menu_drawChipDescription;
@@ -1923,7 +1923,7 @@ typedef struct {
 } ChipDescRegs;
 
 /* Draw the chip description in the chip-info menu.
- * Falls back to sub_8119F88 (the "no chip" case) when there is no chip,
+ * Falls back to object_clearVramTileBlocks_8119F88 (the "no chip" case) when there is no chip,
  * the table entry rejects it, or the chip has no description pointer.
  * r10/r11 come from the last text render and stay unchanged otherwise.
  * r4-r7 are passed through unchanged: the original saves and restores them,
@@ -1998,7 +1998,7 @@ Next menu_drawChipDescription(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8119F88 ── */
+/* ── object_clearVramTileBlocks_8119F88 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result_sub_8119F88;
 /* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
@@ -2033,8 +2033,8 @@ static u32 clear_object_tiles(u32 object, u32 saved_r0) {
     return saved_r0;
 }
 
-/* sub_8119F88(r5 = object, r0 preserved) -> no results */
-Next sub_8119F88(void) {
+/* object_clearVramTileBlocks_8119F88(r5 = object, r0 preserved) -> no results */
+Next object_clearVramTileBlocks_8119F88(void) {
     R0 = clear_object_tiles(R5, R0);
     RETURN_TO_CALLER();
 }
@@ -2300,10 +2300,10 @@ static inline call_object_updateSpriteUnk0x2cFromMenuState_811A29C_result call_o
 }
 
 typedef struct { u32 r5; } call_sub_811A2EC_result;
-/* register form: generated wrapper: sub_811A2EC has no typed C interface yet */
+/* register form: generated wrapper: menu_setStateSpriteAttrField_811A2EC has no typed C interface yet */
 static inline call_sub_811A2EC_result call_sub_811A2EC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_811A2EC);
+    GUEST_CALL(menu_setStateSpriteAttrField_811A2EC);
     return (call_sub_811A2EC_result){ R5 };
 }
 
@@ -2676,7 +2676,7 @@ Next object_updateSpriteUnk0x2cFromMenuState_811A29C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811A2EC ── */
+/* ── menu_setStateSpriteAttrField_811A2EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r5; } call_menu_getTableEntryForStateIndex_811A268_result;
 /* register form: generated wrapper: menu_getTableEntryForStateIndex_811A268 has no typed C interface yet */
@@ -2731,8 +2731,8 @@ static u32 update_sprite_state_bits(u32 sprite) {
     return sprite;
 }
 
-/* sub_811A2EC: r5 = sprite -> r5 (unchanged). Flags are not part of the output contract. */
-Next sub_811A2EC(void) {
+/* menu_setStateSpriteAttrField_811A2EC: r5 = sprite -> r5 (unchanged). Flags are not part of the output contract. */
+Next menu_setStateSpriteAttrField_811A2EC(void) {
     R5 = update_sprite_state_bits(R5);
     RETURN_TO_CALLER();
 }

@@ -2,26 +2,31 @@ name: sub_80C51CC
 address: '0x080C51CC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initAndLaunchProjectile_80C51CC. Sets up a newly spawned battle
-  object as a launched projectile: loads its sprite, sets its velocity from its facing direction, creates
-  its collision data, and plays its launch sound.'
+summary: 'Proposed name: battleObject_initAndLaunchProjectile_80C51CC. Sets up a newly spawned battle object as
+  a launched projectile: loads its sprite, sets its velocity from its facing direction, creates its collision data,
+  and plays its launch sound.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller t3_0x2_80C51AC uses this routine as the state 0 handler of a per-state dispatcher,
-    so it runs once when the object begins its life cycle.
+  detail: The caller t3_0x2_80C51AC uses this routine as the state 0 handler of a per-state dispatcher, so it runs
+    once when the object begins its life cycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C51CC|battleObject_initAndLaunchProjectile_80C51CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine loads a sprite, places the object on its panel, and stores a velocity built from
-    the facing direction multiplier and a per-parameter table. It then creates and presents collision
-    data and moves the state to CUR_STATE_UPDATE. That is a spawn-and-launch sequence. The word projectile
-    is a guess from the moving, colliding object.
+  detail: The routine loads a sprite, places the object on its panel, and stores a velocity built from the facing
+    direction multiplier and a per-parameter table. It then creates and presents collision data and moves the state
+    to CUR_STATE_UPDATE. That is a spawn-and-launch sequence. The word projectile is a guess from the moving, colliding
+    object.
 open_questions:
-- The exact kind of object (shot, wave, or other attack) is not shown in the context. The table byte_80C51A0
-  contents are unknown.
+- The exact kind of object (shot, wave, or other attack) is not shown in the context. The table byte_80C51A0 contents
+  are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

@@ -2,28 +2,32 @@ name: sub_80FA1D8
 address: '0x080FA1D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_submergeAndReservePanelTick_80FA1D8. Sinks the object out of view on
-  its panel, reserving that panel and removing its status and shadow, then marks the next attack step.'
+summary: 'Proposed name: aiAttack_submergeAndReservePanelTick_80FA1D8. Sinks the object out of view on its panel,
+  reserving that panel and removing its status and shadow, then marks the next attack step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackPhaseDispatchStep_80FA1AE calls it as one of the per-phase step handlers, so it is
-    a timed step of an attack sequence.
+  detail: ai_attackPhaseDispatchStep_80FA1AE calls it as one of the per-phase step handlers, so it is a timed step
+    of an attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA1D8|aiAttack_submergeAndReservePanelTick_80FA1D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On the first call it sets a step timer and animation. When the timer runs out it copies the
-    current panel into the future panel and reserves it, clears the collision region, releases the status
-    list slot, removes the shadow, and sets Z to 0xff. Together these look like sinking under the panel.
+  detail: On the first call it sets a step timer and animation. When the timer runs out it copies the current panel
+    into the future panel and reserves it, clears the collision region, releases the status list slot, removes the
+    shadow, and sets Z to 0xff. Together these look like sinking under the panel.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It is the mirror of sub_80FA37C, which restores the shadow, claims the status slot and moves
-    the object onto the future panel.
+  detail: It is the mirror of sub_80FA37C, which restores the shadow, claims the status slot and moves the object
+    onto the future panel.
 open_questions:
-- The exact visual effect of Z 0xff and the meaning of the reserved future panel are not confirmed by
-  the context.
+- The exact visual effect of Z 0xff and the meaning of the reserved future panel are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

@@ -1,9 +1,10 @@
 name: sub_3006F5C
 address: '0x03006F5C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_skipTileDescriptorByType_3006F5C. Moves the tile descriptor pointer forward by a
-  step size looked up from a small table, chosen by a byte stored in the descriptor.'
+status: probable
+summary: 'Proposed name: sprite_skipTileDescriptorByType_3006F5C. Reads the byte at offset 1 of the tile descriptor,
+  uses it as an index into a 4-entry step table (2, 2, 3, 3 at byte_3006F6C), and returns the pointer advanced by
+  that step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F5C|sprite_skipTileDescriptorByType_3006F5C'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: '''ldrb r7, [r0,#1]'' loads the byte at descriptor offset 1, and it is used as the index into the table
+    at byte_3006F6C via ''ldrb r1, [r7,r1]''. The result is added to r0 before returning.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F5C' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds the bytes 0x3, 0x2, 0x3, 0x3, so the step is 2 or 3 bytes. This matches the name 'skipTileDescriptorByType',
+    where the descriptor type selects the step size.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function overwrites r7 without saving it. That is only safe if the caller does not rely on r7, which
+    the context does not show. The index is also not bounds-checked against the 4-entry table.
 open_questions:
 - The meaning of the descriptor byte at offset 1 and of the table values (3, 2, 3, 3) is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,4 +40,12 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py

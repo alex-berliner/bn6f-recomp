@@ -4946,7 +4946,7 @@ Next battle_initObjectCollisionAndLink_8014674(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80147E4 ── */
+/* ── chatbox_installDescriptorBlocks_80147E4 ── */
 /* register form: calls CopyWords outside this file, which has no typed C interface yet */
 static void copy_words(const u32 *src, u32 *dest, u32 size) {
     R0 = (u32)src;
@@ -4972,9 +4972,9 @@ static void install_descriptor_blocks(const u32 *src0, const u32 *src1) {
     ST8(A_dword_20367F0 + 4, 1);
 }
 
-/* sub_80147E4(r0 = src0 = byte_203F558,
+/* chatbox_installDescriptorBlocks_80147E4(r0 = src0 = byte_203F558,
  *             r1 = src1 = byte_203F658) */
-Next sub_80147E4(void) {
+Next chatbox_installDescriptorBlocks_80147E4(void) {
     install_descriptor_blocks((const u32 *)R0, (const u32 *)R1);
     RETURN_TO_CALLER();
 }
@@ -8707,10 +8707,10 @@ static inline call_object_updateCollisionPanels_result_ai_attackRushForward call
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011450_result;
-/* register form: generated wrapper: sub_8011450 has no typed C interface yet */
+/* register form: generated wrapper: battle_RunObjectActorEndHandler_8011450 has no typed C interface yet */
 static inline call_sub_8011450_result call_sub_8011450(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8011450);
+    GUEST_CALL(battle_RunObjectActorEndHandler_8011450);
     return (call_sub_8011450_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -9534,7 +9534,7 @@ Next battle_TickAIDataTimer0f_8015A16(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8015A38 ── */
+/* ── battle_tickNaviCountdownTimer_8015A38 ── */
 /* Navi stat-byte indices (Get/SetBattleNaviStatsByte_AllianceFromBattleObject). */
 enum {
     NAVI_STAT_0x17 = 0x17, /* navi state: 0x0B and 0x0C pause the countdown */
@@ -9606,14 +9606,14 @@ static u32 tick_navi_stat_0x21_countdown(u32 battleObject) {
     return 0;
 }
 
-/* sub_8015A38(r0 = battle object) -> r0 = 0.
+/* battle_tickNaviCountdownTimer_8015A38(r0 = battle object) -> r0 = 0.
  * r2 keeps whatever the last stat call left behind; r5/r6/r7 are preserved. */
-Next sub_8015A38(void) {
+Next battle_tickNaviCountdownTimer_8015A38(void) {
     R0 = tick_navi_stat_0x21_countdown(R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8015B00 ── */
+/* ── battleObject_findPanelTwoAhead_8015B00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
@@ -9660,9 +9660,9 @@ static PanelTwoAhead find_panel_two_ahead(u32 object_addr) {
     return result;
 }
 
-/* sub_8015B00(r5 = battle object) -> r0 = panel X (0 if rejected), r1 = panel Y.
+/* battleObject_findPanelTwoAhead_8015B00(r5 = battle object) -> r0 = panel X (0 if rejected), r1 = panel Y.
  * r2, r3, r5, C and V are left as object_checkPanelParameters set them. */
-Next sub_8015B00(void) {
+Next battleObject_findPanelTwoAhead_8015B00(void) {
     PanelTwoAhead panel = find_panel_two_ahead(R5);
     R0 = panel.panel_x;
     R1 = panel.panel_y;

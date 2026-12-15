@@ -2,28 +2,33 @@ name: sub_8007C50
 address: '0x08007C50'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_waitCustChargeTimerTick_8007C50. Per-frame battle step that checks the
-  custom gauge against the phase, runs a wait timer, then clears the sub-state and moves on'
+summary: 'Proposed name: battle_waitCustChargeTimerTick_8007C50. Per-frame battle step that checks the custom gauge
+  against the phase, runs a wait timer, then clears the sub-state and moves on'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is tail-called from eStruct200BC30_dispatchJumpOffset00_8007BF0, which dispatches the e-struct
-    at 0x200BC30 to a jump handler, so it is one state handler in that dispatch table.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8007C50|battle_waitCustChargeTimerTick_8007C50'
-    bn6f | grep -v '// symdb:'
+  detail: It is tail-called from eStruct200BC30_dispatchJumpOffset00_8007BF0, which dispatches the e-struct at 0x200BC30
+    to a jump handler, so it is one state handler in that dispatch table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8007C50|battle_waitCustChargeTimerTick_8007C50' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On first entry it sets the sub-phase init flag to 4 and calls battle_initWaitTimer. On later
-    frames it polls the S200BC50 timer flag and then clears the sub-state flag. Each path sets the state
-    byte to 4 and clears the state halfword.
+  detail: On first entry it sets the sub-phase init flag to 4 and calls battle_initWaitTimer. On later frames it
+    polls the S200BC50 timer flag and then clears the sub-state flag. Each path sets the state byte to 4 and clears
+    the state halfword.
 - method: assembly-reading
   date: '2026-12-15'
   detail: It first checks the battle effects bit 0x400 and the state nibbles, then calls battle_comparePhaseToCustCharge.
     That compare is the gate for entering the wait, which ties the function to the custom gauge charge.
 open_questions:
-- The exact game event being waited on is not clear from this function alone. The state values 4, 5, 9
-  and 10 are not labelled.
+- The exact game event being waited on is not clear from this function alone. The state values 4, 5, 9 and 10 are
+  not labelled.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

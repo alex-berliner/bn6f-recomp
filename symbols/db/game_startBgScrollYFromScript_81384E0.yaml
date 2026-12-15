@@ -1,0 +1,63 @@
+name: game_startBgScrollYFromScript_81384E0
+address: '0x081384E0'
+kind: function
+status: probable
+summary: 'Proposed name: game_startBgScrollYFromScript_81384E0. Script opcode that starts a background
+  vertical scroll: stores the next script byte times 0x40 as the timer at obj+4, sets state 4 at obj+2,
+  runs the first scroll step, then saves the script position two bytes further on and returns 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the next byte after the script pointer, multiplies it by 0x40 and stores the result
+    as a halfword timer, sets the state byte to 4, then advances the script pointer by 2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is entry 1 in the handler table used by sub_813842C, and it calls game_stepBgScrollYWithTimer_81385BC,
+    which scrolls the background Y and counts down a timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81384E0|game_startBgScrollYFromScript_81384E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly reads the byte at [r3,#1], multiplies it by 0x40, and stores the halfword at [r5,#4].
+    It then stores 4 at [r5,#2], which sets the state.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81384E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls game_stepBgScrollYWithTimer_81385BC, which the callee description says is the BG scroll
+    Y step, and then stores r3 + 2 at [r5,#0x18] as the next script position.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function is called only by the opcode dispatcher sub_813842C, and it returns 1 so the dispatcher
+    stops and moves on.
+  refs:
+  - cport/src/game/asm36.c
+open_questions:
+- The meaning of the state value 4 and the unit of the timer are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_81384E0 -> game_startBgScrollYFromScript_81384E0
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_81384E0

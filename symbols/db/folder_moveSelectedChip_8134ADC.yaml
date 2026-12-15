@@ -1,0 +1,47 @@
+name: folder_moveSelectedChip_8134ADC
+address: '0x08134ADC'
+kind: function
+status: probable
+summary: 'Proposed name: folder_moveSelectedChip_8134ADC. Moves the selected chip to the other folder
+  slot after the folder editor checks pass'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: git log -1 --format=%h -S'Next sub_8134ADC(' -- cport/src/game
+  result: afdc958c5
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: folderEdit_AConfirmPress_8134A3C calls it on a fresh A press in the folder editor, and the menu-select
+    sound is played inside it, so it handles the confirmed chip action.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134ADC|folder_moveSelectedChip_8134ADC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It reads two slot entries from the cursor state at +0x44 and +0x48, checks the move with folder_checkChipAllowedByLimits_8135080,
+    and shows folder_chipMoveError on rejection. On success it swaps or advances the slot buffers and
+    clears the old chip ID.
+  refs:
+  - cport/src/game/asm36.c
+readable_c: cport/src/game/asm36.c
+open_questions:
+- The exact rule for swapping versus advancing the two slot buffers is not fully traced.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8134ADC -> folder_moveSelectedChip_8134ADC
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8134ADC

@@ -2,22 +2,22 @@ name: sub_80C1B2E
 address: '0x080C1B2E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runPatternStrikePhase_80C1B2E. Runs one phase of a pattern-based
-  attack: picks and reserves a target panel, starts the attack animation and sound, spawns the attack
-  object, then counts down a timer.'
+summary: 'Proposed name: battleObject_runPatternStrikePhase_80C1B2E. Runs one phase of a pattern-based attack: picks
+  and reserves a target panel, starts the attack animation and sound, spawns the attack object, then counts down
+  a timer.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1B2E(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On first entry it calls battleObject_pickPatternTargetPanel_80C1EF4, sets the facing and panel,
-    calls object_reservePanel, sets CurAnim to 5, plays sound 0xB0, and spawns an attack object with spawn_t1_0x5_tempAttackObject_80B8E30.
+  detail: On first entry it calls battleObject_pickPatternTargetPanel_80C1EF4, sets the facing and panel, calls
+    object_reservePanel, sets CurAnim to 5, plays sound 0xB0, and spawns an attack object with spawn_t1_0x5_tempAttackObject_80B8E30.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
@@ -28,8 +28,8 @@ evidence:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is one case of battle_objectRunCurrentAction, which dispatches on the object's CurAction
-    value, so it is a single action phase of the object.
+  detail: It is one case of battle_objectRunCurrentAction, which dispatches on the object's CurAction value, so
+    it is a single action phase of the object.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1B2E|battleObject_runPatternStrikePhase_80C1B2E'
@@ -37,7 +37,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact attack the pattern represents, and what the 0x10C03 value passed in r4 controls, are not clear
-  from the context.
+- The exact attack the pattern represents, and what the 0x10C03 value passed in r4 controls, are not clear from
+  the context.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

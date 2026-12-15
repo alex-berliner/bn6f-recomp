@@ -1,0 +1,48 @@
+name: battleObject_recordDropAndAdvancePhase_80CD114
+address: '0x080CD114'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_recordDropAndAdvancePhase_80CD114. Plays sound effect 0xAD, records
+  a drop entry for the object under its alliance, then moves the object to phase 4.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CD114(' -- cport/src/game
+  result: 6acee8792
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls PlaySoundEffect with 0xAD, calls battle_setDropEntry with the object address,
+    its Alliance byte and 0, then stores 4 into CurPhaseAndPhaseInitialized. The game-side meaning of
+    each step is clear from these calls alone.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only listed caller is object_dispatchPhase2, a per-phase trampoline for a chip-related object,
+    so this is one of the phase handlers that the dispatcher selects.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD114|battleObject_recordDropAndAdvancePhase_80CD114'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What the phase 4 handler does next, and which game event (such as a drop or defeat) triggers this step,
+  is not shown.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80CD114 -> battleObject_recordDropAndAdvancePhase_80CD114
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CD114

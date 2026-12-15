@@ -2,27 +2,32 @@ name: sub_8113840
 address: '0x08113840'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8113840. Runs the enemy attack step handler
-  picked from a table by the current hit element index'
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8113840. Runs the enemy attack step handler picked from
+  a table by the current hit element index'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a 10-entry table of Thumb
-    handler pointers, and calls the selected entry with a blx-style call, so it is a plain jump dispatcher.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a 10-entry table of Thumb handler
+    pointers, and calls the selected entry with a blx-style call, so it is a plain jump dispatcher.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_setVelocityTowardTargetPanel is listed as a caller and sets up the move toward a target
-    panel, which fits a per-step attack dispatcher that runs while the object travels.
+  detail: battle_setVelocityTowardTargetPanel is listed as a caller and sets up the move toward a target panel,
+    which fits a per-step attack dispatcher that runs while the object travels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113840|aiAttack_dispatchStepByHitElement_8113840'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Every callee in the table is an AI attack step (set hit element, windup tick, sweep tick, hit
-    target, flight to panel, step update, attack sequence, move and start attack, exit after delay), which
-    matches the dispatch role.
+  detail: Every callee in the table is an AI attack step (set hit element, windup tick, sweep tick, hit target,
+    flight to panel, step update, attack sequence, move and start attack, exit after delay), which matches the dispatch
+    role.
 open_questions:
 - The exact game-level meaning of each table index is not shown, and the caller's full role is only summarized.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

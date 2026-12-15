@@ -1,9 +1,9 @@
 name: sub_802A00C
 address: '0x0802A00C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: customScreen_checkSpecialIdMatch_802A00C. Returns 1 if the low 9 bits of the
-  given ID equal a special configured value (0x13F in this build), else 0.'
+  argument equal 0x13F (either of the two stored words), otherwise 0.'
 interface: int checkIdMatchesSpecialValue(u32 id); /* preserves r1-r7; returns bool in r0 with Z set iff true */
 details: 'Masks the argument down to 9 bits (id & 0x1FF) and compares it against two 32-bit words read through the
   pointer at off_802A028: the word at dword_802A02C and the word at dword_802A030. If the ID equals either word,
@@ -61,9 +61,9 @@ evidence:
   result: 'scn_bo_r9_1: 10 new functions'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'Both callers are custom screen handlers: customScreen_confirmPlaceChip adds the selected chip
-    as the next placed chip, and customScreen_ExitAction_8029032 handles the chip submenu exit, so the
-    check is used in custom screen chip logic.'
+  detail: 'Both callers are custom screen handlers: customScreen_confirmPlaceChip adds the selected chip as the
+    next placed chip, and customScreen_ExitAction_8029032 handles the chip submenu exit, so the check is used in
+    custom screen chip logic.'
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A00C|customScreen_checkSpecialIdMatch_802A00C'
@@ -71,8 +71,32 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It masks the argument with 0x1FF and compares it with two literal-pool words, both 0x13F in
-    this build, returning 1 on a match and 0 otherwise.
+  detail: It masks the argument with 0x1FF and compares it with two literal-pool words, both 0x13F in this build,
+    returning 1 on a match and 0 otherwise.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly masks the argument with lsl #0x17 then lsr #0x17, which keeps the low 9 bits.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A00C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It compares that value against the word at dword_802A02C and the word at dword_802A030, both
+    0x13F, and sets r3 to 1 on a match. The return value is moved from r3 to r0.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The C version matches this logic: it masks with 0x1FF, compares to the two special IDs, and
+    returns 1 or 0.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both confirmed or probable custom-screen callers use it, which fits a check on a chip ID.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 changes:
@@ -85,9 +109,18 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - battle

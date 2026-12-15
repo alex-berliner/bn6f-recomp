@@ -1,0 +1,47 @@
+name: ow_bugfragTrader_stepCountdown_809A03C
+address: '0x0809A03C'
+kind: function
+status: probable
+summary: 'Proposed name: ow_bugfragTrader_stepCountdown_809A03C. Steps the Bug Frag trader screen countdown
+  down by two and redraws the screen, reporting whether it is still running'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_809A03C(' -- cport/src/game
+  result: fec93fb0e
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine loads a timer at offset 0x74 of the work struct, subtracts 2, clamps it at 0x15,
+    calls ow_bugfragTraderDrawScreen, and returns the running flag.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only listed caller is mysteryData_gatherForNavi, which does not clearly relate to the trader
+    screen, so the caller side is weak evidence.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A03C|ow_bugfragTrader_stepCountdown_809A03C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+readable_c: cport/src/game/asm28_0.c
+open_questions:
+- The caller mysteryData_gatherForNavi does not obviously match a trader screen, so the exact screen flow
+  that drives this countdown is unclear.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_809A03C -> ow_bugfragTrader_stepCountdown_809A03C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_809A03C

@@ -1,9 +1,9 @@
 name: sub_81023A0
 address: '0x081023A0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementSubStep_81023A0. Runs the attack sub-step selected by the current
-  HitElement value, using a three-entry jump table.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementSubStep_81023A0. Runs the attack sub-step selected
+  by the current HitElement value, using a three-entry jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81023A0|aiAttack_dispatchHitElementSubStep_81023A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads the table at off_81023B4, reads HitElement with ldrb from oAIAttackVars_HitElement,
+    and calls the chosen entry with mov lr, pc and bx r1. The HitElement value is used directly as a byte
+    offset into the word table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81023A0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The three table entries are aiAttack_windupAndCollectTargetPanels_81023C0, sub_8102428 and ai_attackStepWaitByIndex.
+    These are the wind-up, panel sweep and wait sub-steps named in the callee summaries.
 open_questions:
 - The exact meaning of each HitElement index is inferred from the callees, not from the caller's code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

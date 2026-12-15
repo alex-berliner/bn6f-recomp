@@ -321,10 +321,10 @@ static inline call_battle_checkScenarioEffectActive_8142190_result call_battle_c
 }
 
 typedef struct { u32 r2, r3, r4; bool z, n; } call_sub_8142A84_result;
-/* register form: generated wrapper: sub_8142A84 has no typed C interface yet */
+/* register form: generated wrapper: ow_countPanelChipsAtPlayerPos_8142A84 has no typed C interface yet */
 static inline call_sub_8142A84_result call_sub_8142A84(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8142A84);
+    GUEST_CALL(ow_countPanelChipsAtPlayerPos_8142A84);
     return (call_sub_8142A84_result){ R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -348,7 +348,7 @@ static inline void call_e_setScenarioEffectStateB(u32 r0) {
  * Reads the joypad held-button word (offset +2) and shoulder word (offset +4) from
  * the toolkit's joypad pointer.  Dispatches:
  *   A (0x1):  attempt to advance the effect sub-state; on failure play CANT_JACK_IN,
- *             on success play SELECT; sub_8142A84 gates whether the advance is allowed.
+ *             on success play SELECT; ow_countPanelChipsAtPlayerPos_8142A84 gates whether the advance is allowed.
  *   B (0x2):  play UNSELECT.
  *   L (0x40): play 0x66, cycle the effect state backward (0→3 wrap).
  *   R (0x80): play UNK_66, cycle the effect state forward (3→0 wrap).
@@ -742,9 +742,9 @@ static inline call_battle_tickChipLockout_8089CB4_result_battle_tickBeastSp_8089
 }
 
 typedef struct { u32 r1, r2, r3, r5, r7; bool z, n; } call_sub_8142ADA_result;
-/* register form: generated wrapper: sub_8142ADA has no typed C interface yet */
+/* register form: generated wrapper: ow_countEntriesAdjacentToPlayer_8142ADA has no typed C interface yet */
 static inline call_sub_8142ADA_result call_sub_8142ADA(void) {
-    GUEST_CALL(sub_8142ADA);
+    GUEST_CALL(ow_countEntriesAdjacentToPlayer_8142ADA);
     return (call_sub_8142ADA_result){ R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 

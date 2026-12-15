@@ -2,8 +2,8 @@ name: sub_811A1E8
 address: '0x0811A1E8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_skipTypeUpdate_811A1E8. Empty stub function that does nothing and immediately
-  returns to its caller.'
+summary: 'Proposed name: object_skipTypeUpdate_811A1E8. Empty stub function that does nothing and immediately returns
+  to its caller.'
 interface: void sub_811A1E8(void)
 details: 'Body is just `push {lr}` / `pop {pc}` — it preserves lr via the stack so it can return, but touches no
   registers, memory, or game state. Since it is an actual call target (a hook point left empty in the final ROM),
@@ -47,12 +47,12 @@ evidence:
   reproduce: grep -l '^0811a1e8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_runTypeUpdateThenSpriteUpdate_811A0A4 dispatches on the object type byte to one of four
-    update handlers, and this stub is one of the possible targets of that dispatch.
+  detail: object_runTypeUpdateThenSpriteUpdate_811A0A4 dispatches on the object type byte to one of four update
+    handlers, and this stub is one of the possible targets of that dispatch.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A1E8|object_skipTypeUpdate_811A1E8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A1E8|object_skipTypeUpdate_811A1E8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-15'
@@ -69,9 +69,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - story2

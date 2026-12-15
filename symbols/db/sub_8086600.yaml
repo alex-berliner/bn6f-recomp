@@ -1,9 +1,11 @@
 name: sub_8086600
 address: '0x08086600'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setupFromSetupTableEntry_8086600. Looks up this object''s setup table entry
-  by its index, copies its bytes into the object, and stores an optional value into the toolkit state.'
+status: probable
+summary: 'Proposed name: battleObject_setupFromSetupTableEntry_8086600. Finds this object''s setup table
+  entry from its index at byte 4, saves the entry pointer at +0x34, copies bytes 0x13, 0x10 and 0x11 of
+  the entry into object bytes 5 to 7, and if entry byte 0x12 is not 0xFF, stores it at +0x16 and 0x10
+  at +0x17 of the struct at [toolkit+0x3C]. It returns r1 as 0x10 or 0xFF and r2 as that struct pointer.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +31,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086600|battleObject_setupFromSetupTableEntry_8086600'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C and assembly both compute entry = battleObjSetupTable_8086584 + index * 0x14, where index
+    is the byte at object+4, and store entry at +0x34.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086600' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both copy bytes 0x13, 0x10 and 0x11 of the entry into object offsets 5, 6 and 7.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both read [toolkit+0x3C] as the target. When byte 0x12 is not 0xFF, both store it at target+0x16
+    and store 0x10 at target+0x17. The +0x17 store is not in the existing summary.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The return path in loc_8086628 sets r0 to 0 and returns, which matches the C's SET_FLAGS_NZ(0)
+    and the r1/r2 outputs.
+  refs:
+  - cport/src/game/dat21.c
 readable_c: cport/src/game/dat21.c
 open_questions:
 - The meaning of the individual entry bytes and which battle objects use this table.
@@ -39,3 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

@@ -1,0 +1,48 @@
+name: title_checkIconsAndAdvanceState_8038A9C
+address: '0x08038A9C'
+kind: function
+status: probable
+summary: 'Proposed name: title_checkIconsAndAdvanceState_8038A9C. Checks whether all the title screen
+  reward icons are earned, then either advances the title state or sets the LCD control and runs a follow-up
+  routine.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp ccf17f17d; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: git log -1 --format=%h -S'Next sub_8038A9C(' -- cport/src/game
+  result: ccf17f17d
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: init_resetGameState calls this function during the game state reset, which fits a title or startup
+    flow.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038A9C|title_checkIconsAndAdvanceState_8038A9C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls GetTitleScreenIconCount and compares the masked icon bits against 0xF6. If all bits
+    match, it clears 0x10 bytes with ZeroFillByWord and writes 0xC to the main jumptable index. Otherwise
+    it sets the LCD control to 0x40 and calls call_803D1AC.
+  refs:
+  - cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/asm03_1_1.c
+open_questions:
+- The meaning of state 0xC and of the routine call_803D1AC is not known from this context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8038A9C -> title_checkIconsAndAdvanceState_8038A9C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8038A9C

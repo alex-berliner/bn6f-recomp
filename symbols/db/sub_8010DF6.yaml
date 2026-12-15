@@ -2,21 +2,21 @@ name: sub_8010DF6
 address: '0x08010DF6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_dispatchSpawnHelperByKind_8010DF6. Two-level table dispatch that runs
-  the spawn helper for a given object category and subtype.'
+summary: 'Proposed name: battle_dispatchSpawnHelperByKind_8010DF6. Two-level table dispatch that runs the spawn
+  helper for a given object category and subtype.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function takes two indices, scales them by 4, and calls through a two-level pointer table
-    (off_8010E0C, then per-category subtables), so it selects one handler from (r0, r1).
+  detail: The function takes two indices, scales them by 4, and calls through a two-level pointer table (off_8010E0C,
+    then per-category subtables), so it selects one handler from (r0, r1).
 - method: assembly-reading
   date: '2026-12-15'
   detail: Every entry in the subtables is a battle object spawn helper such as battle_spawnRelatedObject56Variant,
     battle_spawnDelayedObject56 or battle_spawnRelatedObject2, with nullsub_43 used as an empty slot.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It has 22 callers, including battle_landingPhase and sub_8011420, which pass selector values,
-    so it is a shared spawn dispatcher.
+  detail: It has 22 callers, including battle_landingPhase and sub_8011420, which pass selector values, so it is
+    a shared spawn dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010DF6|battle_dispatchSpawnHelperByKind_8010DF6'
     bn6f | grep -v '// symdb:'
   result: '25 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -25,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

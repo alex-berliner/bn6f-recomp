@@ -552,7 +552,7 @@ static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
 }
 
 void clear_state_and_advance(u32 toolkit);
-/* generated wrapper: sub_8138294 calls its typed function clear_state_and_advance directly (C values, no guest registers) */
+/* generated wrapper: game_clearSceneStructAndSetMode_8138294 calls its typed function clear_state_and_advance directly (C values, no guest registers) */
 static inline void call_sub_8138294(void) {
     clear_state_and_advance(A_eToolkit);
 }
@@ -660,9 +660,9 @@ static inline void call_zeroFill_8003AB2_init_resetGameState(void) {
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_8038A9C_result;
-/* register form: generated wrapper: sub_8038A9C has no typed C interface yet */
+/* register form: generated wrapper: title_checkIconsAndAdvanceState_8038A9C has no typed C interface yet */
 static inline call_sub_8038A9C_result call_sub_8038A9C(void) {
-    GUEST_CALL(sub_8038A9C);
+    GUEST_CALL(title_checkIconsAndAdvanceState_8038A9C);
     return (call_sub_8038A9C_result){ R2, R4, R5, R6, R7 };
 }
 
@@ -2799,7 +2799,7 @@ Next validateChipCode_8006EE8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8006F1E ── */
+/* ── chip_isChipCodeAcceptable_8006F1E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_encryption_80070e6_result;
 /* register form: generated wrapper: encryption_80070e6 has no typed C interface yet */
@@ -2838,8 +2838,8 @@ static u32 is_chip_code_invalid(u32 chip_id, u32 code) {
     return 1;
 }
 
-/* sub_8006F1E(r0 = chip id, r1 = chip code) -> Z set if the pair is acceptable */
-Next sub_8006F1E(void) {
+/* chip_isChipCodeAcceptable_8006F1E(r0 = chip id, r1 = chip code) -> Z set if the pair is acceptable */
+Next chip_isChipCodeAcceptable_8006F1E(void) {
     u32 saved_r1 = R1, saved_r2 = R2, saved_r5 = R5; /* the callees overwrite these */
     R0 = is_chip_code_invalid(R0, R1);
     R1 = saved_r1;

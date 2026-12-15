@@ -2,8 +2,8 @@ name: sub_813CDC0
 address: '0x0813CDC0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_writeFixedNaviStatPair_813CDC0. Thin fixed-argument wrapper that invokes
-  sub_813CDD8 with r4 = 10 and r6 = 2 and passes the callee''s r2 result back to the caller.'
+summary: 'Proposed name: pet_writeFixedNaviStatPair_813CDC0. Thin fixed-argument wrapper that invokes sub_813CDD8
+  with r4 = 10 and r6 = 2 and passes the callee''s r2 result back to the caller.'
 interface: u32 wrapper(u32 r10); returns r2 (result of sub_813CDD8); r6 is read back unchanged by callers; preserves
   r4-r7; clobbers r0, r1, r3, lr and flags nzcv
 details: The function saves r4-r7 and lr, sets r4 = 0xA and r6 = 2, tail-calls into sub_813CDD8 (which presumably
@@ -49,19 +49,19 @@ evidence:
   reproduce: grep -l '^0813cdc0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function saves r4-r7 and lr, sets r4 to 0xA and r6 to 2, calls sub_813CDD8, then restores
-    the saved registers. It is a fixed-argument wrapper with no other logic.
+  detail: The function saves r4-r7 and lr, sets r4 to 0xA and r6 to 2, calls sub_813CDD8, then restores the saved
+    registers. It is a fixed-argument wrapper with no other logic.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its callee sub_813CDD8 is proposed as pet_writeNaviStatPair_813CDD8, which writes two stat bytes
-    of the selected PET navi, and the caller pet_processPETNaviStatSlots_813CBCC handles NaviCust bug
-    dispatch, which fits writing a fixed stat pair.
+  detail: Its callee sub_813CDD8 is proposed as pet_writeNaviStatPair_813CDD8, which writes two stat bytes of the
+    selected PET navi, and the caller pet_processPETNaviStatSlots_813CBCC handles NaviCust bug dispatch, which fits
+    writing a fixed stat pair.
   refs:
   - cport/src/game/asm37_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDC0|pet_writeFixedNaviStatPair_813CDC0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDC0|pet_writeFixedNaviStatPair_813CDC0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 changes:
 - date: '2026-10-20'
@@ -71,6 +71,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f d8f3bb10
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm37_0.c
 coverage:

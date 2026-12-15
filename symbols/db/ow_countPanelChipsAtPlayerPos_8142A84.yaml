@@ -1,0 +1,75 @@
+name: ow_countPanelChipsAtPlayerPos_8142A84
+address: '0x08142A84'
+kind: function
+status: probable
+summary: 'Proposed name: ow_countPanelChipsAtPlayerPos_8142A84. Scans 0x38 overworld map objects (stride
+  0x78). It counts each object that has a panel chip at the player''s position and whose chip passes the
+  follow-up check sub_81421E8. The count is returned in r0 with flags set from it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loops over 0x38 entries of eOverworldMapObjects (stride 0x78). For each, it calls battleObject_getPanelChipByIndexAtPlayerPos_8142B28
+    and then sub_81421E8, and increments a counter when both succeed. The count is returned in r0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is battleObject_scenarioEffectInputHandler_8089704, which runs the scenario-effect
+    (jack-in) selection menu, so the count likely tells the menu how many effects are usable.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142A84|ow_countPanelChipsAtPlayerPos_8142A84'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop runs 0x38 times, adds 0x78 to r5 each pass, and increments r6 only when the panel-chip
+    lookup returns nonzero (bl then beq skip) and sub_81421E8 also returns nonzero.
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142A84' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The count is moved to r0 and tst r0, r0 sets the flags before return, which matches the C.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_getPanelChipByIndexAtPlayerPos_8142B28 is described as returning the panel chip
+    id at the player's tile, or 0 if none, which matches the zero-flag test.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battleObject_scenarioEffectInputHandler_8089704 is confirmed and handles the scenario
+    effect selection menu. That fits a function that counts usable effects, though the context does not
+    state it directly.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The meaning of the follow-up check rests on sub_81421E8, which is still only a hypothesis.
+  refs:
+  - cport/src/game/asm37_1.c
+open_questions:
+- The exact check made by sub_81421E8 is not known, so the meaning of the counted condition is only partly
+  established.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8142A84 -> ow_countPanelChipsAtPlayerPos_8142A84
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8142A84

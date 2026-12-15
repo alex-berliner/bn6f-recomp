@@ -1875,7 +1875,7 @@ static inline call_sub_8123E08_result_sub_8123D70 call_sub_8123E08_sub_8123D70(u
 }
 
 u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off, u32 fwd_r3, u32 base, u32 fwd_r4);
-/* generated wrapper: sub_8123D98 calls its typed function refresh_spawn_slot directly (C values, no guest registers) */
+/* generated wrapper: battle_refreshSpawnSlot_8123D98 calls its typed function refresh_spawn_slot directly (C values, no guest registers) */
 static inline void call_sub_8123D98(u32 page, u32 offset, u32 table_idx, u32 slot_off, u32 fwd_r3, u32 base, u32 fwd_r4) {
     refresh_spawn_slot(page, offset, table_idx, slot_off, fwd_r3, base, fwd_r4);
 }
@@ -1885,7 +1885,7 @@ static u32 lookup_variant_word(u32 index) {
     return LD32(A_byte_8123D90 + index * 4);
 }
 
-/* Calls sub_8123D98 with the looked-up word as r1. Returns r5 unchanged.
+/* Calls battle_refreshSpawnSlot_8123D98 with the looked-up word as r1. Returns r5 unchanged.
  * r4 and r6 are set for the callee; the caller restores them (see battleObject_refreshSlotForStatusIndex_8123D70). */
 static u32 run_sub_8123D70(u32 r5) {
     u32 index = call_sub_8123E08_sub_8123D70(r5).r0;
@@ -1896,7 +1896,7 @@ static u32 run_sub_8123D70(u32 r5) {
 
 /* battleObject_refreshSlotForStatusIndex_8123D70: r5 in, r5 out. Returns through lr.
  * register form: the original's pop {r4-r7,pc} restores the r4 and r6 values it had on entry,
- * which the sub_8123D98 call overwrote. r4 and r6 are preserved registers, not outputs, so the
+ * which the battle_refreshSpawnSlot_8123D98 call overwrote. r4 and r6 are preserved registers, not outputs, so the
  * adapter saves them on entry and writes them back before returning. */
 Next battleObject_refreshSlotForStatusIndex_8123D70(void) {
     u32 saved_r4 = R4;
@@ -1907,7 +1907,7 @@ Next battleObject_refreshSlotForStatusIndex_8123D70(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8123D98 ── */
+/* ── battle_refreshSpawnSlot_8123D98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7; } call_sub_811FAF4_result;
 /* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
@@ -1930,7 +1930,7 @@ static inline call_sub_8120CC8_result call_sub_8120CC8_sub_8123D98(u32 r0, u32 r
     return (call_sub_8120CC8_result){ R0, R1, OVERFLOW_FLAG() };
 }
 
-/* sub_8123D98 - refresh one battle-object spawn slot.
+/* battle_refreshSpawnSlot_8123D98 - refresh one battle-object spawn slot.
  *
  * Register roles on entry:
  *   r0 = page      : high 16 bits of the descriptor word for battleObject_queueOamFromTableRow_811FAF4
@@ -1984,14 +1984,14 @@ u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off,
     return fwd_r3; /* the caller's r4, passed through unchanged */
 }
 
-/* sub_8123D98(r0 page, r1 offset, r2 table_idx, r3 slot_off,
+/* battle_refreshSpawnSlot_8123D98(r0 page, r1 offset, r2 table_idx, r3 slot_off,
  *             r4 fwd_r3, r5 base, r6 fwd_r4) -> no outputs
  *
  * The battleObject_queueOamFromTableRow_811FAF4 wrapper overwrites the machine R4 with its fifth argument,
  * but this function must preserve the caller's r4 (the original's pop {r4}).
  * So R4 is read as an argument before the call and written back afterwards
  * with the value the typed function returns. */
-Next sub_8123D98(void) {
+Next battle_refreshSpawnSlot_8123D98(void) {
     R4 = refresh_spawn_slot(R0, R1, R2, R3, R4, R5, R6);
     RETURN_TO_CALLER();
 }

@@ -2,8 +2,8 @@ name: sub_803EF84
 address: '0x0803EF84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_setCameraValue_803EF84. Stores the passed value into the link-state camera
-  field at eLinkState+0x34 (aliased as eCamera.unk_84), a one-instruction setter.'
+summary: 'Proposed name: link_setCameraValue_803EF84. Stores the passed value into the link-state camera field at
+  eLinkState+0x34 (aliased as eCamera.unk_84), a one-instruction setter.'
 interface: void link_SetCameraValue(int value) // r0 = value; clobbers r1; no outputs
 details: 'A trivial setter: it loads the pointer literal eLinkState and stores r0 at
 
@@ -58,18 +58,18 @@ evidence:
   reproduce: grep -l '^0803ef84 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine loads the eLinkState pointer literal and stores r0 at offset 0x34, then returns.
-    It does nothing else, so the field it writes is the only clue to its purpose.
+  detail: The routine loads the eLinkState pointer literal and stores r0 at offset 0x34, then returns. It does nothing
+    else, so the field it writes is the only clue to its purpose.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only listed caller, resetAndInitStruct200BC30_803EBC8, resets and reinitializes link and
-    scene state structs at startup, which fits a setter for a link-state camera value.
+  detail: The only listed caller, resetAndInitStruct200BC30_803EBC8, resets and reinitializes link and scene state
+    structs at startup, which fits a setter for a link-state camera value.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF84|link_setCameraValue_803EF84' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF84|link_setCameraValue_803EF84' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 changes:
 - date: '2026-10-08'
@@ -81,9 +81,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle

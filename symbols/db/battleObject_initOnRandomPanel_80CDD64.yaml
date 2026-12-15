@@ -1,0 +1,53 @@
+name: battleObject_initOnRandomPanel_80CDD64
+address: '0x080CDD64'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initOnRandomPanel_80CDD64. Sets up a battle object as a one-HP object
+  placed on a randomly chosen panel, with its sprite, timer and collision data.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CDD64(' -- cport/src/game
+  result: 6acee8792
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads a sprite, sets NameID to 0xDA, sets Timer to 0x1770, Timer2 to 0x3C, HP and
+    MaxHP to 1, then calls battle_pickRandomPanelFiltered and copies the chosen panel into the object
+    and its collision data. The readable C name for it is init_object_on_random_panel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: If no panel is found or collision data cannot be created, it clears the object's active flag
+    and calls object_freeMemory, so it is an init routine that can fail cleanly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller t3_0x4c_80CDD44 runs it as the state 0 handler of a three-entry state table, which
+    fits a spawn or initial state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CDD64|battleObject_initOnRandomPanel_80CDD64'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The meaning of NameID 0xDA and the specific object type that uses this setup are not shown in the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80CDD64 -> battleObject_initOnRandomPanel_80CDD64
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CDD64

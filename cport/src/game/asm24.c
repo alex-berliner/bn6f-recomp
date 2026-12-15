@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_808C378 ── */
+/* ── cutscene_runCrowPeckEffectFrame_808C378 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_sub_808C378;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -117,8 +117,8 @@ static u32 update_effect(u32 object) {
     return LD32(work + oEffectWork_TimeLeft);
 }
 
-/* sub_808C378(r5 = effect object) -> nz = remaining time */
-Next sub_808C378(void) {
+/* cutscene_runCrowPeckEffectFrame_808C378(r5 = effect object) -> nz = remaining time */
+Next cutscene_runCrowPeckEffectFrame_808C378(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     u32 time_left = update_effect(saved_r5);
     R4 = saved_r4;
@@ -468,9 +468,9 @@ static inline call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounter
 }
 
 typedef struct { u32 r2, r5, r9, r12; } call_sub_808D11C_result;
-/* register form: generated wrapper: sub_808D11C has no typed C interface yet */
+/* register form: generated wrapper: ow_clearFlaggedMapTiles_808D11C has no typed C interface yet */
 static inline call_sub_808D11C_result call_sub_808D11C(void) {
-    GUEST_CALL(sub_808D11C);
+    GUEST_CALL(ow_clearFlaggedMapTiles_808D11C);
     return (call_sub_808D11C_result){ R2, R5, R9, R12 };
 }
 
@@ -1945,7 +1945,7 @@ Next ow_setupMapTiles_808D108(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808D11C ── */
+/* ── ow_clearFlaggedMapTiles_808D11C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5, r6, r7; } call_battle_resolveMapTileAddr_8142CB0_result;
 /* register form: generated wrapper: battle_resolveMapTileAddr_8142CB0 has no typed C interface yet */
@@ -2010,8 +2010,8 @@ static u32 clear_flagged_map_tiles(void) {
     return last_r2;
 }
 
-/* sub_808D11C(r10 = toolkit) -> r2 (r8/r9/r12 left by the tilemap redraw) */
-Next sub_808D11C(void) {
+/* ow_clearFlaggedMapTiles_808D11C(r10 = toolkit) -> r2 (r8/r9/r12 left by the tilemap redraw) */
+Next ow_clearFlaggedMapTiles_808D11C(void) {
     R2 = clear_flagged_map_tiles();
     RETURN_TO_CALLER();
 }

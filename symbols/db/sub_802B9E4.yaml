@@ -2,36 +2,36 @@ name: sub_802B9E4
 address: '0x0802B9E4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chip_queueVariantGfxCopy_802B9E4. Queues an 8-byte graphics copy for an object,
-  choosing the copy variant from bits 4 and 5 of its state word, unless its low two state bits are set.'
+summary: 'Proposed name: chip_queueVariantGfxCopy_802B9E4. Queues an 8-byte graphics copy for an object, choosing
+  the copy variant from bits 4 and 5 of its state word, unless its low two state bits are set.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's
-    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: git log -1 --format=%h -S'Next sub_802B9E4(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Reads the word at object +0xC. If either of its low two bits is set it returns. Otherwise it
-    takes bits 4 and 5 as a selector, maps 3 to 1, and calls copy_queue8Bytes with that selector.
+  detail: Reads the word at object +0xC. If either of its low two bits is set it returns. Otherwise it takes bits
+    4 and 5 as a selector, maps 3 to 1, and calls copy_queue8Bytes with that selector.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its callers are the chip folder cycle animation and the chip preview routines, so the object
-    is a chip screen object that needs a small graphics transfer when its state changes.
+  detail: Its callers are the chip folder cycle animation and the chip preview routines, so the object is a chip
+    screen object that needs a small graphics transfer when its state changes.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B9E4|chip_queueVariantGfxCopy_802B9E4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B9E4|chip_queueVariantGfxCopy_802B9E4' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: copy_queue8Bytes queues an 8-byte transfer from a ROM table entry into a fixed buffer, so this
-    routine picks which table entry to queue.
+  detail: copy_queue8Bytes queues an 8-byte transfer from a ROM table entry into a fixed buffer, so this routine
+    picks which table entry to queue.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 readable_c: cport/src/game/asm03_0_80299B6.c
@@ -39,3 +39,8 @@ open_questions:
 - The meaning of the state bits and what the 8-byte table entries contain are not known from the context.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

@@ -2,25 +2,29 @@ name: sub_80CBC38
 address: '0x080CBC38'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runActiveFrameUpdate_80CBC38. Runs the per-frame active update of
-  a battle object: resolves hits, dispatches its current action handler, updates its sprite, and presents
-  its collision.'
+summary: 'Proposed name: battleObject_runActiveFrameUpdate_80CBC38. Runs the per-frame active update of a battle
+  object: resolves hits, dispatches its current action handler, updates its sprite, and presents its collision.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller t3_0x3e_80CBB44 is a state dispatcher that runs an init, an active handler, or a
-    destroy handler. This routine is the active handler in that set.
+  detail: The caller t3_0x3e_80CBB44 is a state dispatcher that runs an init, an active handler, or a destroy handler.
+    This routine is the active handler in that set.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBC38|battleObject_runActiveFrameUpdate_80CBC38'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine clears the sprite palette, starts a timer when HP changes, zeroes HP when time is
-    stopped or the battle is over, resolves collision hits, dispatches the action handler from a table,
-    updates the sprite, and presents collision data. Each step runs once per frame for an active object.
+  detail: The routine clears the sprite palette, starts a timer when HP changes, zeroes HP when time is stopped
+    or the battle is over, resolves collision hits, dispatches the action handler from a table, updates the sprite,
+    and presents collision data. Each step runs once per frame for an active object.
 open_questions:
-- The specific object type that uses this active handler is not stated. The table of handlers it dispatches
-  to is only partly named in the context.
+- The specific object type that uses this active handler is not stated. The table of handlers it dispatches to is
+  only partly named in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

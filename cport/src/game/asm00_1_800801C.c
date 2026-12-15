@@ -424,11 +424,11 @@ Next battle_checkRecordFlag3TriggerSfx_80083E4(void) {
 /* ── battle_introControllerTick_800840C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r5, r6, r7; } call_sub_80147E4_result;
-/* register form: generated wrapper: sub_80147E4 has no typed C interface yet */
+/* register form: generated wrapper: chatbox_installDescriptorBlocks_80147E4 has no typed C interface yet */
 static inline call_sub_80147E4_result call_sub_80147E4(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_80147E4);
+    GUEST_CALL(chatbox_installDescriptorBlocks_80147E4);
     return (call_sub_80147E4_result){ R2, R3, R5, R6, R7 };
 }
 
@@ -454,17 +454,17 @@ static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
 }
 
 typedef struct { u32 r2, r5, r6, r7; } call_sub_8015A38_result;
-/* register form: generated wrapper: sub_8015A38 has no typed C interface yet */
+/* register form: generated wrapper: battle_tickNaviCountdownTimer_8015A38 has no typed C interface yet */
 static inline call_sub_8015A38_result call_sub_8015A38(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8015A38);
+    GUEST_CALL(battle_tickNaviCountdownTimer_8015A38);
     return (call_sub_8015A38_result){ R2, R5, R6, R7 };
 }
 
 /* Per-frame driver for the battle-controller object at r5.
  * Byte +3 gates a one-time setup. The controller step must report idle
  * (r0 == 0) before the phase logic runs. Byte +2 gates a one-time timer
- * start. Afterwards each player is handed to sub_8015A38 and the object
+ * start. Afterwards each player is handed to battle_tickNaviCountdownTimer_8015A38 and the object
  * is marked done (dword +0 = 4). */
 static void battle_controller_tick(u32 obj)
 {
@@ -489,7 +489,7 @@ static void battle_controller_tick(u32 obj)
         return;
     }
 
-    /* Later frames: pass each player object to sub_8015A38, then mark done. */
+    /* Later frames: pass each player object to battle_tickNaviCountdownTimer_8015A38, then mark done. */
     {
         call_battle_findPlayer_result p0 = call_battle_findPlayer(0);
         call_sub_8015A38_result s0 = call_sub_8015A38(p0.r0);
@@ -1266,7 +1266,7 @@ Next battle_dispatchStateUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008F52 ── */
+/* ── battle_waitFramesThenEndBattle_8008F52 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_eStruct200A008_setUnk02_result_sub_8008F52;
 /* register form: generated wrapper: eStruct200A008_setUnk02 has no typed C interface yet */
@@ -1305,8 +1305,8 @@ static void wait_then_end_battle(u32 battle_state, u32 toolkit_addr) {
     call_eStruct200A008_setUnk02_sub_8008F52(0);
 }
 
-/* sub_8008F52(r5 = battle state, r10 = toolkit) */
-Next sub_8008F52(void) {
+/* battle_waitFramesThenEndBattle_8008F52(r5 = battle state, r10 = toolkit) */
+Next battle_waitFramesThenEndBattle_8008F52(void) {
     wait_then_end_battle(R5, R10);
     RETURN_TO_CALLER();
 }
@@ -2922,7 +2922,7 @@ Next battle_stateBattleStart(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009704 ── */
+/* ── battleObject_mergeHitPointPairs_8009704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; bool c, v; } call_sub_8009720_result;
 /* register form: generated wrapper: battleObject_mergeHitPoints_8009720 has no typed C interface yet */
@@ -2945,8 +2945,8 @@ static void process_both_pairs(u32 base) {
     call_sub_8009720(LD32(base + SECOND_PAIR_OFFSET), LD32(base + SECOND_PAIR_OFFSET + 4));
 }
 
-/* sub_8009704(r5 = base of the structure holding the two pairs) */
-Next sub_8009704(void) {
+/* battleObject_mergeHitPointPairs_8009704(r5 = base of the structure holding the two pairs) */
+Next battleObject_mergeHitPointPairs_8009704(void) {
     process_both_pairs(R5);
     RETURN_TO_CALLER();
 }
@@ -3259,10 +3259,10 @@ static inline call_clearBattleStateUnk11Flag_800A9D6_result call_clearBattleStat
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_sub_8009704_result;
-/* register form: generated wrapper: sub_8009704 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_mergeHitPointPairs_8009704 has no typed C interface yet */
 static inline call_sub_8009704_result call_sub_8009704(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8009704);
+    GUEST_CALL(battleObject_mergeHitPointPairs_8009704);
     return (call_sub_8009704_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -3332,7 +3332,7 @@ Next battle_stateWaitFinishPhase(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800993A ── */
+/* ── battle_fadeOutAndFreeObjectsStep_800993A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_800993A;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
@@ -3410,8 +3410,8 @@ static BattleFadeOutResult update_battle_fade_out(u32 battleState_addr, u32 r2, 
     return result;
 }
 
-/* sub_800993A(r5 = battle state; r2, r4, r6, r7 passed on to callees) -> r0, N/Z */
-Next sub_800993A(void) {
+/* battle_fadeOutAndFreeObjectsStep_800993A(r5 = battle state; r2, r4, r6, r7 passed on to callees) -> r0, N/Z */
+Next battle_fadeOutAndFreeObjectsStep_800993A(void) {
     BattleFadeOutResult result = update_battle_fade_out(R5, R2, R4, R6, R7);
     R0 = result.r0;
     SET_FLAGS_NZ(result.flagsValue);
@@ -5431,13 +5431,13 @@ static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRN
     return (call_GetPositiveSignedRNGSecondary_result){ R0, R7 };
 }
 
-/* register form: generated wrapper: sub_800A672 has no typed C interface yet */
+/* register form: generated wrapper: folder_insertChipAtIndex_800A672 has no typed C interface yet */
 static inline u32 call_sub_800A672(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    GUEST_CALL(sub_800A672);
+    GUEST_CALL(folder_insertChipAtIndex_800A672);
     return R0;
 }
 
@@ -5595,7 +5595,7 @@ Next shuffleFolder_800A570(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800A672 ── */
+/* ── folder_insertChipAtIndex_800A672 ── */
 /* Insert a chip into a folder (a list of halfwords) at insert_index, shifting the
  * entries from there to the end up by one slot.
  * Returns the new length. If insert_index is past the end of the list, nothing is
@@ -5616,8 +5616,8 @@ static u32 insert_folder_entry(u32 folder, s32 length, u32 chip, s32 insert_inde
     return length + 1;
 }
 
-/* sub_800A672(r0 = folder, r1 = length, r2 = chip, r3 = insert index) -> r0 */
-Next sub_800A672(void) {
+/* folder_insertChipAtIndex_800A672(r0 = folder, r1 = length, r2 = chip, r3 = insert index) -> r0 */
+Next folder_insertChipAtIndex_800A672(void) {
     R0 = insert_folder_entry(R0, (s32)R1, R2, (s32)R3);
     RETURN_TO_CALLER();
 }

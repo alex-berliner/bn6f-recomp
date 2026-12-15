@@ -2,30 +2,35 @@ name: sub_80FB134
 address: '0x080FB134'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chooseFuturePanelAndReserve_80FB134. On its first tick, picks the target
-  future panel for the AI attack, reserves it and locks the object in place; later ticks count down and
-  advance the attack step'
+summary: 'Proposed name: aiAttack_chooseFuturePanelAndReserve_80FB134. On its first tick, picks the target future
+  panel for the AI attack, reserves it and locks the object in place; later ticks count down and advance the attack
+  step'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the attack element byte is zero, it sets it to 4, calls the panel-choose callback from
-    the attack vars to get a future panel X and Y, and stores them on the object. It then calls object_reservePanel
-    and object_setFlag1 with the cannot-slide flag.
+  detail: When the attack element byte is zero, it sets it to 4, calls the panel-choose callback from the attack
+    vars to get a future panel X and Y, and stores them on the object. It then calls object_reservePanel and object_setFlag1
+    with the cannot-slide flag.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the element byte is non-zero, it decrements a step timer and advances the hit element to
-    4 once the timer runs out. If the object cannot move, it sets the attack duration to 0x50 and jumps
-    the hit element to 8 instead.
+  detail: When the element byte is non-zero, it decrements a step timer and advances the hit element to 4 once the
+    timer runs out. If the object cannot move, it sets the attack duration to 0x50 and jumps the hit element to
+    8 instead.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Called from aiAttack_dispatchStepByHitElement_80FB114, which runs it as one step of the AI attack
-    sequence selected by the hit element byte.
+  detail: Called from aiAttack_dispatchStepByHitElement_80FB114, which runs it as one step of the AI attack sequence
+    selected by the hit element byte.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB134|aiAttack_chooseFuturePanelAndReserve_80FB134'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What the panel-choose callback chooses in each alliance case, and what the hit element values 4 and
-  8 lead to, are not in the context.
+- What the panel-choose callback chooses in each alliance case, and what the hit element values 4 and 8 lead to,
+  are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

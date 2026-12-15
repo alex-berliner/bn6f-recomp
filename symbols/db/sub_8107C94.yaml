@@ -2,28 +2,32 @@ name: sub_8107C94
 address: '0x08107C94'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_runTurnCycleAttackTick_8107C94. Per-frame AI tick that counts turns, toggles
-  the attack substate, starts attacks, or moves to a random free panel, and switches script when HP drops
-  below half.'
+summary: 'Proposed name: ai_runTurnCycleAttackTick_8107C94. Per-frame AI tick that counts turns, toggles the attack
+  substate, starts attacks, or moves to a random free panel, and switches script when HP drops below half.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its caller sub_8107C4C dispatches the current AI script state tick through a table indexed by
-    the script ID, so this is one state handler in that table.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107C94|ai_runTurnCycleAttackTick_8107C94'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller sub_8107C4C dispatches the current AI script state tick through a table indexed by the script
+    ID, so this is one state handler in that table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107C94|ai_runTurnCycleAttackTick_8107C94' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It counts oAIState_TurnCounter up to 5. Each cycle it flips oAIState_SubState and either starts
-    an attack (ai_initAttackState, sub_8108046, or battle_aiInitAttack0 based on AttackCounter and SubState)
-    or calls ai_attackRandomFreePanel when the counter is below 5.
+  detail: It counts oAIState_TurnCounter up to 5. Each cycle it flips oAIState_SubState and either starts an attack
+    (ai_initAttackState, sub_8108046, or battle_aiInitAttack0 based on AttackCounter and SubState) or calls ai_attackRandomFreePanel
+    when the counter is below 5.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the object HP is at or below half of MaxHP, it writes script ID 8 to oAIState_ScriptId
-    and resets the turn counter and substate, which switches the AI to another script.
+  detail: When the object HP is at or below half of MaxHP, it writes script ID 8 to oAIState_ScriptId and resets
+    the turn counter and substate, which switches the AI to another script.
 open_questions:
 - The meaning of script ID 8 and the exact difference between the two attack paths are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

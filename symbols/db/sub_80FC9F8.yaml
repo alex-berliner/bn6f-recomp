@@ -2,18 +2,17 @@ name: sub_80FC9F8
 address: '0x080FC9F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnEffectThenPickTargetPanel_80FC9F8. Plays a spawn effect and sound
-  at the attacker''s panel, waits a set time, then picks the attack target panel and moves to the next
-  attack element.'
+summary: 'Proposed name: aiAttack_spawnEffectThenPickTargetPanel_80FC9F8. Plays a spawn effect and sound at the
+  attacker''s panel, waits a set time, then picks the attack target panel and moves to the next attack element.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On its first tick it sets AttackElement to 4, converts the panel position to screen coordinates,
-    spawns an effect object there, plays a sound effect and sets StepTimer to 0x14.
+  detail: On its first tick it sets AttackElement to 4, converts the panel position to screen coordinates, spawns
+    an effect object there, plays a sound effect and sets StepTimer to 0x14.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On later ticks it counts down StepTimer, then calls ai_getAttackTargetPanel. If a valid panel
-    is returned it stores TargetPanelX/Y and sets HitElement to 4. If not, it calls object_exitAttackState.
+  detail: On later ticks it counts down StepTimer, then calls ai_getAttackTargetPanel. If a valid panel is returned
+    it stores TargetPanelX/Y and sets HitElement to 4. If not, it calls object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80FC9C8 dispatches on HitElement through a table, and this function is the first entry (HitElement
@@ -22,8 +21,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact visual effect and the sound ID meaning are not named in the context, so the spawn effect is
-  described only by its behavior.
+- The exact visual effect and the sound ID meaning are not named in the context, so the spawn effect is described
+  only by its behavior.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

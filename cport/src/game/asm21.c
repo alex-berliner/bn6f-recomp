@@ -31,7 +31,7 @@ Next bgScroll_ResetScrollCBCounters_8080D90(void) {
 /* ── battle_initBGScrollAndAnimForPuzzleField_8080DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 weather_comp_status(u32 toolkit);
-/* generated wrapper: sub_8081308 calls its typed function weather_comp_status directly (C values, no guest registers) */
+/* generated wrapper: getWeatherCompStatus_8081308 calls its typed function weather_comp_status directly (C values, no guest registers) */
 static inline u32 call_sub_8081308(void) {
     return weather_comp_status(A_eToolkit);
 }
@@ -127,7 +127,7 @@ Next battle_initBGScrollAndAnimForPuzzleField_8080DA0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8081308 ── */
+/* ── getWeatherCompStatus_8081308 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
@@ -188,8 +188,8 @@ u32 weather_comp_status(u32 toolkit_addr) {
     return 0x10;
 }
 
-/* sub_8081308(r10 = toolkit) → r0 */
-Next sub_8081308(void) {
+/* getWeatherCompStatus_8081308(r10 = toolkit) → r0 */
+Next getWeatherCompStatus_8081308(void) {
     R0 = weather_comp_status(R10);
     RETURN_TO_CALLER();
 }

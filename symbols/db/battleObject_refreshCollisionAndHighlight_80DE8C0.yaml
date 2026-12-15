@@ -1,0 +1,50 @@
+name: battleObject_refreshCollisionAndHighlight_80DE8C0
+address: '0x080DE8C0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_refreshCollisionAndHighlight_80DE8C0. Each frame, tears down the
+  battle object''s old collision, runs its action handler, moves its collision region if it changed panels,
+  then highlights the collision panels and presents the collision data.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp fa7f30c62; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80DE8C0(' -- cport/src/game
+  result: fa7f30c62
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: t3_0xca_80DE7F4 is a per-frame state handler that runs the routine for the object's current
+    state, so this function is the per-frame collision refresh it calls into. sub_80DE818 is a launch
+    setup routine, which fits the collision handling being set up for a launched object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE8C0|battleObject_refreshCollisionAndHighlight_80DE8C0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function removes the old collision data, spawns a hit effect, and clears the collision region.
+    It then calls a table handler selected by CurAction, and if the object moved to a valid new panel
+    and is not in state 8, it sets collision region 2. Last, it highlights the collision panel region
+    and presents the collision data.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact meaning of the action table entries and of region value 2 is not in the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80DE8C0 -> battleObject_refreshCollisionAndHighlight_80DE8C0
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DE8C0

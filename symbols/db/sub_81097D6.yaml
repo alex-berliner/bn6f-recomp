@@ -2,21 +2,21 @@ name: sub_81097D6
 address: '0x081097D6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickRandomStepOffsetMode1_81097D6. Entry point that sets a mode flag
-  to 1 and enters the shared random step offset routine.'
+summary: 'Proposed name: aiAttack_pickRandomStepOffsetMode1_81097D6. Entry point that sets a mode flag to 1 and
+  enters the shared random step offset routine.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01f; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01f; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_81097D6(' -- cport/src/game
   result: f78f8d01f
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only referrer, aiAttack_pickRandomStepOffset_810EF40, is a Puffy AI step that picks a random
-    step offset, so this stub probably belongs to the same routine.
+  detail: The only referrer, aiAttack_pickRandomStepOffset_810EF40, is a Puffy AI step that picks a random step
+    offset, so this stub probably belongs to the same routine.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81097D6|aiAttack_pickRandomStepOffsetMode1_81097D6'
@@ -24,8 +24,8 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It pushes r6 and lr, sets r6 to 1, and branches to loc_81097E0 without any other work, so it
-    only selects a variant of the shared routine.
+  detail: It pushes r6 and lr, sets r6 to 1, and branches to loc_81097E0 without any other work, so it only selects
+    a variant of the shared routine.
   refs:
   - cport/src/game/asm31_80EBE00.c
 readable_c: cport/src/game/asm31_80EBE00.c
@@ -33,3 +33,8 @@ open_questions:
 - What loc_81097E0 does with r6 is not shown, so the mode 1 meaning is unconfirmed.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

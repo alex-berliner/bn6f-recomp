@@ -276,7 +276,7 @@ Next eStruct200BC30_dispatchStateHandler_801FEEE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801FF18 ── */
+/* ── battle_exchangeLinkPackets_801FF18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; bool v; } call_input_recordStateChangeForEntry_800A0D6_result;
 /* register form: generated wrapper: input_recordStateChangeForEntry_800A0D6 has no typed C interface yet */
@@ -370,8 +370,8 @@ static void battle_link_exchange(u32 mode, u32 toolkit_addr) {
     ST8(out + 4, 0xFF);
 }
 
-/* sub_801FF18(r0 = mode, r10 = toolkit pointer) -> r2, r3 (left by the callees) */
-Next sub_801FF18(void) {
+/* battle_exchangeLinkPackets_801FF18(r0 = mode, r10 = toolkit pointer) -> r2, r3 (left by the callees) */
+Next battle_exchangeLinkPackets_801FF18(void) {
     battle_link_exchange(R0, R10);
     RETURN_TO_CALLER();
 }

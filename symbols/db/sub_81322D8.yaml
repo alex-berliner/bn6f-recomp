@@ -2,8 +2,8 @@ name: sub_81322D8
 address: '0x081322D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_lookupSubIndexTableByte_81322D8. Looks up a byte from a 4-entry constant
-  table indexed by the caller''s +0x12 sub-index.'
+summary: 'Proposed name: menu_lookupSubIndexTableByte_81322D8. Looks up a byte from a 4-entry constant table indexed
+  by the caller''s +0x12 sub-index.'
 interface: void getUnknownField0x12_81322D8(const void* r5 /*= object*/) -> (u8 r0 tableByte, const u8* r1 tableBase)
 details: 'Takes an object pointer in r5, reads an unsigned byte from offset 0x12 of that object
 
@@ -57,18 +57,18 @@ evidence:
   reproduce: grep -l '^081322d8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the byte at [r5+0x12], uses it as an index into the constant table byte_81322E4
-    (values 0x28, 0x2C, 0x30, 0x00), and returns the entry in r0 with the table address in r1.
+  detail: The function loads the byte at [r5+0x12], uses it as an index into the constant table byte_81322E4 (values
+    0x28, 0x2C, 0x30, 0x00), and returns the entry in r0 with the table address in r1.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only listed caller is menu_dispatchStateHandler, which suggests the lookup is used by menu
-    code, but that caller is not confirmed to be the only user.
+  detail: The only listed caller is menu_dispatchStateHandler, which suggests the lookup is used by menu code, but
+    that caller is not confirmed to be the only user.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322D8|menu_lookupSubIndexTableByte_81322D8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322D8|menu_lookupSubIndexTableByte_81322D8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-11'
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

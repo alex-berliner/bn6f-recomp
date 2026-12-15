@@ -2,29 +2,33 @@ name: sub_80FC094
 address: '0x080FC094'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chooseAndReserveFuturePanel_80FC094. Picks a destination panel for the
-  attacking object, reserves it as its future panel, and starts the slide step, or ends the attack if
-  no panel is found or the object cannot act.'
+summary: 'Proposed name: aiAttack_chooseAndReserveFuturePanel_80FC094. Picks a destination panel for the attacking
+  object, reserves it as its future panel, and starts the slide step, or ends the attack if no panel is found or
+  the object cannot act.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80FC074 passes the AI attack vars in r7 and runs this as one step of an AI attack, so the
-    function belongs to the AI attack step chain.
+  detail: sub_80FC074 passes the AI attack vars in r7 and runs this as one step of an AI attack, so the function
+    belongs to the AI attack step chain.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC094|aiAttack_chooseAndReserveFuturePanel_80FC094'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls the panel choose callback from the attack vars, stores the result into FuturePanelX
-    and FuturePanelY, then calls object_reservePanel and sets the CANNOT_SLIDE flag. This is the reserve-a-destination
-    pattern.
+  detail: It calls the panel choose callback from the attack vars, stores the result into FuturePanelX and FuturePanelY,
+    then calls object_reservePanel and sets the CANNOT_SLIDE flag. This is the reserve-a-destination pattern.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On failure it clears HasMoved and calls object_exitAttackState, which matches the other AI attack
-    steps that end the attack when no valid choice exists.
+  detail: On failure it clears HasMoved and calls object_exitAttackState, which matches the other AI attack steps
+    that end the attack when no valid choice exists.
 open_questions:
-- The exact meaning of the callback's alliance-indexed table arguments is not known, and the step timer
-  value of 3 is not explained.
+- The exact meaning of the callback's alliance-indexed table arguments is not known, and the step timer value of
+  3 is not explained.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

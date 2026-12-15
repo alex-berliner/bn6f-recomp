@@ -2,20 +2,18 @@ name: sub_8118B48
 address: '0x08118B48'
 kind: function
 status: hypothesis
-summary: 'Proposed name: actor_easeRecordPosTowardTarget_8118B48. Per-frame step that eases two halfword
-  fields of the next linked record toward target values and returns how many of them have reached their
-  targets.'
+summary: 'Proposed name: actor_easeRecordPosTowardTarget_8118B48. Per-frame step that eases two halfword fields
+  of the next linked record toward target values and returns how many of them have reached their targets.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It fetches the next linked record, then calls calc_stepHalfwayToTarget on the halfword at +0xc
-    against the fixed target 0x88 and on the halfword at +0xe against a target computed from a value at
-    r6+0x20 times 0x12 plus 0x1b. It counts how many reached their target and returns that count, compared
-    to 2 at the end.
+  detail: It fetches the next linked record, then calls calc_stepHalfwayToTarget on the halfword at +0xc against
+    the fixed target 0x88 and on the halfword at +0xe against a target computed from a value at r6+0x20 times 0x12
+    plus 0x1b. It counts how many reached their target and returns that count, compared to 2 at the end.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_setupActorVariant stores this function as a behavior callback for an actor, so it runs
-    repeatedly to move the actor toward its place.
+  detail: object_setupActorVariant stores this function as a behavior callback for an actor, so it runs repeatedly
+    to move the actor toward its place.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118B48|actor_easeRecordPosTowardTarget_8118B48'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -23,8 +21,12 @@ evidence:
   date: '2026-12-15'
   detail: calc_stepHalfwayToTarget_8118320 is the easing helper, which confirms the easing role.
 open_questions:
-- Whether the two halfwords are screen x and y, and what the 0x12 stride and 0x1b offset map to in the
-  game's grid.
+- Whether the two halfwords are screen x and y, and what the 0x12 stride and 0x1b offset map to in the game's grid.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

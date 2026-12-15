@@ -1,0 +1,151 @@
+name: battle_objectStepStateFrame_80CAB90
+address: '0x080CAB90'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_objectStepStateFrame_80CAB90. Per-frame state-machine step for a battle
+  object; tears the object down when the battle is over, otherwise dispatches its current action to an
+  action handler.'
+interface: void battle_objectStepStateFrame_80CAB90(BattleObject* obj /* r5 */, void* ctx /* r10 */);
+  destroys obj (sets CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY) if the battle is over;
+  r5/r8-r12 and flags are clobbered on return per the caller contract
+details: 'Runs one update tick for a battle object passed in r5. First calls battle_isBattleOver; if the
+  battle has ended, it writes CUR_STATE_DESTROY into obj->CurStateActionPhaseAndPhaseInitialized (a packed
+  state/phase/phase-initialized field), which makes the object destroy itself. If the battle is still
+  running, it loads obj->RelatedObject1Ptr and checks that object''s CurAction: actions 0xA and 0xB are
+  terminal (e.g. custom/victory/defeat style end-of-battle actions) and the update is skipped. It then
+  calls battle_isTimeStop and skips the update while the battle clock is frozen. Otherwise it reads this
+  object''s own CurAction and uses it as an index into the two-entry handler table off_80CABC8 (action
+  0 -> sub_80CABD0, action 1 -> sub_80CAC00), calling the handler via bl with lr manually set to the following
+  instruction so the handler can return through the pop {pc}. The handler is invoked with r0 = action
+  id and r1 = table entry (quirk of the original code); it inherits r5 (the object) and r10 (caller context).
+  This looks like a generic wrapper object whose whole behavior is defined by the two action handlers,
+  likely an enemy/chip-spawned entity controller.
+
+
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).'
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-161712);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
+    fixes, glmold'' --file inbox_farm_m_glmold.c sub_80CAB90'
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80CAB90
+
+    ./wf verify --function sub_80CAB90 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261012-161712-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80CAB90
+
+    ./wf verify --function sub_80CAB90 --snapshots build-snapshots'
+  result: 19 compared, 0 differed, 29 out of domain (verify run convert-20261012-161712-verify-1)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80CAB90
+
+    ./wf verify --function sub_80CAB90 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-161712-verify-1)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battle, battlesweep, chips.'
+  reproduce: grep -l '^080cab90 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The per-frame dispatcher t3_0x36_80CAB68 tail-calls this routine for the object's current state,
+    so it is the step for the action-running state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAB90|battle_objectStepStateFrame_80CAB90'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls battle_isBattleOver and, if the battle ended, writes CUR_STATE_DESTROY. Otherwise it
+    skips when the related object is in action 0x0A or 0x0B, skips while battle_isTimeStop reports a time
+    stop, and then dispatches through a table indexed by CurAction to object_stepWaitTimer or battle_aiRandomMoveStep.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm31_80C6CE4.c
+  where: recomp e719346
+  tool: tools/wf convert (hyper/glm-5.3-flash+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80CAB90 -> battle_objectStepStateFrame_80CAB90
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31_80C6CE4.c
+coverage:
+- battle
+- battlesweep
+- chips
+open_questions:
+- what battle object type owns this wrapper (r5's concrete struct and which entity spawns it)
+- what actions 0 and 1 mean for this object (contents of sub_80CABD0 / sub_80CAC00)
+- what the related object with terminal actions 0xA/0xB is (likely a boss or master controller)
+- why r10 is part of the input contract (passed context from callers to the action handlers)
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261012-161712
+- recomp e719346
+signature:
+  c: void sub_80CAB90(T3BattleObject *self)
+  params:
+  - reg: r5
+    type: T3BattleObject *
+    name: self
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r5
+  confidence: unsure
+  decided_by: '-'
+  evidence:
+  - 'contract (lifter, refined): may read r5; result none'
+  - 'liveness: r5, but through a callee it could not narrow'
+  - 'r5: captures: 40 calls, struct eT3BattleObject0'
+  - 'model minimax/MiniMax-M3: Only r5 is read; it carries the T3BattleObject that all field accesses
+    and callee object arguments depend on.'
+  - 'disagreement: r5: T3BattleObject *, captures pointed at T1BattleObject'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:1abcc81057f55e97
+  range: 0x080CAB90-0x080CABD0
+  contract: r5 r10 lr -> r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 r4 r6 r7 lr
+  callees:
+    battle_isBattleOver: nz r0 r1 r3
+    battle_isTimeStop: nz r0 r1 lr
+  headers: 17c91380ce25
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: hyper/glm-5.3-flash+old
+  run: convert-20261012-161712
+  body: 9a450aa6ac1445a3
+  installed: e719346f
+  stamped: '2026-10-12'
+previous_names:
+- sub_80CAB90

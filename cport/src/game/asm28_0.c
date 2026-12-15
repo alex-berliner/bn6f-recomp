@@ -828,7 +828,7 @@ Next sub_809A02C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A03C ── */
+/* ── ow_bugfragTrader_stepCountdown_809A03C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A03C;
 /* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
@@ -860,8 +860,8 @@ static bool bugfrag_trader_step_countdown(u32 work) {
     return running;
 }
 
-/* sub_809A03C(r5 = work struct) -> Z set when the countdown has finished */
-Next sub_809A03C(void) {
+/* ow_bugfragTrader_stepCountdown_809A03C(r5 = work struct) -> Z set when the countdown has finished */
+Next ow_bugfragTrader_stepCountdown_809A03C(void) {
     u32 running = bugfrag_trader_step_countdown(R5);
     SET_FLAGS_NZ(running);
     RETURN_TO_CALLER();
@@ -1264,7 +1264,7 @@ Next sub_809A138(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A1B4 ── */
+/* ── ow_bugfragTrader_slideInFrame_809A1B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A1B4;
 /* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
@@ -1333,8 +1333,8 @@ static bool update_bugfrag_trader_slide(u32 trader, u32 toolkit) {
     return !call_TestEventFlagFromImmediate_sub_809A1B4(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z;
 }
 
-/* sub_809A1B4(r5 = trader state, r10 = toolkit) -> Z clear if EVENT_F5 is set */
-Next sub_809A1B4(void) {
+/* ow_bugfragTrader_slideInFrame_809A1B4(r5 = trader state, r10 = toolkit) -> Z clear if EVENT_F5 is set */
+Next ow_bugfragTrader_slideInFrame_809A1B4(void) {
     R0 = update_bugfrag_trader_slide(R5, R10);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1548,7 +1548,7 @@ Next ow_bugfragTraderDrawScreen(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A8E4 ── */
+/* ── scenario_initScreenFromPendingRequest_809A8E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r10; } call_doPETEffect_8033fc0_result_sub_809A8E4;
 /* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
@@ -1641,8 +1641,8 @@ static u32 init_from_pending_request(u32 effect_arg, u32 state, u32 toolkit_addr
     return 0;
 }
 
-/* sub_809A8E4(r2 = PET effect argument, r5 = state object, r10 = toolkit) */
-Next sub_809A8E4(void) {
+/* scenario_initScreenFromPendingRequest_809A8E4(r2 = PET effect argument, r5 = state object, r10 = toolkit) */
+Next scenario_initScreenFromPendingRequest_809A8E4(void) {
     R0 = init_from_pending_request(R2, R5, R10);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1851,7 +1851,7 @@ Next sub_809A9CC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809AA04 ── */
+/* ── scenario_resetEffectsAndStartPetEffect_809AA04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_effect_state(void);
 /* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
@@ -1897,8 +1897,8 @@ static void reset_effect_state_and_start_pet_effect(void) {
     call_doPETEffect_8033fc0_sub_809AA04(1, fill.r2);
 }
 
-/* sub_809AA04() -> Z set (the original ends with r0 = 0); r4-r7 are kept for the caller */
-Next sub_809AA04(void) {
+/* scenario_resetEffectsAndStartPetEffect_809AA04() -> Z set (the original ends with r0 = 0); r4-r7 are kept for the caller */
+Next scenario_resetEffectsAndStartPetEffect_809AA04(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
     reset_effect_state_and_start_pet_effect();
     R4 = r4;
@@ -4253,7 +4253,7 @@ Next start_resetProgressAndPetNavi(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809C09C ── */
+/* ── bbs_grantPostMailAndMarkRead_809C09C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_reqBBS_8140974_result;
 /* register form: generated wrapper: reqBBS_8140974 has no typed C interface yet */
@@ -4329,8 +4329,8 @@ static BbsMailResult send_bbs_post_mail(u32 entry) {
     return out;
 }
 
-/* sub_809C09C(r5 = script entry) -> r0 = 0, nz from 0 */
-Next sub_809C09C(void) {
+/* bbs_grantPostMailAndMarkRead_809C09C(r5 = script entry) -> r0 = 0, nz from 0 */
+Next bbs_grantPostMailAndMarkRead_809C09C(void) {
     BbsMailResult res = send_bbs_post_mail(R5);
     R1 = res.r1;
     R2 = res.r2;

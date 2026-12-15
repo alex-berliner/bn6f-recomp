@@ -2,23 +2,28 @@ name: sub_80F5DD2
 address: '0x080F5DD2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchElementStep_80F5DD2. Calls the state step handler that matches
-  the current attack element index from a jump table.'
+summary: 'Proposed name: aiAttack_dispatchElementStep_80F5DD2. Calls the state step handler that matches the current
+  attack element index from a jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads HitElement from the attack vars, indexes a 13-entry table of handler pointers, and
-    calls the chosen handler with bx r1. The table entries are the step handlers listed in the callees.
+  detail: It loads HitElement from the attack vars, indexes a 13-entry table of handler pointers, and calls the
+    chosen handler with bx r1. The table entries are the step handlers listed in the callees.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee list shows many element step handlers (wood, panel line, move into panel, null tick).
-    These are per-element attack steps, so this routine selects among them.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5DD2|aiAttack_dispatchElementStep_80F5DD2'
-    bn6f | grep -v '// symdb:'
+  detail: The callee list shows many element step handlers (wood, panel line, move into panel, null tick). These
+    are per-element attack steps, so this routine selects among them.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5DD2|aiAttack_dispatchElementStep_80F5DD2' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The caller ai_spawnIllusionOfSelf is a spawn routine, so it is unclear whether this dispatch runs every
-  frame or only at spawn time.
+- The caller ai_spawnIllusionOfSelf is a spawn routine, so it is unclear whether this dispatch runs every frame
+  or only at spawn time.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

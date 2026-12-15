@@ -2,28 +2,27 @@ name: sub_80D6FDC
 address: '0x080D6FDC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_playSoundAndWaitThenAdvance_80D6FDC. On its first frame plays a
-  sound and starts a 10-frame timer, then after the timer runs out switches the object to action 4.'
+summary: 'Proposed name: battleObject_playSoundAndWaitThenAdvance_80D6FDC. On its first frame plays a sound and
+  starts a 10-frame timer, then after the timer runs out switches the object to action 4.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 21f6d52a4; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 21f6d52a4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80D6FDC(' -- cport/src/game
   result: 21f6d52a4
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When CurPhase is 0 it sets the phase to 4, calls PlaySoundEffect with 0x181, and loads Timer
-    with 10. On later frames it decrements Timer and, once it goes negative, sets CurAction to 4 and clears
-    the phase.
+  detail: When CurPhase is 0 it sets the phase to 4, calls PlaySoundEffect with 0x181, and loads Timer with 10.
+    On later frames it decrements Timer and, once it goes negative, sets CurAction to 4 and clears the phase.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller listed is object_processCollision, which is a per-frame collision update, so
-    the wait may be tied to a collision reaction, but that is not confirmed.
+  detail: The only caller listed is object_processCollision, which is a per-frame collision update, so the wait
+    may be tied to a collision reaction, but that is not confirmed.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6FDC|battleObject_playSoundAndWaitThenAdvance_80D6FDC'
@@ -31,7 +30,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of action 4 and of the sound 0x181 are not given in the context, so the game-level purpose
-  of the wait is unknown.
+- The meaning of action 4 and of the sound 0x181 are not given in the context, so the game-level purpose of the
+  wait is unknown.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

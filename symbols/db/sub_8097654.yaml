@@ -2,8 +2,8 @@ name: sub_8097654
 address: '0x08097654'
 kind: function
 status: hypothesis
-summary: 'Proposed name: cutscene_resetGameStateStep_8097654. Code label at the start of a routine; no
-  meaning recorded yet.'
+summary: 'Proposed name: cutscene_resetGameStateStep_8097654. Code label at the start of a routine; no meaning recorded
+  yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,18 +20,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine calls init_resetGameState and then sets r0 to 0, so its only effect is the reset
-    and a zero result.
+  detail: The routine calls init_resetGameState and then sets r0 to 0, so its only effect is the reset and a zero
+    result.
   refs:
   - cport/src/game/dat27.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: cutscenescript_8097602 is a cutscene script that runs sound, fade, and movement commands, so
-    this wrapper is one of its steps and resets state as part of that sequence.
+  detail: cutscenescript_8097602 is a cutscene script that runs sound, fade, and movement commands, so this wrapper
+    is one of its steps and resets state as part of that sequence.
   refs:
   - cport/src/game/dat27.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8097654|cutscene_resetGameStateStep_8097654'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8097654|cutscene_resetGameStateStep_8097654' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 open_questions:
 - What sub_8097654 does; its entry would settle this label.
@@ -41,4 +41,8 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py

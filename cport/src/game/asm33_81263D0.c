@@ -5562,7 +5562,7 @@ Next menu_gridCursorScreenUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81288E4 ── */
+/* ── pet_menuFlushUpdatesAndExit_81288E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4;
 /* register form: generated wrapper: battleObjectAffineEnqueue_8128B4C has no typed C interface yet */
@@ -5606,8 +5606,8 @@ static u32 battle_flush_updates_and_exit_if_idle(u32 r5) {
     return call_pet_menuExitToMap_811F708().r5;
 }
 
-/* sub_81288E4(r5 = battle object state, r10 = battle context) -> r5 */
-Next sub_81288E4(void) {
+/* pet_menuFlushUpdatesAndExit_81288E4(r5 = battle object state, r10 = battle context) -> r5 */
+Next pet_menuFlushUpdatesAndExit_81288E4(void) {
     R5 = battle_flush_updates_and_exit_if_idle(R5);
     RETURN_TO_CALLER();
 }
@@ -8072,7 +8072,7 @@ Next sub_81298F8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8129918 ── */
+/* ── battle_dispatchTextBoxCommand_8129918 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_812B25C_result;
 /* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
@@ -8086,7 +8086,7 @@ static inline call_sub_812B25C_result call_sub_812B25C(u32 r0, u32 r4, u32 r5, u
 }
 
 /*
- * Text-box command step (sub_8129918).
+ * Text-box command step (battle_dispatchTextBoxCommand_8129918).
  *
  * Byte 3 of the object at r5 selects the next text-command handler out of the
  * jump table at off_8129930. The byte already holds the table's byte offset
@@ -8095,7 +8095,7 @@ static inline call_sub_812B25C_result call_sub_812B25C(u32 r0, u32 r4, u32 r5, u
  *
  * The original dispatches with `mov lr, pc; bx r0`, so the handler starts with
  * r0 = its own table entry, r1 = the state byte, and every other register
- * (r2-r7, r10-r12, SP) exactly as the caller of sub_8129918 left them. When it
+ * (r2-r7, r10-r12, SP) exactly as the caller of battle_dispatchTextBoxCommand_8129918 left them. When it
  * returns, the common follow-up battle_runFrameUpdate runs with r0 = 0x12 and whatever
  * r4/r5/r6 the handler left behind; battle_runFrameUpdate's results (r5, r8-r12) are
  * this function's results.
@@ -8147,7 +8147,7 @@ static text_step_result sub_8129918_body(u32 obj) {
     return out;
 }
 
-Next sub_8129918(void) {
+Next battle_dispatchTextBoxCommand_8129918(void) {
     text_step_result out = sub_8129918_body(R5);
     R5 = out.r5;
     R8 = out.r8;
@@ -9445,12 +9445,12 @@ static inline void call_sub_803EA78(void) {
 }
 
 typedef struct { u32 link_word0, link_word1, link_word2, link_word3; } call_sub_803DCD8_result;
-/* register form: generated wrapper: sub_803DCD8 has no typed C interface yet */
+/* register form: generated wrapper: setLinkStateFields_803DCD8 has no typed C interface yet */
 static inline call_sub_803DCD8_result call_sub_803DCD8(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(sub_803DCD8);
+    GUEST_CALL(setLinkStateFields_803DCD8);
     return (call_sub_803DCD8_result){ R4, R5, R6, R7 };
 }
 

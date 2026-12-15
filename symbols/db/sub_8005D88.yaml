@@ -2,26 +2,29 @@ name: sub_8005D88
 address: '0x08005D88'
 kind: function
 status: hypothesis
-summary: 'Proposed name: scene_resetAllStateForNewScene_8005D88. Clears the active objects and graphics,
-  work buffers and effect state, then reloads the PET navi stat boosts, so a fresh scene starts from a
-  clean state.'
+summary: 'Proposed name: scene_resetAllStateForNewScene_8005D88. Clears the active objects and graphics, work buffers
+  and effect state, then reloads the PET navi stat boosts, so a fresh scene starts from a clean state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine clears a game-state pointer, frees all objects of type 0x25, then calls a sequence
-    of reset and zero-fill helpers covering graphics, work RAM, fade state and effect state. It ends by
-    reloading navi stat boosts.
+  detail: The routine clears a game-state pointer, frees all objects of type 0x25, then calls a sequence of reset
+    and zero-fill helpers covering graphics, work RAM, fade state and effect state. It ends by reloading navi stat
+    boosts.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its four callers are unnamed, so the scene context is not confirmed. The callees are all reset
-    or init routines, which supports a whole-state reset before a new scene or map load.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8005D88|scene_resetAllStateForNewScene_8005D88'
-    bn6f | grep -v '// symdb:'
-  result: '7 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm23.s, bn6f/asm/asm24.s, bn6f/asm/asm26.s,
-    and 1 more'
+  detail: Its four callers are unnamed, so the scene context is not confirmed. The callees are all reset or init
+    routines, which supports a whole-state reset before a new scene or map load.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8005D88|scene_resetAllStateForNewScene_8005D88' bn6f
+    | grep -v '// symdb:'
+  result: '7 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm23.s, bn6f/asm/asm24.s, bn6f/asm/asm26.s, and 1 more'
 open_questions:
-- The callers are unnamed, so it is not clear whether this runs on battle start, map change or a save
-  reload. The meaning of object type 0x25 is unknown.
+- The callers are unnamed, so it is not clear whether this runs on battle start, map change or a save reload. The
+  meaning of object type 0x25 is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

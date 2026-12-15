@@ -2,28 +2,33 @@ name: sub_80F6DE4
 address: '0x080F6DE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchStageHandlerByHitElement_80F6DE4. Reads the current hit element
-  of an AI attack and calls the matching stage handler from a five-entry jump table: reset, target panel,
-  apply hit, random element cycle, or timeout to hidden hitbox.'
+summary: 'Proposed name: aiAttack_dispatchStageHandlerByHitElement_80F6DE4. Reads the current hit element of an
+  AI attack and calls the matching stage handler from a five-entry jump table: reset, target panel, apply hit, random
+  element cycle, or timeout to hidden hitbox.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the hit element byte from the attack variables, indexes a table of five function
-    pointers, and calls the selected one with a bx through lr.
+  detail: The function loads the hit element byte from the attack variables, indexes a table of five function pointers,
+    and calls the selected one with a bx through lr.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller ai_attackSpawnPanelLine places an AI attack effect on each panel ahead of the actor,
-    so this dispatcher runs each attack stage for those effects.
+  detail: The caller ai_attackSpawnPanelLine places an AI attack effect on each panel ahead of the actor, so this
+    dispatcher runs each attack stage for those effects.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DE4|aiAttack_dispatchStageHandlerByHitElement_80F6DE4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The five callees are stage handlers with matching roles, including a reset, a panel pick, a
-    hit application, an element reroll, and a timeout that converts the attack into a hitbox.
+  detail: The five callees are stage handlers with matching roles, including a reset, a panel pick, a hit application,
+    an element reroll, and a timeout that converts the attack into a hitbox.
 open_questions:
-- The caller's name is not fully confirmed, and the order of the table entries is only inferred from the
-  callee names.
+- The caller's name is not fully confirmed, and the order of the table entries is only inferred from the callee
+  names.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

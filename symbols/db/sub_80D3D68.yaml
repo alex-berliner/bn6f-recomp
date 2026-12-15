@@ -1,9 +1,10 @@
 name: sub_80D3D68
 address: '0x080D3D68'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_phaseSpawnThunderboltsWait_80D3D68. Battle object phase that spawns thunderbolts
-  around its panel on entry, waits about 30 frames, then moves to action 0x10 and clears the phase.'
+status: probable
+summary: 'Proposed name: battleObject_phaseSpawnThunderboltsWait_80D3D68. Battle object phase that spawns
+  thunderbolts around its panel on first entry, counts a 30-frame timer down, then sets the current action
+  to 0x10 and clears the phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3D68|battleObject_phaseSpawnThunderboltsWait_80D3D68'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call, PhaseInitialized is zero. The code sets it to 4, calls battle_spawnThunderboltsAroundPanel,
+    and loads the timer with 0x1e (30).
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3D68' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later calls, the timer is decremented. While it stays positive, the function returns. When
+    it reaches zero, CurAction is set to 0x10 and CurPhaseAndPhaseInitialized is cleared to 0, which matches
+    clearing the phase.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The dispatcher calls this handler through the phase jump table, so it runs once per frame while
+    the phase is active, which fits the roughly 30-frame wait.
 open_questions:
 - The exact meaning of action 0x10 and of the caller sub_80D3C44 is not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

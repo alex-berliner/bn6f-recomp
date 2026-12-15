@@ -1,9 +1,11 @@
 name: sub_810530C
 address: '0x0810530C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_setAdvanceVelocityAndTimer_810530C. Sets the object''s horizontal velocity from
-  its facing direction and difficulty speed, then sets a step timer from the distance to the far edge column.'
+status: probable
+summary: 'Proposed name: aiAttack_setAdvanceVelocityAndTimer_810530C. Sets the object''s horizontal velocity
+  from its facing direction and the difficulty-tier speed, then sets a step timer from the distance to
+  the far edge column (the timer is that distance divided by the speed, so it approximates the time to
+  cross).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +21,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810530C|aiAttack_setAdvanceVelocityAndTimer_810530C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function calls object_getFrontDirection and multiplies its result by a per-tier speed word
+    read from byte_8105344 (indexed by AiDifficultyTier times 4), then stores the product to XVelocity.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810530C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The far edge column is 6 when Alliance is 0 and 1 otherwise. The code takes the absolute distance
+    from PanelX to that column, scales it by 0x280000, divides by the speed (svc 6 with r1 still holding
+    the speed), and stores the low halfword to StepTimer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller aiAttack_slideAcrossPanelsTick_8104CC6 is described as doing a first-tick setup and
+    then advancing by X velocity, which fits this function being the setup call.
 open_questions:
 - The meaning of the edge column choice and the exact unit of StepTimer are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

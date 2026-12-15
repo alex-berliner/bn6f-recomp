@@ -2,28 +2,33 @@ name: sub_80F1A60
 address: '0x080F1A60'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_strikeFrontPanelsTick_80F1A60. On its first tick, damages the flagged
-  panels in front of the object, spawns the hit region, plays a sound and an effect, then counts down
-  a timer before setting the hit element to 4.'
+summary: 'Proposed name: aiAttack_strikeFrontPanelsTick_80F1A60. On its first tick, damages the flagged panels in
+  front of the object, spawns the hit region, plays a sound and an effect, then counts down a timer before setting
+  the hit element to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_dispatchHitElementAction selects this function by the attack's hit element, so it is one
-    step of the attack state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1A60|aiAttack_strikeFrontPanelsTick_80F1A60'
-    bn6f | grep -v '// symdb:'
+  detail: ai_dispatchHitElementAction selects this function by the attack's hit element, so it is one step of the
+    attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1A60|aiAttack_strikeFrontPanelsTick_80F1A60' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When AttackElement is zero, the code adds AttackBoost to Damage, calls ai_damageFlaggedPanelsInFront
-    and sub_80F1B78, plays sound 0xB8, and spawns an effect at the panel position. It then sets StepTimer
-    to 30. Otherwise it decrements StepTimer and sets HitElement to 4 when it reaches zero.
+  detail: When AttackElement is zero, the code adds AttackBoost to Damage, calls ai_damageFlaggedPanelsInFront and
+    sub_80F1B78, plays sound 0xB8, and spawns an effect at the panel position. It then sets StepTimer to 30. Otherwise
+    it decrements StepTimer and sets HitElement to 4 when it reaches zero.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The callee names (damage flagged panels in front, spawn collision region for an attack hit)
-    match a strike that hits the panels ahead and then pauses.
+  detail: The callee names (damage flagged panels in front, spawn collision region for an attack hit) match a strike
+    that hits the panels ahead and then pauses.
 open_questions:
 - The exact meaning of AttackElement values 0 and 4 and of the sound ID 0xB8 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

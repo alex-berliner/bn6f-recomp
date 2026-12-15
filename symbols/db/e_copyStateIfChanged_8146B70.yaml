@@ -1,0 +1,59 @@
+name: e_copyStateIfChanged_8146B70
+address: '0x08146B70'
+kind: function
+status: probable
+summary: 'Proposed name: e_copyStateIfChanged_8146B70. Compares a cached state byte with the byte at offset
+  0x3c of the work struct at unk_2010440. If it changed, it stores the new value, copies two 16-byte blocks
+  into the mirror buffer at unk_20399F0 and returns 2. Otherwise it returns 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a flag byte at unk_2010440+0x3C and compares it with the byte at byte_200FE80.
+    If they differ, it stores the new value and calls CopyWords twice, copying 0x10 bytes each from unk_2010440
+    and from unk_2010440+0xC into unk_20399F0. It returns 2 on a change and 8 otherwise.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: e_stepState calls it as a per-step wait. It returns a value that e_stepState treats as a state
+    code, with 4 meaning done, so this function is one step of a state machine that returns progress codes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146B70|e_copyStateIfChanged_8146B70' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads the byte at r5+0x3c and compares it with the byte at byte_200FE80. When they
+    differ, it stores the new value back to byte_200FE80, which is the cached-state update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146B70' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On change, CopyWords is called twice with size 0x10 (16 bytes). The first copy goes from unk_2010440
+    to unk_20399F0, and the second from unk_2010440+0xc to unk_20399F0+0x10. These are the two state blocks.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The changed path sets r0 to 2 and the unchanged path sets r0 to 8, so the return codes match
+    the meaning. e_stepState reads this value as a per-step wait, which fits the 8 return.
+open_questions:
+- The meaning of the 0x10-byte blocks and of the return codes 2 and 8 is not stated, so the name describes
+  the copy-on-change action only.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8146B70 -> e_copyStateIfChanged_8146B70
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8146B70

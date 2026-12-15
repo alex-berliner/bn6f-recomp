@@ -2,27 +2,32 @@ name: sub_80AA204
 address: '0x080AA204'
 kind: function
 status: hypothesis
-summary: 'Proposed name: npc_initSpriteAndSaveHomePos_80AA204. Sets up an NPC object''s sprite and animation,
-  saves its current position, resets its timer, and moves it into timed state 4.'
+summary: 'Proposed name: npc_initSpriteAndSaveHomePos_80AA204. Sets up an NPC object''s sprite and animation, saves
+  its current position, resets its timer, and moves it into timed state 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80AA1E0 is an NPC state dispatcher that picks a handler from the state byte at offset 8,
-    so this function is one of those per-state handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA204|npc_initSpriteAndSaveHomePos_80AA204'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80AA1E0 is an NPC state dispatcher that picks a handler from the state byte at offset 8, so this function
+    is one of those per-state handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA204|npc_initSpriteAndSaveHomePos_80AA204' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads a sprite, sets animation 0, enables the shadow, applies the layer effect and priority,
-    then copies the position fields at offsets 0xc to 0x14 into the saved fields at 0x28 to 0x30. It also
-    clears the timer at 0x24 and writes 4 to the state byte.
+  detail: It loads a sprite, sets animation 0, enables the shadow, applies the layer effect and priority, then copies
+    the position fields at offsets 0xc to 0x14 into the saved fields at 0x28 to 0x30. It also clears the timer at
+    0x24 and writes 4 to the state byte.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It ends by calling object_updateOnTimerExpire, which decrements the timer and switches to animation
-    1 when it expires, so the state is timer driven.
+  detail: It ends by calling object_updateOnTimerExpire, which decrements the timer and switches to animation 1
+    when it expires, so the state is timer driven.
 open_questions:
 - Whether the saved copy at 0x28 is a home or spawn position, and what state 4 represents in game terms.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

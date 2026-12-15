@@ -2,8 +2,8 @@ name: sub_810D168
 address: '0x0810D168'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiScript_emptyStateHandler_810D168. Code label at the start of a routine; no
-  meaning recorded yet.'
+summary: 'Proposed name: aiScript_emptyStateHandler_810D168. Code label at the start of a routine; no meaning recorded
+  yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,18 +21,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The body is only push {lr} followed by pop {pc}, and the C rewrite notes an empty hook that
-    does nothing in the original game.
+  detail: The body is only push {lr} followed by pop {pc}, and the C rewrite notes an empty hook that does nothing
+    in the original game.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: aiScriptStateHandlerTable_810D148 lists it as one of two handlers that run the current AI script
-    state, the other being object_initType41State, so it serves as the no-op entry for one state.
+  detail: aiScriptStateHandlerTable_810D148 lists it as one of two handlers that run the current AI script state,
+    the other being object_initType41State, so it serves as the no-op entry for one state.
   refs:
   - cport/src/game/dat31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D168|aiScript_emptyStateHandler_810D168'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D168|aiScript_emptyStateHandler_810D168' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
 - What sub_810D168 does; its entry would settle this label.
@@ -42,4 +42,8 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py

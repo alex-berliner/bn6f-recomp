@@ -1,0 +1,60 @@
+name: game_dispatchSequenceOpcodes_813842C
+address: '0x0813842C'
+kind: function
+status: probable
+summary: 'Proposed name: game_dispatchSequenceOpcodes_813842C. Dispatches script opcodes: reads the opcode
+  byte at the script pointer stored in the object at +0x18, calls the matching handler from a 13-entry
+  table, and repeats until a handler returns nonzero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads a byte from the script pointer at [r5+0x18], indexes a table of 13 handler addresses,
+    calls the handler, and loops back while the handler returns zero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: game_dispatchStepThenSubstep_81383F4 calls it as one of its two step phases, and the table includes
+    scriptCmdFadeScreen, a script opcode handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813842C|game_dispatchSequenceOpcodes_813842C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the script pointer from [r5,#0x18], reads the opcode byte with ldrb, and
+    indexes the table off_8138444 with it. It then calls the handler with mov lr, pc / bx r0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813842C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop branches back to loc_813842E while r0 is 0 and returns once a handler sets r0 to a
+    nonzero value. The handlers sub_81384E0 and sub_81384FC both return 1, which matches the 'until completion'
+    part of the name.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds a list of opcode handlers such as sprite_advanceAnimFrame, scriptCmdFadeScreen
+    and object_clearType25AndAdvance, so the function is a generic opcode dispatcher, not one specific
+    effect.
+open_questions:
+- Most of the 13 table entries are unnamed, so the exact opcode set and the name of the script stream
+  are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_813842C -> game_dispatchSequenceOpcodes_813842C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_813842C

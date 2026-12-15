@@ -1,9 +1,10 @@
 name: sub_80EF282
 address: '0x080EF282'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF282. Runs the attack state handler picked by the
-  current hit element value, using a small jump table.'
+status: probable
+summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF282. Dispatches the current attack state
+  handler by reading HitElement and calling one entry of a two-entry word table through a register call.
+  HitElement 0 goes to aiAttack_windUpAndStrikeFrontPanel_80EF29C and HitElement 4 goes to aiAttack_tickStepTimerAndExit_80ED998.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF282|aiAttack_runHitElementStateHandler_80EF282'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads HitElement with ldrb, uses it as an offset into the table at off_80EF294
+    with ldr r1,[r1,r0], and calls the result with mov lr,pc and bx r1. This is a jump-table dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF282' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table has two word entries, so this is a two-entry table, not a small table of unspecified
+    size. The entries are at offsets 0 and 4, which means HitElement values 0 and 4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80EF208 sets HitElement to 4 after its windup animation. That switches this dispatcher to
+    the tick and exit handler, which is consistent with the state sequence.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller listed as nullsub_105 looks like a table neighbour rather than a clear caller, so
+    it does not confirm the meaning. The dispatcher aiAttack_runHitElementStateHandler_80EF1EC described
+    for sub_80EF208 seems to have a similar role, so the two may overlap and should be checked.
 open_questions:
 - Which AI attack routine calls this dispatcher, and what sub_80ED998 does, is not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

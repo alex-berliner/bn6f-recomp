@@ -1,0 +1,55 @@
+name: scenario_resetEffectsAndStartPetEffect_809AA04
+address: '0x0809AA04'
+kind: function
+status: probable
+summary: 'Proposed name: scenario_resetEffectsAndStartPetEffect_809AA04. Resets the scripted effect state,
+  clears its buffer and flags, then starts PET effect 1.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_809AA04(' -- cport/src/game
+  result: fec93fb0e
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: 'The body is a straight sequence of calls: scenario_initEffectState, zeroFill, scenario_ClearEffectActiveFlag,
+    event_ackNewFlagByte, then doPETEffect with argument 1. The readable C comment describes the same
+    reset and start steps.'
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callees all act on the scenario effect state block at 0x2000780 or the event flag byte,
+    and doPETEffect_8033fc0 is the PET effect queue. Together they match a reset-then-start routine for
+    a scripted effect.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809AA04|scenario_resetEffectsAndStartPetEffect_809AA04'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only listed caller is get_bugfragTraderCost, which does not obviously relate to effects.
+    The caller evidence is therefore weak.
+  refs:
+  - cport/src/game/asm28_0.c
+readable_c: cport/src/game/asm28_0.c
+open_questions:
+- Which scripted effect is started by PET effect 1 and which scenes call this routine is not known from
+  the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_809AA04 -> scenario_resetEffectsAndStartPetEffect_809AA04
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_809AA04

@@ -1,9 +1,10 @@
 name: sub_8108BEC
 address: '0x08108BEC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_holdDurationThenExitTick_8108BEC. Starts an attack hold timer from the attack
-  duration, clears the animation on the first frame, and ends the attack state when the timer runs out.'
+status: probable
+summary: 'Proposed name: aiAttack_holdDurationThenExitTick_8108BEC. Starts an attack hold timer from the
+  attack duration on the first frame, clears the animation then, and ends the attack state when the timer
+  runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108BEC|aiAttack_holdDurationThenExitTick_8108BEC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the AttackElement byte is zero, the code sets it to 4, clears CurAnim to 0, and loads StepTimer
+    from AttackDuration. This is the first-frame setup of the hold.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108BEC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later frames it decrements StepTimer and, when the result is not greater than zero, calls
+    object_exitAttackState. This is the timeout that ends the attack.
 open_questions:
 - It is not clear whether this is the wait phase after sub_8108BC2 or a separate attack variant. The caller sub_8108ABC
   is unnamed.
@@ -27,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

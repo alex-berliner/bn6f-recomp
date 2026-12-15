@@ -2,24 +2,29 @@ name: sub_80F13B4
 address: '0x080F13B4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_shuffleAndDispatchPanelHits_80F13B4. Collects panels for the object''s
-  alliance, shuffles them, and dispatches up to five attacks onto them with hit element bits set.'
+summary: 'Proposed name: aiAttack_shuffleAndDispatchPanelHits_80F13B4. Collects panels for the object''s alliance,
+  shuffles them, and dispatches up to five attacks onto them with hit element bits set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls object_getPanelsExceptCurrentFiltered twice with alliance-based attribute masks, then
-    shuffles the combined list with ShuffleByteList_PrimaryRNG. It packs three more entries into a stack
-    list with bits 4 to 6 set, and then calls ai_dispatchAttack on each entry, stopping at five.
+  detail: It calls object_getPanelsExceptCurrentFiltered twice with alliance-based attribute masks, then shuffles
+    the combined list with ShuffleByteList_PrimaryRNG. It packs three more entries into a stack list with bits 4
+    to 6 set, and then calls ai_dispatchAttack on each entry, stopping at five.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_chargeAttackState calls it from the charged attack step, so this is the part of the charged
-    attack that picks and hits target panels.
+  detail: ai_chargeAttackState calls it from the charged attack step, so this is the part of the charged attack
+    that picks and hits target panels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F13B4|aiAttack_shuffleAndDispatchPanelHits_80F13B4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact effect of the packed hit element values and the role of the two panel filters are not clear
-  from the code shown.
+- The exact effect of the packed hit element values and the role of the two panel filters are not clear from the
+  code shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

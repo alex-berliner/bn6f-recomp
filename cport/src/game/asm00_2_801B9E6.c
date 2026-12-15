@@ -3919,7 +3919,7 @@ Next sprite_queueObjectOamParts_801CF9E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801D71A ── */
+/* ── battle_stepOpponentHpReadout_801D71A ── */
 /* Fields of the HP readout object (r5). */
 enum {
     HP_READOUT_SHOWN = 0x50,  /* u16: HP value currently displayed */
@@ -4024,8 +4024,8 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit_addr,
     return res;
 }
 
-/* sub_801D71A(r5 = HP readout object, r10 = toolkit) -> r0-r3, flags */
-Next sub_801D71A(void) {
+/* battle_stepOpponentHpReadout_801D71A(r5 = HP readout object, r10 = toolkit) -> r0-r3, flags */
+Next battle_stepOpponentHpReadout_801D71A(void) {
     HpReadoutResult res = update_opponent_hp_readout(R5, R10, R1, R2, R3);
     R0 = res.r0;
     R1 = res.r1;
@@ -4036,7 +4036,7 @@ Next sub_801D71A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801D792 ── */
+/* ── ui_drawNumericCounter_801D792 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r4, r7; } call_memory_bcdConvert_result_sub_801D792;
 /* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
@@ -4127,8 +4127,8 @@ static void draw_counter(u32 counter) {
     SP += 0x20;
 }
 
-/* sub_801D792(r5 = structure holding the counter) */
-Next sub_801D792(void) {
+/* ui_drawNumericCounter_801D792(r5 = structure holding the counter) */
+Next ui_drawNumericCounter_801D792(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
     draw_counter(r5);
     R4 = r4;

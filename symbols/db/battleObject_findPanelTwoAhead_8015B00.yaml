@@ -1,0 +1,49 @@
+name: battleObject_findPanelTwoAhead_8015B00
+address: '0x08015B00'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_findPanelTwoAhead_8015B00. Returns the panel two columns in front
+  of a battle object in its facing direction, or X 0 if that panel fails the flag check.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 0cfcd2565; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8015B00(' -- cport/src/game
+  result: 0cfcd2565
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function gets the front direction, computes X as direction times 2 plus PanelX, uses the
+    current PanelY, and calls object_checkPanelParameters with a required flag mask 0x10000 and a forbidden
+    mask 0x0F800000. It returns X or 0 and Y.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both callers are illusion-spawn AI steps that use a panel lookup to place an object, which fits
+    a panel search that is then used for spawning.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015B00|battleObject_findPanelTwoAhead_8015B00'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm00_2_8012BA2.c
+open_questions:
+- The illusion caller's summary says the spawn is one panel behind the user, but this function checks
+  two panels ahead. The relationship between them is not confirmed, and the meaning of the two flag masks
+  is not known.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8015B00 -> battleObject_findPanelTwoAhead_8015B00
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8015B00

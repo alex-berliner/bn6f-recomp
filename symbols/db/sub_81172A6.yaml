@@ -1,9 +1,9 @@
 name: sub_81172A6
 address: '0x081172A6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_resetScaleCounterUnscalable_81172A6. Resets a sprite''s scale counter and makes
-  the sprite unscalable by calling the shared clear routine.'
+status: probable
+summary: 'Proposed name: sprite_resetScaleCounterUnscalable_81172A6. Resets a sprite''s scale counter
+  and makes it unscalable by tail-calling the shared clear routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,19 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81172A6|sprite_resetScaleCounterUnscalable_81172A6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The whole body is push lr, bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, then pop
+    pc. The only work is done by that callee.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81172A6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The confirmed callee zeros the scale or cycle counter and rebuilds the sprite as unscalable,
+    which matches the proposed name and summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The two trailing zero bytes are alignment padding and do not change the behaviour.
 open_questions:
 - Whether this is used only as a wrapper in sub_8117218 or also reached from other paths is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +39,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

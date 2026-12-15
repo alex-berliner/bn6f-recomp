@@ -571,7 +571,7 @@ Next rfu_initLinkSession(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814692C ── */
+/* ── rfu_vblankTrampoline_814692C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_handleVBlank_81453D4_result;
 /* register form: generated wrapper: rfu_handleVBlank_81453D4 has no typed C interface yet */
@@ -580,7 +580,7 @@ static inline call_rfu_handleVBlank_81453D4_result call_rfu_handleVBlank_81453D4
     return (call_rfu_handleVBlank_81453D4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* sub_814692C: tail-call trampoline into the RFU VBlank handler.
+/* rfu_vblankTrampoline_814692C: tail-call trampoline into the RFU VBlank handler.
  *
  * The original is:  push {lr}; bl rfu_handleVBlank_81453D4; pop {r0}; bx r0
  * i.e. the return address is parked on the stack, the handler runs, and its
@@ -601,7 +601,7 @@ static call_rfu_handleVBlank_81453D4_result run_rfu_vblank(u32 return_address) {
     return res;
 }
 
-Next sub_814692C(void) {
+Next rfu_vblankTrampoline_814692C(void) {
     call_rfu_handleVBlank_81453D4_result res = run_rfu_vblank(LR);
 
     R4 = res.r4, R5 = res.r5, R6 = res.r6, R7 = res.r7;

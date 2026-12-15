@@ -2,23 +2,27 @@ name: sub_813CD58
 address: '0x0813CD58'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_bugCategoryNoOpHandler_813CD58. Empty handler that returns at once, used
-  as a do-nothing entry in the NaviCust bug effect dispatch table'
+summary: 'Proposed name: pet_bugCategoryNoOpHandler_813CD58. Empty handler that returns at once, used as a do-nothing
+  entry in the NaviCust bug effect dispatch table'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
   detail: The body is only push {lr} followed by pop {pc}, so the function does nothing and returns.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: pet_processPETNaviStatSlots_813CBCC reaches this function through byte_813CC18, which is indexed
-    by bug category and a capped count. An empty stub in that table would mean the bug type has no extra
-    effect.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD58|pet_bugCategoryNoOpHandler_813CD58'
-    bn6f | grep -v '// symdb:'
+  detail: pet_processPETNaviStatSlots_813CBCC reaches this function through byte_813CC18, which is indexed by bug
+    category and a capped count. An empty stub in that table would mean the bug type has no extra effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD58|pet_bugCategoryNoOpHandler_813CD58' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 open_questions:
-- Which bug category and count combinations route to this stub, and whether the table entry is a deliberate
-  no-op or a placeholder for unfinished code.
+- Which bug category and count combinations route to this stub, and whether the table entry is a deliberate no-op
+  or a placeholder for unfinished code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

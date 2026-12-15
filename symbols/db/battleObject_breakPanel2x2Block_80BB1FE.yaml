@@ -1,0 +1,56 @@
+name: battleObject_breakPanel2x2Block_80BB1FE
+address: '0x080BB1FE'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_breakPanel2x2Block_80BB1FE. Breaks a 2x2 block of panels, starting
+  at the panel stored in the object''s extra vars and stepping one column toward the opponent and one
+  row down.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BB1FE(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls object_checkBreakPanelAtPanel four times in a row. The panel coordinates
+    are offset by the front direction and by one row, visiting start, front, front plus next row, and
+    start column plus next row. That is a 2x2 block.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The panel position comes from the object's ExtraVars at offsets 0x14 and 0x18, and the step
+    direction comes from object_getFrontDirection. The function therefore works from the object's own
+    panel and facing.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_stepVerticalPanelAttackWindup is the only listed caller. It is an attack-phase step,
+    so this function is a panel-break action used inside an attack, and the name matches that role.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB1FE|battleObject_breakPanel2x2Block_80BB1FE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The caller's name suggests a vertical attack, but the exact attack that uses this 2x2 break is not shown.
+  The meaning of the r3 and r4 parameters, and the 0x1E04 constant, are not known.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80BB1FE -> battleObject_breakPanel2x2Block_80BB1FE
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BB1FE

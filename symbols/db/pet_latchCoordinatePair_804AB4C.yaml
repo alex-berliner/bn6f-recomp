@@ -1,0 +1,46 @@
+name: pet_latchCoordinatePair_804AB4C
+address: '0x0804AB4C'
+kind: function
+status: probable
+summary: 'Proposed name: pet_latchCoordinatePair_804AB4C. Latches one of the object''s two coordinate
+  pairs by selector, saves the choice, and writes the pair''s sum to a destination field.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_804AB4C(' -- cport/src/game
+  result: ccf17f17d
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both callers are menu handlers (submenu_confirmSelection on A-button confirm and pet_menuSpinCursorStep
+    during a cursor spin), which fits choosing one of two positions and recording the selection.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804AB4C|pet_latchCoordinatePair_804AB4C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The code loads one pair by default, swaps to the alternate pair when the selector is 1, stores
+    the selector and both values back into the object, and stores their sum at dest+2.
+  refs:
+  - cport/src/game/asm03_2.c
+readable_c: cport/src/game/asm03_2.c
+open_questions:
+- What the two coordinate pairs represent in game terms, and what consumes the summed value.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_804AB4C -> pet_latchCoordinatePair_804AB4C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_804AB4C

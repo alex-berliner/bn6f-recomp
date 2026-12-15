@@ -1,0 +1,48 @@
+name: pet_addThreeToNaviStatByte18_813CE1C
+address: '0x0813CE1C'
+kind: function
+status: probable
+summary: 'Proposed name: pet_addThreeToNaviStatByte18_813CE1C. Adds a fixed 3 to byte 0x18 of the selected
+  PET navi stats and marks the related field.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm37_0.c, installed by recomp 12ebf9c43; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_813CE1C(' -- cport/src/game
+  result: 12ebf9c43
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function saves r4-r7 and lr, sets r4 to 3, calls pet_addNaviStatsByte18AndMarkField16, then
+    pops the registers. It is a fixed-argument wrapper.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee is described as adding r4 to byte 0x18 of the selected PET navi NaviStats record
+    and setting byte 0x16 to 3, and the caller pet_processPETNaviStatSlots_813CBCC is the NaviCust bug
+    dispatch, which matches a fixed stat addition.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE1C|pet_addThreeToNaviStatByte18_813CE1C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+readable_c: cport/src/game/asm37_0.c
+open_questions:
+- Which bug category triggers the fixed add of 3, and what the marked field at byte 0x16 means in game
+  terms.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_813CE1C -> pet_addThreeToNaviStatByte18_813CE1C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_813CE1C

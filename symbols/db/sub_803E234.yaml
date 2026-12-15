@@ -2,26 +2,31 @@ name: sub_803E234
 address: '0x0803E234'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_linkState_dispatchPhaseHandler_803E234. Runs the handler for the current
-  link phase by indexing a jump table with the phase byte at offset 2 of the link object.'
+summary: 'Proposed name: battle_linkState_dispatchPhaseHandler_803E234. Runs the handler for the current link phase
+  by indexing a jump table with the phase byte at offset 2 of the link object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_803E200 is proposed as battle_linkState_dispatchPhaseTick, which marks the link state active
-    and then calls the tick handler for the current phase. This function is that dispatch step.
+  detail: sub_803E200 is proposed as battle_linkState_dispatchPhaseTick, which marks the link state active and then
+    calls the tick handler for the current phase. This function is that dispatch step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E234|battle_linkState_dispatchPhaseHandler_803E234'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function reads a byte at [r6,#2], scales it by 4, loads a pointer from the table off_803E248,
-    and calls it with bx. The table has six entries, so this is a per-phase dispatch.
+  detail: The function reads a byte at [r6,#2], scales it by 4, loads a pointer from the table off_803E248, and
+    calls it with bx. The table has six entries, so this is a per-phase dispatch.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The table targets are sub_803E260 (a stub), sub_803E268 (a sub-state dispatcher), sub_803E40C
-    (a state handler dispatcher), and sub_803E548 (a timer check), which fits a link phase dispatcher.
+  detail: The table targets are sub_803E260 (a stub), sub_803E268 (a sub-state dispatcher), sub_803E40C (a state
+    handler dispatcher), and sub_803E548 (a timer check), which fits a link phase dispatcher.
 open_questions:
 - What the phase byte at r6+2 holds and what each phase means in game terms is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

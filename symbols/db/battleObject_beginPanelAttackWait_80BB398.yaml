@@ -1,0 +1,56 @@
+name: battleObject_beginPanelAttackWait_80BB398
+address: '0x080BB398'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_beginPanelAttackWait_80BB398. Starts an attack''s wait phase: finds
+  the starting column by stepping back past adjacent enemy panels, marks the panel area, plays a sound,
+  sets timers, and enters phase 4.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BB398(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loops on battle_countAdjacentPanelsOfOtherAlliance_800D5F0 and steps the column
+    backward by the front direction while that count is nonzero. It then steps forward once. This finds
+    the start column of the effect.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function sets the phase to 4 and calls battle_drawPanelAreaMarkers and PlaySoundEffect.
+    It then calls battle_phasePeriodicSoundWait, which is the wait phase. This matches the comment on
+    the wait phase setup.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80BB35C dispatches phase handlers through a table, and sub_80BB398 is the first entry. It
+    runs when the object's phase is 0, so it is the initial step of the object's attack sequence.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB398|battleObject_beginPanelAttackWait_80BB398'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact attack this wait phase belongs to is not known. The meaning of the 0x49 and 0x12C constants,
+  and of the 0xF+0xFF sound ID, is not shown.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80BB398 -> battleObject_beginPanelAttackWait_80BB398
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BB398

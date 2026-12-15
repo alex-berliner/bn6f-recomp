@@ -2,22 +2,27 @@ name: sub_8010DC0
 address: '0x08010DC0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_resolveFixedChipUse_8010DC0. Runs the chip use resolver for a battle object
-  with the fixed chip id 0xC0.'
+summary: 'Proposed name: battle_resolveFixedChipUse_8010DC0. Runs the chip use resolver for a battle object with
+  the fixed chip id 0xC0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the constant 0xC0 into r0 and tail-calls sub_800EF02, so it is a thin wrapper
-    that fixes one argument of the chip resolver.
+  detail: The function loads the constant 0xC0 into r0 and tail-calls sub_800EF02, so it is a thin wrapper that
+    fixes one argument of the chip resolver.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: dispatchHandlerById_8010D58 dispatches a handler table by id, so this function is probably one
-    of the table entries, and the proposed name of sub_800EF02 is battle_resolveChipUseForObject.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010DC0|battle_resolveFixedChipUse_8010DC0'
-    bn6f | grep -v '// symdb:'
+  detail: dispatchHandlerById_8010D58 dispatches a handler table by id, so this function is probably one of the
+    table entries, and the proposed name of sub_800EF02 is battle_resolveChipUseForObject.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010DC0|battle_resolveFixedChipUse_8010DC0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 open_questions:
 - Which chip or effect the id 0xC0 stands for is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

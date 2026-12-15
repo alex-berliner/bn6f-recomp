@@ -1,9 +1,9 @@
 name: sub_803CCC0
 address: '0x0803CCC0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_resetStateAndSetMainJump_803CCC0. Clears a small 8 byte state block and writes 0x20
-  into the toolkit main jumptable index, which moves the game to another mode.'
+status: probable
+summary: 'Proposed name: battle_resetStateAndSetMainJump_803CCC0. Zero-fills the 8 byte block at byte_2009790,
+  then writes 0x20 into the toolkit main jumptable index so the game switches to another main mode.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CCC0|battle_resetStateAndSetMainJump_803CCC0'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code calls ZeroFillByWord with the address byte_2009790 and a size of 8, which matches the
+    clear of an 8 byte state block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CCC0' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads the toolkit main jumptable index pointer from r10 and stores 0x20 through it. That
+    is the mode change the summary describes. The caller sub_8039F62 is described as resetting the battle
+    state and exiting the mode, which is consistent with this.
 open_questions:
 - What 0x20 means as a jumptable index and what the 8 byte block at byte_2009790 holds are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

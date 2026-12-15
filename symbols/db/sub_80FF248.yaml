@@ -2,23 +2,28 @@ name: sub_80FF248
 address: '0x080FF248'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_80FF248. Looks up the current hit element in
-  a jump table and calls the matching attack step routine.'
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_80FF248. Looks up the current hit element in a jump table
+  and calls the matching attack step routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads the byte at AIAttackVars HitElement, indexes a 10-entry table of Thumb function pointers,
-    and calls the selected handler, which is a plain dispatch pattern.
+  detail: It loads the byte at AIAttackVars HitElement, indexes a 10-entry table of Thumb function pointers, and
+    calls the selected handler, which is a plain dispatch pattern.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its callees are many attack step routines (charge, burrow, dive, windup, step update), which
-    all belong to the AI attack state machine, so the function dispatches attack steps by hit element.
+  detail: Its callees are many attack step routines (charge, burrow, dive, windup, step update), which all belong
+    to the AI attack state machine, so the function dispatches attack steps by hit element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF248|aiAttack_dispatchHitElementStep_80FF248'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The listed caller battle_highlightTargetColumns is a panel highlight routine, which seems an odd place
-  for an attack step dispatch, so the caller link may be loose.
+- The listed caller battle_highlightTargetColumns is a panel highlight routine, which seems an odd place for an
+  attack step dispatch, so the caller link may be loose.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

@@ -1,9 +1,9 @@
 name: sub_81024AA
 address: '0x081024AA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_81024AA. Runs the attack step that matches the current
-  hit element by indexing a four entry jump table.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_81024AA. Runs the attack step selected by the
+  current HitElement value, using a four-entry jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024AA|aiAttack_dispatchHitElementStep_81024AA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It reads HitElement with ldrb and calls the entry at off_81024BC through mov lr, pc and bx r1.
+    The table is indexed by the raw HitElement value, so the reachable values are the byte offsets 0,
+    4, 8 and 12.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024AA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The four entries are sub_81024CC, ai_attackStepWaitThenHit, aiAttack_stepSpawnPairThenAdvance_8102510
+    and sub_8102544, which matches the callee list.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_81024CC writes 4 into HitElement when its timer runs out. In this table offset 4 is ai_attackStepWaitThenHit,
+    so HitElement works as the step selector that this function reads.
 open_questions:
 - The caller sub_810179C is not analyzed here, so the exact attack type that uses this table is unknown. The fourth
   handler sub_8102544 is not read.
@@ -28,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

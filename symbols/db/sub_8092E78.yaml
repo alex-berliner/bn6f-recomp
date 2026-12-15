@@ -1,9 +1,11 @@
 name: sub_8092E78
 address: '0x08092E78'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_player_dispatchStateHandler_8092E78. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: ow_player_dispatchStateHandler_8092E78. Dispatches the overworld player''s current
+  state handler. It reads the state byte from the player state data, uses it as a byte offset into the
+  handler table at off_8092E90, and calls that handler with the area pointer at +0x70 in r7. It returns
+  the handler''s result and sets the N and Z flags from it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +35,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092E78|ow_player_dispatchStateHandler_8092E78' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the state byte with ldrb from [r5], loads the table entry with ldr from [r1,r0],
+    and calls it with bx r0, so the state value is used directly as a byte offset into the table.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092E78' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly sets r7 to r5 + 0x70 before the call, matching the C comment that handlers get
+    the area at +0x70 in r7.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The tst r0, r0 after the call sets N and Z from the handler result, and the C helper restores
+    r4 to r7 and lr as the push and pop require.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: off_8092E90 is a 13-entry table of thumb handler addresses, which fits a state dispatch table.
+    The caller groundmanMinigameDialogueCutscene_8092DE8 is probable and is the only known caller.
+  refs:
+  - cport/src/game/dat26.c
 open_questions:
 - What sub_8092E78 does; its entry would settle this label.
 sources:
@@ -42,3 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

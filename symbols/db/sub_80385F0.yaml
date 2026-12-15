@@ -2,23 +2,27 @@ name: sub_80385F0
 address: '0x080385F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_clearStateBlockAndSetMainJump_80385F0. Clears a 16 byte state block and
-  sets the main jumptable index to 0xC, which moves the toolkit to a new main state.'
+summary: 'Proposed name: battle_clearStateBlockAndSetMainJump_80385F0. Clears a 16 byte state block and sets the
+  main jumptable index to 0xC, which moves the toolkit to a new main state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function zero fills 0x10 bytes at byte_2011E40 with ZeroFillByWord. It then writes 0xC into
-    the byte that oToolkit_MainJumptableIndexPtr points to, which selects the next main state.
+  detail: The function zero fills 0x10 bytes at byte_2011E40 with ZeroFillByWord. It then writes 0xC into the byte
+    that oToolkit_MainJumptableIndexPtr points to, which selects the next main state.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller is sub_8005D88, which has no description in the context. This gives little support
-    for the battle label, so the prefix is a guess.
+  detail: The only caller is sub_8005D88, which has no description in the context. This gives little support for
+    the battle label, so the prefix is a guess.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80385F0|battle_clearStateBlockAndSetMainJump_80385F0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
 open_questions:
-- The meaning of the cleared block and of jumptable state 0xC is unknown, and the battle prefix is not
-  confirmed.
+- The meaning of the cleared block and of jumptable state 0xC is unknown, and the battle prefix is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

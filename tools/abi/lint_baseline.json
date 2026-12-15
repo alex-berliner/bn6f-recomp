@@ -190,7 +190,7 @@
   "sub_8021D36": {"guest_call": 5, "regs": 14, "return": 1},
   "sub_8031CAC": {"guest_call": 3, "regs": 4, "return": 1},
   "sub_8049DDC": {"guest_call": 1, "regs": 4, "return": 1},
-  "sub_8049E84": {"guest_call": 1, "regs": 1, "return": 1},
+  "chatbox_dispatchSubstateStep_8049E84": {"guest_call": 1, "regs": 1, "return": 1},
   "sub_8049F20": {"guest_call": 1, "regs": 1, "return": 1},
   "sub_8049F50": {"guest_call": 5, "regs": 4, "return": 1},
   "sub_8049F70": {"guest_call": 4, "regs": 3, "return": 1},

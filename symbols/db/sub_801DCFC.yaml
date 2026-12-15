@@ -2,19 +2,18 @@ name: sub_801DCFC
 address: '0x0801DCFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_storeTwoBytesInMatchingSlot_801DCFC. Scans four active entries for one
-  whose key matches a register value, stores two byte arguments in it, and flags it, returning 0 on success
-  or 1 if none matched.'
+summary: 'Proposed name: battle_storeTwoBytesInMatchingSlot_801DCFC. Scans four active entries for one whose key
+  matches a register value, stores two byte arguments in it, and flags it, returning 0 on success or 1 if none matched.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loops over four 0x14-byte records starting at byte_203EB50, skips records whose
-    low flag bit is clear, compares the word at offset 0xc with r5, and on a match writes the two stack
-    arguments to offsets 4 and 5 and sets bit 2 of the flag byte.
+  detail: The function loops over four 0x14-byte records starting at byte_203EB50, skips records whose low flag
+    bit is clear, compares the word at offset 0xc with r5, and on a match writes the two stack arguments to offsets
+    4 and 5 and sets bit 2 of the flag byte.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It returns 0 when a record is stored and 1 when the loop finishes without a match, which suggests
-    a slot-claim or parameter-store operation.
+  detail: It returns 0 when a record is stored and 1 when the loop finishes without a match, which suggests a slot-claim
+    or parameter-store operation.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_801DCFC and its callers and callees in bn6f.
@@ -26,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

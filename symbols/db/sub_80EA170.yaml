@@ -2,26 +2,31 @@ name: sub_80EA170
 address: '0x080EA170'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initFollowParentSprite_80EA170. Sets up a battle object''s sprite
-  and animation, marks it no-shadow and updating, then enters the follow-parent state.'
+summary: 'Proposed name: battleObject_initFollowParentSprite_80EA170. Sets up a battle object''s sprite and animation,
+  marks it no-shadow and updating, then enters the follow-parent state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: t4_0x8d_80EA14C is a state dispatcher that runs one of several handlers, so this function looks
-    like the one-time entry setup for one of those states.
+  detail: t4_0x8d_80EA14C is a state dispatcher that runs one of several handlers, so this function looks like the
+    one-time entry setup for one of those states.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA170|battleObject_initFollowParentSprite_80EA170'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads sprite 0x80, sets animation 0x26 in both animation bytes, calls sprite_noShadow, sets
-    a flag bit, flips the sprite to match facing, and writes the UPDATE state before tail-calling sub_80EA1BC.
+  detail: It loads sprite 0x80, sets animation 0x26 in both animation bytes, calls sprite_noShadow, sets a flag
+    bit, flips the sprite to match facing, and writes the UPDATE state before tail-calling sub_80EA1BC.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The tail call sub_80EA1BC is described as a per-frame update that follows a linked parent object
-    and frees it when done, which fits an init routine for that state.
+  detail: The tail call sub_80EA1BC is described as a per-frame update that follows a linked parent object and frees
+    it when done, which fits an init routine for that state.
 open_questions:
 - The exact meaning of animation 0x26 and sprite 0x80 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

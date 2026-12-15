@@ -1,9 +1,10 @@
 name: sub_80E5050
 address: '0x080E5050'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnHitsOnPanelAndNeighbors_80E5050. Checks the panel under the object and the
-  panels directly above and below it, spawning a hit at each one that qualifies.'
+status: probable
+summary: 'Proposed name: battle_spawnHitsOnPanelAndNeighbors_80E5050. Calls the flagged-panel hit spawner
+  for the object''s own panel and for the panels one step below and one step above it on the Y axis, so
+  up to three hits are spawned.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,22 @@ evidence:
   date: '2026-12-11'
   detail: It loads the object's panel X and Y, then calls sub_80E5068 three times with Y, Y minus 1 and Y plus 1
     in the same column. That covers the current panel and its two vertical neighbours.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads PanelX into r0 and PanelY into r1, calls battle_spawnHitOnFlaggedPanel_80E5068
+    for (x, y), then subtracts 1 from r1 and calls it again for (x, y-1), then adds 2 and calls it for
+    (x, y+1). That is the panel itself plus its two Y neighbours.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5050' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function does not test any flag itself. The qualifying check (panel status flag 0x10) happens
+    inside battle_spawnHitOnFlaggedPanel_80E5068, so the summary's 'spawning a hit at each one that qualifies'
+    is correct as a whole.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battle_updateSlideAttackObject is a per-frame slide update that spawns hits when
+    its timer runs out, which fits this use.
 open_questions:
 - The exact shape of the attack pattern is only inferred from the three calls. The meaning of the panel flag tested
   in sub_80E5068 is not known.
@@ -27,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

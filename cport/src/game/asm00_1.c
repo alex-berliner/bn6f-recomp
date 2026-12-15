@@ -3723,9 +3723,9 @@ static void init_map_state_8000FAC(u32 game_state) {
     GUEST_CALL(battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC);
 }
 
-/* register form: calls sub_80355EC outside this file, which has no typed C interface yet */
+/* register form: calls navi_updateRealWorldMapFlag_80355EC outside this file, which has no typed C interface yet */
 static void call_sub_80355EC(void) {
-    GUEST_CALL(sub_80355EC);
+    GUEST_CALL(navi_updateRealWorldMapFlag_80355EC);
 }
 
 /* register form: calls gameState_setUnk09_8001172 outside this file, which has no typed C interface yet */

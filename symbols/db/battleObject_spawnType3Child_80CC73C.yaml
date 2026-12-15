@@ -1,0 +1,46 @@
+name: battleObject_spawnType3Child_80CC73C
+address: '0x080CC73C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnType3Child_80CC73C. Spawns a type 3 battle object with index
+  0x42 for a parent object and places it at a given position if a slot is free.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CC73C(' -- cport/src/game
+  result: 6acee8792
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackSpawnFrontPanelTick is an AI attack tick that sets an animation and an attack element
+    on a timer, which fits this routine creating the child hit object for that attack.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC73C|battleObject_spawnType3Child_80CC73C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls object_spawnType3 with index 0x42, and only if r5 (the new object) is non-zero does
+    it call BasicBattleObjectInitialize with the x, y, z position and the parent object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What object type 0x42 represents in gameplay is not stated in the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80CC73C -> battleObject_spawnType3Child_80CC73C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CC73C

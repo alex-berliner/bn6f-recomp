@@ -1,0 +1,53 @@
+name: aiAttack_runCurrentStepHandler_80F92D0
+address: '0x080F92D0'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_runCurrentStepHandler_80F92D0. Runs the handler for the current step
+  of the enemy attack, chosen by the hit element byte in the attack vars.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80F92D0(' -- cport/src/game
+  result: eeaac6ece
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads the HitElement byte from the attack vars at r7, uses it as an offset into a three-entry
+    handler table, and calls the selected handler through its code address.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The three handlers in the table are sub_80F92F0, aiAttack_commitMoveToReservedPanel_80F9358
+    and ai_attackStepDurationIdleExit, which are the steps of one attack sequence (choose and reserve
+    a panel, commit the move, count down and exit).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F92D0|aiAttack_runCurrentStepHandler_80F92D0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is called from battle_highlightFrontPanel, so it is the common entry for stepping the attack
+    from the battle loop.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- Whether the table has more than three entries in other attack types is not visible in this context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80F92D0 -> aiAttack_runCurrentStepHandler_80F92D0
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F92D0

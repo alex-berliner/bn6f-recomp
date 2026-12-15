@@ -1,0 +1,47 @@
+name: battle_beastJumpCheckFacingTableA_8026650
+address: '0x08026650'
+kind: function
+status: probable
+summary: 'Proposed name: battle_beastJumpCheckFacingTableA_8026650. Runs the facing-relative panel check
+  for a Beast Out jump lock-on using offset table A and passes back the results.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_8026650(' -- cport/src/game
+  result: 0cfcd2565
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads the address of byte_8026753 into r0, passes the caller's r4 to r7 through,
+    and calls battle_checkFacingOffsets. It does no work of its own beyond that.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_beastJumpLockOn_8026554 dispatches jump lock-on checks by id to routines like this one,
+    and sub_802668A and sub_802670E are its siblings with different tables.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026650|battle_beastJumpCheckFacingTableA_8026650'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- The meaning of the offset table at byte_8026753 is not in the context, so the letter A only marks this
+  table among its siblings.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8026650 -> battle_beastJumpCheckFacingTableA_8026650
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8026650

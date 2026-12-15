@@ -2,18 +2,17 @@ name: sub_803E268
 address: '0x0803E268'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_linkState_dispatchRecordParser_803E268. Picks a link record parser or
-  matcher using the sub-state byte in the link state block and calls it.'
+summary: 'Proposed name: battle_linkState_dispatchRecordParser_803E268. Picks a link record parser or matcher using
+  the sub-state byte in the link state block and calls it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads eStruct200F360 and reads the byte at offset 1 as an index into the table
-    off_803E280, then calls the selected entry with a bx.
+  detail: The function loads eStruct200F360 and reads the byte at offset 1 as an index into the table off_803E280,
+    then calls the selected entry with a bx.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_803E234 calls this function for phase 1. Its two callees are sub_803E288, proposed as link_matchStatePatternA,
-    and sub_803E34C, proposed as link_parseStateRecordB, so this dispatches between receiving and parsing
-    link records.
+    and sub_803E34C, proposed as link_parseStateRecordB, so this dispatches between receiving and parsing link records.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E268|battle_linkState_dispatchRecordParser_803E268'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

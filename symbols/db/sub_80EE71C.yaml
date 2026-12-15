@@ -1,9 +1,10 @@
 name: sub_80EE71C
 address: '0x080EE71C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_initChargeAndSpawnTempObj_80EE71C. Starts a charge attack: sets the attack animation,
-  spawns a linked temporary attack object, sets the step timer and hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_initChargeAndSpawnTempObj_80EE71C. Starts a charge attack: sets animation
+  0xA, resets the counter time, spawns a temporary type-1 attack object linked to the battle object, sets
+  flag bit 22, then writes step timer 1 and hit element 4 into the attack variables.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE71C|aiAttack_initChargeAndSpawnTempObj_80EE71C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly sets animation 0xA and resets the counter time, then calls spawn_t1_0x5_tempAttackObject_80B8E30
+    with r5 as the battle object. This matches the summary's linked temporary attack object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE71C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function pushes and pops r7 around the spawn call, so the step timer and hit element writes
+    go to the caller's attack variables. The callee's description says it stores the result pointer, which
+    fits the r7 setup.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It writes 1 to the step timer and 4 to the hit element, and sets flag bit 22 with object_setFlag1.
+    These match the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller aiAttack_runHitElementPhaseTable_80EE6FC dispatches by HitElement, so this function
+    is one of its phase handlers.
 open_questions:
 - The meaning of the spawned object and of the attack ID is not confirmed. The caller sub_80EE6FC has no description.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

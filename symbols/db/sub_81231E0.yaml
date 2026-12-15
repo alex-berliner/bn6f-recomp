@@ -2,23 +2,28 @@ name: sub_81231E0
 address: '0x081231E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setNaviStatRefreshFlag_81231E0. Sets a flag halfword in a global battle
-  state block to 1 so that navi stat values get refreshed.'
+summary: 'Proposed name: battle_setNaviStatRefreshFlag_81231E0. Sets a flag halfword in a global battle state block
+  to 1 so that navi stat values get refreshed.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function stores the value 1 into the halfword at offset 0xC of word_200DCF0 and returns,
-    which is the behavior of a simple set-flag routine.
+  detail: The function stores the value 1 into the halfword at offset 0xC of word_200DCF0 and returns, which is
+    the behavior of a simple set-flag routine.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getCurNaviStatDelta_8121198 reads a navi stat value from the toolkit block, which suggests
-    the flag belongs to the same navi stat state, but the caller does not show the flag being used.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231E0|battle_setNaviStatRefreshFlag_81231E0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_getCurNaviStatDelta_8121198 reads a navi stat value from the toolkit block, which suggests the
+    flag belongs to the same navi stat state, but the caller does not show the flag being used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231E0|battle_setNaviStatRefreshFlag_81231E0' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 open_questions:
-- Whether the flag really triggers a refresh of navi stats, and what word_200DCF0 is, cannot be confirmed
-  from this code.
+- Whether the flag really triggers a refresh of navi stats, and what word_200DCF0 is, cannot be confirmed from this
+  code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

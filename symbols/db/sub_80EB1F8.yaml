@@ -2,26 +2,31 @@ name: sub_80EB1F8
 address: '0x080EB1F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_completeMoveToFuturePanel_80EB1F8. When the AI attack''s step timer
-  runs out, moves the attacker onto its future panel and releases the old reservation.'
+summary: 'Proposed name: aiAttack_completeMoveToFuturePanel_80EB1F8. When the AI attack''s step timer runs out,
+  moves the attacker onto its future panel and releases the old reservation.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: aiAttack_stepStateMachine_80EB04C runs this as one step of the AI attack state machine, so it
-    is a timed step inside an attack.
+  detail: aiAttack_stepStateMachine_80EB04C runs this as one step of the AI attack state machine, so it is a timed
+    step inside an attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB1F8|aiAttack_completeMoveToFuturePanel_80EB1F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, removes the panel reserve, and
-    recomputes pixel coordinates and collision panels. That is the landing move onto the future panel.
+  detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, removes the panel reserve, and recomputes
+    pixel coordinates and collision panels. That is the landing move onto the future panel.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: After the move it sets a fresh step timer of 5 and HitElement to 8, which points to the hit
-    stage that follows the move.
+  detail: After the move it sets a fresh step timer of 5 and HitElement to 8, which points to the hit stage that
+    follows the move.
 open_questions:
 - The meaning of animation 3 and of the mystery data check result is not clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

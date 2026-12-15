@@ -48,15 +48,14 @@ evidence:
   reproduce: grep -l '^08117998 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls battle_getCursorCellAddress_8047D84, reads the byte at the returned pointer,
-    subtracts 1, shifts left by 1 to scale to 2-byte entries, then adds the byte at [r5+4] of the caller's
-    object.
+  detail: The function calls battle_getCursorCellAddress_8047D84, reads the byte at the returned pointer, subtracts
+    1, shifts left by 1 to scale to 2-byte entries, then adds the byte at [r5+4] of the caller's object.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Both sprite_slotInitKind23_81178FC and sprite_refreshAnimationAndPosition_811794C are sprite
-    functions that use this result, which fits a sprite-side table lookup for an object.
+  detail: Both sprite_slotInitKind23_81178FC and sprite_refreshAnimationAndPosition_811794C are sprite functions
+    that use this result, which fits a sprite-side table lookup for an object.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117998|sprite_getTableEntryOffsetForObject_8117998'
@@ -79,6 +78,10 @@ changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

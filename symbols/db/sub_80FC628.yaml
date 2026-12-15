@@ -2,29 +2,34 @@ name: sub_80FC628
 address: '0x080FC628'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chooseTargetPanelAndReserve_80FC628. Chooses a panel relative to the
-  target object, reserves it as the target panel and also reserves the attacker''s own current panel,
-  then starts the move step, or ends the attack if no panel is found.'
+summary: 'Proposed name: aiAttack_chooseTargetPanelAndReserve_80FC628. Chooses a panel relative to the target object,
+  reserves it as the target panel and also reserves the attacker''s own current panel, then starts the move step,
+  or ends the attack if no panel is found.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackRunHitElementStep_80FC5FA runs the current step of an AI attack by looking up a handler
-    from the hit element byte, so this function is one of those per-step handlers.
+  detail: ai_attackRunHitElementStep_80FC5FA runs the current step of an AI attack by looking up a handler from
+    the hit element byte, so this function is one of those per-step handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC628|aiAttack_chooseTargetPanelAndReserve_80FC628'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It passes the TargetObjectPtr from the attack vars to the choose callback, stores the result
-    into TargetPanelX and TargetPanelY, then reserves that panel. It then copies the object's own PanelX
-    and PanelY into FuturePanelX and FuturePanelY and reserves that panel too.
+  detail: It passes the TargetObjectPtr from the attack vars to the choose callback, stores the result into TargetPanelX
+    and TargetPanelY, then reserves that panel. It then copies the object's own PanelX and PanelY into FuturePanelX
+    and FuturePanelY and reserves that panel too.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It sets HasMoved to 1 and the hit element to 4 on success, and on failure clears HasMoved and
-    calls object_exitAttackState, the same pattern as the sibling choose-and-reserve step.
+  detail: It sets HasMoved to 1 and the hit element to 4 on success, and on failure clears HasMoved and calls object_exitAttackState,
+    the same pattern as the sibling choose-and-reserve step.
 open_questions:
-- It is not clear why the attacker's own panel is reserved as the future panel, and the 0xF880080 word
-  in the data table is not decoded.
+- It is not clear why the attacker's own panel is reserved as the future panel, and the 0xF880080 word in the data
+  table is not decoded.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

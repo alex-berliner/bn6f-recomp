@@ -2,8 +2,7 @@ name: sub_80E0F28
 address: '0x080E0F28'
 kind: function
 status: confirmed
-summary: 'Proposed name: setActiveFlag_80E0F28. Sets an object''s active/visible flag at offset 0x64 to
-  1.'
+summary: 'Proposed name: setActiveFlag_80E0F28. Sets an object''s active/visible flag at offset 0x64 to 1.'
 interface: void setActiveFlag_80E0F28(void *object /* r0 */); returns 1 in r1; clobbers nz
 details: 'Trivial setter that writes the immediate value 1 to the field at object+0x64, which the in-code comment
   describes as the object''s "active/visible" flag. The function then returns with the flag''s new value left in
@@ -48,18 +47,17 @@ evidence:
   reproduce: grep -l '^080e0f28 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_killObjectWithDependents is a teardown routine that flags objects for deletion, so the
-    caller context suggests the flag word at 0x64 tracks object state, but the caller does not confirm
-    the meaning.
+  detail: battle_killObjectWithDependents is a teardown routine that flags objects for deletion, so the caller context
+    suggests the flag word at 0x64 tracks object state, but the caller does not confirm the meaning.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0F28|setActiveFlag_80E0F28' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0F28|setActiveFlag_80E0F28' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function stores the immediate 1 to the word at offset 0x64 of the pointer in r0 and returns
-    1 in r1, with no other fields touched.
+  detail: The function stores the immediate 1 to the word at offset 0x64 of the pointer in r0 and returns 1 in r1,
+    with no other fields touched.
   refs:
   - cport/src/game/asm31_80E0F02.c
 changes:
@@ -70,6 +68,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

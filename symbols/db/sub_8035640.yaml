@@ -2,8 +2,8 @@ name: sub_8035640
 address: '0x08035640'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_loadGfxAnimsIfEventFlagSet_8035640. Scans an id/event-flag table; if the
-  current target id matches an entry whose flag is set, loads a GFX+animations bundle.'
+summary: 'Proposed name: object_loadGfxAnimsIfEventFlagSet_8035640. Scans an id/event-flag table; if the current
+  target id matches an entry whose flag is set, loads a GFX+animations bundle.'
 interface: void sub_8035640(u32* someStruct, ...); // r10 = ptr to a struct whose +0x3c points to a {u16 id, ...}
   blob; r2,r5,r7-r12 out; flags NZ/C/V clobbered
 details: 'Walks the table at byte_8035670 which is an array of {u16 id, u16 event_flag} pairs terminated
@@ -57,14 +57,14 @@ evidence:
   reproduce: grep -l '^08035640 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function reads the info block at object+0x3C, walks a table of {u16 key, u16 event flag}
-    pairs until the key matches the u16 at info+4, and stops at a zero key.
+  detail: The function reads the info block at object+0x3C, walks a table of {u16 key, u16 event flag} pairs until
+    the key matches the u16 at info+4, and stops at a zero key.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When a matching entry is found, it calls TestEventFlag on that entry's flag and, if the flag
-    is set, calls LoadGFXAnims on a fixed animation list.
+  detail: When a matching entry is found, it calls TestEventFlag on that entry's flag and, if the flag is set, calls
+    LoadGFXAnims on a fixed animation list.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
@@ -83,6 +83,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_0.c
 coverage:

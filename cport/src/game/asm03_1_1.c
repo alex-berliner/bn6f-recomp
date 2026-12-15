@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_8038A9C ── */
+/* ── title_checkIconsAndAdvanceState_8038A9C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r4, r5, r6, r7; } call_GetTitleScreenIconCount_result;
 /* register form: generated wrapper: GetTitleScreenIconCount has no typed C interface yet */
@@ -57,8 +57,8 @@ static void check_title_screen_icons(u32 toolkit_addr) {
     }
 }
 
-/* sub_8038A9C(r10 = toolkit); r2 and r4-r7 are left as the callees set them */
-Next sub_8038A9C(void) {
+/* title_checkIconsAndAdvanceState_8038A9C(r10 = toolkit); r2 and r4-r7 are left as the callees set them */
+Next title_checkIconsAndAdvanceState_8038A9C(void) {
     check_title_screen_icons(R10);
     RETURN_TO_CALLER();
 }
@@ -3838,7 +3838,7 @@ Next logoScreen_loadLogoTiles_803D2B8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803DCD8 ── */
+/* ── setLinkStateFields_803DCD8 ── */
 /* Store the three link-state fields used by the link code.
  * Offsets into eLinkState: +0x1C word, +0xA halfword, +0xE halfword. */
 static void store_link_state_fields(u32 word_1C, u16 half_0A, u16 half_0E) {
@@ -3847,8 +3847,8 @@ static void store_link_state_fields(u32 word_1C, u16 half_0A, u16 half_0E) {
     eLinkState.Unk_0e = half_0E;
 }
 
-/* sub_803DCD8(r0 = word, r1 = halfword, r2 = halfword): no results; r4-r7 preserved. */
-Next sub_803DCD8(void) {
+/* setLinkStateFields_803DCD8(r0 = word, r1 = halfword, r2 = halfword): no results; r4-r7 preserved. */
+Next setLinkStateFields_803DCD8(void) {
     store_link_state_fields(R0, (u16)R1, (u16)R2);
     RETURN_TO_CALLER();
 }

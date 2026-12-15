@@ -852,10 +852,10 @@ static inline u32 call_object_getFlag_battleObject_initMoveStep_80178D4(u32 obje
 }
 
 typedef struct { u32 spare2, battle_object, spare6, spare7, spare8, spare9, spare10, spare11, spare12; } call_sub_8011450_result;
-/* register form: generated wrapper: sub_8011450 has no typed C interface yet */
+/* register form: generated wrapper: battle_RunObjectActorEndHandler_8011450 has no typed C interface yet */
 static inline call_sub_8011450_result call_sub_8011450(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8011450);
+    GUEST_CALL(battle_RunObjectActorEndHandler_8011450);
     return (call_sub_8011450_result){ R2, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -1130,16 +1130,16 @@ static inline void call_object_clearFlag2(u32 r0, u32 r5) {
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011450_result_sub_8017A38;
-/* register form: generated wrapper: sub_8011450 has no typed C interface yet */
+/* register form: generated wrapper: battle_RunObjectActorEndHandler_8011450 has no typed C interface yet */
 static inline call_sub_8011450_result_sub_8017A38 call_sub_8011450_sub_8017A38(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8011450);
+    GUEST_CALL(battle_RunObjectActorEndHandler_8011450);
     return (call_sub_8011450_result_sub_8017A38){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 /* battleObject_tickTimer_8017A38: count down the object's action timer. When it runs out, pick the
  * next action: if flag bit 11 was set, go to action 4 and clear the flag; otherwise
- * clear the AI state, reset the animation, run sub_8011450, and go to action 8. */
+ * clear the AI state, reset the animation, run battle_RunObjectActorEndHandler_8011450, and go to action 8. */
 static void battle_object_tick_timer(u32 obj) {
     s32 timer = (u32)G(BattleObject, obj)->Timer - 1;
     G(BattleObject, obj)->Timer = timer;
@@ -1161,7 +1161,7 @@ static void battle_object_tick_timer(u32 obj) {
     G(BattleObject, obj)->AIType = 0;
     G(BattleObject, obj)->CurAnim = 0;
     G(BattleObject, obj)->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
-    /* sub_8011450 may hand back a different object pointer in r5. */
+    /* battle_RunObjectActorEndHandler_8011450 may hand back a different object pointer in r5. */
     obj = call_sub_8011450_sub_8017A38(obj).r5;
     G(BattleObject, obj)->CurAction = CUR_ACTION_DELAY_WAIT;
     G(BattleObject, obj)->CurPhaseAndPhaseInitialized = 0;

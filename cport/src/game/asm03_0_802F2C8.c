@@ -3559,7 +3559,7 @@ Next camera_edgeScrollTwoPass_8031420(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8031478 ── */
+/* ── battle_camScrollTwoPass_8031478 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
 static inline u32 call_sub_8031176(u32 r0, u32 r5) {
@@ -3645,10 +3645,10 @@ static cam_scroll_result_t two_pass_cam_scroll(u32 r0, u32 r5, u32 r12_in) {
     return (cam_scroll_result_t){ .r3 = cam2.r3, .r12 = r12 };
 }
 
-/* sub_8031478(r0, r5, r12) -> r0 r1 r2 r3 r5 r12
+/* battle_camScrollTwoPass_8031478(r0, r5, r12) -> r0 r1 r2 r3 r5 r12
  * r0, r1, r2, r5 are preserved (saved/restored via stack in the original).
  * r3, r12 are computed by the two-pass scroll. */
-Next sub_8031478(void) {
+Next battle_camScrollTwoPass_8031478(void) {
     /* register form: preserve r0-r2,r5 across wrapper calls that clobber them */
     u32 s0 = R0, s1 = R1, s2 = R2, s5 = R5;
     cam_scroll_result_t res = two_pass_cam_scroll(s0, s5, R12);

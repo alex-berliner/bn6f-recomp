@@ -1,0 +1,54 @@
+name: aiAttack_spawnPanelAttackObject_80CB686
+address: '0x080CB686'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_spawnPanelAttackObject_80CB686. Spawns a type 0x3B attack object at
+  a given panel with an element, copying the spawner''s side and facing.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CB686(' -- cport/src/game
+  result: 6acee8792
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller ai_attackStepFire fires a single shot one panel in front of the object. This function
+    takes a panel X and Y and an element, which matches placing a shot on a chosen panel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CB686|aiAttack_spawnPanelAttackObject_80CB686'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls object_spawnType3 with type 0x3B, then writes PanelX, PanelY, Element and the damage
+    disabler onto the new object. It copies the spawner's AllianceAndDirectionFlip, the same way the other
+    spawn helpers do.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: For variants with Param1 below 3, it stores the attack vars pointer in RelatedObject1Ptr and
+    sets the attack vars HitElement to 2. This ties the spawned object to the attack that created it.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The game-side name of object type 0x3B is not in the context, so the name only describes its role as
+  a panel-placed attack object.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80CB686 -> aiAttack_spawnPanelAttackObject_80CB686
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CB686

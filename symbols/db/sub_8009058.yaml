@@ -2,25 +2,29 @@ name: sub_8009058
 address: '0x08009058'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_dispatchMainStateHandler_8009058. Looks up the handler for the current
-  battle state byte in a small table and calls it.'
+summary: 'Proposed name: battle_dispatchMainStateHandler_8009058. Looks up the handler for the current battle state
+  byte in a small table and calls it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It reads the state byte at [r5+2], uses it as an index into a four-entry pointer table, and
-    calls the chosen Thumb handler with a blx-style call (mov lr, pc; bx r1). This is a standard jump-table
-    dispatcher.
+  detail: It reads the state byte at [r5+2], uses it as an index into a four-entry pointer table, and calls the
+    chosen Thumb handler with a blx-style call (mov lr, pc; bx r1). This is a standard jump-table dispatcher.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_stepMainState calls it once per frame to run the current phase handler. The table targets
-    are sub_800907C (cross-net wait), sub_80090AC (delay timer), battle_stepKindEffectWaitCrossNetReady
-    and battle_timerToEndBattle, which are all battle state steps.
+  detail: battle_stepMainState calls it once per frame to run the current phase handler. The table targets are sub_800907C
+    (cross-net wait), sub_80090AC (delay timer), battle_stepKindEffectWaitCrossNetReady and battle_timerToEndBattle,
+    which are all battle state steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009058|battle_dispatchMainStateHandler_8009058'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 open_questions:
-- The exact scope of the state table is unknown. The names of sub_800907C and sub_80090AC are not fixed
-  in this context.
+- The exact scope of the state table is unknown. The names of sub_800907C and sub_80090AC are not fixed in this
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

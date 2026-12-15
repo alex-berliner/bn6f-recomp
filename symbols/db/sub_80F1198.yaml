@@ -2,24 +2,29 @@ name: sub_80F1198
 address: '0x080F1198'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_runStateForHitElement_80F1198. Looks up the current attack''s hit element
-  in a four-entry table and runs the matching attack state routine for this frame.'
+summary: 'Proposed name: aiAttack_runStateForHitElement_80F1198. Looks up the current attack''s hit element in a
+  four-entry table and runs the matching attack state routine for this frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It reads oAIAttackVars_HitElement, uses it as an index into a table of function pointers, and
-    calls the selected routine. The table holds ai_attackDashAdvanceStep, sub_80F1284, aiAttack_moveToFuturePanelThenHit_80F12AC
+  detail: It reads oAIAttackVars_HitElement, uses it as an index into a table of function pointers, and calls the
+    selected routine. The table holds ai_attackDashAdvanceStep, sub_80F1284, aiAttack_moveToFuturePanelThenHit_80F12AC
     and ai_dummyAttackUpdate.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: playerObject_update_80EA484 calls it as part of the per-frame attack update, so it is the per-frame
-    dispatcher for the attack state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1198|aiAttack_runStateForHitElement_80F1198'
-    bn6f | grep -v '// symdb:'
+  detail: playerObject_update_80EA484 calls it as part of the per-frame attack update, so it is the per-frame dispatcher
+    for the attack state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1198|aiAttack_runStateForHitElement_80F1198' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of hit element values 0 to 3 is only known from the table entries, and sub_80F1284 has no
-  final name yet.
+- The meaning of hit element values 0 to 3 is only known from the table entries, and sub_80F1284 has no final name
+  yet.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

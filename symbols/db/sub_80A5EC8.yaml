@@ -2,29 +2,33 @@ name: sub_80A5EC8
 address: '0x080A5EC8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_beastOutUnlockAndLogoutTick_80A5EC8. Per-frame check that gates Beast
-  Out on its unlock flag, then handles the logout event and restores the normal animation.'
+summary: 'Proposed name: battle_beastOutUnlockAndLogoutTick_80A5EC8. Per-frame check that gates Beast Out on its
+  unlock flag, then handles the logout event and restores the normal animation.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_beastOutTick_80A5B70 is the per-frame Beast Out state machine and calls this function,
-    so this function is one step of that machine.
+  detail: battle_beastOutTick_80A5B70 is the per-frame Beast Out state machine and calls this function, so this
+    function is one step of that machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5EC8|battle_beastOutUnlockAndLogoutTick_80A5EC8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It returns early if EVENT_5F1 is set. If battle_beastOutCheckUnlockFlag fails, it sets a flag
-    from the index table. Otherwise, when the state byte at +7 is zero, it sets EVENT_5E0, spawns the
-    logout object, sets state 3, and changes the animation. Once EVENT_5E0 is clear, it restores the animation,
-    resets the counter, and clears the table flag. Finally it copies a map entry byte into +6.
+  detail: It returns early if EVENT_5F1 is set. If battle_beastOutCheckUnlockFlag fails, it sets a flag from the
+    index table. Otherwise, when the state byte at +7 is zero, it sets EVENT_5E0, spawns the logout object, sets
+    state 3, and changes the animation. Once EVENT_5E0 is clear, it restores the animation, resets the counter,
+    and clears the table flag. Finally it copies a map entry byte into +6.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The spawn of ow_spawnLogoutObject and the log-out flag suggest the exit path of Beast Out ends
-    the transformation the way the jack-out sequence does.
+  detail: The spawn of ow_spawnLogoutObject and the log-out flag suggest the exit path of Beast Out ends the transformation
+    the way the jack-out sequence does.
 open_questions:
-- The exact meaning of EVENT_5F1 and EVENT_5E0 and the role of the byte at +6 are not described in the
-  context.
+- The exact meaning of EVENT_5F1 and EVENT_5E0 and the role of the byte at +6 are not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

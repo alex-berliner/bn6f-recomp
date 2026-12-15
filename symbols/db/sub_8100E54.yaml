@@ -1,9 +1,11 @@
 name: sub_8100E54
 address: '0x08100E54'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_playAnimThenCountdownStep_8100E54. Starts a fixed attack animation on the battle
-  object, then counts down a timer before moving to the next attack phase.'
+status: probable
+summary: 'Proposed name: aiAttack_playAnimThenCountdownStep_8100E54. Two-phase timed attack step: on first
+  call it marks the step as started, sets animation 7 and starts a 16-frame timer. Later calls count the
+  timer down, and when it runs out they write hit element 0xC and clear the started marker so the dispatcher
+  can move to the next phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +22,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E54|aiAttack_playAnimThenCountdownStep_8100E54'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C shows the first call sets AttackElement to 4 (the started marker), sets CurAnim to 7 and
+    sets StepTimer to 16. The assembly matches these values.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E54' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later calls decrement StepTimer and, once it is zero or below, store 0xC to HitElement. The
+    C also clears AttackElement, which relies on the halfword store overlapping that byte. This layout
+    detail is not confirmed by the context shown.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The next phase is reached through HitElement, which the probable dispatcher aiAttack_dispatchStepByHitElement_8100DD6
+    reads to pick the next step. The function itself does not call the next step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - What animation 7 looks like in game is not visible in this context. The sibling ai_beginWoodStrikeAttack uses
   animations 5 and 6, so 7 may be a different action.
@@ -31,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

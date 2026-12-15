@@ -2,8 +2,8 @@ name: sub_8092EC4
 address: '0x08092EC4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: groundmanMinigame_faceTowardPlayerPanel_8092EC4. Code label at the start of a
-  routine; no meaning recorded yet.'
+summary: 'Proposed name: groundmanMinigame_faceTowardPlayerPanel_8092EC4. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,8 +20,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee sub_8143DEA is described as returning the GroundMan grid cell the player is facing,
-    so the routine works on the facing panel.
+  detail: The callee sub_8143DEA is described as returning the GroundMan grid cell the player is facing, so the
+    routine works on the facing panel.
   refs:
   - cport/src/game/dat26.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092EC4|groundmanMinigame_faceTowardPlayerPanel_8092EC4'
@@ -29,15 +29,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It converts the player grid index to map coordinates, calls sub_809323A with a fixed offset
-    of 0x10, computes an angle with calcAngle_800117C, quantizes it to 8 directions, and passes the result
-    to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
+  detail: It converts the player grid index to map coordinates, calls sub_809323A with a fixed offset of 0x10, computes
+    an angle with calcAngle_800117C, quantizes it to 8 directions, and passes the result to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
   refs:
   - cport/src/game/dat26.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It plays SOUND_MENU_SELECT and writes 4 to the state byte at [r5], then returns 1, which suggests
-    a menu-style step that ends a state.
+  detail: It plays SOUND_MENU_SELECT and writes 4 to the state byte at [r5], then returns 1, which suggests a menu-style
+    step that ends a state.
   refs:
   - cport/src/game/dat26.c
 open_questions:
@@ -48,4 +47,8 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py

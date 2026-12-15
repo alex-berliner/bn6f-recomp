@@ -2,24 +2,29 @@ name: sub_80F2C90
 address: '0x080F2C90'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initCollisionAndStatusSlot_80F2C90. Sets up a battle object at the
-  start of its AI state: clears a flag, claims a status list slot, resets its collision data and copies
-  the damage disabler values into it.'
+summary: 'Proposed name: battleObject_initCollisionAndStatusSlot_80F2C90. Sets up a battle object at the start of
+  its AI state: clears a flag, claims a status list slot, resets its collision data and copies the damage disabler
+  values into it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is called from battleObject_runTableDrivenAiTick_80F2354, the main AI dispatch for Navi battle
-    objects, so it runs as part of the object's AI setup or state entry.
+  detail: It is called from battleObject_runTableDrivenAiTick_80F2354, the main AI dispatch for Navi battle objects,
+    so it runs as part of the object's AI setup or state entry.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2C90|battleObject_initCollisionAndStatusSlot_80F2C90'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It clears flag 0x40, claims a slot in the battle status list, refreshes collision data with
-    fixed values (0x10, 2, 3), sets collision region 1, and writes the damage and stamina disabler fields
-    into the collision record.
+  detail: It clears flag 0x40, claims a slot in the battle status list, refreshes collision data with fixed values
+    (0x10, 2, 3), sets collision region 1, and writes the damage and stamina disabler fields into the collision
+    record.
 open_questions:
 - The exact AI state that triggers this setup is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

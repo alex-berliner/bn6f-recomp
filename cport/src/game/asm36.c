@@ -5652,10 +5652,10 @@ static inline call_sub_8134ABC_result call_sub_8134ABC(u32 r0, u32 r4, u32 r5) {
 }
 
 typedef struct { u32 r2, r5, r6, r10; } call_sub_8134ADC_result;
-/* register form: generated wrapper: sub_8134ADC has no typed C interface yet */
+/* register form: generated wrapper: folder_moveSelectedChip_8134ADC has no typed C interface yet */
 static inline call_sub_8134ADC_result call_sub_8134ADC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8134ADC);
+    GUEST_CALL(folder_moveSelectedChip_8134ADC);
     return (call_sub_8134ADC_result){ R2, R5, R6, R10 };
 }
 
@@ -5708,7 +5708,7 @@ static u32 folder_AConfirmPress(u32 state) {
         return call_folder_moveChipEntry(state).r6;
     }
 
-    /* Swap the slots into their shadow bytes, then run sub_8134ADC. */
+    /* Swap the slots into their shadow bytes, then run folder_moveSelectedChip_8134ADC. */
     ST8(state + FOLDER_SLOT_B + 1, LD8(state + FOLDER_SLOT_A));
     ST8(state + FOLDER_SLOT_A + 1, LD8(state + FOLDER_SLOT_B));
     return call_sub_8134ADC(state).r6;
@@ -5751,7 +5751,7 @@ Next sub_8134ABC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8134ADC ── */
+/* ── folder_moveSelectedChip_8134ADC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_sub_8135080_result_sub_8134ADC;
 /* register form: generated wrapper: folder_checkChipAllowedByLimits_8135080 has no typed C interface yet */
@@ -5993,8 +5993,8 @@ clear_selection:
     ST32(menu + 0x48, 0);
 }
 
-/* sub_8134ADC(r5 = folder edit menu) */
-Next sub_8134ADC(void) {
+/* folder_moveSelectedChip_8134ADC(r5 = folder edit menu) */
+Next folder_moveSelectedChip_8134ADC(void) {
     move_selected_chip(R5);
     RETURN_TO_CALLER();
 }
@@ -8163,7 +8163,7 @@ static inline call_sub_81366F4_result call_sub_81366F4(u32 r0, u32 r1, u32 r4, u
 }
 
 void release_matching_slots(u32 id, u32 toolkit);
-/* generated wrapper: sub_813B9C4 calls its typed function release_matching_slots directly (C values, no guest registers) */
+/* generated wrapper: navicust_clearPartIdFromGrid_813B9C4 calls its typed function release_matching_slots directly (C values, no guest registers) */
 static inline void call_sub_813B9C4(u32 id) {
     release_matching_slots(id, A_eToolkit);
 }
@@ -11556,7 +11556,7 @@ Next navicust_advanceBeastEventDialog(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8136F40 ── */
+/* ── beastSp_triggerBeastOutDialog_8136F40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8136F40;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -11607,7 +11607,7 @@ static inline call_RunTextScriptNaviCustDialog_result_sub_8136F40 call_RunTextSc
     return (call_RunTextScriptNaviCustDialog_result_sub_8136F40){ R2, R4, R5, R6, R7 };
 }
 
-/* sub_8136F40: Beast Out dialog trigger. Runs only when event flag EVENT_EE (0xEE)
+/* beastSp_triggerBeastOutDialog_8136F40: Beast Out dialog trigger. Runs only when event flag EVENT_EE (0xEE)
  * is set. If chatbox mask bit 8 is also set, it clears the Beast SP state, shows
  * NaviCust dialog 2, and writes 0x10 to the status byte at status_addr. */
 static void trigger_beast_out_dialog(u32 status_addr) {
@@ -11628,8 +11628,8 @@ static void trigger_beast_out_dialog(u32 status_addr) {
     ST8(status_addr, 0x10);
 }
 
-/* sub_8136F40(r5 = status address) */
-Next sub_8136F40(void) {
+/* beastSp_triggerBeastOutDialog_8136F40(r5 = status address) */
+Next beastSp_triggerBeastOutDialog_8136F40(void) {
     trigger_beast_out_dialog(R5);
     RETURN_TO_CALLER();
 }
@@ -11774,11 +11774,11 @@ Next npc_holdTimerDuringChatbox(void) {
 /* ── navicust_runObjectDialogScript ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8137670_result_navicust_runObjectDialogScript;
-/* register form: generated wrapper: sub_8137670 has no typed C interface yet */
+/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
 static inline call_sub_8137670_result_navicust_runObjectDialogScript call_sub_8137670_navicust_runObjectDialogScript(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8137670);
+    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
     return (call_sub_8137670_result_navicust_runObjectDialogScript){ R2 };
 }
 
@@ -11845,11 +11845,11 @@ Next navicust_runObjectDialogScript(void) {
 /* ── navicust_tryPlacePieceOnBoard_8137028 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8137670_result_sub_8137028;
-/* register form: generated wrapper: sub_8137670 has no typed C interface yet */
+/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
 static inline call_sub_8137670_result_sub_8137028 call_sub_8137670_sub_8137028(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8137670);
+    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
     return (call_sub_8137670_result_sub_8137028){ R2 };
 }
 
@@ -11899,7 +11899,7 @@ static inline call_navicust_checkRowOccupied_result_sub_8137028 call_navicust_ch
 #define NAVICUST_STATUS_REJECTED 0x24  /* status byte written on failure */
 #define NAVICUST_STATUS_PLACED   0x28  /* status byte written on success */
 
-/* Writes the rejected status and clears the pending piece (sub_8137670 with 0). */
+/* Writes the rejected status and clears the pending piece (battle_copyMaskedJoypadState_8137670 with 0). */
 static void reject_navicust_placement(u32 dst) {
     call_sub_8137670_sub_8137028(0, dst);
     ST8(dst, NAVICUST_STATUS_REJECTED);
@@ -12027,11 +12027,11 @@ Next chatbox_writeState30IfFlag80Clear_81370C4(void) {
 /* ── navicust_checkEquipDialogs ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8137670_result;
-/* register form: generated wrapper: sub_8137670 has no typed C interface yet */
+/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
 static inline call_sub_8137670_result call_sub_8137670(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8137670);
+    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
     return (call_sub_8137670_result){ R2 };
 }
 
@@ -12260,11 +12260,11 @@ Next chatbox_store40IfFlag80Clear_81371A0(void) {
 /* ── navicust_finalizePieceDrop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8137670_result_navicust_finalizePieceDrop;
-/* register form: generated wrapper: sub_8137670 has no typed C interface yet */
+/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
 static inline call_sub_8137670_result_navicust_finalizePieceDrop call_sub_8137670_navicust_finalizePieceDrop(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8137670);
+    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
     return (call_sub_8137670_result_navicust_finalizePieceDrop){ R2 };
 }
 
@@ -12326,8 +12326,8 @@ static inline call_navicust_checkRowOccupied_result_navicust_finalizePieceDrop c
 
 #define DROP_BOARD_ARG          0x8C   /* first argument of the board checks */
 #define DROP_TEST_FLAG_INDEX    0x0A   /* second argument of navicust_testFlag */
-#define DROP_START_ARG          0x3F8  /* sub_8137670 argument at the start of a drop */
-#define DROP_PLACED_ARG         1      /* sub_8137670 argument when the piece is placed */
+#define DROP_START_ARG          0x3F8  /* battle_copyMaskedJoypadState_8137670 argument at the start of a drop */
+#define DROP_PLACED_ARG         1      /* battle_copyMaskedJoypadState_8137670 argument when the piece is placed */
 
 #define DROP_DIALOG_OVERLAP     0x17
 #define DROP_DIALOG_NO_FIT      0x18
@@ -12476,14 +12476,14 @@ Next chatbox_setState50IfFlag80Clear_813725C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813726C ── */
+/* ── battleObject_checkBeastSpState_813726C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8137670_result_sub_813726C;
-/* register form: generated wrapper: sub_8137670 has no typed C interface yet */
+/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
 static inline call_sub_8137670_result_sub_813726C call_sub_8137670_sub_813726C(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8137670);
+    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
     return (call_sub_8137670_result_sub_813726C){ R2 };
 }
 
@@ -12571,9 +12571,9 @@ static void check_beast_sp_state(u32 state_ptr, u32 battle_obj) {
     }
 }
 
-/* sub_813726C: 0813726C-081372E4 THUMB, bn6f asm36.s:15407
+/* battleObject_checkBeastSpState_813726C: 0813726C-081372E4 THUMB, bn6f asm36.s:15407
  * inputs: r5 (state pointer), r7 (battle object); outputs left by callees: r2 r4 r6 r7 */
-Next sub_813726C(void) {
+Next battleObject_checkBeastSpState_813726C(void) {
     check_beast_sp_state(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -12788,11 +12788,11 @@ Next chatbox_resetCounterIfFlag80Clear_8137368(void) {
 /* ── navicust_checkPiecePlacement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8137670_result_navicust_checkPiecePlacement;
-/* register form: generated wrapper: sub_8137670 has no typed C interface yet */
+/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
 static inline call_sub_8137670_result_navicust_checkPiecePlacement call_sub_8137670_navicust_checkPiecePlacement(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8137670);
+    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
     return (call_sub_8137670_result_navicust_checkPiecePlacement){ R2 };
 }
 
@@ -13041,11 +13041,11 @@ Next chatbox_store74IfFlag80Clear_81374C4(void) {
 /* ── navicust_dialogStateHandler ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8137670_result_navicust_dialogStateHandler;
-/* register form: generated wrapper: sub_8137670 has no typed C interface yet */
+/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
 static inline call_sub_8137670_result_navicust_dialogStateHandler call_sub_8137670_navicust_dialogStateHandler(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8137670);
+    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
     return (call_sub_8137670_result_navicust_dialogStateHandler){ R2 };
 }
 
@@ -13315,7 +13315,7 @@ Next chatbox_queueCmd8C_ifFlag80Clear_813759C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81375AC ── */
+/* ── battleObject_beastSpDialogInjectKeyStep_81375AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_ow_forceKeyState_result;
 /* register form: generated wrapper: ow_forceKeyState has no typed C interface yet */
@@ -13349,8 +13349,8 @@ static void force_key_for_trigger(u32 stateByteAddr, u32 entryAddr) {
     ST8(stateByteAddr, OW_STATE_BYTE_VALUE);
 }
 
-/* sub_81375AC(r5 = state byte address, r7 = entry address) */
-Next sub_81375AC(void) {
+/* battleObject_beastSpDialogInjectKeyStep_81375AC(r5 = state byte address, r7 = entry address) */
+Next battleObject_beastSpDialogInjectKeyStep_81375AC(void) {
     force_key_for_trigger(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -13509,8 +13509,8 @@ Next navicust_testFlag(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8137670 ── */
-/* Joypad update for sub_8137670.
+/* ── battle_copyMaskedJoypadState_8137670 ── */
+/* Joypad update for battle_copyMaskedJoypadState_8137670.
  * Ands three 16-bit input words from the input block with the button mask and
  * stores them into the joypad block: +0 gets word 0x8, +4 gets word 0xC,
  * +2 gets word 0xA. Returns the joypad block pointer (left in r2). */
@@ -13524,8 +13524,8 @@ static u32 update_joypad_state(u32 buttonMask, u32 inputBlock, u32 toolkit) {
     return joypad;
 }
 
-/* sub_8137670(r0 = button mask, r5 = input block, r10 = toolkit) -> r2 = joypad block */
-Next sub_8137670(void) {
+/* battle_copyMaskedJoypadState_8137670(r0 = button mask, r5 = input block, r10 = toolkit) -> r2 = joypad block */
+Next battle_copyMaskedJoypadState_8137670(void) {
     R2 = update_joypad_state(R0, R5, R10);
     RETURN_TO_CALLER();
 }
@@ -13975,10 +13975,10 @@ Next battle_getPlayerCurState_8137884(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8138294 ── */
+/* ── game_clearSceneStructAndSetMode_8138294 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_unk_2011CE0(void);
-/* generated wrapper: sub_8138750 calls its typed function get_unk_2011CE0 directly (C values, no guest registers) */
+/* generated wrapper: scene_getStateBlockPtr_8138750 calls its typed function get_unk_2011CE0 directly (C values, no guest registers) */
 static inline u32 call_sub_8138750_sub_8138294(void) {
     return get_unk_2011CE0();
 }
@@ -13997,7 +13997,7 @@ enum {
     NEXT_MAIN_JUMPTABLE_INDEX = 0x38,
 };
 
-/* Clear the 0x24-byte block returned by sub_8138750, then move the main
+/* Clear the 0x24-byte block returned by scene_getStateBlockPtr_8138750, then move the main
  * jumptable on to entry 0x38. */
 void clear_state_and_advance(u32 toolkit) {
     u32 block = call_sub_8138750_sub_8138294();
@@ -14007,8 +14007,8 @@ void clear_state_and_advance(u32 toolkit) {
     ST8(jumptableIndexPtr, NEXT_MAIN_JUMPTABLE_INDEX);
 }
 
-/* sub_8138294(r10 = toolkit) -> r2 as left by ZeroFillByWord */
-Next sub_8138294(void) {
+/* game_clearSceneStructAndSetMode_8138294(r10 = toolkit) -> r2 as left by ZeroFillByWord */
+Next game_clearSceneStructAndSetMode_8138294(void) {
     clear_state_and_advance(R10);
     RETURN_TO_CALLER();
 }
@@ -14016,7 +14016,7 @@ Next sub_8138294(void) {
 /* ── cb_81382AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_unk_2011CE0(void);
-/* generated wrapper: sub_8138750 calls its typed function get_unk_2011CE0 directly (C values, no guest registers) */
+/* generated wrapper: scene_getStateBlockPtr_8138750 calls its typed function get_unk_2011CE0 directly (C values, no guest registers) */
 static inline u32 call_sub_8138750(void) {
     return get_unk_2011CE0();
 }
@@ -14045,7 +14045,7 @@ Next cb_81382AC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81384E0 ── */
+/* ── game_startBgScrollYFromScript_81384E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_game_stepBgScrollYWithTimer_81385BC_result;
 /* register form: generated wrapper: game_stepBgScrollYWithTimer_81385BC has no typed C interface yet */
@@ -14073,8 +14073,8 @@ static u32 start_bg_scroll_y_with_timer(u32 command, u32 scroll) {
     return 1;
 }
 
-/* sub_81384E0(r3 = command pointer, r5 = scroll object) -> r0 = 1 */
-Next sub_81384E0(void) {
+/* game_startBgScrollYFromScript_81384E0(r3 = command pointer, r5 = scroll object) -> r0 = 1 */
+Next game_startBgScrollYFromScript_81384E0(void) {
     R0 = start_bg_scroll_y_with_timer(R3, R5);
     RETURN_TO_CALLER();
 }
@@ -14175,7 +14175,7 @@ Next sub_8138528(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813853C ── */
+/* ── sprite_loadFrameParamsAndAdvance_813853C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result;
 /* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
@@ -14206,13 +14206,13 @@ static void publish_params_and_animate(u32 r1, u32 r3, u32 object, u32 toolkit) 
     call_sprite_advanceAnimFrame(second, r1, block, r3, object);
 }
 
-/* sub_813853C(r1, r3, r5 = object, r10 = toolkit) */
-Next sub_813853C(void) {
+/* sprite_loadFrameParamsAndAdvance_813853C(r1, r3, r5 = object, r10 = toolkit) */
+Next sprite_loadFrameParamsAndAdvance_813853C(void) {
     publish_params_and_animate(R1, R3, R5, R10);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8138550 ── */
+/* ── sprite_copyHalfwordAndAdvanceAnim_8138550 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result_sub_8138550;
 /* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
@@ -14238,14 +14238,14 @@ static void publish_value_and_advance_anim(u32 toolkit, u32 object, u32 r1, u32 
     call_sprite_advanceAnimFrame_sub_8138550(value, r1, block, r3, object);
 }
 
-/* sub_8138550(r5 = object, r10 = toolkit; r1, r3 passed through to the animation routine)
+/* sprite_copyHalfwordAndAdvanceAnim_8138550(r5 = object, r10 = toolkit; r1, r3 passed through to the animation routine)
  * Output registers are whatever sprite_advanceAnimFrame leaves in them. */
-Next sub_8138550(void) {
+Next sprite_copyHalfwordAndAdvanceAnim_8138550(void) {
     publish_value_and_advance_anim(R10, R5, R1, R3);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8138560 ── */
+/* ── sprite_copyHalfwordAndAdvanceAnim_8138560 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result_sub_8138560;
 /* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
@@ -14270,13 +14270,13 @@ static void record_anim_and_advance_sprite(u32 toolkit, u32 r1, u32 r3, u32 obje
     call_sprite_advanceAnimFrame_sub_8138560(anim, r1, work, r3, object);
 }
 
-/* sub_8138560(r5 = object, r10 = toolkit; r1, r3 passed on to sprite_advanceAnimFrame) */
-Next sub_8138560(void) {
+/* sprite_copyHalfwordAndAdvanceAnim_8138560(r5 = object, r10 = toolkit; r1, r3 passed on to sprite_advanceAnimFrame) */
+Next sprite_copyHalfwordAndAdvanceAnim_8138560(void) {
     record_anim_and_advance_sprite(R10, R1, R3, R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8138570 ── */
+/* ── sprite_copyHalfwordAndAdvanceAnim_8138570 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result_sub_8138570;
 /* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
@@ -14301,8 +14301,8 @@ static void publish_and_advance_anim(u32 r1, u32 r3, u32 object, u32 toolkit) {
     call_sprite_advanceAnimFrame_sub_8138570(value, r1, unk_block, r3, object);
 }
 
-/* sub_8138570(r1, r3, r5 = object, r10 = toolkit) */
-Next sub_8138570(void) {
+/* sprite_copyHalfwordAndAdvanceAnim_8138570(r1, r3, r5 = object, r10 = toolkit) */
+Next sprite_copyHalfwordAndAdvanceAnim_8138570(void) {
     publish_and_advance_anim(R1, R3, R5, R10);
     RETURN_TO_CALLER();
 }
@@ -14570,14 +14570,14 @@ Next sub_8138730(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8138750 ── */
+/* ── scene_getStateBlockPtr_8138750 ── */
 /* Return the guest address of the work-RAM block at unk_2011CE0. */
 u32 get_unk_2011CE0(void) {
     return A_unk_2011CE0;
 }
 
-/* sub_8138750() -> r0 = address of unk_2011CE0 */
-Next sub_8138750(void) {
+/* scene_getStateBlockPtr_8138750() -> r0 = address of unk_2011CE0 */
+Next scene_getStateBlockPtr_8138750(void) {
     R0 = get_unk_2011CE0();
     RETURN_TO_CALLER();
 }

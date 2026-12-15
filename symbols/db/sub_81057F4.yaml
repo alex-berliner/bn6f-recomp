@@ -2,24 +2,27 @@ name: sub_81057F4
 address: '0x081057F4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_initVarsAndTargetPlayer_81057F4. Sets up the Falzar attack variables
-  for a new attack: difficulty tier, init flag, panel callback, attack parameters, and the target player
-  object.'
+summary: 'Proposed name: aiAttack_initVarsAndTargetPlayer_81057F4. Sets up the Falzar attack variables for a new
+  attack: difficulty tier, init flag, panel callback, attack parameters, and the target player object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_81054D8 is the Falzar AI step that gates the attack, and this function is the setup that
-    runs when an attack begins.
+  detail: sub_81054D8 is the Falzar AI step that gates the attack, and this function is the setup that runs when
+    an attack begins.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81057F4|aiAttack_initVarsAndTargetPlayer_81057F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It stores the difficulty tier, sets the init flag, installs a panel choose callback, loads attack
-    stats, finds the opposing player with battle_findPlayer, and then calls object_setAttack0 with state
-    0xC.
+  detail: It stores the difficulty tier, sets the init flag, installs a panel choose callback, loads attack stats,
+    finds the opposing player with battle_findPlayer, and then calls object_setAttack0 with state 0xC.
 open_questions:
 - The exact meaning of state 0xC and of the panel callback is not visible in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

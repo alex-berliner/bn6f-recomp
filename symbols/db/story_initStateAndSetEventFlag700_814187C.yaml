@@ -1,0 +1,62 @@
+name: story_initStateAndSetEventFlag700_814187C
+address: '0x0814187C'
+kind: function
+status: probable
+summary: 'Proposed name: story_initStateAndSetEventFlag700_814187C. Clears the 16-byte block at eStruct2001010+8,
+  stores 0x50 at eStruct2001010+0x10, sets story event flag 700 (group 7, index 0), and returns 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It zeroes 0x10 bytes at offset 8 of a global struct, writes 0x50 to offset 0x10, sets event
+    flag EVENT_700 through SetEventFlagFromImmediate, and returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_814189A calls it, and chatbox_8043A5C refers to it. The chatbox handler acts on NaviCust
+    programs, which hints at a NaviCust state reset, but this is not confirmed by the code shown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814187C|story_initStateAndSetEventFlag700_814187C'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The C calls ZeroFillByWord with eStruct2001010+8 and length 0x10, then stores 0x50 at eStruct2001010+0x10.
+    The assembly does the same: bl ZeroFillByWord, then strb r0 with #0x50 at [r5,#0x10].'
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814187C' bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The C calls SetEventFlagFromImmediate(7, 0), matching the movflag EVENT_700 in the assembly
+    and the confirmed callee. The assembly ends with mov r0, #0, and the C sets the return value to 0.'
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_814189A calls sub_814187C as its first step, so the function is used as a setup step, which
+    fits its described role.
+  refs:
+  - cport/src/game/asm37_1.c
+open_questions:
+- What the global struct at 0x2001010 holds, and whether the reset is tied to NaviCust or to a story step.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_814187C -> story_initStateAndSetEventFlag700_814187C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_814187C

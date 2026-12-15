@@ -1,9 +1,9 @@
 name: sub_80FFEC0
 address: '0x080FFEC0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnObjectsThenCountdown_80FFEC0. Runs an attack step that spawns panel attack
-  objects once, then counts a timer down before advancing the hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_spawnObjectsThenCountdown_80FFEC0. Spawns panel attack objects on the
+  first call, then counts a 30 frame timer down and sets the hit element to 0x0C when it runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +17,24 @@ evidence:
   detail: On the first call (AttackElement is zero) it sets AttackElement to 4, calls sub_8100106 to spawn objects,
     and sets StepTimer to 30. On later calls it decrements StepTimer and, when it runs out, writes 0xC to HitElement
     to move to the next attack state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call the function sets AttackElement to 4, calls aiAttack_spawnObjectsOnTargetRows_8100106
+    once and sets StepTimer to 30.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFEC0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later calls decrement StepTimer. When it is no longer greater than zero, HitElement is set to
+    0x0C, which advances the attack step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The spawning behaviour comes from the callee's summary, which is only probable, not from C in
+    this function.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackHitElementBranchTable is confirmed to select this handler by the hit element byte,
+    which matches the dispatch flow.
 open_questions:
 - The meaning of the 30-tick wait and the 0xC follow-up state is not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

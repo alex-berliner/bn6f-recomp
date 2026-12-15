@@ -2,29 +2,32 @@ name: sub_80EEF70
 address: '0x080EEF70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_beastJumpLandOnFuturePanel_80EEF70. Counts down a short timer, then
-  lands the attacking object on its reserved future panel, clears the airborne flag, and advances the
-  attack to its next step.'
+summary: 'Proposed name: aiAttack_beastJumpLandOnFuturePanel_80EEF70. Counts down a short timer, then lands the
+  attacking object on its reserved future panel, clears the airborne flag, and advances the attack to its next step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80EEE60 dispatches the Beast Jump attack steps by HitElement, and this function is one of
-    those steps. Its name fits the Beast Jump pattern alongside the existing aiAttack_moveToFuturePanelThenHit_80FA780.
+  detail: sub_80EEE60 dispatches the Beast Jump attack steps by HitElement, and this function is one of those steps.
+    Its name fits the Beast Jump pattern alongside the existing aiAttack_moveToFuturePanelThenHit_80FA780.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEF70|aiAttack_beastJumpLandOnFuturePanel_80EEF70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, releases the panel reservation,
-    recalculates pixel coordinates and collision panels, and clears flag 0x40. This is the landing on
-    the target panel.
+  detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, releases the panel reservation, recalculates
+    pixel coordinates and collision panels, and clears flag 0x40. This is the landing on the target panel.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the timer runs out it sets HitElement to 0x10 and resets the timer to 3, which hands control
-    to the next step.
+  detail: When the timer runs out it sets HitElement to 0x10 and resets the timer to 3, which hands control to the
+    next step.
 open_questions:
-- The exact meaning of flag 0x40 and of animation 3 is not shown in the context, so the airborne reading
-  is inferred from the Beast Jump name.
+- The exact meaning of flag 0x40 and of animation 3 is not shown in the context, so the airborne reading is inferred
+  from the Beast Jump name.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

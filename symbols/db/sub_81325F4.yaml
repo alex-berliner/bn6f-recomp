@@ -2,8 +2,8 @@ name: sub_81325F4
 address: '0x081325F4'
 kind: function
 status: confirmed
-summary: 'Proposed name: menu_lookupSubStateByte_81325F4. 8-bit table lookup from a 10-entry constant
-  byte table indexed by caller-supplied value.'
+summary: 'Proposed name: menu_lookupSubStateByte_81325F4. 8-bit table lookup from a 10-entry constant byte table
+  indexed by caller-supplied value.'
 interface: uint8_t lookupByte_81325F4(uint32_t index); // r0 in -> r0 byte out; r1 left pointing at table base
 details: 'Loads the address of byte_8132600 into r1, then returns the byte at [r1 + r0].
 
@@ -58,19 +58,18 @@ evidence:
   reproduce: grep -l '^081325f4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: 'The function is a bare table read: it loads the address of byte_8132600 and returns ldrb [table
-    + r0] with no side effects.'
+  detail: 'The function is a bare table read: it loads the address of byte_8132600 and returns ldrb [table + r0]
+    with no side effects.'
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_8132614 calls it with the byte at [r5+0x12] when the menu choice is 0x18 or 0x1C, and writes
-    the result to [r5+2] as the sub-state code. This makes it a table that maps a stored index to a state
-    code.
+  detail: sub_8132614 calls it with the byte at [r5+0x12] when the menu choice is 0x18 or 0x1C, and writes the result
+    to [r5+2] as the sub-state code. This makes it a table that maps a stored index to a state code.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81325F4|menu_lookupSubStateByte_81325F4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81325F4|menu_lookupSubStateByte_81325F4' bn6f | grep
+    -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-11'
@@ -80,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

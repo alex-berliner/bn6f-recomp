@@ -1,0 +1,49 @@
+name: battleObject_pickRandomOtherPanel_80CF332
+address: '0x080CF332'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_pickRandomOtherPanel_80CF332. Picks a random panel other than the
+  object''s current one that passes the filter for the object''s alliance, returning its column and row.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 2bc76b990; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CF332(' -- cport/src/game
+  result: 2bc76b990
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine loads a filter pair per alliance, calls object_getPanelsExceptCurrentFiltered to
+    collect candidate panels, then uses GetPositiveSignedRNG and a BIOS divide to choose one index from
+    the list.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller sub_80CF2B4 is the enemy object spawn and hit region tick, which would need a random
+    free panel to place a spawned or moving object on. The callee object_getPanelsExceptCurrentFiltered
+    is described as collecting filtered panels excluding the object's own panel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF332|battleObject_pickRandomOtherPanel_80CF332'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact filter bitmasks for each alliance and the specific use made by the caller are not shown in
+  the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80CF332 -> battleObject_pickRandomOtherPanel_80CF332
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CF332

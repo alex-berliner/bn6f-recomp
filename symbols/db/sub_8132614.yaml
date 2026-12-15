@@ -2,8 +2,8 @@ name: sub_8132614
 address: '0x08132614'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_advanceChoiceSubState_8132614. Dispatches on sub_8132290''s menu choice,
-  sets a flag byte, picks a sub-state via lookup, and writes the next handler index into the menu record.'
+summary: 'Proposed name: menu_advanceChoiceSubState_8132614. Dispatches on sub_8132290''s menu choice, sets a flag
+  byte, picks a sub-state via lookup, and writes the next handler index into the menu record.'
 interface: void sub_8132614(struct MenuRecord *r5) * ; returns nz=1 in Z due to `mov r0,
 details: "Calls `sub_803EBB8` (some menu helper), then forces `[R5+1] = 8` (a fixed \"menu open\" or\ntype byte).\
   \ Calls `sub_8132290` (likely a \"wait for selection\" routine that returns the\nhighlighted/pressed option id\
@@ -53,20 +53,20 @@ evidence:
   reproduce: grep -l '^08132614 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls the menu state dispatcher, then compares the returned state against 0x18,
-    0x1C, 0x20 and 0x24. It stores 8 in [r5+1], a looked-up or fixed code in [r5+2], and 4 in [r5+3].
+  detail: The function calls the menu state dispatcher, then compares the returned state against 0x18, 0x1C, 0x20
+    and 0x24. It stores 8 in [r5+1], a looked-up or fixed code in [r5+2], and 4 in [r5+3].
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: chatbox_dispatchEventByOffset and chatbox_checkMaskPollInputs_812AEFC both call it to advance
-    the menu-choice handler, which fits a per-tick step of a menu state machine.
+  detail: chatbox_dispatchEventByOffset and chatbox_checkMaskPollInputs_812AEFC both call it to advance the menu-choice
+    handler, which fits a per-tick step of a menu state machine.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132614|menu_advanceChoiceSubState_8132614'
-    bn6f | grep -v '// symdb:'
-  result: '18 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s,
-    and 1 more'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132614|menu_advanceChoiceSubState_8132614' bn6f
+    | grep -v '// symdb:'
+  result: '18 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s, and 1
+    more'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -79,6 +79,10 @@ changes:
 - date: '2026-10-18'
   what: doc comment (symdb block) at the definition
   where: bn6f a625223e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

@@ -2,13 +2,13 @@ name: sub_8045FC6
 address: '0x08045FC6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_runSharedTextEntry_8045FC6. Runs the shared text routine in its first
-  variant, forwarding the caller''s four arguments.'
+summary: 'Proposed name: chatbox_runSharedTextEntry_8045FC6. Runs the shared text routine in its first variant,
+  forwarding the caller''s four arguments.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2b; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2b; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_2.c
   reproduce: git log -1 --format=%h -S'Next sub_8045FC6(' -- cport/src/game
@@ -22,16 +22,20 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: reqBBS_changeChatboxHeader redraws a chatbox header, and sub_803B522 is a tutorial-script dispatcher.
-    Both point to chatbox text output, though sprite_advanceAnimFrame is also a caller and does not fit
-    this reading.
+    Both point to chatbox text output, though sprite_advanceAnimFrame is also a caller and does not fit this reading.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8045FC6|chatbox_runSharedTextEntry_8045FC6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8045FC6|chatbox_runSharedTextEntry_8045FC6' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm36.s, bn6f/asm/reqBBS.s'
 readable_c: cport/src/game/asm03_2.c
 open_questions:
-- The shared body loc_8045FEE is not described, so the exact operation and the meaning of the selectors
-  r0 and r3 are unknown.
+- The shared body loc_8045FEE is not described, so the exact operation and the meaning of the selectors r0 and r3
+  are unknown.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

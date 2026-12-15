@@ -18,7 +18,7 @@ sub_8127FE4	sub_8127FE4	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-053
 battle_checkSubFlags_8128280	battle_checkSubFlags_8128280	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-053938	2a51d63060	register form, old prompt; queued for retype
 sub_8123574	sub_8123574	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-095723	e6190af592	register form, old prompt; queued for retype
 chatbox_restore_8123790	chatbox_restore_8123790	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-095723	e6190af592	register form, old prompt; queued for retype
-sub_8049E84	sub_8049E84	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-203740	d9d3211484	register form, old prompt; queued for retype
+chatbox_dispatchSubstateStep_8049E84	chatbox_dispatchSubstateStep_8049E84	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-203740	d9d3211484	register form, old prompt; queued for retype
 battle_initOverlayScene_8049EBC	battle_initOverlayScene_8049EBC	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-203740	d9d3211484	register form, old prompt; queued for retype
 sub_8049F20	sub_8049F20	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-203740	d9d3211484	register form, old prompt; queued for retype
 sub_8049F70	sub_8049F70	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-203740	d9d3211484	register form, old prompt; queued for retype

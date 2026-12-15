@@ -2,24 +2,27 @@ name: sub_802E454
 address: '0x0802E454'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_readRecordHalfword4_802E454. Reads the halfword stored at offset 4 of
-  a looked-up battle record.'
+summary: 'Proposed name: battle_readRecordHalfword4_802E454. Reads the halfword stored at offset 4 of a looked-up
+  battle record.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls sub_802E490 to get a record pointer, then loads the halfword at offset 4
-    from it and returns it. It does no other processing.
+  detail: The function calls sub_802E490 to get a record pointer, then loads the halfword at offset 4 from it and
+    returns it. It does no other processing.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_checkBgParamsUnset_802E86C compares this value against 0xFFFF along with two background
-    parameters, and copy_updateAnimatedStrip uses it during background strip copying. This points to a
-    background-related field.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E454|battle_readRecordHalfword4_802E454'
-    bn6f | grep -v '// symdb:'
+  detail: battle_checkBgParamsUnset_802E86C compares this value against 0xFFFF along with two background parameters,
+    and copy_updateAnimatedStrip uses it during background strip copying. This points to a background-related field.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E454|battle_readRecordHalfword4_802E454' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 open_questions:
-- The meaning of the field at offset 4 is not documented. The name only describes the read, not what the
-  value controls.
+- The meaning of the field at offset 4 is not documented. The name only describes the read, not what the value controls.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

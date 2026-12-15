@@ -1,0 +1,47 @@
+name: battleObject_clearLinkFlagAndFree_80B843C
+address: '0x080B843C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_clearLinkFlagAndFree_80B843C. Clears the flag that the linked owner
+  uses to track this battle object, then frees the object''s memory slot.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B843C(' -- cport/src/game
+  result: b2e7974f5
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It reads a pointer from the object's extra variables, writes 0 to the byte it points to, and
+    then tail-calls object_freeMemory on the object.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller t1_0x1_80B8210 is a per-state dispatcher for battle objects, and the callee object_freeMemory
+    releases the object's slot, so this is the removal path.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B843C|battleObject_clearLinkFlagAndFree_80B843C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What the linked byte means for its owner is not given in the context. The name assumes it is a link
+  flag.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80B843C -> battleObject_clearLinkFlagAndFree_80B843C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80B843C

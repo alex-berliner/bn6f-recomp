@@ -1,9 +1,10 @@
 name: sub_80CEB9C
 address: '0x080CEB9C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_countdownToNextAction_80CEB9C. Counts a short timer down on first entry and,
-  when it runs out, switches the battle object to a new action and resets its phase.'
+status: probable
+summary: 'Proposed name: battleObject_countdownToNextAction_80CEB9C. When the object''s phase is 0, sets
+  the phase to 4 and starts a timer at 11. Each call decrements the timer. When it reaches zero or below,
+  sets the current action to 4 and clears the phase and phase-initialized halfword.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB9C|battleObject_countdownToNextAction_80CEB9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C matches the assembly. A zero CurPhase starts the state (phase 4, timer 0xB). The timer
+    is then decremented and the function returns while it stays above zero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB9C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer is no longer positive, the function stores 4 to CurAction and writes 0 to the
+    CurPhaseAndPhaseInitialized halfword, which resets the phase. The 'switch to a new action and reset
+    its phase' part of the summary is accurate.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The tick function that calls this one is a probable entry. It only supports the idea that this
+    is a per-frame wait routine. The unit 'frames' comes from the C comment and is not confirmed by the
+    assembly alone.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What action 4 does and why the wait lasts 11 frames are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

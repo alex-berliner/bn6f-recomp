@@ -1,9 +1,9 @@
 name: sub_3006F20
 address: '0x03006F20'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: sprite_skipDescriptorHeader_3006F20. Advances a descriptor pointer past a 4-byte header
-  and returns the new pointer.'
+  by adding 4 to r0, then returns the new pointer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F20|sprite_skipDescriptorHeader_3006F20' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The whole body is add r0, #4 followed by mov pc, lr. It takes a pointer in r0 and returns that pointer
+    plus 4, which matches the summary exactly.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F20' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sprite_queueTileGrid is described as reading tile descriptors from a static table, which fits
+    a 4-byte descriptor header being skipped.
 open_questions:
 - Whether the four-byte header is the layout described in the caller, and what sub_3006A5E does with the pointer.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,4 +35,12 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
   tool: tools/symdoc.py

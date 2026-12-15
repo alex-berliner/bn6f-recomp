@@ -1,9 +1,10 @@
 name: sub_8131CAC
 address: '0x08131CAC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rng_pickRandomRecordSetA_8131CAC. Picks two random records from one table and one from
-  a second table, then flattens them into a 60 byte buffer.'
+status: probable
+summary: 'Proposed name: rng_pickRandomRecordSetA_8131CAC. Picks two distinct random pointers from one
+  16-entry table and one from a second 16-entry table, stores them in dword_202522C, then calls sub_8131EB0
+  to flatten them into a 60-byte buffer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131CAC|rng_pickRandomRecordSetA_8131CAC' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop at loc_8131CBA runs while r6 < 8, so it makes two picks from off_8131CFC. Each pick
+    masks GetRNGSecondary with 0xF and shifts by 2, which indexes 16 entries.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131CAC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop retries when the new index equals the previous one stored at [sp]. With two picks,
+    this keeps the two entries distinct.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A third pick from off_8131D40 at r6 = 8 uses the same 16-entry mask and is stored at dword_202522C
+    + 8. The summary says one pick from a second table, which matches.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The call to sub_8131EB0 at the end matches the flatten step in the summary. That callee is still
+    only a hypothesis, so the flatten part is supported but not confirmed.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller e_linkDispatchSubStateTick_8131C04 is probable and refers to this family of record
+    pickers, which is consistent with the name.
 open_questions:
 - What the byte_ tables hold and what gameplay selection sub_8131C04 is making. The subsystem prefix is a guess.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions

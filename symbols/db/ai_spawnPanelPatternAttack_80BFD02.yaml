@@ -1,0 +1,48 @@
+name: ai_spawnPanelPatternAttack_80BFD02
+address: '0x080BFD02'
+kind: function
+status: probable
+summary: 'Proposed name: ai_spawnPanelPatternAttack_80BFD02. Spawns a panel attack hit on each panel of
+  a chosen pattern, measured from the user''s panel and mirrored to the user''s facing.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BFD02(' -- cport/src/game
+  result: 86fb34c85
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The loop reads a zero-terminated list of (column, row) byte pairs for the pattern, multiplies
+    the column by the facing direction, adds the user's PanelX and PanelY, and calls ai_spawnPanelAttackHit_80D07A0
+    for each entry. It also sets a header flag on each spawned object.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only listed caller is battle_objectGroundShakeUpdate, which calls it as a helper during
+    a timed phase. The callee ai_spawnPanelAttackHit_80D07A0 spawns the hit objects, which fits the name.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFD02|ai_spawnPanelPatternAttack_80BFD02'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The caller is a camera shake and rumble routine, so it is unclear which attack this pattern belongs
+  to. The meaning of the pattern index and variant values is not known.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80BFD02 -> ai_spawnPanelPatternAttack_80BFD02
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BFD02

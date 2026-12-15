@@ -1,0 +1,182 @@
+name: battleObject_runCollisionFrameStep_80C5E44
+address: '0x080C5E44'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_runCollisionFrameStep_80C5E44. Per-frame collision step for a battle
+  object: refreshes its collision data and contact effect, then either dispatches the object''s current
+  action handler or tears it down if the battle has ended.'
+interface: "void sub_80C5E44(void);\n  // implicit in: r4, r5 (battle object), r7, r8, r10, lr\n  // implicit\
+  \ out: r5, r8, r9, r10, r11, r12\n  // clobbers: r0, r1, r2, r3, r6, lr; flags nzcv\n  // preserved:\
+  \ r4, r7\n"
+details: 'Reads r5 as the active battle object. Calls object_removeCollisionData,
+
+  then object_spawnCollisionEffect. Reads the object''s oObjectHeader_Flags
+
+  byte at r5+0x10; bit 0x10 forces the "battle-over" branch to be skipped
+
+  entirely. If bit 0x10 is clear and battle_isBattleOver returns nonzero,
+
+  calls object_clearCollisionRegion, writes CUR_STATE_DESTROY into
+
+  r5+oBattleObject_CurStateActionPhaseAndPhaseInitialized and returns.
+
+  Otherwise indexes oBattleObject_CurAction (r5+...) into the dispatch
+
+  table at off_80C5E7C (currently two entries: sub_80C5E84 and
+
+  sub_80C5F0C, called with r0 = action index, r1 = handler address, via
+
+  a `mov lr,pc; bx r1` tail-call) and finally calls
+
+  object_presentCollisionData before returning.
+
+
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).'
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
+    sub_80C5E44
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80C5E44
+
+    ./wf verify --function sub_80C5E44 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-223927-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80C5E44
+
+    ./wf verify --function sub_80C5E44 --snapshots build-snapshots'
+  result: 0 compared, 0 differed, 0 out of domain (verify run convert-20261011-223927-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80C5E44
+
+    ./wf verify --function sub_80C5E44 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-223927-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: story9.'
+  reproduce: grep -l '^080c5e44 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller t3_0x9_80C5DDC dispatches a per-frame state handler, which matches a per-frame step
+    that runs one action for the object.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5E44|battleObject_runCollisionFrameStep_80C5E44'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls object_removeCollisionData and object_spawnCollisionEffect first, then checks battle_isBattleOver.
+    If the battle is over it clears the collision region and sets the state to destroy. Otherwise it jumps
+    through the CurAction table and calls object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The action table holds battleObject_panelBreakEffectTimer_80C5E84 and battleObject_waitForFrameEndThenDestroy_80C5F0C,
+    which are both action handlers that end in a destroy or break step.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm31.c
+  where: recomp 963ede1
+  tool: tools/wf convert (hyper/glm-5.3-flash+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80C5E44 -> battleObject_runCollisionFrameStep_80C5E44
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31.c
+coverage:
+- story9
+open_questions:
+- What is the meaning of oObjectHeader_Flags bit 0x10 (objects that skip the battle-over check, e.g. persistent
+  field-style entities)?
+- How many entries does the action dispatch table at off_80C5E7C grow to in the final ROM (size seen here
+  is 2)?
+- Is r8 (preserved through this frame) a per-frame scratch register for the battle subsystem, or caller-specific?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-223927
+- recomp 963ede1
+signature:
+  c: void sub_80C5E44(u32 arg1, T3BattleObject *self, T3BattleObject *linked, CollisionData *collision)
+  params:
+  - reg: r4
+    type: u32
+    name: arg1
+  - reg: r5
+    type: T3BattleObject *
+    name: self
+  - reg: r7
+    type: T3BattleObject *
+    name: linked
+  - reg: r8
+    type: CollisionData *
+    name: collision
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r5
+  - r8
+  - r10
+  confidence: unsure
+  decided_by: '-'
+  evidence:
+  - 'contract (lifter, refined): may read r4 r5 r7 r8; result none'
+  - 'liveness: r5 r8, but through a callee it could not narrow'
+  - 'r4: captures: 40 calls, int 0x3, 0x9'
+  - 'r5: captures: 40 calls, struct eT3BattleObject0, eT3BattleObject1, eT3BattleObject2'
+  - 'r7: captures: 40 calls, ram eT3BattleObjects, eT3BattleObject1_LinkedList_Prev, eT3BattleObject2_LinkedList_Prev'
+  - 'r8: captures: 40 calls, struct eCollisionData0, eCollisionData5, eCollisionData6'
+  - 'model minimax/MiniMax-M3: r4/r7 are passed to object_removeCollisionData; r5 is the object; r8 is
+    the CollisionData passed to object_presentCollisionData.'
+  - 'disagreement: r5: T3BattleObject *, captures pointed at T1BattleObject'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:d4ca62d5cee1b7ac
+  range: 0x080C5E44-0x080C5E84
+  contract: r4 r5 r7 r8 r10 lr -> r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 r6 lr
+  callees:
+    object_removeCollisionData: nz c v r1 r2 r3 r4 r5 r6 r7
+    object_spawnCollisionEffect: nz c v r1 r2 r3 r4 r5 r6 r7 lr
+    battle_isBattleOver: nz r0 r1 r3
+    object_presentCollisionData: nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 lr
+    object_clearCollisionRegion: nz r0 r1
+  headers: 5e24f136f26a
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-223927
+  body: b930881e41faceb9
+  installed: 963ede1
+  stamped: '2026-10-12'
+previous_names:
+- sub_80C5E44

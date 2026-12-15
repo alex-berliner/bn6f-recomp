@@ -1,0 +1,49 @@
+name: battle_initArmAttachedEffectObject_80E091C
+address: '0x080E091C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_initArmAttachedEffectObject_80E091C. First-frame setup of an effect object
+  attached to an actor''s arm: loads its sprite from a table, makes it visible, sets its facing, and runs
+  its first update.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp fa7f30c62; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80E091C(' -- cport/src/game
+  result: fa7f30c62
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only listed caller, t4_0x6_80E08FC, is a per-frame state machine for an effect object attached
+    to an actor's arm, so this function is the setup step of that machine.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E091C|battle_initArmAttachedEffectObject_80E091C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It indexes a table by Param1 times 8, reads the sprite category and index, and calls sprite_load
+    with mode 0x80. It then sets the visible bit 0x02 in the object flags, applies the facing from object_getFlip
+    through sprite_setFlip, sets the state to CUR_STATE_UPDATE, and calls battle_updateArmAttachedEffectObject.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact name of the state in t4_0x6_80E08FC that calls this function is not in the context, so the
+  'first-frame' wording rests on the C comment and the state setup.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E091C -> battle_initArmAttachedEffectObject_80E091C
+  where: bn6f 59ad1192
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E091C

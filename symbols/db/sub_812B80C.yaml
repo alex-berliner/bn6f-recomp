@@ -2,28 +2,32 @@ name: sub_812B80C
 address: '0x0812B80C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_runCommMenuFrame_812B80C. Runs one frame of the link comm menu: draws the
-  bottom bar when needed, runs the sub-state handler picked by the state byte, and draws the chip cursor
-  while a link state is active.'
+summary: 'Proposed name: link_runCommMenuFrame_812B80C. Runs one frame of the link comm menu: draws the bottom bar
+  when needed, runs the sub-state handler picked by the state byte, and draws the chip cursor while a link state
+  is active.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: HandleCommMenu81291E8 is the comm-menu state dispatcher and tail-calls this routine, so it is
-    the per-frame step of that menu.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B80C|link_runCommMenuFrame_812B80C'
-    bn6f | grep -v '// symdb:'
+  detail: HandleCommMenu81291E8 is the comm-menu state dispatcher and tail-calls this routine, so it is the per-frame
+    step of that menu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B80C|link_runCommMenuFrame_812B80C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It indexes a jump table with the state byte at [r5+2] and calls the selected handler, which
-    is the same pattern as the other comm-menu sub-state handlers such as link_verifyChecksumAndMatchPartner
-    and e_recvQueueEntries.
+  detail: It indexes a jump table with the state byte at [r5+2] and calls the selected handler, which is the same
+    pattern as the other comm-menu sub-state handlers such as link_verifyChecksumAndMatchPartner and e_recvQueueEntries.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls battle_drawBattleBottomBar and battle_runFrameUpdate each frame, and only ends with
-    the chip cursor setup when the eStruct flag is nonzero.
+  detail: It calls battle_drawBattleBottomBar and battle_runFrameUpdate each frame, and only ends with the chip
+    cursor setup when the eStruct flag is nonzero.
 open_questions:
 - The exact meaning of the state values in the jump table and of the flag checked at the end is not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py

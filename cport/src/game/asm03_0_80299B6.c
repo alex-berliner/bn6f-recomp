@@ -3151,10 +3151,10 @@ static inline call_chatbox_runScript_result_battle_panelTargetCursorUpdate call_
 }
 
 typedef struct { u32 r0, r1, r2, r5; bool z, n, c, v; } call_sub_802AF0E_result;
-/* register form: generated wrapper: sub_802AF0E has no typed C interface yet */
+/* register form: generated wrapper: battle_placeEnemyOnSlotPanel_802AF0E has no typed C interface yet */
 static inline call_sub_802AF0E_result call_sub_802AF0E(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_802AF0E);
+    GUEST_CALL(battle_placeEnemyOnSlotPanel_802AF0E);
     return (call_sub_802AF0E_result){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -3242,13 +3242,13 @@ static u32 update_panel_target_cursor(u32 menu, u32 toolkit_addr, u32 r2) {
     }
 
     /* Draw the cursor. (The original also builds a position word from the panel
-     * coordinates in r0, but sub_802AF0E only takes r5.) */
+     * coordinates in r0, but battle_placeEnemyOnSlotPanel_802AF0E only takes r5.) */
     call_sub_802AF0E(menu);
     return r3;
 }
 
 /* battle_panelTargetCursorUpdate(r2, r5 = targeting menu, r10 = toolkit)
- * r0-r2 and the flags are left as sub_802AF0E returns them. */
+ * r0-r2 and the flags are left as battle_placeEnemyOnSlotPanel_802AF0E returns them. */
 Next battle_panelTargetCursorUpdate(void) {
     R3 = update_panel_target_cursor(R5, R10, R2);
     RETURN_TO_CALLER();
@@ -3257,10 +3257,10 @@ Next battle_panelTargetCursorUpdate(void) {
 /* ── object_waitCountdownStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r5; bool z, n, c, v; } call_sub_802AF0E_result_object_waitCountdownStep;
-/* register form: generated wrapper: sub_802AF0E has no typed C interface yet */
+/* register form: generated wrapper: battle_placeEnemyOnSlotPanel_802AF0E has no typed C interface yet */
 static inline call_sub_802AF0E_result_object_waitCountdownStep call_sub_802AF0E_object_waitCountdownStep(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_802AF0E);
+    GUEST_CALL(battle_placeEnemyOnSlotPanel_802AF0E);
     return (call_sub_802AF0E_result_object_waitCountdownStep){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -3273,9 +3273,9 @@ static inline call_sub_802AF0E_result_object_waitCountdownStep call_sub_802AF0E_
 #define WAIT_DONE_STEP  4
 
 /* register form: callers branch on the flags, which come from the timer decrement while waiting
- * but are whatever sub_802AF0E leaves once the wait ends, so only the waiting path may set them. */
+ * but are whatever battle_placeEnemyOnSlotPanel_802AF0E leaves once the wait ends, so only the waiting path may set them. */
 /* Count one frame off the object's wait timer. When it runs out, move the object on to its next
- * phase. Returns the r0 left behind: the frames remaining, or sub_802AF0E's result. */
+ * phase. Returns the r0 left behind: the frames remaining, or battle_placeEnemyOnSlotPanel_802AF0E's result. */
 static u32 count_down_wait(u32 object) {
     u32 framesBefore = LD32(object + WAIT_TIMER_OFFSET);
     u32 framesLeft = framesBefore - 1;
@@ -3291,7 +3291,7 @@ static u32 count_down_wait(u32 object) {
     return call_sub_802AF0E_object_waitCountdownStep(object).r0;
 }
 
-/* object_waitCountdownStep(r5 = object) -> r0, flags (r1, r2 are left by sub_802AF0E) */
+/* object_waitCountdownStep(r5 = object) -> r0, flags (r1, r2 are left by battle_placeEnemyOnSlotPanel_802AF0E) */
 Next object_waitCountdownStep(void) {
     R0 = count_down_wait(R5);
     RETURN_TO_CALLER();
@@ -3659,7 +3659,7 @@ Next battle_spawnEnemyDecompressSprite(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802AF0E ── */
+/* ── battle_placeEnemyOnSlotPanel_802AF0E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battle_getEnemySpriteBySlot has no typed C interface yet */
 static inline u32 call_battle_getEnemySpriteBySlot_sub_802AF0E(u32 r5) {
@@ -3707,8 +3707,8 @@ static void place_enemy_on_slot_panel(u32 slot_record) {
     call_object_setCoordinatesFromPanels(enemy);
 }
 
-/* sub_802AF0E(r5 = slot record); r5 is preserved. */
-Next sub_802AF0E(void) {
+/* battle_placeEnemyOnSlotPanel_802AF0E(r5 = slot record); r5 is preserved. */
+Next battle_placeEnemyOnSlotPanel_802AF0E(void) {
     u32 slot_record = R5;
     place_enemy_on_slot_panel(slot_record);
     R5 = slot_record;
@@ -4876,11 +4876,11 @@ static inline call_PlaySoundEffect_result_chipAnimFolderCycle call_PlaySoundEffe
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6; } call_sub_802B8B0_result;
-/* register form: generated wrapper: sub_802B8B0 has no typed C interface yet */
+/* register form: generated wrapper: chip_drawNameGlyphStrip_802B8B0 has no typed C interface yet */
 static inline call_sub_802B8B0_result call_sub_802B8B0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_802B8B0);
+    GUEST_CALL(chip_drawNameGlyphStrip_802B8B0);
     return (call_sub_802B8B0_result){ R2, R3, R4, R5, R6 };
 }
 
@@ -4972,7 +4972,7 @@ Next chipAnimFolderCycle(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802B8B0 ── */
+/* ── chip_drawNameGlyphStrip_802B8B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 bg2_scroll_x_tile(void);
 /* generated wrapper: get_bg2ScrollXTile calls its typed function bg2_scroll_x_tile directly (C values, no guest registers) */
@@ -5016,10 +5016,10 @@ static void draw_tile_strip(u32 first_tile, u32 slot, u32 tiles) {
     call_bg_copyTilesIfRequested(x, y, 3, tiles, PANEL_ROW_WIDTH, PANEL_ROWS);
 }
 
-/* sub_802B8B0(r0 = first tile, r1 = slot); r2, r3, r6 are left as the tile copy leaves them */
+/* chip_drawNameGlyphStrip_802B8B0(r0 = first tile, r1 = slot); r2, r3, r6 are left as the tile copy leaves them */
 /* register form: the tile buffer lives on the guest stack and its address is passed to
  * bg_copyTilesIfRequested; r4/r5 carry that callee's arguments and must be restored */
-Next sub_802B8B0(void) {
+Next chip_drawNameGlyphStrip_802B8B0(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     SP -= PANEL_FRAME_SIZE;
     draw_tile_strip(R0, R1, SP);
@@ -5117,11 +5117,11 @@ static inline call_sub_802B9E4_result_chip_previewShowSelectedChip call_sub_802B
 }
 
 typedef struct { u32 r3, r4, r5, r6; } call_sub_802B8B0_result_chip_previewShowSelectedChip;
-/* register form: generated wrapper: sub_802B8B0 has no typed C interface yet */
+/* register form: generated wrapper: chip_drawNameGlyphStrip_802B8B0 has no typed C interface yet */
 static inline call_sub_802B8B0_result_chip_previewShowSelectedChip call_sub_802B8B0_chip_previewShowSelectedChip(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_802B8B0);
+    GUEST_CALL(chip_drawNameGlyphStrip_802B8B0);
     return (call_sub_802B8B0_result_chip_previewShowSelectedChip){ R3, R4, R5, R6 };
 }
 

@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_80946C4 ── */
+/* ── cutscene_loadInitGraphics_80946C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result;
 /* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
@@ -27,8 +27,8 @@ static u32 load_init_graphics_80946C4(void) {
     return 0;
 }
 
-/* sub_80946C4() -> nz (always zero) */
-Next sub_80946C4(void) {
+/* cutscene_loadInitGraphics_80946C4() -> nz (always zero) */
+Next cutscene_loadInitGraphics_80946C4(void) {
     R0 = load_init_graphics_80946C4();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

@@ -2,22 +2,27 @@ name: sub_8105770
 address: '0x08105770'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_launchFalzarPanelAttack_8105770. Starts a Falzar attack that picks random
-  target panels, with a duration set from the difficulty tier.'
+summary: 'Proposed name: ai_launchFalzarPanelAttack_8105770. Starts a Falzar attack that picks random target panels,
+  with a duration set from the difficulty tier.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Stores the address of sub_8106418 into the panel choose callback field, writes a duration from
-    sub_8105648 into the attack duration field, then calls object_setAttack4 with action 9.
+  detail: Stores the address of sub_8106418 into the panel choose callback field, writes a duration from sub_8105648
+    into the attack duration field, then calls object_setAttack4 with action 9.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Called from the Falzar AI step sub_81054D8, which gates attack selection with a random roll,
-    so this is the launcher for one Falzar attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105770|ai_launchFalzarPanelAttack_8105770'
-    bn6f | grep -v '// symdb:'
+  detail: Called from the Falzar AI step sub_81054D8, which gates attack selection with a random roll, so this is
+    the launcher for one Falzar attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105770|ai_launchFalzarPanelAttack_8105770' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The meaning of attack action 9 is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
