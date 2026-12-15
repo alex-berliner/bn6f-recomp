@@ -2288,19 +2288,25 @@ Next owPlayer_checkJumpLandingAccumulateFacing_809DFC0(void) {
 }
 
 /* ── owPlayer_setJumptableIndex09AndOthers_809e004 ── */
-/* Clear the player's action sub-state. Then store `value` into the Unk_0b field
- * if the jumptable index is at its 0x10 state, otherwise into the jumptable index. */
-static void owPlayer_setJumptableIndex09AndOthers(u32 playerObject, u8 value) {
-    ST8(playerObject + oOWPlayerObject_ActionSubState, 0);
-    if (LD8(playerObject + oOWPlayerObject_JumptableIndex_09) == 0x10)
-        ST8(playerObject + oOWPlayerObject_Unk_0b, value);
+/* Jumptable index value at which a new state is parked in the pending slot
+ * instead of replacing the index. */
+enum {
+    OW_PLAYER_JUMPTABLE_INDEX_DEFERRING = 0x10
+};
+
+/* Clear the player's action sub-state. Then store `value` into the pending slot
+ * if the jumptable index is at its deferring state, otherwise into the jumptable index. */
+static void owPlayer_setJumptableIndex09AndOthers(OWPlayerObject *player, u8 value) {
+    player->ActionSubState = 0;
+    if (player->JumptableIndex_09 == OW_PLAYER_JUMPTABLE_INDEX_DEFERRING)
+        player->Unk_0b = value;
     else
-        ST8(playerObject + oOWPlayerObject_JumptableIndex_09, value);
+        player->JumptableIndex_09 = value;
 }
 
 /* owPlayer_setJumptableIndex09AndOthers_809e004(r0 = value, r5 = player object), no results */
 Next owPlayer_setJumptableIndex09AndOthers_809e004(void) {
-    owPlayer_setJumptableIndex09AndOthers(R5, (u8)R0);
+    owPlayer_setJumptableIndex09AndOthers(G(OWPlayerObject, R5), (u8)R0);
     RETURN_TO_CALLER();
 }
 

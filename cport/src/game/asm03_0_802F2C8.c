@@ -242,13 +242,18 @@ Next sprite_setAffineTransform_802FE7A(void) {
 
 /* ── battle_aiDivMod_802FF10 ── */
 /* battle_aiDivMod_802FF10: 0802FF10-0802FF2C THUMB, bn6f asm03_0.s:21923
- * Unsigned-style division by repeated subtraction, from a fixed dividend of 0x100.
- * Returns the quotient; returns 0 when divisor is 0. Compares are signed, as in the original.
+ * Division by repeated subtraction of the divisor from a fixed dividend of 0x100.
+ * Returns the quotient; returns 0 when the divisor is 0. Compares are signed, as in the original.
  *
- * Adapter: r3 = divisor -> r3 = quotient. r1 and r2 are left unchanged (the original pops them).
+ * Adapter: the divisor arrives in the third argument register and the quotient returns there.
+ * The other registers are left unchanged (the original pops them).
  */
+
+/* Fixed dividend the AI divides by the divisor. */
+enum { AI_DIVMOD_DIVIDEND = 0x100 };
+
 static u32 battle_aiDivMod_quotient(u32 divisor) {
-    u32 remainder = 0x10 << 4;   /* 0x100 */
+    u32 remainder = AI_DIVMOD_DIVIDEND;
     u32 quotient = 0;
 
     if (divisor == 0)
@@ -262,7 +267,7 @@ static u32 battle_aiDivMod_quotient(u32 divisor) {
     return quotient;
 }
 
-/* battle_aiDivMod_802FF10(r3 = divisor) -> r3 = quotient */
+/* battle_aiDivMod_802FF10(divisor) -> quotient */
 Next battle_aiDivMod_802FF10(void) {
     R3 = battle_aiDivMod_quotient(R3);
     RETURN_TO_CALLER();

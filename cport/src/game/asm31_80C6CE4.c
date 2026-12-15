@@ -50519,10 +50519,11 @@ Next battle_setAnim1PlaySoundA9GotoPhase4(void) {
 
 /* Raise the object by one step and count down its rise timer. When the timer
  * runs out, switch to the next action, starting from its first phase.
- * Returns the timer value from before this frame's countdown. */
-static u32 rise_z_until_timer(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    ST32(object_addr + oBattleObject_Z, LD32(object_addr + oBattleObject_Z) + RISE_Z_STEP);
+ * Returns the timer value from before this frame's countdown.
+ * The header types Z as u16, but the game keeps height as a 32-bit value
+ * (the carry goes into the next halfword), so it is updated through a u32 view. */
+static u32 rise_z_until_timer(BattleObject *object) {
+    *(u32 *)&object->Z += RISE_Z_STEP;
 
     u32 timer = object->Timer2;
     object->Timer2 = timer - 1;
@@ -50534,9 +50535,9 @@ static u32 rise_z_until_timer(u32 object_addr) {
     return timer;
 }
 
-/* battle_objectRiseZUntilTimer(r5 = battle object) -> r0 = timer left, r1 = rise step, flags */
+/* battle_objectRiseZUntilTimer(the battle object) -> r0 = timer left, r1 = rise step, flags */
 Next battle_objectRiseZUntilTimer(void) {
-    u32 timer = rise_z_until_timer(R5);
+    u32 timer = rise_z_until_timer(G(BattleObject, R5));
     R0 = timer - 1;
     R1 = RISE_Z_STEP;
     SET_FLAGS_CMP(timer, 1);
@@ -75656,31 +75657,30 @@ static inline u32 call_battle_getStateUnk5c_800139A(void) {
     return read_alliance_permission_flags(A_eToolkit);
 }
 
-/* battle_objectForceAction4OnStateBit (080DA8EC): if bit 1 of the state word
- * from battle_getStateUnk5c is set, clear the object's flag bit 0x04, set its
- * current action to 4, and reset its phase and phase-initialized halfword.
+/* battle_objectForceAction4OnStateBit: if the state bit is set, clear the object's
+ * force-action flag, set its current action to wait-for-animation, and reset its
+ * phase and phase-initialized halfword.
  *
- * r1 is 4 when the action is forced. Otherwise the original skips the mov and
- * leaves r1 as the callee left it, so r1_leftover is passed in and returned. */
+ * Returns the action value written when the action is forced. Otherwise the
+ * original leaves the callee's result in place, so prev_result is returned
+ * unchanged. */
 #define OBJECT_FLAG_FORCE_ACTION4 0x04
-#define BATTLE_STATE_CARRY_BIT    0x02   /* lsr #2 carry-out is bit 1 of r0 */
+#define BATTLE_STATE_CARRY_BIT    0x02   /* lsr #2 carry-out is bit 1 of the state word */
 
-static u32 force_action4_if_state_bit(u32 obj_addr, u32 state, u32 r1_leftover) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 force_action4_if_state_bit(BattleObject *obj, u32 state, u32 prev_result) {
     if ((state & BATTLE_STATE_CARRY_BIT) == 0)
-        return r1_leftover;
+        return prev_result;
 
-    u8 flags = obj->Flags;
-    obj->Flags = flags & ~OBJECT_FLAG_FORCE_ACTION4;
+    obj->Flags &= ~OBJECT_FLAG_FORCE_ACTION4;
     obj->CurAction = CUR_ACTION_WAIT_ANIM;
     obj->CurPhaseAndPhaseInitialized = 0;
-    return 4;
+    return CUR_ACTION_WAIT_ANIM;   /* the forced action value written above */
 }
 
-/* battle_objectForceAction4OnStateBit(r5 = object) -> r1 */
+/* battle_objectForceAction4OnStateBit(object) -> r1 */
 Next battle_objectForceAction4OnStateBit(void) {
-    u32 state = call_battle_getStateUnk5c_800139A();  /* leaves r1 as the callee set it */
-    R1 = force_action4_if_state_bit(R5, state, R1);
+    u32 state = call_battle_getStateUnk5c_800139A();  /* leaves the callee's result in the return register */
+    R1 = force_action4_if_state_bit(G(BattleObject, R5), state, R1);
     RETURN_TO_CALLER();
 }
 

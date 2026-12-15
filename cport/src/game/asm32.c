@@ -9846,6 +9846,9 @@ Next battle_setStaminaDamageDisablerFromAiVersion(void) {
 }
 
 /* ── snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52 ── */
+/* Number of equal parts the range is split into. */
+#define QUARTER_COUNT 4
+
 /* BIOS Div (svc 6): signed quotient of numerator / denominator. */
 static u32 bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
     R0 = numerator;
@@ -9857,11 +9860,11 @@ static u32 bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(
 /* Which quarter of `total` the value falls in: value / (total / 4), both signed.
  * A result of exactly 4 (value at the top of the range) is capped to 3. */
 u32 quarter_index(u32 value, u32 total) {
-    u32 quarter_size = bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(total, 4);
+    u32 quarter_size = bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(total, QUARTER_COUNT);
     u32 index = bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(value, quarter_size);
 
-    if (index == 4)
-        return 3;
+    if (index == QUARTER_COUNT)
+        return QUARTER_COUNT - 1;
     return index;
 }
 
@@ -11326,12 +11329,10 @@ enum {
     RESTART_ACTION = 1
 };
 
-/* Clear the object's flag bit 1, and if the battle state asks for it, restart the
- * object at action 1 from phase 0. Returns the cleared mask (left in r1). */
-static u32 clear_flag_and_restart_action(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u8 flags = object->Flags;
-    object->Flags = flags & ~HIDE_FLAG_MASK;
+/* Clear the object's visible flag bit, and if the battle state asks for it, restart the
+ * object at action 1 from phase 0. Returns the cleared mask. */
+static u32 clear_flag_and_restart_action(BattleObject *object) {
+    object->Flags &= ~HIDE_FLAG_MASK;
 
     if (call_battle_getStateUnk5c_800139A_battle_objectClearFlagAndRestartAction() & STATE_UNK5C_RESTART) {
         object->CurAction = RESTART_ACTION;
@@ -11341,9 +11342,9 @@ static u32 clear_flag_and_restart_action(u32 object_addr) {
     return HIDE_FLAG_MASK;
 }
 
-/* battle_objectClearFlagAndRestartAction(r5 = battle object) -> r1 */
+/* Adapter: passes the battle object argument in and returns the cleared mask. */
 Next battle_objectClearFlagAndRestartAction(void) {
-    R1 = clear_flag_and_restart_action(R5);
+    R1 = clear_flag_and_restart_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

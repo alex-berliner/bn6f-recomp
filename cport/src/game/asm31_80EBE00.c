@@ -11356,27 +11356,31 @@ Next sub_80F6E0C(void) {
 }
 
 /* ── sub_80F6FD0 ── */
-/* Highest value of record byte 0x13 that is accepted (valid range is 1..this). */
+/* Lowest and highest value of the attack tier byte that is accepted. */
 #define KIND_MIN 1
 #define KIND_MAX 3
 
+/* Tier index offset used when the object is on the non-zero alliance side. */
+enum {
+    OPPOSING_SIDE_TIER_OFFSET = 7
+};
+
 typedef struct {
-    u32 allianceOffset; /* 0 for alliance 0, 7 for the other side */
-    u32 kind;           /* record byte 0x13 if it is 1..3, else 0 */
+    u32 allianceOffset; /* 0 for alliance 0, OPPOSING_SIDE_TIER_OFFSET for the other side */
+    u32 kind;           /* the tier byte if it is KIND_MIN..KIND_MAX, else 0 */
     u32 cmpValue;       /* left and right side of the last range comparison (C/V flags) */
     u32 cmpLimit;
     u32 nzValue;        /* value the N/Z flags reflect on return */
 } AllianceKind;
 
-/* Look up the object's side offset and the record's kind (limited to 1..3). */
-static AllianceKind get_alliance_offset_and_kind(u32 record, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+/* Look up the object's side offset and the AI data's tier (limited to 1..3). */
+static AllianceKind get_alliance_offset_and_kind(AIData *aiData, BattleObject *object) {
     AllianceKind result;
     u32 kind;
 
-    result.allianceOffset = object->Alliance != 0 ? 7 : 0;
+    result.allianceOffset = object->Alliance != 0 ? OPPOSING_SIDE_TIER_OFFSET : 0;
 
-    kind = LD8(record + 0x13);
+    kind = aiData->BurstShotTimer;
     result.cmpValue = kind;
     result.cmpLimit = kind < KIND_MIN ? KIND_MIN : KIND_MAX;
 
@@ -11390,9 +11394,9 @@ static AllianceKind get_alliance_offset_and_kind(u32 record, u32 object_addr) {
     return result;
 }
 
-/* sub_80F6FD0(r0 = record, r5 = battle object) -> r0 = side offset, r1 = kind, r2 = record */
+/* sub_80F6FD0(AI data, battle object) -> side offset, kind, AI data */
 Next sub_80F6FD0(void) {
-    AllianceKind result = get_alliance_offset_and_kind(R0, R5);
+    AllianceKind result = get_alliance_offset_and_kind(G(AIData, R0), G(BattleObject, R5));
     R2 = R0;
     R0 = result.allianceOffset;
     R1 = result.kind;
@@ -15065,25 +15069,26 @@ Next battle_pickRandomPanelInFrontColumn(void) {
 }
 
 /* ── object_trySetState2 ── */
-/* Byte offsets in the object, named by how this function uses them. */
-#define TRY_STATE2_STATE_OFFSET 7  /* receives the new state */
-#define TRY_STATE2_BUSY_OFFSET  9  /* must be zero for the change to happen */
+/* The state value this function writes into the object. */
+enum {
+    NEW_OBJECT_STATE = 2
+};
 
 /* Switch the object referenced by *object_ref to state 2, if there is an object
  * and it is not busy. Returns 1 if the state was set, 0 otherwise. */
-static u32 try_set_object_state2(u32 object_ref) {
-    u32 object = LD32(object_ref);
+static u32 try_set_object_state2(BattleObject **object_ref) {
+    BattleObject *object = *object_ref;
 
-    if (object == 0 || LD8(object + TRY_STATE2_BUSY_OFFSET) != 0)
+    if (object == NULL || object->CurAction != 0)
         return 0;
 
-    ST8(object + TRY_STATE2_STATE_OFFSET, 2);
+    object->Param4 = NEW_OBJECT_STATE;
     return 1;
 }
 
 /* object_trySetState2(r0 = address of object pointer) -> r0 = r1 = success */
 Next object_trySetState2(void) {
-    R0 = try_set_object_state2(R0);
+    R0 = try_set_object_state2(G(BattleObject *, R0));
     R1 = R0;
     RETURN_TO_CALLER();
 }

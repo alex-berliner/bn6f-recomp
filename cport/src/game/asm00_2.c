@@ -8640,22 +8640,29 @@ Next battle_setupBeastPwrAttackVars(void) {
 }
 
 /* ── ai_setupAttackVars ── */
+/* Default values the AI writes into its attack-variables struct for an incoming attack. */
+enum {
+    AI_SETUP_BASE_DAMAGE = 10,
+    AI_SETUP_ATTACK_BOOST = 6,
+    AI_SETUP_TIMER_CYCLES = 6,
+    AI_SETUP_RETURN_VALUE = 9,
+};
+
 /* Initialize the AI's attack parameters for an incoming attack:
- * base damage 10, extra damage 0x8A, init flag 4, attack boost 6, timer 6.
- * Returns 9 in r0 (the original ends with `mov r0, #9`). */
-static u32 ai_setup_attack_vars(u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
-    attack_vars->Damage = 0xA;
+ * base damage, extra damage, init flag, attack boost and timer.
+ * Returns AI_SETUP_RETURN_VALUE. */
+static u32 ai_setup_attack_vars(AIAttackVars *attack_vars) {
+    attack_vars->Damage = AI_SETUP_BASE_DAMAGE;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
     attack_vars->InitFlag = AI_ATTACK_INIT_AI_SETUP;
-    attack_vars->AttackBoost2 = 6;
-    attack_vars->TimerOrCycles = 6;
-    return 9;
+    attack_vars->AttackBoost2 = AI_SETUP_ATTACK_BOOST;
+    attack_vars->TimerOrCycles = AI_SETUP_TIMER_CYCLES;
+    return AI_SETUP_RETURN_VALUE;
 }
 
-/* ai_setupAttackVars(r7 = attack vars struct) -> r0 */
+/* ai_setupAttackVars(attack vars struct pointer) -> result */
 Next ai_setupAttackVars(void) {
-    R0 = ai_setup_attack_vars(R7);
+    R0 = ai_setup_attack_vars(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -8719,15 +8726,24 @@ Next aiAttack_setupBeastPowerVars_80122C2(void) {
 }
 
 /* ── aiAttack_initTenDamageVars_80122F2 ── */
+/* Starting values for a new AI attack. */
+enum {
+    ATTACK_BASE_DAMAGE = 10,   /* damage the attack deals */
+    ATTACK_BOOST2_INIT = 6,    /* second attack boost at the start */
+    ATTACK_TIMER_INIT = 6,     /* timer / cycle count at the start */
+    /* step the AI attack state machine returns after initialising (ID 0xB, not yet named) */
+    ATTACK_STEP_INIT_DONE = 0xB,
+};
+
 /* Set up the AI attack variables for this attack: 10 damage with no extra damage,
- * not yet initialised. Returns 0xB. */
+ * not yet initialised. Returns the init-done step. */
 static u32 init_attack_vars_80122F2(AIAttackVars *attackVars) {
-    attackVars->Damage = 10;
+    attackVars->Damage = ATTACK_BASE_DAMAGE;
     attackVars->ExtraDamage = 0;
     attackVars->InitFlag = 0;
-    attackVars->AttackBoost2 = 6;
-    attackVars->TimerOrCycles = 6;
-    return 0xB;
+    attackVars->AttackBoost2 = ATTACK_BOOST2_INIT;
+    attackVars->TimerOrCycles = ATTACK_TIMER_INIT;
+    return ATTACK_STEP_INIT_DONE;
 }
 
 /* aiAttack_initTenDamageVars_80122F2(r7 = AI attack vars) -> r0 */
@@ -8737,22 +8753,29 @@ Next aiAttack_initTenDamageVars_80122F2(void) {
 }
 
 /* ── sub_801230C ── */
+/* Values written by the 10-damage attack setup. */
+enum {
+    AI_ATTACK_DAMAGE = 10,           /* damage dealt by the attack */
+    AI_ATTACK_BOOST2_START = 6,      /* initial AttackBoost2 value */
+    AI_ATTACK_TIMER_START = 6,       /* initial TimerOrCycles value */
+    AI_SETUP_NEXT_STEP = 0xC,        /* step id returned to the caller (id not yet named) */
+};
+
 /* Set up the AI attack variables for a 10-damage attack with no extra damage,
- * leaving it uninitialised so it starts fresh. Returns 0xC to the caller
- * (presumably the id of the attack to run). */
-static u32 setup_attack_vars(u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
-    attack_vars->Damage = 10;
+ * leaving InitFlag at 0 so the attack starts fresh. Returns the step id
+ * AI_SETUP_NEXT_STEP. */
+static u32 setup_attack_vars(AIAttackVars *attack_vars) {
+    attack_vars->Damage = AI_ATTACK_DAMAGE;
     attack_vars->ExtraDamage = 0;
     attack_vars->InitFlag = 0;
-    attack_vars->AttackBoost2 = 6;
-    attack_vars->TimerOrCycles = 6;
-    return 0xC;
+    attack_vars->AttackBoost2 = AI_ATTACK_BOOST2_START;
+    attack_vars->TimerOrCycles = AI_ATTACK_TIMER_START;
+    return AI_SETUP_NEXT_STEP;
 }
 
-/* sub_801230C(r7 = AI attack vars) -> r0 */
+/* sub_801230C(AI attack vars) -> step id */
 Next sub_801230C(void) {
-    R0 = setup_attack_vars(R7);
+    R0 = setup_attack_vars(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
