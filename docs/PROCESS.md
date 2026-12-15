@@ -1272,6 +1272,9 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     calls; 31,169 of 31,419 rated: functions 57.95%, data 19.96%) and 36.51% at the end, 2026-12-15 02:37 (6 model
     calls, 251 changed texts rescored; 31,369 of 31,419 rated: functions 57.76%, data 20.08%; written to
     symbols/meaning_scores.tsv). Before that: 29.4% (2026-12-09 start), 31.6% (2026-12-09 end), 31.5% (2026-12-10 15:25).
+  - **bn6f** (2026-12-15): master's bn6f is bcb3bfa0 on recomp-fixes; a fresh clone of it builds `bn6f.gba: OK`,
+    sha1 0676ecd4d58a976af3346caebb44b9b6489ad099 (the `make` line in §6; the clone needs the generated
+    data/textscript/compressed files of the working tree).
   - **Structs and pointers** (generated `cport/include/bn6f_structs.h`): 58 structs
     (`grep -c '^typedef struct' cport/include/bn6f_structs.h`); 1,400 fields asserted
     (`grep -c '_Static_assert(offsetof' ...`); 373 typed globals (`grep -c '^extern' ...`); typed pointer fields 15 of
@@ -1282,8 +1285,10 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     register-free check, and each is listed in build-claude-convert/_unwrap/blocked.limits.tsv as taken out (5 hang or
     differ on beastsp routes, 1 failed the gate's preserves check); 2,516 blocked wrappers with a typed callee, by
     reason: 1,449 a register it leaves reaches the entry's caller, 784 the caller reads result fields, 103 the typed
-    function uses guest registers, 43 flags reach the caller, the rest other (577 rows in blocked.limits.tsv,
-    untracked: `build-*` is ignored). An idiomatic rewrite made before an unwrap can bring the register-form wrapper
+    function uses guest registers, 43 flags reach the caller, the rest other. Every one of them has a row with its
+    reason in blocked.limits.tsv (2,524 rows: 577 honest limits, the rest marked "a rewrite can lift it" with the kind,
+    whose part's idiomatic prompt gets the hint; untracked: `build-*` is ignored). Check: every wrapper of
+    blocked.tsv is listed for its part (0 missing, 2026-12-15 03:09). An idiomatic rewrite made before an unwrap can bring the register-form wrapper
     back (object_setAnimation in batch 178); the next batch's unwrap step restores the direct call (batch 179). Repro:
     `timeout 1800 python3 tools/unwrap.py stats --list build-claude-convert/_unwrap/blocked.tsv`.
 - **North star levels** (user, 2026-12-10; `python3 tools/north_star.py`, history in

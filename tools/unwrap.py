@@ -687,8 +687,16 @@ def main() -> None:
             callers = [n for n in sorted(hints) if n not in first and n not in limits]
             FIRST.parent.mkdir(parents=True, exist_ok=True)
             FIRST.write_text("".join(f"{n}\n" for n in first + callers))
+            # every blocked wrapper with a typed callee is listed with its reason (goal of 2026-12-11, rule 3b), also
+            # those a rewrite of its part can lift: those say so, and their part's idiomatic prompt gets the hint
+            honest = (sum(map(len, limits.values())), len(limits))
+            for wrapper, part, callee, kind, why in rows:
+                line = f"{wrapper}: {why}"
+                if not any(x.startswith(wrapper + ":") for x in limits.get(part, [])):
+                    limits.setdefault(part, []).append(f"{line} (a rewrite can lift it: {kind}; hint in _idiomatic/hints.tsv)")
             Path(a.list).with_suffix(".limits.tsv").write_text("".join(f"{n}\t{x}\n" for n, xs in sorted(limits.items()) for x in xs))
-            print(f"{len(hints)} parts with hints, {sum(map(len, limits.values()))} honest limits in {len(limits)} parts")
+            print(f"{len(hints)} parts with hints, {honest[0]} honest limits in {honest[1]} parts; "
+                  f"{sum(map(len, limits.values()))} rows in {Path(a.list).with_suffix('.limits.tsv')}")
             print(f"{len(rows)} blocked wrappers with a typed callee -> {a.list}: " + "; ".join(f"{n} {k}" for k, n in sorted(kinds.items(), key=lambda kv: -kv[1])))
             return
         import north_star
