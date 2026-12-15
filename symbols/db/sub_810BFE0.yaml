@@ -1,0 +1,28 @@
+name: sub_810BFE0
+address: '0x0810BFE0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_jumpToChosenPanelInit_810BFE0. Starts an AI attack that jumps the object
+  to the panel picked by the panel chooser callback, or ends the attack if the object cannot move.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_aiAttackDispatch_810BFB8 is an AI attack dispatcher that tails into this function, so
+    it is one of the attack handlers. The name pattern matches the sibling aiAttack_ handlers in this
+    project.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810BFE0|aiAttack_jumpToChosenPanelInit_810BFE0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: If object_canMove succeeds, the function calls the panel chooser callback, stores the result
+    as the future panel, and reserves it with object_reservePanel. It then sets movement flags, sets a
+    counter time of 10, and writes X, Y and Z velocities that scale with the panel distance. Finally it
+    sets the animation to 1, the step timer to 15 and the hit element to 4. If the object cannot move,
+    it clears HasMoved and calls object_exitAttackState.
+open_questions:
+- The Z velocity term suggests an arc, so 'jump' is inferred from that. The exact motion and the meaning
+  of hit element 4 are not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

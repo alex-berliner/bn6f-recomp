@@ -1,0 +1,23 @@
+name: sub_81175C4
+address: '0x081175C4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_getVariantStateParam_81175C4. Returns the word stored at offset 0xC of
+  the current sprite object, used as a parameter by variant sprite state steps'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The whole function is a single load of [r5,#0xc] into r0 followed by a return, so it is a field
+    getter. The literal pool holds math_sinTable and math_cosTable, but the function does not use them.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: All five callers are variant sprite state steps or the dash updater. They use this value as
+    a per-object parameter, which fits a getter for object data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81175C4|sprite_getVariantStateParam_81175C4'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The meaning of the field at offset 0xC is not shown. The name only describes the access pattern.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

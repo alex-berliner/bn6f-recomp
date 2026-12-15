@@ -1,0 +1,26 @@
+name: sub_80E146C
+address: '0x080E146C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_teardownAndClearLinkedFlags_80E146C. Tears down a battle object
+  by clearing its hit-link flag bit on itself and on its linked objects, then runs the battle screen update
+  for the teardown bit.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Three callers are teardown paths: battleObject_timedTeardownState_80C0EE2 (a one-shot teardown
+    on the related object), sub_80E12BA (tears down its related object after the anim ends) and battle_objectCleanupByState
+    (cleanup dispatch on a state byte).'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E146C|battleObject_teardownAndClearLinkedFlags_80E146C'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function clears bit 2 of the flags byte on the object, on its AI subordinate object (via
+    battle_clearSubordinateObjectField0C), on the last-hit object and on a pointer at collision offset
+    0x4C. It then calls dispatch_801DACC with flag 1 to run the screen update.
+open_questions:
+- The exact meaning of bit 2 and of the collision pointer at offset 0x4C is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_8008F10
+address: '0x08008F10'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_tickWaitTimerThenAdvanceState_8008F10. Counts a 30 frame wait timer down
+  on each call and moves the battle state to 8 when the timer runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On first entry, when byte [r5+3] is zero, the function sets the halfword at [r5+8] to 0x1e and
+    sets [r5+3] to 4. Each call then decrements [r5+8], and when the result is not positive it writes
+    8 to the state halfword at [r5+2].
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchStateUpdate calls this handler through the state byte at [r5+2], so it is a timed
+    wait step in the battle state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008F10|battle_tickWaitTimerThenAdvanceState_8008F10'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- The game event that this wait follows is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

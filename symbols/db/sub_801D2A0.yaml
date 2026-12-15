@@ -1,0 +1,24 @@
+name: sub_801D2A0
+address: '0x0801D2A0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_skipFlaggedUpdate_801D2A0. Does nothing and returns at once. It acts as
+  an empty slot in the battle flagged update dispatch.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The body is only push {lr} followed by pop {pc}, so the function returns immediately without
+    touching any state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchFlaggedUpdates_801BEE0 walks a 16-bit dispatch mask and calls the matching battle
+    update handlers in order. This function is one of those targets, which suggests a no-op entry for
+    a flag that needs no work.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D2A0|battle_skipFlaggedUpdate_801D2A0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- Which flag bit selects this no-op entry in the dispatch table.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

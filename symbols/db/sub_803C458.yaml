@@ -1,0 +1,25 @@
+name: sub_803C458
+address: '0x0803C458'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_getRowBufferPointers_803C458. Returns the addresses of two per-row buffers
+  and their byte layout tables used when drawing wireless player rows.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads two table addresses into r0 and r1 and returns. The data holds two byte tables
+    filled with 0x5 values followed by 0x0 values, and the pool refers to two RAM buffers at 0x200A3C0
+    and 0x200A3E0.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_803A1D8 draws one connected-player row with fixed x positions and then clears that row,
+    which fits a helper that supplies the buffers and layout data for that row.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C458|rfu_getRowBufferPointers_803C458'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The returned values are only loaded into registers, so the exact use of the 0x5 and 0x0 tables is not
+  clear from this function alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

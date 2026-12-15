@@ -1,0 +1,25 @@
+name: sub_8107030
+address: '0x08107030'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_runDurationStepTimer_8107030. Runs one duration-based step of an element
+  attack: on first entry it loads the step timer from the attack duration, and when the timer runs out
+  it advances the hit element to 0x18.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: aiAttack_runHitElementStepHandler_8106ECE calls the step handler matching the current HitElement
+    from a table, so this is one of the seven step handlers in that table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107030|aiAttack_runDurationStepTimer_8107030'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On first entry with AttackElement at zero it sets AttackElement to 4 and copies AttackDuration
+    into StepTimer. Later calls count StepTimer down and, when it reaches zero, write 0x18 into HitElement,
+    the same pattern as sub_8105E88.
+open_questions:
+- The meaning of the 0x18 hit element value and what the attack does during the duration are not identified.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

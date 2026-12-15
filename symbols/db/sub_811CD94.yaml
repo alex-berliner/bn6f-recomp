@@ -1,0 +1,24 @@
+name: sub_811CD94
+address: '0x0811CD94'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_dispatchSubStateTick_811CD94. Runs one of eight per-object sub-state tick
+  handlers picked by the byte at offset 9.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_runStateHandler calls this routine, which fits a dispatch step inside the per-object
+    state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CD94|object_dispatchSubStateTick_811CD94'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It indexes an eight-entry Thumb table with the byte at [r5,#9] and calls the matching handler.
+    The handlers are timer, sound, animation and fade ticks, so the name stays generic.
+open_questions:
+- The exact meaning of the offset 9 selector and what distinguishes it from the six-entry dispatch at
+  object_behaviorDispatch is not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

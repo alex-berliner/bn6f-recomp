@@ -1,0 +1,23 @@
+name: sub_80D1A00
+address: '0x080D1A00'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_setLandedStateOnPanel_80D1A00. Writes state value 8 into the attacker
+  object at offset 8 when it lands on its future panel.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: aiAttack_landOnFuturePanelTick_80F0DEC runs on the first tick and moves the attacker onto its
+    reserved future panel, so this small setter is most likely the landing step it uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1A00|aiAttack_setLandedStateOnPanel_80D1A00'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function stores 8 at [r0,#8] with no null check and returns immediately, which fits a one-field
+    state change.
+open_questions:
+- The exact meaning of state value 8 and of offset 8 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

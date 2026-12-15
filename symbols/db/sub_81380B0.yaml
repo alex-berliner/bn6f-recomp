@@ -1,0 +1,25 @@
+name: sub_81380B0
+address: '0x081380B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_stepExtraSummonEntryOam_81380B0. Queues the extra summon entry OAM and
+  advances its animation step when the frame counter is in range.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_81380E0 is described as running one frame of the extra summon effect by queuing
+    the extra summon entry and stepping its animation. This function is the first of those two steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81380B0|sprite_stepExtraSummonEntryOam_81380B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It compares a halfword at r5+0x24, offset by 7, against a halfword at r5+0x1e and returns early
+    when the result is not below it. Otherwise it sets up OAM parameters (0x80, 0x90, VRAM base 0x20000000,
+    table byte_81378AC) and calls battleObject_animateStepQueueOam through loc_81380C8.
+open_questions:
+- The meaning of the fields at r5+0x1e and r5+0x24 and the exact role of the 7-frame offset are not in
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)

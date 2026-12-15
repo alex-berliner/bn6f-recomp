@@ -1,0 +1,24 @@
+name: sub_8144EF8
+address: '0x08144EF8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_startTransferToPlayerList_8144EF8. Starts a wireless transfer request for
+  a list of player ids, after checking the link role and setting the connection state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both callers are the RFU connection state machine steps, so this function is one of the state
+    transitions of that machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144EF8|rfu_startTransferToPlayerList_8144EF8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls rfu_getMasterSlave and returns early on errors through rfu_fireConnCallbackAndClearState.
+    Otherwise it copies a 0xFFFF-terminated list of up to 16 halfword ids into the work area and stores
+    a mode byte, a value, a flag and a pointer.
+open_questions:
+- The meaning of the id list and the exact transfer type are not clear from the context alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
