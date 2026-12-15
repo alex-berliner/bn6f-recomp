@@ -13355,21 +13355,21 @@ Next sub_81375AC(void) {
 }
 
 /* ── sub_81375CC ── */
-/* sub_81375CC (at r5): re-store the byte at [r5] unchanged.
+/* Re-store the byte at the patch site unchanged.
  *
- * The body is "ldrb r0,[r5]; add r0,#0; strb r0,[r5]": the add #0 never
- * changes the value, so this is effectively a read-modify-write of a single
- * byte, with the flags from the add discarded (no caller uses them). It is
- * most likely a breakpoint/patch site kept as a plain memory round-trip.
+ * The original loads the byte, adds 0 and stores it back, so the value never
+ * changes. The flags from the add are discarded and no caller uses them.
+ * It is most likely a breakpoint/patch site kept as a plain memory round-trip.
+ * The pointer is volatile so the load and the store are both kept.
  */
-static void sub_81375CC_impl(u32 addr) {
-    u8 value = LD8(addr);
-    ST8(addr, value);
+static void rewrite_patch_site_byte(volatile u8 *patch_site) {
+    u8 value = *patch_site;
+    *patch_site = value;
 }
 
-/* sub_81375CC(r5 = address) -> nothing (r0 and flags clobbered, not preserved) */
+/* sub_81375CC(patch site address in r5) -> nothing (r0 and flags clobbered) */
 Next sub_81375CC(void) {
-    sub_81375CC_impl(R5);
+    rewrite_patch_site_byte(G(u8, R5));
     RETURN_TO_CALLER();
 }
 

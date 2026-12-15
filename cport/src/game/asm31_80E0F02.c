@@ -14019,35 +14019,37 @@ Next sub_80E887C(void) {
 
 /* ── sub_80E8894 ── */
 enum {
-    OBJECT_STATE_WORD_sub_80E8894 = 8,    /* CurState, CurAction, CurPhase, CurPhaseInitialized */
     OBJECT_STATE_DESTROY_sub_80E8894 = 8  /* CurState = destroy; the other three bytes are cleared */
 };
 
 typedef struct {
-    u32 r1;          /* the state word written, or the caller's r1 if there is no object */
+    u32 stateWord;   /* the state value written, or the caller's value if there is no object */
     u32 flagValue;   /* value the N/Z flags reflect */
 } DestroyObjectResult;
 
 /* Send an object to its destroy state, if there is one (object may be null). */
-static DestroyObjectResult destroy_object_if_present(u32 object, u32 r1) {
+static DestroyObjectResult destroy_object_if_present(BattleObject *object, u32 previousStateWord) {
     DestroyObjectResult result;
 
-    if (object == 0) {
-        result.r1 = r1;
-        result.flagValue = object;
+    if (object == NULL) {
+        result.stateWord = previousStateWord;
+        result.flagValue = 0;
         return result;
     }
 
-    ST32(object + OBJECT_STATE_WORD_sub_80E8894, OBJECT_STATE_DESTROY_sub_80E8894);
-    result.r1 = OBJECT_STATE_DESTROY_sub_80E8894;
+    object->CurState = OBJECT_STATE_DESTROY_sub_80E8894;
+    object->CurAction = 0;
+    object->CurPhase = 0;
+    object->PhaseInitialized = 0;
+    result.stateWord = OBJECT_STATE_DESTROY_sub_80E8894;
     result.flagValue = OBJECT_STATE_DESTROY_sub_80E8894;
     return result;
 }
 
-/* sub_80E8894(r0 = object or null) -> r1, nz */
+/* sub_80E8894(object or null) -> state word, nz */
 Next sub_80E8894(void) {
-    DestroyObjectResult result = destroy_object_if_present(R0, R1);
-    R1 = result.r1;
+    DestroyObjectResult result = destroy_object_if_present(G(BattleObject, R0), R1);
+    R1 = result.stateWord;
     SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }
@@ -15106,8 +15108,7 @@ Next t4_0x88_80E9994(void) {
 /* Start a 40-frame wait on a battle object: arm its timer and move it to the
  * update state (this also resets the action, phase and phase-initialized bytes).
  * Returns the state word that was written, which the original leaves in r0. */
-static u32 start_40_frame_wait(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 start_40_frame_wait(BattleObject *object) {
     u32 state = CUR_STATE_UPDATE;
 
     object->Timer = BATTLE_OBJECT_TIMER_FORTY_FRAME_WAIT;
@@ -15117,7 +15118,7 @@ static u32 start_40_frame_wait(u32 object_addr) {
 
 /* battle_wait40FramesInit(r5 = battle object) -> r0, nz */
 Next battle_wait40FramesInit(void) {
-    R0 = start_40_frame_wait(R5);
+    R0 = start_40_frame_wait(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

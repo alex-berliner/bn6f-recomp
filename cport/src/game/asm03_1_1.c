@@ -5009,9 +5009,9 @@ Next sub_803EF7C(void) {
 }
 
 /* ── sub_803EF84 ── */
-/* Store a 32-bit value at eLinkState+0x34 (eCamera.unk_84 in the camera view of the same address). */
+/* Store the value in eLinkState.Unk_34 (eCamera.unk_84 in the camera view of the same address). */
 void store_link_state_34(u32 value) {
-    ST32(A_eLinkState + 0x34, value);
+    eLinkState.Unk_34 = value;
 }
 
 /* sub_803EF84(r0 = value) -> nothing; r1 is clobbered (scratch, as in the original). */

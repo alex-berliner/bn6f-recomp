@@ -7790,18 +7790,24 @@ Next battle_initBeastPwrAttackVars_8011C88(void) {
 }
 
 /* ── sub_8011CA8 ── */
+/* Initial AI settings written when this AI is set up. */
+enum {
+    AI_INITIAL_DIFFICULTY_TIER = 0x14,
+    AI_INITIAL_CHIP_USE_DELAY = 0x28,
+    AI_INIT_RESULT = 0x1C, /* returned to the caller in r0 */
+};
+
 /* Set this AI's difficulty tier and chip use delay.
- * Returns 0x1C, which the original leaves in r0 for the caller. */
-static u32 init_ai_difficulty_and_chip_delay(u32 attackVars_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    attackVars->AiDifficultyTier = 0x14;
-    attackVars->ChipUseDelay = 0x28;
-    return 0x1C;
+ * Returns AI_INIT_RESULT, the result the caller receives. */
+static u32 init_ai_difficulty_and_chip_delay(AIAttackVars *attackVars) {
+    attackVars->AiDifficultyTier = AI_INITIAL_DIFFICULTY_TIER;
+    attackVars->ChipUseDelay = AI_INITIAL_CHIP_USE_DELAY;
+    return AI_INIT_RESULT;
 }
 
-/* sub_8011CA8(r7 = AI attack vars) -> r0, nz */
+/* sub_8011CA8(AI attack vars) -> result, nz */
 Next sub_8011CA8(void) {
-    R0 = init_ai_difficulty_and_chip_delay(R7);
+    R0 = init_ai_difficulty_and_chip_delay(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

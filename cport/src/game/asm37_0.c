@@ -256,26 +256,29 @@ Next getIndexedDataTable_813B9E0(void) {
 }
 
 /* ── toolkit_getUnk2004190EntryPtr_813B9FC ── */
+/* Size in bytes of one entry in the toolkit's Unk2004190 table. */
+enum { UNK2004190_ENTRY_SIZE = 8 };
+
 /* Result of the Unk2004190 table lookup: the entry address and the entry size in bytes. */
 typedef struct {
     u32 entry_ptr;
     u32 entry_stride;
 } Unk2004190Lookup;
 
-/* Entry i of the toolkit's Unk2004190 table: table base + i * 8.
- * Returns the entry address and the entry size (the original leaves r2 = 8). */
-static Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index, u32 toolkit) {
+/* Entry `index` of the toolkit's Unk2004190 table: table base + index * entry size.
+ * Returns the entry address and the entry size. */
+static Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index) {
     Unk2004190Lookup result;
-    u32 table_base = LD32(toolkit + oToolkit_Unk2004190_Ptr);
+    u32 table_base = eToolkit.Unk2004190_Ptr;
 
-    result.entry_stride = 8;
+    result.entry_stride = UNK2004190_ENTRY_SIZE;
     result.entry_ptr = index * result.entry_stride + table_base;
     return result;
 }
 
-/* toolkit_getUnk2004190EntryPtr_813B9FC(r0 = entry index, r10 = toolkit) -> r0 = entry ptr, r2 = entry size */
+/* toolkit_getUnk2004190EntryPtr_813B9FC: entry index in, entry address and entry size out */
 Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
-    Unk2004190Lookup lookup = toolkit_unk2004190_entry_ptr(R0, R10);
+    Unk2004190Lookup lookup = toolkit_unk2004190_entry_ptr(R0);
     R0 = lookup.entry_ptr;
     R2 = lookup.entry_stride;
     RETURN_TO_CALLER();
@@ -4304,10 +4307,14 @@ Next sub_813D62C(void) {
 }
 
 /* ── link_RequestDisconnect_813D8C4 ── */
-/* Request a link disconnect by storing 4 into the eLinkState request word.
- * The original leaves r0 and r1 as scratch values, which the contract lists as clobbered. */
+/* Link state value that asks the link layer to tear down the current connection. */
+#define LINK_STATE_REQUEST_DISCONNECT 4
+
+/* Request a link disconnect by storing the disconnect value into the link
+ * state's request word. eLinkState sits at 0x20099D0, so the word at
+ * A_dword_2009A28 is its Unk_58 field (0x58). */
 void link_request_disconnect(void) {
-    ST32(A_eLinkState + (A_dword_2009A28 - 0x20099D0), 4);
+    eLinkState.Unk_58 = LINK_STATE_REQUEST_DISCONNECT;
 }
 
 /* link_RequestDisconnect_813D8C4: no inputs or outputs, no flags */

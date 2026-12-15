@@ -1050,17 +1050,17 @@ Next sub_802A00C(void) {
 }
 
 /* ── sub_802A034 ── */
-/* sub_802A034 is a trivial constant getter: it saves every register, loads the
- * fixed value 0x13F into r0, restores everything, and returns. Net effect:
- * r0 = 0x13F, every other register (including r5/r6, which callers treat as
- * outputs) is left exactly as it was on entry. */
-static u32 get_0x13F(void) {
-    return 0x13F;
+/* The fixed result of the getter. Its game meaning is not known yet. */
+enum { SUB_802A034_FIXED_RESULT = 0x13F };
+
+/* Returns the fixed result (319). */
+static u32 get_fixed_result(void) {
+    return SUB_802A034_FIXED_RESULT;
 }
 
-/* sub_802A034() -> r0 = 0x13F, all other registers preserved */
+/* sub_802A034() -> r0 = fixed result, all other registers preserved */
 Next sub_802A034(void) {
-    R0 = get_0x13F();
+    R0 = get_fixed_result();
     RETURN_TO_CALLER();
 }
 

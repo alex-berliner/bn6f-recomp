@@ -1293,18 +1293,17 @@ Next sub_80C7250(void) {
 enum { SUB_80C72B0_NEXT_ACTION = 8 };
 
 /* Switch the battle object to action 8 and restart that action's phase.
- * Returns 0, the value the original leaves in r0 (and bases its flags on). */
-static u32 battle_object_start_action_8(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * Returns 0, the result the flags are set from. */
+static u32 battle_object_start_action_8(BattleObject *obj) {
     obj->CurAction = SUB_80C72B0_NEXT_ACTION;
     /* one halfword write clears both CurPhase and PhaseInitialized */
     obj->CurPhaseAndPhaseInitialized = 0;
     return 0;
 }
 
-/* sub_80C72B0(r5 = battle object) -> r0, nz */
+/* sub_80C72B0(battle object) -> result, nz */
 Next sub_80C72B0(void) {
-    R0 = battle_object_start_action_8(R5);
+    R0 = battle_object_start_action_8(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -36759,16 +36758,15 @@ enum {
 
 /* Switch the battle object to action 4 with a 15-frame timer.
  * Returns the new action number, which the original leaves in r0. */
-static u32 start_timed_action(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    object->Timer = ACTION_TIMER_80CFFB0;
-    object->CurAction = CUR_ACTION_80CFFB0;
+static u32 start_timed_action(BattleObject *battle_object) {
+    battle_object->Timer = ACTION_TIMER_80CFFB0;
+    battle_object->CurAction = CUR_ACTION_80CFFB0;
     return CUR_ACTION_80CFFB0;
 }
 
 /* sub_80CFFB0(r5 = battle object) -> r0, nz */
 Next sub_80CFFB0(void) {
-    R0 = start_timed_action(R5);
+    R0 = start_timed_action(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -93594,19 +93592,16 @@ Next battle_setPanelTypeFromCollision(void) {
 }
 
 /* ── sub_80DFE1C ── */
-/* Offset of the word flag this routine raises in the structure it is given. */
-#define FLAG_FIELD_OFFSET 0x60
-
-/* Set the flag word at +0x60 of the target to 1; a null target is ignored.
- * r5 and r7, listed as outputs, are left exactly as the caller had them. */
-static void set_flag_if_present(u32 target) {
-    if (target != 0)
-        ST32(target + FLAG_FIELD_OFFSET, 1);
+/* Raise the charge attack stage to 1 on an AI data block; a null block is ignored.
+ * The registers listed as outputs are left exactly as the caller had them. */
+static void set_charge_attack_stage_1(AIData *ai) {
+    if (ai != NULL)
+        ai->SubordinateObjectPtr = 1;
 }
 
-/* sub_80DFE1C(r0 = target structure, or 0) */
+/* sub_80DFE1C(r0 = AI data block, or 0) */
 Next sub_80DFE1C(void) {
-    set_flag_if_present(R0);
+    set_charge_attack_stage_1(G(AIData, R0));
     RETURN_TO_CALLER();
 }
 

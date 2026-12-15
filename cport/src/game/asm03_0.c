@@ -3132,19 +3132,19 @@ Next battleObjectStep(void) {
 }
 
 /* ── battleObject_enterState4_8027618 ── */
-/* Clear the word at +0x40 of the r5 structure and set its halfword at +2 to 4
- * (apparently moving it to state 4). Returns that value, which callers see in r0. */
-static u32 enter_state_4(u32 work) {
-    const u16 next_state = 4;
+/* Put the battle state into phase 4 and clear the chip use frame counter.
+ * Returns the new phase, which callers see in the result register. */
+static u32 enter_state_4(BattleState *state) {
+    const u16 new_phase = 4; /* state ID: no existing name */
 
-    ST32(work + 0x40, 0);
-    ST16(work + 2, next_state);
-    return next_state;
+    state->ChipUseFrameCounter = 0;
+    state->StatePhaseAndInitFlag = new_phase;
+    return new_phase;
 }
 
-/* battleObject_enterState4_8027618(r5 = work structure) -> r0, nz */
+/* battleObject_enterState4_8027618(r5 = battle state) -> r0, nz */
 Next battleObject_enterState4_8027618(void) {
-    R0 = enter_state_4(R5);
+    R0 = enter_state_4(G(BattleState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

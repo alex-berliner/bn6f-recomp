@@ -18258,17 +18258,20 @@ Next sub_8118DFC(void) {
 }
 
 /* ── sub_8118E78 ── */
+/* Mask for the part of the header's sprite offset byte that is used as the offset. */
+enum { SUB_BLOCK_OFFSET_MASK = 0xF0 };
+
 /* Return the address of a block inside the object. The high nibble of the
- * object's header byte 2 gives its offset from the object, in 16-byte units
- * (the low nibble is not part of the offset). */
-static u32 object_sub_block_address(u32 object) {
-    u32 offset = LD8(object + 2) & 0xF0;
-    return object + offset;
+ * object's header sprite offset byte gives its offset from the object, in
+ * 16-byte units (the low nibble is not part of the offset). */
+static u8 *object_sub_block_address(ObjectHeader *object) {
+    u32 offset = object->SpriteOffset & SUB_BLOCK_OFFSET_MASK;
+    return (u8 *)object + offset;
 }
 
 /* sub_8118E78(r5 = object) -> r0 = address of the block inside the object */
 Next sub_8118E78(void) {
-    R0 = object_sub_block_address(R5);
+    R0 = (u32)(uintptr_t)object_sub_block_address(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 

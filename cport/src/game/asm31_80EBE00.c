@@ -11228,18 +11228,20 @@ Next ai_attackNoop(void) {
 /* ── sub_80F6C10 ── */
 /* Prepare the attack's variables: restart the sub-step counter and set the hit
  * element to 4. Returns the element value, which the original leaves in r0. */
-static u32 init_attack_hit_element(u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 init_attack_hit_element(AIAttackVars *attack_vars) {
     const u32 hit_element = 4;
 
     attack_vars->SubStepIndex = 0;
-    ST16(attack_vars_addr + oAIAttackVars_HitElement, hit_element);
+    /* The original stores a halfword here, so the byte after HitElement
+     * (AttackElement) is written as well. */
+    attack_vars->HitElement = hit_element;
+    attack_vars->AttackElement = 0;
     return hit_element;
 }
 
 /* sub_80F6C10(r7 = AI attack vars) -> r0, nz */
 Next sub_80F6C10(void) {
-    R0 = init_attack_hit_element(R7);
+    R0 = init_attack_hit_element(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

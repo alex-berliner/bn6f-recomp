@@ -5823,10 +5823,10 @@ Next battle_canAllianceAct_800A772(void) {
 
 /* ── sfx_playSfx0C_800A79C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_SetStateUnk5c_80013A2 has no typed C interface yet */
-static inline void call_battle_SetStateUnk5c_80013A2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_SetStateUnk5c_80013A2);
+u32 set_alliance_permission_flags(u32 flags);
+/* generated wrapper: battle_SetStateUnk5c_80013A2 calls its typed function set_alliance_permission_flags directly (C values, no guest registers) */
+static inline void call_battle_SetStateUnk5c_80013A2(u32 flags) {
+    set_alliance_permission_flags(flags);
 }
 
 /* Sound effect request for the battle state routine. The sound ID is kept as
