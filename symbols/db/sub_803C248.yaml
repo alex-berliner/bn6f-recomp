@@ -1,7 +1,7 @@
 name: sub_803C248
 address: '0x0803C248'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: isSlotRangeEmpty_803C248. Tests whether a range of 2-byte table slots starting at (base+index)
   contains only empty/placeholder entries, walking until a 0xE6 terminator.'
 interface: bool isSlotRangeEmpty_803C248(const void *base, u32 index); // r0=base, r5=index (bytes), returns r4=1
@@ -73,6 +73,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C248|isSlotRangeEmpty_803C248' bn6f | grep -v
     '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10698; null deterministic): return:0: no difference;
+    return:1: oam@10710 x96, palette@10756 x52, vram_bg@10710 x108, vram_obj@10710 x108, display_io@10699 x840,
+    sound_io@10699 x206, screen@22 x55; skip: oam@10710 x96, palette@10756 x52, vram_bg@10710 x108, vram_obj@10710
+    x108, display_io@10701 x792, sound_io@10700 x198, screen@22 x55. Screenshots: Baseline name-entry screen shows
+    the navigator box with a cursor at frame 22, while patched return:1 shows the letter E in the navigator and
+    a different name field. At frame 82 the baseline navigator text ''Enter yo'' is gone in the patched run. Verdict
+    probable: Forcing 1 (empty) changes the navigator text on the name-entry screen, which fits a slot-emptiness
+    check driving what is shown. But return:0 gives no screen change, so only one branch is visible and the check
+    is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-114623 (spare)
+  reproduce: ./wf intervene --function sub_803C248 --intervention return:1 --route menus3 --frames 120
+  result: 'return:1: oam@10710 x96, palette@10756 x52, vram_bg@10710 x108, vram_obj@10710 x108, display_io@10699
+    x840, sound_io@10699 x206, screen@22 x55'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -104,6 +120,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-003240
 - recomp 9b76b4c
+- tools/runtime_judge.py (intervene-pilot-20261215-114623; judged by Claude Haiku from the screenshots)
 signature:
   c: bool sub_803C248(u32 offset, S200A290 *obj)
   params:

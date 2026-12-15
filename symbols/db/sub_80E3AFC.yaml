@@ -1,7 +1,7 @@
 name: sub_80E3AFC
 address: '0x080E3AFC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_tickBarrierInstallTimer_80E3AFC. On its first tick installs a barrier and
   starts a 60 frame timer; when the timer runs out it sets the object''s action to 0x0C.'
 evidence:
@@ -21,12 +21,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3AFC|battleObject_tickBarrierInstallTimer_80E3AFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on beastsp_r10 (first executed at game frame 43735; null deterministic): return:0: oam@43737
+    x118, palette@43737 x118, vram_bg@43737 x118, vram_obj@43737 x118, display_io@43736 x840, sound_io@43736 x162,
+    screen@90 x59; return:1: oam@43737 x118, palette@43737 x118, vram_bg@43737 x118, vram_obj@43737 x118, display_io@43736
+    x840, sound_io@43736 x162, screen@90 x59; skip: oam@43737 x118, palette@43737 x118, vram_bg@43737 x118, vram_obj@43737
+    x118, display_io@43736 x840, sound_io@43736 x162, screen@90 x59. Screenshots: Baseline (left) shows a yellow
+    ring around the chip sprite on the battle panel at frame 90. Patched return:0 and skip drop the ring at frame
+    90 and frame 150, and the diff is red around the sprite. Verdict probable: Losing the yellow ring fits a barrier
+    that is no longer installed, but the 60-frame timer and the action change to 0x0C are not shown. return:0, return:1
+    and skip give identical effects, so the return value is not what the screens show, and a generic highlight would
+    also explain the ring.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-114623 (spare)
+  reproduce: ./wf intervene --function sub_80E3AFC --intervention return:0 --route beastsp_r10 --frames 120
+  result: 'return:0: oam@43737 x118, palette@43737 x118, vram_bg@43737 x118, vram_obj@43737 x118, display_io@43736
+    x840, sound_io@43736 x162, screen@90 x59'
 open_questions:
 - The purpose of the 0x0C action that follows the timeout, and whether sub_80E0DC0 and sub_80E0D98 remove the barrier,
   are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-114623; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

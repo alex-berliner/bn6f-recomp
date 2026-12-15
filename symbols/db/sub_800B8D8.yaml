@@ -1,7 +1,7 @@
 name: sub_800B8D8
 address: '0x0800B8D8'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: entryTable_isKindMatch_800B8D8. Fetches a record pointer via sub_800BF5C and reports (as
   a bool, plus flags) whether that record''s kind byte equals the index passed in r0.'
 interface: 'bool sub_800B8D8(u32 index); // in: r0 = index; out: r0 = 1 if record kind == index else 0, r2 = index
@@ -63,6 +63,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8D8|entryTable_isKindMatch_800B8D8' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/object.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus2 (first executed at game frame 16829; null deterministic): return:0: oam@16836
+    x113, palette@16922 x11, vram_bg@16831 x118, vram_obj@16831 x118, display_io@16830 x864, sound_io@16830 x259,
+    screen@64 x59; return:1: display_io@16830 x480, sound_io@16830 x80; skip: oam@16836 x113, palette@16922 x11,
+    vram_bg@16831 x118, vram_obj@16831 x118, display_io@16830 x888, sound_io@16830 x263, screen@64 x59. Screenshots:
+    Baseline (left) shows a sword attack over the battle panels at frames 64 and 124. Patched return:0 and skip
+    show a yellow panel highlight in place of the attack at frame 64, and at frame 124 the attack name label differs,
+    so the difference is in the battle grid. Verdict probable: Forcing 0 changes panel highlights and attack graphics,
+    which fits a kind match gating a visual. But return:1 changes only display_io and sound_io with no screen change,
+    so return:0 and return:1 do not give two different screens that single out the proposed meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-114623 (spare)
+  reproduce: ./wf intervene --function sub_800B8D8 --intervention skip --route menus2 --frames 120
+  result: 'skip: oam@16836 x113, palette@16922 x11, vram_bg@16831 x118, vram_obj@16831 x118, display_io@16830 x888,
+    sound_io@16830 x263, screen@64 x59'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_4.c
@@ -98,6 +114,7 @@ open_questions:
   after the call.
 sources:
 - tools/wf run convert-20261008-231243
+- tools/runtime_judge.py (intervene-pilot-20261215-114623; judged by Claude Haiku from the screenshots)
 signature:
   c: bool sub_800B8D8(u8 a1)
   params:

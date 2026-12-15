@@ -1,7 +1,7 @@
 name: sub_800D668
 address: '0x0800D668'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_scanPanelRowForAlliance_800D668. Searches the panels on both sides of a starting
   panel for a panel group whose alliance still matches the stored value, and returns 1 if one is found.'
 evidence:
@@ -17,12 +17,27 @@ evidence:
   detail: It steps along a row of panels in one direction, skipping invalid panels and panels that match the requested
     type. It flips direction once and then searches the other side. When a valid panel's group passes battle_checkPanelGroupAlliance,
     it returns 1.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus2 (first executed at game frame 16938; null deterministic): return:0: oam@16999
+    x59, palette@17001 x10, vram_bg@16940 x118, vram_obj@16940 x118, display_io@16939 x888, sound_io@16939 x148,
+    screen@44 x60; return:1: display_io@16939 x1080, sound_io@16939 x180; skip: no difference. Screenshots: Baseline
+    (left) shows white blob effects on the left panels at frame 44 and a sprite attack on the blue panels at frame
+    74. Patched return:0 drops those effects at both frames, and the diff is red over the affected panels. Verdict
+    probable: Forcing 0 (not found) removes panel effects, which fits a search that gates a panel display. But return:1
+    changes only display_io and sound_io, and skip changes nothing, so the alliance search is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-114623 (spare)
+  reproduce: ./wf intervene --function sub_800D668 --intervention return:0 --route menus2 --frames 120
+  result: 'return:0: oam@16999 x59, palette@17001 x10, vram_bg@16940 x118, vram_obj@16940 x118, display_io@16939
+    x888, sound_io@16939 x148, screen@44 x60'
 open_questions:
 - The meaning of the return value and of the stored alliance entry at unk_2034010 is not fully clear. The exact
   game rule for claiming a panel is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-114623; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-15'
   what: doc comment (symdb block) at the definition

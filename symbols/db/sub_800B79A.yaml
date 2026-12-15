@@ -72,6 +72,19 @@ evidence:
     effects applied to a navi.
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story7 (first executed at game frame 2236; null deterministic): return:0: no difference;
+    return:1: no difference; skip: display_io@2238 x972, sound_io@2238 x162. Screenshots: no screenshots Verdict
+    hypothesis: Skipping the dispatcher changes display_io (x972) and sound_io (x162) from frame 2238, and return:0
+    and return:1 change nothing. That fits a dispatcher whose skip breaks what runs after it, but no screen anchor
+    changes, so the range-checked jump itself is not singled out. Only register anchors differ and the screen does
+    not change, so the runs show the function matters but say nothing about its meaning (orchestrator review: register-only
+    effects keep a hypothesis).'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-114623 (spare)
+  reproduce: ./wf intervene --function sub_800B79A --intervention skip --route story7 --frames 120
+  result: 'skip: display_io@2238 x972, sound_io@2238 x162'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_25.c
@@ -105,6 +118,7 @@ open_questions:
   they tolerate?
 sources:
 - tools/wf run convert-20261009-042015
+- tools/runtime_judge.py (intervene-pilot-20261215-114623; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_800B79A(u32 code)
   params:

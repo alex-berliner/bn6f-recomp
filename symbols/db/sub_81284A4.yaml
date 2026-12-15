@@ -69,6 +69,19 @@ evidence:
   detail: It writes the constant 7 to byte_2000FE0 and 4 to byte_2000FE1 with no reads, flags, or branches.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus2 (first executed at game frame 783; null deterministic): return:0: display_io@784
+    x1056, sound_io@784 x176; return:1: display_io@784 x1056, sound_io@784 x176; skip: display_io@784 x1188, sound_io@784
+    x198. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io differ (skip: x1188 and x198
+    from frame 784; return:0 and return:1: x1056 and x176), with no screen change. That fits a mode write but does
+    not single out the (7, 4) state pair. Only register anchors differ and the screen does not change, so the runs
+    show the function matters but say nothing about its meaning (orchestrator review: register-only effects keep
+    a hypothesis).'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-114623 (spare)
+  reproduce: ./wf intervene --function sub_81284A4 --intervention skip --route menus2 --frames 120
+  result: 'skip: display_io@784 x1188, sound_io@784 x198'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -103,6 +116,7 @@ open_questions:
 - which caller(s) invoke this and in what game context (menu, cutscene, battle setup)
 sources:
 - tools/wf run convert-20261008-220911
+- tools/runtime_judge.py (intervene-pilot-20261215-114623; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_81284A4(void)
   params: []

@@ -60,6 +60,19 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08027fdc ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story7 (first executed at game frame 1183; null deterministic): return:0: display_io@1185
+    x1248, sound_io@1185 x208; return:1: display_io@1185 x1248, sound_io@1185 x208; skip: display_io@1185 x1248,
+    sound_io@1185 x208. Screenshots: no screenshots Verdict hypothesis: Only display_io (x1248) and sound_io (x208)
+    differ, identically for skip, return:0 and return:1, with no screen change. That fits a state write to the chip-select
+    pointer but does not single out the active-chip meaning. Only register anchors differ and the screen does not
+    change, so the runs show the function matters but say nothing about its meaning (orchestrator review: register-only
+    effects keep a hypothesis).'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-114623 (spare)
+  reproduce: ./wf intervene --function sub_8027FDC --intervention return:0 --route story7 --frames 120
+  result: 'return:0: display_io@1185 x1248, sound_io@1185 x208'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -105,6 +118,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-001226
 - recomp a6b6c1a
+- tools/runtime_judge.py (intervene-pilot-20261215-114623; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8027FDC(u8 r6, u8 *r7)
   params:
