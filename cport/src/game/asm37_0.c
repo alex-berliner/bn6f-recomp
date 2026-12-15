@@ -9,19 +9,29 @@
 #include "runtime.h"
 
 /* ── toolkit_resetToolState_813B768 ── */
-/* toolkit_resetToolState_813B768:
- * Reset the tool's state: clear the halfword behind the toolkit's
- * Unk2004334 pointer and zero 0x10 bytes behind its Unk200431c pointer.
- * r2 is passed through unchanged. */
-Next toolkit_resetToolState_813B768(void) {
-    u32 *toolkit = (u32 *)R10;
-
-    ST16(LD32((u32)toolkit + oToolkit_Unk2004334_Ptr), 0);
-
-    R0 = LD32((u32)toolkit + oToolkit_Unk200431c_Ptr);
-    R1 = 0x10;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByByte_result_toolkit_resetToolState_813B768;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result_toolkit_resetToolState_813B768 call_ZeroFillByByte_toolkit_resetToolState_813B768(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result_toolkit_resetToolState_813B768){ R2 };
+}
 
+/* Clear the toolkit's 16-bit counter and zero-fill its 16-byte buffer.
+ * `toolkit` is the toolkit structure pointer (r10 on entry). */
+static void toolkit_reset_tool_state(u32 toolkit) {
+    u32 counter_ptr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    ST16(counter_ptr, 0);
+
+    u32 buffer_ptr = LD32(toolkit + oToolkit_Unk200431c_Ptr);
+    call_ZeroFillByByte_toolkit_resetToolState_813B768(buffer_ptr, 0x10);
+}
+
+/* toolkit_resetToolState_813B768: r10 = toolkit pointer, returns to lr. */
+Next toolkit_resetToolState_813B768(void) {
+    toolkit_reset_tool_state(R10);
     RETURN_TO_CALLER();
 }
 
@@ -166,21 +176,30 @@ Next storeWorkByte_813B920(void) {
 }
 
 /* ── zeroFill_813B934 ── */
-/* zeroFill_813B934:
- * Clear the scratch work buffers hanging off the toolkit struct that r10 points
- * to: the 0x188-byte block at oToolkit_Unk2004190_Ptr and the 0x40-byte block
- * at oToolkit_Unk200414c_Ptr. r2/r3 and r10 are preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R2, R3 };
+}
+
+/* Clears two per-toolkit work buffers: the 0x188-byte block at
+ * toolkit->Unk2004190 and the 0x40-byte block at toolkit->Unk200414c.
+ * toolkit is the Toolkit pointer passed in r10. */
+static void zero_fill_toolkit_buffers(u32 toolkit) {
+    u32 big_buffer = LD32(toolkit + oToolkit_Unk2004190_Ptr);
+    u32 small_buffer = LD32(toolkit + oToolkit_Unk200414c_Ptr);
+
+    call_ZeroFillByWord(big_buffer, 0x188);
+    call_ZeroFillByWord(small_buffer, 0x40);
+}
+
+/* zeroFill_813B934: r10 = Toolkit pointer. No outputs. */
 Next zeroFill_813B934(void) {
-    u32 toolkit = R10;
-
-    R0 = LD32(toolkit + oToolkit_Unk2004190_Ptr);
-    R1 = 0x188;
-    GUEST_CALL(ZeroFillByWord);
-
-    R0 = LD32(toolkit + oToolkit_Unk200414c_Ptr);
-    R1 = 0x40;
-    GUEST_CALL(ZeroFillByWord);
-
+    zero_fill_toolkit_buffers(R10);
     RETURN_TO_CALLER();
 }
 
@@ -237,19 +256,28 @@ Next getIndexedDataTable_813B9E0(void) {
 }
 
 /* ── toolkit_getUnk2004190EntryPtr_813B9FC ── */
-/* toolkit_getUnk2004190EntryPtr_813B9FC(r0 = entry index):
- * Returns the address of entry `r0` in the 8-bytes-per-entry array whose base
- * pointer is stored in the toolkit struct at oToolkit_Unk2004190_Ptr.
- * Outputs: r0 = base + index*8, r1 = array base, r2 = 8,
- * and flags (notably V) as set by the final ADDS. */
-Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
-    u32 base = LD32(R10 + oToolkit_Unk2004190_Ptr);
-    u32 offset = R0 * 8;
+/* Result of the Unk2004190 table lookup: the entry address and the entry size in bytes. */
+typedef struct {
+    u32 entry_ptr;
+    u32 entry_stride;
+} Unk2004190Lookup;
 
-    R1 = base;
-    R2 = 8;
-    R0 = offset + base;
-    SET_FLAGS_ADD(offset, base);
+/* Entry i of the toolkit's Unk2004190 table: table base + i * 8.
+ * Returns the entry address and the entry size (the original leaves r2 = 8). */
+static Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index, u32 toolkit) {
+    Unk2004190Lookup result;
+    u32 table_base = LD32(toolkit + oToolkit_Unk2004190_Ptr);
+
+    result.entry_stride = 8;
+    result.entry_ptr = index * result.entry_stride + table_base;
+    return result;
+}
+
+/* toolkit_getUnk2004190EntryPtr_813B9FC(r0 = entry index, r10 = toolkit) -> r0 = entry ptr, r2 = entry size */
+Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
+    Unk2004190Lookup lookup = toolkit_unk2004190_entry_ptr(R0, R10);
+    R0 = lookup.entry_ptr;
+    R2 = lookup.entry_stride;
     RETURN_TO_CALLER();
 }
 
@@ -4289,20 +4317,31 @@ Next link_RequestDisconnect_813D8C4(void) {
 }
 
 /* ── zeroFill_813D960 ── */
-/* zeroFill_813D960: clear the 16-byte work area at eS200BC50, but preserve the
- * single byte at offset 7 (byte_200BC57), which must survive the wipe.
- * r2-r4 and r7 are untouched; r0 is scratch and r1 passes through from
- * ZeroFillByWord, as do the C/V flags from its last flag-setting instruction. */
-Next zeroFill_813D960(void) {
-    u32 savedByte;
-
-    R0 = A_eS200BC50;
-    savedByte = LD8(R0 + 7);
-
-    R1 = 0x10;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_813D960;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_813D960 call_ZeroFillByWord_zeroFill_813D960(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_813D960){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    ST8(A_eS200BC50 + 7, savedByte);
+/* Zero the 16-byte block at eS200BC50, but keep the byte at offset 7.
+ * The original restores r4 and r7 from the stack, so both leave unchanged. */
+#define ZERO_FILL_BLOCK_BYTES 0x10
+#define KEPT_BYTE_OFFSET      0x7
+
+static void zero_fill_keep_byte(void) {
+    u32 block = A_eS200BC50;
+    u8 kept = LD8(block + KEPT_BYTE_OFFSET);   /* save the byte that must survive */
+    call_ZeroFillByWord_zeroFill_813D960(block, ZERO_FILL_BLOCK_BYTES);
+    ST8(block + KEPT_BYTE_OFFSET, kept);       /* put it back after the clear */
+}
+
+/* zeroFill_813D960(): no computed results. r2 is left by the ZeroFillByWord call. */
+Next zeroFill_813D960(void) {
+    zero_fill_keep_byte();
     RETURN_TO_CALLER();
 }
 

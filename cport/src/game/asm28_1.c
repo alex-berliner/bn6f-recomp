@@ -9,17 +9,27 @@
 #include "runtime.h"
 
 /* ── zeroFill_e2004348 ── */
-/* zeroFill_e2004348:
- * Clear the 0x480-byte struct pointed to by the toolkit's Unk2004348 pointer,
- * filling it with zeroes eight words at a time via ZeroFillByEightWords.
- * All registers other than r0/r1 (and the flags) are preserved. */
-Next zeroFill_e2004348(void) {
-    u32 structPtr = LD32(R10 + oToolkit_Unk2004348_Ptr);
-
-    R0 = structPtr;
-    R1 = 0x480;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline void call_ZeroFillByEightWords(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByEightWords);
+}
 
+/* Second argument to ZeroFillByEightWords for the Unk2004348 buffer (0x480 in the literal pool). */
+#define UNK2004348_FILL_ARG 0x480
+
+/* Clear the work buffer that the toolkit points to at oToolkit_Unk2004348_Ptr.
+ * The callee preserves r4-r7, so nothing needs to be returned. */
+static void clear_unk2004348_buffer(u32 toolkit) {
+    u32 buffer = LD32(toolkit + oToolkit_Unk2004348_Ptr);
+    call_ZeroFillByEightWords(buffer, UNK2004348_FILL_ARG);
+}
+
+/* zeroFill_e2004348(r10 = toolkit) -> nothing; r4 r5 r7 are left as the callee preserves them. */
+Next zeroFill_e2004348(void) {
+    clear_unk2004348_buffer(R10);
     RETURN_TO_CALLER();
 }
 

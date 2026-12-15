@@ -9432,11 +9432,10 @@ static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u
     return (call_sub_803DCE8_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 buffer_word0, buffer_word1; bool carry, overflow; } call_sub_803EF60_result;
-/* register form: generated wrapper: sub_803EF60 has no typed C interface yet */
-static inline call_sub_803EF60_result call_sub_803EF60(void) {
-    GUEST_CALL(sub_803EF60);
-    return (call_sub_803EF60_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_after_setup(void);
+/* generated wrapper: sub_803EF60 calls its typed function zero_fill_after_setup directly (C values, no guest registers) */
+static inline void call_sub_803EF60(void) {
+    zero_fill_after_setup();
 }
 
 void mode_dispatch(void);

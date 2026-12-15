@@ -6805,12 +6805,29 @@ Next tableAddSaturatedByte_800AB46(void) {
 }
 
 /* ── zeroFill_800AB70 ── */
-/* zeroFill_800AB70: clear the 0x20-byte block at byte_203EAE0.
- * r2/r3 are passed through untouched. */
-Next zeroFill_800AB70(void) {
-    R0 = A_byte_203EAE0;
-    R1 = 0x20;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_zeroFill_800AB70;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_800AB70 call_ZeroFillByWord_zeroFill_800AB70(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_800AB70){ R2, R3 };
+}
+
+/* zeroFill_800AB70: clears the 0x20-byte block at byte_203EAE0 by calling ZeroFillByWord.
+ * ZeroFillByWord leaves r2/r3 as it returns them, and the wrapper call keeps them, so the
+ * adapter writes no output registers. */
+#define ZERO_FILL_BLOCK_ADDR  A_byte_203EAE0
+#define ZERO_FILL_BLOCK_BYTES 0x20
+
+static void clear_shared_block(void) {
+    call_ZeroFillByWord_zeroFill_800AB70(ZERO_FILL_BLOCK_ADDR, ZERO_FILL_BLOCK_BYTES);
+}
+
+/* zeroFill_800AB70: no inputs used; returns to the caller in lr. */
+Next zeroFill_800AB70(void) {
+    clear_shared_block();
     RETURN_TO_CALLER();
 }
 

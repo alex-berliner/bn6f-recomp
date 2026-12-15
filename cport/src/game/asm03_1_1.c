@@ -4011,9 +4011,10 @@ Next eLinkState_ResetForNewUse_803DE88(void) {
 
 /* ── sub_803DEAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: link_initAndReset_8144240 has no typed C interface yet */
+void link_init_and_reset(void);
+/* generated wrapper: link_initAndReset_8144240 calls its typed function link_init_and_reset directly (C values, no guest registers) */
 static inline void call_link_initAndReset_8144240(void) {
-    GUEST_CALL(link_initAndReset_8144240);
+    link_init_and_reset();
 }
 
 /* Reset the link state, then return to the caller.
@@ -4928,10 +4929,10 @@ Next sub_803EBB8(void) {
 
 /* ── resetAndInitStruct200BC30_803EBC8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_803EF84 has no typed C interface yet */
-static inline void call_sub_803EF84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_803EF84);
+void store_link_state_34(u32 value);
+/* generated wrapper: sub_803EF84 calls its typed function store_link_state_34 directly (C values, no guest registers) */
+static inline void call_sub_803EF84(u32 value) {
+    store_link_state_34(value);
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8;
@@ -4943,11 +4944,10 @@ static inline call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8 call_
     return (call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3; } call_sub_803EF60_result;
-/* register form: generated wrapper: sub_803EF60 has no typed C interface yet */
-static inline call_sub_803EF60_result call_sub_803EF60(void) {
-    GUEST_CALL(sub_803EF60);
-    return (call_sub_803EF60_result){ R2, R3 };
+void zero_fill_after_setup(void);
+/* generated wrapper: sub_803EF60 calls its typed function zero_fill_after_setup directly (C values, no guest registers) */
+static inline void call_sub_803EF60(void) {
+    zero_fill_after_setup();
 }
 
 /* Reset the eStruct200BC30 block: clear its 0x20 bytes, after first running
@@ -4966,10 +4966,10 @@ Next resetAndInitStruct200BC30_803EBC8(void) {
 
 /* ── sub_803EF60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_803EF7C has no typed C interface yet */
+u32 read_link_state_word_34(void);
+/* generated wrapper: sub_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C(void) {
-    GUEST_CALL(sub_803EF7C);
-    return R0;
+    return read_link_state_word_34();
 }
 
 typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_ZeroFillByEightWords_result;
@@ -4984,7 +4984,7 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
 /* sub_803EF60: calls sub_803EF7C, then zero-fills with count 0x100, using
  * sub_803EF7C's r0 result as the first argument. The wrappers leave r1-r3
  * and the C/V flags as the callee set them, so nothing is returned. */
-static void zero_fill_after_setup(void) {
+void zero_fill_after_setup(void) {
     u32 fill_target = call_sub_803EF7C();
     call_ZeroFillByEightWords(fill_target, 0x100);
 }
@@ -4998,7 +4998,7 @@ Next sub_803EF60(void) {
 /* ── sub_803EF7C ── */
 /* Reads the 32-bit word at offset 0x34 of the eLinkState block.
  * The disassembly labels this field eCamera.unk_84 (camera data inside the link-state block). */
-static u32 read_link_state_word_34(void) {
+u32 read_link_state_word_34(void) {
     return LD32(A_eLinkState + 0x34);
 }
 
@@ -5010,7 +5010,7 @@ Next sub_803EF7C(void) {
 
 /* ── sub_803EF84 ── */
 /* Store a 32-bit value at eLinkState+0x34 (eCamera.unk_84 in the camera view of the same address). */
-static void store_link_state_34(u32 value) {
+void store_link_state_34(u32 value) {
     ST32(A_eLinkState + 0x34, value);
 }
 
@@ -5515,22 +5515,27 @@ Next info_copyTimestampToWorkArea_803F8B2(void) {
 }
 
 /* ── verifyEwramWorkAreaChecksum_803F8C4 ── */
-/* verifyEwramWorkAreaChecksum_803F8C4: recompute the checksum over the EWRAM work area
- * (ewram_2000000, 0x6710 bytes) and compare it against the value saved at
- * S2001c04+0x68, which is then cleared.
- * Returns r0 = 0 if the checksum matches (data intact), r0 = 1 otherwise.
- * Sets Z/NZ flags from r0; r1-r7 are preserved. */
-Next verifyEwramWorkAreaChecksum_803F8C4(void) {
-    u32 state = LD32(R10 + oToolkit_S2001c04_Ptr);
-    u32 storedChecksum = LD32(state + 0x68);
+/* Checksum the EWRAM work area: clear the stored checksum in the toolkit, sum the
+ * bytes of the work area (timer_2000000, offsets 0x670F down to 0) plus 0x18, and
+ * compare with the value the toolkit held before the clear.
+ * Returns 0 if they match, else 1. */
+static u32 verify_ewram_work_area_checksum(u32 toolkit) {
+    u32 state = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    u32 stored_checksum = LD32(state + 0x68);
+    u32 sum = 0;
+
     ST32(state + 0x68, 0);
 
-    /* Sum every byte of the work area, plus the fixed 0x18 bias. */
-    u32 sum = 0x18;
-    for (s32 i = 0x670F; i >= 0; i--)
-        sum += LD8(A_timer_2000000 + i);
+    for (s32 offset = 0x670F; offset >= 0; offset--)
+        sum += LD8(A_timer_2000000 + (u32)offset);
 
-    R0 = (sum == storedChecksum) ? 0 : 1;
+    sum += 0x18;
+    return (sum == stored_checksum) ? 0 : 1;
+}
+
+/* verifyEwramWorkAreaChecksum_803F8C4(r10 = toolkit) -> nz (r0 = 0 on match, else 1) */
+Next verifyEwramWorkAreaChecksum_803F8C4(void) {
+    R0 = verify_ewram_work_area_checksum(R10);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

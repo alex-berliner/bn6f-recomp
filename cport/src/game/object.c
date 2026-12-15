@@ -82,20 +82,28 @@ Next battle_resetObjAnimState_800B89C(void) {
 }
 
 /* ── writeByteToWorkSlots0And1_800B8AC ── */
-/* writeByteToWorkSlots0And1_800B8AC(r0 = value):
- * Store the given byte into two consecutive single-byte state slots,
- * fetched via byte_203CF00_getEntryPtr_800BF5C with slot indices 0 and 1. r4 is preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_byte_203CF00_getEntryPtr_800BF5C_result_writeByteToWorkSlots0And1_800B8AC;
+/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
+static inline call_byte_203CF00_getEntryPtr_800BF5C_result_writeByteToWorkSlots0And1_800B8AC call_byte_203CF00_getEntryPtr_800BF5C_writeByteToWorkSlots0And1_800B8AC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
+    return (call_byte_203CF00_getEntryPtr_800BF5C_result_writeByteToWorkSlots0And1_800B8AC){ R0 };
+}
+
+/* Store the low byte of value at the entry pointers for slots 0 and 1.
+ * The original keeps the value in r4 across both calls, so it is a parameter here. */
+static void write_byte_to_work_slots_0_and_1(u8 value) {
+    u32 slot0_ptr = call_byte_203CF00_getEntryPtr_800BF5C_writeByteToWorkSlots0And1_800B8AC(0).r0;
+    ST8(slot0_ptr, value);
+
+    u32 slot1_ptr = call_byte_203CF00_getEntryPtr_800BF5C_writeByteToWorkSlots0And1_800B8AC(1).r0;
+    ST8(slot1_ptr, value);
+}
+
+/* writeByteToWorkSlots0And1_800B8AC(r0 = value) -> r4 preserved (not touched) */
 Next writeByteToWorkSlots0And1_800B8AC(void) {
-    u32 value = R0;
-
-    R0 = 0;
-    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
-    ST8(R0, value);
-
-    R0 = 1;
-    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
-    ST8(R0, value);
-
+    write_byte_to_work_slots_0_and_1((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -1179,13 +1187,26 @@ Next byte_203CF00_getEntryPtr_800BF5C(void) {
 }
 
 /* ── zeroFill_800BF66 ── */
-/* zeroFill_800BF66: clear the 0xA0-byte work buffer at byte_203CF00.
- * r2/r3 pass through untouched; r0/r1 and flags are whatever
- * ZeroFillByWord leaves behind. */
-Next zeroFill_800BF66(void) {
-    R0 = A_byte_203CF00;
-    R1 = 0xA0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clears the 0xA0-byte block at byte_203CF00 by word-filling it with zeros. */
+#define BLOCK_203CF00_SIZE 0xA0
+
+static void clear_block_203CF00(void) {
+    call_ZeroFillByWord(A_byte_203CF00, BLOCK_203CF00_SIZE);
+}
+
+/* zeroFill_800BF66: no inputs beyond lr. The callee leaves r0-r3 and the flags as they are. */
+Next zeroFill_800BF66(void) {
+    clear_block_203CF00();
     RETURN_TO_CALLER();
 }
 

@@ -2977,13 +2977,10 @@ Next shopBuyMenu_updateFrame_8047134(void) {
 
 /* ── text_decompressMessageAssets_80471F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R2, R3 };
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 /* Unpacks the three LZ77-compressed message text assets into their RAM buffers.
@@ -6993,13 +6990,10 @@ static inline call_HalfwordFill_result call_HalfwordFill(u32 r0, u32 r1, u32 r2)
     return (call_HalfwordFill_result){ R2 };
 }
 
-typedef struct { u32 r5; } call_textScript_copyFolderNameToWide_804A1FC_result;
-/* register form: generated wrapper: textScript_copyFolderNameToWide_804A1FC has no typed C interface yet */
-static inline call_textScript_copyFolderNameToWide_804A1FC_result call_textScript_copyFolderNameToWide_804A1FC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(textScript_copyFolderNameToWide_804A1FC);
-    return (call_textScript_copyFolderNameToWide_804A1FC_result){ R5 };
+void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest);
+/* generated wrapper: textScript_copyFolderNameToWide_804A1FC calls its typed function copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC directly (C values, no guest registers) */
+static inline void call_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest) {
+    copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(folder_index, dest);
 }
 
 /* Fill the 0x20-halfword window at unk_2001850+0x40 with 0xE5E5, copy the folder
@@ -7029,7 +7023,7 @@ Next folder_fillNameWindow_804A1D0(void) {
  * pushed and popped), so the adapter does not write it. Other tokens above 0xE4 are
  * skipped without consuming source. The original loops forever on them, and this
  * port keeps that behavior. */
-static void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest) {
+void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest) {
     u32 src = A_TextScriptFolderNames;
     src += LD16(src + (folder_index << 1));
 

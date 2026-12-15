@@ -177,7 +177,7 @@ static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_lin
 /* link_initAndReset_8144240: clear the link state, then reset the link hardware and buffers.
  * Takes no arguments and returns nothing. The callees leave r4-r7 in the registers the
  * original does, so the adapter writes no outputs. */
-static void link_init_and_reset(void) {
+void link_init_and_reset(void) {
     call_link_initAndClear_8144158();
     call_link_resetHardwareAndClearLinkBuffers_81440D8();
 }
@@ -413,10 +413,15 @@ Next sio_linkStateUpdate(void) {
 }
 
 /* ── timer_IsEnabled_8144CE0 ── */
-/* timer_IsEnabled_8144CE0: return the enabled state of the timer flags at
- * eTimerEnable200F460 (its second byte). */
+/* Returns the timer-enable byte: the byte at offset 1 of eTimerEnable200F460
+ * (byte_200F461). Non-zero means timers are enabled. */
+static u32 timer_is_enabled(void) {
+    return LD8(A_eTimerEnable200F460 + 1);
+}
+
+/* timer_IsEnabled_8144CE0(void) -> r0 */
 Next timer_IsEnabled_8144CE0(void) {
-    R0 = LD8(A_eTimerEnable200F460 + 1);
+    R0 = timer_is_enabled();
     RETURN_TO_CALLER();
 }
 

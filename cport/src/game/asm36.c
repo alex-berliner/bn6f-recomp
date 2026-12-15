@@ -1082,9 +1082,10 @@ Next saveMenu_8132EF4(void) {
 
 /* ── saveMenuTextGfx_8132F4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8132F78 has no typed C interface yet */
+void refresh_bcd_counters(u32 toolkit);
+/* generated wrapper: sub_8132F78 calls its typed function refresh_bcd_counters directly (C values, no guest registers) */
 static inline void call_sub_8132F78(void) {
-    GUEST_CALL(sub_8132F78);
+    refresh_bcd_counters(A_eToolkit);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_saveMenuTextGfx_8132F4C;
@@ -1159,7 +1160,7 @@ static u32 bcd_byte_to_decimal(u32 bcd_byte) {
  * in the block at toolkit->Unk200a220:
  *   +0x0C = decimal of bits 16-23 of the BCD value
  *   +0x08 = decimal of bits 24-31 of the BCD value */
-static void refresh_bcd_counters(u32 toolkit) {
+void refresh_bcd_counters(u32 toolkit) {
     u32 state = LD32(toolkit + oToolkit_S2001c04_Ptr);
     u32 counters = LD32(toolkit + oToolkit_Unk200a220_Ptr);
 
@@ -5803,9 +5804,10 @@ static inline call_sub_8134FB0_result_sub_8134ADC call_sub_8134FB0_sub_8134ADC(u
     return (call_sub_8134FB0_result_sub_8134ADC){ R2, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: sub_8134F78 has no typed C interface yet */
+void mark_toolkit_status_done(u32 toolkit);
+/* generated wrapper: sub_8134F78 calls its typed function mark_toolkit_status_done directly (C values, no guest registers) */
 static inline void call_sub_8134F78_sub_8134ADC(void) {
-    GUEST_CALL(sub_8134F78);
+    mark_toolkit_status_done(A_eToolkit);
 }
 
 typedef struct { u32 r2, r3; } call_CopyByEightWords_result_sub_8134ADC;
@@ -6061,9 +6063,10 @@ static inline call_sub_8134FB0_result call_sub_8134FB0(u32 r0, u32 r5) {
     return (call_sub_8134FB0_result){ R2, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: sub_8134F78 has no typed C interface yet */
+void mark_toolkit_status_done(u32 toolkit);
+/* generated wrapper: sub_8134F78 calls its typed function mark_toolkit_status_done directly (C values, no guest registers) */
 static inline void call_sub_8134F78(void) {
-    GUEST_CALL(sub_8134F78);
+    mark_toolkit_status_done(A_eToolkit);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_sub_8135080_result;
@@ -6464,7 +6467,7 @@ Next battle_incHitCounter_8134F40(void) {
 /* ── sub_8134F78 ── */
 /* Marks the toolkit's S2001c04 status bytes as 0xFF (done). Byte 0 and byte 2
  * of the block that the toolkit points to are set. */
-static void mark_toolkit_status_done(u32 toolkit) {
+void mark_toolkit_status_done(u32 toolkit) {
     u32 status = LD32(toolkit + oToolkit_S2001c04_Ptr);
     ST8(status, 0xFF);
     ST8(status + 2, 0xFF);
@@ -13669,10 +13672,17 @@ Next clearToolkitUnk2002230RecordFields_81376E8(void) {
 }
 
 /* ── timer_setNoTimeout_8137700 ── */
-/* timer_setNoTimeout_8137700: store 0x7FFF to byte_20065B4 (halfword), e.g. "no timer" value. */
+/* Timer value meaning "no timeout": 0x7F00 | 0xFF = 0x7FFF. */
+#define TIMER_NO_TIMEOUT_VALUE 0x7FFF
+
+/* Store the no-timeout value into the timer halfword at byte_20065B4. */
+static void timer_set_no_timeout(void) {
+    ST16(A_byte_20065B4, TIMER_NO_TIMEOUT_VALUE);
+}
+
+/* timer_setNoTimeout_8137700(): no inputs, no outputs. */
 Next timer_setNoTimeout_8137700(void) {
-    ST16(A_byte_20065B4, 0x7FFF);
-    R2 = 0xFF;
+    timer_set_no_timeout();
     RETURN_TO_CALLER();
 }
 

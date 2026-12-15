@@ -8323,14 +8323,21 @@ Next battleObject_DetachFromAllianceSlot_802CDE6(void) {
 }
 
 /* ── wrapCountersAt203CFB0ToU16_802CDFE ── */
-/* wrapCountersAt203CFB0ToU16_802CDFE: clear the upper halves of the two 32-bit counters at
- * dword_203CFB0 and dword_203CFB0+0xC, keeping only the low 16 bits. */
+/* Shift the two 32-bit counters at dword_203CFB0 and dword_203CFB0+0xC left by 16 bits,
+ * keeping their low halves in the upper half-word. Returns nothing; r0/r1 are clobbered. */
+static void wrap_counters_to_u16(void) {
+    u32 counter_a_addr = A_dword_203CFB0;
+    u32 counter_a = LD32(counter_a_addr);
+    ST32(counter_a_addr, counter_a << 16);
+
+    u32 counter_b_addr = counter_a_addr + 0xC;
+    u32 counter_b = LD32(counter_b_addr);
+    ST32(counter_b_addr, counter_b << 16);
+}
+
+/* wrapCountersAt203CFB0ToU16_802CDFE: no inputs beyond lr, no outputs. */
 Next wrapCountersAt203CFB0ToU16_802CDFE(void) {
-    u32 counter = A_dword_203CFB0;
-
-    ST32(counter, LD32(counter) << 16);
-    ST32(counter + 0xC, LD32(counter + 0xC) << 16);
-
+    wrap_counters_to_u16();
     RETURN_TO_CALLER();
 }
 
@@ -8400,13 +8407,25 @@ Next checkBattleOrderMatch_802CE30(void) {
 }
 
 /* ── zeroFill_802CE54 ── */
-/* zeroFill_802CE54: clear the 0x20-byte work buffer unk_2036720.
- * Inputs: r2/r3 (preserved, forwarded unchanged). Flags on exit are
- * whatever ZeroFillByWord leaves behind (callers branch on c/v). */
-Next zeroFill_802CE54(void) {
-    R0 = A_unk_2036720; /* memBlock: buffer to clear */
-    R1 = 0x20;          /* size in bytes */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_802CE54;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_802CE54 call_ZeroFillByWord_zeroFill_802CE54(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_802CE54){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the 0x20-byte block at unk_2036720 (a word-aligned fill of 0x20 bytes).
+ * The original leaves r2/r3 as ZeroFillByWord returns them, so nothing is returned here. */
+static void clear_work_block(void) {
+    call_ZeroFillByWord_zeroFill_802CE54(A_unk_2036720, 0x20);
+}
+
+/* zeroFill_802CE54: clears the work block. Returns nothing; r2 comes from the callee. */
+Next zeroFill_802CE54(void) {
+    clear_work_block();
     RETURN_TO_CALLER();
 }
 
@@ -10461,12 +10480,25 @@ Next battleObject_tickAITimerFlags_802E4E4(void) {
 }
 
 /* ── zeroFill_802E544 ── */
-/* zeroFill_802E544: clear the 0x170-byte buffer at unk_20000A0.
- * r2 is untouched: it is an input forwarded to ZeroFillByByte and must be preserved. */
-Next zeroFill_802E544(void) {
-    R0 = A_unk_20000A0;
-    R1 = 0x170; /* 0x71 + 0xFF as computed by the original */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByByte_result;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result){ R2 };
+}
+
+/* Clear the 0x170-byte work buffer at unk_20000A0 (0x71 + 0xFF bytes).
+ * Writes only guest memory, through ZeroFillByByte; no results are returned. */
+static void clear_work_buffer_20000A0(void) {
+    call_ZeroFillByByte(A_unk_20000A0, 0x71 + 0xFF);
+}
+
+/* zeroFill_802E544: no arguments, leaves r2 as ZeroFillByByte left it. */
+Next zeroFill_802E544(void) {
+    clear_work_buffer_20000A0();
     RETURN_TO_CALLER();
 }
 
@@ -10533,13 +10565,28 @@ Next battle_dispatchDestroyEvents_802EF5C(void) {
 }
 
 /* ── toolkit_ClearAllEventFlags_802F0C4 ── */
-/* toolkit_ClearAllEventFlags_802F0C4(r10 = toolkit):
- * Clears the toolkit's event-flags array (630 halfword entries).
- * r2 and r3 pass through unchanged. */
-Next toolkit_ClearAllEventFlags_802F0C4(void) {
-    R0 = LD32(R10 + oToolkit_EventFlagsPtr);
-    R1 = 630 * 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByHalfword_result_toolkit_ClearAllEventFlags_802F0C4;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result_toolkit_ClearAllEventFlags_802F0C4 call_ZeroFillByHalfword_toolkit_ClearAllEventFlags_802F0C4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result_toolkit_ClearAllEventFlags_802F0C4){ R2, R3 };
+}
+
+/* Size of the event-flag block in bytes: 630 halfwords. */
+#define EVENT_FLAG_BLOCK_BYTES (630 * 2)
+
+/* Zero the whole event-flag block that the toolkit struct points to. */
+static void clear_all_event_flags(u32 toolkit) {
+    u32 flags_ptr = LD32(toolkit + oToolkit_EventFlagsPtr);
+    call_ZeroFillByHalfword_toolkit_ClearAllEventFlags_802F0C4(flags_ptr, EVENT_FLAG_BLOCK_BYTES);
+}
+
+/* toolkit_ClearAllEventFlags_802F0C4(r10 = toolkit) -> no outputs */
+Next toolkit_ClearAllEventFlags_802F0C4(void) {
+    clear_all_event_flags(R10);
     RETURN_TO_CALLER();
 }
 

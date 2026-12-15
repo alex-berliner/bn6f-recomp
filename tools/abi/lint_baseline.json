@@ -202,27 +202,7 @@
   "sub_8127FE4": {"guest_call": 1, "regs": 14, "return": 1},
   "sub_813DBC0": {"flags": 1, "regs": 5, "return": 1},
   "submenu_dispatchInputAction_811A640": {"guest_call": 6, "regs": 16, "return": 1},
-  "timer_IsEnabled_8144CE0": {"regs": 1, "return": 1},
-  "timer_setNoTimeout_8137700": {"regs": 1, "return": 1},
-  "timer_tickCountdownTable_8035738": {"flags": 2, "regs": 4, "return": 2},
-  "toolkit_ClearAllEventFlags_802F0C4": {"guest_call": 1, "regs": 3, "return": 1},
-  "toolkit_getUnk2004190EntryPtr_813B9FC": {"flags": 1, "regs": 5, "return": 1},
-  "toolkit_resetToolState_813B768": {"guest_call": 1, "regs": 3, "return": 1},
-  "transmission_BeginTransmissionScene_80341F8": {"guest_call": 4, "regs": 3, "return": 1},
-  "triggerSomeUpdateForInternetOrRealWorld_8033948": {"guest_call": 4, "regs": 21, "return": 1},
   "tryStartBbsGuiCutscene_809CF2C": {"flags": 1, "guest_call": 3, "regs": 4, "return": 3},
-  "tryStartNotificationCutscene_8035054": {"cpu": 1, "flags": 1, "guest_call": 3, "regs": 5, "return": 1},
-  "unpackVerActorTyAndAIIdx_800F29C": {"guest_call": 1, "regs": 4, "return": 1},
-  "util_nandByteArray40_80AAB88": {"flags": 1, "regs": 5, "return": 1},
-  "verifyEwramWorkAreaChecksum_803F8C4": {"flags": 1, "regs": 3, "return": 1},
-  "wrapCountersAt203CFB0ToU16_802CDFE": {"return": 1},
-  "writeByteToWorkSlots0And1_800B8AC": {"guest_call": 2, "regs": 5, "return": 1},
-  "zeroFill_800AB70": {"guest_call": 1, "regs": 2, "return": 1},
-  "zeroFill_800BF66": {"guest_call": 1, "regs": 2, "return": 1},
-  "zeroFill_802CE54": {"guest_call": 1, "regs": 2, "return": 1},
-  "zeroFill_802E544": {"guest_call": 1, "regs": 2, "return": 1},
-  "zeroFill_813B934": {"guest_call": 2, "regs": 5, "return": 1},
-  "zeroFill_813D960": {"guest_call": 1, "regs": 3, "return": 1},
-  "zeroFill_e2004348": {"guest_call": 1, "regs": 3, "return": 1}
+  "unpackVerActorTyAndAIIdx_800F29C": {"guest_call": 1, "regs": 4, "return": 1}
  }
 }

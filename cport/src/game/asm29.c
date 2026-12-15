@@ -17625,27 +17625,21 @@ Next damage_jitter_80AAA98(void) {
 }
 
 /* ── util_nandByteArray40_80AAB88 ── */
-/* util_nandByteArray40_80AAB88(r0 = srcA, r1 = srcB, r2 = dst):
- * NAND two 40-byte arrays together: dst[i] = ~(srcA[i] | srcB[i]).
- * Leaves the loop counter (0x28) and the last srcB byte read in r3/r1,
- * with the final CMP's flags (c set, v clear) for callers to branch on. */
-Next util_nandByteArray40_80AAB88(void) {
-    u32 srcA = R0;      /* r6 in the original */
-    u32 srcB = R1;      /* r7 in the original */
-    u32 dst = R2;       /* r5 in the original */
-    u32 i;              /* r3 in the original */
-    u32 lastB = 0;      /* last value loaded into r1 */
+/* Bitwise NAND of two 40-byte arrays: dst[i] = ~(a[i] | b[i]) for i in [0, 40).
+ * The original's push/pop restores r5-r7, so r6/r7 keep their entry values. */
+#define NAND_ARRAY_LEN 0x28
 
-    for (i = 0; i < 0x28; i++) {
-        u32 a = LD8(srcA + i);
-        u32 b = LD8(srcB + i);
-        lastB = b;
-        ST8(dst + i, ~(a | b));
+static void nand_byte_array40(u32 src_a, u32 src_b, u32 dst) {
+    for (u32 i = 0; i < NAND_ARRAY_LEN; i++) {
+        u8 a = LD8(src_a + i);
+        u8 b = LD8(src_b + i);
+        ST8(dst + i, (u8)~(a | b));
     }
+}
 
-    R1 = lastB;
-    R3 = i;             /* ends at 0x28 */
-    SET_FLAGS_CMP(i, 0x28);
+/* util_nandByteArray40_80AAB88(r0 = src_a, r1 = src_b, r2 = dst) */
+Next util_nandByteArray40_80AAB88(void) {
+    nand_byte_array40(R0, R1, R2);   /* r6/r7 are left as the caller set them */
     RETURN_TO_CALLER();
 }
 

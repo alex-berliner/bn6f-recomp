@@ -9,68 +9,74 @@
 #include "runtime.h"
 
 /* ── triggerSomeUpdateForInternetOrRealWorld_8033948 ── */
-/* Field offsets used below that game.h does not define (from the disassembly):
- *   oGameState_MapGroup        = 4   (current map group inside oGameState)
- *   oS2011E30_Idx_04           = 4   (pending-update selector in the work block)
- *   oS2011E30_CurPETNaviMaxHP  = 8   (halfword: current PET navi's max HP)
- */
-#define oGameState_MapGroup        4
-#define oS2011E30_Idx_04           4
-#define oS2011E30_CurPETNaviMaxHP  8
-
-/* triggerSomeUpdateForInternetOrRealWorld_8033948:
- * Prepare the 16-byte work block at eS2011E30 for an area update. The block is
- * zeroed, then its update selector (offset 4) is set to 1 so that
- * dispatch_80339CC runs onUpdateInRealWorld_8033A96 on real-world maps or
- * onUpdateInInternet_8033B1E on internet maps; on internet maps the current PET
- * navi's max HP is also stored into the block first. Finally the block's
- * graphics transfer is performed.
- *
- * r2/r3 pass through untouched; r4-r7 are preserved (the original push/pops
- * them around the body, while its callees may clobber the copies it keeps in
- * r5/r7). Flags on return are whatever gfxTransfer_8033978 leaves behind. */
-Next triggerSomeUpdateForInternetOrRealWorld_8033948(void) {
-    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
-    u32 block = A_eS2011E30;
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
-
-    /* Zero the whole 16-byte work block. */
-    R0 = block;
-    R1 = 0x10;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R1, R2 };
+}
 
-    if ((s32)mapGroup >= INTERNET_MAP_GROUP_START) {
-        /* Internet area: record the current PET navi's max HP, then flag the
-         * update so dispatch runs onUpdateInInternet_8033B1E. */
-        GUEST_CALL(GetCurPETNavi);
-        R5 = block;
-        R7 = gameState;
-        GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
-        ST16(block + oS2011E30_CurPETNaviMaxHP, R0);
-        R0 = 1;
-        ST8(block + oS2011E30_Idx_04, R0);
-        /* gfxTransfer_8033978 receives the block in r5 and the game state
-         * pointer in r7 (the original keeps both live across the call). */
-        R5 = block;
-        R7 = gameState;
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_GetCurPETNavi_triggerSomeUpdateForInternetOrRealWorld_8033948(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R0, R3 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
+/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
+static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_GetMaxAndCurHPForCurPETNavi_80010D4_triggerSomeUpdateForInternetOrRealWorld_8033948(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
+    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3; bool c, v; } call_gfxTransfer_8033978_result;
+/* register form: generated wrapper: gfxTransfer_8033978 has no typed C interface yet */
+static inline call_gfxTransfer_8033978_result call_gfxTransfer_8033978(void) {
+    GUEST_CALL(gfxTransfer_8033978);
+    return (call_gfxTransfer_8033978_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Refresh the S2011E30 status block, then run the GFX transfer.
+ * Real-world maps only flag the update. Internet maps first cache the
+ * current PET navi's max HP. Both paths end with the GFX transfer.
+ * The block is always addressed through A_eS2011E30, not through any
+ * register returned by a callee. */
+static void refresh_status_block(u32 toolkit) {
+    call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(A_eS2011E30, 0x10);
+
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u8 map_group = LD8(game_state + oGameState_MapGroup);
+
+    if ((s32)map_group < INTERNET_MAP_GROUP_START) {
+        /* Real-world map: just flag the update. */
+        ST8(A_eS2011E30 + oS2011E30_Idx_04, 1);
     } else {
-        /* Real-world area: just flag the update so dispatch runs
-         * onUpdateInRealWorld_8033A96. */
-        R7 = 1;
-        ST8(block + oS2011E30_Idx_04, R7);
-        R5 = block;
+        /* Internet map: cache the current navi's max HP, then flag the update. */
+        call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948 navi = call_GetCurPETNavi_triggerSomeUpdateForInternetOrRealWorld_8033948();
+        call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948 hp =
+            call_GetMaxAndCurHPForCurPETNavi_80010D4_triggerSomeUpdateForInternetOrRealWorld_8033948(navi.r0);
+        ST16(A_eS2011E30 + oS2011E30_CurPETNaviMaxHP, hp.r0);
+        ST8(A_eS2011E30 + oS2011E30_Idx_04, 1);
     }
 
-    /* Run the work block's graphics transfer. */
-    GUEST_CALL(gfxTransfer_8033978);
+    call_gfxTransfer_8033978();
+}
 
-    /* The original's push {r4-r7,lr} / pop {r4-r7,pc} restores these even
-     * though the callees were free to clobber r5/r7. */
-    R4 = entryR4;
-    R5 = entryR5;
-    R6 = entryR6;
-    R7 = entryR7;
+/* 08033948: r10 = toolkit pointer on entry.
+ * The GetMaxAndCurHP wrapper overwrites r4-r7 with the callee's values,
+ * but the original's pop restores them, so put back the entry values. */
+Next triggerSomeUpdateForInternetOrRealWorld_8033948(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    refresh_status_block(R10);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1688,22 +1694,52 @@ Next ho_jackIn_80341B6(void) {
 }
 
 /* ── transmission_BeginTransmissionScene_80341F8 ── */
-/* transmission_BeginTransmissionScene_80341F8: prepare the transmission screen.
- * r5 = pointer to a state byte that is set to 4; also switches the LCD into a
- * fixed render mode, refreshes render info, and starts the transmission song.
- * Flag outputs are whatever the final PlayMusic call leaves behind. */
-Next transmission_BeginTransmissionScene_80341F8(void) {
-    ST8(R5, 4);
-
-    R0 = 0x40; /* LCD control render info */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_transmission_BeginTransmissionScene_80341F8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(SetRenderInfoLCDControl);
+}
 
+/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+static inline void call_renderInfo_8001788(void) {
     GUEST_CALL(renderInfo_8001788);
+}
+
+/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+static inline void call_renderInfo_80017A0(void) {
     GUEST_CALL(renderInfo_80017A0);
+}
 
-    R0 = SONG_TRANSMISSION;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlayMusic_result;
+/* register form: generated wrapper: PlayMusic has no typed C interface yet */
+static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(PlayMusic);
+    return (call_PlayMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* transmission_BeginTransmissionScene_80341F8 (080341F8-08034218 THUMB, bn6f asm03_1_0.s:1319)
+ * Starts the transmission scene: marks the scene state byte at r5 as 4, sets the LCD
+ * control value, runs the two render-info setup routines, and starts the transmission song.
+ * The wrappers keep r10 as on entry, so the adapter leaves it alone. */
+static void begin_transmission_scene(u32 r2, u32 scene_state_addr) {
+    /* Scene state 4 marks the transmission scene as active. */
+    ST8(scene_state_addr, 4);
+
+    /* 0x40 is the LCD control value for this scene (from the original literal pool). */
+    call_SetRenderInfoLCDControl_transmission_BeginTransmissionScene_80341F8(0x40);
+    call_renderInfo_8001788();
+    call_renderInfo_80017A0();
+
+    /* The song call takes r2 from the caller unchanged. */
+    call_PlayMusic(SONG_TRANSMISSION, r2);
+}
+
+/* Entry point: inputs r2 (music argument), r5 (scene state address); no outputs. */
+Next transmission_BeginTransmissionScene_80341F8(void) {
+    begin_transmission_scene(R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -3448,37 +3484,63 @@ Next map_dispatchInternetGroupHook(void) {
 }
 
 /* ── tryStartNotificationCutscene_8035054 ── */
-/* tryStartNotificationCutscene_8035054: decide whether to start the "notification" cutscene.
- * Returns r0 = 0 if the cutscene was started, r0 = 1 if it was blocked. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationCutscene_8035054;
+/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
+static inline call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationCutscene_8035054 call_IsNotSlipRunningAndNotInCutscene_tryStartNotificationCutscene_8035054(void) {
+    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
+    return (call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationCutscene_8035054){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054 call_TestEventFlagFromImmediate_tryStartNotificationCutscene_8035054(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_StartCutscene_result_tryStartNotificationCutscene_8035054;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_tryStartNotificationCutscene_8035054 call_StartCutscene_tryStartNotificationCutscene_8035054(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_tryStartNotificationCutscene_8035054){ R2 };
+}
+
+/* Event flag tested before the notification cutscene starts. The original sets r0 and r1
+ * to these values before calling TestEventFlagFromImmediate (movflag EVENT_171A). */
+#define EVENT_171A_R0 0x17u
+#define EVENT_171A_R1 0x1Au
+
+/* Start the notification cutscene if the player is free to move, the map has changed
+ * since the last check, and EVENT_171A is set. `toolkit` is the Toolkit pointer (r10). */
+static void try_start_notification_cutscene(u32 toolkit) {
+    /* Bail out if a slip is running or a cutscene is already active. */
+    if (call_IsNotSlipRunningAndNotInCutscene_tryStartNotificationCutscene_8035054().z)
+        return;
+
+    /* Bail out if the map-change counter is 0xFF (no map change pending). */
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    if (LD8(game_state + oGameState_LastMapChangeCounter) == 0xFF)
+        return;
+
+    /* Bail out unless the notification event flag is set. The flag test also returns r1,
+     * which the original passes on to StartCutscene as its param argument. */
+    call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054 flag =
+        call_TestEventFlagFromImmediate_tryStartNotificationCutscene_8035054(EVENT_171A_R0, EVENT_171A_R1);
+    if (flag.z)
+        return;
+
+    call_StartCutscene_tryStartNotificationCutscene_8035054(A_CutsceneScriptNotification_809AE68, flag.r1);
+}
+
+/* tryStartNotificationCutscene_8035054: r10 = Toolkit pointer.
+ * Returns nothing the caller uses; r2 is left by the StartCutscene call on success. */
 Next tryStartNotificationCutscene_8035054(void) {
-    u32 blocked = 1;
-
-    /* Only allowed while the player has normal control:
-     * the slip must not be running and no cutscene may be active. */
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene); /* answers in Z; the original branches on it */
-    if (!ZERO_FLAG()) {
-        u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-
-        /* oGameState_LastMapChangeCounter being 0xFF blocks the notification. */
-        if (LD8(gameState + oGameState_LastMapChangeCounter) != 0xFF) {
-            /* Event flag 0x171A requests the notification (text scripts set
-             * it), passed here as the (high, low) immediate pair. The answer
-             * is the Z flag: r0 is the flag's whole byte, nonzero whenever any
-             * of its 8 flags is set. */
-            R0 = 0x17;
-            R1 = 0x1A; /* EVENT_171A */
-            GUEST_CALL(TestEventFlagFromImmediate);
-            if (cpu.nz != 0) {
-                R0 = A_CutsceneScriptNotification_809AE68;
-                /* r1 still holds what TestEventFlagFromImmediate left there;
-                 * the original passes that value on as the cutscene parameter. */
-                GUEST_CALL(StartCutscene);
-                blocked = 0;
-            }
-        }
-    }
-
-    R0 = blocked;
+    try_start_notification_cutscene(R10);
     RETURN_TO_CALLER();
 }
 
@@ -4482,40 +4544,48 @@ Next req_enqueue(void) {
 }
 
 /* ── timer_tickCountdownTable_8035738 ── */
-/* timer_tickCountdownTable_8035738: tick the countdown table at dword_2000DC0.
- *
- * The table holds 32 entries of { timer, active }. For every entry whose
- * active flag is nonzero, the timer is decremented and written back. If an
- * active entry's timer is already zero the decrement would go negative:
- * processing stops right there and the decremented value is left in r3
- * without being stored.
- *
- * On return r3 holds the last value computed (the last entry's active flag,
- * or its decremented timer); r4-r7 are preserved. The flags are those of
- * the final subtract (early exit) or of the final loop compare r4 == 0x20
- * (normal exit). */
-Next timer_tickCountdownTable_8035738(void) {
-    u32 entry = A_dword_2000DC0;
-    u32 i;
+/* timer_tickCountdownTable_8035738: 08035738-08035756 THUMB, bn6f asm03_1_0.s:3610
+ * Ticks down every active slot of the 32-entry countdown table once. The scan
+ * stops early at the first slot whose countdown has already run out. */
 
-    for (i = 0; i < 0x20; i++, entry += 8) {
-        u32 active = LD32(entry + 4);
-        R3 = active;
-        if (active != 0) {
-            u32 timer = LD32(entry);
-            R3 = timer - 1;
-            if ((s32)R3 < 0) {
-                /* timer underflow: bail out without writing it back;
-                 * flags are those of the subtract (cmp timer, #1) */
-                SET_FLAGS_CMP(timer, 1);
-                RETURN_TO_CALLER();
-            }
-            ST32(entry, R3);
-        }
+#define TIMER_SLOT_SIZE       8     /* bytes per table slot */
+#define TIMER_SLOT_COUNT      0x20  /* slots scanned per tick */
+#define TIMER_SLOT_COUNTDOWN  0     /* s32: ticks remaining */
+#define TIMER_SLOT_ACTIVE     4     /* nonzero while the slot is running */
+
+/* Result of the tick: the value the original leaves in r3, and the two operands
+ * of the last SUBS/CMP, which set the C and V flags the caller reads. */
+typedef struct {
+    u32 value;
+    u32 flags_lhs;
+    u32 flags_rhs;
+} TickResult;
+
+static TickResult tick_countdown_table(void) {
+    u32 last_value = 0;
+    u32 slot = A_dword_2000DC0;
+
+    for (u32 i = 0; i < TIMER_SLOT_COUNT; i++, slot += TIMER_SLOT_SIZE) {
+        last_value = LD32(slot + TIMER_SLOT_ACTIVE);
+        if (last_value == 0)
+            continue;                     /* idle slot: nothing to count down */
+
+        u32 countdown = LD32(slot + TIMER_SLOT_COUNTDOWN);
+        last_value = countdown - 1;
+        if ((s32)countdown < 1)           /* already expired: stop the whole scan, no store */
+            return (TickResult){ last_value, countdown, 1 };
+
+        ST32(slot + TIMER_SLOT_COUNTDOWN, last_value);
     }
 
-    /* normal exit: flags come from the final cmp r4, #0x20 (r4 == 0x20) */
-    SET_FLAGS_CMP(0x20, 0x20);
+    /* Scan finished: the original's final cmp of the loop counter against 0x20 */
+    return (TickResult){ last_value, TIMER_SLOT_COUNT, TIMER_SLOT_COUNT };
+}
+
+Next timer_tickCountdownTable_8035738(void) {
+    TickResult result = tick_countdown_table();
+    R3 = result.value;
+    SET_FLAGS_CMP(result.flags_lhs, result.flags_rhs);
     RETURN_TO_CALLER();
 }
 
