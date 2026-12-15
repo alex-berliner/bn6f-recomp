@@ -1,8 +1,9 @@
 name: oPanelData_PanelParameters
 address: '0x18'
 kind: struct-field
-status: hypothesis
-summary: '"Panel parameters (u32)."'
+status: probable
+summary: A 32-bit parameter value for a battle panel, fetched from the panel's column and row through
+  getPanelParameters.
 details: ''
 evidence:
 - method: assembly-reading
@@ -13,5 +14,36 @@ evidence:
   - bn6f/asm/object.s:1091
   reproduce: grep -n 'oPanelData_PanelParameters' bn6f/asm/object.s | head
   result: '"str r0, [r7,#oPanelData_PanelParameters]"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oPanelData_PanelParameters.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_PanelParameters' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 lines of readable C name the field (PanelParameters of struct PanelData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelParameters\b|\boPanelData_PanelParameters\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/object.c:1322:            G(PanelData, panel)->PanelParameters
+    = params;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_battle_panels calls getPanelParameters for a column and row, then stores the result in
+    the panel's PanelParameters field.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: panel_800BFC4 stores the r0 result of object_getPanelParameters into PanelParameters for each
+    panel in its per-frame loop.
 previous_names:
 - oPanelData_Unk_18
+open_questions:
+- The contents of the parameter word are not shown. The bit or field layout, and how other code reads
+  it, is unknown from this context.
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

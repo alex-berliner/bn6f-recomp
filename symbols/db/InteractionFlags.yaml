@@ -1,9 +1,9 @@
 name: InteractionFlags
 address: '0x10'
 kind: struct-field
-status: hypothesis
-summary: Address of a 32-bit word that the interaction check loads and ORs into its result. The C code
-  names it as an event value.
+status: probable
+summary: A pointer to a 32-bit event flag word, where the game ORs in interaction bits when an area is
+  touched.
 struct: OWObjectInteractionArea
 offset: '0x10'
 size: 4
@@ -35,11 +35,41 @@ evidence:
   date: '2026-12-10'
   detail: createOWObjectInteractionArea_80037ac stores its R6 argument into this field when it appends
     a new area.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 assembly lines use oOWObjectInteractionArea_InteractionFlags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWObjectInteractionArea_InteractionFlags'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 lines of readable C name the field (InteractionFlags of struct OWObjectInteractionArea); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)InteractionFlags\b|\boOWObjectInteractionArea_InteractionFlags\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_1.c:1281:            u32 outer_evt = LD32(outer
+    + oOWObjectInteractionArea_InteractionFla'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: scan_ow_pairs loads this field, dereferences it, and ORs the combined mask into the word it
+    points to, for both outer and inner areas.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: checkOWObjectInteractions_80037f4 loads this field, dereferences it, and ORs the result of the
+    flag mask into the target word in its assembly.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: createOWObjectInteractionArea_80037ac stores a value into this field when it appends a new area,
+    so the field is set at creation time.
 open_questions:
-- 'The name may be wrong: The name suggests the field holds flag bits, but the assembly dereferences it
-  as an address to a 32-bit word.'
-- It is unclear which memory the pointer targets and what that word means in game. The C version in scan_ow_pairs
-  reads the field as a value, which conflicts with the assembly and needs checking.
+- The field holds an address rather than the flag bits themselves, so the name describes the target word
+  only indirectly. Which flag word it points to, and what the bits mean, is not shown in the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOWObjectInteractionArea_InteractionFlags in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

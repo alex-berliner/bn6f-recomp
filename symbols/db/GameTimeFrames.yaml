@@ -1,9 +1,9 @@
 name: GameTimeFrames
 address: '0x18'
 kind: struct-field
-status: hypothesis
-summary: The saved play-time counter, a 32-bit value that goes up by one each frame and stops at a fixed
-  maximum.
+status: probable
+summary: The saved game play-time counter, kept in frames. It is reset to zero for a new game and increases
+  by one each frame.
 struct: S2001c04
 offset: '0x18'
 size: 4
@@ -28,9 +28,37 @@ evidence:
   date: '2026-12-10'
   detail: The function stores the updated word back into the field, and the store is skipped once the
     cap is reached.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 assembly lines use oS2001c04_GameTimeFrames.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_GameTimeFrames' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 lines of readable C name the field (GameTimeFrames of struct S2001c04); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)GameTimeFrames\b|\boS2001c04_GameTimeFrames\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_1.c:3346:    s2001c04->GameTimeFrames = 0;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: init_new_game_data sets GameTimeFrames to 0 through the S2001c04 pointer from toolkit, which
+    is what a new save would need for a play-time counter.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: CapIncrementGameTimeFrames loads the field, adds 1, and stores it back, which matches a per-frame
+    play-time count. The description says it stops at a fixed maximum, but the comparison that enforces
+    that cap is not in the shown lines.
 open_questions:
-- The cap value and whether the unit is exactly one frame are not shown in the context. Only one using
-  function is listed, so no second function confirms the meaning.
+- The fixed maximum value and the cap check are not visible in the shown assembly, so the exact limit
+  is unconfirmed.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oS2001c04_GameTimeFrames in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

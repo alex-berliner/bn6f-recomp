@@ -1,9 +1,9 @@
 name: owPlayerFixedAnimationSelect_02
 address: '0x2'
 kind: struct-field
-status: hypothesis
-summary: 'Overworld player animation byte: a fixed animation id when one is requested, and the facing
-  direction (masked to 0 to 7) when the fixed-animation event flag is not set.'
+status: probable
+summary: A one-byte animation id for the overworld player. When the fixed-animation event flag is not
+  set, the same byte also holds the player's facing direction.
 struct: S200ace0
 offset: '0x2'
 size: 1
@@ -33,11 +33,41 @@ evidence:
   detail: owPlayer_809E0C8 writes the facing direction into this byte, masked with 7, only before event
     flag 0x1719 is set, while owPlayer_RequestFixedAnimation_809E14C and owPlayer_setS200ace0_fixedAnimationSelect_809e13c
     write a requested animation id here and raise that flag.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 4 assembly lines use oS200ace0_owPlayerFixedAnimationSelect_02.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200ace0_owPlayerFixedAnimationSelect_02'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 4 lines of readable C name the field (owPlayerFixedAnimationSelect_02 of struct S200ace0); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)owPlayerFixedAnimationSelect_02\b|\boS200ace0_owPlayerFixedAnimationSelect_02\b'
+    cport/src/game --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/ow_player.c:1348:        G(OWPlayerObject, player)->AnimationSelect
+    = shared->owPlayerFixedAnim'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_player_collision_and_pos copies this byte into the player object's AnimationSelect when
+    fixOWPlayerAnim_15 is 0, so the byte drives the played animation.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: set_owPlayer_fixed_animation_select and request_fixed_animation write an animation id into the
+    byte and then raise event flag 0x1719 (EVENT_1719), which makes it a fixed animation choice.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: owPlayer_sync_to_shared_struct and owPlayer_809E0C8 write the player's FacingDirection (masked
+    with 7) into the same byte. The asm comment says this only happens before flag 0x1719 is set.
 open_questions:
-- 'The name may be wrong: The name suggests only a fixed animation id, but the position sync also writes
-  the facing direction into the same byte when the flag is not set.'
-- It is not clear how the animation id and facing value are told apart by the reader, and the context
-  does not say which animation ids exist.
+- Which routine reads the byte as facing direction before the flag is set, and whether that reader ever
+  needs the value to be a facing rather than an animation id.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oS200ace0_owPlayerFixedAnimationSelect_02 in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

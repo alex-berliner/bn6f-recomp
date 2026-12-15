@@ -1,8 +1,8 @@
 name: oOWPlayerObject_PaletteIndex
 address: '0x16'
 kind: struct-field
-status: hypothesis
-summary: Field PaletteIndex of struct OWPlayerObject (1 byte(s) at 0x16); meaning not yet established.
+status: probable
+summary: The palette slot index used to color the object's sprite.
 struct: OWPlayerObject
 offset: '0x16'
 size: 1
@@ -14,8 +14,34 @@ evidence:
   - bn6f/include/structs/OverworldPlayerObject.inc
   reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PaletteIndex[[:space:]].*loc=0x16$' bn6f/include/structs/OverworldPlayerObject.inc
   result: "88:\t\tu8 PaletteIndex // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 lines of readable C name the field (PaletteIndex of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PaletteIndex\b|\boOWPlayerObject_PaletteIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/sprite.c:139:    sprite->PaletteIndex = 0;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: setup_mystery_data_npc writes PaletteIndex from a lookup table indexed by md.variant, which
+    selects a palette for the NPC.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: init_sprite_fields clears PaletteIndex to 0 when a sprite is initialized, which is a default
+    palette.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sprite_palette_of_object reads PaletteIndex and returns it as the object's palette, so the value
+    is used directly as a palette choice.
 open_questions:
-- 'Kept hypothesis: nothing uses it by name.'
+- The struct is named OWPlayerObject, but the writers here work on NPC and sprite objects. The offset
+  is shared, so the layout may be a common base, but the context does not confirm that.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOWPlayerObject_PaletteIndex)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

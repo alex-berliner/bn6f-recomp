@@ -1,9 +1,8 @@
 name: CustHPBug
 address: '0x19'
 kind: struct-field
-status: hypothesis
-summary: A turn counter for the Custom HP Bug. Each call adds one, and when it reaches the bug interval
-  the navi loses 1 HP.
+status: probable
+summary: The level of the Custom HP Bug on a navi. It selects how many turns pass between each HP loss.
 struct: NaviStats
 offset: '0x19'
 size: 1
@@ -29,9 +28,35 @@ evidence:
   detail: handle_cust_hp_bug passes oNaviStats_CustHPBug to the byte getter wrapper for handleCustHPBug_80102AC,
     so it treats the field the same way. This function forwards to the same assembly handler, so the agreement
     is only partly independent.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oNaviStats_CustHPBug.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_CustHPBug' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 lines of readable C name the field (CustHPBug of struct NaviStats); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CustHPBug\b|\boNaviStats_CustHPBug\b' cport/src/game --include='*.c' |
+    head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2.c:3627:        call_GetBattleNaviStatsByte_handleCustHPBug_80102AC(alliance,
+    oNaviStats'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: handle_cust_hp_bug reads oNaviStats_CustHPBug as a bug level and uses it to index CUST_HP_BUG_TABLE
+    to get a turn interval.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: handleCustHPBug_80102AC reads the same field through GetBattleNaviStatsByte, then counts turns
+    and drops the navi 1 HP when the counter reaches the interval.
 open_questions:
-- What the interval is, where it comes from, and what the full condition is for the HP loss, since the
-  description is cut off.
+- The exact values in CUST_HP_BUG_TABLE and the HP amount per tick are not in the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oNaviStats_CustHPBug in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

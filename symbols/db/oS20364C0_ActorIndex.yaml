@@ -1,8 +1,9 @@
 name: oS20364C0_ActorIndex
 address: '0xe'
 kind: struct-field
-status: hypothesis
-summary: '"Actor index (u8)."'
+status: probable
+summary: The actor (sprite slot) index that this chip-select object uses for its affine sprite. It is
+  set once at allocation and then reused to drive the sprite.
 details: ''
 evidence:
 - method: assembly-reading
@@ -29,6 +30,27 @@ evidence:
   - bn6f/asm/asm03_0.s:805
   reproduce: grep -n 'oS20364C0_ActorIndex' bn6f/asm/asm03_0.s | head
   result: '"ldrb r3, [r5,#oS20364C0_ActorIndex] / bl sprite_setAffineTransform_802FE7A"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 assembly lines use oS20364C0_ActorIndex.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_ActorIndex' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (ActorIndex of struct S20364C0); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ActorIndex\b|\boS20364C0_ActorIndex\b' cport/src/game --include='*.c' |
+    head -5
+  result: '2 lines shown; first: cport/src/game/asm03_0_80299B6.c:452:    actor = obj->ActorIndex;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_allocActorAndStartAffine_8026A50 gets a slot from battle_allocateActorIndex_802FE48 and
+    stores it at offset 0x0E. init_affine_actor also stores an actor_index into this field.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_chipSelectAnimTick_8029C08 loads the field, shifts it into the OAM record, and
+    passes it as the sprite argument to sprite_setAffineTransform_802FE7A. chip_select_tick reads it as
+    the actor before using the pulse phase.
 previous_names:
 - oS20364C0_Unk_0e
 changes:
@@ -36,3 +58,10 @@ changes:
   what: rename oS20364C0_Unk_0e -> oS20364C0_ActorIndex
   where: bn6f bf3190a4
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact bit layout of the shifted OAM value is not shown in the context.

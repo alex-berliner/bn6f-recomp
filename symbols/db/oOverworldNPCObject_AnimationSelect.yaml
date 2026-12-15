@@ -1,9 +1,9 @@
 name: oOverworldNPCObject_AnimationSelect
 address: '0x14'
 kind: struct-field
-status: hypothesis
-summary: The animation index the overworld NPC plays. Script opcodes set it, and the sprite system reads
-  it to choose the animation.
+status: probable
+summary: The animation ID the NPC or player is currently set to play. Scripts write it, and the sprite
+  restarts only when it changes.
 struct: OverworldNPCObject
 offset: '0x14'
 size: 1
@@ -41,10 +41,42 @@ evidence:
   date: '2026-12-11'
   detail: CutsceneCmd_set_player_coords_anim_facing_as_npc reads the NPC's value and passes it to owPlayer_setS200ace0_fixedAnimationSelect,
     so a cutscene can copy an NPC's animation to the player.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 9 assembly lines use oOverworldNPCObject_AnimationSelect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_AnimationSelect' bn6f |
+    grep -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 16 lines of readable C name the field (AnimationSelect of struct OverworldNPCObject); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)AnimationSelect\b|\boOverworldNPCObject_AnimationSelect\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/npc_script.c:61:    ST8(npc + oOverworldNPCObject_AnimationSelect,
+    0xFF);'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: npc_command_set_animation and NPCCommand_set_animation copy the operand byte after the opcode
+    into AnimationSelect. This is how a script picks an animation.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_ow_player reads AnimationSelect and compares it with AnimationSelectUpdate, restarting
+    the sprite animation only when they differ. npc_standard_809E5E2 does the same comparison each frame
+    and then copies the value over.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_player_action sets AnimationSelect from FacingDirection, and cmd_player_fixed_anim saves
+    it into the chatbox state. Both fit an animation ID that reflects the facing or pose.
 open_questions:
-- 'Kept hypothesis: a cited function does not use it.'
-- The cutscene path shows the value is also used for the player object. The exact animation ID table is
-  not in the context.
+- The mapping from ID values to specific animations is not in the context, so the exact meaning of each
+  value is unknown.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_AnimationSelect)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

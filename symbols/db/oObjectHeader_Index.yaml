@@ -1,9 +1,9 @@
 name: oObjectHeader_Index
 address: '0x1'
 kind: struct-field
-status: hypothesis
-summary: A byte in the object header that selects which NPC handler runs for the object, used as an index
-  into the NPC handler table.
+status: probable
+summary: A per-object index chosen when the object is spawned. The game uses it to pick the object's type-specific
+  update routine.
 struct: ObjectHeader
 offset: '0x1'
 size: 1
@@ -28,10 +28,31 @@ evidence:
   detail: The only use is a comment on the NPC_HANDLERS define in npc_update.c saying the table at off_80045BC
     is indexed by ObjectHeader.Index, with a single entry for npc_dispatch_809E570. No code in the context
     reads the field, so this is a claim from a comment, not a checked use.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 17 lines of readable C name the field (Index of struct ObjectHeader); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Index\b|\boObjectHeader_Index\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/npc_update.c:19:#define NPC_HANDLERS     0x080045BCu  /*
+    off_80045BC: by ObjectHeader.Index; on'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: run_battle_object_logic loads the object's Index and uses it as the slot in a per-type jump
+    table to fetch the update routine to run.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: spawn_battle_object, spawn_overworld_npc and spawn_overworld_map_object each store the index
+    they were given into the new object's Index field during setup.
 open_questions:
-- 'Kept hypothesis: model says partly.'
-- No function in the context reads the field. The table lookup is only described in a comment. The field
-  also has one entry in the table, so the index's real range is not shown.
+- The gfxAnimState Index in load_gfx_anim and gfxAnimState_gotoNext may be a different struct, so it is
+  not counted here. The exact values of Index for each object type are not shown.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oObjectHeader_Index)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

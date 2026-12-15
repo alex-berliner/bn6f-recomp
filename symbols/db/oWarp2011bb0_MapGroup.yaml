@@ -1,9 +1,9 @@
 name: oWarp2011bb0_MapGroup
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: The map group of a warp entry's destination. The warp handler compares it with the current map
-  group, which fits a destination group.
+status: probable
+summary: The map group number of a warp target. Warp code compares it with the current game state's map
+  group to decide where the player is going.
 struct: Warp2011bb0
 offset: '0x0'
 size: 1
@@ -36,10 +36,41 @@ evidence:
   date: '2026-12-11'
   detail: The C uses in acdc_town_enter_map_group and cyber_academy_enter_map_group read gameState->MapGroup,
     not the Warp2011bb0 field. They do not show how the warp field is used.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oWarp2011bb0_MapGroup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oWarp2011bb0_MapGroup' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 128 lines of readable C name the field (MapGroup of struct Warp2011bb0); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MapGroup\b|\boWarp2011bb0_MapGroup\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/asm28_1.c:600:    u32 mapGroup = gameState->MapGroup;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: enter_map reads game_state->MapGroup and passes it with MapNumber to load_gfx_anims_for_map_group
+    and map_lookup_map_id_by_group_and_number, so the value selects which map group to load.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: map_triggerEnterMapOnWarp_8005C04 loads oWarp2011bb0_MapGroup from the warp entry and compares
+    it with oGameState_MapGroup, so the warp entry carries a target group to match against the current
+    one.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: map_changed_since_last compares MapGroup with LastMapGroup to detect a group change, which fits
+    a group identifier.
 open_questions:
-- 'Kept hypothesis: model says partly.'
-- Only one function is shown reading this field, and it is an assembly compare. Whether the value is always
-  the destination group, and what the branch does on a match, is not shown in the context.
+- Most listed C reads come from the GameState struct's MapGroup rather than a Warp2011bb0 value, so the
+  offset 0 meaning inside the warp entry rests on the asm comparison. The numbering scheme for groups
+  is not given in the context.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oWarp2011bb0_MapGroup)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

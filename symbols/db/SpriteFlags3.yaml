@@ -1,9 +1,9 @@
 name: SpriteFlags3
 address: '0x13'
 kind: struct-field
-status: hypothesis
-summary: A byte holding the scale or affine index in bits 1-5 (mask 0x3E) and flip bits in bits 4-5 (mask
-  0x30). The name is not very descriptive.
+status: probable
+summary: A packed flags byte on the sprite object. Bits 1 to 5 hold the affine scale index, and bits 4
+  and 5 hold the flip mode.
 struct: ObjectSprite
 offset: '0x13'
 size: 1
@@ -38,11 +38,41 @@ evidence:
   date: '2026-12-10'
   detail: sprite_setFlip clears and sets the 0x30 bits from r0 to store the mirror state, which overlaps
     the scale index mask.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 7 assembly lines use oObjectSprite_SpriteFlags3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_SpriteFlags3' bn6f | grep -v
+    '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 5 lines of readable C name the field (SpriteFlags3 of struct ObjectSprite); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SpriteFlags3\b|\boObjectSprite_SpriteFlags3\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/sprite.c:800:    u32 affine_index = (sprite->SpriteFlags3
+    & SPRITE_AFFINE_INDEX_MASK) >> 1;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sprite_setFlip sets the 0x30 bits from the flip mode (NPCs pass 1 when mirrored), so these bits
+    act as a flip selector.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: set_scale_parameters and sprite_makeUnscalable_body read the scale index from mask 0x3e shifted
+    right by one, so bits 1 to 5 hold an affine index.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_assignActorSlotToSprite stores a slot number shifted left by one into this byte, which
+    places the slot in the same scale index bits.
 open_questions:
-- 'The name may be wrong: The name SpriteFlags3 is a numbered generic name. The byte holds an affine or
-  scale index and flip bits rather than plain flags, and the flip mask overlaps the index mask.'
-- Bit 0 is not used by any function in the context. The overlap of bits 4-5 between the 0x3E index mask
-  and the 0x30 flip mask needs checking, since both cannot be independent fields.
+- Whether the battle slot index and the affine index are meant to share bits, or whether the slot use
+  is a separate meaning, is not clear from the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_SpriteFlags3 in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

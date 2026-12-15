@@ -1,8 +1,9 @@
 name: oOWPlayerObject_TextScriptIndex
 address: '0x1c'
 kind: struct-field
-status: hypothesis
-summary: Field TextScriptIndex of struct OWPlayerObject (1 byte(s) at 0x1c); meaning not yet established.
+status: probable
+summary: Index of the script or message inside the NPC's text archive. The chat box uses it to pick which
+  line plays.
 struct: OWPlayerObject
 offset: '0x1c'
 size: 1
@@ -14,8 +15,34 @@ evidence:
   - bn6f/include/structs/OverworldPlayerObject.inc
   reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextScriptIndex[[:space:]].*loc=0x1c$' bn6f/include/structs/OverworldPlayerObject.inc
   result: "94:\t\tu8 TextScriptIndex // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 5 lines of readable C name the field (TextScriptIndex of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TextScriptIndex\b|\boOWPlayerObject_TextScriptIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/npc.c:561:            npc_ptr->TextScriptIndex = mys_r2;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: chatbox_cur_action_init copies a value into this field and later reads it back as idx, passing
+    it with the text archive pointer to call_chatbox_run_script. This is the index lookup path.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: setup_mystery_data_npc sets the field to 0xFF and notes that all mystery data share one script
+    and that the id picks the message. The field is a selector into the shared script.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: init_groundman_minigame_prog stores a textScriptIndex parameter here next to TextScriptPtr,
+    so the index is set alongside the archive it indexes.
 open_questions:
-- 'Kept hypothesis: nothing uses it by name.'
+- The meaning of the 0xFF sentinel is unclear. The comment suggests a separate id picks the message in
+  that case, so the field may be overridden or ignored when it is 0xFF.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOWPlayerObject_TextScriptIndex)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

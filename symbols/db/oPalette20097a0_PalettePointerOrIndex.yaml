@@ -1,8 +1,9 @@
 name: oPalette20097a0_PalettePointerOrIndex
 address: '0x8'
 kind: struct-field
-status: hypothesis
-summary: '"Palette pointer or index (u32)."'
+status: probable
+summary: The palette source of a palette slot. It holds either a pointer to palette data or a small index
+  that selects a built-in palette effect.
 details: ''
 evidence:
 - method: assembly-reading
@@ -22,6 +23,29 @@ evidence:
   - bn6f/asm/asm00_0.s:5128
   reproduce: grep -n 'oPalette20097a0_PalettePointerOrIndex' bn6f/asm/asm00_0.s | head
   result: '"ldr r7, [r5,#oPalette20097a0_PalettePointerOrIndex]"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 assembly lines use oPalette20097a0_PalettePointerOrIndex.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPalette20097a0_PalettePointerOrIndex' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (PalettePointerOrIndex of struct Palette20097a0); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PalettePointerOrIndex\b|\boPalette20097a0_PalettePointerOrIndex\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_0.c:4462:        slot->PalettePointerOrIndex = palette_ptr;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: set_palette_slot stores a palette_ptr value into the slot, so the field can hold a pointer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: getPalleteAndTransition_80023E0 loads the field and compares it with 6 before branching, so
+    small values act as indexes into a routine table.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: get_palette_and_transition reads the field as palette_index, which matches the index use.
 previous_names:
 - oPalette20097a0_Unk_08
 changes:
@@ -29,3 +53,11 @@ changes:
   what: rename oPalette20097a0_Unk_08 -> oPalette20097a0_PalettePointerOrIndex
   where: bn6f aed41812
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact meaning of the threshold at 6 is not shown. It is unclear which values are indexes and which
+  are pointers, and whether the cutoff is fixed.

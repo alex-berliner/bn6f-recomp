@@ -1,9 +1,9 @@
 name: oOWPlayerObject_NextY
 address: '0x34'
 kind: struct-field
-status: hypothesis
-summary: The Y coordinate the player is moving toward (the pending target Y). It is also used as a backup
-  of the previous Y in some relocation code.
+status: probable
+summary: The pending target Y position of the overworld player. It works the same way as NextX for the
+  vertical axis.
 struct: OWPlayerObject
 offset: '0x34'
 size: 4
@@ -39,12 +39,42 @@ evidence:
   date: '2026-12-11'
   detail: update_player_collision_and_pos and the relocation function write the old Y into NextY as a
     backup. This fits a previous position, not a target.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 8 assembly lines use oOWPlayerObject_NextY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_NextY' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 9 lines of readable C name the field (NextY of struct OWPlayerObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)NextY\b|\boOWPlayerObject_NextY\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/ow_player.c:411:        ST32(obj + oOWPlayerObject_NextY,
+    y);'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: apply_knockback_or_snap copies NextY into Y, the same snap-to-target step as for X.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: owPlayer_checkMoving compares Y with NextY to decide whether the player is moving on the Y axis.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: move_overworld_player sets NextY from Y, so the target follows the current position when no
+    move is pending.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: check_player_coords_differ compares the stored NextY with the current coordinates to detect
+    a change.
 open_questions:
-- 'The name may be wrong: In update_player_collision_and_pos and the relocation function, NextY holds
-  the old Y position, not a destination. Those writes conflict with the name''s sense of a future target.'
-- 'Kept hypothesis: model says partly.'
-- It is unclear whether NextY is always the target of the current move, or whether it is sometimes set
-  to the old position on purpose so that the next move can start from it.
+- update_player_collision_and_pos writes the old Y into NextY, so the rollback role is not fully explained
+  by the context.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOWPlayerObject_NextY)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

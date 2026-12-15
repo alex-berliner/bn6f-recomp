@@ -1,9 +1,9 @@
 name: oLogoScreenState_Index_00
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: The current step of the logo screen state machine. The dispatcher reads it as an offset into
-  a handler table, and each handler writes the next step value (4, 8, 0xC, 0x10).
+status: probable
+summary: The current step of the logo screen state machine. The dispatcher reads it to pick the next handler,
+  and each handler writes the next step's index.
 struct: LogoScreenState
 offset: '0x0'
 size: 1
@@ -42,10 +42,37 @@ evidence:
   date: '2026-12-11'
   detail: The stored values are all multiples of 4, which fits byte offsets into a table of 32-bit handler
     pointers.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 5 assembly lines use oLogoScreenState_Index_00.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oLogoScreenState_Index_00' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 4 lines of readable C name the field (Index_00 of struct LogoScreenState); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Index_00\b|\boLogoScreenState_Index_00\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_1_1.c:3517:    u32 index = LD8(state + oLogoScreenState_Index_00);'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: logoScreen_dispatch reads the byte and uses it as an index into a table of 32-bit handler addresses,
+    so the field selects which handler runs this frame.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: logoScreen_init, setup_logo_fade_wait, logo_screen_update and the handler asm (logoScreen_init_803D1FC,
+    logoScreen_setupFadeWait, tickLogoScreenFade_803D274, logoScreen_handleFade_803D298) each store a
+    new index (4, 8, 0xC, 0x10) to queue the next step.
 open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The dispatcher uses the byte as a raw byte offset into the table, so it is not clear whether index 0
-  is a valid entry or whether other values exist outside the listed writes.
+- The meaning of each index value (4, 8, 0xC, 0x10) is only inferred from the handler names. The table
+  entries were not in the context.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oLogoScreenState_Index_00)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

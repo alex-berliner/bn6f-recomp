@@ -1,9 +1,9 @@
 name: PanelParameters
 address: '0x18'
 kind: struct-field
-status: hypothesis
-summary: A four byte parameter word for the panel that is stored into the panel data from a parameter
-  value in both places that use it.
+status: probable
+summary: A 32-bit parameter value for a battle panel, fetched from the panel's column and row through
+  getPanelParameters.
 struct: PanelData
 offset: '0x18'
 size: 4
@@ -28,9 +28,37 @@ evidence:
   date: '2026-12-10'
   detail: update_battle_panels writes a params value into this field with a 32 bit store, which treats
     it the same way as panel_800BFC4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oPanelData_PanelParameters.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_PanelParameters' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 lines of readable C name the field (PanelParameters of struct PanelData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelParameters\b|\boPanelData_PanelParameters\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/object.c:1322:            G(PanelData, panel)->PanelParameters
+    = params;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_battle_panels calls getPanelParameters for a column and row, then stores the result in
+    the panel's PanelParameters field.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: panel_800BFC4 stores the r0 result of object_getPanelParameters into PanelParameters for each
+    panel in its per-frame loop.
 open_questions:
-- The context does not show what the bits of the parameter word mean or how object_getPanelParameters
-  builds the value.
+- The contents of the parameter word are not shown. The bit or field layout, and how other code reads
+  it, is unknown from this context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oPanelData_PanelParameters in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

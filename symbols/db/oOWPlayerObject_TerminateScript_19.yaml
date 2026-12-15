@@ -1,8 +1,8 @@
 name: oOWPlayerObject_TerminateScript_19
 address: '0x19'
 kind: struct-field
-status: hypothesis
-summary: Field TerminateScript_19 of struct OWPlayerObject (1 byte(s) at 0x19); meaning not yet established.
+status: probable
+summary: A flag that ends the NPC's primary script loop when it becomes nonzero.
 struct: OWPlayerObject
 offset: '0x19'
 size: 1
@@ -14,8 +14,29 @@ evidence:
   - bn6f/include/structs/OverworldPlayerObject.inc
   reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TerminateScript_19[[:space:]].*loc=0x19$' bn6f/include/structs/OverworldPlayerObject.inc
   result: no match
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (TerminateScript_19 of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TerminateScript_19\b|\boOWPlayerObject_TerminateScript_19\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/npc.c:675:    while (npc->TerminateScript_19 == 0) {'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: run_npc_primary_script loops while TerminateScript_19 is 0, so a nonzero value stops the script.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: set_npc_script clears TerminateScript_19 to 0 when a new script starts, so the loop runs again
+    for the new script.
 open_questions:
-- 'Kept hypothesis: nothing uses it by name.'
+- The _19 suffix looks like an offset tag rather than a meaning, but the sibling field TerminateScript_1f
+  suggests the project uses this naming style. Who sets the flag to nonzero is not shown in the context.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOWPlayerObject_TerminateScript_19)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

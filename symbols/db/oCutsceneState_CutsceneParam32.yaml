@@ -1,9 +1,42 @@
 name: oCutsceneState_CutsceneParam32
 address: '0x4'
 kind: struct-field
-status: hypothesis
-summary: Cutscene param 32 (u8).
+status: probable
+summary: A 32-bit parameter for the active cutscene script. The camera slide code reads it as a pointer
+  to a block that holds the target position.
 details: ''
-evidence: []
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 assembly lines use oCutsceneState_CutsceneParam32.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_CutsceneParam32' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 lines of readable C name the field (CutsceneParam32 of struct CutsceneState); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CutsceneParam32\b|\boCutsceneState_CutsceneParam32\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/map_script_cutscene.c:2229:    ST32((uintptr_t)state +
+    oCutsceneState_CutsceneParam32, param);'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: StartCutscene stores the new param into this slot with a 32-bit str when it initializes the
+    cutscene state. The C start_cutscene writes it with ST32 from the caller's param.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec loads this slot and then reads fields at +0xc
+    and +0x10 from the value it points to, so the param acts as a data pointer for the camera target.
 previous_names:
 - oCutsceneState_Unk_04
+open_questions:
+- The struct listing gives the size as 1 byte, but every use is a 32-bit store or load. The size in the
+  include file looks wrong. It is also unclear whether the param is always a pointer or sometimes a plain
+  value.
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

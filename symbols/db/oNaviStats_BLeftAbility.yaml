@@ -1,9 +1,9 @@
 name: oNaviStats_BLeftAbility
 address: '0x7'
 kind: struct-field
-status: hypothesis
-summary: A per-navi default value, copied from a navi table when the battle stats block is set up. Its
-  game role is not visible from the code.
+status: probable
+summary: The navi's B-left ability index. It selects which ability handler runs for the navi's left-B
+  input, and 0xFF means no ability.
 struct: NaviStats
 offset: '0x7'
 size: 1
@@ -25,10 +25,43 @@ evidence:
   date: '2026-12-11'
   detail: init_8013B64 loads a byte from the 16-byte per-navi table at offset 0xa and stores it into the
     BLeftAbility slot of the stats block. Only this one function touches the field.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oNaviStats_BLeftAbility.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_BLeftAbility' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 5 lines of readable C name the field (BLeftAbility of struct NaviStats); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BLeftAbility\b|\boNaviStats_BLeftAbility\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_2.c:2872:    aiData->BLeftAbility = call_GetBattleNaviStatsByte_AllianceFromBattleObject_'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_init_from_navi_stats and refresh_ai_data read this byte into aiData->BLeftAbility, using
+    NAVI_STAT_B_LEFT_ABILITY and navi_stat_byte(7) respectively.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatch_b_left_ability multiplies aiData->BLeftAbility by 4 and uses it as an index into a
+    handler table, so the value selects an ability handler.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_burst_shot returns early when BLeftAbility equals 0xFF, so 0xFF acts as a none value.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: init_8013B64 copies a per-navi default from table offset 0xa into this field, so it is set from
+    the navi's base data.
 open_questions:
-- 'Kept hypothesis: model says partly.'
-- What the left ability value does in battle, and which function reads it. No other context uses this
-  field.
+- The exact meaning of each index value and what the handler table entries do in game are not shown in
+  the context.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oNaviStats_BLeftAbility)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

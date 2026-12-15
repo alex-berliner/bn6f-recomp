@@ -1,9 +1,9 @@
 name: oWarp2011bb0_MapNumber
 address: '0x1'
 kind: struct-field
-status: hypothesis
-summary: Probably the map number within the destination map group, based on its name and its pairing with
-  MapGroup. The context does not confirm this.
+status: probable
+summary: The map number within a map group. Together with MapGroup it identifies a specific map for a
+  warp target or the current map.
 struct: Warp2011bb0
 offset: '0x1'
 size: 1
@@ -31,11 +31,36 @@ evidence:
   date: '2026-12-11'
   detail: The other shown uses pass gameState->MapNumber to init_map_tiles_state and the coordinate event
     loaders. These are game state reads, not reads of the warp struct field.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 232 lines of readable C name the field (MapNumber of struct Warp2011bb0); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MapNumber\b|\boWarp2011bb0_MapNumber\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm28_1.c:601:    u32 mapNumber = gameState->MapNumber;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: enter_map passes MapNumber with MapGroup to map_lookup_map_id_by_group_and_number, so the pair
+    resolves to a map id.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: map_changed_since_last compares MapNumber with LastMapNumber to detect a map change, which fits
+    a map number within a group.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: npc_spawn_overworld_npc_objects and handle_coordinate_interaction_cutscene read MapGroup and
+    MapNumber as a pair, which matches a group plus number map key.
 open_questions:
-- 'Kept hypothesis: model says unknown.'
-- The field has 103 C uses, but only five are shown, and all are on game state. No shown function reads
-  or writes Warp2011bb0.MapNumber directly, and there is no assembly use. Whether it holds the destination
-  map number needs the other uses or the warp table layout.
+- game_state_tick reads self->MapNumber as a 'variant' that picks a music cue (variant <= 1), and its
+  comment mentions a byte at +5. It is unclear whether that read uses the same field or a different struct,
+  so that single use does not clearly match the map number meaning. The asm reference to the offset 1
+  field is also absent, so the warp-side meaning rests on the C code.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oWarp2011bb0_MapNumber)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

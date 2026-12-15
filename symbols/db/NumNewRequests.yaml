@@ -1,8 +1,9 @@
 name: NumNewRequests
 address: '0x5'
 kind: struct-field
-status: hypothesis
-summary: Field NumNewRequests of struct ReqBBSGui (1 byte(s) at 0x5); meaning not yet established.
+status: probable
+summary: The count of new BBS requests still pending on the request menu. The menu checks it against zero
+  once new requests exist.
 struct: ReqBBSGui
 offset: '0x5'
 size: 1
@@ -20,8 +21,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_NumNewRequests' bn6f | grep -v '//
     symdb:'
   result: no lines
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 lines of readable C name the field (NumNewRequests of struct ReqBBSGui); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)NumNewRequests\b|\boReqBBSGui_NumNewRequests\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/reqBBS.c:517:    if (menu->TotalNewRequests != 0 && menu->NumNewRequests
+    == 0) {'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: open_req_bbs_menu reads NumNewRequests and, when TotalNewRequests is nonzero and NumNewRequests
+    is zero, sets SubsystemJumpTableOffset to 4. This treats the field as a count that reaches zero when
+    the new requests are used up.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: build_sprite_mask reads NumNewRequests as a stock value and subtracts a stock_base from it to
+    form stock_delta. The result selects a sprite mask bit, which fits a count that changes over time.
 open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- The build_sprite_mask comment calls the byte a stock byte, so it is not fully clear whether it counts
+  unread requests or some other remaining quantity. The context does not show how the field is written.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_NumNewRequests in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

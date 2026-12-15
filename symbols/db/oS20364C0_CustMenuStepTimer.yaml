@@ -1,8 +1,9 @@
 name: oS20364C0_CustMenuStepTimer
 address: '0xb'
 kind: struct-field
-status: hypothesis
-summary: '"Cust menu step timer (u8)."'
+status: probable
+summary: A frame count that sets how long the custom screen waits in the current step before moving on.
+  Values such as 0x10, 0x14, 0x1E and CONFIRM_STEP_FRAMES are written with each step change.
 details: ''
 evidence:
 - method: assembly-reading
@@ -21,6 +22,28 @@ evidence:
   - bn6f/asm/asm03_0.s:6316
   reproduce: grep -n 'oS20364C0_CustMenuStepTimer' bn6f/asm/asm03_0.s | head
   result: '"strb r0, [r5,#oS20364C0_CustMenuStepTimer]  (with r0 = #0x1e or #0x01, branched on Unk_0c)"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 assembly lines use oS20364C0_CustMenuStepTimer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_CustMenuStepTimer' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 lines of readable C name the field (CustMenuStepTimer of struct S20364C0); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CustMenuStepTimer\b|\boS20364C0_CustMenuStepTimer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/asm03_0_80299B6.c:5902:    ST8(menuState + oS20364C0_CustMenuStepTimer,
+    stepTimer);'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: confirm_selected_chips stores CONFIRM_STEP_FRAMES and 0x10 into the timer, and custMenu_confirmAndProcessSelectedChips_8029110
+    stores 0x14 in assembly. Each is a frame-length wait set alongside a step change.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: custMenu_handleInputQueuePop stores 0x1E or a default of 1 into the timer before it writes the
+    next step, which matches the same wait-then-advance pattern.
 previous_names:
 - oS20364C0_Unk_0b
 changes:
@@ -28,3 +51,11 @@ changes:
   what: rename oS20364C0_Unk_0b -> oS20364C0_CustMenuStepTimer
   where: bn6f aed41812
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+open_questions:
+- No function in the context reads or decrements this byte, so the countdown behavior is inferred from
+  the frame values and not seen directly.

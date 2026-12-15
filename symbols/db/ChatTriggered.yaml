@@ -1,8 +1,9 @@
 name: ChatTriggered
 address: '0x18'
 kind: struct-field
-status: hypothesis
-summary: Field ChatTriggered of struct OWPlayerObject (1 byte(s) at 0x18); meaning not yet established.
+status: probable
+summary: A flag that is set when the NPC has started a chat, and cleared when a new NPC script is set
+  up.
 struct: OWPlayerObject
 offset: '0x18'
 size: 1
@@ -20,8 +21,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_ChatTriggered' bn6f | grep
     -v '// symdb:'
   result: no lines
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (ChatTriggered of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ChatTriggered\b|\boOWPlayerObject_ChatTriggered\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/ow_player.c:1223:    npc->ChatTriggered = TRUE;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: trigger_npc_chat sets npc->ChatTriggered to TRUE and moves the player into an action substate,
+    so the flag marks that a chat has started.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: set_npc_script resets ChatTriggered to 0 along with the script termination flags, so the flag
+    is cleared for each new script.
 open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- The uses access the field through an NPC pointer, while the struct name is OWPlayerObject. Whether the
+  flag is ever read to gate chat is not shown in the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_ChatTriggered in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

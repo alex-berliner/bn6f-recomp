@@ -1,9 +1,9 @@
 name: oPanelData_Alliance
 address: '0x3'
 kind: struct-field
-status: hypothesis
-summary: Which side owns the panel, shown as a small side value. Panels and objects use the same encoding,
-  so a match means the same side.
+status: probable
+summary: The side that owns a battle panel. It is compared with a battle object's Alliance to decide whether
+  a panel is an enemy or friendly panel.
 struct: PanelData
 offset: '0x3'
 size: 1
@@ -37,10 +37,37 @@ evidence:
   detail: get_opponent_navi_stats_byte flips the object's Alliance with XOR 1 to find the opponent side,
     and object_updateCollisionPanelState uses eor to compare panel and object sides. Both fit a two-side
     value.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 29 assembly lines use oPanelData_Alliance.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_Alliance' bn6f | grep -v '// symdb:'
+  result: '29 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 17 lines of readable C name the field (Alliance of struct PanelData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Alliance\b|\boPanelData_Alliance\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:208:            call_battle_networkInvert(related->Alliance);'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: find_front_edge_panel, collect_enemy_panels_ahead and is_opposing_panel compare the panel's
+    Alliance with the object's Alliance. A mismatch means the panel is on the opposing side, so these
+    functions treat it as a side marker.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: spawn_rock_cube and the spawn guardian routine read Alliance from the panel at a setup position
+    and use it when spawning an object there. update_collision_panel_state uses an XOR of the two alliance
+    values to detect a mismatch.
 open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The context does not show the exact numeric values for each side, only that the value is compared and
-  flipped as a side.
+- The exact numeric values of Alliance (which value means player and which means enemy) are not shown
+  in the context.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oPanelData_Alliance)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

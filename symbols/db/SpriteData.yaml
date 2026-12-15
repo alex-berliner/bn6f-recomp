@@ -1,9 +1,9 @@
 name: SpriteData
 address: '0xa0'
 kind: struct-field
-status: hypothesis
-summary: Not shown as a stored value in the context. Its offset 0xa0 is written as a header byte, combined
-  with OVERWORLD_PLAYER_OBJECT, when the overworld player object pool is set up.
+status: probable
+summary: 'A block of per-object sprite bytes in an overworld player object: animation index, sprite flags,
+  scratch values, and attribute flags.'
 struct: OWPlayerObject
 offset: '0xa0'
 size: 0
@@ -26,12 +26,46 @@ evidence:
   detail: InitializeStructsOfObjectType emits oOWPlayerObject_SpriteData OR'd with OVERWORLD_PLAYER_OBJECT
     as a single .byte in the per-object header setup. Here the field's offset is used as a value, and
     the context shows no read or write of sprite data through this field.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oOWPlayerObject_SpriteData.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_SpriteData' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 35 lines of readable C name the field (SpriteData of struct OWPlayerObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SpriteData\b|\boOWPlayerObject_SpriteData\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:15655:    object->SpriteData.AnimationIndex
+    = 4;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: launch_charge_attack reads SpriteData.AnimationIndex to choose a speed table offset, so the
+    block holds animation state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: boss_attack_setup writes SpriteData.ScratchHalfword and SpriteData.SpriteFlags from the AI data
+    of the related object, so the block holds sprite flags and scratch values.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: spawn_child_object_sub_80C1400 copies SpriteFlags2, ScratchHalfword and SpriteFlags from parent
+    to child, and update_sine_hover_y reads AttributeFlags and SpriteFlags2, so the block is copied and
+    used as per-object sprite state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: InitializeStructsOfObjectType seeds the SpriteData offset in each object header when the pool
+    is set up.
 open_questions:
-- 'The name may be wrong: The only use stores the field''s offset as a header value. Nothing in the context
-  shows sprite data being read or written at this location, so the name is a guess rather than something
-  the code confirms.'
-- The size is 0 and there is no load or store of oOWPlayerObject_SpriteData in the context. It is unknown
-  what the header byte tells the engine about this object, or what data lives at offset 0xa0.
+- The field is size 0, so it is a grouping name only. The real offsets and sizes of AnimationIndex, ScratchHalfword,
+  SpriteFlags, SpriteFlags2 and AttributeFlags are not given in the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_SpriteData in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

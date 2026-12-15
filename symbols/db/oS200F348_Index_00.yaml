@@ -1,9 +1,9 @@
 name: oS200F348_Index_00
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: 'The current state of the game-over scene: 0 is init, 4 is the game-over sequence (playGameOver),
-  and 8 is the later update step that resets the start screen.'
+status: probable
+summary: The game-over sequence state index. It is 0 for init, 4 once the game-over screen is set up,
+  and 8 during the per-frame game-over tick.
 struct: S200F348
 offset: '0x0'
 size: 1
@@ -38,11 +38,39 @@ evidence:
   date: '2026-12-11'
   detail: cb_dispatchS200F348State_803FB3C uses the byte as an index into a jump table with entries for
     init (0), playGameOver (4), and update (8).
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 assembly lines use oS200F348_Index_00.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200F348_Index_00' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 lines of readable C name the field (Index_00 of struct S200F348); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Index_00\b|\boS200F348_Index_00\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm03_1_1.c:3630:    state->Index_00 = 4;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: game_over_setup and scene_gameOverSetup_803FB64 both write 4 to the field to mark the scene
+    as game over and start the countdown.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: play_game_over and playGameOver_803FB9C both write 8 to the field, which moves the sequence
+    to the update stage.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatch_s200f348 and cb_dispatchS200F348State_803FB3C both read the field and use it to choose
+    the init, playGameOver, or update handler.
 open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The asm comment in playGameOver_803FB9C says state 8 leads to maybeResetStartScreen_803FBC2, but the
-  callback comment calls state 8 the update step. The name of the state 8 handler is not settled. The
-  state 0 write is not visible in the C lines shown.
+- The meaning of the value 0 (init) is inferred from the dispatch table only. No C or asm function in
+  the context writes 0 to it except the timer path, which is a different struct.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oS200F348_Index_00)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
