@@ -6289,18 +6289,20 @@ Next ai_attackEndDispatchByHitElement(void) {
 /* Set up an AI's Wood charge attack: one charge cycle, Wood-element hit.
  * Returns the AI's difficulty tier. The original compares the tier with 0, but
  * every tier gets the same single charge cycle. */
-static u32 set_wood_charge(u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 set_wood_charge(AIAttackVars *attack_vars) {
     u32 difficulty_tier = attack_vars->AiDifficultyTier;
 
     attack_vars->ChargeCycles = 1;
-    ST16(attack_vars_addr + oAIAttackVars_HitElement, WOOD_HIT_ELEMENT);
+    /* The original stores the element as a halfword, so the byte after
+     * HitElement (AttackElement) is cleared as well. */
+    attack_vars->HitElement = WOOD_HIT_ELEMENT;
+    attack_vars->AttackElement = 0;
     return difficulty_tier;
 }
 
 /* ai_setWoodCharge(r7 = AI attack vars) -> r0 = hit element, r1 = difficulty tier */
 Next ai_setWoodCharge(void) {
-    u32 difficulty_tier = set_wood_charge(R7);
+    u32 difficulty_tier = set_wood_charge(G(AIAttackVars, R7));
     R0 = WOOD_HIT_ELEMENT;
     R1 = difficulty_tier;
     SET_FLAGS_CMP(difficulty_tier, 0); /* C and V come from the tier check */
@@ -29781,14 +29783,16 @@ Next aiAttack_spawnFrontHitOnFrame_810A4D0(void) {
 
 /* ── aiAttack_tickStepTimerAndEnd_810A50C ── */
 /* Count down the attack's step timer. When it reaches zero, set the battle
- * object's animation to 6 and the attack's hit element to 0x18.
- * Note: the machine-translated C stored HitElement at offset 0; the disassembly
- * stores it at oAIAttackVars_HitElement, which is what this follows. */
+ * object's animation to the step-wait animation and set the attack's hit
+ * element to AI_ATTACK_STEP_HIT. The original did this with one 16-bit store
+ * at the start of the attack vars, which covers HitElement (low byte) and
+ * AttackElement (high byte), so both fields are written here, low byte first. */
 static void tick_attack_step_timer_sub_810A50C(BattleObject *battle_object, AIAttackVars *ai_vars) {
     if (--ai_vars->StepTimer != 0)
         return;
     battle_object->CurAnim = CUR_ANIM_ATTACK_STEP_WAIT;
-    ST16(ai_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_HIT);
+    ai_vars->HitElement = AI_ATTACK_STEP_HIT;
+    ai_vars->AttackElement = 0;
 }
 
 /* aiAttack_tickStepTimerAndEnd_810A50C(r5 = battle object, r7 = AI attack vars); r0, flags clobbered. */

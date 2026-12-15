@@ -2171,20 +2171,26 @@ Next NPCCommand_jump_if_progress_in_range(void) {
 /* ── NPCCommand_write_cutscene_var ── */
 /* NPCCommand_write_cutscene_var: 0809F292-0809F2A2 THUMB, bn6f npc.s:2571.
  * Script command: stores one byte into the cutscene variable table.
- * Operands follow the command byte: [1] = variable index, [2] = value.
- * Returns the script pointer advanced past the 3-byte command. */
-static u32 write_cutscene_var(u32 script_ptr, u32 toolkit_ptr) {
-    u32 cutscene_state = LD32(toolkit_ptr + oToolkit_CutsceneStatePtr);
-    u32 var_index = LD8(script_ptr + 1);
-    u8 value = LD8(script_ptr + 2);
+ * Operands follow the command byte: variable index, then value.
+ * The caller advances the script pointer past the whole command. */
+enum {
+    SETVAR_OPERAND_INDEX = 1,
+    SETVAR_OPERAND_VALUE = 2,
+    SETVAR_COMMAND_SIZE = 3,
+};
 
-    ST8(cutscene_state + var_index, value);
-    return script_ptr + 3;
+static void write_cutscene_var(u8 *script) {
+    u8 *cutscene_vars = (u8 *)eToolkit.CutsceneStatePtr; /* no struct member: the state is used as a byte table */
+    u32 var_index = script[SETVAR_OPERAND_INDEX];
+    u8 value = script[SETVAR_OPERAND_VALUE];
+
+    cutscene_vars[var_index] = value;
 }
 
-/* sub_0809F292 (NPCCommand_write_cutscene_var): r6 = script pointer, r10 = toolkit -> r6 */
+/* sub_0809F292 (NPCCommand_write_cutscene_var): r6 = script pointer -> r6 (advanced past the command) */
 Next NPCCommand_write_cutscene_var(void) {
-    R6 = write_cutscene_var(R6, R10);
+    write_cutscene_var(G(u8, R6));
+    R6 += SETVAR_COMMAND_SIZE;
     RETURN_TO_CALLER();
 }
 
@@ -2627,18 +2633,18 @@ Next NPCCommand_jack_out(void) {
 /* ── setNPCScript_809F506 ── */
 /* Point an overworld NPC at a new animation script and clear its script state:
  * the terminate and chat-trigger flags and the secondary script pointer. */
-static void set_npc_script(u32 npc, u32 script) {
-    ST32(npc + oOverworldNPCObject_AnimationScriptPtr, script);
-    ST8(npc + oOverworldNPCObject_TerminateScript_19, 0);
-    ST8(npc + oOverworldNPCObject_ChatTriggered, 0);
-    ST8(npc + oOverworldNPCObject_TerminateScript_1f, 0);
-    ST32(npc + oOverworldNPCObject_UnkNPCScriptPtr_5c, 0);
+static void set_npc_script(OverworldNPCObject *npc, u32 script) {
+    npc->AnimationScriptPtr = script;
+    npc->TerminateScript_19 = 0;
+    npc->ChatTriggered = 0;
+    npc->TerminateScript_1f = 0;
+    npc->UnkNPCScriptPtr_5c = 0;
 }
 
 /* setNPCScript_809F506(r0 = script, r5 = NPC object); returns nothing.
  * The original leaves r0 at 0 on return. */
 Next setNPCScript_809F506(void) {
-    set_npc_script(R5, R0);
+    set_npc_script(G(OverworldNPCObject, R5), R0);
     R0 = 0;
     RETURN_TO_CALLER();
 }

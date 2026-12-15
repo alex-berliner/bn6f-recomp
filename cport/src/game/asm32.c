@@ -782,8 +782,7 @@ Next sub_810E386(void) {
 
 /* Restart the step timer from the attack's duration and reset the attack's
  * element fields. */
-static void reset_attack_element_and_timer(u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void reset_attack_element_and_timer(AIAttackVars *attack_vars) {
     u16 duration = attack_vars->AttackDuration;
 
     attack_vars->StepTimer = duration;
@@ -793,7 +792,7 @@ static void reset_attack_element_and_timer(u32 attack_vars_addr) {
 
 /* ai_resetAttackElementAndTimer(r7 = AI attack vars) */
 Next ai_resetAttackElementAndTimer(void) {
-    reset_attack_element_and_timer(R7);
+    reset_attack_element_and_timer(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

@@ -36,16 +36,19 @@ Next toolkit_resetToolState_813B768(void) {
 }
 
 /* ── battleObject_getByIndex_813B780 ── */
-/* Address of battle object slot `index`: the table holds 0x10-byte entries
- * starting at StructArr_813944C. */
+/* Size in bytes of one battle-object descriptor slot. */
+enum { BATTLE_OBJECT_SLOT_SIZE = 0x10 };
+
+/* Address of battle object slot `index`: the table holds BATTLE_OBJECT_SLOT_SIZE-byte
+ * entries starting at StructArr_813944C. */
 static u32 battle_object_slot_address(u32 index) {
-    return A_StructArr_813944C + index * 0x10;
+    return A_StructArr_813944C + index * BATTLE_OBJECT_SLOT_SIZE;
 }
 
-/* battleObject_getByIndex_813B780(r0 = index) -> r0 = slot address, r2 = 0x10 (entry size) */
+/* battleObject_getByIndex_813B780(index) -> slot address, with the slot size as the second result */
 Next battleObject_getByIndex_813B780(void) {
     R0 = battle_object_slot_address(R0);
-    R2 = 0x10;
+    R2 = BATTLE_OBJECT_SLOT_SIZE;
     RETURN_TO_CALLER();
 }
 

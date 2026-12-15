@@ -2324,20 +2324,20 @@ Next cutscene_forceEndCurrent_8036EFE(void) {
 /* ── clearCutsceneScriptPosIfMagicValue0x1_8036F24 ── */
 /* Clear the cutscene script position (and its saved copy) when it holds the
  * magic value CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1. Returns the cutscene
- * state pointer, which the original leaves in r1 on every path. */
-static u32 clear_cutscene_script_pos_if_magic(u32 toolkit) {
-    u32 cutsceneState = LD32(toolkit + oToolkit_CutsceneStatePtr);
+ * state, which the original leaves in r1 on every path. */
+static CutsceneState *clear_cutscene_script_pos_if_magic(void) {
+    CutsceneState *cutsceneState = eToolkit.CutsceneStatePtr;
 
-    if (LD32(cutsceneState + oCutsceneState_CutsceneScriptPos) == CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1) {
-        ST32(cutsceneState + oCutsceneState_CutsceneScriptPos, 0);          /* NULL */
-        ST32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40, 0); /* NULL */
+    if (cutsceneState->CutsceneScriptPos == CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1) {
+        cutsceneState->CutsceneScriptPos = 0;
+        cutsceneState->originalCutsceneScriptPos_40 = 0;
     }
     return cutsceneState;
 }
 
-/* clearCutsceneScriptPosIfMagicValue0x1_8036F24(r10 = toolkit) -> r1 = cutscene state ptr */
+/* clearCutsceneScriptPosIfMagicValue0x1_8036F24() -> r1 = cutscene state ptr */
 Next clearCutsceneScriptPosIfMagicValue0x1_8036F24(void) {
-    R1 = clear_cutscene_script_pos_if_magic(R10);
+    R1 = (u32)clear_cutscene_script_pos_if_magic();
     RETURN_TO_CALLER();
 }
 
@@ -7305,20 +7305,22 @@ Next CutsceneCmd_jump_if_req_bbs_master_rank(void) {
 }
 
 /* ── SetCutsceneFlag ── */
-/* Set bit `bit_index` (taken modulo 256, as the ARM register shift does) in the
+/* Width of the cutscene flag word in bits. */
+enum { CUTSCENE_FLAG_WORD_BITS = 32 };
+
+/* Set bit `flag_index` (taken modulo 256, as the ARM register shift does) in the
  * cutscene state's flag word. Shifts of 32 or more produce 0, so the flag word
  * is left unchanged for those indices. */
-static void set_cutscene_flag_bit(u32 cutscene_state, u32 bit_index) {
-    u32 shift = bit_index & 0xFF;
-    u32 bit = (shift < 32) ? (1u << shift) : 0;
-    u32 flags = LD32(cutscene_state + oCutsceneState_CutsceneFlags);
-    ST32(cutscene_state + oCutsceneState_CutsceneFlags, flags | bit);
+static void set_cutscene_flag_bit(CutsceneState *state, u32 flag_index) {
+    u32 bit_shift = flag_index & 0xFF;
+    u32 flag_bit = (bit_shift < CUTSCENE_FLAG_WORD_BITS) ? (1u << bit_shift) : 0;
+    state->CutsceneFlags |= flag_bit;
 }
 
-/* SetCutsceneFlag: 080385C0 (r0 = flag index, r5 = cutscene state). r0 and the
- * flags are clobbered; r1 is preserved and no results are returned. */
+/* SetCutsceneFlag: 080385C0 (flag index in r0, cutscene state in r5). The flags
+ * are clobbered; r1 is preserved and no results are returned. */
 Next SetCutsceneFlag(void) {
-    set_cutscene_flag_bit(R5, R0);
+    set_cutscene_flag_bit(G(CutsceneState, R5), R0);
     RETURN_TO_CALLER();
 }
 

@@ -7744,20 +7744,20 @@ Next chatbox_storeWord_8045EDC(void) {
 
 /* ── chatbox_setTextParams_8045EFC ── */
 /* Store four text parameters into the chatbox owned by the toolkit.
- * The original's push/pop of r4-r7 is not reproduced; r4 is restored
- * to the caller's value by the original's pop, so the adapter leaves it alone. */
-static void chatbox_set_text_params(u32 toolkit, u32 param1, u32 param2,
-                                    u32 param3, u32 param4) {
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
-    ST32(chatbox + oChatbox_TextParam1, param1);
-    ST32(chatbox + oChatbox_TextParam2, param2);
-    ST32(chatbox + oChatbox_ParamC, param3);
-    ST32(chatbox + oChatbox_TextParam4, param4);
+ * The original's push/pop of its saved registers is not reproduced; the adapter
+ * leaves those registers alone, so the caller sees them unchanged. */
+static void chatbox_set_text_params(u32 text_param1, u32 text_param2,
+                                    u32 param_c, u32 text_param4) {
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
+    chatbox->TextParam1 = text_param1;
+    chatbox->TextParam2 = text_param2;
+    chatbox->ParamC = param_c;
+    chatbox->TextParam4 = text_param4;
 }
 
-/* chatbox_setTextParams_8045EFC(r0..r3 = params, r10 = toolkit) -> r4 unchanged */
+/* chatbox_setTextParams_8045EFC(params from the first four argument registers) */
 Next chatbox_setTextParams_8045EFC(void) {
-    chatbox_set_text_params(R10, R0, R1, R2, R3);
+    chatbox_set_text_params(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 

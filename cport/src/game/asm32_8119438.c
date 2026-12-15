@@ -2172,23 +2172,20 @@ Next battle_initScalableSpriteObject_811A11C(void) {
 }
 
 /* ── npc_ClearBusyFlagAndResetState_811A138 ── */
-/* Busy flag in the NPC's flags byte (bit 1). */
-#define NPC_FLAGS_OFFSET      0
-#define NPC_STATE_OFFSET      9
+/* Busy flag in the NPC object's flags byte (bit 1). */
 #define NPC_FLAG_BUSY         0x02
 #define NPC_STATE_RESET       0x0C
 
-/* Clear the busy flag and reset the NPC's state byte.
- * The original's scratch registers (r0, r1) are not read by callers, so they are not returned. */
-static void npc_clear_busy_and_reset_state(u32 npc) {
-    u8 flags = LD8(npc + NPC_FLAGS_OFFSET);
-    ST8(npc + NPC_FLAGS_OFFSET, flags & ~NPC_FLAG_BUSY);
-    ST8(npc + NPC_STATE_OFFSET, NPC_STATE_RESET);
+/* Clear the busy flag and reset the NPC's state byte (CurAction), which restarts its state timer.
+ * Nothing is returned: callers do not read any scratch values left by this work. */
+static void npc_clear_busy_and_reset_state(BattleObject *npc) {
+    npc->Flags &= ~NPC_FLAG_BUSY;
+    npc->CurAction = NPC_STATE_RESET;
 }
 
 /* npc_ClearBusyFlagAndResetState_811A138(r5 = npc) -> (none); returns via lr */
 Next npc_ClearBusyFlagAndResetState_811A138(void) {
-    npc_clear_busy_and_reset_state(R5);
+    npc_clear_busy_and_reset_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

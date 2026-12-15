@@ -1750,11 +1750,18 @@ Next getTable12Record_800D730_800C6D6(void) {
 }
 
 /* ── battle_getPanelDataPtr_800C6E0 ── */
+/* Battle panel grid: each row holds 8 panel entries, and each entry in ePanelData is 0x20 bytes. */
+enum {
+    PANEL_ROW_WIDTH = 8,
+    PANEL_ENTRY_SIZE = 0x20,
+};
+
 /* battle_getPanelDataPtr_800C6E0: returns the address of the panel entry at
- * (column, row) in ePanelData. Each row is 8 entries wide and each entry is 0x20 bytes. */
+ * (column, row) in ePanelData. Each row is PANEL_ROW_WIDTH entries wide and each
+ * entry is PANEL_ENTRY_SIZE bytes. */
 u32 panel_data_ptr(u32 column, u32 row) {
-    u32 panel_index = column + row * 8;
-    return panel_index * 0x20 + A_ePanelData;
+    u32 panel_index = column + row * PANEL_ROW_WIDTH;
+    return panel_index * PANEL_ENTRY_SIZE + A_ePanelData;
 }
 
 /* battle_getPanelDataPtr_800C6E0(r0 = column, r1 = row) -> r0 */
@@ -4834,8 +4841,7 @@ Next object_subtractHP(void) {
 /* ── object_addHP ── */
 /* Adds amount to a battle object's HP and clamps the result to its max HP.
  * The original compares as signed values (ble), so the comparison is signed too. */
-static void object_add_hp(u32 object_addr, s32 amount) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void object_add_hp(BattleObject *object, s32 amount) {
     u32 hp = object->HP;
     s32 new_hp = hp + amount;
     s32 max_hp = object->MaxHP;
@@ -4847,7 +4853,7 @@ static void object_add_hp(u32 object_addr, s32 amount) {
 
 /* object_addHP(r0 = amount, r5 = battle object). No results or flags. */
 Next object_addHP(void) {
-    object_add_hp(R5, (s32)R0);
+    object_add_hp(G(BattleObject, R5), (s32)R0);
     RETURN_TO_CALLER();
 }
 
@@ -6687,6 +6693,9 @@ Next GetAllianceDependentPanelParamArgs2(void) {
 }
 
 /* ── selectVirusOrNaviNamesAndWhich_800EC56 ── */
+/* Largest battle chip ID that belongs to the Virus chip-name table. Navi chip IDs are above it. */
+enum { MAX_VIRUS_CHIP_ID = 0xFF };
+
 /* Result of selecting a chip-name table: the table's text script address and
  * the chip index (low byte of the selector) that the caller uses within it. */
 typedef struct {
@@ -6694,11 +6703,11 @@ typedef struct {
     u32 chipIndex;
 } ChipNameSelection;
 
-/* Signed selector <= 0xFF uses the Virus chip-name table, larger values use
+/* Signed selector <= MAX_VIRUS_CHIP_ID uses the Virus chip-name table, larger values use
  * the Navi chip-name table. The chip index is always the low byte. */
 static ChipNameSelection select_chip_name_table(u32 selector) {
     ChipNameSelection result;
-    if ((s32)selector <= 0xFF)
+    if ((s32)selector <= MAX_VIRUS_CHIP_ID)
         result.textScript = A_TextScriptVirusChipNames;
     else
         result.textScript = A_TextScriptNaviChipNames;

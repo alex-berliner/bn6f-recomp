@@ -6747,8 +6747,7 @@ Next battle_statePlayAnim3ThenDestroy(void) {
 /* Advance a battle object past its current phase: when the phase has finished
  * initializing, move it to action 8 (phase done) and clear the phase counter
  * so the next phase starts fresh. Objects not yet initialized are left alone. */
-static void finish_battle_object_phase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void finish_battle_object_phase(BattleObject *obj) {
     if (obj->PhaseInitialized != 1)
         return;
 
@@ -6758,7 +6757,7 @@ static void finish_battle_object_phase(u32 obj_addr) {
 
 /* battle_finishObjectPhase_80E3950(r5 = battle object) -> nothing */
 Next battle_finishObjectPhase_80E3950(void) {
-    finish_battle_object_phase(R5);
+    finish_battle_object_phase(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

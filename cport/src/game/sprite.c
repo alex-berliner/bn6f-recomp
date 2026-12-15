@@ -1186,19 +1186,21 @@ Next sprite_setAnimation(void) {
 /* ── sprite_getFinalPalette ── */
 /* sprite_getFinalPalette: 08002DC8-08002DD8 THUMB, bn6f sprite.s:1279 */
 
+/* Palette bits of an OamAttributes byte: the high nibble. */
+enum { OAM_PALETTE_MASK = 0xF0 };
+
 /* Returns the palette bits (high nibble of OamAttributes) of an object's sprite.
  * The sprite struct sits at an offset from the object header, taken from the
  * high nibble of the header's type/sprite byte (low nibble is ignored). */
-static u32 sprite_palette_of(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static u32 sprite_palette_of(ObjectHeader *object) {
     ObjectSprite *sprite = object_sprite(object);
     u32 oamAttributes = sprite->OamAttributes;
-    return oamAttributes & 0xF0;
+    return oamAttributes & OAM_PALETTE_MASK;
 }
 
 /* sprite_getFinalPalette(r0 = object) -> r1 = palette bits */
 Next sprite_getFinalPalette(void) {
-    R1 = sprite_palette_of(R0);
+    R1 = sprite_palette_of(G(ObjectHeader, R0));
     RETURN_TO_CALLER();
 }
 
