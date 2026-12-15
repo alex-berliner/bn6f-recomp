@@ -1,0 +1,22 @@
+name: sub_813CE48
+address: '0x0813CE48'
+kind: function
+status: hypothesis
+summary: 'Proposed name: pet_bugCategoryNoOpHandler_813CE48. Empty handler that returns at once, used
+  as a placeholder effect for a NaviCust bug category'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The body is only push {lr} followed by pop {pc}, so the function does nothing and returns.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: pet_processPETNaviStatSlots_813CBCC dispatches bug categories 1-15 through the byte_813CC18
+    table, and this stub is one of the targets referenced from that dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE48|pet_bugCategoryNoOpHandler_813CE48'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- Which bug category or table slot uses this stub, since the caller's referrer note is cut off.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

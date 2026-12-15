@@ -2,8 +2,8 @@ name: sub_8011450
 address: '0x08011450'
 kind: function
 status: confirmed
-summary: Dispatches a per-AI-type "actor finished" handler for a battle object, usually ending the actor's current
-  animation.
+summary: 'Proposed name: battle_RunObjectActorEndHandler_8011450. Dispatches a per-AI-type "actor finished"
+  handler for a battle object, usually ending the actor''s current animation.'
 interface: void battle_RunObjectActorEndHandler_8011450(BattleObject* obj /* r5 */); clobbers r0-r4, r6-r12, flags,
   lr; r1/r2 still hold aiIndex/aiDataPtr on the actorType==0 early return
 details: 'Called with the battle object in r5. Loads the object''s AI data pointer
@@ -68,6 +68,23 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^08011450 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine returns early when the AI data actor type is 0. Otherwise it indexes a jump table
+    by AI index and calls the handler with the RelatedObject2 pointer in r0. The table entries are mostly
+    battle_EndObjectCurrentAnim_80C44D2 or nullsub_43.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Callers are the per-turn cycle battleObject_initMoveStep_80178D4, the flinch handler battleObject_actionFlinch_80174FE,
+    and the timer routine battleObject_tickTimer_8017A38. These are all places where an object's action
+    is being ended or reset, which fits an end-of-action dispatcher.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011450|battle_RunObjectActorEndHandler_8011450'
+    bn6f | grep -v '// symdb:'
+  result: '11 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2.c

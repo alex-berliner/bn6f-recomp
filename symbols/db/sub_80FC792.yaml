@@ -1,0 +1,31 @@
+name: sub_80FC792
+address: '0x080FC792'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenExit_80FC792. Commits the attacking object to its
+  future panel on the first tick, then counts down a short timer and ends the attack state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When AttackElement is 0, the function sets it to 4, sets CurAnim to 3, clears ScratchVar, releases
+    the current panel reservation, copies FuturePanelX/Y into PanelX/Y and releases that reservation.
+    It then recomputes coordinates and collision panels and sets the currently-moving flag. This is a
+    panel move commit.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On later ticks it decrements StepTimer and calls object_exitAttackState when the timer runs
+    out, which matches a timed step that ends the attack after the move.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller ai_attackRunHitElementStep_80FC5FA runs the current attack step, and the sibling
+    aiAttack_commitFuturePanelMoveTick_80FCC4C does a similar future panel commit, which supports the
+    panel move reading.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC792|aiAttack_moveToFuturePanelThenExit_80FC792'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact attack that uses this step is not known from the context, and the 0xD timer length has no
+  stated meaning.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

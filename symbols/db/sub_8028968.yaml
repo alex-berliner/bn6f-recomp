@@ -1,0 +1,25 @@
+name: sub_8028968
+address: '0x08028968'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_custMenuLoadCoordTablePtr_8028968. Loads two constant values and a pointer
+  to a small byte table of coordinate pairs for the custom menu.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_custMenuDispatchSelection_8028820 routes chip-select slots to handlers that pack (row,
+    column) pair coordinates. This function sets up register values and a table pointer, which fits that
+    kind of coordinate setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028968|battle_custMenuLoadCoordTablePtr_8028968'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function only sets r0 to 0x5B, r1 to 0x86 and r6 to the address of a 0x1F-byte table, which
+    contains repeating small byte pairs. It has no calls and no memory writes.
+open_questions:
+- It is unclear whether the byte table is coordinates or something else, and what r0 and r1 mean to the
+  caller.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

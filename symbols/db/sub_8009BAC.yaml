@@ -1,0 +1,23 @@
+name: sub_8009BAC
+address: '0x08009BAC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_dispatchResultPhaseTick_8009BAC. Calls the handler for the current result-phase
+  state, picked from a small jump table by the battle state phase byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchByIndex_80099A4 dispatches to this function as the current battle phase handler,
+    so it is one step in the battle state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009BAC|battle_dispatchResultPhaseTick_8009BAC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads oBattleState_StatePhase, indexes a two-entry pointer table, and calls the selected
+    handler. The table holds battle_waitLinkResultSyncTick_8009BC8 and battle_stateResultScreenHandler.
+open_questions:
+- The exact meaning of the phase byte values is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

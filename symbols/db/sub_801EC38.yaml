@@ -1,0 +1,24 @@
+name: sub_801EC38
+address: '0x0801EC38'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_setSceneFlagBit21_801EC38. Sets bit 21 in the battle state flag word by
+  calling the flag setter with a single-bit mask.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads the mask 1 shifted left by 0x15 (bit 21) into r0 and tail-calls flagSetBits_eStruct2035280_801BEB8,
+    which ORs r0 into the flag word at eStruct2035280+0x44. Nothing else happens.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatch_801DA48 runs a set of scene setup routines selected by a bit mask, with the battle
+    state struct in r5. This routine is one of those setup steps, so it marks a scene flag as part of
+    setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EC38|battle_setSceneFlagBit21_801EC38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- The game meaning of flag bit 21 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

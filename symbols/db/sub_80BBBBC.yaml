@@ -1,0 +1,44 @@
+name: sub_80BBBBC
+address: '0x080BBBBC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initPanelSpriteAndState_80BBBBC. Sets up a new battle object: places
+  it on its panel, loads its sprite, shadow, animation, palette and facing, then switches it to the update
+  state.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BBBBC(' -- cport/src/game
+  result: 5d3abded4
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: t1_0x17_80BBB98 runs it on state 0 of its per-frame dispatcher, which is the usual place for
+    one-time object initialization.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBBBC|battleObject_initPanelSpriteAndState_80BBBBC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls object_setCoordinatesFromPanels first, then sprite_load, sprite_loadAnimationData,
+    sprite_hasShadow, sprite_setAnimation, sprite_setPalette, and sprite_setFlip using object_getFlip,
+    and finally stores the update state word into CurStateActionPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function clears the Z value and the CurAnim bytes to 0, so it resets the object before it
+    enters the update state.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The meaning of the sub_8010DF6 call with arguments 2, 9, 1 is not known from the context, and the sprite
+  load arguments 0x80, 8, 9 are not described.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

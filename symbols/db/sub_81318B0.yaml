@@ -1,0 +1,27 @@
+name: sub_81318B0
+address: '0x081318B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_resetOrWaitAndSwitchState_81318B0. Either resets the link hardware or starts
+  a wait timer, then saves the current link state and switches to state 0x24 with the counters cleared.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It branches on the result of eStruct200BC30_getJumpOffset00. A zero result calls link_resetHardwareAndClearLinkBuffers_81440D8,
+    and a nonzero result calls battle_initWaitTimer.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It copies the current state byte at r5+2 into r5+0x16 as a saved value, sets r5+2 to 0x24, and
+    clears r5+0xc and r5+3. This is a state transition with a save of the previous state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is called from e_linkMatchObjectUpdate, a per-frame state machine for a link-matched object,
+    so it is an entry step of a link state change.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81318B0|link_resetOrWaitAndSwitchState_81318B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The meaning of state 0x24 and of the value saved at r5+0x16 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,41 @@
+name: sub_80BB7F6
+address: '0x080BB7F6'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnChildObject15OnPanel_80BB7F6. Spawns a child battle object
+  of type 0x15 on a given panel, linked to a parent object, and returns it.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BB7F6(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls object_spawnType1 with object index 0x15, then copies the panel X and Y, element, parent
+    pointer, alliance flags, damage value and collision pointer onto the new object.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It sets the flag byte at the collision data pointer to 1 and returns the new object in r0, with
+    Z set when the spawn fails.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_clearPhaseFlagByte4_802CCAE is listed as a referrer that also touches a flag byte at
+    offset 4, which fits the caller side of this spawn helper.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB7F6|battleObject_spawnChildObject15OnPanel_80BB7F6'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The meaning of object type 0x15 is not stated in the context, and the caller list is thin.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

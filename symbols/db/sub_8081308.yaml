@@ -2,9 +2,9 @@ name: sub_8081308
 address: '0x08081308'
 kind: function
 status: confirmed
-summary: Computes the Weather Computron puzzle status byte for the current map, returning 7 (non-qualifying map),
-  the raw battle-settings byte, 0x15 (puzzle available but unflagged), or 0x10 (puzzle already solved / no rule
-  applies).
+summary: 'Proposed name: getWeatherCompStatus_8081308. Computes the Weather Computron puzzle status byte
+  for the current map, returning 7 (non-qualifying map), the raw battle-settings byte, 0x15 (puzzle available
+  but unflagged), or 0x10 (puzzle already solved / no rule applies).'
 interface: "u32 getWeatherCompStatus_8081308(void);\n  inputs:  r10 = current toolkit pointer (GameStatePtr, BattleStatePtr)\n\
   \  outputs: r0  = status byte (7, raw settings byte, 0x10, or 0x15)\n  clobbers: r0, r1, r2, r3, LR, flags N/Z/C/V\n\
   \  preserved: r4, r5, r6, r7\n  calls: TestEventFlag (u16 flag) -> flags\n"
@@ -55,6 +55,21 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08081308 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_initBGScrollAndAnimForPuzzleField_8080DA0 calls this function while setting up puzzle
+    field graphics for the current battle, which fits a status query for the puzzle.
+  refs:
+  - cport/src/game/asm21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8081308|getWeatherCompStatus_8081308' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm21.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function checks the battle settings byte, then the map group and number, looks up a per-map
+    weather byte, and scans a map and event flag table with TestEventFlag to return 0x10 or 0x15.
+  refs:
+  - cport/src/game/asm21.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm21.c

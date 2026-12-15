@@ -1,0 +1,24 @@
+name: sub_802E82A
+address: '0x0802E82A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_tickChipUseDelay_802E82A. Counts down a chip''s use delay for a battle
+  entity and then fires or queues the chip.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_processSelectedChip describes this routine as a per-entity updater that waits out the
+    selected chip's use delay, then fires it on the player side or queues it on the non-player side.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E82A|battle_tickChipUseDelay_802E82A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function only clears r7 and branches into loc_802E834, so the real loop body lives in the
+    callee. The tail-jump shape fits a per-frame tick entry point.
+open_questions:
+- The loop body at loc_802E834 is not decoded, so the exact delay logic and the fire or queue branch are
+  unconfirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

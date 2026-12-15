@@ -2,7 +2,8 @@ name: sub_80FD240
 address: '0x080FD240'
 kind: function
 status: confirmed
-summary: Trivial no-op trampoline that immediately returns to the caller (placeholder/stub).
+summary: 'Proposed name: nullReturn_80FD240. Trivial no-op trampoline that immediately returns to the
+  caller (placeholder/stub).'
 interface: void nullReturn_80FD240(void); // uses LR
 details: 'Function consists solely of `push {lr}` immediately followed by `pop {pc}`, so it loads LR into PC with
   no other state touched. All caller-saved registers are preserved by virtue of not being used. Likely a placeholder,
@@ -45,6 +46,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080fd240 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine is only push {lr} followed by pop {pc}, so it touches no state and returns immediately.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The listed caller battleObject_runTableDrivenAiTick_80F2354 dispatches through AI action tables,
+    so a no-op stub fits as a placeholder entry in one of those tables. The existing entry also names
+    it nullReturn_80FD240.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD240|nullReturn_80FD240' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

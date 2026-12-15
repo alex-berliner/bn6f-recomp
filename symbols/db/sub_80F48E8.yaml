@@ -1,0 +1,24 @@
+name: sub_80F48E8
+address: '0x080F48E8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_runTurnCycleAttackStep_80F48E8. Advances the AI turn counter and, every fifth
+  turn, either resets the attack cycle or moves to the next step, otherwise starts a random panel attack.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80F48C8 is listed as the state dispatcher that calls this function for the current AI script
+    state, so it is one state step of the enemy AI script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48E8|ai_runTurnCycleAttackStep_80F48E8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function counts turns in oAIState_TurnCounter and, below five turns, calls ai_startRandomPanelAttack.
+    At five turns it resets the counter and either chooses a random step via battle_startAiAttackA, or
+    calls battle_initAiAttack when the attack counter reaches four.
+open_questions:
+- The exact meaning of the step counter and the attack counter values is not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

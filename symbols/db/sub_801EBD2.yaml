@@ -1,0 +1,22 @@
+name: sub_801EBD2
+address: '0x0801EBD2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_clearScreenUpdateFlag_801EBD2. Clears one battle flag bit (bit 19) that
+  marks a pending screen update.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatch_801DACC runs this as one of the battle screen update handlers, selected by bit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EBD2|battle_clearScreenUpdateFlag_801EBD2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function does nothing except call flags_clearBits_20352C4_801BEC2 with mask 1 shifted left
+    by 0x13, which clears bit 19 of the battle flag word.
+open_questions:
+- The exact screen element that bit 19 controls is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -2,8 +2,8 @@ name: sub_80A52E4
 address: '0x080A52E4'
 kind: function
 status: confirmed
-summary: Sprite object step that signals its wait event and marks itself done when its animation ends, then ticks
-  the sprite.
+summary: 'Proposed name: npc_signalEventAtAnimEnd_80A52E4. Sprite object step that signals its wait event
+  and marks itself done when its animation ends, then ticks the sprite.'
 interface: void sub_80A52E4(struct object* r5, struct spriteObj* r7, void* r10); returns r2, r5
 details: 'Called per frame for an object driven by a sprite animation.
 
@@ -58,6 +58,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story5, story6.'
   reproduce: grep -l '^080a52e4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller npc_stateDispatchStep_80A51C4 is a per-object state dispatcher, so this sprite step
+    belongs to the NPC subsystem.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A52E4|npc_signalEventAtAnimEnd_80A52E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function reads the frame flags with sprite_getFrameParameters. If bit 0x80 is set, it calls
+    SetEventFlag with the id at [r7+2] and writes 0x10 to [r5+8]. It always ends by calling sprite_update.
+  refs:
+  - cport/src/game/asm29.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm29.c

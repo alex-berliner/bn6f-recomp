@@ -1,0 +1,27 @@
+name: sub_803A1D8
+address: '0x0803A1D8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_drawConnectedPlayerRow_803A1D8. Draws one row of wireless connection info,
+  with two text fields placed at fixed x positions for a given row, then clears that row''s style flag.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: rfu_drawConnectedPlayerEntries calls it in a loop over up to 4 entries with a 0x20 row stride,
+    which matches the row offset computed here (0x23 + 0x20 * row).
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A1D8|rfu_drawConnectedPlayerRow_803A1D8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It draws two glyph strings from the object's fields at offsets 0x24 and 0x26, at x positions
+    0x27 and 0x7b, and then calls submenu_setRowStyleFlag with the row and flag 0.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_stepFrame also calls it four times in a fixed loop, so the same row drawer may be shared
+    with battle UI. That makes the RFU name less certain.
+open_questions:
+- Whether the battle_stepFrame use draws the same kind of data or a different battle-side panel.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

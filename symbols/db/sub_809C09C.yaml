@@ -2,7 +2,8 @@ name: sub_809C09C
 address: '0x0809C09C'
 kind: function
 status: probable
-summary: Grants the mail attached to a BBS board post, then marks that post as read.
+summary: 'Proposed name: bbs_grantPostMailAndMarkRead_809C09C. Grants the mail attached to a BBS board
+  post, then marks that post as read.'
 interface: '(r0 = unused/ignored, r5 = context: [r5+6] = BBS post index, [r5+7] = mark-read flag) -> r0 = 0; flags
   set/cleared via event-flag calls'
 details: Calls reqBBS_8140974 to get the selected BBS post's runtime index, adds it to [r5+6] and to base 0x1CA0,
@@ -26,6 +27,22 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
     investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
     proposal broke the naming style)'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls reqBBS_8140974 for a board offset, adds it to the post index byte at [r5+6]
+    and base 0x1CA0, then passes the result to addMail_802f238. If byte [r5+7] is nonzero, it clears one
+    flag block (0x1D20) and sets another (0x1DA0) for the same post.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee addMail_802f238 records a received mail by setting its event flag, which matches
+    the mail grant. The existing summary describes marking the post as read, which matches the flag swap.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809C09C|bbs_grantPostMailAndMarkRead_809C09C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 coverage:
 - beastsp
 open_questions:

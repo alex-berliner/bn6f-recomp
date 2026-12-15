@@ -1,0 +1,23 @@
+name: sub_801245A
+address: '0x0801245A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bpwrAtkForwardStepId_801245A. Forwards a fixed attack step id (0x17d)
+  to the shared B+power attack routine for a battle object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchBPwrAtkHandler selects per-step B+power attack handlers from a jump table by
+    step id, so this function is one of those table entries.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801245A|battle_bpwrAtkForwardStepId_801245A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads the constant 0x17d into r0 and calls loc_80126EA with a bl, then returns.
+    It has no other logic.
+open_questions:
+- What loc_80126EA does with the id, and what the 0x17d step represents in game terms, is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

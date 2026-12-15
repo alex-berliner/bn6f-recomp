@@ -1,0 +1,24 @@
+name: sub_804964C
+address: '0x0804964C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_stepLinkStateAndCheckDone_804964C. Advances the wireless link step and, once
+  the step reports done, sets the scene''s next state from a lookup table and returns whether it finished.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls dispatch_803C620, which is the wireless link state dispatcher, and uses its result
+    to decide the branch. The callees are all in the rfu and link area.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804964C|rfu_stepLinkStateAndCheckDone_804964C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When the dispatcher reports completion with a nonzero result, the code calls rfu_setStateEnded,
+    looks up a byte in the table at dword_804967C by the dispatcher's result, stores it at offset 1 of
+    the scene object, calls sub_8147F98, and returns 1. Otherwise it calls sub_8147F98 and returns 0.
+open_questions:
+- What the table bytes mean as states, and what sub_8147F98 does. No callers are listed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

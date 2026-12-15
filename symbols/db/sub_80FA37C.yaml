@@ -1,0 +1,26 @@
+name: sub_80FA37C
+address: '0x080FA37C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_surfaceOntoFuturePanelTick_80FA37C. Brings the object back up onto its
+  reserved future panel, restoring collision, status display and shadow, after a short wait.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackPhaseDispatchStep_80FA1AE dispatches to it as one step of the attack phase table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA37C|aiAttack_surfaceOntoFuturePanelTick_80FA37C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It copies the future panel into the current panel, releases the reservation, recomputes pixel
+    position and collision, claims a status slot and turns the shadow on, then sets Z to 0 and a 9-frame
+    timer.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It is the counterpart of sub_80FA1D8, which reserves the panel and removes the object from view.
+open_questions:
+- The exact animation played during the 9-frame wait is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

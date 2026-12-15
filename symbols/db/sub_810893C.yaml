@@ -1,0 +1,25 @@
+name: sub_810893C
+address: '0x0810893C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_snapToTargetPanelAndArmHit_810893C. When its step timer runs out, moves
+  the object onto its target panel and arms the next hit element.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: aiAttack_dispatchHitElementStep_810874A dispatches to this routine by the HitElement byte, so
+    it is one step of a hit-element attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810893C|aiAttack_snapToTargetPanelAndArmHit_810893C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine counts down StepTimer and returns early while it is positive. On expiry it copies
+    the target panel X and Y from the AI attack vars into the object's panel fields, then calls object_setCoordinatesFromPanels
+    and object_updateCollisionPanels to move it there. It sets CurAnim to 3, reloads StepTimer with 3,
+    and sets HitElement to 0x1c for the next step.
+open_questions:
+- The exact meaning of animation 3 and of hit element 0x1c is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -2,8 +2,8 @@ name: sub_8015A38
 address: '0x08015A38'
 kind: function
 status: confirmed
-summary: Ticks the Navi's stat 0x21 countdown timer down by one if the gate flag is clear, the navi isn't paused,
-  and the status-kind is in range.
+summary: 'Proposed name: battle_tickNaviCountdownTimer_8015A38. Ticks the Navi''s stat 0x21 countdown
+  timer down by one if the gate flag is clear, the navi isn''t paused, and the status-kind is in range.'
 interface: u32 sub_8015A38(u32 battleObject /* r0 */); // -> r0 = 0; r2 trashed; r5/r6/r7 preserved; NZCV clobbered
 details: 'Operates entirely through Get/SetBattleNaviStatsByte_AllianceFromBattleObject against a
 
@@ -59,6 +59,22 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^08015a38 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_introControllerTick_800840C runs both player BattleObjects through this function during
+    the pre-battle intro, which fits a per-navi timer tick at battle start.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015A38|battle_tickNaviCountdownTimer_8015A38'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function reads stat 0x29 (gate), 0x17 (state, paused at 0x0B and 0x0C), 0x2C (status kind,
+    0x0B to 0x18 required), then decrements stat 0x21 if it is nonzero, all through the Get and Set navi
+    stat byte helpers.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_8012BA2.c

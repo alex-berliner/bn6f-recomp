@@ -1,0 +1,24 @@
+name: sub_80FADD0
+address: '0x080FADD0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_dispatchEnemyAiThink_80FADD0. Looks up the enemy AI handler by the AI
+  script id and calls it to decide the enemy''s next action'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Reads the AI script id byte from the AI state block, indexes a one-entry pointer table with
+    it, and calls the resulting routine. The only target in the table is battle_enemyAiThink.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_enemyAiThink is the per-turn enemy decision routine, so this function is the dispatch
+    step that reaches it. ai_spawnAttackFromVars is listed as a referrer, but that link is weaker than
+    the callee link.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FADD0|battle_dispatchEnemyAiThink_80FADD0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Why the table has only one entry, and whether other script ids exist that route elsewhere.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -2,8 +2,8 @@ name: sub_8109708
 address: '0x08109708'
 kind: function
 status: confirmed
-summary: Picks a random panel relative to a battle object's current position, using reach/filter parameters that
-  vary with the object's alliance.
+summary: 'Proposed name: pickRandomPanelByAlliance_8109708. Picks a random panel relative to a battle
+  object''s current position, using reach/filter parameters that vary with the object''s alliance.'
 interface: u32 pickRandomPanelByAlliance_8109708(u32 x, u32 y, u32 extraArg, BattleObject* battleObject); // returns
   panel via r0, flags NZ/C/V clobbered
 details: 'Reads the attacker''s alliance byte (oBattleObject_Alliance) from the battle
@@ -63,6 +63,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story4, story6, story9.'
   reproduce: grep -l '^08109708 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Three callers (ai_checkPanelReachMask, battle_pickFrontTargetPanel, ai_targetOrApproach) use
+    it to choose a target panel for AI movement or attack, which matches a random panel pick.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109708|pickRandomPanelByAlliance_8109708'
+    bn6f | grep -v '// symdb:'
+  result: '11 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It reads the alliance byte from the battle object in r5, loads the alliance-dependent parameter
+    table through GetAllianceDependentPanelParamArgs, and then calls GetRandomRelativePanelFiltered with
+    the coordinates.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

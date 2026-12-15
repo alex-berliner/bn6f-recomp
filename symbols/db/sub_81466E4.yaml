@@ -1,0 +1,24 @@
+name: sub_81466E4
+address: '0x081466E4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_getJackInPairSlotPointer_81466E4. Returns a pointer to one jack-in pair table
+  slot, found by scaling the slot index by 8 from the table base at unk_2009750.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Takes the low byte of r0, shifts it to a byte index times 8 (lsl 24 then lsr 21), adds it to
+    the base address unk_2009750 and returns the result. This is a plain slot address calculation with
+    no memory access.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only caller, ow_syncJackInPairTableFromOverworld, rewrites the jack-in paired table slot
+    by slot, which matches a helper that returns the address of a slot in that table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81466E4|ow_getJackInPairSlotPointer_81466E4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+open_questions:
+- The exact entry size of 8 bytes and the precise contents of unk_2009750 are not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

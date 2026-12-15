@@ -1,0 +1,23 @@
+name: sub_8012608
+address: '0x08012608'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bpwrAtkForwardStepId_8012608. Forwards a fixed attack step id (0x47) to
+  the shared B+power attack routine for a battle object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchBPwrAtkHandler runs the B+power attack step handler chosen by step id, and this
+    function is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012608|battle_bpwrAtkForwardStepId_8012608'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function sets r0 to the constant 0x47, calls loc_80126EA with a bl, and returns, with no
+    other logic.
+open_questions:
+- The behavior of loc_80126EA and the meaning of step 0x47 are unknown from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

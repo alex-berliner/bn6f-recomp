@@ -3,8 +3,9 @@ address: '0x0810A004'
 kind: function
 previous_names: []
 status: probable
-summary: 'Mettaur normal-loop step with no RNG: waits on ExtraVars+4 (sub_800AA06), on Param4 == 0 arms the move
-  (Param4 = 0x1E, AttackVars timer 0x1E, step 9), else continues; versions > 0 fall back to attack 0xC.'
+summary: 'Proposed name: aiAttack_mettaurTurnAttackStepTick_810A004. Mettaur normal-loop step with no
+  RNG: waits on ExtraVars+4 (sub_800AA06), on Param4 == 0 arms the move (Param4 = 0x1E, AttackVars timer
+  0x1E, step 9), else continues; versions > 0 fall back to attack 0xC.'
 details: 'Body (asm31.s:...): the flag-state RNG rolls live in the state-8 helpers sub_810A254 (GetRNG & 1) and
   sub_810A0EE (GetRNG & 0xF, attack when < 2, else wait 0x32); this loop itself draws nothing.'
 evidence:
@@ -13,6 +14,28 @@ evidence:
   detail: Body and the two helpers read; no GetRNG call inside sub_810A004.
   reproduce: awk 'index($0,"sub_810A004:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: 'the body above: no bl GetPositiveSignedRNG / GetRNG anywhere in it (verified by grep)'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_aiDispatchByState_8109FD6 is an AI dispatch trampoline that tail-calls per-state handlers,
+    so this function is one of those per-state AI steps.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A004|aiAttack_mettaurTurnAttackStepTick_810A004'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It checks the current turn with battleObject_isCurrentTurnBattleObject_800AA06, and on the first
+    frame (Param4 == 0) it sets Param4 to 0x1E, sets the step timer and calls object_setAttack0 with 9.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When object_getFlag shows bit 14 set it returns early. Otherwise it writes AIState ScriptId
+    and SubState to pick the next state, using battleObject_findClosestEnemyBattleObject_80103F8 and comparing
+    PanelY to the enemy row.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

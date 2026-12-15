@@ -1,0 +1,43 @@
+name: sub_801D792
+address: '0x0801D792'
+kind: function
+status: probable
+summary: 'Proposed name: ui_drawNumericCounter_801D792. Draws a 16-bit number as four 8x16 digits on the
+  background and queues the matching counter graphic.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp 0cfcd2565; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: git log -1 --format=%h -S'Next sub_801D792(' -- cport/src/game
+  result: 0cfcd2565
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is called from runFlaggedCallbacks_801BF64, which runs queued callbacks by bit, so it is
+    a per-object draw step rather than a one-time setup.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D792|ui_drawNumericCounter_801D792'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It reads a u16 value at struct offset 0x50, converts it to packed BCD, blanks unused leading
+    digits with 0xA tiles, and writes a 4x2 tilemap into a stack buffer. It then calls CopyBackgroundTiles
+    to place the tiles in block 3 at a fixed position.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It reads a u8 at struct offset 0x52, shifts it by 5 to pick a 0x20-byte graphic, and queues
+    it through QueueEightWordAlignedGFXTransfer. This is the graphic upload that goes with the digits.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/asm00_2_801B9E6.c
+open_questions:
+- Which on-screen counter in the game this is (for example a battle counter or a zenny-style display)
+  is not shown in the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

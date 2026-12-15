@@ -1,0 +1,24 @@
+name: sub_81231E8
+address: '0x081231E8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_setNaviStatFlagAt0E_81231E8. Sets a halfword flag at offset 0x0E of the
+  shared battle block to 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Loads word_200DCF0, writes the value 1 as a halfword at offset 0x0E, and returns. The function
+    has no callees and does no other work.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_getCurNaviStatDelta_8121198 reads navi stat values from the same kind of block, so this
+    setter likely marks a stat field as set or changed. The caller's description does not name the flag
+    itself.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231E8|battle_setNaviStatFlagAt0E_81231E8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
+open_questions:
+- What the flag at offset 0x0E means and which code reads it back.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

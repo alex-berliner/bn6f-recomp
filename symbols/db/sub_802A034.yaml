@@ -2,7 +2,8 @@ name: sub_802A034
 address: '0x0802A034'
 kind: function
 status: hypothesis
-summary: Trivial getter that always returns the fixed constant 0x13F (319).
+summary: 'Proposed name: customScreen_getChipTableLimit_802A034. Trivial getter that always returns the
+  fixed constant 0x13F (319).'
 interface: 'u32 sub_802A034(void); // in: lr only; out: r0 = 0x13F; all other registers preserved'
 details: 'Pushes r1-r7 and lr (so every low register is saved), loads a single literal pool word 0x13F (=319) into
   r0, pops r1-r7 and pc to return. Nothing else is read or written; it touches no memory besides its own literal
@@ -45,6 +46,22 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^0802a034 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Both callers are chip custom screen functions: one rotates the selected-chip list on exit,
+    the other confirms a chip selection. A fixed constant read by both suggests a shared limit for the
+    chip table.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A034|customScreen_getChipTableLimit_802A034'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function pushes and pops all low registers, loads one literal 0x13F into r0, and returns.
+    It reads and writes no memory, so it is a pure constant getter.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_0_80299B6.c

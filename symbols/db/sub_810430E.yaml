@@ -1,0 +1,24 @@
+name: sub_810430E
+address: '0x0810430E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_810430E. Runs the step routine for the attack''s
+  current hit element by indexing a jump table with the element byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Reads oAIAttackVars_HitElement from the object, uses it as an index into an 8-entry table of
+    handler pointers, and calls the selected handler with blx-style call, then returns.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each callee is an attack phase (windup, timer, descend, impact shake, charge, repeat hit, timed
+    wait), so this is the per-frame dispatcher that selects the current phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810430E|aiAttack_dispatchHitElementStep_810430E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Exact mapping of each element index to its phase is inferred from the callee names, not from the table
+  comments.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

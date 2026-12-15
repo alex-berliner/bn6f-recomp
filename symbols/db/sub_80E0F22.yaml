@@ -2,7 +2,8 @@ name: sub_80E0F22
 address: '0x080E0F22'
 kind: function
 status: confirmed
-summary: Clears the 32-bit field at offset 0x64 of a caller-supplied structure.
+summary: 'Proposed name: clearField64_80E0F22. Clears the 32-bit field at offset 0x64 of a caller-supplied
+  structure.'
 interface: void clearField64_80E0F22(void *p)
 details: 'Takes a structure pointer in r0 and zero-writes the word at offset 0x64. The function itself writes 0
   to r1 just to use it as the source for the store and to satisfy the output/clobber contract; no other state is
@@ -45,6 +46,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080e0f22 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_objectCleanup tears down a battle object's transient state before removal, which fits
+    resetting a per-object word at offset 0x64 during cleanup.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0F22|clearField64_80E0F22' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function is a single store of zero to the word at offset 0x64 of the pointer in r0, with
+    r1 set to zero as the return value.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c

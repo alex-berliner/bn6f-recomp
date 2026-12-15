@@ -1,0 +1,30 @@
+name: sub_803C790
+address: '0x0803C790'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_dispatchLinkStateHandler_803C790. Picks a wireless link handler by the current
+  link step index and runs it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function reads the step index from byte [r7+3], uses it to index a table of two handler
+    pointers (rfu_advanceLinkState and rfu_maintainLink), and calls the chosen handler. It then sets r0
+    and r1 to zero and returns.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller dispatch_803C620 is described as the wireless link state dispatcher that clears status
+    bits and then calls the handler picked by the link step index. This matches the table dispatch here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C790|rfu_dispatchLinkStateHandler_803C790'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The two callees are the RFU link advance and link maintain routines, so the function selects
+    between the link setup step and the link upkeep step.
+open_questions:
+- The caller description says the handler result is returned, but this code overwrites r0 and r1 with
+  zero after the call, so the discrepancy needs checking. The exact meaning of the two-value return is
+  also unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

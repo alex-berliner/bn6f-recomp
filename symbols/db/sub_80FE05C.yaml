@@ -2,8 +2,9 @@ name: sub_80FE05C
 address: '0x080FE05C'
 kind: function
 status: hypothesis
-summary: Looks up two versioned 8-byte tables by row index and packs their 16-bit halves into a single return value
-  (low half from the stats table byte_80FE090, high half from the constants table byte_80FE0B4).
+summary: 'Proposed name: ai_lookupPackedTableEntryPair_80FE05C. Looks up two versioned 8-byte tables by
+  row index and packs their 16-bit halves into a single return value (low half from the stats table byte_80FE090,
+  high half from the constants table byte_80FE0B4).'
 interface: u32 sub_80FE05C(u32 index /* r0 */); /* returns packed u32 in r0; preserves r4, r6; clobbers r1, r2,
   lr, nzcv */
 details: 'Takes a row index in r0 and, twice, computes (index * 8 + tableBase) and calls battle_aiGetVersionedTableEntry_800FE12
@@ -52,6 +53,23 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080fe05c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls battle_aiGetVersionedTableEntry_800FE12 twice, once with an index into the
+    byte_80FE090 table and once with an index into byte_80FE0B4. It keeps the first result in r6, shifts
+    the second left by 16 and ORs the two together.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battleObject_attackOpponentAndCachePanel_80FDEC4 calls this function, and the callee
+    battle_aiGetVersionedTableEntry_800FE12 reads AI parameter tables by AI version, so this is an AI
+    parameter lookup.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE05C|ai_lookupPackedTableEntryPair_80FE05C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

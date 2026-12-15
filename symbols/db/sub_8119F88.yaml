@@ -2,7 +2,8 @@ name: sub_8119F88
 address: '0x08119F88'
 kind: function
 status: confirmed
-summary: Zeroes an object's two sprite tile blocks in object VRAM so its graphics slots can be reused.
+summary: 'Proposed name: object_clearVramTileBlocks_8119F88. Zeroes an object''s two sprite tile blocks
+  in object VRAM so its graphics slots can be reused.'
 interface: void sub_8119F88(void* r5 /* object */); // reads [r5+5] (resource id); preserves r0 and r3 for the caller
 details: 'Takes an object pointer in r5 and reads the resource-id byte at [r5+5]. That byte indexes a table of pointers
   (off_8119FD0, four entries), and each resource entry holds the starting tile index of two VRAM blocks: word +0
@@ -49,6 +50,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story2.'
   reproduce: grep -l '^08119f88 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: entity_initSpriteForState_8119E60 sets up an entity's sprite from its type and state, and menu_drawChipDescription
+    redraws chip text, so both are places where tile slots get reset or reassigned. The function fits
+    as a cleanup step before reloading graphics.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119F88|object_clearVramTileBlocks_8119F88'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function reads the resource id at object+5, looks up two tile block indexes in a table,
+    scales them by 32, and calls ZeroFillByEightWords with 0xA00 and 0x780 byte sizes.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c

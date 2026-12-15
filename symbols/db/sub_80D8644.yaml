@@ -1,0 +1,30 @@
+name: sub_80D8644
+address: '0x080D8644'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAndPlaceOnPanel_80D8644. Sets up a battle object''s sprite
+  and animation, sets its facing and panel position, and moves it into the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t3_0x99_80D8620 is a per-frame state dispatcher that picks among state handlers.
+    This function is one of those handlers and sets the state to CUR_STATE_UPDATE, which points to a one-time
+    setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8644|battleObject_initSpriteAndPlaceOnPanel_80D8644'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads the sprite, loads the animation data, disables the shadow, resets the animation index,
+    updates the sprite, sets a header flag, applies the facing flip, and computes pixel coordinates from
+    the panel grid. It also clears Z.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It ends by calling sub_80D868E, which the context lists as a per-frame action dispatcher. That
+    matches a handler that prepares the object and then hands off to the action phase.
+open_questions:
+- The exact game role of this object (for example which chip or enemy it belongs to) is not stated in
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

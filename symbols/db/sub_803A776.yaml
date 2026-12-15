@@ -1,0 +1,23 @@
+name: sub_803A776
+address: '0x0803A776'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_loadBackgroundTileBlockRange_803A776. Loads a fixed range of background
+  tile blocks by calling the single-block loader for each index from 0x10 to 0x1b.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: A counter starts at 0x10 and increments until it passes 0x1b, calling battle_loadBackgroundTileBlockByIndex_803B674
+    with each value. This is a loop that loads 12 consecutive tile blocks.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both callers, submenu_toggleMode and sub_803ADDA (described as a page layout toggle), flip a
+    mode or page flag and then run a layout setup. Reloading a block range fits a layout switch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A776|battle_loadBackgroundTileBlockRange_803A776'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact screen or layout that uses blocks 0x10 to 0x1b is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

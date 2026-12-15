@@ -2,8 +2,8 @@ name: sub_80E0668
 address: '0x080E0668'
 kind: function
 status: confirmed
-summary: Dispatches to the per-phase handler of a battle object based on its current phase byte (phase 0 -> sub_80E0684,
-  phase 1 -> teardown/free).
+summary: 'Proposed name: battle_object_dispatchPhase_80E0668. Dispatches to the per-phase handler of a
+  battle object based on its current phase byte (phase 0 -> sub_80E0684, phase 1 -> teardown/free).'
 interface: "void battle_object_dispatchPhase_80E0668(void);\n  // in:  r5 = battle object pointer, r10 = pass-through\
   \ value to callee\n  // out: r5, r8, r9, r10, r11, r12 (as returned by the selected phase handler)\n  // trashed:\
   \ r0-r4, r6, r7, lr; flags NZCV\n"
@@ -65,6 +65,23 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^080e0668 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_setUpdateStateAndDispatch_80E0654 marks the object as updating, sets its state,
+    and then calls this function to run its phase dispatch. t4_0x2_80E0638 dispatches a handler by state
+    in the same way.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0668|battle_object_dispatchPhase_80E0668'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function reads the phase byte from the battle object in r5, uses it as an index into a two-entry
+    table, and calls the selected handler. Phase 0 goes to battleObject_runScreenFadeTransition_80E0684
+    and phase 1 goes to battle_object_teardownAndFree_80E06E0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

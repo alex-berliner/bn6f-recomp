@@ -1,0 +1,36 @@
+name: sub_8029328
+address: '0x08029328'
+kind: function
+status: hypothesis
+summary: 'Proposed name: custMenu_countUsedChipQueueEntries_8029328. Counts how many entries in a chip
+  command queue list are in use, ignoring bit 0 and the high byte.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_8029328(' -- cport/src/game
+  result: 0cfcd2565
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: custMenu_confirmAndProcessSelectedChips_8029110 builds the per-slot chip-use command queue at
+    dword_2033000 and validates it, so a counter over that queue fits a validation or count step.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029328|custMenu_countUsedChipQueueEntries_8029328'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The loop reads halfwords from dword_2033000 at record offset plus 0x3C, masks them with 0xFE,
+    and increments a counter for each non-zero result over the given length.
+  refs:
+  - cport/src/game/asm03_0.c
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- The meaning of bits 1 to 7 in each list entry is not known, and the caller may use the count for something
+  other than validation.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

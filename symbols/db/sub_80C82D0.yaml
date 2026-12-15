@@ -2,8 +2,9 @@ name: sub_80C82D0
 address: '0x080C82D0'
 kind: function
 status: confirmed
-summary: For a battle object, repeatedly spawns an ahead-pointing panel effect (via sub_80CC9FC) at the object's
-  own panel shifted 1, 2, ... Param3 panels in its facing direction.
+summary: 'Proposed name: battleObject_spawnAheadPanelEffectLine_80C82D0. For a battle object, repeatedly
+  spawns an ahead-pointing panel effect (via sub_80CC9FC) at the object''s own panel shifted 1, 2, ...
+  Param3 panels in its facing direction.'
 interface: void sub_80C82D0(void *battleObject /* r5 */, ... lr ); /* preserves r4, r5, r6, r7 */
 details: "Walks the panel grid one step at a time in object_getFrontDirection() from the\nobject's own (PanelX,PanelY)\
   \ and calls sub_80CC9FC for each step up to\noBattleObject_Param3 (inclusive). Each call passes:\n  - x = PanelX\
@@ -49,6 +50,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080c82d0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: A loop steps from 1 up to Param3, computes each target x as PanelX plus frontDir times the step,
+    and calls battleObject_spawnLinkedEffect_80CC9FC with the same PanelY, element and related object
+    each time.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller battleObject_runPhase4AndDestroy_80C8268 is a phase-4 runner that dispatches Param3
+    sub-handlers, which matches one effect being placed per step.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C82D0|battleObject_spawnAheadPanelEffectLine_80C82D0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

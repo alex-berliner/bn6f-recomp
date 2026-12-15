@@ -1,0 +1,37 @@
+name: sub_80E25F0
+address: '0x080E25F0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initPanelTrail_80E25F0. Sets up a panel trail effect on a battle
+  object: picks a trail variant from its Param1, gathers target panels, switches the object to its update
+  state and runs the first trail step.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 0ce4f9353; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: git log -1 --format=%h -S'Next sub_80E25F0(' -- cport/src/game
+  result: 0ce4f9353
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: t4_0x1e_80E25D0 is a three-state dispatcher whose middle state updates a panel trail, so this
+    function is the setup step that prepares that state before the per-frame updates begin.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E25F0|battleObject_initPanelTrail_80E25F0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function reads the variant index from Param1, scales it by 0x18 into byte_80E2588, stores
+    that pointer in ExtraVars, calls one of two panel collectors through a jump table, sets an 8-frame
+    timer and the update state, then calls battle_panelTrailStepUpdate.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/asm31_80E0F02.c
+open_questions:
+- The exact visual effect of each trail variant is not in the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

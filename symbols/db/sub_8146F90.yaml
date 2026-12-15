@@ -1,0 +1,28 @@
+name: sub_8146F90
+address: '0x08146F90'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_tickLinkConnectionState_8146F90. Runs one frame of the wireless link connection
+  state, handling disconnect requests, sending link state, and stepping the send and slot state machines.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_8146E78 is described as a thin wrapper that runs the wireless link state update, so this
+    function is the body of that update rather than the wrapper itself.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146F90|rfu_tickLinkConnectionState_8146F90'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function first checks a link flag, calls the connection step function sub_81453F0, and issues
+    rfu_REQ_disconnect followed by rfu_waitREQComplete when a byte is set. It then sends a link state
+    flag through rfu_sendLinkState when a session flag is set.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls sub_81472F8 (send data state step) and sub_814713C (slot polling and sequence advance),
+    then switches on the 16-bit state at eS200BC50+8 to set the next connection state through rfu_updateConnState.
+open_questions:
+- The exact meaning of each of the 56 switch cases and the flag byte_2010340 is not fully known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -2,8 +2,8 @@ name: sub_8035640
 address: '0x08035640'
 kind: function
 status: hypothesis
-summary: Scans an id/event-flag table; if the current target id matches an entry whose flag is set, loads a GFX+animations
-  bundle.
+summary: 'Proposed name: object_loadGfxAnimsIfEventFlagSet_8035640. Scans an id/event-flag table; if the
+  current target id matches an entry whose flag is set, loads a GFX+animations bundle.'
 interface: void sub_8035640(u32* someStruct, ...); // r10 = ptr to a struct whose +0x3c points to a {u16 id, ...}
   blob; r2,r5,r7-r12 out; flags NZ/C/V clobbered
 details: 'Walks the table at byte_8035670 which is an array of {u16 id, u16 event_flag} pairs terminated
@@ -55,6 +55,26 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: fuzz, maps, story3, story4, story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08035640 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function reads the info block at object+0x3C, walks a table of {u16 key, u16 event flag}
+    pairs until the key matches the u16 at info+4, and stops at a zero key.
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When a matching entry is found, it calls TestEventFlag on that entry's flag and, if the flag
+    is set, calls LoadGFXAnims on a fixed animation list.
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_8035640 and its callers and callees in bn6f.
+  refs:
+  - cport/src/game/asm03_1_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8035640|object_loadGfxAnimsIfEventFlagSet_8035640'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CyberAcademy/data.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_0.c

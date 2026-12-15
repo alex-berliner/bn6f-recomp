@@ -1,0 +1,38 @@
+name: sub_80C9848
+address: '0x080C9848'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initAttackSpriteAndCollision_80C9848. Sets up a newly spawned attack
+  object: loads its sprite, facing, collision box and hit effect, then plays a sound and moves it to the
+  update state.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C9848(' -- cport/src/game
+  result: 6acee8792
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The per-frame dispatcher t3_0x2e_80C9824 runs this routine as one of its state handlers, so
+    it is an init step for a battle object's behaviour.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9848|battleObject_initAttackSpriteAndCollision_80C9848'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads a sprite and animation, sets facing, allocates and configures collision data, and sets
+    the hit effect type to 0x0A. If collision allocation fails it frees the object. It then plays sound
+    0xB4 and writes CUR_STATE_UPDATE.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact attack type is not given, so the name stays generic. The readable C wrapper calls init_attack_object,
+  which supports the attack naming.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

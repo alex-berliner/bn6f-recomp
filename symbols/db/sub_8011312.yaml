@@ -2,8 +2,8 @@ name: sub_8011312
 address: '0x08011312'
 kind: function
 status: hypothesis
-summary: Trampoline that tail-calls the battle "spawn obj 56 / store related object" helper with the constant argument
-  0x105.
+summary: 'Proposed name: battle_spawnObj56Param105_8011312. Trampoline that tail-calls the battle "spawn
+  obj 56 / store related object" helper with the constant argument 0x105.'
 interface: void sub_8011312(u32 r1, u32 r2, u32 r3, u32 r5) — pass-through call; all r0-r7 and NZCV results are
   whatever the callee (sub_8011344) leaves behind
 details: 'Pure thunk: pushes lr, loads the immediate 0x105 into r0, then tail-calls battle_spawnObj56StoreRelatedObject2
@@ -48,6 +48,28 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^08011312 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Pushes lr, loads the constant 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, then
+    pops pc. It is a thin wrapper that fixes the spawn parameter.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its sibling sub_801133A is the same wrapper with parameter 0x112. Both are reached from sub_8010DF6,
+    which dispatches spawn helpers by object category and subtype, so this one is one selectable spawn
+    variant.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011312|battle_spawnObj56Param105_8011312'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The callee stores the new object pointer into the owner's RelatedObject2Ptr, so this routine
+    spawns a linked child object.
+  refs:
+  - cport/src/game/asm00_2.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2.c

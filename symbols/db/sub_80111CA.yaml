@@ -1,0 +1,35 @@
+name: sub_80111CA
+address: '0x080111CA'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_releaseRelatedObject2_80111CA. If the object has a second linked
+  object, sets that linked object to action phase 8 and clears the link.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_80111CA(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads RelatedObject2Ptr from the object. If the pointer is non-zero, it calls battle_objectSetStateActionPhase8
+    on it and then writes 0 to RelatedObject2Ptr. It always returns 0.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller battle_runObjectTeardownByNameID is a teardown and cleanup dispatcher. Forcing a
+    linked object to phase 8, which is presumably removal, fits a cleanup step that unlinks related objects.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80111CA|battleObject_releaseRelatedObject2_80111CA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- Whether phase 8 is specifically despawn, and which kinds of objects use RelatedObject2Ptr.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

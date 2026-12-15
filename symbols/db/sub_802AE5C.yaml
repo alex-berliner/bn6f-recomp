@@ -1,0 +1,24 @@
+name: sub_802AE5C
+address: '0x0802AE5C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_chatboxWaitDrawListMarkers_802AE5C. Waits for the chatbox flag to clear,
+  playing a sound and advancing the step when it does, and draws two list row cursor markers each frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It tests the chatbox event flag 0x80. If the flag is clear, it plays sound effect 0x9e and sets
+    the step byte to 4. Then it draws list row markers 0x10 and 0x11 and queues one OAM entry.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is dispatched from battle_runCurrentStepHandler_802A974, so it is one step of a battle state
+    machine rather than a standalone helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802AE5C|battle_chatboxWaitDrawListMarkers_802AE5C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- What the chatbox flag 0x80 signals, and why the markers are drawn every frame, are not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

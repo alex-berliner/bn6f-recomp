@@ -1,0 +1,31 @@
+name: sub_800AB7C
+address: '0x0800AB7C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_tickTimeLimitCountdown_800AB7C. Per-frame battle time limit countdown.
+  It holds while the battle is paused or time-stopped, ends the battle when the counter runs out, and
+  redraws the remaining seconds text.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Four per-frame main-flow and phase drivers call it, so it runs every frame of the battle. It
+    is the only per-frame step that touches the battle-over flag through a counter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AB7C|battle_tickTimeLimitCountdown_800AB7C'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It returns early when battle_isPaused or battle_isTimeStop is set. It decrements a halfword
+    counter at +0xA from 60 down to zero, and when the counter is below 0x3C it sets the battle over condition
+    flag. It then divides the counter by 0x3C with svc 6, which is the GBA BIOS Div call, and passes the
+    result to req_sendTextScriptGfx800. That reads as frames to seconds for a timer text.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When battle_isBattleOver reports the battle as over, it dispatches the 0x800 HUD bit and clears
+    the same bit in the request flags, so the HUD gets a final redraw.
+open_questions:
+- The description of battle_isBattleOver says nonzero means running, but the branch treats nonzero as
+  over. The exact meaning of the 0x800 HUD bit is not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

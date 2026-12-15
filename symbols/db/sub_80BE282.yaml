@@ -1,0 +1,44 @@
+name: sub_80BE282
+address: '0x080BE282'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickSettleCountdownPhase_80BE282. Runs the timed settle phase of
+  a battle object: starts a short countdown on entry, then destroys the object or moves it to the vanish
+  phase when the countdown ends.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BE282(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On first entry (PhaseInitialized == 0) it sets CurAnim to 2, Timer to 4 and PhaseInitialized
+    to 4. Each tick it decrements Timer and returns while Timer is positive.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When the timer expires it either clears a flag bit and sets CurStateActionPhaseAndPhaseInitialized
+    to CUR_STATE_DESTROY when FuturePanelX is 0, or sets CurPhaseAndPhaseInitialized to the vanish phase
+    (8) otherwise.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_dispatchCurPhaseHandler_80BE22E dispatches the current phase handler for battle
+    objects, so this function is one of the phase handlers it can select.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE282|battleObject_tickSettleCountdownPhase_80BE282'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact animation and the meaning of the 4-frame countdown are not named in the context. The name
+  'settle' comes from the CurAnim value comment only.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

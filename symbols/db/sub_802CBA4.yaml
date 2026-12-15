@@ -1,0 +1,24 @@
+name: sub_802CBA4
+address: '0x0802CBA4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_markPhaseSubStateAdvanced_802CBA4. Sets the battle sub-state value to
+  4, which moves the phase script on to its next step.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_updatePhaseState runs one tick of the battle sub-state machine and returns busy or advance
+    flags. This function is its only listed callee and writes a fixed state value through r5, which fits
+    a state transition to a done or advance state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBA4|battle_markPhaseSubStateAdvanced_802CBA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function only loads the constant 4 and stores it at [r5]. It has no branches and no other
+    side effects.
+open_questions:
+- The meaning of state value 4 and the exact layout of the state block at r5 are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

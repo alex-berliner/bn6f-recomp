@@ -1,0 +1,30 @@
+name: sub_80EF3F4
+address: '0x080EF3F4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_pickRandomizedPanelStrikeTargets_80EF3F4. Collects the panels in front
+  of the attacker, filters and shuffles them with the primary RNG, and stores a random set of six strike
+  target panels in the attack variables.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackPanelStrikes calls it, and that caller is described as striking the target's panels
+    on a timed table, which fits a pre-chosen random list of strike panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF3F4|aiAttack_pickRandomizedPanelStrikeTargets_80EF3F4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It gets the front direction, builds a panel region with object_getPanelRegion, and skips panels
+    whose parameter bits match 0xC000000. It then shuffles the collected panels and shuffles a fixed list
+    of six bytes.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It copies the shuffled result into the attack variable area at offset 0x30 onward, so the result
+    is stored for later use by the attack.
+open_questions:
+- The meaning of the 0xC000000 panel flag and the exact role of the six-entry list are not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_80ED924
+address: '0x080ED924'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chargeCycleTickAndExit_80ED924. Counts down the charge cycle counter,
+  playing a sound and resetting it when it expires, then counts the step timer down and ends the attack
+  when that expires.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: greatfirePossiblyOthersAiAttack_80ED8C4 is an attack-phase dispatcher keyed by hit element and
+    calls this function for one element value, so this is an element attack's per-frame phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED924|aiAttack_chargeCycleTickAndExit_80ED924'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It decrements ChargeCycles and, when it runs out, reloads it with 0x10 and plays a sound effect
+    through PlaySoundEffect. It then decrements StepTimer, and when that expires it clears flag 0x40 with
+    object_clearFlag and calls object_exitAttackState.
+open_questions:
+- It is not clear what the charge cycles represent, or which sound effect ID 0x12B is in game terms.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,28 @@
+name: sub_80EB254
+address: '0x080EB254'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_setupDashToTargetPanel_80EB254. Starts a dash attack by reserving the
+  target panel, setting the dash animation and velocity, then moving to the next dash step.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: aiAttack_dispatchDashAndDelayStep_80EB234 dispatches the steps of a Navi dash attack, and its
+    notes describe this function as the setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB254|aiAttack_setupDashToTargetPanel_80EB254'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It resolves a target panel with battle_getTargetPanelByMode, reserves it with object_reservePanel,
+    sets animation 4, and sets the cannot-slide flag.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It computes per-axis velocity from the difference between target and current panel coordinates,
+    sets a 6-frame timer, and advances the step to 4. If it cannot move, it calls object_exitAttackState.
+open_questions:
+- The exact constants 0x12492 and 0xAF8A are not explained in the context, and the dash step order is
+  inferred from the caller notes.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

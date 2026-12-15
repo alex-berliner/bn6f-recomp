@@ -1,0 +1,24 @@
+name: sub_811CAE4
+address: '0x0811CAE4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_makeSpriteUnscalable_811CAE4. Resets a battle object''s sprite so
+  it is no longer scaled, by calling the sprite routine that clears the scale counter.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function does nothing except call sprite_clearScaleCounterAndMakeUnscalable_804668A with
+    no arguments, so it is a thin wrapper around that routine.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is referenced from battleObject_dispatchModeHandler_811C9FC, which dispatches object-state
+    handlers by a mode byte, so this is one of the mode-specific actions on battle objects.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CAE4|battleObject_makeSpriteUnscalable_811CAE4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which mode value selects this handler, and whether it is used only when a battle object leaves a scaled
+  state.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_810168C
+address: '0x0810168C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_initColonelVarsAndTarget_810168C. Sets up the Colonel AI attack variables
+  from the difficulty tables, picks the player as target, and starts attack state 11.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_8101456 calls it and then moves the AI state to script 4, and sub_81013AA is the Colonel
+    AI step, so this is a one-time setup step in that AI flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810168C|aiAttack_initColonelVarsAndTarget_810168C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It reads the difficulty tier, sets the init flag to 1, loads the attack parameters and duration,
+    stores a callback, finds the opposing side's player as the target, and calls object_setAttack0 with
+    0xb.
+open_questions:
+- The meaning of attack state 11 and of the callback sub_81038FE+1 is not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

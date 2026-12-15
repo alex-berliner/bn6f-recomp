@@ -1,0 +1,31 @@
+name: sub_80C12A6
+address: '0x080C12A6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_fallAndLandOnPanelTick_80C12A6. Each frame, moves a battle object
+  by its vertical velocity, refreshes its panel position, and when it reaches the matching panel row either
+  starts a landing action or resets it to a new action.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The code adds YVelocity to Y each frame, then calls object_setPanelsFromCoordinates and object_updateCollisionPanels,
+    so it is a per-frame movement step that tracks the panel the object is over.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It compares the object's panel Y with a value derived from alliance and branches to set CurAction
+    to 8 or to 0xC, which reads as a landing or impact outcome, and calls battle_getScaledAbsYVelocity
+    on the 0xC path.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only listed caller is sub_80C1204, which is unnamed, so the exact role of the caller is
+    not confirmed. The gating calls to battle_spawnOnLinkedObjectDefeat, battle_canObjectAct and battle_updateSpriteIfRelatedActive_80C1466
+    suggest a per-frame AI handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C12A6|battleObject_fallAndLandOnPanelTick_80C12A6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which action values 8 and 0xC correspond to in the caller's state table, and what sub_80C1204 does with
+  this handler.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

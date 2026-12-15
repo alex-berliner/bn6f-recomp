@@ -1,0 +1,29 @@
+name: sub_8107D62
+address: '0x08107D62'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_runStepCycleTargetedAttackTick_8107D62. Per-frame AI tick that counts turns
+  and steps, starts attacks, aims at the player''s panel every fifth step, and switches script when HP
+  drops below half.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller sub_8107C4C dispatches AI script state ticks by script ID, and this function is a
+    sibling of sub_8107C94 with the same structure.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107D62|ai_runStepCycleTargetedAttackTick_8107D62'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It counts oAIState_TurnCounter up to 4 and oAIState_StepCounter up to 4. Between turns it flips
+    the substate and starts attacks, or calls ai_attackRandomFreePanel. When the step counter fills, it
+    calls ai_initTargetedPanelAttack_81080A6.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When HP is at or below half of MaxHP, it writes script ID 0x10 to oAIState_ScriptId and resets
+    the counters and substate, which switches to another script.
+open_questions:
+- The meaning of script ID 0x10 and the exact trigger rules for the targeted attack are not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -2,8 +2,8 @@ name: sub_80273A4
 address: '0x080273A4'
 kind: function
 status: confirmed
-summary: Dispatch a battle object's per-frame handler by reading its mode byte and tail-calling the corresponding
-  entry.
+summary: 'Proposed name: battleObject_dispatchModeHandler_80273A4. Dispatch a battle object''s per-frame
+  handler by reading its mode byte and tail-calling the corresponding entry.'
 interface: void sub_80273A4(r5=*self, r10=preserved, lr=preserved) -> r2 r3 r5 r6 r8 r9 r10 r11 r12 (handler returns);
   clobbers nz,c,v r0 r1 r7 lr; r4 preserved.
 details: 'Trampoline on a battle object stored at r5. Loads the handler context word from `[self+0x40]` into r4,
@@ -49,6 +49,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, menus2.'
   reproduce: grep -l '^080273a4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads the context word from [r5+0x40] into r4, reads the mode byte from [r5+2],
+    and indexes the jump table off_80273B8 with that byte before calling the entry through mov lr,pc and
+    bx.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: custMenuMainMaybe_8026A88 calls it as the per-frame step of the custom-menu state machine, and
+    its callees are five different handlers selected by mode, which fits a generic mode dispatcher.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80273A4|battleObject_dispatchModeHandler_80273A4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c

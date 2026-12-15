@@ -2,8 +2,9 @@ name: sub_80C5E44
 address: '0x080C5E44'
 kind: function
 status: confirmed
-summary: 'Per-frame collision step for a battle object: refreshes its collision data and contact effect, then either
-  dispatches the object''s current action handler or tears it down if the battle has ended.'
+summary: 'Proposed name: battleObject_runCollisionFrameStep_80C5E44. Per-frame collision step for a battle
+  object: refreshes its collision data and contact effect, then either dispatches the object''s current
+  action handler or tears it down if the battle has ended.'
 interface: "void sub_80C5E44(void);\n  // implicit in: r4, r5 (battle object), r7, r8, r10, lr\n  // implicit out:\
   \ r5, r8, r9, r10, r11, r12\n  // clobbers: r0, r1, r2, r3, r6, lr; flags nzcv\n  // preserved: r4, r7\n"
 details: 'Reads r5 as the active battle object. Calls object_removeCollisionData,
@@ -65,6 +66,28 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080c5e44 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller t3_0x9_80C5DDC dispatches a per-frame state handler, which matches a per-frame step
+    that runs one action for the object.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5E44|battleObject_runCollisionFrameStep_80C5E44'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls object_removeCollisionData and object_spawnCollisionEffect first, then checks battle_isBattleOver.
+    If the battle is over it clears the collision region and sets the state to destroy. Otherwise it jumps
+    through the CurAction table and calls object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The action table holds battleObject_panelBreakEffectTimer_80C5E84 and battleObject_waitForFrameEndThenDestroy_80C5F0C,
+    which are both action handlers that end in a destroy or break step.
+  refs:
+  - cport/src/game/asm31.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c

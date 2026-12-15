@@ -1,0 +1,26 @@
+name: sub_81329C8
+address: '0x081329C8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: gui_queueTileCopyEntries_81329C8. Queues a run of tile copy entries, one per
+  16 bytes, to move GUI graphics into place. It is used when drawing GUI icons and loading the background
+  GUI image.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Two GUI icon drawing functions (sub_811B104 and sub_811B14C, which draw GUI sprite 0x68 parts)
+    and gui_loadBackgroundSprite all call it, so it moves GUI tile graphics.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81329C8|gui_queueTileCopyEntries_81329C8'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loops (length derived from r4 times 12 divided by 16) and builds an entry word from a source
+    pointer, a destination in the 0x40001000 register region, and an offset. Each iteration advances the
+    source by 0x10 and calls sprite_queueOamEntryThunk_802FE28 with fixed arguments 2 and 7.
+open_questions:
+- Whether the queued entries are real DMA transfers or another GUI copy mechanism, and what the r2 and
+  r3 constants (2 and 7) select.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

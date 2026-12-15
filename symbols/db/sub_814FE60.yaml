@@ -1,0 +1,26 @@
+name: sub_814FE60
+address: '0x0814FE60'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mplayTrack_readNextScriptByte_814FE60. Reads the next byte from a music track
+  script, stores it in the track state, and advances the script pointer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads a pointer from offset 0x40 of the state struct, reads one byte through it
+    into offset 0x27, then adds 1 to the pointer and stores it back. That is a fetch-and-advance of a
+    byte stream.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only listed referrer is mplayCommandHandlerTable_81C06C0, the jump table of track command
+    handlers indexed by a command byte from a tracks script. A helper that reads the operand bytes of
+    those commands fits this role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE60|mplayTrack_readNextScriptByte_814FE60'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+open_questions:
+- The exact meaning of the struct fields at 0x27 and 0x40 is not known, and the function has no listed
+  callees to confirm the purpose further.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

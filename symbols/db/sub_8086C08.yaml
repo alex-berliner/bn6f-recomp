@@ -2,7 +2,8 @@ name: sub_8086C08
 address: '0x08086C08'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: cutscene_setStateBlockValueThree_8086C08. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,22 @@ evidence:
   date: '2026-12-11'
   detail: 6 reference lines name it, from cutscenescript_8086698, byte_80868C8, dead_8086B7C, set_unk_2011A90_state_3.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086C08' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat21.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine loads the address of unk_2011A90, stores 3 at offset 0x7 with strb, sets r0 to 0,
+    and returns r1 = 3 and r3 = the block address.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is referenced from cutscenescript_8086698, a cutscene script with player lock and fade commands,
+    and from byte_80868C8, the main beast special-attack cutscene script, so it likely marks a cutscene
+    stage.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086C08|cutscene_setStateBlockValueThree_8086C08'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
 - What sub_8086C08 does; its entry would settle this label.

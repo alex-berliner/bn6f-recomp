@@ -2,8 +2,8 @@ name: sub_8117998
 address: '0x08117998'
 kind: function
 status: hypothesis
-summary: 'Computes a byte offset into a 2-byte-entry table: (table[0]-1)*2 plus an index byte at [r5+4], returning
-  it in r0.'
+summary: 'Proposed name: sprite_getTableEntryOffsetForObject_8117998. Computes a byte offset into a 2-byte-entry
+  table: (table[0]-1)*2 plus an index byte at [r5+4], returning it in r0.'
 interface: int getTableEntryOffsetForObject(u32 tableFromHelper /*r0 out of sub_8047D84*/, u8* obj /*r5, +4 = 1-based
   index*/); // result in r0; r4-r7 preserved
 details: 'Thin wrapper that first calls sub_8047D84 to obtain a pointer (kept in r4, the call''s return is also
@@ -46,6 +46,22 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battles1, story2.'
   reproduce: grep -l '^08117998 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls battle_getCursorCellAddress_8047D84, reads the byte at the returned pointer,
+    subtracts 1, shifts left by 1 to scale to 2-byte entries, then adds the byte at [r5+4] of the caller's
+    object.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both sprite_slotInitKind23_81178FC and sprite_refreshAnimationAndPosition_811794C are sprite
+    functions that use this result, which fits a sprite-side table lookup for an object.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117998|sprite_getTableEntryOffsetForObject_8117998'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

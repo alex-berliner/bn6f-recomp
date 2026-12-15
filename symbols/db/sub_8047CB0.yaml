@@ -2,7 +2,8 @@ name: sub_8047CB0
 address: '0x08047CB0'
 kind: function
 status: hypothesis
-summary: Two-instruction stub that always yields "no"/zero, with callers branching on the flags it leaves.
+summary: 'Proposed name: shop_alwaysZeroStub_8047CB0. Two-instruction stub that always yields "no"/zero,
+  with callers branching on the flags it leaves.'
 interface: int stub_alwaysFalse(void) // r0 = 0 out; Z set, N clear out
 details: Pushes lr, sets r0 to 0, then pops pc to return. It touches no memory or game state; its only effect is
   the zero result in r0 and the NZ flags produced by `mov r0,
@@ -41,6 +42,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battles1, story2.'
   reproduce: grep -l '^08047cb0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Pushes lr, sets r0 to 0, and pops pc. It has no memory access and no side effects other than
+    the zero result and the NZ flags.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Shares its only caller, shop_buildFilteredList_8047B88, with sub_8047CA8. The two are near-identical
+    stubs, which suggests both are disabled hooks in the same filter routine.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CB0|shop_alwaysZeroStub_8047CB0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c

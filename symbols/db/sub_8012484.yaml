@@ -1,0 +1,23 @@
+name: sub_8012484
+address: '0x08012484'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bpwrAtkForwardStepId_8012484. Forwards a fixed attack step id (0x49) to
+  the shared B+power attack routine for a battle object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchBPwrAtkHandler dispatches B+power attack steps by id through a jump table, and
+    this function is a step entry in that dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012484|battle_bpwrAtkForwardStepId_8012484'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function moves the constant 0x49 into r0, calls loc_80126EA with a bl, and returns, with
+    no other logic.
+open_questions:
+- The behavior of loc_80126EA and the meaning of step 0x49 are unknown from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

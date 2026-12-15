@@ -1,0 +1,39 @@
+name: sub_80DCCF8
+address: '0x080DCCF8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initEntryFromBehind_80DCCF8. Sets up a battle object that enters
+  the field from behind its panel and high above the ground, with its own sprite and animation 0x29, then
+  moves it to the update state.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp e12c889ee; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80DCCF8(' -- cport/src/game
+  result: e12c889ee
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It shifts X back by the front direction times the constant 0x300000, which the readable C describes
+    as how far behind its panel the object starts. It also sets Z to the same constant, described as how
+    high above the ground.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller t3_0xbd_80DCCD4 is a different state entry, and this function is the setup path for
+    that state. It is a sibling of sub_80DC41C, which uses the same sprite setup sequence without the
+    offset.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCCF8|battleObject_initEntryFromBehind_80DCCF8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The name of the caller t3_0xbd_80DCCD4 suggests the state it covers, but the context does not say what
+  that state is for.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

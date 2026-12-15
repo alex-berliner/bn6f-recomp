@@ -2,7 +2,8 @@ name: sub_8083F80
 address: '0x08083F80'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: chatbox_tickRunnerSetupAndCallback_8083F80. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,23 @@ evidence:
   detail: 7 reference lines name it, from loc_8083E40, loc_8083FA6, call_reqBBS_setFlag_e17b0f7_8140A00, call_sub_8083F80,
     cutscene_resetScenarioStateAndFlags_8083F34, update_chatbox_runner.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F80' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When the step byte at state+1 is 0 the routine calls Initialize_eStruct200a6a0 with the two
+    chatbox handler pointers and advances the step. Otherwise, if the counter is 1 or less, it calls run_eStruct200a6a0_Callback_8002484
+    and clears the step.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine is called from the cutscene_runIntroStateMachine_8083DF0 state machine, and the
+    handler pointers it passes are the chatbox dispatch and clear-event routines, which fits a chatbox
+    text runner.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F80|chatbox_tickRunnerSetupAndCallback_8083F80'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
 - What sub_8083F80 does; its entry would settle this label.

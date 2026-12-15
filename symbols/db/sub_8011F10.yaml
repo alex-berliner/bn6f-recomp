@@ -1,0 +1,35 @@
+name: sub_8011F10
+address: '0x08011F10'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_initAiSetupVars_8011F10. Resets the AI attack variables to the fixed
+  setup values, stores difficulty tier 1, and returns 0x1C.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8011F10(' -- cport/src/game
+  result: 99d6513c1
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchBPwrAtkHandler is the same B+power attack dispatcher that calls sub_8011ED0,
+    so this is a sibling setup routine for a different attack step.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011F10|aiAttack_initAiSetupVars_8011F10'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function follows the same clearing pattern as sub_8011ED0 but sets InitFlag to the AI setup
+    value, damage to 100, and writes difficulty tier 1 to AiDifficultyTier before returning 0x1C.
+  refs:
+  - cport/src/game/asm00_2.c
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- It is not clear which attack step uses this setup or what the 0x1C result selects.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

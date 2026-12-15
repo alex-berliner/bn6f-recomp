@@ -1,0 +1,25 @@
+name: sub_80F20F8
+address: '0x080F20F8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchAttackHitElementTick_80F20F8. Runs the per-frame attack handler that
+  matches the current hit element, using a six-entry table of handlers.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: playerObject_update_80EA484 runs the attack action each frame, and this function is the step
+    that picks the handler from the attack's hit element.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F20F8|ai_dispatchAttackHitElementTick_80F20F8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads HitElement from the AI attack variables, indexes a six-entry table of handler pointers,
+    and calls the chosen one with a bx through lr. The handlers are charge update, hit-frame damage, hitbox
+    activation, element tick, and return to idle.
+open_questions:
+- It is unclear whether this is the same dispatcher as the one for the step-based attack path in sub_80F2ED4,
+  or a separate player-side table.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

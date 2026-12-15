@@ -2,8 +2,8 @@ name: sub_8123D98
 address: '0x08123D98'
 kind: function
 status: confirmed
-summary: Refreshes one spawn slot in a battle-object array, decrementing its tier and looking up the next entry
-  via sub_811FAF4 when the tier runs out.
+summary: 'Proposed name: battle_refreshSpawnSlot_8123D98. Refreshes one spawn slot in a battle-object
+  array, decrementing its tier and looking up the next entry via sub_811FAF4 when the tier runs out.'
 interface: void battle_refreshSpawnSlot(u32 page /*r0*/, u32 offset /*r1*/, u32 table_idx /*r2*/, u32 slot_off /*r3*/,
   u32 fwd_r3 /*r4*/, void *base /*r5*/, u32 fwd_r4 /*r6*/); // preserves r4-r7, no register outputs, clobbers flags
 details: 'Operates on a byte inside an object array at r5, addressed by slot_off (r3); the byte is packed as (tier
@@ -52,6 +52,27 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, fuzz, maps, menus3, story4, story6, story8, story9.'
   reproduce: grep -l '^08123d98 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_refreshSlotForStatusIndex_8123D70 calls this routine and picks its inputs from
+    a status-based index, which fits a slot refresh driven by battle status.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D98|battle_refreshSpawnSlot_8123D98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The slot byte is split into a tier nibble and a kind nibble. The tier is decremented, and when
+    it was 1 the slot is refilled through battleObject_advanceAnimTableBy0xFF_8120CC8 and stored back.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_queueOamFromTableRow_811FAF4 queues the sprite entry for the slot's kind. The refill
+    step uses the animation table lookup, so the slot is tied to battle object sprites.
+  refs:
+  - cport/src/game/asm33.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c

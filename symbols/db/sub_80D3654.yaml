@@ -1,0 +1,41 @@
+name: sub_80D3654
+address: '0x080D3654'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654. Runs the battle object''s current
+  phase handler each frame, but skips it while time is stopped.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 8b1ec2f0f; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80D3654(' -- cport/src/game
+  result: 8b1ec2f0f
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The per-frame update battle_objectUpdateSetFlag2 runs this function as part of its standard
+    tick chain.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3654|battleObject_tickCurPhaseUnlessTimeStop_80D3654'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls battle_isTimeStop and returns early if the result is nonzero. Otherwise it reads CurPhase,
+    indexes a handler table at off_80D3670, and calls the handler through its address.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The table entries are sub_80D3678 and battleObject_tickPanelSpawner_80D369E, which are phase
+    handlers for a timed phase and a spawner.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact set of phase handlers in the table beyond the two listed is not shown.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

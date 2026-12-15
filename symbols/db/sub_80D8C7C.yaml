@@ -1,0 +1,30 @@
+name: sub_80D8C7C
+address: '0x080D8C7C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80D8C7C. Sets up a type-3 battle object at
+  spawn: loads its sprite, places it on its panel, claims a status slot, builds its collision data, and
+  moves it to the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is called from t3_0x9c_80D8C5C, a per-frame state dispatcher for a type-3 object, which fits
+    a one-time start handler that runs before the update handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8C7C|battleObject_initSpriteAndCollision_80D8C7C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads sprite 0x80, sets animation 0, places the object from panel coordinates, sets its name
+    ID to 0xCD, and claims a status list slot. It then creates and sets up collision data, and on failure
+    frees the object.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On success it writes the CUR_STATE_UPDATE value to the state field and clears the phase-initialized
+    byte, so the object moves on to its update phase.
+open_questions:
+- The exact object type behind name ID 0xCD and the meaning of the 0x29, 0x14, 3 collision parameters
+  are not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

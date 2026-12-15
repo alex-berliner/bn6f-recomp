@@ -2,7 +2,8 @@ name: sub_8046E84
 address: '0x08046E84'
 kind: function
 status: confirmed
-summary: Per-chatbox-tick handler that processes B-button cancel, busy-prompt scripts, and default exit scripts.
+summary: 'Proposed name: chatbox_tickBAndExit_8046E84. Per-chatbox-tick handler that processes B-button
+  cancel, busy-prompt scripts, and default exit scripts.'
 interface: void chatbox_tickBAndExit_8046E84(ChatboxState* r5, Toolkit* r10); /* r5 = chatbox state ptr; r10 = toolkit
   (preserved as r10,r11 out) */
 details: Called once per tick for an active chatbox object (r5). First calls sub_8047134 (likely toolkit/scene refresh),
@@ -47,6 +48,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, story2.'
   reproduce: grep -l '^08046e84 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Reads the joypad pressed word through the toolkit pointer and tests bit 1 (B). On B it plays
+    SOUND_UNSELECT_68 and takes the default exit path.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Without B, it checks flag 0x20 and the chatbox state. A non-idle state runs script 1, and the
+    default path sets flag 0x40 and runs script 3 before setting the state byte to 0x0C.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The existing entry already gives the interface chatbox_tickBAndExit_8046E84, so this name follows
+    that entry. The callee set (chatbox_runScript, chatbox_GetState_8045F4C, the eFlags accessors) is
+    all chatbox code.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046E84|chatbox_tickBAndExit_8046E84' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c

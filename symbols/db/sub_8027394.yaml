@@ -2,8 +2,8 @@ name: sub_8027394
 address: '0x08027394'
 kind: function
 status: hypothesis
-summary: Puts the battle object at r5 into state 4 and zeroes its halfword field (likely a timer/counter), returning
-  0.
+summary: 'Proposed name: battleState_resetIndexAndPhase_8027394. Puts the battle object at r5 into state
+  4 and zeroes its halfword field (likely a timer/counter), returning 0.'
 interface: void sub_8027394(battle_obj_t* obj /* r5 */); returns r0 = 0 with N/Z flags set from that 0 (Z=1)
 details: "Very small state-transition helper on a battle object/state struct passed in r5:\n  - obj+1 (byte)  =\
   \ 4      (state/mode field set to 4)\n  - obj+2 (halfword) = 0   (cleared; likely a timer, cooldown, or animation\
@@ -46,6 +46,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battlesweep, menus2.'
   reproduce: grep -l '^08027394 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function stores the constant 4 into the byte at [r5+1] and zero into the halfword at [r5+2],
+    with no other work, which is a plain state reset.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only known caller is chatbox_dispatchStateHandler_802728C, a battle chat window dispatcher
+    that selects state handlers by a state byte, so the reset likely belongs to the same state machine.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027394|battleState_resetIndexAndPhase_8027394'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

@@ -3,7 +3,8 @@ address: '0x0804BE88'
 kind: function
 previous_names: []
 status: probable
-summary: 'Chip trader step: GetRNG % count (svc 6) over the candidate list.'
+summary: 'Proposed name: chipTrader_pickRandomGroupEntry_804BE88. Chip trader step: GetRNG % count (svc
+  6) over the candidate list.'
 details: 'Body (asm03_2.s): bl GetRNG / svc 6 at lines 37-41.'
 evidence:
 - method: assembly-reading
@@ -11,6 +12,21 @@ evidence:
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_804BE88:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm03_2.s
   result: bl GetRNG / svc 6 at body lines 37-41
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: chipTraderRollReward calls this function to choose the chip reward entry and rarity tier, which
+    matches the group selection done here.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804BE88|chipTrader_pickRandomGroupEntry_804BE88'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function walks a group priority list and picks the first group whose enable byte is nonzero,
+    copies that group's entries into a buffer, then uses GetRNG modulo the match count to choose one entry.
+  refs:
+  - cport/src/game/asm03_2.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 11)
 related:

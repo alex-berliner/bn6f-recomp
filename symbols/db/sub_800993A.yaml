@@ -1,0 +1,36 @@
+name: sub_800993A
+address: '0x0800993A'
+kind: function
+status: probable
+summary: 'Proposed name: battle_fadeOutAndFreeObjectsStep_800993A. Battle exit step that starts a screen
+  fade, waits for it to finish, frees the battle objects, and moves the battle state to state 8.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 838ee991c; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: git log -1 --format=%h -S'Next sub_800993A(' -- cport/src/game
+  result: 838ee991c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On the first frame it calls SetScreenFade and sets the sub-phase flag. On later frames it waits
+    on IsScreenFadeActive, then calls musicGameState_8000784 and FreeAllObjectsOfSpecifiedTypes with mask
+    0x1A, and finally stores 8 into the battle state index.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C comment calls it the battle exit step, and the caller sub_800961C treats it as
+    part of the battle state handler, which matches a fade out followed by teardown.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800993A|battle_fadeOutAndFreeObjectsStep_800993A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+readable_c: cport/src/game/asm00_1_800801C.c
+open_questions:
+- The meaning of mask 0x1A and the full content of state 8 are not shown in the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

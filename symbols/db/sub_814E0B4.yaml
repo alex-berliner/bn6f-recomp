@@ -3,7 +3,8 @@ address: '0x0814E0B4'
 kind: function
 previous_names: []
 status: probable
-summary: 'Thumb entry stub: loads a byte from *r2 into r3 then tail-merges into sub_814E0B6'
+summary: 'Proposed name: ply_readStreamByteAndValidate_814E0B4. Thumb entry stub: loads a byte from *r2
+  into r3 then tail-merges into sub_814E0B6'
 interface: '(r2 = ptr) -> r0 = r0 ; r3 = *(u8*)r2 ; side effects: none beyond the load'
 details: "The function is one instruction long: `ldrb r3, [r2]`. There is no bx/bl/b exit visible here — the next\n\
   \  assembly line is `thumb_func_end sub_814E0B4`, meaning the real body is the immediately following\n  function\
@@ -40,6 +41,21 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
     story4, story5, story6, story7, story8, story9, wander
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The body is a single ldrb r3, [r2] that falls through into battleObject_validateScriptPointer_814E0B6,
+    so it loads a byte and then checks it.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ply_goto jumps a music track to a new read position using a 24-bit address from the stream,
+    which fits a stream byte being read at that position.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E0B4|ply_readStreamByteAndValidate_814E0B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
 - Why r3 specifically is loaded here (versus r0/r1) and whether sub_814E0B6 reuses this r3 or
 - reloads it. Knowing what sub_814E0B6 dispatches on would pin down whether r3 is the opcode or a

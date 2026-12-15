@@ -1,0 +1,23 @@
+name: sub_80F2FBA
+address: '0x080F2FBA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_80F2FBA. Runs the attack step handler that matches
+  the current hit element of the attacking object, using a table of six step handlers.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads oAIAttackVars_HitElement, uses it as a byte offset into a pointer table, and calls
+    the handler through a register, so it is a table dispatcher.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: All six handlers in its table are attack step functions (panel selection, commit, sweep, charge,
+    wind-up scan, wait timer), and it is called from sub_80F2A1E, which runs the attack loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2FBA|aiAttack_dispatchHitElementStep_80F2FBA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The name sub_80F2A1E is not yet named, so the calling context is only partly known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

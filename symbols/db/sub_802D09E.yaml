@@ -1,0 +1,28 @@
+name: sub_802D09E
+address: '0x0802D09E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_addToRowCounterSaturated_802D09E. Adds a value to column 7 of a battle
+  row table, clamping the byte at 255.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function sets r1 to 7 and calls tableAddSaturatedByte_800AB46, which adds r2 to one byte
+    of the row table at byte_203EAE0 with saturation at 255. The wrapper's job is to pick the fixed column
+    and pass the row through.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The loads from r5 offsets 0x12 and 0x13 and the multiply into r3 are never used by the final
+    call, so they look like leftovers from a larger routine.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_802D09E and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D09E|battle_addToRowCounterSaturated_802D09E'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- No callers are listed, so the game meaning of row r0 and the value in r2 is unknown. The name rests
+  only on the callee's behavior.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

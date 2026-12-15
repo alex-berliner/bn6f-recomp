@@ -1,0 +1,26 @@
+name: sub_804C624
+address: '0x0804C624'
+kind: function
+status: hypothesis
+summary: 'Proposed name: bg_tickSineWobbleAndScroll_804C624. Each frame sets a sine wave wobble offset
+  from the frame counter and advances a background scroll position by a fixed step plus any movement delta.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller drawFullscreenBackgroundTiles calls hooks while drawing a fullscreen background,
+    so this function is one of the per-frame background update hooks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C624|bg_tickSineWobbleAndScroll_804C624'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It reads the frame counter, masks it with 0x1FE, looks it up in math_sinTable, shifts the result
+    right by 4, and stores it at offset 0x18 of r4 as a wobble offset. It then saves the previous value
+    at r4+0x16 into r5+0x14, computes the difference, and subtracts 2 plus that difference from the value
+    at r4+0x1A.
+open_questions:
+- It is not certain that the structures at r4 and r5 are background scroll data. The scroll interpretation
+  rests on the sine lookup and the subtract step.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

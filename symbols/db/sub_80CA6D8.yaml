@@ -1,0 +1,41 @@
+name: sub_80CA6D8
+address: '0x080CA6D8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initTravellingAttack_80CA6D8. Starts a travelling attack from its
+  starting panel, or spawns an effect and frees the object when the panel is not valid.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CA6D8(' -- cport/src/game
+  result: 6acee8792
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The state dispatcher t3_0x34_80CA6B8 calls this routine for state 0, which fits a one-time init
+    step for a moving object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA6D8|battleObject_initTravellingAttack_80CA6D8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It checks the current panel is valid and has panel flag 0x10. If not, it spawns a type-4 effect
+    object and frees itself. Otherwise it sets up sprite and collision, sets X velocity from facing and
+    a table value, sets a timer from a random value, plays a sound, and moves to the update state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The readable C wrapper calls init_travelling_object, which matches the travelling naming.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact projectile or attack kind is not visible, so the name describes only the travel setup.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

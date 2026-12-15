@@ -2,8 +2,9 @@ name: sub_80C6438
 address: '0x080C6438'
 kind: function
 status: confirmed
-summary: Initializes a battle object as an item pickup (sets active flag, loads sprite 0x80/0x0C/0x13, snaps to
-  panel XYZ with a small upward hop velocity, plays SFX 0xA1) and hands off to its update state.
+summary: 'Proposed name: battleObject_initItemPickup_80C6438. Initializes a battle object as an item pickup
+  (sets active flag, loads sprite 0x80/0x0C/0x13, snaps to panel XYZ with a small upward hop velocity,
+  plays SFX 0xA1) and hands off to its update state.'
 interface: 'void sub_80C6438(void);  // uses: r5=object pointer, r10/lr=callers''  ->  r5/r8/r9/r10/r11/r12'
 details: 'Operates on the battle object pointed to by r5. Sets oObjectHeader_Flags |= 0x02 (active flag). Calls
   sprite_load(0x80, 0x0C, 0x13), then sprite_noShadow(). Clears oBattleObject_CurAnim to 0 and sets oBattleObject_CurAnimCopy
@@ -49,6 +50,26 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus2, menus3, story2.'
   reproduce: grep -l '^080c6438 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller t3_0xf_80C6414 dispatches a battle object's CurState to one of three handlers, which
+    fits a one-time init step that moves the object into its update state.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6438|battleObject_initItemPickup_80C6438'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It sets the active flag, calls sprite_load with 0x80, 0x0C and 0x13, then sprite_noShadow. It
+    sets CurAnim to 0, ZVelocity to 0x80000 and snaps X and Y from the panel coordinates via object_getCoordinatesForPanels.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls PlaySoundEffect with 0xA1, sets CurState to the update state and then calls battle_objectUpdateByAction.
+  refs:
+  - cport/src/game/asm31.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31.c

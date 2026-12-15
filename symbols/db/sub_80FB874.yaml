@@ -1,0 +1,37 @@
+name: sub_80FB874
+address: '0x080FB874'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnChildAtPanelFromParams_80FB874. Spawns a child object at the
+  calling object''s current panel, using the parameter record for the remaining arguments.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80FB874(' -- cport/src/game
+  result: eeaac6ece
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads the object's panel X and Y bytes from offsets 0x12 and 0x13 of r5, reads
+    two bytes and a word from the parameter record in r7, then calls sub_80D5C00 with those values. It
+    only wraps that call and restores r4 and r6.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee sub_80D5C00 is noted as spawning a type 3 child object and copying position and timing
+    fields from the calling object. battleSweepTick, a per-frame chip tick, is the only listed caller,
+    which fits a child spawn tied to the object's panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB874|battleObject_spawnChildAtPanelFromParams_80FB874'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- The exact meaning of the parameter record bytes and the word at offset 8 is not known from this context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

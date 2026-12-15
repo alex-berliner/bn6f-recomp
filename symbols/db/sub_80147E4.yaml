@@ -2,9 +2,9 @@ name: sub_80147E4
 address: '0x080147E4'
 kind: function
 status: confirmed
-summary: Installs two 0x10-byte chatbox text/portrait descriptor blocks, copying each into both the live chatbox
-  state (dword_20367F0) and the cached copies (unk_203A980 / unk_203A990), then resets the word counter and flags
-  the state as active.
+summary: 'Proposed name: chatbox_installDescriptorBlocks_80147E4. Installs two 0x10-byte chatbox text/portrait
+  descriptor blocks, copying each into both the live chatbox state (dword_20367F0) and the cached copies
+  (unk_203A980 / unk_203A990), then resets the word counter and flags the state as active.'
 interface: void sub_80147E4(const u32 *src0 /* r0 = byte_203F558 */, const u32 *src1 /* r1 = byte_203F658 */)
 details: "Operates on a chatbox descriptor state object rooted at dword_20367F0 (an EWAM-style state\nstruct: a\
   \ u32 counter at offset 0, a u8 active flag at offset 4, then two 0x10-byte\ndescriptor blocks at offsets 8 and\
@@ -51,6 +51,22 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^080147e4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_introControllerTick_800840C is the pre-battle intro step that calls this function, which
+    fits installing chatbox text blocks during the intro.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80147E4|chatbox_installDescriptorBlocks_80147E4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function makes four CopyWords calls of 0x10 bytes each, copying two source blocks into dword_20367F0
+    offsets 8 and 0x18 and into the cached buffers, then zeroes the counter and sets the active byte at
+    offset 4.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2_8012BA2.c

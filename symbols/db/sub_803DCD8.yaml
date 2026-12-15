@@ -2,8 +2,8 @@ name: sub_803DCD8
 address: '0x0803DCD8'
 kind: function
 status: confirmed
-summary: Stores caller-provided link/companion index and two halfword fields into the global eLinkState struct (used
-  to set up a link state configuration).
+summary: 'Proposed name: setLinkStateFields_803DCD8. Stores caller-provided link/companion index and two
+  halfword fields into the global eLinkState struct (used to set up a link state configuration).'
 interface: void setLinkStateFields(u32 linkIdx, u16 field0A, u16 field0E);  // preserves r4-r7, tail-call return
 details: "Resolves the global eLinkState pointer via off_803DCE4 (=eLinkState).\nWrites:\n  - R0 (full word) into\
   \ eLinkState+0x1C  (treated as a chosen link/companion object index; overlaps a \"pad\" gap in the camera struct\
@@ -46,6 +46,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0803dcd8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Callers such as startCompanionInit and e_setupE5rbSceneAfterFade call it right after setting
+    up camera and scene state, and use it to tag the link state for a particular link mode. The existing
+    entry already gives the name setLinkStateFields.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DCD8|setLinkStateFields_803DCD8' bn6f
+    | grep -v '// symdb:'
+  result: '10 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function writes r0 to eLinkState+0x1C, r1 to +0x0A and r2 to +0x0E, with no reads and no
+    calls. It is a plain three-field setter.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

@@ -2,7 +2,8 @@ name: sub_80958CC
 address: '0x080958CC'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: palette_loadTableRow2_80958CC. Code label at the start of a routine; no meaning
+  recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,21 @@ evidence:
   date: '2026-12-11'
   detail: 6 reference lines name it, from cutscenescript_8095678, cutscenescript_8095866, sub_80958BC, load_palette_table_row_2.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80958CC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function passes the constant 2 to palette_copyTableRow_80AA104 and returns 0. The callee
+    copies one 8-byte palette row from a fixed ROM table into a work buffer.
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both listed callers are cutscene scripts that fade the screen and set up sprites, which fits
+    loading a palette row before a scene.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80958CC|palette_loadTableRow2_80958CC'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
 open_questions:
 - What sub_80958CC does; its entry would settle this label.

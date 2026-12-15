@@ -1,0 +1,23 @@
+name: sub_801261E
+address: '0x0801261E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_runBPwrAttackStep74_801261E. Runs the B+power attack step with id 0x74
+  by passing that id to a shared step routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchBPwrAtkHandler selects a B+power attack step handler from a jump table keyed
+    by step id, and this function is one entry in that table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801261E|battle_runBPwrAttackStep74_801261E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads the constant 0x74 into r0 and tail-calls loc_80126EA, so it is a thin wrapper
+    that fixes the step id for a shared routine.
+open_questions:
+- The shared routine loc_80126EA has no description, so the exact attack that step 0x74 performs is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_8105AC4
+address: '0x08105AC4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_resetTargetPanelThenWindupStep_8105AC4. On the first frame, clears the
+  target panel X and Y, starts an attack animation and sound, and sets a 32 frame timer. Later frames
+  count the timer down and then set the hit element.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackDispatchStep dispatches Falzar attack step handlers from a function table, and this
+    routine is one of those steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105AC4|aiAttack_resetTargetPanelThenWindupStep_8105AC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It has the same timer and hit element logic as sub_8105994, with the addition that it zeroes
+    TargetPanelX and TargetPanelY on the first frame.
+open_questions:
+- Why the target panel is reset to 0,0 at this step, and the meaning of animation 0x17, are not shown
+  in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

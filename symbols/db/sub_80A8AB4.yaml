@@ -3,9 +3,9 @@ address: '0x080A8AB4'
 kind: function
 previous_names: []
 status: probable
-summary: 'Cybercrow map object (type 0x18) update: copies the crow record''s position (s16.16 X/Y/Z at +0x08 / +0x0C
-  / +0x10) into the object at +0x0C/+0x10/+0x14, runs one of 3 state handlers (off_80A8AE8), copies the position
-  back.'
+summary: 'Proposed name: ow_cybercrowUpdateObjectFromRecord_80A8AB4. Cybercrow map object (type 0x18)
+  update: copies the crow record''s position (s16.16 X/Y/Z at +0x08 / +0x0C / +0x10) into the object at
+  +0x0C/+0x10/+0x14, runs one of 3 state handlers (off_80A8AE8), copies the position back.'
 details: 'Body (asm29.s:6964-6994): sub_81431F8([r5+4]) returns the crow''s record; its three words at +0x08, +0x0C,
   +0x10 are saved to the map object (+0x0C, +0x10, +0x14), the state byte [r5+8] indexes off_80A8AE8 = { sub_80A8AF4,
   sub_80A8B2C, sub_80A8B24 } for a long-call, and the three words are written back to the record afterwards.'
@@ -15,6 +15,23 @@ evidence:
   detail: Body read directly.
   reproduce: awk 'index($0,"sub_80A8AB4:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm29.s
   result: 'the body above (asm29.s:6964-6994) with the save/copy/dispatch/copy-back sequence and the 3-entry state table off_80A8AE8 = sub_80A8AF4+1, sub_80A8B2C+1, sub_80A8B24+1'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls ow_cybercrowGetCrowRecord, copies the three position words from the record
+    into the object, dispatches through the state table off_80A8AE8, and copies the words back to the
+    record.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its state table holds ow_cybercrowInitObject_80A8AF4, ow_cybercrowDispatchBehavior_80A8B2C and
+    ow_freeCybercrowObject_80A8B24, so it is the per-frame update for the Cybercrow map object. npc_clearOverworldNpcStateWord_8004702
+    refers to it as part of overworld NPC state handling.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8AB4|ow_cybercrowUpdateObjectFromRecord_80A8AB4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 9)
 related:

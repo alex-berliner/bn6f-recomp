@@ -1,0 +1,26 @@
+name: sub_80E5D68
+address: '0x080E5D68'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAnimAndFlip_80E5D68. Sets up a battle object''s sprite:
+  loads its graphics and animation, turns off the shadow, sets palette and facing, then moves the object
+  to its update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: t4_0x49_80E5D44 is a state dispatcher whose state 0 runs an unnamed routine. This function is
+    that one-time setup step, and it ends by setting the state to CUR_STATE_UPDATE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5D68|battleObject_initSpriteAnimAndFlip_80E5D68'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It recomputes panel coordinates, loads sprite 0x80 with a fallback, loads animation data, clears
+    the shadow, sets the flag bit 2, resets the current animation to 0, sets palette 0, and applies the
+    flip from object_getFlip.
+open_questions:
+- The exact meaning of sprite_load argument 0x80 and the purpose of the flag bit 2 are not known from
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

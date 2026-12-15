@@ -1,0 +1,28 @@
+name: sub_8113FC0
+address: '0x08113FC0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_startOffsetListTowardClosestEnemy_8113FC0. Finds the closest enemy to
+  the object''s panel and starts a panel offset list aimed at it'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function flips the object's alliance byte, calls the closest-enemy finder, and returns early
+    if no enemy is found, so it only acts when a target exists.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On success it looks up panel parameters by the object's alliance and then calls battleObject_startPanelOffsetList
+    with an offset list index of 0x2C-based data, which is a panel-offset action.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller object_probePanelReserve reserves a panel tile and runs checks, which fits a probe
+    step that starts a movement or offset toward a nearby enemy.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113FC0|battle_startOffsetListTowardClosestEnemy_8113FC0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The meaning of the offset list it starts (and whether it is an attack or a movement) is not clear from
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -2,9 +2,10 @@ name: sub_80C8144
 address: '0x080C8144'
 kind: function
 status: confirmed
-summary: Battle object ticks a countdown and, when it expires, advances one panel in its facing direction; on each
-  tick the current panel stays highlighted, the step dust effect/sound play on a successful step, and stepping off
-  the field self-destructs the object.
+summary: 'Proposed name: battleObject_stepForwardPanelOnTimer_80C8144. Battle object ticks a countdown
+  and, when it expires, advances one panel in its facing direction; on each tick the current panel stays
+  highlighted, the step dust effect/sound play on a successful step, and stepping off the field self-destructs
+  the object.'
 interface: "void sub_80C8144(u32 obj /* r5 */)\n  /* in: r5, lr; out: r1, r5, r10 (preserved); clobbers NZCV r0/r2/r3/r4/r7/lr\
   \ */\n"
 details: "Operates on a `BattleObject` (r5):\n  - First tick of a phase: if `CurPhase` is 0, latches `CurPhase =\
@@ -60,6 +61,27 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080c8144 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function seeds Timer from Param2 on first entry, decrements it each tick, and when it reaches
+    zero adds the front direction to PanelX and checks the new panel with object_isValidPanel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On a valid step it spawns an effect and plays a sound effect. On an invalid step it clears the
+    collision region and sets the state to destroy, so the object removes itself when it leaves the field.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller battleObject_updateCollisionPerFrame_80C8100 is a per-frame collision update for
+    battle objects, which fits a periodic step behaviour.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8144|battleObject_stepForwardPanelOnTimer_80C8144'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

@@ -3,8 +3,9 @@ address: '0x080271F8'
 kind: function
 previous_names: []
 status: probable
-summary: 'Shuffle-once state machine step: dispatches on S20364C0+2 to sub_802721C (state 0: initial shuffle) or
-  sub_802723A (state 4: ticking shuffles + finish), then sub_8029C08 and sub_802899C.'
+summary: 'Proposed name: customScreen_runShuffleFrameStep_80271F8. Shuffle-once state machine step: dispatches
+  on S20364C0+2 to sub_802721C (state 0: initial shuffle) or sub_802723A (state 4: ticking shuffles +
+  finish), then sub_8029C08 and sub_802899C.'
 details: 'Body (asm03_0.s:1882-1900): r1 = off_8027214[[r5+2]] long-called, then sub_8029C08(self), sub_802899C.
   sub_802721C zeroes S20364C0+0x40, calls sub_8029788 (the snapshot shuffle into word_2036660), marks active chip
   8''s enabled byte 2, runs customScreen_ExitSequence_8028E32 and sets +2 = 4. sub_802723A increments +0x40; every
@@ -20,6 +21,23 @@ evidence:
   result: 'the body above (asm03_0.s:1882-1935): the 2-entry dispatch off_8027214 = sub_802721C+1, sub_802723A+1,
     sub_8029788 in the first handler, and in the second the +0x40 counter with the (count>>2) < 8 loop around sub_8029688
     and the final sub_802983C'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: custMenuMainMaybe_8026A88 is a one-frame step of the custom-menu state machine that dispatches
+    the current state handler and then runs the shared per-frame update, which matches this function's
+    structure.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80271F8|customScreen_runShuffleFrameStep_80271F8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function indexes a jump table by the state byte at [r5+2], calling either sub_802721C or
+    customScreen_shuffleAnimationTick, then calls the chip select animation tick and the graphics streaming
+    routine.
+  refs:
+  - cport/src/game/asm03_0.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
 related:

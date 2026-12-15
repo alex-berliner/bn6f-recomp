@@ -2,8 +2,9 @@ name: sub_80F77D4
 address: '0x080F77D4'
 kind: function
 status: hypothesis
-summary: Thin wrapper that invokes sub_800FE28 with a fixed 4-byte descriptor (0x03030302) and passes its r5 argument
-  through, returning sub_800FE28's result.
+summary: 'Proposed name: aiAttack_lookupChargeTierByte_80F77D4. Thin wrapper that invokes sub_800FE28
+  with a fixed 4-byte descriptor (0x03030302) and passes its r5 argument through, returning sub_800FE28''s
+  result.'
 interface: u32 sub_80F77D4(u32 r5 /* arg passed through to sub_800FE28 */); returns r0 from sub_800FE28
 details: 'Pushes lr, loads the address of dword_80F77E4 (whose contents are the single word "0x03030302", i.e. bytes
   02 03 03 03 in memory), calls sub_800FE28 with that pointer in r0 and the caller''s r5 preserved, then pops pc
@@ -47,6 +48,21 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: battlesweep, beastsp.'
   reproduce: grep -l '^080f77d4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function only loads a fixed pointer (dword_80F77E4, value 0x03030302), passes the caller's
+    r5 through, and calls sub_800FE28, then returns that result.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80F78C4 is named aiAttack_startChargeAtPanel_80F78C4 and sets a charge attack duration and
+    boost, which suggests the returned value is a charge-related tuning value.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F77D4|aiAttack_lookupChargeTierByte_80F77D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

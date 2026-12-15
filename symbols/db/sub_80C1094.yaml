@@ -1,0 +1,24 @@
+name: sub_80C1094
+address: '0x080C1094'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnRelatedDefeatAndAttach_80C1094. Spawns the linked object when
+  the related object is defeated, then updates its sprite and attaches it to the parent position.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Calls battleObject_spawnOnRelatedDefeat_80C1182 first. Only when it returns nonzero does it
+    call battle_updateRelatedObjectSprite, battleObject_attachToParentPosition_80C10FE and handleRenderBlindForSpecificObjectsMaybe_80169BE.
+    The spawn is the gate for the rest of the work.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80C1078 calls this function with the battle object in r5, and the callee descriptions say
+    the spawn happens when the related object's HP reaches zero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1094|battleObject_spawnRelatedDefeatAndAttach_80C1094'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether the handleRenderBlindForSpecificObjectsMaybe_80169BE step is specific to the spawned object.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

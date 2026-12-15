@@ -2,8 +2,9 @@ name: sub_80C913C
 address: '0x080C913C'
 kind: function
 status: hypothesis
-summary: Looks up another battle object sharing the panel using a derived alliance and stores it in RelatedObject1Ptr
-  plus a state slot in the 0x203CFB0 globals.
+summary: 'Proposed name: battleObject_linkRelatedObjectOnPanel_80C913C. Looks up another battle object
+  sharing the panel using a derived alliance and stores it in RelatedObject1Ptr plus a state slot in the
+  0x203CFB0 globals.'
 interface: void sub_80C913C(void);  /* reads panel (X,Y) and Alliance from R5; returns the found object pointer
   in R0 (0 on no-match). Clobbers R1-R3,LR,NZCV. */
 details: 'Operates on the battle object passed in R5. Reads oBattleObject_PanelX,
@@ -59,6 +60,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, story5, story6, story9.'
   reproduce: grep -l '^080c913c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller, battleObject_movingObjectHitStep_80C9074, is a per-frame update for a moving
+    battle object, so this routine runs as that object moves across panels.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C913C|battleObject_linkRelatedObjectOnPanel_80C913C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It checks the panel status bits with object_getPanelParameters, looks up an object on the panel
+    for side 1 minus Alliance, and stores that object in RelatedObject1Ptr and in the globals at dword_203CFB0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

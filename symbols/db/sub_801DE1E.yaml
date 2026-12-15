@@ -1,0 +1,23 @@
+name: sub_801DE1E
+address: '0x0801DE1E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_redrawBgLayerAndClearFlag_801DE1E. Redraws a background layer with fixed
+  setup values, then clears its pending update flag in the battle flags.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatch_801DACC runs battle screen update handlers for each requested bit, and this function
+    is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DE1E|battle_redrawBgLayerAndClearFlag_801DE1E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads six fixed values and calls call_sub_3005EBA, whose description says many BG tile drawing
+    routines use it. It then clears bit 0x20 through flags_clearBits_20352C4_801BEC2.
+open_questions:
+- The exact layer or screen area drawn by call_sub_3005EBA is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

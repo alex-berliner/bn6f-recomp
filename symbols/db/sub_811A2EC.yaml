@@ -2,8 +2,9 @@ name: sub_811A2EC
 address: '0x0811A2EC'
 kind: function
 status: confirmed
-summary: Updates a bit field of the sprite attribute word (offset 0x2C) of the menu table entry selected for the
-  current state index, either resetting it to a fixed value or filling it while clearing one selected bit.
+summary: 'Proposed name: menu_setStateSpriteAttrField_811A2EC. Updates a bit field of the sprite attribute
+  word (offset 0x2C) of the menu table entry selected for the current state index, either resetting it
+  to a fixed value or filling it while clearing one selected bit.'
 interface: void menu_setStateSpriteAttrField_811A2EC(/*r0-r3 passed through to menu_getTableEntryForStateIndex_811A268,
   r5 = some context/object pointer*/); // lr clobbered, r4-r7 preserved, flags clobbered; only r5 is a true local
   input
@@ -56,6 +57,23 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story2.'
   reproduce: grep -l '^0811a2ec ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_runUpdateDispatch_811A190 calls this function as part of its per-object update pass.
+    The existing interface line already names it menu_setStateSpriteAttrField, which matches the state-driven
+    attribute update.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A2EC|menu_setStateSpriteAttrField_811A2EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls menu_getTableEntryForStateIndex_811A268, then reads the sprite word with sprite_getUnk0x2c.
+    It either ORs in 0x1FC0 and clears one bit, or clears 0x1FC0 and ORs in 0xF80, and then writes the
+    result back with sprite_setUnk0x2c.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c

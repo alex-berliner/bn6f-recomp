@@ -2,8 +2,8 @@ name: sub_810DA24
 address: '0x0810DA24'
 kind: function
 status: confirmed
-summary: Dispatches to one of two AI state handlers based on the byte at offset oAIState_Unk_02 of the AI state
-  struct in r6.
+summary: 'Proposed name: aiStateDispatch_810DA24. Dispatches to one of two AI state handlers based on
+  the byte at offset oAIState_Unk_02 of the AI state struct in r6.'
 interface: void aiStateDispatch_810DA24(void); // r6 holds the AI state struct pointer; base "off_810DA44:0" ->
   handler 0, "off_810DA44:1" -> handler 1
 details: 'Thin trampoline that reads a single state index byte from the AI struct
@@ -57,6 +57,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story4, story6, story9.'
   reproduce: grep -l '^0810da24 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads the byte at oAIState_SubState from r6, indexes a two-entry pointer table at off_810DA44,
+    and calls the chosen handler with the return address saved on the stack.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: aiStepDispatch_810D998 calls it as part of the enemy AI state-machine step, and its two callees
+    are the movement-target and target-or-approach handlers, which matches a sub-state dispatcher.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DA24|aiStateDispatch_810DA24' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c

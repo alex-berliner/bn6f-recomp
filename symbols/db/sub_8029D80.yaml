@@ -2,8 +2,8 @@ name: sub_8029D80
 address: '0x08029D80'
 kind: function
 status: hypothesis
-summary: Fixed-argument wrapper that invokes call_sub_3005EBA with the constant set (0xF, 4, 3, 0, 7, 2) and returns
-  its r1-r3 results.
+summary: 'Proposed name: bg_redrawTileBlockDefaults_8029D80. Fixed-argument wrapper that invokes call_sub_3005EBA
+  with the constant set (0xF, 4, 3, 0, 7, 2) and returns its r1-r3 results.'
 interface: 'void sub_8029D80(void); /* out: r1, r2, r3 = callee results passed through; r4-r7 preserved */'
 details: 'Thin thumb wrapper around call_sub_3005EBA. Loads six hardcoded constants into r0-r5 (0xF, 4, 3, 0, 7,
   2), tail-calls nothing (uses bl then pop), and returns. r4 and r5 are saved by push and restored by pop, so despite
@@ -48,6 +48,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story2.'
   reproduce: grep -l '^08029d80 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its three callers are a scroll strip update, a chip-select overlay tick, and a battle ending
+    background update. All of them deal with background tile block work.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029D80|bg_redrawTileBlockDefaults_8029D80'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It only loads the constants 0xF, 4, 3, 0, 7 and 2 into registers and calls call_sub_3005EBA,
+    which is described as a pass-through used by many BG tile drawing routines.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

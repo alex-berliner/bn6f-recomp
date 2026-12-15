@@ -2,8 +2,8 @@ name: sub_802A00C
 address: '0x0802A00C'
 kind: function
 status: hypothesis
-summary: Returns 1 if the low 9 bits of the given ID equal a special configured value (0x13F in this build), else
-  0.
+summary: 'Proposed name: customScreen_checkSpecialIdMatch_802A00C. Returns 1 if the low 9 bits of the
+  given ID equal a special configured value (0x13F in this build), else 0.'
 interface: int checkIdMatchesSpecialValue(u32 id); /* preserves r1-r7; returns bool in r0 with Z set iff true */
 details: 'Masks the argument down to 9 bits (id & 0x1FF) and compares it against two 32-bit words read through the
   pointer at off_802A028: the word at dword_802A02C and the word at dword_802A030. If the ID equals either word,
@@ -59,6 +59,22 @@ evidence:
     chips in the same pile (jt_8026584) still never ran.'
   reproduce: ./wf scenario map scn_bo_r9_1 --spare && python3 tools/verify/coverage.py target --spare --by-route
   result: 'scn_bo_r9_1: 10 new functions'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Both callers are custom screen handlers: customScreen_confirmPlaceChip adds the selected chip
+    as the next placed chip, and customScreen_ExitAction_8029032 handles the chip submenu exit, so the
+    check is used in custom screen chip logic.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A00C|customScreen_checkSpecialIdMatch_802A00C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It masks the argument with 0x1FF and compares it with two literal-pool words, both 0x13F in
+    this build, returning 1 on a match and 0 otherwise.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

@@ -1,0 +1,29 @@
+name: sub_80DBCBA
+address: '0x080DBCBA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initHorizontalTravel_80DBCBA. Sets a battle object''s sideways speed
+  from its facing direction and sets its timer to the frames needed to cross to the far panel column.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller sub_80DBC48 is described as a per-frame step that moves a battle object sideways
+    by its X velocity until its timer runs out, so this function is the setup half of that movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBCBA|battleObject_initHorizontalTravel_80DBCBA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It multiplies the front direction from object_getFrontDirection by 0x60000 and stores the result
+    in oBattleObject_XVelocity. It then picks target column 7 or 0 by alliance, gets that panel's X from
+    object_getCoordinatesForPanels, and takes the absolute distance from the object's X.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It divides that distance by the same 0x60000 speed through svc 6 (the GBA BIOS divide) and stores
+    the quotient as a halfword in oBattleObject_Timer, so the timer is a frame count for the crossing.
+open_questions:
+- The exact meaning of columns 0 and 7 as edge panels is inferred from the alliance check and not stated
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

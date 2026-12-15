@@ -1,0 +1,26 @@
+name: sub_809A4EC
+address: '0x0809A4EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mysteryData_clearFlagsAndInitEffects_809A4EC. Clears two event flags, queues
+  a PET effect, reloads graphics and resets the scenario effect and event state as a setup step before
+  mystery data is read.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: mysteryData_gatherForNavi is described as running a prerequisite step before it looks up the
+    Navi mystery-data entry, and it is the only caller of this function.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A4EC|mysteryData_clearFlagsAndInitEffects_809A4EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function clears EVENT_F5 and EVENT_1725, queues PET effect 1, reloads graphics, initializes
+    the scenario effect state, zeroes a work struct and clears the new-event flag. It returns 0, which
+    fits a one-time setup or reset step.
+open_questions:
+- Why exactly these two event flags are cleared and whether the step is specific to mystery data or shared
+  with other flows.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

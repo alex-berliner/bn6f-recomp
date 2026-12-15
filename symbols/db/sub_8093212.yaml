@@ -2,7 +2,8 @@ name: sub_8093212
 address: '0x08093212'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: battle_initAIChipQueueSlots_8093212. Code label at the start of a routine; no
+  meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   detail: 11 reference lines name it, from sub_8092F64, call_e_resetStateFields, call_sub_8093212, reset_and_enter_state_0c,
     sub_8093074, init_ai_chip_queue_slots.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093212' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Calls battleObject_initAIChipQueueSlot_80468C6 twice, with (0xA, 3, 0) and (0xB, 4, 0), and
+    preserves r4 to r7 around the calls.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee initializes a 0x58-byte AI chip-queue slot in EWRAM for a given actor slot index,
+    which matches the purpose of this wrapper.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093212|battle_initAIChipQueueSlots_8093212'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
 - What sub_8093212 does; its entry would settle this label.

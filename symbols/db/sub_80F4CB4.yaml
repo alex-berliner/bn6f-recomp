@@ -1,0 +1,29 @@
+name: sub_80F4CB4
+address: '0x080F4CB4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenArmHit_80F4CB4. Moves the attacking object onto
+  its reserved future panel on the first frame, then after a short countdown arms the hit element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On the first call (AttackElement is zero) it sets AttackElement to 4 and copies FuturePanelX/Y
+    into PanelX/Y, then calls the panel reservation, coordinate, and collision helpers. This is a move
+    onto the future panel.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Later calls decrement StepTimer and, when it runs out, store 8 into HitElement. This is the
+    arming step that follows the move.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: aiAttack_runHitElementStepHandler_80F4C24 selects this step by HitElement value. Its neighbour
+    aiAttack_moveToFuturePanelThenHit_80FA780 follows the same move-then-hit pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4CB4|aiAttack_moveToFuturePanelThenArmHit_80F4CB4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of hit element 8 and the value of the 0x40 and CurrentlyMoving flags are not in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

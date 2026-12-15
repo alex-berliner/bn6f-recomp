@@ -1,0 +1,25 @@
+name: sub_803C040
+address: '0x0803C040'
+kind: function
+status: hypothesis
+summary: 'Proposed name: menu_clearSelectionMarkerList_803C040. Walks a list of two-byte entries up to
+  a terminator and rewrites entries flagged 0xE5 so the marker is moved to the second byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The loop reads count times two bytes from a buffer, stops at a 0xE6 terminator, and for each
+    0xE5 byte writes 0 to the first byte and 0xE5 to the second. This looks like clearing a marker in
+    a list of paired entries.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: menuSelectNextElement clears the element selection when the cursor wraps past the last element,
+    which fits a marker reset. battle_advanceMoveStep is a callee-side user of the same kind of list,
+    but the context does not show what it passes in.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C040|menu_clearSelectionMarkerList_803C040'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- What the 0xE5 and 0xE6 bytes stand for, and what the list holds, are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

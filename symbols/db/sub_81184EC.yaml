@@ -1,0 +1,36 @@
+name: sub_81184EC
+address: '0x081184EC'
+kind: function
+status: probable
+summary: 'Proposed name: battle_beastOutStartSequence_81184EC. Starts the beast-out sequence for one battle
+  object by setting its state, fading its sprite, and running the scroll, palette and mask steps.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d53; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: git log -1 --format=%h -S'Next sub_81184EC(' -- cport/src/game
+  result: 21a582d53
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function clears the byte at +0xC of the object, writes state 0x23 to the object's first
+    byte, calls sprite_setAlpha_8002c7a with level 0xA, then calls sprite_zeroColorShader, battle_beastOutScrollStep,
+    battleObject_setPaletteFromOffsetTable_81185E4 and battle_beastSpBuildSpriteMaskFromFlagTable in order.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battle_beastOut_runBattleStep_81183C4 is a beast-out dispatcher that runs the per-frame
+    battle step, so this function is the setup step of that same sequence.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81184EC|battle_beastOutStartSequence_81184EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+readable_c: cport/src/game/asm32.c
+open_questions:
+- It is not clear whether this runs once at the start of the sequence or is reused on later frames.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

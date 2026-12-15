@@ -1,0 +1,38 @@
+name: sub_800F4B2
+address: '0x0800F4B2'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spendAllianceBugfrags_800F4B2. Deducts an amount from an alliance''s bugfrag
+  total and, when that alliance is the player''s own, also takes the same amount from the player''s stock.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_800F4B2(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It subtracts r0 from the battleAllianceLists entry indexed by the object's Alliance byte and
+    stores the result back. It then calls battle_networkInvert on the alliance, and if the result is zero
+    it calls TakeBugfrags with the same amount.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its callers are the beast power attack init routines, which pick damage and boost values based
+    on alliance, and the handler dispatcher. These are all battle attack setup paths that charge a cost,
+    which matches spending bugfrags.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F4B2|battle_spendAllianceBugfrags_800F4B2'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- Why battle_networkInvert returns zero exactly for the player's own alliance, and what the exact cost
+  source is.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

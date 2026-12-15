@@ -1,0 +1,25 @@
+name: sub_8146728
+address: '0x08146728'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_readHalfwordAtOffset0B_8146728. Reads a little-endian 16-bit value from offset
+  0x0B of a struct and returns it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Adds 0xB to the struct pointer, loads the byte at +0xB and the byte at +0xC, combines them as
+    low and high bytes, and returns the 16-bit result. It is a pure field read with no side effects.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: rfu_drawConnectedPlayerEntries reads entries at [r5,#0xb] with a stride of 0x20 while drawing
+    connected-player lines. sprite_drawValuePairAndQueueOam renders two numeric values from object state
+    fields. Both fit a generic 16-bit field reader.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146728|rfu_readHalfwordAtOffset0B_8146728'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+open_questions:
+- The meaning of the field at offset 0x0B is not stated. The prefix rfu_ follows the first caller and
+  may not be the right subsystem.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

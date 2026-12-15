@@ -2,7 +2,8 @@ name: sub_811A1E8
 address: '0x0811A1E8'
 kind: function
 status: hypothesis
-summary: Empty stub function that does nothing and immediately returns to its caller.
+summary: 'Proposed name: object_skipTypeUpdate_811A1E8. Empty stub function that does nothing and immediately
+  returns to its caller.'
 interface: void sub_811A1E8(void)
 details: 'Body is just `push {lr}` / `pop {pc}` — it preserves lr via the stack so it can return, but touches no
   registers, memory, or game state. Since it is an actual call target (a hook point left empty in the final ROM),
@@ -44,6 +45,20 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: story2.'
   reproduce: grep -l '^0811a1e8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_runTypeUpdateThenSpriteUpdate_811A0A4 dispatches on the object type byte to one of four
+    update handlers, and this stub is one of the possible targets of that dispatch.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A1E8|object_skipTypeUpdate_811A1E8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The body is only push {lr} followed by pop {pc}, so no register, memory or object field is written.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

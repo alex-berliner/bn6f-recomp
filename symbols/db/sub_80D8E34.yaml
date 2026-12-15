@@ -1,0 +1,29 @@
+name: sub_80D8E34
+address: '0x080D8E34'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initTimedBeamSprite_80D8E34. Sets up a timed beam-style battle object:
+  loads its sprite, sets a lifetime timer, shifts its X position forward by a table value in its facing
+  direction, and starts its countdown.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller eraseBeamObject_80D8E10 is a per-frame dispatcher for start, countdown, and destroy
+    states, so this function looks like the start-state handler of a beam-type object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8E34|battleObject_initTimedBeamSprite_80D8E34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It sets the timer to 0x46 or 0x3C depending on Param1, then offsets X by a value from a small
+    table (0x3C or 0x46) multiplied by the front direction.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It ends by writing CUR_STATE_UPDATE to the state field and calling object_countdownTimerUntilDestroy,
+    which hands the object to its timed update.
+open_questions:
+- The name 'beam' comes only from the caller's name and the timer behaviour. The object's real type and
+  what Param1 selects are not shown here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

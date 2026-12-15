@@ -1,0 +1,29 @@
+name: sub_80F6A5C
+address: '0x080F6A5C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_highlightFrontPanelsWhileCharging_80F6A5C. Runs a charge-up phase for
+  an AI attack: on entry it sets the anim and sound, then each few frames it highlights the panels in
+  front, and when the timer runs out it moves the attack to its next hit element.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller ai_attackDispatchStateUpdate_80F68C4 is a per-frame dispatcher that calls state handlers
+    by hit element, so this function is one of those state steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6A5C|aiAttack_highlightFrontPanelsWhileCharging_80F6A5C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls object_getFrontDirection and object_highlightPanelRegion with a shape of
+    7 every eighth cycle, so it highlights the panels ahead of the object while it charges.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On first entry it sets the attack element to 4, sets the animation, plays a sound, and loads
+    the step timer from the attack duration. When the step timer goes negative it sets the hit element
+    to 0x14, which marks the end of the phase.
+open_questions:
+- The exact meaning of the highlight shape and of animation 0x10 is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

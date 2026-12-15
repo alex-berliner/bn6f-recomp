@@ -2,8 +2,8 @@ name: sub_8049E84
 address: '0x08049E84'
 kind: function
 status: confirmed
-summary: Dispatches a chatbox/scene/fade sub-state step by jumping to one of nine Thumb handlers selected by the
-  sub-state byte at `r5+1`.
+summary: 'Proposed name: chatbox_dispatchSubstateStep_8049E84. Dispatches a chatbox/scene/fade sub-state
+  step by jumping to one of nine Thumb handlers selected by the sub-state byte at `r5+1`.'
 interface: 'void sub_8049E84(void);  // inputs: r2 r4 r5 r10 lr; outputs: r8 r9 r10 r11 r12; clobbers nz c v r0
   r1 r2 r3 lr; preserved r4 r5 r6 r7'
 details: 'A 20-byte trampoline that pushes {r4-r7,lr}, loads a function pointer from `off_8049E98` (a 9-entry Thumb
@@ -49,6 +49,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps.'
   reproduce: grep -l '^08049e84 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: cb_8049E04 is the E-Reader chatbox handler that selects a per-phase handler from a jump table,
+    the same pattern this trampoline uses for its nine entries.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049E84|chatbox_dispatchSubstateStep_8049E84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads a pointer from a 9-entry Thumb table indexed by the byte at r5+1, then tail-calls
+    it with bx, so it is a pure sub-state dispatcher.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callees are fade ticks, chatbox step routines and scene update hooks, which fits a dispatcher
+    for chatbox, fade and scene states.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

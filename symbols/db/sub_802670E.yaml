@@ -1,0 +1,37 @@
+name: sub_802670E
+address: '0x0802670E'
+kind: function
+status: probable
+summary: 'Proposed name: battle_beastJumpCheckFacingAndValidate_802670E. Runs the facing-relative panel
+  check for a Beast Out jump lock-on, then confirms the found panel belongs to the right side.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_802670E(' -- cport/src/game
+  result: 0cfcd2565
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls battle_checkFacingOffsets with the table at byte_8026791, then passes the
+    returned r0 and r1 along with r5 to battle_validateFacingPanelAlliance_80265FE. This adds a second
+    step after the scan.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_validateFacingPanelAlliance_80265FE is described as checking the panel against a fixed
+    alliance value, so this routine is the scan followed by that check. The caller is battle_beastJumpLockOn_8026554.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802670E|battle_beastJumpCheckFacingAndValidate_802670E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- Whether the alliance check is an enemy or ally test for a specific target type is not fully clear from
+  the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

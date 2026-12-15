@@ -1,0 +1,29 @@
+name: sub_802EFF8
+address: '0x0802EFF8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_setSlotFrontTargetField_802EFF8. Fetches one alliance slot record by index
+  and stores a value into its field at offset 0x44.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It saves r1, calls getEntryPtr_2036120_1D0_802E070 with the index in r0 to get a record address,
+    then writes the saved r1 to [r0,#0x44].
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_802EF74 is described as picking the frontmost linked battle object from alliance slots and
+    storing it, which fits a store of a target value into a slot field. That description is itself only
+    a proposal.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EFF8|battle_setSlotFrontTargetField_802EFF8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The callee getEntryPtr_2036120_1D0_802E070 indexes a fixed-stride 0x1D0 record array, so the
+    store lands in one slot record.
+open_questions:
+- What the field at offset 0x44 means and whether the stored value is a battle object pointer or some
+  other handle.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

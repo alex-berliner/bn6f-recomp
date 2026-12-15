@@ -1,0 +1,43 @@
+name: sub_80BE1DC
+address: '0x080BE1DC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_holdDimmingRegionPhase_80BE1DC. Holds a dimming collision region
+  two panels in front of the object for a fixed time, then moves the object to its next action.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BE1DC(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On the first frame it sets CurAnim to 4, sets the linked object's animation to 9 via battle_setObjectAnim,
+    and sets Timer to 0x78. Every frame it calls object_spawnDimmingCollisionRegion at a panel offset
+    from object_getFrontDirection, then counts Timer down.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When the timer runs out it may call object_setState8 on a linked object, sets CurAction to 8,
+    and clears the phase.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80BE174 runs it as a phase handler on the attack action path, which fits a timed attack
+    phase.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE1DC|battleObject_holdDimmingRegionPhase_80BE1DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The calling function sub_80BE174 is only named by a proposal, and the meaning of action 8 is not in
+  the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

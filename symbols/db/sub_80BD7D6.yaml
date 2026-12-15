@@ -1,0 +1,35 @@
+name: sub_80BD7D6
+address: '0x080BD7D6'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_advanceActionOnLinkedState_80BD7D6. Moves the battle object to its
+  next action once the linked struct reaches state 8.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BD7D6(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It reads the linked struct pointer from ExtraVars+4, compares its byte 9 to 8, and on a match
+    sets CurAction to 0xC and resets the phase-initialized field so the new action's phase restarts.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_dispatchMovePhaseStep_80BD742 refers to it while running the object's movement
+    phase steps, which fits a step that waits on another object's state before continuing.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD7D6|battleObject_advanceActionOnLinkedState_80BD7D6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What the linked struct represents and why state 8 triggers the switch is not stated in the context.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

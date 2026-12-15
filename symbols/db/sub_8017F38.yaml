@@ -1,0 +1,31 @@
+name: sub_8017F38
+address: '0x08017F38'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_moveTowardFuturePanelTick_8017F38. Advances a battle object one
+  frame toward its reserved future panel, and on arrival releases the reservation and either chains to
+  the next panel or settles onto the target.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is reached through ai_dispatchMoveSubState, which dispatches on oBattleObject_MoveSubState,
+    so it is one per-frame sub-state handler of the move logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8017F38|battleObject_moveTowardFuturePanelTick_8017F38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Each frame it adds the X and Y velocities to the object position and tests them against the
+    future panel's screen coordinates with IsR2BetweenR0AndR1. When the object reaches the target it calls
+    object_removePanelReserve on the future panel.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On arrival it either retargets to the next panel in the facing direction (checked with object_isPanelStandable
+    or ai_checkPanelForDirection) or copies the future panel into the current panel, sets CurPhase to
+    0x14 and MoveSubState to 8, and refreshes collision panels.
+open_questions:
+- The meaning of the PhaseInitialized counter and of the offsets 0x1c and 0x1d (used as a step delta)
+  is not shown, so the exact multi-panel rule is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

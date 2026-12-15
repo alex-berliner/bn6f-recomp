@@ -1,0 +1,36 @@
+name: sub_80D4FF6
+address: '0x080D4FF6'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_classifyFlagSide_80D4FF6. Reads the top byte of an object flag word
+  and reports which of the two sides has bits set, or neither or both, and returns the two side masks.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 8b1ec2f0f; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80D4FF6(' -- cport/src/game
+  result: 8b1ec2f0f
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The code tests the flag word against the 0x55000000 and 0xAA000000 masks and returns 0, 1, or
+    0xFF, and it also loads both masks into r1 and r2 for the caller.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_runVanishPhase and battle_objectHandleDestroy are both battle object phase handlers that
+    use the flag word, so this helper fits object flag handling.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4FF6|battleObject_classifyFlagSide_80D4FF6'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What the two sides represent in game terms, for example alliance or panel ownership, is only presumed
+  in the comments.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

@@ -2,8 +2,8 @@ name: sub_8031478
 address: '0x08031478'
 kind: function
 status: confirmed
-summary: 'Two-axis camera scroll during battle transitions: horizontal pass with object nudge, then optional vertical
-  pass; accumulates scroll-state bits in r12.'
+summary: 'Proposed name: battle_camScrollTwoPass_8031478. Two-axis camera scroll during battle transitions:
+  horizontal pass with object nudge, then optional vertical pass; accumulates scroll-state bits in r12.'
 interface: void battle_camScrollTwoPass_8031478(u32 r0, u32 r5, u32 *r12_inout); /* returns modified r3, r12; preserves
   r0-r2, r5 */
 details: 'Pass 1: calls sub_8031176 (battle-object setup), then sub_8030E8C with a 0x20-step
@@ -73,6 +73,27 @@ evidence:
   detail: 'Executed by: battles1, battles2, fuzz, maps, menus2, story1, story2, story3, story4, story5, story6,
     story8, story9.'
   reproduce: grep -l '^08031478 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The first pass calls camera_computeScrollDelta_8030E8C and then camera_moveByDelta_80310B0 with
+    dy set to 0. The second pass runs only when the horizontal delta is not 1, and moves the camera vertically
+    with dx set to 0.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Each pass ORs its delta into the r12 bitmask, which records which axes moved.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callees are all camera scroll, battle object and textbox helpers, which fits a battle transition
+    scroll. The existing entry describes it the same way.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031478|battle_camScrollTwoPass_8031478'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_0_802F2C8.c

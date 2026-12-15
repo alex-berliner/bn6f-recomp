@@ -1,0 +1,26 @@
+name: sub_81084FC
+address: '0x081084FC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chooseMovePanelAndReserve_81084FC. Asks a callback for a destination
+  panel, reserves that panel and the current one for the attacker, locks sliding, and starts the move.
+  If no panel is found or the object cannot move, it clears the move flag and ends the attack state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_81084C0 runs per-frame attack steps by hit element, so this function is one of those steps
+    and handles a move action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81084FC|aiAttack_chooseMovePanelAndReserve_81084FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls object_canMove first. Then it calls PanelChooseCallback to get a panel, reserves it
+    through object_reservePanel, sets CANNOT_SLIDE through object_setFlag1, sets the move timer to 3,
+    sets HasMoved to 1, and sets HitElement to 4. On failure it clears HasMoved and calls object_exitAttackState.
+open_questions:
+- The identity of the panel choosing callback and the exact meaning of the anim value 4 are not in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

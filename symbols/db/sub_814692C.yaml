@@ -2,8 +2,8 @@ name: sub_814692C
 address: '0x0814692C'
 kind: function
 status: confirmed
-summary: Tail-call trampoline that runs the RFU (wireless) VBlank handler and returns its preserved registers to
-  the caller.
+summary: 'Proposed name: rfu_vblankTrampoline_814692C. Tail-call trampoline that runs the RFU (wireless)
+  VBlank handler and returns its preserved registers to the caller.'
 interface: void rfu_vblankTrampoline_814692C(void); /* uses lr as the return address; returns r4-r12 from rfu_handleVBLANK_81453D4
   */
 details: 'A four-instruction tail-call wrapper around `rfu_handleVBlank_81453D4`. It pushes lr, calls the RFU VBlank
@@ -48,6 +48,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0814692c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The body is push {lr}, bl to rfu_handleVBlank_81453D4, pop {r0}, bx r0, so it is a tail-call
+    wrapper that passes the handler's r4 to r12 back out.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: rfu_callVBlankHandler_813D5DC calls it with no arguments to run the RFU VBlank work, and the
+    callee syncs RFU state and processes the response queue.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814692C|rfu_vblankTrampoline_814692C' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/libs.c

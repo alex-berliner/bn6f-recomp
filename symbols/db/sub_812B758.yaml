@@ -1,0 +1,23 @@
+name: sub_812B758
+address: '0x0812B758'
+kind: function
+status: hypothesis
+summary: 'Proposed name: beastLink_readPackedGateFields_812B758. Reads two byte fields packed into the
+  word at offset 0x44 of the owner struct and returns them in r0 and r1 without changing state'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads the word at [r5+0x44], returns its low byte in r0, and returns the next byte shifted
+    down in r1. It has no side effects and no callees.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only caller is e_beastLinkGateFrameHandler, the per-frame driver of the Beast Link gate
+    sequence, so the packed fields are probably gate step or parameter data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B758|beastLink_readPackedGateFields_812B758'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- What the two packed bytes represent and how the caller uses them is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

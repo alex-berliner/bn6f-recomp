@@ -1,0 +1,24 @@
+name: sub_8039F62
+address: '0x08039F62'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_resetStateAndExitMode_8039F62. Resets the battle state block and switches
+  the game to another main mode by calling the reset routine.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function only saves registers, calls sub_803CCC0, and restores registers. It is a thin wrapper
+    around that call.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_8039ECC picks a state handler from a jump table and then runs a follow-up step. The wrapper
+    is likely the exit path used by one of those handlers, and sub_803CCC0 is described as clearing the
+    state block and writing the main jump index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F62|battle_resetStateAndExitMode_8039F62'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- Which state handler reaches this wrapper, and whether the wrapper is only used for this exit path.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

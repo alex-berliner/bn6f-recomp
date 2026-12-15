@@ -1,0 +1,36 @@
+name: sub_81130FC
+address: '0x081130FC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_clearRelatedAndCommitState_81130FC. Clears a battle object''s related
+  object pointer, then commits its pending state.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm32.c, installed by recomp ed49c5496; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: git log -1 --format=%h -S'Next sub_81130FC(' -- cport/src/game
+  result: ed49c5496
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function does nothing but call battleObject_clearRelatedObject1Ptr_8113114 and then battle_objectStatePendingCommit,
+    in that order, with the same arguments.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Its caller ai_8113038 advances a battle object''s attack state each frame. The callee descriptions
+    match this purpose: one clears the related pointer to 0, and the other waits on a flag before committing
+    the pending state action.'
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81130FC|battleObject_clearRelatedAndCommitState_81130FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+readable_c: cport/src/game/asm32.c
+open_questions:
+- The exact meaning of the pending state commit is only known from the callee's short description.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

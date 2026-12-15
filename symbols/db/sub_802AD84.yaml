@@ -1,0 +1,30 @@
+name: sub_802AD84
+address: '0x0802AD84'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_enemyDespawnStepTick_802AD84. Removes a defeated enemy from the battle
+  on its first frame, then steps the enemy out one sprite at a time and ends with a short timer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On the first pass it sets a flag byte, sets a byte on the enemy sprite, calls the 0x8000 flag
+    setter, and decrements the battle state's alliance entry count and alive actor turn index. Those counters
+    only make sense for removing an actor from battle.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Later passes pop an entry from the sprite pointer list, copy two position bytes from the enemy
+    sprite, clear a halfword, set the step to 0x28 and set a timer of 8. This looks like a per-entry exit
+    animation sequence.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is dispatched from battle_runCurrentStepHandler_802A974, which runs the current step of a
+    battle state machine. That fits a step handler that runs once per frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802AD84|battle_enemyDespawnStepTick_802AD84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- The exact meaning of the step value 0x28 and of the flag byte at offset 3 is not shown. Whether the
+  enemy is defeated or simply leaves the field is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

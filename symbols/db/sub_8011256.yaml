@@ -1,0 +1,42 @@
+name: sub_8011256
+address: '0x08011256'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_releaseRelatedObject2_8011256. Sends the object linked as RelatedObject2
+  into action phase 8 and clears the link, if one exists.'
+evidence:
+- method: readable-c
+  date: '2026-12-15'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8011256(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Loads RelatedObject2Ptr from the battle object in r5. If it is zero, returns at once. Otherwise
+    calls battle_objectSetStateActionPhase8 on that pointer and writes zero back to the field.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Called from battle_runObjectTeardownByNameID, which runs per-NameID teardown and cleanup for
+    a battle object. Releasing the linked object during teardown fits this role.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011256|battleObject_releaseRelatedObject2_8011256'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Phase 8 is the same despawn or remove phase that battle_objectSetStateActionPhase8 forces, so
+    the routine ends the linked object's life and unlinks it.
+  refs:
+  - cport/src/game/asm00_2.c
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- The exact teardown case that triggers this release is not shown. The meaning of phase 8 is inferred
+  from the callee's presumed despawn role.
+sources:
+- tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)

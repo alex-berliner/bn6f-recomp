@@ -3,9 +3,10 @@ address: '0x0801FF18'
 kind: function
 previous_names: []
 status: probable
-summary: 'Battle link-transfer builder (mode 2): packs each connected player''s input record into the transfer buffers
-  dword_203F4A0 / dword_203F5A0, and when no link is connected drains one word of dword_203CBE0 per frame into slot
-  eStruct2036780+8, counting down — the no-link loopback that carries the battle seed.'
+summary: 'Proposed name: battle_exchangeLinkPackets_801FF18. Battle link-transfer builder (mode 2): packs
+  each connected player''s input record into the transfer buffers dword_203F4A0 / dword_203F5A0, and when
+  no link is connected drains one word of dword_203CBE0 per frame into slot eStruct2036780+8, counting
+  down , the no-link loopback that carries the battle seed.'
 details: 'Body (asm01.s:194-302): for players 0/1 it records the input state (input_recordStateChangeForEntry_800A0D6),
   copies the held-buttons byte into BattleState +0x14/+0x15 and a halfword into unk_2036120/unk_20362F0 +0x2C, and
   when the record''s signed byte at +4 is >= 0 stores one word into dword_203F4A0 / dword_203F5A0 at the word offset
@@ -23,6 +24,29 @@ evidence:
   reproduce: awk 'index($0,"sub_801FF18:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm01.s
   result: 'the body above (asm01.s:194-302): net_isLinkConnected_803EA2C at line 275, the countdown sub r0,#1 /
     strb [r4+3] at 280-281, ldr dword_203CBE0[index*4] at 287-289 ("transfer buffer store 3")'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is called from eStruct200BC30_dispatchStateHandler_801FEEE, a state-machine dispatcher, so
+    it is one step of a link state machine that runs each frame.
+  refs:
+  - cport/src/game/asm01.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801FF18|battle_exchangeLinkPackets_801FF18'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm01.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It handles incoming packets from player 0 and player 1 through input_recordStateChangeForEntry_800A0D6
+    and copies their fields into BattleState and the transfer buffers. It then fills the outgoing packet
+    at eStruct2036780 with the joypad held value, the state flags and the link slot state.
+  refs:
+  - cport/src/game/asm01.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: When the link-pending bit is set and net_isLinkConnected_803EA2C returns 0, it sends the next
+    word of dword_203CBE0 and counts down. This matches the no-link loopback described in the existing
+    summary.
+  refs:
+  - cport/src/game/asm01.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
 related:

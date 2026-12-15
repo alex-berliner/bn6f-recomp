@@ -1,0 +1,29 @@
+name: sub_80FA968
+address: '0x080FA968'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_emergeAndDespawnParentTick_80FA968. Moves the object onto its future
+  panel, rebuilds its collision, and requests removal of a linked object if one is set, after a short
+  wait.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackCallElementHandler dispatches an attack routine per element, so this is one of the
+    element-specific handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA968|aiAttack_emergeAndDespawnParentTick_80FA968'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It copies the future panel into the current panel, releases the reservation, updates position
+    and collision, then sets a 9-frame timer. When the timer ends it sets the next step to 0x1c.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: If the AiAttackParam pointer is non-null, it calls battleObject_requestDespawnIfValid_80E78AE
+    on it, so it removes a linked object when the object arrives.
+open_questions:
+- It is unclear which object AiAttackParam refers to and why it is removed here. This variant does not
+  restore the shadow or claim the status slot, unlike sub_80FA37C.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

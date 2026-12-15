@@ -2,8 +2,8 @@ name: sub_80EC7A6
 address: '0x080EC7A6'
 kind: function
 status: confirmed
-summary: Dispatches to one of two AI-attack handlers via a small jump table selected by a byte in the AI's attack-variable
-  block.
+summary: 'Proposed name: dispatchAIAttackHandler_80EC7A6. Dispatches to one of two AI-attack handlers
+  via a small jump table selected by a byte in the AI''s attack-variable block.'
 interface: 'void dispatchAIAttackHandler(void) /* inputs: r5 r6 r7 r10 lr; outputs: r1 r5 r8 r9 r10 r11 r12; clobbers
   NZCV r0 r2 r3 r4 r6 r7 lr */'
 details: 'r7 points at the AI''s attack-variable block. The byte at offset oAIAttackVars_Unk_00
@@ -57,6 +57,28 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, story8.'
   reproduce: grep -l '^080ec7a6 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads the byte at oAIAttackVars_HitElement from r7, uses it to index the two-entry
+    jump table at off_80EC7B8, and calls the selected handler with mov lr, pc and bx r1, then returns.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The two callees are AI attack controllers (a thunder attack and a wind-up countdown), so the
+    table selects between attack handlers. nullsub_105 sits at the start of the same attack jump table
+    region.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC7A6|dispatchAIAttackHandler_80EC7A6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The existing entry gives the interface name dispatchAIAttackHandler, which matches what the
+    code does.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

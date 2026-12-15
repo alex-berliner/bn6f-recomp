@@ -2,8 +2,9 @@ name: sub_80CAB90
 address: '0x080CAB90'
 kind: function
 status: confirmed
-summary: Per-frame state-machine step for a battle object; tears the object down when the battle is over, otherwise
-  dispatches its current action to an action handler.
+summary: 'Proposed name: battle_objectStepStateFrame_80CAB90. Per-frame state-machine step for a battle
+  object; tears the object down when the battle is over, otherwise dispatches its current action to an
+  action handler.'
 interface: void battle_objectStepStateFrame_80CAB90(BattleObject* obj /* r5 */, void* ctx /* r10 */); destroys obj
   (sets CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY) if the battle is over; r5/r8-r12 and flags are
   clobbered on return per the caller contract
@@ -56,6 +57,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080cab90 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The per-frame dispatcher t3_0x36_80CAB68 tail-calls this routine for the object's current state,
+    so it is the step for the action-running state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAB90|battle_objectStepStateFrame_80CAB90'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It calls battle_isBattleOver and, if the battle ended, writes CUR_STATE_DESTROY. Otherwise it
+    skips when the related object is in action 0x0A or 0x0B, skips while battle_isTimeStop reports a time
+    stop, and then dispatches through a table indexed by CurAction to object_stepWaitTimer or battle_aiRandomMoveStep.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

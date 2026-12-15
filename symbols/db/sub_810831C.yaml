@@ -1,0 +1,26 @@
+name: sub_810831C
+address: '0x0810831C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_pickTargetsAndWarnPanelsTick_810831C. On its first call picks the attack
+  target panels and sets a wait timer, then each frame flashes the occupied panels as a warning and counts
+  down until the strike step starts.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_81082FE indexes a step table by hit element and runs this function, which matches a per-frame
+    attack step that waits before striking.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810831C|aiAttack_pickTargetsAndWarnPanelsTick_810831C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The first call sets AttackElement to 4, calls ai_pickAttackPanelTargets, and loads the step
+    timer. Later calls count ChargeCycles, call object_highlightOccupiedPanels every 8 frames, and set
+    HitElement to 4 when the timer runs out.
+open_questions:
+- The exact meaning of AttackBoost2 as the timer length is not confirmed, and the attack's element is
+  not named in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

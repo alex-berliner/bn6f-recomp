@@ -1,0 +1,30 @@
+name: sub_810721C
+address: '0x0810721C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_moveToTargetPanelTick_810721C. Counts down a step timer, then moves
+  the enemy object onto its target panel, updates its collision panels, and arms the attack hit element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Decrements oAIAttackVars_StepTimer each call and returns early while it stays positive. When
+    it expires, it copies oAIAttackVars_TargetPanelX/Y into the object's PanelX/Y, which is the move to
+    the target panel.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: After the move it calls object_setCoordinatesFromPanels and object_updateCollisionPanels, then
+    sets CurAnim to 3, resets the step timer to 3, and writes 8 to oAIAttackVars_HitElement, which arms
+    the next hit.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only caller is sub_8107184, which has no name yet, so the caller gives little extra context.
+    The callee names agree that this is a panel positioning step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810721C|aiAttack_moveToTargetPanelTick_810721C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of hit element 8 and animation 3 is not in the context. The caller sub_8107184 is
+  unnamed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)

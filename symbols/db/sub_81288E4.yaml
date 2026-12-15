@@ -2,8 +2,8 @@ name: sub_81288E4
 address: '0x081288E4'
 kind: function
 status: confirmed
-summary: 'PET menu close: run two post-menu cleanup updates and, once any screen fade has finished, return to the
-  overworld map.'
+summary: 'Proposed name: pet_menuFlushUpdatesAndExit_81288E4. PET menu close: run two post-menu cleanup
+  updates and, once any screen fade has finished, return to the overworld map.'
 interface: void sub_81288E4(void);  /* r5 in/out pass-through; clobbers r0-r3, lr, N Z C V */
 details: "Likely called as the final frame/step of the PET menu (the blue-phone menu overlay\nthat sits on top of\
   \ the field map). On each invocation it:\n  1. Calls battleObjectAffineEnqueue_8128B4C -- enqueues an affine (rotation/scale)\n\
@@ -51,6 +51,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^081288e4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine calls battleObjectAffineEnqueue_8128B4C and battle_queueHpUpdate_8128C20 in turn,
+    then calls IsScreenFadeActive. It calls pet_menuExitToMap_811F708 only when the zero flag shows no
+    fade is active.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee pet_menuExitToMap_811F708 is described as starting the fade that leaves the PET menu
+    and returning to the map. This matches a PET menu close step, and the pet_ prefix follows that callee.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81288E4|pet_menuFlushUpdatesAndExit_81288E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

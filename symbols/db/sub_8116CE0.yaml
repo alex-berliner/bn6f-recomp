@@ -2,7 +2,8 @@ name: sub_8116CE0
 address: '0x08116CE0'
 kind: function
 status: confirmed
-summary: Battle object dispatcher that runs the current behavior-step handler chosen from a 3-entry table.
+summary: 'Proposed name: battleObject_dispatchBehaviorStep_8116CE0. Battle object dispatcher that runs
+  the current behavior-step handler chosen from a 3-entry table.'
 interface: void sub_8116CE0(uint32_t r5_battleObject, uint32_t unused lr_in); r2 r3 r5 r10 r11 preserved for caller
 details: 'Reads byte at r5+8 (oBattleObject_BehaviorStep = 8), uses it as an index into the
 
@@ -54,6 +55,22 @@ evidence:
   detail: 'Executed by: battles1, battles2, battlesweep, fuzz, maps, menus2, menus3, story1, story2, story3, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08116ce0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine reads the byte at offset 8 of the battle object (the behavior step), uses it to
+    index a 3-entry jump table, and tail-calls the matching handler in Thumb mode.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its callees include battle_objectRunBehaviorStep_8116D6C, which runs one behavior step of a
+    battle object, and battle_initSpriteType23_8116D00, an initializer, so the table is a set of per-step
+    handlers. The caller entity_runStateHandler_8046450 dispatches entities by state in the same way.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116CE0|battleObject_dispatchBehaviorStep_8116CE0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c

@@ -1,0 +1,30 @@
+name: sub_8131824
+address: '0x08131824'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_storeRecordWordAndVerifySum_8131824. Stores an incoming halfword from link
+  data into a buffer, and once the buffer is full, checks its sum against a stored value to decide the
+  next link step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It writes a halfword from [r0+8] into a buffer at unk_202527C, advancing an offset until it
+    reaches the length in r5+0x34. It then sums the 30 halfwords and compares the sum with the value stored
+    at the end of the buffer (offset 0x3c).
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On a sum match it calls t3_setStateAndFadeScreen. On a mismatch it calls npc_eventShowDialogState24,
+    which opens a chatbox script. This is a verify-and-branch step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only caller is link_syncStateTickMatchRecord_8130C98, a per-frame link state tick that scans
+    link records, so this function is one step of that link record handling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131824|link_storeRecordWordAndVerifySum_8131824'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- Whether the buffer contents are really received link data, and what the stored sum at the end represents,
+  is inferred from the code shape and not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
