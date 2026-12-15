@@ -4164,20 +4164,27 @@ typedef struct {
     u32 cmpRhs;
 } DelayStepResult_battle_objectDelayStep;
 
+/* Operands of a CMP whose carry and overflow flags can be set to any pair. */
+static const u32 INT32_MIN_OPERAND = 0x80000000u;
+static const u32 INT32_MAX_OPERAND = 0x7FFFFFFFu;
+static const u32 UINT32_ALL_ONES = 0xFFFFFFFFu;
+
+/* Frames the attack delay lasts; the first step returns this count. */
+enum { ATTACK_DELAY_FRAMES = 20 };
+
 /* Build operands for a CMP that leaves C and V exactly as given. */
 static void keep_carry_overflow_battle_objectDelayStep(DelayStepResult_battle_objectDelayStep *result, bool carry, bool overflow) {
     if (overflow) {
-        result->cmpLhs = carry ? 0x80000000u : 0x7FFFFFFFu;
-        result->cmpRhs = carry ? 1u : 0xFFFFFFFFu;
+        result->cmpLhs = carry ? INT32_MIN_OPERAND : INT32_MAX_OPERAND;
+        result->cmpRhs = carry ? 1 : UINT32_ALL_ONES;
     } else {
         result->cmpLhs = 0;
-        result->cmpRhs = carry ? 0u : 1u;
+        result->cmpRhs = carry ? 0 : 1;
     }
 }
 
 /* Battle object action step: hold animation 0xA for 20 frames, then switch to action 0xC. */
-static DelayStepResult_battle_objectDelayStep delay_step(u32 object_addr, bool carry, bool overflow) {
-    BattleObject *object = G(BattleObject, object_addr);
+static DelayStepResult_battle_objectDelayStep delay_step(BattleObject *object, bool carry, bool overflow) {
     DelayStepResult_battle_objectDelayStep result;
 
     if (object->CurPhase == 0) {
@@ -4185,7 +4192,7 @@ static DelayStepResult_battle_objectDelayStep delay_step(u32 object_addr, bool c
         object->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         object->CurAnim = CUR_ANIM_DELAY;
         object->Timer = BATTLE_OBJECT_TIMER_ATTACK_DELAY;
-        result.value = 0x14;
+        result.value = ATTACK_DELAY_FRAMES;
         keep_carry_overflow_battle_objectDelayStep(&result, carry, overflow);
         return result;
     }
@@ -4208,7 +4215,7 @@ static DelayStepResult_battle_objectDelayStep delay_step(u32 object_addr, bool c
 
 /* battle_objectDelayStep(r5 = battle object) -> r0, flags */
 Next battle_objectDelayStep(void) {
-    DelayStepResult_battle_objectDelayStep result = delay_step(R5, CARRY_FLAG(), OVERFLOW_FLAG());
+    DelayStepResult_battle_objectDelayStep result = delay_step(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.value;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
     SET_FLAGS_NZ(result.value);
@@ -5523,55 +5530,54 @@ enum {
 };
 
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 frames_left;
+    u32 phase;
 } WaitResult_sub_80B9376;
 
 /* register form: C and V come from the timer decrement on the countdown path only
  * and must keep the caller's values on the setup path, so the branch-free adapter
  * cannot set them. */
-static void set_timer_decrement_flags(u32 timer) {
+void set_timer_decrement_flags(u32 timer) {
     SET_FLAGS_CMP(timer, 1);
 }
 
 /* Battle object action: show animation 0 and wait 30 frames, then move on to
- * action 8. r1 is only changed on the setup frame. */
-static WaitResult_sub_80B9376 update_timed_wait(u32 obj_addr, u32 r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * action 8. The phase is only changed on the setup frame. */
+static WaitResult_sub_80B9376 update_timed_wait(BattleObject *obj, u32 incoming_phase) {
     WaitResult_sub_80B9376 result;
     u32 timer;
 
-    result.r1 = r1;
+    result.phase = incoming_phase;
 
     if (obj->CurPhase == 0) {
         /* first frame: set up the animation and the timer */
         obj->CurPhase = WAIT_PHASE_RUNNING;
         obj->CurAnim = 0;
         obj->TimerAndTimer2 = WAIT_FRAMES_sub_80B9376;
-        result.r0 = WAIT_FRAMES_sub_80B9376;
-        result.r1 = WAIT_PHASE_RUNNING;
+        result.frames_left = WAIT_FRAMES_sub_80B9376;
+        result.phase = WAIT_PHASE_RUNNING;
         return result;
     }
 
     timer = obj->Timer;
     set_timer_decrement_flags(timer);
-    result.r0 = timer - 1;
-    obj->Timer = result.r0;
+    result.frames_left = timer - 1;
+    obj->Timer = result.frames_left;
 
-    if ((s32)result.r0 <= 0) {
+    if ((s32)result.frames_left <= 0) {
         /* time is up: start the next action from its first phase */
         obj->CurAction = WAIT_NEXT_ACTION;
         obj->CurPhaseAndPhaseInitialized = 0;
-        result.r0 = 0;
+        result.frames_left = 0;
     }
     return result;
 }
 
 /* sub_80B9376(r5 = battle object) -> r0, r1, flags */
 Next sub_80B9376(void) {
-    WaitResult_sub_80B9376 result = update_timed_wait(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    WaitResult_sub_80B9376 result = update_timed_wait(G(BattleObject, R5), R1);
+    R0 = result.frames_left;
+    R1 = result.phase;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7051,23 +7057,28 @@ enum {
     WAIT_NEXT_ACTION_sub_80B989C = 8,
 };
 
+/* ADDS operands that set the wanted C and V flags. */
+#define ADD_SIGN_BIT 0x80000000u
+#define ADD_MAX_POSITIVE 0x7FFFFFFFu
+#define ADD_ALL_BITS_SET 0xFFFFFFFFu
+
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 addLhs; /* ADDS operands that reproduce the final C and V flags */
+    u32 frames_left;  /* wait countdown value to report */
+    u32 extra_out;    /* phase set on the first frame, otherwise the incoming value */
+    u32 addLhs;       /* ADDS operands that reproduce the final C and V flags */
     u32 addRhs;
 } WaitResult_sub_80B989C;
 
 /* Pick operands whose addition yields the wanted carry and overflow. */
 static void encode_carry_overflow_sub_80B989C(WaitResult_sub_80B989C *result, bool carry, bool overflow) {
     if (carry && overflow) {
-        result->addLhs = 0x80000000;
-        result->addRhs = 0x80000000;
+        result->addLhs = ADD_SIGN_BIT;
+        result->addRhs = ADD_SIGN_BIT;
     } else if (carry) {
-        result->addLhs = 0xFFFFFFFF;
+        result->addLhs = ADD_ALL_BITS_SET;
         result->addRhs = 1;
     } else if (overflow) {
-        result->addLhs = 0x7FFFFFFF;
+        result->addLhs = ADD_MAX_POSITIVE;
         result->addRhs = 1;
     } else {
         result->addLhs = 0;
@@ -7076,26 +7087,25 @@ static void encode_carry_overflow_sub_80B989C(WaitResult_sub_80B989C *result, bo
 }
 
 /* Battle object action step: wait 30 frames, then move on to the next action.
- * r1, carry and overflow are the incoming values, kept where the original does not touch them. */
-static WaitResult_sub_80B989C wait_then_change_action_sub_80B989C(u32 obj_addr, u32 r1, bool carry, bool overflow) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * The incoming extra value, carry and overflow are kept where the original does not touch them. */
+static WaitResult_sub_80B989C wait_then_change_action_sub_80B989C(BattleObject *obj, u32 incoming_extra, bool carry, bool overflow) {
     WaitResult_sub_80B989C result;
 
-    result.r1 = r1;
+    result.extra_out = incoming_extra;
 
     if (obj->CurPhase == 0) {
         /* first frame: set up the wait */
-        result.r1 = WAIT_PHASE_COUNTDOWN;
+        result.extra_out = WAIT_PHASE_COUNTDOWN;
         obj->CurPhase = WAIT_PHASE_COUNTDOWN;
         obj->CurAnim = 0;
         obj->TimerAndTimer2 = WAIT_FRAMES_sub_80B989C;
-        result.r0 = WAIT_FRAMES_sub_80B989C;
+        result.frames_left = WAIT_FRAMES_sub_80B989C;
     } else {
         u32 timer = obj->Timer;
         u32 remaining = timer - 1;
 
         obj->Timer = remaining;
-        result.r0 = remaining;
+        result.frames_left = remaining;
         /* flags of the decrement: no borrow unless the timer was 0, never overflows */
         carry = timer >= 1;
         overflow = false;
@@ -7103,7 +7113,7 @@ static WaitResult_sub_80B989C wait_then_change_action_sub_80B989C(u32 obj_addr, 
         if ((s32)remaining <= 0) {
             obj->CurAction = WAIT_NEXT_ACTION_sub_80B989C;
             obj->CurPhaseAndPhaseInitialized = 0;
-            result.r0 = 0;
+            result.frames_left = 0;
         }
     }
 
@@ -7113,11 +7123,11 @@ static WaitResult_sub_80B989C wait_then_change_action_sub_80B989C(u32 obj_addr, 
 
 /* battleObject_waitFramesThenNextAction_80B989C(r5 = battle object) -> r0, r1, nzcv */
 Next battleObject_waitFramesThenNextAction_80B989C(void) {
-    WaitResult_sub_80B989C result = wait_then_change_action_sub_80B989C(R5, R1, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
-    R1 = result.r1;
+    WaitResult_sub_80B989C result = wait_then_change_action_sub_80B989C(G(BattleObject, R5), R1, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.frames_left;
+    R1 = result.extra_out;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.frames_left);
     RETURN_TO_CALLER();
 }
 
@@ -7128,16 +7138,18 @@ static void set_countdown_flags_sub_80B98C4(u32 timer) {
     SET_FLAGS_CMP(timer, 1);
 }
 
-/* On the first frame, start the animation and a 30-frame timer. After that, count the timer
- * down and switch to action 0xC when it runs out.
+/* Frames the wait lasts: half a second at 60 fps. */
+enum { HALF_SECOND_WAIT_FRAMES = 0x1E };
+
+/* On the first frame, start the animation and a half-second timer. After that, count the timer
+ * down and switch to the timer-wait action when it runs out.
  * Returns the value the original leaves in r0 (N and Z follow it). */
-static u32 wait_then_change_action_sub_80B98C4(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 wait_then_change_action_sub_80B98C4(BattleObject *obj) {
     if (obj->CurPhase == 0) {
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         obj->CurAnim = CUR_ANIM_WAIT_TIMER;
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-        return 0x1E;
+        return HALF_SECOND_WAIT_FRAMES;
     }
 
     u32 timer = obj->Timer;
@@ -7155,7 +7167,7 @@ static u32 wait_then_change_action_sub_80B98C4(u32 obj_addr) {
 
 /* battleObject_waitHalfSecondThenNextAction_80B98C4(r5 = battle object) -> r0, flags */
 Next battleObject_waitHalfSecondThenNextAction_80B98C4(void) {
-    R0 = wait_then_change_action_sub_80B98C4(R5);
+    R0 = wait_then_change_action_sub_80B98C4(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7851,8 +7863,7 @@ enum {
 
 /* Play the vanish animation for a fixed number of frames, then move the
  * battle object on to its next action with the phase state reset. */
-static void enter_vanish_then_clear(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void enter_vanish_then_clear(BattleObject *obj) {
     if (obj->CurPhase == 0) {
         /* First frame: start the vanish animation and its countdown. */
         obj->CurPhase = VANISH_PHASE_COUNTDOWN_object_enterVanishThenClear;
@@ -7872,7 +7883,7 @@ static void enter_vanish_then_clear(u32 obj_addr) {
 
 /* object_enterVanishThenClear(r5 = battle object) */
 Next object_enterVanishThenClear(void) {
-    enter_vanish_then_clear(R5);
+    enter_vanish_then_clear(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9332,25 +9343,24 @@ enum {
 };
 
 typedef struct {
-    u32 r0;          /* last value the routine handled; N and Z follow it */
-    u32 r1;
+    u32 value;       /* last value the routine handled; N and Z follow it */
+    u32 auxValue;    /* second result; the incoming value on countdown frames */
     bool ticked;     /* true if the timer was decremented this frame */
     u32 oldTimer;    /* timer before the decrement (sets C and V) */
 } CountdownResult_sub_80BA02C;
 
 /* Battle object action step: on the first frame, reset the animation and start
  * a 10-frame timer. After that, count the timer down and move on to action 8
- * when it runs out. r1 is left as it was on the countdown frames. */
-static CountdownResult_sub_80BA02C run_countdown_action(u32 obj_addr, u32 r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    CountdownResult_sub_80BA02C result = { 0, r1, false, 0 };
+ * when it runs out. The auxiliary value is left as it was on the countdown frames. */
+static CountdownResult_sub_80BA02C run_countdown_action(BattleObject *obj, u32 incomingAux) {
+    CountdownResult_sub_80BA02C result = { 0, incomingAux, false, 0 };
 
     if (obj->CurPhase == 0) {
         obj->CurPhase = PHASE_COUNTDOWN_sub_80BA02C;
         obj->CurAnim = 0;
         obj->TimerAndTimer2 = COUNTDOWN_FRAMES_sub_80BA02C;
-        result.r0 = COUNTDOWN_FRAMES_sub_80BA02C;
-        result.r1 = PHASE_COUNTDOWN_sub_80BA02C;
+        result.value = COUNTDOWN_FRAMES_sub_80BA02C;
+        result.auxValue = PHASE_COUNTDOWN_sub_80BA02C;
         return result;
     }
 
@@ -9358,7 +9368,7 @@ static CountdownResult_sub_80BA02C run_countdown_action(u32 obj_addr, u32 r1) {
     u32 timer = oldTimer - 1;
     obj->Timer = timer;
 
-    result.r0 = timer;
+    result.value = timer;
     result.ticked = true;
     result.oldTimer = oldTimer;
 
@@ -9366,7 +9376,7 @@ static CountdownResult_sub_80BA02C run_countdown_action(u32 obj_addr, u32 r1) {
         obj->CurAction = ACTION_AFTER_COUNTDOWN_sub_80BA02C;
         /* also clears PhaseInitialized, so the next action starts fresh */
         obj->CurPhaseAndPhaseInitialized = 0;
-        result.r0 = 0;
+        result.value = 0;
     }
     return result;
 }
@@ -9382,10 +9392,10 @@ static void set_countdown_flags_sub_80BA02C(bool ticked, u32 oldTimer, u32 last)
 
 /* sub_80BA02C(r5 = battle object) -> r0, r1, flags */
 Next sub_80BA02C(void) {
-    CountdownResult_sub_80BA02C result = run_countdown_action(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
-    set_countdown_flags_sub_80BA02C(result.ticked, result.oldTimer, result.r0);
+    CountdownResult_sub_80BA02C result = run_countdown_action(G(BattleObject, R5), R1);
+    R0 = result.value;
+    R1 = result.auxValue;
+    set_countdown_flags_sub_80BA02C(result.ticked, result.oldTimer, result.value);
     RETURN_TO_CALLER();
 }
 
@@ -17044,8 +17054,8 @@ enum {
 };
 
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 frames_left;      /* timer frames still to run, or 0 once the timer has run out */
+    u32 reported_phase;   /* phase value handed back to the caller */
 } PhaseResult;
 
 /* register form: C and V must change only on the countdown path (as `sub timer, #1` leaves them)
@@ -17056,44 +17066,45 @@ static void set_countdown_carry_overflow_sub_80BB772(u32 timer) {
 
 /* First call: start the animation and its timer. Later calls: count the timer down and,
  * when it runs out, move the object on to its next action. */
-static PhaseResult run_timed_anim_phase(u32 object_addr, u32 r1) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PhaseResult run_timed_anim_phase(BattleObject *object, u32 extra_arg) {
     PhaseResult result;
     u32 timer;
+    u32 remaining;
 
-    result.r1 = r1;
+    result.reported_phase = extra_arg;
 
     if (object->CurPhase == 0) {
         object->CurPhase = PHASE_COUNTING_sub_80BB772;
         object->CurAnim = ANIM_WINDUP;
         object->TimerAndTimer2 = PHASE_FRAMES_sub_80BB772;
-        result.r0 = PHASE_FRAMES_sub_80BB772;
-        result.r1 = PHASE_COUNTING_sub_80BB772;
+        result.frames_left = PHASE_FRAMES_sub_80BB772;
+        result.reported_phase = PHASE_COUNTING_sub_80BB772;
         return result;
     }
 
     timer = object->Timer;
     set_countdown_carry_overflow_sub_80BB772(timer);
-    object->Timer = timer - 1;
+    remaining = timer - 1;
+    object->Timer = remaining;
 
     if (timer > 1) {
-        result.r0 = timer - 1;
+        result.frames_left = remaining;
         return result;
     }
 
     /* time is up: next action, starting again from phase 0 */
     object->CurAction = NEXT_ACTION_sub_80BB772;
     object->CurPhaseAndPhaseInitialized = 0;
-    result.r0 = 0;
+    result.frames_left = 0;
     return result;
 }
 
-/* battleObject_tickTimedAnimPhase_80BB772(r5 = battle object) -> r0, r1, flags */
+/* battleObject_tickTimedAnimPhase_80BB772(battle object) -> frames left, reported phase, flags */
 Next battleObject_tickTimedAnimPhase_80BB772(void) {
-    PhaseResult result = run_timed_anim_phase(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_NZ(result.r0);
+    PhaseResult result = run_timed_anim_phase(G(BattleObject, R5), R1);
+    R0 = result.frames_left;
+    R1 = result.reported_phase;
+    SET_FLAGS_NZ(result.frames_left);
     RETURN_TO_CALLER();
 }
 
@@ -31213,16 +31224,18 @@ Next battle_phaseInitPanelOffset(void) {
  * The original only switches when the incremented timer is > 0. The timer is read as an
  * unsigned halfword, so that is always true and the switch happens on the same call.
  * Returns 0, the value the original leaves in r0. */
-static u32 wait_timer_then_set_action_1c(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    enum { PHASE_STARTED = 4, NEXT_ACTION_battle_objectWaitTimerThenSetAction1C = 0x1C };
+static u32 wait_timer_then_set_action_1c(BattleObject *object) {
+    enum {
+        PHASE_STARTED = 4,
+        NEXT_ACTION_battle_objectWaitTimerThenSetAction1C = 0x1C
+    };
 
     if (object->PhaseInitialized == 0) {
         object->Timer = 0;
         object->PhaseInitialized = PHASE_STARTED;
     }
 
-    object->Timer = object->Timer + 1;
+    object->Timer++;
 
     /* change action and reset the phase for the new one */
     object->CurAction = NEXT_ACTION_battle_objectWaitTimerThenSetAction1C;
@@ -31232,7 +31245,7 @@ static u32 wait_timer_then_set_action_1c(u32 object_addr) {
 
 /* battle_objectWaitTimerThenSetAction1C(r5 = battle object) -> r0, flags */
 Next battle_objectWaitTimerThenSetAction1C(void) {
-    R0 = wait_timer_then_set_action_1c(R5);
+    R0 = wait_timer_then_set_action_1c(G(BattleObject, R5));
     SET_FLAGS_CMP(R0, 0); /* Z set, N clear, C set, V clear */
     RETURN_TO_CALLER();
 }
@@ -31353,18 +31366,21 @@ Next battleObject_turnAroundPhaseTick_80BEC84(void) {
 /* Length of this wait, and the nonzero mark that says it has been set up. */
 #define WAIT_FRAMES_sub_80BECC6 5
 #define PHASE_READY 4
+/* Adding -1 is the countdown's subtract of one frame. */
+#define COUNTDOWN_STEP (-1)
+/* Follow-up action IDs start at 0x0C and are spaced 4 apart (Param2 << 2). */
+#define FOLLOWUP_ACTION_BASE 0xC
 
-/* The two addends of the addition that leaves the final r0 and flags:
- * r0 = value + step, with N/Z/C/V as ADDS would set them. */
+/* The timer value before the step, and the step itself. The sum is the
+ * result the adapter returns, and its flags are those ADDS would set. */
 typedef struct {
-    u32 value;
+    u32 timer_before;
     u32 step;
 } WaitResult_sub_80BECC6;
 
 /* Battle object phase: idle in animation 0 for a few frames, then switch to the
  * follow-up action chosen by Param2. */
-static WaitResult_sub_80BECC6 wait_then_start_followup_action(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static WaitResult_sub_80BECC6 wait_then_start_followup_action(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         obj->CurAnim = 0;
         obj->Timer = WAIT_FRAMES_sub_80BECC6;
@@ -31377,25 +31393,25 @@ static WaitResult_sub_80BECC6 wait_then_start_followup_action(u32 obj_addr) {
 
     if ((s32)remaining > 0) {
         /* Still waiting: adding -1 gives the same flags as the countdown's subtract. */
-        WaitResult_sub_80BECC6 waiting = { timer, 0xFFFFFFFF };
+        WaitResult_sub_80BECC6 waiting = { timer, COUNTDOWN_STEP };
         return waiting;
     }
 
-    /* Follow-up actions are spaced 4 apart, starting at 0x0C. */
-    obj->CurAction = (obj->Param2 << 2) + 0xC;
+    /* Switch to the follow-up action chosen by Param2. */
+    obj->CurAction = (obj->Param2 << 2) + FOLLOWUP_ACTION_BASE;
     /* Restart the phase state for the new action. */
     obj->CurPhaseAndPhaseInitialized = 0;
 
-    /* Done: r0 = 0, Z set, C and V clear. */
+    /* Done: the result is 0, Z set, C and V clear. */
     WaitResult_sub_80BECC6 done = { 0, 0 };
     return done;
 }
 
-/* battleObject_waitThenStartFollowupAction_80BECC6(r5 = battle object) -> r0 = frames left (0 once finished), nz, c, v */
+/* battleObject_waitThenStartFollowupAction_80BECC6(battle object) -> frames left (0 once finished), nz, c, v */
 Next battleObject_waitThenStartFollowupAction_80BECC6(void) {
-    WaitResult_sub_80BECC6 result = wait_then_start_followup_action(R5);
-    R0 = result.value + result.step;
-    SET_FLAGS_ADD(result.value, result.step);
+    WaitResult_sub_80BECC6 result = wait_then_start_followup_action(G(BattleObject, R5));
+    R0 = result.timer_before + result.step;
+    SET_FLAGS_ADD(result.timer_before, result.step);
     RETURN_TO_CALLER();
 }
 
@@ -34888,8 +34904,7 @@ enum {
  * next action and reset the phase state.
  * Returns the remaining time while still waiting, or 0 once the action changes.
  * *timerBefore receives the timer value that was decremented (for the flags). */
-static u32 wait_timer_then_set_action_object_waitTimerThenSetAction(u32 obj_addr, u32 *timerBefore) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 wait_timer_then_set_action_object_waitTimerThenSetAction(BattleObject *obj, u32 *timerBefore) {
     u32 timer;
 
     /* first frame of the phase: clear the timer */
@@ -34910,12 +34925,12 @@ static u32 wait_timer_then_set_action_object_waitTimerThenSetAction(u32 obj_addr
     return 0;
 }
 
-/* object_waitTimerThenSetAction(r5 = battle object) -> r0, flags */
+/* object_waitTimerThenSetAction(battle object) -> result, flags */
 Next object_waitTimerThenSetAction(void) {
     u32 timerBefore;
-    R0 = wait_timer_then_set_action_object_waitTimerThenSetAction(R5, &timerBefore);
+    R0 = wait_timer_then_set_action_object_waitTimerThenSetAction(G(BattleObject, R5), &timerBefore);
     SET_FLAGS_CMP(timerBefore, 1);  /* C and V come from the timer decrement */
-    SET_FLAGS_NZ(R0);               /* N and Z match r0 on both paths */
+    SET_FLAGS_NZ(R0);               /* N and Z match the result on both paths */
     RETURN_TO_CALLER();
 }
 
@@ -46734,8 +46749,7 @@ static void set_countdown_flags_object_phaseHandlerWait3FramesToPhase8(u32 timer
 /* Battle object phase: on the first frame, set the animation and start a 3-frame timer;
  * then count it down and move on to phase 8 when it runs out.
  * Returns the value the original leaves in r0 (N and Z follow it on every path). */
-static u32 wait_3_frames_to_phase_8(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 wait_3_frames_to_phase_8(BattleObject *object) {
     if (object->PhaseInitialized == 0) {
         object->CurAnim = WAIT_ANIM_object_phaseHandlerWait3FramesToPhase8;
         object->RelatedObject1Ptr = 0;
@@ -46758,7 +46772,7 @@ static u32 wait_3_frames_to_phase_8(u32 object_addr) {
 
 /* object_phaseHandlerWait3FramesToPhase8(r5 = battle object) -> r0, flags */
 Next object_phaseHandlerWait3FramesToPhase8(void) {
-    R0 = wait_3_frames_to_phase_8(R5);
+    R0 = wait_3_frames_to_phase_8(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

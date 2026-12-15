@@ -6632,8 +6632,7 @@ Next battleObject_runObjectFlagStateMachine_80E386A(void) {
  * On the first step (CurPhase == 0) it enters phase 4 with a timer of 9. Each step
  * then counts the timer down. Once it drops to 0 or below, the object switches to
  * animation 3 and action 4, and its phase state is cleared. */
-static void wait_then_set_anim3_action4(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void wait_then_set_anim3_action4(BattleObject *obj) {
     if (obj->CurPhase == 0) {
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         obj->Timer = BATTLE_OBJECT_TIMER_NINE_FRAME_WAIT;
@@ -6652,9 +6651,9 @@ static void wait_then_set_anim3_action4(u32 obj_addr) {
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-/* battle_objWaitThenSetAnim3Action4: r5 = battle object. Clobbers r0, r1, and flags. */
+/* battle_objWaitThenSetAnim3Action4: the battle object pointer arrives as the first argument. */
 Next battle_objWaitThenSetAnim3Action4(void) {
-    wait_then_set_anim3_action4(R5);
+    wait_then_set_anim3_action4(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6687,8 +6686,7 @@ Next battle_objectPhaseInit(void) {
 #define ANIM_SWAP_ANIM_FINAL  2
 #define ANIM_SWAP_ACTION_NEXT 0x0C
 
-static void object_anim_swap(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void object_anim_swap(BattleObject *obj) {
     u8 phase = obj->CurPhase;
 
     if (phase == 0) {
@@ -6713,7 +6711,7 @@ static void object_anim_swap(u32 obj_addr) {
 }
 
 Next object_animSwap(void) {
-    object_anim_swap(R5);
+    object_anim_swap(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11768,8 +11766,7 @@ Next battle_objectMirrorRelatedAndFlinchStep_80E7142(void) {
  *    (action 4) with a 15-frame timer;
  *  - count the timer down each frame, and once it reaches zero switch to
  *    the recovery animation (anim 9) and end the flinch (action 8). */
-static void flinch_step(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void flinch_step(BattleObject *obj) {
     u32 action = obj->CurAction;
 
     if (action == CUR_ACTION_DELAY_WAIT)
@@ -11791,7 +11788,7 @@ static void flinch_step(u32 obj_addr) {
 
 /* battle_objectFlinchStep(r5 = battle object) -> nothing */
 Next battle_objectFlinchStep(void) {
-    flinch_step(R5);
+    flinch_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

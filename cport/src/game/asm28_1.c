@@ -537,16 +537,19 @@ Next getMysteryDataRewards(void) {
 }
 
 /* ── mysteryData_resolveMapGroupEntry_809FBF2 ── */
-/* Map-group selector 5 uses table entry 0 of the 64-byte-stride map group table.
+/* Map-group id of the mystery-data group, whose table starts at entry 0. */
+enum { MAP_GROUP_MYSTERY_DATA = 5 };
+
+/* Entry 0 of the mystery-data table sits at a zero offset from the base. */
+enum { MYSTERY_DATA_ENTRY0_OFFSET = 0 };
+
+/* Map-group selector MAP_GROUP_MYSTERY_DATA uses table entry 0 of the 64-byte-stride map group table.
  * Entry 0 has a zero offset, so the result is just the entry pointer.
  * Any other selector returns the entry unchanged. */
 static u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry) {
-    if (group_id == 5) {
-        const u32 table_index = 0;
-        const u32 table_offset = table_index * 4 + table_index * 8 * 8; /* 4-byte and 64-byte strides */
-        return table_offset + entry;
-    }
-    return entry;
+    if (group_id != MAP_GROUP_MYSTERY_DATA)
+        return entry;
+    return entry + MYSTERY_DATA_ENTRY0_OFFSET;
 }
 
 /* mysteryData_resolveMapGroupEntry_809FBF2(r0 = group id, r1 = entry) -> r0 */

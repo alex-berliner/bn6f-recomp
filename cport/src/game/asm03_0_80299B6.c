@@ -1031,21 +1031,26 @@ Next chipIDIs13f_8029FF4(void) {
 /* Low 9 bits of the argument are the value being matched. */
 #define MATCH_VALUE_MASK 0x1FF
 
-/* Returns 1 if the low 9 bits of value equal either of the two table words
- * (both 0x13F), else 0. The original's stack save/restore is not reproduced;
- * the callee-saved registers it restores are left untouched here. */
-static u32 matches_table_value(u32 value) {
-    u32 key = value & MATCH_VALUE_MASK;
-    if (key == LD32(A_dword_802A02C))
+/* The two special IDs the game compares against. Both literal-pool words
+ * hold 0x13F in this build. */
+#define SPECIAL_ID_PRIMARY   0x13F
+#define SPECIAL_ID_SECONDARY 0x13F
+
+/* Returns 1 if the low 9 bits of the ID equal either special ID, else 0.
+ * The original's stack save/restore is not reproduced; the callee-saved
+ * registers it restores are left untouched here. */
+static u32 matches_special_id(u32 id) {
+    u32 key = id & MATCH_VALUE_MASK;
+    if (key == SPECIAL_ID_PRIMARY)
         return 1;
-    if (key == LD32(A_dword_802A030))
+    if (key == SPECIAL_ID_SECONDARY)
         return 1;
     return 0;
 }
 
-/* sub_802A00C(r0 = lr) -> r0 */
+/* sub_802A00C(r0 = id) -> r0 */
 Next sub_802A00C(void) {
-    R0 = matches_table_value(R0);
+    R0 = matches_special_id(R0);
     RETURN_TO_CALLER();
 }
 

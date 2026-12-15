@@ -463,35 +463,39 @@ Next chatbox_interpreteAndDrawDialogChar(void) {
 
 /* ── chatbox_checkAdvanceTextPrint_8040154 ── */
 /* Joypad masks checked by the text-advance test. */
-#define CHATBOX_HELD_MASK 0x0002
-#define CHATBOX_UP_MASK   0x0001
+#define CHATBOX_HELD_MASK 0x0002 /* B, held */
+#define CHATBOX_UP_MASK   0x0001 /* A, pressed */
+
+/* Results returned to the caller. */
+#define CHATBOX_RESULT_B_HELD 2 /* B is held: skip to the next text-print phase */
+#define CHATBOX_RESULT_NO_B   1 /* no advance requested */
 
 /* Decides whether the chatbox should stop waiting on the text printer.
- * Returns the value the original leaves in r2: 2 if the held mask matched,
- * otherwise 1. Clears JumpTableOffset_11 unless printing is still running
+ * Returns CHATBOX_RESULT_B_HELD if B is held, otherwise CHATBOX_RESULT_NO_B.
+ * Clears JumpTableOffset_11 unless printing is still running
  * (non-zero print speed and no advance key), in which case it is left alone. */
-static u32 chatbox_check_advance_text_print(u32 chatbox) {
-    u16 held = LD16(chatbox + oChatbox_JoypadHeld);
-    u16 up = LD16(chatbox + oChatbox_JoypadUp);
-    u8 print_speed = LD8(chatbox + oChatbox_TextScriptPrintSpeed);
+static u32 chatbox_check_advance_text_print(Chatbox *chatbox) {
+    u16 held_keys = chatbox->JoypadHeld;
+    u16 up_keys = chatbox->JoypadUp;
+    u8 print_speed = chatbox->TextScriptPrintSpeed;
     u32 result;
 
-    if (held & CHATBOX_HELD_MASK)
-        result = 2;
-    else if (up & CHATBOX_UP_MASK)
-        result = 1;
+    if (held_keys & CHATBOX_HELD_MASK)
+        result = CHATBOX_RESULT_B_HELD;
+    else if (up_keys & CHATBOX_UP_MASK)
+        result = CHATBOX_RESULT_NO_B;
     else if (print_speed == 0)
-        result = 1;
+        result = CHATBOX_RESULT_NO_B;
     else
-        return 1; /* text is still printing: leave the jump offset as it is */
+        return CHATBOX_RESULT_NO_B; /* text is still printing: leave the jump offset as it is */
 
-    ST8(chatbox + oChatbox_JumpTableOffset_11, 0);
+    chatbox->JumpTableOffset_11 = 0;
     return result;
 }
 
 /* chatbox_checkAdvanceTextPrint_8040154(r5 = chatbox) -> r2 */
 Next chatbox_checkAdvanceTextPrint_8040154(void) {
-    R2 = chatbox_check_advance_text_print(R5);
+    R2 = chatbox_check_advance_text_print(G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 

@@ -920,46 +920,49 @@ Next renderInfo_SnapScrollToCamera_8030316(void) {
 }
 
 /* ── render_ClearScrollOffsets_8030336 ── */
-/* Result of clearing scroll offsets: the camera pointer (returned in r5) and the 8-bit mask (r4). */
+/* 8-bit mask applied to the camera scroll values. */
+enum { SCROLL_LOW_BYTE_MASK = 0xFF };
+
+/* Result of clearing scroll offsets: the camera and the 8-bit scroll mask. */
 typedef struct {
-    u32 camera;
+    Camera *camera;
     u32 mask;
 } ScrollClearResult;
 
 /* Copy the low 8 bits of the camera scroll into the render info, then zero the
  * fields that the render info also keeps separately. The write order matches the
  * original, so the later zero writes win where the fields overlap. */
-static ScrollClearResult clear_scroll_offsets(u32 toolkit) {
+static ScrollClearResult clear_scroll_offsets(void) {
     ScrollClearResult result;
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    u32 scroll_x = LD16(camera + oCamera_ScrollX) & 0xFF;
-    u32 scroll_y = LD16(camera + oCamera_CameraYInt) & 0xFF;
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    Camera *camera = eToolkit.CameraPtr;
+    u16 scroll_x = camera->ScrollX & SCROLL_LOW_BYTE_MASK;
+    u16 scroll_y = camera->CameraYInt & SCROLL_LOW_BYTE_MASK;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     /* Mirror the camera's low byte into the horizontal and vertical scroll fields. */
-    ST16(render_info + oRenderInfo_BGScrollXOffset, scroll_x);
-    ST16(render_info + oRenderInfo_BG1ScrollXAlt, scroll_x);
-    ST16(render_info + oRenderInfo_BG2ScrollX, scroll_x);
-    ST16(render_info + oRenderInfo_BGScrollY, scroll_y);
-    ST16(render_info + oRenderInfo_BGScrollY2, scroll_y);
-    ST16(render_info + oRenderInfo_BG3ScrollY, scroll_y);
+    render_info->BGScrollXOffset = scroll_x;
+    render_info->BG1ScrollXAlt = scroll_x;
+    render_info->BG2ScrollX = scroll_x;
+    render_info->BGScrollY = scroll_y;
+    render_info->BGScrollY2 = scroll_y;
+    render_info->BG3ScrollY = scroll_y;
 
     /* Then zero the main offsets; these overwrite some of the values written above. */
-    ST16(render_info + oRenderInfo_BGScrollXOffset, 0);
-    ST16(render_info + oRenderInfo_BGScrollY, 0);
-    ST16(render_info + oRenderInfo_BG2ScrollX, 0);
-    ST16(render_info + oRenderInfo_BG3ScrollY, 0);
+    render_info->BGScrollXOffset = 0;
+    render_info->BGScrollY = 0;
+    render_info->BG2ScrollX = 0;
+    render_info->BG3ScrollY = 0;
 
     result.camera = camera;
-    result.mask = 0xFF;
+    result.mask = SCROLL_LOW_BYTE_MASK;
     return result;
 }
 
-/* render_ClearScrollOffsets_8030336(r10 = toolkit) -> r4 = 0xFF, r5 = camera pointer */
+/* render_ClearScrollOffsets_8030336() -> r4 = 0xFF, r5 = camera pointer */
 Next render_ClearScrollOffsets_8030336(void) {
-    ScrollClearResult result = clear_scroll_offsets(R10);
+    ScrollClearResult result = clear_scroll_offsets();
     R4 = result.mask;
-    R5 = result.camera;
+    R5 = (u32)(uintptr_t)result.camera;
     RETURN_TO_CALLER();
 }
 

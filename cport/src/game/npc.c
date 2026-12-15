@@ -1093,11 +1093,10 @@ Next NPCCommand_do_not_face_player_when_interacted(void) {
 
 /* ── NPCCommand_set_coords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_coords(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return R0;
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
+/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_coords(u32 addr) {
+    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
 /* Layout of the set_coords script command: opcode byte, then X, Y, Z halfwords. */

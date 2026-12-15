@@ -45388,18 +45388,17 @@ Next battleObject_updateDirectionFlip(void) {
 }
 
 /* ── sub_80D200C ── */
-/* Advance the object's Param3 step counter by one and return the value it had before. */
-static u32 advance_param3_counter(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+/* Advance the battle object's Param3 step counter by one and return the value it had before. */
+static u32 advance_param3_counter(BattleObject *obj) {
     u32 previous = obj->Param3;
 
     obj->Param3 = previous + 1;
     return previous;
 }
 
-/* sub_80D200C(r5 = battle object) -> flags of (old Param3 - 2); r0-r3 are left unchanged */
+/* sub_80D200C(battle object) -> flags of (old Param3 - 2); the other registers are left unchanged */
 Next sub_80D200C(void) {
-    u32 previous = advance_param3_counter(R5);
+    u32 previous = advance_param3_counter(G(BattleObject, R5));
     SET_FLAGS_CMP(previous, 2);
     RETURN_TO_CALLER();
 }
@@ -46693,37 +46692,41 @@ Next battleObj_stepAdvance_80D2514(void) {
 }
 
 /* ── object_updateTimerState ── */
+/* Bit 1 of the object header Flags. */
+enum {
+    HEADER_FLAG_BIT1_object_updateTimerState = 1u << 1,
+    TIMER_WINDOW_BIT = 1u << 1,   /* bit 1 of the remaining timer count: flag is left alone */
+};
+
 /* object_updateTimerState: count down the object's timer.
  * When it reaches zero, the object is marked for destruction. Otherwise bit 1 of the
  * header flags is cleared unless the remaining count has bit 1 set. */
-static void clear_header_flag_bit1(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
-    object->Flags = object->Flags & ~2u;
+static void clear_header_flag_bit1(ObjectHeader *header) {
+    header->Flags &= ~HEADER_FLAG_BIT1_object_updateTimerState;
 }
 
-static void update_object_timer(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    /* Decrement the 16-bit timer. Zero-extended, so 0 wraps to 0xFFFFFFFF. */
-    u32 remaining = object->Timer - 1u;
+static void update_object_timer(BattleObject *object) {
+    /* Count the 16-bit timer down by one. Wraps from 0 to 0xFFFF. */
+    u16 remaining = object->Timer - 1;
     object->Timer = remaining;
 
     if (remaining == 0) {
         /* Timer expired: clear the flag and move the object to its destroy state. */
-        clear_header_flag_bit1(object_addr);
+        clear_header_flag_bit1((ObjectHeader *)object);
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         return;
     }
 
     /* Bit 1 of the remaining count set: leave the flag alone. */
-    if (remaining & 2u)
+    if (remaining & TIMER_WINDOW_BIT)
         return;
 
-    clear_header_flag_bit1(object_addr);
+    clear_header_flag_bit1((ObjectHeader *)object);
 }
 
 /* object_updateTimerState(r5 = object) */
 Next object_updateTimerState(void) {
-    update_object_timer(R5);
+    update_object_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -60956,6 +60959,9 @@ struct PanelXStep {
     u32 quotient;
 };
 
+/* One battle panel is 40 pixels wide. */
+#define PANEL_WIDTH_PIXELS 0x28u
+
 /* BIOS Div (svc 6): returns numerator / denominator, signed. */
 static u32 bios_divide_object_getPanelXStepDirAndQuot(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
     R0 = numerator;
@@ -60967,8 +60973,7 @@ static u32 bios_divide_object_getPanelXStepDirAndQuot(u32 numerator, u32 denomin
 /* For an object moving from its current panel column to target_panel_x at `speed`:
  * the step is `speed` signed to point toward the target, and the quotient is
  * the distance (40 pixels per panel, 16.16 fixed point) divided by the speed. */
-static struct PanelXStep get_panel_x_step_dir_and_quot(u32 obj_addr, u32 target_panel_x, u32 speed) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static struct PanelXStep get_panel_x_step_dir_and_quot(BattleObject *obj, u32 target_panel_x, u32 speed) {
     s32 panels_past_target = obj->PanelX - target_panel_x;
     struct PanelXStep result;
     u32 panel_distance;
@@ -60982,14 +60987,14 @@ static struct PanelXStep get_panel_x_step_dir_and_quot(u32 obj_addr, u32 target_
         panel_distance = 0 - (u32)panels_past_target;
     }
 
-    result.quotient = bios_divide_object_getPanelXStepDirAndQuot((0x28u << 16) * panel_distance, speed);
+    result.quotient = bios_divide_object_getPanelXStepDirAndQuot((PANEL_WIDTH_PIXELS << 16) * panel_distance, speed);
     return result;
 }
 
 /* object_getPanelXStepDirAndQuot(r0 = target panel X, r1 = speed, r5 = object)
  * -> r0 = signed step, r1 = distance / speed */
 Next object_getPanelXStepDirAndQuot(void) {
-    struct PanelXStep result = get_panel_x_step_dir_and_quot(R5, R0, R1);
+    struct PanelXStep result = get_panel_x_step_dir_and_quot(G(BattleObject, R5), R0, R1);
     R0 = result.step;
     R1 = result.quotient;
     RETURN_TO_CALLER();
@@ -61710,8 +61715,7 @@ static u32 bios_div_sub_80D6424(u32 numerator, u32 denominator) { /* register fo
 
 /* Plan a horizontal move from the object's panel column to targetPanelX at the
  * given speed (16.16 fixed-point pixels per frame). */
-static PanelMoveX plan_panel_move_x(u32 targetPanelX, u32 speed, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PanelMoveX plan_panel_move_x(u32 targetPanelX, u32 speed, BattleObject *object) {
     PanelMoveX move;
     s32 columnOffset = object->PanelX - targetPanelX;
     u32 distance;
@@ -61727,7 +61731,7 @@ static PanelMoveX plan_panel_move_x(u32 targetPanelX, u32 speed, u32 object_addr
 /* sub_80D6424(r0 = target panel X, r1 = speed, r5 = battle object)
  *   -> r0 = X velocity, r1 = travel frames */
 Next sub_80D6424(void) {
-    PanelMoveX move = plan_panel_move_x(R0, R1, R5);
+    PanelMoveX move = plan_panel_move_x(R0, R1, G(BattleObject, R5));
     R0 = move.velocityX;
     R1 = move.frames;
     RETURN_TO_CALLER();
@@ -85515,13 +85519,18 @@ Next battle_checkReachedFrontPanel(void) {
 }
 
 /* ── sub_80DD322 ── */
+/* Border panels of the field: the column reached by alliance 1 (alliance 0 uses column 0),
+ * and the rows just above and below the field. */
+#define RIGHT_BORDER_COLUMN 7
+#define TOP_BORDER_ROW 0
+#define BOTTOM_BORDER_ROW 4
+
 /* Has the object reached an off-field border panel? True when it stands in the border
  * column picked by its alliance (column 0 for alliance 0, column 7 for alliance 1),
  * or in the border row above (0) or below (4) the field.
- * *panel_x_out receives the object's panel X, which the original leaves in r1. */
-static bool is_object_on_border_panel(u32 object_addr, u32 *panel_x_out) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 border_column = 7 * object->Alliance;
+ * *panel_x_out receives the object's panel X, which the caller reads after the check. */
+static bool is_object_on_border_panel(BattleObject *object, u32 *panel_x_out) {
+    u32 border_column = object->Alliance * RIGHT_BORDER_COLUMN;
     u32 panel_x = object->PanelX;
     u32 panel_y;
 
@@ -85531,14 +85540,15 @@ static bool is_object_on_border_panel(u32 object_addr, u32 *panel_x_out) {
         return true;
 
     panel_y = object->PanelY;
-    return panel_y == 0 || panel_y == 4;
+    return panel_y == TOP_BORDER_ROW || panel_y == BOTTOM_BORDER_ROW;
 }
 
-/* sub_80DD322(r5 = battle object) -> r0 = on border panel, r1 = panel X */
+/* Adapter: the battle object is passed in the first argument register. Returns whether it is
+ * on a border panel, and its panel X as the second result. */
 Next sub_80DD322(void) {
     u32 panel_x;
 
-    R0 = is_object_on_border_panel(R5, &panel_x);
+    R0 = is_object_on_border_panel(G(BattleObject, R5), &panel_x);
     R1 = panel_x;
     RETURN_TO_CALLER();
 }
