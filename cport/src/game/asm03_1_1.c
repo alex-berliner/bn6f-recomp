@@ -374,8 +374,14 @@ Next sub_803A7EC(void) {
 }
 
 /* ── battle_moduleInit_803A820 ── */
+/* Tutorial step IDs and background tile block indices used by this init. */
+static const u32 BATTLE_TUTORIAL_STEP_A = 0xA;
+static const u32 BATTLE_TUTORIAL_STEP_B = 0xB;
+static const u32 BATTLE_TILE_BLOCK_A = 0x26;
+static const u32 BATTLE_TILE_BLOCK_B = 0x27;
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_sub_803BA64_result;
+typedef struct { u32 module_state; } call_sub_803BA64_result;
 /* register form: generated wrapper: sub_803BA64 has no typed C interface yet */
 static inline call_sub_803BA64_result call_sub_803BA64(u32 r5) {
     R5 = r5;
@@ -383,7 +389,7 @@ static inline call_sub_803BA64_result call_sub_803BA64(u32 r5) {
     return (call_sub_803BA64_result){ R5 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_sub_803BA74_result;
+typedef struct { u32 effect_arg_a, effect_arg_b, effect_arg_c, module_state; } call_sub_803BA74_result;
 /* register form: generated wrapper: sub_803BA74 has no typed C interface yet */
 static inline call_sub_803BA74_result call_sub_803BA74(u32 r5) {
     R5 = r5;
@@ -391,7 +397,7 @@ static inline call_sub_803BA74_result call_sub_803BA74(u32 r5) {
     return (call_sub_803BA74_result){ R1, R2, R3, R5 };
 }
 
-typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_sub_803B522_result;
+typedef struct { u32 entry_ptr, script_state, tile_row_a, tile_row_b, toolkit, script_arg, script_flags; } call_sub_803B522_result;
 /* register form: generated wrapper: sub_803B522 has no typed C interface yet */
 static inline call_sub_803B522_result call_sub_803B522(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -402,7 +408,7 @@ static inline call_sub_803B522_result call_sub_803B522(u32 r0, u32 r1, u32 r2, u
     return (call_sub_803B522_result){ R4, R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; } call_sub_803B674_result;
+typedef struct { u32 block_arg_a, block_arg_b, block_arg_c, block_ptr, module_state; } call_sub_803B674_result;
 /* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
 static inline call_sub_803B674_result call_sub_803B674(u32 r0) {
     R0 = r0;
@@ -410,7 +416,7 @@ static inline call_sub_803B674_result call_sub_803B674(u32 r0) {
     return (call_sub_803B674_result){ R1, R2, R3, R4, R5 };
 }
 
-typedef struct { u32 r5; } call_sub_803A8B4_result;
+typedef struct { u32 module_state; } call_sub_803A8B4_result;
 /* register form: generated wrapper: battleObject_stepAndDrawTileBlockAtRow_803A8B4 has no typed C interface yet */
 static inline call_sub_803A8B4_result call_sub_803A8B4(u32 r0, u32 r5) {
     R0 = r0;
@@ -419,7 +425,7 @@ static inline call_sub_803A8B4_result call_sub_803A8B4(u32 r0, u32 r5) {
     return (call_sub_803A8B4_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_803A8E2_result;
+typedef struct { u32 result, redraw_arg_a, redraw_arg_b, redraw_arg_c; bool z, n, c, v; } call_sub_803A8E2_result;
 /* register form: generated wrapper: sub_803A8E2 has no typed C interface yet */
 static inline call_sub_803A8E2_result call_sub_803A8E2(u32 r5) {
     R5 = r5;
@@ -427,22 +433,26 @@ static inline call_sub_803A8E2_result call_sub_803A8E2(u32 r5) {
     return (call_sub_803A8E2_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battle_moduleInit_803A820: sets up the battle module. Takes the module state
- * in r5 and returns r0 from the final sub_803A8E2 call. The last callees leave
- * r1-r3, r8-r12 and the condition flags in place, so the adapter doesn't copy them. */
+/* battle_moduleInit_803A820: sets up the battle module from its state. Runs the
+ * two tutorial entries and loads the two background tile blocks in between, then
+ * redraws the stepped object's tiles and returns that redraw's result. Each call
+ * passes its screen arguments on to the next, so nothing is copied here. */
 u32 battle_module_init(u32 module_state) {
-    call_sub_803BA64_result s1 = call_sub_803BA64(module_state);
-    call_sub_803BA74_result s2 = call_sub_803BA74(s1.r5);
+    call_sub_803BA64_result standard_frame = call_sub_803BA64(module_state);
+    call_sub_803BA74_result end_markers = call_sub_803BA74(standard_frame.module_state);
 
-    /* Each sub_803B522 call takes r1-r3 as left by the previous call. */
-    call_sub_803B522_result s3 = call_sub_803B522(0xA, s2.r1, s2.r2, s2.r3);
-    call_sub_803B674_result s4 = call_sub_803B674(0x26);
-    call_sub_803B522_result s5 = call_sub_803B522(0xB, s4.r1, s4.r2, s4.r3);
-    call_sub_803B674_result s6 = call_sub_803B674(0x27);
+    /* Each tutorial call takes the screen arguments left by the previous call. */
+    call_sub_803B522(BATTLE_TUTORIAL_STEP_A,
+                     end_markers.effect_arg_a, end_markers.effect_arg_b, end_markers.effect_arg_c);
 
-    call_sub_803A8B4_result s7 = call_sub_803A8B4(0, s6.r5);
-    call_sub_803A8E2_result s8 = call_sub_803A8E2(s7.r5);
-    return s8.r0;
+    call_sub_803B674_result tile_block_a = call_sub_803B674(BATTLE_TILE_BLOCK_A);
+    call_sub_803B522(BATTLE_TUTORIAL_STEP_B,
+                     tile_block_a.block_arg_a, tile_block_a.block_arg_b, tile_block_a.block_arg_c);
+    call_sub_803B674_result tile_block_b = call_sub_803B674(BATTLE_TILE_BLOCK_B);
+
+    call_sub_803A8B4_result stepped_object = call_sub_803A8B4(0, tile_block_b.module_state);
+    call_sub_803A8E2_result redraw = call_sub_803A8E2(stepped_object.module_state);
+    return redraw.result;
 }
 
 /* battle_moduleInit_803A820 (0x0803A820): thin adapter. */

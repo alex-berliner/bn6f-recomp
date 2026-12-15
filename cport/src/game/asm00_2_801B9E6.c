@@ -4237,12 +4237,17 @@ Next battle_sceneFrameSetup_801DA24(void) {
 /* Size of the dispatcher's stack frame (r5-r7 and lr). */
 #define DISPATCH_FRAME_SIZE 16
 
+/* Size of one entry (a code address) in the routine table. */
+#define ROUTINE_TABLE_ENTRY_SIZE 4
+
 /* Run one routine from the table. Each routine expects eStruct2035280 in r5. */
 /* register form: the routines take their context in r5 (with the table cursor and
  * remaining mask live in r6/r7), and the dispatcher must leave r5-r7 as it found them.
  * They also run below the dispatcher's stack frame: some leave stack addresses in
- * registers that are returned to the caller, so SP must match. */
-static void call_table_routine(u32 routine, u32 entry, u32 remaining_mask) {
+ * registers that are returned to the caller, so SP must match.
+ * The routine address is read from the table here (no struct: routine address table). */
+static void call_table_routine(u32 entry, u32 remaining_mask) {
+    u32 routine = LD32(entry);
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
@@ -4268,8 +4273,8 @@ static void run_selected_routines(u32 mask) {
         bool selected = mask & 1;
         mask >>= 1;
         if (selected)
-            call_table_routine(LD32(entry), entry, mask);
-        entry += 4;
+            call_table_routine(entry, mask);
+        entry += ROUTINE_TABLE_ENTRY_SIZE;
     }
 }
 

@@ -1371,14 +1371,14 @@ Next battleObject_updateSpriteGfxForAll_8046854(void) {
 
 /* ── initWorkArea5_80468BA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_sub_8046900_result;
+typedef struct { u32 scratch_a, scratch_b; } call_sub_8046900_result;
 /* register form: generated wrapper: sprite_clearScaleOfActiveSlots_8046900 has no typed C interface yet */
 static inline call_sub_8046900_result call_sub_8046900(void) {
     GUEST_CALL(sprite_clearScaleOfActiveSlots_8046900);
     return (call_sub_8046900_result){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_initWorkArea5Entries_80467D8_result;
+typedef struct { u32 first, second, third, fourth; bool z, n, c, v; } call_initWorkArea5Entries_80467D8_result;
 /* register form: generated wrapper: initWorkArea5Entries_80467D8 has no typed C interface yet */
 static inline call_initWorkArea5Entries_80467D8_result call_initWorkArea5Entries_80467D8(void) {
     GUEST_CALL(initWorkArea5Entries_80467D8);
@@ -1386,27 +1386,27 @@ static inline call_initWorkArea5Entries_80467D8_result call_initWorkArea5Entries
 }
 
 /* Initialize work area 5:
- * sprite_clearScaleOfActiveSlots_8046900 sets up the entries (leaves r2/r3), then
- * initWorkArea5Entries_80467D8 fills them (returns r0-r3 + flags). */
+ * sprite_clearScaleOfActiveSlots_8046900 sets up the entries (its scratch results are unused), then
+ * initWorkArea5Entries_80467D8 fills them (returns four values + flags). */
 typedef struct {
-    u32 r0, r1, r2, r3;
+    u32 first, second, third, fourth;
     bool n, z, c, v;
 } work_area_init_result;
 
 static work_area_init_result do_work_area_init(void) {
     (void)call_sub_8046900();
     call_initWorkArea5Entries_80467D8_result res = call_initWorkArea5Entries_80467D8();
-    return (work_area_init_result){ res.r0, res.r1, res.r2, res.r3,
+    return (work_area_init_result){ res.first, res.second, res.third, res.fourth,
                                     res.n, res.z, res.c, res.v };
 }
 
-/* initWorkArea5_80468BA(r4-r7,lr saved; calls two initializers) -> r0-r3 + nzcv */
+/* initWorkArea5_80468BA: calls the two initializers and returns their four values + flags */
 Next initWorkArea5_80468BA(void) {
     work_area_init_result res = do_work_area_init();
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R0 = res.first;
+    R1 = res.second;
+    R2 = res.third;
+    R3 = res.fourth;
     RETURN_TO_CALLER();
 }
 
@@ -8392,7 +8392,7 @@ Next menu_queueScrollKnob_804AA58(void) {
 
 /* ── object_queueOamEntryPacked ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result_object_queueOamEntryPacked;
+typedef struct { u32 tileAttr, queueArg, tileBase, subIndex; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result_object_queueOamEntryPacked;
 /* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
 static inline call_object_computeAndQueueOamEntry_811FA98_result_object_queueOamEntryPacked call_object_computeAndQueueOamEntry_811FA98_object_queueOamEntryPacked(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
     R0 = r0;
@@ -8407,22 +8407,22 @@ static inline call_object_computeAndQueueOamEntry_811FA98_result_object_queueOam
 }
 
 /* Fixed arguments this entry point passes to the OAM compute-and-queue routine. */
-#define PACKED_OAM_R1 0x20002
-#define PACKED_OAM_R4 7
-#define PACKED_OAM_R6 0xC24C
-#define PACKED_OAM_R7 0x64
+#define PACKED_OAM_QUEUE_PARAMS 0x20002
+#define PACKED_OAM_PIECE_COUNT 7
+#define PACKED_OAM_BASE_TILE 0xC24C
+#define PACKED_OAM_DURATION 0x64
 
-/* Queue an OAM entry for the object: the first argument pair is packed into one
- * word (high half | low half), and the next two arguments are offsets of the
- * object's halfword fields to hand to the queue routine. */
-static void queue_object_oam_entry_packed(u32 object, u32 packedHigh, u32 packedLow,
-                                          u32 firstFieldOffset, u32 secondFieldOffset) {
+/* Queue an OAM entry for an object: the first two arguments are packed into one
+ * word (high half | low half), and the other two point at the object's halfword
+ * fields (tile and sub-index) that are handed to the queue routine. */
+static void queue_object_oam_entry_packed(u32 packedHigh, u32 packedLow,
+                                          const u16 *tileField, const u16 *subIndexField) {
     u32 packed = (packedHigh << 16) | packedLow;
-    u32 firstField = LD16(object + firstFieldOffset);
-    u32 secondField = LD16(object + secondFieldOffset);
+    u32 tile = *tileField;
+    u32 subIndex = *subIndexField;
 
-    call_object_computeAndQueueOamEntry_811FA98_object_queueOamEntryPacked(packed, PACKED_OAM_R1, firstField, secondField,
-                                                PACKED_OAM_R4, PACKED_OAM_R6, PACKED_OAM_R7);
+    call_object_computeAndQueueOamEntry_811FA98_object_queueOamEntryPacked(packed, PACKED_OAM_QUEUE_PARAMS, tile, subIndex,
+                                                PACKED_OAM_PIECE_COUNT, PACKED_OAM_BASE_TILE, PACKED_OAM_DURATION);
 }
 
 /* object_queueOamEntryPacked(r0 = high half, r1 = low half, r2/r3 = field offsets, r5 = object)
@@ -8430,7 +8430,7 @@ static void queue_object_oam_entry_packed(u32 object, u32 packedHigh, u32 packed
  * r4, r6 and r7 are returned to the caller unchanged. */
 Next object_queueOamEntryPacked(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    queue_object_oam_entry_packed(R5, R0, R1, R2, R3);
+    queue_object_oam_entry_packed(R0, R1, G(u16, R5 + R2), G(u16, R5 + R3));
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;

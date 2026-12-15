@@ -1574,29 +1574,29 @@ Next GetVerActorTyAndAIIdx_80182B4(void) {
 
 /* ── getBattleArmPositionMaybe_8018810 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4; } call_enemy_getArmPosition_800F26C_result;
+typedef struct { u32 record_a, record_b, lookup_index; } call_enemy_getArmPosition_800F26C_result;
 /* register form: generated wrapper: enemy_getArmPosition_800F26C has no typed C interface yet */
-static inline call_enemy_getArmPosition_800F26C_result call_enemy_getArmPosition_800F26C(u32 r0) {
-    R0 = r0;
+static inline call_enemy_getArmPosition_800F26C_result call_enemy_getArmPosition_800F26C(u32 arm_id) {
+    R0 = arm_id;
     GUEST_CALL(enemy_getArmPosition_800F26C);
     return (call_enemy_getArmPosition_800F26C_result){ R0, R1, R4 };
 }
 
-typedef struct { u32 r0, r1, r3, r4; } call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810;
+typedef struct { u32 x, y, aux_a, aux_b; } call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810;
 /* register form: generated wrapper: getIndexedSignedBytePair_8018842 has no typed C interface yet */
-static inline call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 call_getIndexedSignedBytePair_8018842_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 call_getIndexedSignedBytePair_8018842_getBattleArmPositionMaybe_8018810(u32 lookup_a, u32 lookup_b, u32 lookup_index) {
+    R0 = lookup_a;
+    R1 = lookup_b;
+    R2 = lookup_index;
     GUEST_CALL(getIndexedSignedBytePair_8018842);
     return (call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810){ R0, R1, R3, R4 };
 }
 
-typedef struct { u32 r0; } call_object_getFlipDirection_result;
+typedef struct { u32 flip_direction; } call_object_getFlipDirection_result;
 /* register form: generated wrapper: object_getFlipDirection has no typed C interface yet */
-static inline call_object_getFlipDirection_result call_object_getFlipDirection(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_object_getFlipDirection_result call_object_getFlipDirection(u32 facing_a, u32 facing_b) {
+    R0 = facing_a;
+    R1 = facing_b;
     GUEST_CALL(object_getFlipDirection);
     return (call_object_getFlipDirection_result){ R0 };
 }
@@ -1621,29 +1621,30 @@ static call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_80
     R4 = pose;
     call_enemy_getArmPosition_800F26C_result table = call_enemy_getArmPosition_800F26C(id);
     call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 offset =
-        call_getIndexedSignedBytePair_8018842_getBattleArmPositionMaybe_8018810(table.r0, table.r1, table.r4);
+        call_getIndexedSignedBytePair_8018842_getBattleArmPositionMaybe_8018810(table.record_a, table.record_b, table.lookup_index);
     R4 = saved_r4;
     return offset;
 }
 
 /* Find where a battle character's arm is for the given pose.
- * flip_arg0 and flip_arg1 are passed to object_getFlipDirection.
- * For the fixed-offset IDs, direction is flip_arg0 unchanged (the original leaves r2 alone). */
-static ArmPosition get_battle_arm_position(s32 id, u32 pose, u32 flip_arg0, u32 flip_arg1) {
+ * facing_a and facing_b are passed to object_getFlipDirection.
+ * For the fixed-offset IDs, direction is facing_a unchanged (the original leaves
+ * the direction argument alone). */
+static ArmPosition get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 facing_b) {
     ArmPosition position;
 
     if (id >= FIXED_ARM_ID_FIRST && id <= FIXED_ARM_ID_LAST) {
         position.x = FIXED_ARM_X;
         position.y = FIXED_ARM_Y;
-        position.direction = flip_arg0;
+        position.direction = facing_a;
         return position;
     }
 
     call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 offset = look_up_arm_offset((u32)id, pose);
 
-    position.direction = call_object_getFlipDirection(flip_arg0, flip_arg1).r0;
-    position.x = offset.r0 * position.direction;
-    position.y = offset.r1;
+    position.direction = call_object_getFlipDirection(facing_a, facing_b).flip_direction;
+    position.x = offset.x * position.direction;
+    position.y = offset.y;
     return position;
 }
 
@@ -2110,8 +2111,12 @@ Next clearScratchBuffer_2034F60_8019FA4(void) {
 }
 
 /* ── object_setupCollisionData ── */
+/* Element byte: low nibble is the primary element, high nibble the secondary one */
+#define ELEMENT_PRIMARY_MASK   0x0F
+#define ELEMENT_SECONDARY_MASK 0xF0
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_object_getTableEntry_801A0BA_result;
+typedef struct { u32 flags; u32 value; u32 aux; } call_object_getTableEntry_801A0BA_result;
 /* register form: generated wrapper: object_getTableEntry_801A0BA has no typed C interface yet */
 static inline call_object_getTableEntry_801A0BA_result call_object_getTableEntry_801A0BA(u32 r0, u32 r1) {
     R0 = r0;
@@ -2120,14 +2125,20 @@ static inline call_object_getTableEntry_801A0BA_result call_object_getTableEntry
     return (call_object_getTableEntry_801A0BA_result){ R0, R1, R3 };
 }
 
-typedef struct { u32 r0; } call_battle_isTimeStop_result;
+typedef struct { u32 active; } call_battle_isTimeStop_result;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result call_battle_isTimeStop(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result){ R0 };
 }
 
-typedef struct { u32 r0, r1, r3, r6; bool z, n, c, v; } call_sub_8019F44_result;
+typedef struct {
+    u32 status;        /* object_applySelfCollision_8019F44 exit value (r0) */
+    u32 status_arg;    /* object_applySelfCollision_8019F44 exit value (r1) */
+    u32 scratch;       /* object_applySelfCollision_8019F44 exit scratch (r3) */
+    u32 damage_state;  /* object_applySelfCollision_8019F44 exit value (r6) */
+    bool zero, negative, carry, overflow;
+} call_sub_8019F44_result;
 /* register form: generated wrapper: object_applySelfCollision_8019F44 has no typed C interface yet */
 static inline call_sub_8019F44_result call_sub_8019F44(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -2140,26 +2151,25 @@ static inline call_sub_8019F44_result call_sub_8019F44(u32 r0, u32 r1, u32 r5) {
 /* Fill the collision-data struct for a battle object, resolve self/target collision
  * type flags from the table, and finalize via object_applySelfCollision_8019F44. */
 typedef struct {
-    u32 r0;  /* object_applySelfCollision_8019F44 exit r0 */
-    u32 r1;  /* object_applySelfCollision_8019F44 exit r1 */
-    u64 r6;  /* object_applySelfCollision_8019F44 exit r6 */
+    u32 status;        /* object_applySelfCollision_8019F44 exit value */
+    u32 status_arg;    /* object_applySelfCollision_8019F44 exit value */
+    u64 damage_state;  /* object_applySelfCollision_8019F44 exit value */
 } CollisionSetupResult;
 
-static CollisionSetupResult setup_collision_data(u32 out_ptr_addr, u32 parent_ptr_addr,
+static CollisionSetupResult setup_collision_data(u32 out_addr, CollisionData *out_ptr,
+                                                 u32 parent_addr, BattleObject *parent_ptr,
                                                  u32 table_self, u32 table_target,
                                                  u32 hit_modifier) {
-    CollisionData *out_ptr = G(CollisionData, out_ptr_addr);
-    BattleObject *parent_ptr = G(BattleObject, parent_ptr_addr);
     /* Copy parent object pointer */
-    out_ptr->ParentObjectPtr = parent_ptr_addr;
+    out_ptr->ParentObjectPtr = parent_addr;
 
     /* Store hit modifier base */
     out_ptr->HitModifierBase = hit_modifier;
 
     /* Split element byte into primary (low nibble) and secondary (high nibble) */
     u32 element = parent_ptr->Element;
-    out_ptr->PrimaryElement = element & 0x0F;
-    out_ptr->SecondaryElement = element & 0xF0;
+    out_ptr->PrimaryElement = element & ELEMENT_PRIMARY_MASK;
+    out_ptr->SecondaryElement = element & ELEMENT_SECONDARY_MASK;
 
     /* Copy alliance/direction-flip field */
     out_ptr->AllianceAndDirectionFlip = parent_ptr->AllianceAndDirectionFlip;
@@ -2178,44 +2188,44 @@ static CollisionSetupResult setup_collision_data(u32 out_ptr_addr, u32 parent_pt
 
     /* Self collision-type flags: lookup by alliance + table_self */
     u8 alliance = parent_ptr->Alliance;
-    call_object_getTableEntry_801A0BA_result self_entry =
+    call_object_getTableEntry_801A0BA_result self_lookup =
         call_object_getTableEntry_801A0BA(alliance, table_self);
-    out_ptr->SelfCollisionTypeFlags = self_entry.r0;
+    out_ptr->SelfCollisionTypeFlags = self_lookup.flags;
 
-    /* If time stop is active, OR in the frozen bit (bit 16) */
-    call_battle_isTimeStop_result ts = call_battle_isTimeStop();
-    if (ts.r0 != 0) {
-        u32 flags = out_ptr->SelfCollisionTypeFlags;
-        out_ptr->SelfCollisionTypeFlags = flags | (1u << 16);
+    /* If time stop is active, set the frozen bit (bit 16) */
+    call_battle_isTimeStop_result time_stop = call_battle_isTimeStop();
+    if (time_stop.active != 0) {
+        out_ptr->SelfCollisionTypeFlags |= (1u << 16);
     }
 
     /* Target collision-type flags: lookup by alliance + table_target */
-    call_object_getTableEntry_801A0BA_result target_entry =
+    call_object_getTableEntry_801A0BA_result target_lookup =
         call_object_getTableEntry_801A0BA(alliance, table_target);
-    out_ptr->TargetCollisionTypeFlags = target_entry.r0;
+    out_ptr->TargetCollisionTypeFlags = target_lookup.flags;
 
-    /* Finalize: object_applySelfCollision_8019F44(collision_ptr, r1 from target lookup, parent_ptr) */
+    /* Finalize: apply the collision flags to the object, using the second
+     * value from the target lookup and the parent object */
     call_sub_8019F44_result fin =
-        call_sub_8019F44(out_ptr_addr, target_entry.r1, parent_ptr_addr);
+        call_sub_8019F44(out_addr, target_lookup.value, parent_addr);
 
     CollisionSetupResult result;
-    result.r0 = fin.r0;
-    result.r1 = fin.r1;
-    result.r6 = fin.r6;
+    result.status = fin.status;
+    result.status_arg = fin.status_arg;
+    result.damage_state = fin.damage_state;
     return result;
 }
 
 Next object_setupCollisionData(void) {
     CollisionSetupResult res = setup_collision_data(
-        R0,    /* out_ptr: collision data struct to fill */
-        R5,    /* parent_ptr: source battle object */
-        R1,    /* table_self: self collision-type table index */
-        R2,    /* table_target: target collision-type table index */
-        R3);   /* hit_modifier: stored as 8-bit */
+        R0, G(CollisionData, R0),    /* out_ptr: collision data struct to fill */
+        R5, G(BattleObject, R5),     /* parent_ptr: source battle object */
+        R1,                          /* table_self: self collision-type table index */
+        R2,                          /* table_target: target collision-type table index */
+        R3);                         /* hit_modifier: stored as 8-bit */
 
-    R0 = res.r0;
-    R1 = res.r1;
-    R6 = (u32)res.r6;
+    R0 = res.status;
+    R1 = res.status_arg;
+    R6 = (u32)res.damage_state;
     RETURN_TO_CALLER();
 }
 

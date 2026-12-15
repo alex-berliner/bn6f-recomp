@@ -344,7 +344,7 @@ Next object_spawnType1(void) {
 
 /* ── object_spawnType3 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_SpawnBattleObjectCommon_result_object_spawnType3;
+typedef struct { u32 unused0, unused1, unused2, unused3, unused4, object, unused6; bool c, v; } call_SpawnBattleObjectCommon_result_object_spawnType3;
 /* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
 static inline call_SpawnBattleObjectCommon_result_object_spawnType3 call_SpawnBattleObjectCommon_object_spawnType3(u32 r0, u32 r1) {
     R0 = r0;
@@ -353,7 +353,7 @@ static inline call_SpawnBattleObjectCommon_result_object_spawnType3 call_SpawnBa
     return (call_SpawnBattleObjectCommon_result_object_spawnType3){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType3;
+typedef struct { u32 scratch0, scratch1, scratch2; bool z, n, c, v; } call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType3;
 /* register form: generated wrapper: object_attachToEUnkBattleObjectLinkedList_8003400 has no typed C interface yet */
 static inline call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType3 call_object_attachToEUnkBattleObjectLinkedList_8003400_object_spawnType3(u32 r5) {
     R5 = r5;
@@ -366,55 +366,71 @@ static inline call_object_attachToEUnkBattleObjectLinkedList_8003400_result_obje
  *   outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
  *   preserved: r4 r6 r7
  *
- * Spawns a battle object with a 5-word context on the stack. If the spawn
- * returns a non-null object, it is attached to the battle object list.
+ * Spawns a battle object of type 3 from a 5-word record on the stack. If the
+ * spawn returns a non-null object, it is attached to the battle object list.
  * Returns the N/Z result that the original's last flag-setting instruction
  * produces: 0 (Z set) when nothing was attached, otherwise the flags left by
  * the attach call. The adapter applies it with SET_FLAGS_NZ. */
 
-#define SPAWN_CONTEXT_SIZE 0x14   /* five argument words stored on the stack */
-#define SPAWN_FRAME_SIZE   0x1C   /* saved r7/lr (8 bytes) + context (0x14), as the original's push and sub */
+#define SPAWN_FRAME_SIZE   0x1C   /* saved registers (8 bytes) + spawn record (0x14), as the original's push and sub */
+#define SPAWN_OBJECT_TYPE  3      /* battle object type spawned here */
+#define NZ_RESULT_NEGATIVE 0x80000000u /* value whose sign bit sets the N flag */
+
+/* Offsets of the five words in the stack spawn record. */
+enum {
+    SPAWN_RECORD_WORD0 = 0,
+    SPAWN_RECORD_WORD1 = 4,
+    SPAWN_RECORD_WORD2 = 8,
+    SPAWN_RECORD_WORD3 = 12,
+    SPAWN_RECORD_WORD4 = 16
+};
 
 /* Build the N/Z result for SET_FLAGS_NZ: N is bit 31 and Z is value == 0. */
 static u32 nz_result(bool z, bool n) {
     if (n)
-        return 0x80000000u;
+        return NZ_RESULT_NEGATIVE;
     if (z)
         return 0;
     return 1;
 }
 
-/* Body: arg0..arg4 are the original r0..r4, context is the guest address of the stack buffer. */
-static u32 spawn_type3_body(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 context) {
-    /* Store the five arguments into the context buffer. */
-    ST32(context + 0,  arg0);
-    ST32(context + 4,  arg1);
-    ST32(context + 8,  arg2);
-    ST32(context + 12, arg3);
-    ST32(context + 16, arg4);
+/* Spawn a type 3 battle object from the five spawn arguments and attach it if it exists. */
+static u32 spawn_type3(u32 spawnArg0, u32 spawnArg1, u32 spawnArg2, u32 spawnArg3, u32 spawnArg4) {
+    /* register form: the spawn record is a stack buffer whose guest address is passed to
+     * SpawnBattleObjectCommon (no struct for it), so the stack pointer is moved here and the
+     * return address is saved because the calls clobber it. */
+    u32 return_addr = LR;
+    SP -= SPAWN_FRAME_SIZE;
+    u32 record = SP;
 
-    /* Spawn object type 3 using the context. */
-    call_SpawnBattleObjectCommon_result_object_spawnType3 spawn = call_SpawnBattleObjectCommon_object_spawnType3(3, context);
+    ST32(record + SPAWN_RECORD_WORD0, spawnArg0);
+    ST32(record + SPAWN_RECORD_WORD1, spawnArg1);
+    ST32(record + SPAWN_RECORD_WORD2, spawnArg2);
+    ST32(record + SPAWN_RECORD_WORD3, spawnArg3);
+    ST32(record + SPAWN_RECORD_WORD4, spawnArg4);
 
-    /* No object was spawned: tst r5, r5 leaves Z set and N clear. */
-    if (spawn.r5 == 0)
-        return nz_result(true, false);
+    call_SpawnBattleObjectCommon_result_object_spawnType3 spawn =
+        call_SpawnBattleObjectCommon_object_spawnType3(SPAWN_OBJECT_TYPE, record);
 
-    /* Attach the new object. Its call leaves the flags it sets. */
-    call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType3 attach =
-        call_object_attachToEUnkBattleObjectLinkedList_8003400_object_spawnType3(spawn.r5);
-    return nz_result(attach.z, attach.n);
+    u32 nz_value;
+    if (spawn.object == 0) {
+        /* No object was spawned: the test leaves Z set and N clear. */
+        nz_value = nz_result(true, false);
+    } else {
+        /* Attach the new object; its call leaves the flags. */
+        call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType3 attach =
+            call_object_attachToEUnkBattleObjectLinkedList_8003400_object_spawnType3(spawn.object);
+        nz_value = nz_result(attach.z, attach.n);
+    }
+
+    SP += SPAWN_FRAME_SIZE;
+    LR = return_addr;
+    return nz_value;
 }
 
 /* object_spawnType3 entry point */
 Next object_spawnType3(void) {
-    /* register form: the spawn context is a stack buffer whose guest address is passed to
-     * SpawnBattleObjectCommon, so SP is moved here, and LR is saved because the calls clobber it. */
-    u32 return_addr = LR;
-    SP -= SPAWN_FRAME_SIZE;
-    u32 nz_value = spawn_type3_body(R0, R1, R2, R3, R4, SP);
-    SP += SPAWN_FRAME_SIZE;
-    LR = return_addr;
+    u32 nz_value = spawn_type3(R0, R1, R2, R3, R4);
     SET_FLAGS_NZ(nz_value);
     RETURN_TO_CALLER();
 }

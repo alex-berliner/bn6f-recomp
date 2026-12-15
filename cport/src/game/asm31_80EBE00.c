@@ -15119,7 +15119,7 @@ Next object_trySetState2(void) {
 
 /* ── battle_highlightFrontPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_highlightFrontPanel;
+typedef struct { u32 frontDirection; } call_object_getFrontDirection_result_battle_highlightFrontPanel;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_battle_highlightFrontPanel call_object_getFrontDirection_battle_highlightFrontPanel(u32 r5) {
     R5 = r5;
@@ -15127,7 +15127,8 @@ static inline call_object_getFrontDirection_result_battle_highlightFrontPanel ca
     return (call_object_getFrontDirection_result_battle_highlightFrontPanel){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3, r4; } call_object_highlightPanelRegion_result_battle_highlightFrontPanel;
+/* values the highlight loop leaves behind: cursor into the offset list, last panel, end marker */
+typedef struct { u32 offsetCursor, lastPanelX, lastPanelY, shapeEnd; } call_object_highlightPanelRegion_result_battle_highlightFrontPanel;
 /* register form: generated wrapper: object_highlightPanelRegion has no typed C interface yet */
 static inline call_object_highlightPanelRegion_result_battle_highlightFrontPanel call_object_highlightPanelRegion_battle_highlightFrontPanel(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -15138,23 +15139,25 @@ static inline call_object_highlightPanelRegion_result_battle_highlightFrontPanel
     return (call_object_highlightPanelRegion_result_battle_highlightFrontPanel){ R1, R2, R3, R4 };
 }
 
-/* battle_highlightFrontPanel: highlight the region in front of a battle object.
- * The object's front panel is its panel position shifted by its facing direction.
- * The highlight call leaves r1 and r3 as its results; the adapter returns them unchanged.
- * Arguments: object (guest address of the battle object) */
-static void battle_highlightFrontPanel_body(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 frontOffset = call_object_getFrontDirection_battle_highlightFrontPanel(object_addr).r0;
+/* highlight argument that selects the front-tile highlight shape */
+enum { FRONT_PANEL_HIGHLIGHT_ARG = 0x11 };
+
+/* battle_highlightFrontPanel: highlight the panel one tile in front of a battle object.
+ * The object's front panel is its panel position shifted by its facing step (+1 or -1).
+ * The highlight call leaves the values in its typedef; the adapter returns the registers unchanged.
+ * Arguments: object (the battle object), objectAddr (its guest address, needed by the callee) */
+static void battle_highlightFrontPanel_body(BattleObject *object, u32 objectAddr) {
+    u32 frontStep = call_object_getFrontDirection_battle_highlightFrontPanel(objectAddr).frontDirection;
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
     u32 flipFlags = object->AllianceAndDirectionFlip;
 
-    call_object_highlightPanelRegion_battle_highlightFrontPanel(frontOffset + panelX, panelY, 0x11, flipFlags);
+    call_object_highlightPanelRegion_battle_highlightFrontPanel(frontStep + panelX, panelY, FRONT_PANEL_HIGHLIGHT_ARG, flipFlags);
 }
 
 /* battle_highlightFrontPanel: r5 = battle object -> (r1, r3) left by object_highlightPanelRegion */
 Next battle_highlightFrontPanel(void) {
-    battle_highlightFrontPanel_body(R5);
+    battle_highlightFrontPanel_body(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

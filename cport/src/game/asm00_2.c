@@ -1307,7 +1307,7 @@ Next clearEntryOfBattleStateBattleObjectList_800F656(void) {
 
 /* ── battle_objectTimerCountdown ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_battle_isBattleOver_result;
+typedef struct { u32 battleOverStatus, statusDetail; } call_battle_isBattleOver_result;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result call_battle_isBattleOver(void) {
     GUEST_CALL(battle_isBattleOver);
@@ -1336,6 +1336,7 @@ static inline void call_object_clearCollisionRegion(u32 r5) {
 
 #define TIMER_BLINK_FRAMES 0xB4   /* the object blinks during its last 180 frames */
 #define OBJECT_VISIBLE_FLAG 0x02
+#define BLINK_HIDE_BIT 0x02       /* frame count bit 1: set for two frames of every four */
 
 /* register form: callers read V. On the paths that tick the timer it comes from this
  * subtraction, and it must be set before the expiry call; the other paths must keep
@@ -1346,8 +1347,7 @@ static u32 tick_timer(u32 timer) {
 }
 
 /* Remove the object: drop its collision region and zero its HP. */
-static void expire_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void expire_object(BattleObject *object, u32 object_addr) {
     call_object_clearCollisionRegion(object_addr);
     object->HP = 0;
 }
@@ -1355,12 +1355,11 @@ static void expire_object(u32 object_addr) {
 /* Count down a battle object's lifetime timer. The object expires when the timer
  * reaches zero or the battle is over, and blinks shortly before that.
  * The timer is frozen during time stop and pause. */
-static void count_down_object_timer(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void count_down_object_timer(BattleObject *object, u32 object_addr) {
     u32 framesLeft;
 
-    if (call_battle_isBattleOver().r0 != 0) {
-        expire_object(object_addr);
+    if (call_battle_isBattleOver().battleOverStatus != 0) {
+        expire_object(object, object_addr);
         return;
     }
     if (!call_battle_isTimeStop_battle_objectTimerCountdown().z)
@@ -1371,20 +1370,20 @@ static void count_down_object_timer(u32 object_addr) {
     framesLeft = tick_timer(object->Timer);
     object->Timer = framesLeft;
     if (framesLeft == 0) {
-        expire_object(object_addr);
+        expire_object(object, object_addr);
         return;
     }
 
     /* Blink: hide the object for two frames out of every four. */
-    if (framesLeft <= TIMER_BLINK_FRAMES && (framesLeft & 2) != 0) {
-        u32 flags = object->Flags;
-        object->Flags = flags & ~OBJECT_VISIBLE_FLAG;
+    if (framesLeft <= TIMER_BLINK_FRAMES && (framesLeft & BLINK_HIDE_BIT) != 0) {
+        object->Flags &= ~OBJECT_VISIBLE_FLAG;
     }
 }
 
-/* battle_objectTimerCountdown(r5 = battle object) -> v, r3 (both left by the calls above) */
+/* Entry point: the object address arrives in the input register; the flags and
+ * results are the ones left by the calls above. */
 Next battle_objectTimerCountdown(void) {
-    count_down_object_timer(R5);
+    count_down_object_timer(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

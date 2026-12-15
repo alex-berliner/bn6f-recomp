@@ -193,29 +193,30 @@ Next chatbox_runScript_803FD78(void) {
  * Its body is not visible here, so the return path through the pushed frame
  * is unverified. */
 
-/* push {r4,r5,lr}: the lowest register goes at the lowest address.
- * Returns the new stack pointer. */
-static u32 push_script_frame(u32 sp, u32 saved_r4, u32 saved_r5, u32 saved_lr) {
-    u32 new_sp = sp - 12;
-    ST32(new_sp, saved_r4);
-    ST32(new_sp + 4, saved_r5);
-    ST32(new_sp + 8, saved_lr);
-    return new_sp;
+/* register form: the shared runner body at loc_803FDA8 pops the saved registers
+ * from a frame in guest stack memory, so the push, the stack pointer move, the
+ * flag value carried in r4 and the branch into the other routine's body must
+ * happen on the real registers; no typed C can express them. The archive and
+ * script index stay in r0/r1 untouched. */
+static void enter_shared_runner_with_frame(void) {
+    u32 caller_lr = LR;
+    SP -= 12;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, caller_lr);
+    R4 = FALSE;                 /* resume flag cleared: start from the top */
+    GUEST_CALL_ADDR(0x0803FDA8);
+    LR = caller_lr;             /* restore the caller's return address */
 }
 
-/* Tail branch to loc_803FDA8, modelled as a call through its code address.
- * register form: a branch into another routine's body; no typed function covers it. */
-static void tail_to_script_loop(void) {
-    GUEST_CALL_ADDR(0x0803FDA8);
+/* Start the given chatbox script from the top (resume flag cleared) by handing
+ * the archive and script index to the shared runner body. */
+static void run_script_from_top(void) {
+    enter_shared_runner_with_frame();
 }
 
 Next chatbox_runScript_803FD9C(void) {
-    u32 caller_lr = LR;
-    /* register form: the pushed frame lives in guest stack memory and SP moves with it */
-    SP = push_script_frame(SP, R4, R5, caller_lr);
-    R4 = FALSE;                 /* bool v0 = FALSE, carried into loc_803FDA8 in r4 */
-    tail_to_script_loop();
-    LR = caller_lr;             /* restore the caller's return address */
+    run_script_from_top();
     RETURN_TO_CALLER();
 }
 

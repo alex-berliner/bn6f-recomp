@@ -248,17 +248,16 @@ static inline call_sound_8000808_result_m4a_800061E call_sound_8000808_m4a_80006
     return (call_sound_8000808_result_m4a_800061E){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* m4a_800061E: forwards to sound_8000808 with r1 = the caller's r10 and
- * r3 = the song-table callback address (m4a_SongNumStart + 1).
- * r10 is restored to its entry value, so the callee's flags and r0 are what
- * the caller sees. */
-static void m4a_forward_to_sound(u32 r0, u32 r2, u32 saved_r10) {
-    call_sound_8000808_m4a_800061E(r0, saved_r10, r2, A_m4a_SongNumStart + 1);
+/* Queues a sound request for the m4a driver. The request carries the caller's
+ * two words, the toolkit (always eToolkit) and the song-table callback
+ * (m4a_SongNumStart + 1). The callee's result flags are what the caller sees. */
+static void m4a_forward_to_sound(u32 request_word0, u32 request_word2) {
+    call_sound_8000808_m4a_800061E(request_word0, A_eToolkit, request_word2, A_m4a_SongNumStart + 1);
 }
 
-/* m4a_800061E(r0, r2, lr) -> the callee's r0 and flags are left in place */
+/* m4a_800061E: thin adapter; the callee's result and flags are left in place */
 Next m4a_800061E(void) {
-    m4a_forward_to_sound(R0, R2, R10);
+    m4a_forward_to_sound(R0, R2);
     RETURN_TO_CALLER();
 }
 
@@ -4392,7 +4391,7 @@ Next sprite_gfxAnimState_GotoNext_8002310(void) {
 
 /* ── LoadGFXAnims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
+typedef struct { u32 scratch1, scratch2, scratch3, scratch4, scratch5, scratch6, scratch7, scratch8, scratch9, scratch10, scratch11, scratch12; } call_LoadGFXAnim_result;
 /* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
 static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
     R0 = r0;
@@ -4403,21 +4402,21 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
 /* LoadGFXAnims: walks a list of GFXAnimScript pointers, loading each one,
  * until it reaches a negative (terminator) entry. Returns that terminator
  * so the adapter can set the flags the original's final cmp leaves behind. */
-static u32 load_gfx_anim_list(u32 list) {
-    u32 cursor = list;
-    u32 entry = LD32(cursor);
+static u32 load_gfx_anim_list(u32 *gfxAnimList) {
+    u32 index = 0;
+    u32 animScript = gfxAnimList[index];
 
-    while ((s32)entry >= 0) {
-        call_LoadGFXAnim(entry);
-        cursor += 4;
-        entry = LD32(cursor);
+    while ((s32)animScript >= 0) {
+        call_LoadGFXAnim(animScript);
+        index++;
+        animScript = gfxAnimList[index];
     }
-    return entry;
+    return animScript;
 }
 
 /* LoadGFXAnims(r0 = gfx_anim_data_arr) */
 Next LoadGFXAnims(void) {
-    R0 = load_gfx_anim_list(R0);
+    R0 = load_gfx_anim_list(G(u32, R0));
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }

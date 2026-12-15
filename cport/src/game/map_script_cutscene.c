@@ -2471,7 +2471,7 @@ Next TryCutsceneSkip(void) {
 
 /* ── SetCutsceneCameraScript ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript;
+typedef struct { u32 CameraPtr; } call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript;
 /* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
 static inline call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript call_camera_writeUnk03_14_80301b2_SetCutsceneCameraScript(u32 r0, u32 r1) {
     R0 = r0;
@@ -2483,17 +2483,15 @@ static inline call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript c
 /* SetCutsceneCameraScript: 08036F98-08036FAA THUMB, bn6f map_script_cutscene.s:2788
  * Stores the cutscene camera script pointer, clears the command-initialized timer,
  * then calls camera_writeUnk03_14_80301b2 with (0, cutscene camera info).
- * Returns the callee's r2; the info block address is left in r1. */
+ * Returns the camera pointer the callee reports; the info block address is left as the second argument. */
 static u32 set_cutscene_camera_script(u32 script_ptr) {
-    u32 info = A_eCutsceneCameraInfo;
+    eCutsceneCameraInfo.CutsceneCameraScriptPtr = script_ptr;
+    eCutsceneCameraInfo.Timer_CommandInitialized = 0;
 
-    ST32(info + oCutsceneCameraInfo_CutsceneCameraScriptPtr, script_ptr);
-    ST32(info + oCutsceneCameraInfo_Timer_CommandInitialized, 0);
-
-    return call_camera_writeUnk03_14_80301b2_SetCutsceneCameraScript(0, info).r2;
+    return call_camera_writeUnk03_14_80301b2_SetCutsceneCameraScript(0, A_eCutsceneCameraInfo).CameraPtr;
 }
 
-/* SetCutsceneCameraScript(r0 = script ptr, r10 kept) -> r1 = info block, r2 = callee result */
+/* SetCutsceneCameraScript(script ptr, toolkit kept) -> info block address, callee's camera pointer */
 Next SetCutsceneCameraScript(void) {
     R2 = set_cutscene_camera_script(R0);
     R1 = A_eCutsceneCameraInfo;

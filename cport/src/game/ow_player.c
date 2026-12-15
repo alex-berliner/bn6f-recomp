@@ -2574,7 +2574,7 @@ Next owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
 
 /* ── owPlayer_setS200ace0_fixedAnimationSelect_809e13c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c;
+typedef struct { u32 result, group_out, bit_out; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0, u32 r1) {
     R0 = r0;
@@ -2583,11 +2583,17 @@ static inline call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAn
     return (call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Event flag EVENT_1719 is set by flag group and bit. */
+enum {
+    EVENT_1719_GROUP = 0x17,
+    EVENT_1719_BIT = 0x19,
+};
+
 /* Store the fixed animation selection for the overworld player, then set EVENT_1719.
  * The flags left by the event-flag call are the function's result (C and V are not touched here). */
 static void set_owPlayer_fixed_animation_select(u8 animation_select) {
-    ST8(A_eStruct200ace0 + oS200ace0_owPlayerFixedAnimationSelect_02, animation_select);
-    call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(0x17, 0x19);  /* movflag EVENT_1719: group 0x17, bit 0x19 */
+    eStruct200ace0.owPlayerFixedAnimationSelect_02 = animation_select;
+    call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(EVENT_1719_GROUP, EVENT_1719_BIT);
 }
 
 /* owPlayer_setS200ace0_fixedAnimationSelect_809e13c(r0 = animation select) */
