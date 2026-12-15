@@ -1687,6 +1687,9 @@ def cmd_promote_data(a) -> None:
         tg = [t for t in table_targets(defs[l], elf_funcs, cache) if stat.get(t) in ("probable", "confirmed")]
         if (len(funcs) >= 2 and any(stat.get(f) in ("probable", "confirmed") for f in funcs)) or len(tg) >= 2:
             work_items.append((l, e))
+        elif a.single_user and len(funcs) == 1 and all(stat.get(f) in ("probable", "confirmed") and f in ccom for f in funcs):
+            # one user, but a probable one with readable C whose comment says what it does with the label
+            work_items.append((l, e))
     work_items.sort(key=lambda t: (t[0] not in fails, -len({fn for _, _, fn in refs[t[0]]}), elf[t[0]]))
     tried = load_set(OUT / "promote-data-tried.tsv") if not a.retry else set()
     work_items = [t for t in work_items if t[0] not in tried and (not a.names or t[0] in a.names)]
@@ -2604,6 +2607,8 @@ def main() -> None:
     pd.add_argument("--model", default="haiku")
     pd.add_argument("--dry", action="store_true")
     pd.add_argument("--retry", action="store_true")
+    pd.add_argument("--single-user", action="store_true",
+                    help="also labels with one referencing function, when that function is probable or confirmed and has readable C")
     fr = sub.add_parser("fill-rest")
     fr.add_argument("--limit", type=int, default=10**6)
     fr.add_argument("--dry", action="store_true")
