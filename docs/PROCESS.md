@@ -1260,6 +1260,17 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     (`git log --oneline 95c2ffb83..HEAD | grep -cE "batch [0-9]+:"` is 69 batch commits; batches 136 to 148 installed
     nothing and made no commit, see 1b4d91d6; batches 174 to 176 committed only their log rows, see 04eabbe7).
     Idiomatic parts went from 172 (2026-12-12 23:08) to 334, 157 of the 162 in batches 177 to 187 (177 at 2026-12-14 19:34).
+  - **Symbol work in the goal** (rule 4, weakest kind first; all on 2026-12-11, so the symbols half stayed at 55.2%
+    from 2026-12-12 on): data labels first: c9f0a180 (887 placeholder labels get mechanical hypothesis entries, 08:54),
+    c8d7bc3d and 3f131cfa (938 and 1,839 named labels get Haiku-checked entries, 09:02 and 09:20); then struct fields:
+    a0e41c48 (331 new field entries, 09:44) and 4ff2d6ac (95 promoted to probable by their uses, 09:45), so every field
+    has an entry (struct fields: none 0, hypothesis 654, probable 487, confirmed 2); new structs for memory without one
+    went into bn6f: e0ead14b (12 RAM structs, 142 fields, 15:17); then functions: 2708b806 (2,262 lifted-only
+    placeholders get hypothesis entries, 15:56). Later commits are data-label proposals and their renames (9dd33f3e,
+    2d7b9502, cfc31e2f, d16bec79, 20394d1f, f53fc2b7, 7f1b5654, 7ba0faee, 6a57e670). No entry was set to confirmed in
+    the goal (confirmed counts unchanged: functions 2,991, fields 2, data 7). Every entry carries its evidence and a
+    repro (`python3 tools/symdb.py check`: 25,685 entries, 0 problems). Repro: `git log --since="2026-12-11 07:15"
+    --format="%h %ci %s" -- symbols/db`.
   - **Strict idiomatic check** (`north_star.CRITERIA`, 12 criteria, plus the cast and strict-callee rules): a typed
     function has no (1) guest register or flag, (2) GUEST_CALL (and the part calls no wrapper:
     `untyped_callees()`), (3) bare numeric offset in LD/ST, (4) goto, (5) register-named value (r0..r12, entry_rN,
