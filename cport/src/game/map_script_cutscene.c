@@ -2342,17 +2342,17 @@ Next clearCutsceneScriptPosIfMagicValue0x1_8036F24(void) {
 }
 
 /* ── IsCutsceneScriptNonNull ── */
-/* Returns the cutscene script position pointer of the toolkit at `toolkit`
+/* Returns the cutscene script position of the toolkit's cutscene state
  * (0 when no cutscene script is running). */
-static u32 cutscene_script_position(u32 toolkit) {
-    u32 cutscene_state = LD32(toolkit + oToolkit_CutsceneStatePtr);
-    return LD32(cutscene_state + oCutsceneState_CutsceneScriptPos);
+static u32 cutscene_script_position(void) {
+    CutsceneState *cutscene_state = eToolkit.CutsceneStatePtr;
+    return cutscene_state->CutsceneScriptPos;
 }
 
-/* IsCutsceneScriptNonNull(r10 = toolkit) -> r0, with NZ set from r0.
+/* IsCutsceneScriptNonNull() -> the script position, with NZ set from it.
  * Callers branch on Z: Z clear means a cutscene script position is set. */
 Next IsCutsceneScriptNonNull(void) {
-    R0 = cutscene_script_position(R10);
+    R0 = cutscene_script_position();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

@@ -12806,20 +12806,19 @@ Next sub_80E7BD8(void) {
 }
 
 /* ── object_delete ── */
-/* Word at +8 of an object: CurState, CurAction, CurPhase and CurPhaseInitialized.
+/* Word at +8 of a battle object: CurState, CurAction, CurPhase and CurPhaseInitialized.
  * Writing it whole sets the state and resets the other three to zero. */
-#define OBJECT_STATE_WORD_OFFSET 8
-#define OBJECT_STATE_DELETE 8
+#define OBJECT_STATE_DELETE 8 /* state 8: deleted/free */
 
 /* Put an object into its delete state; a null object is ignored. */
-static void delete_object(u32 object) {
-    if (object != 0)
-        ST32(object + OBJECT_STATE_WORD_OFFSET, OBJECT_STATE_DELETE);
+static void delete_object(BattleObject *object) {
+    if (object != NULL)
+        object->CurStateActionPhaseAndPhaseInitialized = OBJECT_STATE_DELETE;
 }
 
 /* object_delete(r0 = object) */
 Next object_delete(void) {
-    delete_object(R0);
+    delete_object(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 

@@ -97,36 +97,37 @@ Next sprite_getFlip(void) {
  * The sprite block is found from the high nibble of the object's SpriteOffset
  * (times 16), added to the object pointer. */
 
+#define SPRITE_BLOCK_SELECT_MASK 0xF0   /* high nibble of SpriteOffset, already times 16 */
+#define SPRITE_FLAG2_NO_SHADOW   4      /* SpriteFlags2 bit 2: shadow off */
+
 typedef struct {
-    u32 flags;       /* new SpriteFlags2 byte, zero-extended (r0) */
-    u32 sprite;      /* sprite block pointer (r3) */
-    u32 spriteBase;  /* SpriteOffset high nibble * 16, the first addend of the ADDS */
-    u32 mask;        /* last value written to r1 (always 1) */
+    u32 flags;                 /* new SpriteFlags2 value, returned in R0 */
+    ObjectSprite *sprite;      /* sprite block, returned in R3 */
+    u32 spriteBlockOffset;     /* SpriteOffset high nibble * 16: the ADDS addend and its flags */
+    u32 resultFlag;            /* value returned in R1 (always 1) */
 } SpriteNoShadowResult;
 
-static SpriteNoShadowResult set_sprite_no_shadow(u32 object) {
+static SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object) {
     SpriteNoShadowResult result;
-    u32 spriteOffset = LD8(object + oObjectHeader_SpriteOffset);
 
-    result.spriteBase = spriteOffset & 0xF0;   /* lsr #4 then lsl #4 */
-    result.sprite = result.spriteBase + object;
+    result.spriteBlockOffset = object->SpriteOffset & SPRITE_BLOCK_SELECT_MASK;
+    result.sprite = (ObjectSprite *)((u8 *)object + result.spriteBlockOffset);
 
-    result.flags = LD8(result.sprite + oObjectSprite_SpriteFlags2);
-    result.flags = (result.flags | 4) & ~1u;   /* set shadow-off bit 2, clear bit 0 */
-    ST8(result.sprite + oObjectSprite_SpriteFlags2, result.flags);
+    result.flags = (result.sprite->SpriteFlags2 | SPRITE_FLAG2_NO_SHADOW) & ~1u;
+    result.sprite->SpriteFlags2 = result.flags;
 
-    result.mask = 1;
+    result.resultFlag = 1;
     return result;
 }
 
 /* sprite_noShadow(r5 = object) -> r0 (new flags), r1 (1), r3 (sprite pointer), nz c v.
  * C and V come from the ADDS that forms the sprite pointer; N and Z come from the final BIC. */
 Next sprite_noShadow(void) {
-    SpriteNoShadowResult res = set_sprite_no_shadow(R5);
-    R3 = res.sprite;
-    SET_FLAGS_ADD(res.spriteBase, R5);
+    SpriteNoShadowResult res = set_sprite_no_shadow(G(ObjectHeader, R5));
+    R3 = (u32)res.sprite;   /* guest address of the sprite block */
+    SET_FLAGS_ADD(res.spriteBlockOffset, R5);
     R0 = res.flags;
-    R1 = res.mask;
+    R1 = res.resultFlag;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

@@ -1209,38 +1209,42 @@ Next sprite_getFinalPalette(void) {
 }
 
 /* ── sprite_clearFinalPalette ── */
-/* Clear the palette high-nibble from a sprite's final-palette byte.
- * The sprite is located at header + (type_nibble << 4); its byte at +0x15
- * is masked to the low nibble only.
+/* Clear the high nibble of a sprite's final-palette byte.
+ * The sprite is located at header + (type_nibble << 4); its OAM attribute
+ * byte is masked to the low nibble only.
  *
  * Flag sources (last-wins per flag):
- *   BIC Rd,Rm → N, Z   (masked byte, 0–15)
- *   Thumb ADD Rdn,Rm  → C, V preserved from   shifted + header  */
+ *   BIC Rd,Rm -> N, Z   (masked byte, 0-15)
+ *   Thumb ADD Rdn,Rm -> C, V from   shifted + header */
+
+#define SPRITE_PALETTE_LOW_NIBBLE_MASK 0x0F  /* keeps the palette index, drops the high nibble */
+#define FINAL_PALETTE_HIGH_NIBBLE      0xF0  /* the nibble cleared from the final palette */
+
 typedef struct {
-    u32 sprite_ptr; /* computed sprite address (→ r3) */
-    u8  masked;     /* low-nibble result             (→ N, Z)  */
-    u8  shifted;    /* (type_nibble << 4)           (→ C, V)  */
+    u8 masked;   /* low-nibble result  (-> N, Z) */
+    u8 shifted;  /* type nibble << 4   (-> C, V) */
 } SpritePaletteInfo;
 
-static SpritePaletteInfo clear_final_palette(u32 header_addr) {
-    ObjectHeader *header = G(ObjectHeader, header_addr);
-    u32 type_and_off = header->TypeAndSpriteOffset;
-    u8  shifted      = (u8)((type_and_off >> 4) << 4); /* same as & 0xF0 */
-    ObjectSprite *sprite = G(ObjectSprite, header_addr + shifted);
+static SpritePaletteInfo clear_final_palette(ObjectHeader *header) {
+    u32 type_and_offset = header->TypeAndSpriteOffset;
+    u8 shifted = (u8)((type_and_offset >> 4) << 4);   /* same as & 0xF0 */
 
-    u8 masked = sprite->OamAttributes & 0x0F;
+    /* the sprite sits shifted bytes past the object header */
+    ObjectSprite *sprite = (ObjectSprite *)((u8 *)header + shifted);
+
+    u8 masked = sprite->OamAttributes & SPRITE_PALETTE_LOW_NIBBLE_MASK;
     sprite->OamAttributes = masked;
 
-    return (SpritePaletteInfo){ .sprite_ptr = (uintptr_t)sprite, .masked = masked, .shifted = shifted };
+    return (SpritePaletteInfo){ .masked = masked, .shifted = shifted };
 }
 
-/* sprite_clearFinalPalette(r5 = object header ptr)
- * → r1 = 0xF0, r3 = sprite ptr;  N,Z from BIC(masked);  C,V from Thumb ADD(shifted,header) */
+/* sprite_clearFinalPalette(r5 = object header address)
+ * -> r1 = 0xF0, r3 = sprite address; N,Z from BIC(masked); C,V from Thumb ADD(shifted, header) */
 Next sprite_clearFinalPalette(void) {
-    SpritePaletteInfo info = clear_final_palette(R5);
-    R1 = 0xF0;
-    R3 = info.sprite_ptr;
-    SET_FLAGS_ADD(info.shifted, R5);   /* C, V from the header+offset addition */
+    SpritePaletteInfo info = clear_final_palette(G(ObjectHeader, R5));
+    R1 = FINAL_PALETTE_HIGH_NIBBLE;
+    R3 = R5 + info.shifted;             /* guest address of the sprite */
+    SET_FLAGS_ADD(info.shifted, R5);    /* C, V from the header + offset addition */
     SET_FLAGS_NZ(info.masked);          /* N, Z from the BIC result (overwrites ADD's N, Z) */
     RETURN_TO_CALLER();
 }
@@ -1248,43 +1252,51 @@ Next sprite_clearFinalPalette(void) {
 /* ── sprite_getFrameParameters ── */
 /* Result of sprite_getFrameParameters: the attribute byte (cleared of the
  * flip bits when the frame has a duration), the animation index, the sprite
- * block address, and the frame duration that the original's CMP tested. */
+ * block pointer, and the frame duration that the original's CMP tested. */
 struct sprite_frame_params {
     u32 attr_flags;
     u32 anim_frame_duration;
     u32 anim_index;
-    u32 sprite;
+    ObjectSprite *sprite;
 };
 
 /* Bits cleared from the attribute byte when the frame duration is non-zero. */
 #define FRAME_ATTR_CLEAR_MASK 0xC0u
 
+/* Bits of the object's type byte that hold the sprite block offset, in
+ * 16-byte units from the object. */
+#define SPRITE_OFFSET_MASK_sprite_getFrameParameters 0xF0u
+
 /* Locate an object's sprite block (stored in the high nibble of its type byte,
  * in 16-byte units from the object) and read its frame parameters. */
-static struct sprite_frame_params read_sprite_frame_params(u32 object) {
+static struct sprite_frame_params read_sprite_frame_params(ObjectHeader *object) {
     struct sprite_frame_params p;
-    u32 type_and_sprite_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
 
-    p.sprite = (type_and_sprite_offset & 0xF0u) + object;
-    p.attr_flags = LD8(p.sprite + oObjectSprite_AttributeFlags);
-    p.anim_frame_duration = LD8(p.sprite + oObjectSprite_AnimFrameDuration);
+    /* The type byte in the object's header gives the sprite block offset. */
+    u32 sprite_offset = object->TypeAndSpriteOffset & SPRITE_OFFSET_MASK_sprite_getFrameParameters;
+    p.sprite = (ObjectSprite *)((u8 *)object + sprite_offset);
+
+    p.attr_flags = p.sprite->AttributeFlags;
+    p.anim_frame_duration = p.sprite->AnimFrameDuration;
 
     /* A frame with a duration keeps only the attribute bits outside the mask. */
     if (p.anim_frame_duration != 0)
         p.attr_flags &= ~FRAME_ATTR_CLEAR_MASK;
 
-    p.anim_index = LD8(p.sprite + oObjectSprite_AnimationIndex);
+    p.anim_index = p.sprite->AnimationIndex;
     return p;
 }
 
 /* sprite_getFrameParameters(r5 = object) -> r0 attr, r1/r2 anim index, r3 sprite block.
  * C and V come from the original's CMP r1, #0 (C set, V clear); N/Z are clobbered. */
 Next sprite_getFrameParameters(void) {
-    struct sprite_frame_params p = read_sprite_frame_params(R5);
+    /* Adapter only: the object's guest address is converted to a header pointer,
+     * and the sprite block pointer is returned as its guest address in R3. */
+    struct sprite_frame_params p = read_sprite_frame_params(G(ObjectHeader, R5));
     R0 = p.attr_flags;
     R1 = p.anim_index;
     R2 = p.anim_index;
-    R3 = p.sprite;
+    R3 = (u32)(uintptr_t)p.sprite;
     SET_FLAGS_CMP(p.anim_frame_duration, 0);
     RETURN_TO_CALLER();
 }
@@ -1367,29 +1379,31 @@ Next sprite_hasShadow(void) {
 /* sprite_removeShadow: clears the shadow bits (0x01 and 0x04) in the
  * SpriteFlags2 byte of the object's sprite block. The sprite block sits at
  * object + (TypeAndSpriteOffset & 0xF0).
- * Returns the sprite pointer, the new flags byte, the 0xF0-masked offset
- * used by the pointer add (for the C and V flags), and the last mask value
- * left in r1. */
+ * Returns the sprite block pointer, the 0xF0-masked offset used by the
+ * address add (for the C and V flags), the new flags byte, and the last
+ * mask value applied. */
 #define SPRITE_FLAG2_SHADOW_A 0x01
 #define SPRITE_FLAG2_SHADOW_B 0x04
+#define SPRITE_OFFSET_MASK_sprite_removeShadow 0xF0   /* high nibble of the type byte: offset to the sprite block */
 
 typedef struct {
-    u32 sprite;      /* r3: pointer to the sprite block */
-    u32 offset;      /* left operand of the pointer add (sets C/V) */
-    u32 flags;       /* r0: new SpriteFlags2 value (sets N/Z) */
-    u32 last_mask;   /* r1: last mask constant loaded */
+    ObjectSprite *sprite;  /* the sprite block */
+    u32 offset;            /* masked sprite offset, added to the object address */
+    u32 flags;             /* new SpriteFlags2 value */
+    u32 last_mask;         /* last shadow mask applied */
 } ShadowClearResult;
 
-static ShadowClearResult clear_shadow_flags(u32 object) {
+static ShadowClearResult clear_shadow_flags(ObjectHeader *object) {
     ShadowClearResult res;
     /* The high nibble of the type byte is the offset to the sprite block. */
-    res.offset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
-    res.sprite = object + res.offset;
+    res.offset = object->TypeAndSpriteOffset & SPRITE_OFFSET_MASK_sprite_removeShadow;
+    /* The sprite block lies res.offset bytes past the object header. */
+    res.sprite = (ObjectSprite *)((u8 *)object + res.offset);
 
-    u32 flags = LD8(res.sprite + oObjectSprite_SpriteFlags2);
+    u32 flags = res.sprite->SpriteFlags2;
     flags &= ~SPRITE_FLAG2_SHADOW_A;
     flags &= ~SPRITE_FLAG2_SHADOW_B;
-    ST8(res.sprite + oObjectSprite_SpriteFlags2, flags);
+    res.sprite->SpriteFlags2 = flags;
 
     res.flags = flags;
     res.last_mask = SPRITE_FLAG2_SHADOW_B;
@@ -1398,13 +1412,13 @@ static ShadowClearResult clear_shadow_flags(u32 object) {
 
 /* sprite_removeShadow(r5 = object) -> r0, r1, r3, nz, c, v */
 Next sprite_removeShadow(void) {
-    ShadowClearResult res = clear_shadow_flags(R5);
+    ShadowClearResult res = clear_shadow_flags(G(ObjectHeader, R5));
     /* The pointer ADDS sets C and V; the later BICS set only N and Z. */
     SET_FLAGS_ADD(res.offset, R5);
     SET_FLAGS_NZ(res.flags);
     R0 = res.flags;
     R1 = res.last_mask;
-    R3 = res.sprite;
+    R3 = (u32)res.sprite;
     RETURN_TO_CALLER();
 }
 

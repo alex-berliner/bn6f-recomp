@@ -4424,23 +4424,23 @@ Next UnpauseBattle(void) {
 /* ── battle_isPaused ── */
 /* Result of reading the battle pause flag from the game state. */
 typedef struct {
-    u32 paused;      /* BattlePaused byte of the game state: nonzero while paused */
-    u32 game_state;  /* game state pointer, left in r1 for the caller */
+    u32 paused;             /* BattlePaused byte of the game state: nonzero while paused */
+    GameState *game_state;  /* current game state, handed back to the caller */
 } BattlePauseQuery;
 
-/* Follow toolkit -> game state and read the paused byte. */
-static BattlePauseQuery query_battle_paused(u32 toolkit) {
+/* Read the paused byte of the current game state. */
+static BattlePauseQuery query_battle_paused(void) {
     BattlePauseQuery q;
-    q.game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    q.paused = LD8(q.game_state + oGameState_BattlePaused);
+    q.game_state = eToolkit.GameStatePtr;
+    q.paused = q.game_state->BattlePaused;
     return q;
 }
 
-/* battle_isPaused(r10 = toolkit) -> r0 = paused flag, r1 = game state; flags NZ from r0 */
+/* battle_isPaused() -> r0 = paused flag, r1 = game state; flags NZ from r0 */
 Next battle_isPaused(void) {
-    BattlePauseQuery q = query_battle_paused(R10);
+    BattlePauseQuery q = query_battle_paused();
     R0 = q.paused;
-    R1 = q.game_state;
+    R1 = (u32)(uintptr_t)q.game_state;  /* guest address of the game state, for the caller */
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

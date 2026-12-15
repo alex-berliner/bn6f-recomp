@@ -1567,13 +1567,12 @@ Next resetBattleBuffers_801BE70(void) {
 }
 
 /* ── flagSetBits_eStruct2035280_801BEB8 ── */
-/* Sets the bits in `bits` in the flags word at eStruct2035280+0x44 (dword_20352C4).
+/* Sets the bits in `flag_bits` in eStruct2035280.UnkFlags_44 (dword_20352C4).
  * Returns the updated word. */
-static u32 set_status_bits(u32 bits) {
-    u32 base = A_eStruct2035280;
-    u32 flags = LD32(base + 0x44) | bits;
-    ST32(base + 0x44, flags);
-    return flags;
+static u32 set_status_bits(u32 flag_bits) {
+    u32 updated_flags = eStruct2035280.UnkFlags_44 | flag_bits;
+    eStruct2035280.UnkFlags_44 = updated_flags;
+    return updated_flags;
 }
 
 /* flagSetBits_eStruct2035280_801BEB8(r0 = bits) -> r1 = eStruct2035280 address, r2 = updated flags word; N/Z from r2 */
@@ -1585,12 +1584,11 @@ Next flagSetBits_eStruct2035280_801BEB8(void) {
 }
 
 /* ── flags_clearBits_20352C4_801BEC2 ── */
-/* Clear the bits in `mask` from the 32-bit flag word at eStruct2035280+0x44.
+/* Clear the bits in `clear_mask` from the flag word of eStruct2035280.
  * Returns the updated word. */
-static u32 clear_flag_bits(u32 mask) {
-    u32 flags_addr = A_eStruct2035280 + 0x44;
-    u32 flags = LD32(flags_addr) & ~mask;
-    ST32(flags_addr, flags);
+u32 clear_flag_bits(u32 clear_mask) {
+    u32 flags = eStruct2035280.UnkFlags_44 & ~clear_mask;
+    eStruct2035280.UnkFlags_44 = flags;
     return flags;
 }
 

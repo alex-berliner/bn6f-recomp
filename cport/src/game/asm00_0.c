@@ -785,20 +785,20 @@ Next CopyByEightWords(void) {
 }
 
 /* ── ByteFill ── */
-/* Fill `count` bytes ending just below `base` with `value`, counting down.
+/* Fill `count` bytes of the buffer with `value`, counting down.
  * The count is decremented before each store, so the bytes written are
- * base + count - 1 down to base. A count of 0 wraps around, as the original does. */
-static void fill_bytes_down(u32 base, u32 count, u8 value) {
-    u32 offset = count;
+ * buffer[count - 1] down to buffer[0]. A count of 0 wraps around, as the original does. */
+static void fill_bytes_down(u8 *buffer, u32 count, u8 value) {
+    u32 index = count;
     do {
-        offset -= 1;
-        ST8(base + offset, value);
-    } while (offset != 0);
+        index -= 1;
+        buffer[index] = value;
+    } while (index != 0);
 }
 
 /* ByteFill(r0 = base, r1 = byteCount, r2 = value); clobbers r1 and the flags. */
 Next ByteFill(void) {
-    fill_bytes_down(R0, R1, (u8)R2);
+    fill_bytes_down(G(u8, R0), R1, (u8)R2);
     RETURN_TO_CALLER();
 }
 

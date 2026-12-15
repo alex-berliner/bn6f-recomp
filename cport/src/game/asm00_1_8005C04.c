@@ -1216,18 +1216,17 @@ Next screenFade_resetSecondSlot_80062EC(void) {
 }
 
 /* ── IsScreenFadeActive ── */
-/* Read the ActiveFlag byte of the screen-fade entry at fade_offset.
- * The original keeps this byte in r0 and returns it. */
-static u32 screen_fade_active_flag(u32 fade_offset) {
-    return LD8(A_eScreenFade + fade_offset + oScreenFade_ActiveFlag);
+/* Read the ActiveFlag byte of the first screen-fade slot. */
+static u32 screen_fade_active_flag(void) {
+    return eScreenFade.ActiveFlag;
 }
 
-/* IsScreenFadeActive (080062F8): checks the first fade entry (offset 0).
- * Outputs: r0 = active flag byte, r1 = 1, r3 = 0, flags set by CMP r0, r1.
+/* IsScreenFadeActive (080062F8): checks the first fade slot.
+ * Outputs: r0 = active flag, r1 = 1, r3 = 0, flags set by comparing the flag with 1.
  * The second entry at 080062FC uses offset oScreenFade_Size and is not part of this adapter. */
 Next IsScreenFadeActive(void) {
     R3 = 0;
-    R0 = screen_fade_active_flag(R3);
+    R0 = screen_fade_active_flag();
     R1 = 1;
     SET_FLAGS_CMP(R0, R1);
     RETURN_TO_CALLER();
@@ -5088,11 +5087,10 @@ Next battle_dispatchStateHandler_8007B80(void) {
 
 /* ── battle_runFrame_8007B9C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_fifo_resetWriteCounter_800A01C_result;
-/* register form: generated wrapper: fifo_resetWriteCounter_800A01C has no typed C interface yet */
-static inline call_fifo_resetWriteCounter_800A01C_result call_fifo_resetWriteCounter_800A01C(void) {
-    GUEST_CALL(fifo_resetWriteCounter_800A01C);
-    return (call_fifo_resetWriteCounter_800A01C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 fifo_clearWriteCounter(void);
+/* generated wrapper: fifo_resetWriteCounter_800A01C calls its typed function fifo_clearWriteCounter directly (C values, no guest registers) */
+static inline void call_fifo_resetWriteCounter_800A01C(void) {
+    fifo_clearWriteCounter();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_RunBattleObjectLogic_result;

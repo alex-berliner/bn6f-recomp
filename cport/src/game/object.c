@@ -4700,22 +4700,22 @@ Next object_setPanelsFromCoordinates(void) {
  * Computes 1 - 2*alliance. The original's final NEG is an RSBS from 0, so N/Z/C/V come from
  * 0 - operand, where operand = 2*alliance - 1 and the result is its negation. */
 typedef struct {
-    u32 direction;  /* value left in r0 */
+    u32 direction;  /* facing step: +1 or -1 (as u32) */
     u32 operand;    /* value the flags are computed from (0 - operand) */
 } DirectionResult;
 
-static DirectionResult get_alliance_direction(u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
+static DirectionResult get_alliance_direction(BattleObject *object) {
+    u32 alliance = object->Alliance;
     u32 operand = (alliance << 1) - 1;
     DirectionResult result;
-    result.direction = (u32)0 - operand;
+    result.direction = 0 - operand;
     result.operand = operand;
     return result;
 }
 
 /* object_getEnemyDirection(r5 = object) -> r0 = direction; sets C and V as the final NEG does */
 Next object_getEnemyDirection(void) {
-    DirectionResult d = get_alliance_direction(R5);
+    DirectionResult d = get_alliance_direction(G(BattleObject, R5));
     R0 = d.direction;
     SET_FLAGS_CMP((u32)0, d.operand);
     RETURN_TO_CALLER();
@@ -4738,41 +4738,42 @@ Next object_getAllianceDirection(void) {
 
 /* ── object_getFrontDirection ── */
 /* object_getFrontDirection: 0800E2CA-0800E2CE THUMB, bn6f object.s:4966
- * Loads the alliance and direction-flip bytes of the object in r5, then
+ * Reads the alliance and direction-flip bytes of the battle object, then
  * computes the flip value that object_getFlipDirection returns (the logic is
  * inlined here since it is pure arithmetic on the two bytes).
  *
- * r0 = the flip value, r1 = the DirectionFlip byte, and the flags come from
- * the final negation (0 - pre_neg). */
+ * The facing multiplier is +1 or -1, the direction flip byte is returned as
+ * loaded, and the flags come from the final negation (0 - pre_negation). */
 
 typedef struct {
-    u32 result;         /* r0: -((alliance ^ dir_flip) * 2 - 1) */
-    u32 direction_flip; /* r1: DirectionFlip byte as loaded */
-    u32 pre_neg;        /* value that was negated; N/Z/C/V come from 0 - pre_neg */
+    u32 facing_multiplier; /* -(side_flip_bits * 2 - 1): +1 or -1 */
+    u32 direction_flip;    /* DirectionFlip byte as loaded */
+    u32 pre_negation;      /* value that was negated; N/Z/C/V come from 0 - pre_negation */
 } FrontDirection;
 
-static FrontDirection front_direction_of(u32 object) {
+static FrontDirection front_direction_of(BattleObject *obj) {
     FrontDirection out;
-    u32 alliance = LD8(object + oBattleObject_Alliance);
-    u32 dir_flip = LD8(object + oBattleObject_DirectionFlip);
+    u32 alliance = obj->Alliance;
+    u32 dir_flip = obj->DirectionFlip;
 
     /* Differing flags give a nonzero XOR; the shift and -1 map it to
      * the value that the original negates. */
     u32 shifted = (alliance ^ dir_flip) << 1;
     s32 pre_neg = (s32)(shifted - 1);
 
-    out.result = (u32)(-pre_neg);
+    out.facing_multiplier = (u32)(-pre_neg);
     out.direction_flip = dir_flip;
-    out.pre_neg = (u32)pre_neg;
+    out.pre_negation = (u32)pre_neg;
     return out;
 }
 
-/* object_getFrontDirection(r5 = object) -> r0, r1; flags as RSBS 0, pre_neg */
+/* object_getFrontDirection(object) -> facing multiplier, direction flip;
+ * flags as RSBS 0, pre_negation */
 Next object_getFrontDirection(void) {
-    FrontDirection res = front_direction_of(R5);
-    R0 = res.result;
+    FrontDirection res = front_direction_of(G(BattleObject, R5));
+    R0 = res.facing_multiplier;
     R1 = res.direction_flip;
-    SET_FLAGS_CMP(0, res.pre_neg);
+    SET_FLAGS_CMP(0, res.pre_negation);
     RETURN_TO_CALLER();
 }
 
@@ -5284,10 +5285,10 @@ typedef struct {
     u32 direction; /* raw DirectionFlip byte */
 } ObjectFlip;
 
-static ObjectFlip read_object_flip(u32 object) {
+static ObjectFlip read_object_flip(BattleObject *obj) {
     ObjectFlip result;
-    u32 alliance = LD8(object + oBattleObject_Alliance);
-    u32 direction = LD8(object + oBattleObject_DirectionFlip);
+    u32 alliance = obj->Alliance;
+    u32 direction = obj->DirectionFlip;
     result.flipped = alliance ^ direction;
     result.direction = direction;
     return result;
@@ -5295,7 +5296,7 @@ static ObjectFlip read_object_flip(u32 object) {
 
 /* object_getFlip(r5 = object) -> r0 = alliance ^ direction, r1 = direction */
 Next object_getFlip(void) {
-    ObjectFlip flip = read_object_flip(R5);
+    ObjectFlip flip = read_object_flip(G(BattleObject, R5));
     R0 = flip.flipped;
     R1 = flip.direction;
     RETURN_TO_CALLER();

@@ -11515,9 +11515,8 @@ Next battle_spawnPanelElementCollisionRegion(void) {
 /* ── battle_shiftY16Z16ByOne ── */
 /* Nudge a battle object one unit along both Y and Z (integer parts of the positions).
  * Returns the new Z before truncation to 16 bits, which the original leaves in r1. */
-static u32 shift_y16_z16_by_one(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    object->Y16 = object->Y16 + 1;
+static u32 shift_y16_z16_by_one(BattleObject *object) {
+    object->Y16++;
 
     u32 new_z = object->Z16 + 1;
     object->Z16 = new_z;
@@ -11526,7 +11525,7 @@ static u32 shift_y16_z16_by_one(u32 object_addr) {
 
 /* battle_shiftY16Z16ByOne(r5 = battle object) -> r1 = new Z16 */
 Next battle_shiftY16Z16ByOne(void) {
-    R1 = shift_y16_z16_by_one(R5);
+    R1 = shift_y16_z16_by_one(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

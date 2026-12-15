@@ -27448,27 +27448,24 @@ Next highlightPanelIfSomeCondition_8109660(void) {
 
 /* ── GetAllianceDependentPanelParamArgs ── */
 /* Two words of a panel-parameter table, picked by the owning object's alliance.
- * Each alliance has an 8-byte entry: the first word goes to r2, the second to r3. */
+ * Each alliance has an 8-byte entry: the param word and the args pointer. */
 typedef struct {
-    u32 first;
-    u32 second;
+    u32 param;
+    u32 args;
 } PanelParamPair;
 
-static PanelParamPair get_alliance_dependent_panel_param_args(u32 table_base, u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
-    u32 entry = table_base + (alliance << 3);
-
+static PanelParamPair get_alliance_dependent_panel_param_args(const PanelParamPair *table, BattleObject *object) {
     PanelParamPair pair;
-    pair.first = LD32(entry);
-    pair.second = LD32(entry + 4);
+    pair.param = table[object->Alliance].param;
+    pair.args = table[object->Alliance].args;
     return pair;
 }
 
 /* GetAllianceDependentPanelParamArgs(r3 = table base, r5 = battle object) -> r2, r3 */
 Next GetAllianceDependentPanelParamArgs(void) {
-    PanelParamPair pair = get_alliance_dependent_panel_param_args(R3, R5);
-    R2 = pair.first;
-    R3 = pair.second;
+    PanelParamPair pair = get_alliance_dependent_panel_param_args(G(PanelParamPair, R3), G(BattleObject, R5));
+    R2 = pair.param;
+    R3 = pair.args;
     RETURN_TO_CALLER();
 }
 
