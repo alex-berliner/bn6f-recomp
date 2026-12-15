@@ -62714,32 +62714,38 @@ Next sub_80D67A6(void) {
 
 /* ── object_snapToPanelRaised ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_object_snapToPanelRaised;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_object_snapToPanelRaised call_object_setCoordinatesFromPanels_object_snapToPanelRaised(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_object_snapToPanelRaised){ R2 };
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_snapToPanelRaised(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 /* Height an object is raised above its panel (16.16 fixed point: 8 pixels). */
 #define PANEL_RAISE_HEIGHT 0x80000
 
 /* Snap the object to its current panel, lifted off the floor: Z is set to the raise
- * height and Y is shifted by the same amount. Returns the panel's Y before the shift. */
-static u32 snap_to_panel_raised(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * height and Y is shifted by the same amount. Returns the panel's Y before the shift.
+ * The object address is handed back through object_addr_out, as the original leaves it
+ * in the same place for the caller.
+ * Y and Z are 16.16 fixed-point values, so they are accessed as full 32-bit words
+ * starting at the Y and Z members. */
+static u32 snap_to_panel_raised(BattleObject *object, u32 object_addr, u32 *object_addr_out) {
     call_object_setCoordinatesFromPanels_object_snapToPanelRaised(object_addr);
 
-    u32 panel_y = LD32(object_addr + oBattleObject_Y);
-    ST32(object_addr + oBattleObject_Y, panel_y + PANEL_RAISE_HEIGHT);
-    ST32(object_addr + oBattleObject_Z, PANEL_RAISE_HEIGHT);
+    u32 *fixed_y = (u32 *)&object->Y;
+    u32 *fixed_z = (u32 *)&object->Z;
+    u32 panel_y = *fixed_y;
+    *fixed_y = panel_y + PANEL_RAISE_HEIGHT;
+    *fixed_z = PANEL_RAISE_HEIGHT;
+    *object_addr_out = object_addr;
     return panel_y;
 }
 
-/* object_snapToPanelRaised(r5 = object) -> r1 = raise height, c/v from the Y addition */
+/* object_snapToPanelRaised(r5 = object) -> r5 = object, r1 = raise height, c/v from the Y addition */
 Next object_snapToPanelRaised(void) {
-    u32 panel_y = snap_to_panel_raised(R5);
+    u32 object_addr;
+    u32 panel_y = snap_to_panel_raised(G(BattleObject, R5), R5, &object_addr);
+    R5 = object_addr;
     R1 = PANEL_RAISE_HEIGHT;
     SET_FLAGS_ADD(panel_y, PANEL_RAISE_HEIGHT);
     RETURN_TO_CALLER();

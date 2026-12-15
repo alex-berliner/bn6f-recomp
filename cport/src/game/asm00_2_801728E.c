@@ -1942,7 +1942,7 @@ done:
 
 /* ── object_applySelfCollision_8019F44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_battle_collisionSetPackedParam_result;
+typedef struct { u32 result, param_high, scratch; bool z, n, c, v; } call_battle_collisionSetPackedParam_result;
 /* register form: generated wrapper: battle_collisionSetPackedParam has no typed C interface yet */
 static inline call_battle_collisionSetPackedParam_result call_battle_collisionSetPackedParam(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -1957,39 +1957,47 @@ static inline call_battle_collisionSetPackedParam_result call_battle_collisionSe
  * Applies the packed bits of the object's SelfDamage halfword:
  *   bits 0-10: damage, kept in the field
  *   bit 15:    double the damage
- *   bit 14:    set StatusEffectBase = 0x10 and HitModifierBase = 1
- *   bit 13:    call battle_collisionSetPackedParam(0xF8) and return its result
- *   bit 12:    call battle_collisionSetPackedParam(0xF7)
+ *   bit 14:    set StatusEffectBase = DAMAGE_PARALYZE_STATUS_EFFECT and HitModifierBase = 1
+ *   bit 13:    call battle_collisionSetPackedParam(SELF_DAMAGE_PARAM_BIT13_TAG) and return its result
+ *   bit 12:    call battle_collisionSetPackedParam(SELF_DAMAGE_PARAM_BIT12_TAG)
  *
  * Flags: N, Z and C are reproduced exactly. V is not modeled: the original
  * leaves it as it was on entry on some paths, and SET_FLAGS_ADD cannot keep it,
  * so it is cleared here. */
 #define SELF_DAMAGE_MASK 0x7FF
+#define SELF_DAMAGE_DOUBLE_BIT 0x8000
+#define SELF_DAMAGE_STATUS_BIT 0x4000
+#define SELF_DAMAGE_PARAM_BIT13_TAG 0xF8
+#define SELF_DAMAGE_PARAM_BIT12_TAG 0xF7
+#define SELF_DAMAGE_PARAM_F8_BIT 0x2000
+#define SELF_DAMAGE_PARAM_F7_BIT 0x1000
+#define DAMAGE_PARALYZE_STATUS_EFFECT 0x10
+#define ADDS_ALL_ONES 0xFFFFFFFFu
+#define ADDS_SIGN_BIT 0x80000000u
 
 typedef struct {
-    u32 r0;
-    u32 flagA;   /* ADDS operands: N/Z/C of the original flags */
-    u32 flagB;
+    u32 result;
+    u32 flag_operand_a;   /* ADDS operands: N/Z/C of the original flags */
+    u32 flag_operand_b;
 } SelfCollisionResult;
 
 /* Operands for ADDS a, b that give `sum` with carry-out `carry`.
  * N and Z come from sum, C from carry. */
-static SelfCollisionResult self_collision_result(u32 r0, u32 sum, bool carry) {
+static SelfCollisionResult self_collision_result(u32 result, u32 sum, bool carry) {
     SelfCollisionResult out;
-    out.r0 = r0;
+    out.result = result;
     if (carry) {
         /* -1 + (sum + 1) = sum with carry out (sum is never 0xFFFFFFFF here) */
-        out.flagA = 0xFFFFFFFFu;
-        out.flagB = sum + 1;
+        out.flag_operand_a = ADDS_ALL_ONES;
+        out.flag_operand_b = sum + 1;
     } else {
-        out.flagA = sum;
-        out.flagB = 0;
+        out.flag_operand_a = sum;
+        out.flag_operand_b = 0;
     }
     return out;
 }
 
-static SelfCollisionResult apply_self_collision(u32 object_addr, u32 r1, u32 r5) {
-    CollisionData *object = G(CollisionData, object_addr);
+static SelfCollisionResult apply_self_collision(CollisionData *object, u32 param_high, u32 battle_object_addr) {
     u32 word = object->SelfDamage;
     u32 damage = word & SELF_DAMAGE_MASK;
     u32 result = damage;
@@ -1997,32 +2005,32 @@ static SelfCollisionResult apply_self_collision(u32 object_addr, u32 r1, u32 r5)
     /* Keep only the damage bits. */
     object->SelfDamage = damage;
 
-    /* Bit 15: double the damage. */
-    if (word & 0x8000) {
+    /* Double the damage. */
+    if (word & SELF_DAMAGE_DOUBLE_BIT) {
         result = damage + damage;
         object->SelfDamage = result;
     }
 
-    /* Bit 14: status effect and hit modifier. */
-    if (word & 0x4000) {
-        object->StatusEffectBase = 0x10;
+    /* Status effect and hit modifier. */
+    if (word & SELF_DAMAGE_STATUS_BIT) {
+        object->StatusEffectBase = DAMAGE_PARALYZE_STATUS_EFFECT;
         object->HitModifierBase = 1;
         result = 1;
     }
 
-    /* Bit 13: callee's result and flags are returned as they are. */
-    if (word & 0x2000) {
+    /* The callee's result and flags are returned as they are. */
+    if (word & SELF_DAMAGE_PARAM_F8_BIT) {
         call_battle_collisionSetPackedParam_result call =
-            call_battle_collisionSetPackedParam(0xF8, r1, r5);
-        u32 sum = call.z ? 0 : (call.n ? 0x80000000u : 1u);
-        return self_collision_result(call.r0, sum, call.c);
+            call_battle_collisionSetPackedParam(SELF_DAMAGE_PARAM_BIT13_TAG, param_high, battle_object_addr);
+        u32 sum = call.z ? 0 : (call.n ? ADDS_SIGN_BIT : 1u);
+        return self_collision_result(call.result, sum, call.c);
     }
 
-    /* Bit 12: callee's r0 is kept, then the shift sets the flags below. */
-    if (word & 0x1000) {
+    /* The callee's result is kept, then the shift sets the flags below. */
+    if (word & SELF_DAMAGE_PARAM_F7_BIT) {
         call_battle_collisionSetPackedParam_result call =
-            call_battle_collisionSetPackedParam(0xF7, r1, r5);
-        result = call.r0;
+            call_battle_collisionSetPackedParam(SELF_DAMAGE_PARAM_BIT12_TAG, param_high, battle_object_addr);
+        result = call.result;
     }
 
     /* The final LSL #1 leaves the original word shifted left by 21 as the
@@ -2030,11 +2038,11 @@ static SelfCollisionResult apply_self_collision(u32 object_addr, u32 r1, u32 r5)
     return self_collision_result(result, word << 21, (word >> 11) & 1);
 }
 
-/* Thin adapter: r0 = object, r1 and r5 passed through to the callee. */
+/* Thin adapter: the object is the first argument, the other two are passed through. */
 Next object_applySelfCollision_8019F44(void) {
-    SelfCollisionResult out = apply_self_collision(R0, R1, R5);
-    R0 = out.r0;
-    SET_FLAGS_ADD(out.flagA, out.flagB);
+    SelfCollisionResult out = apply_self_collision(G(CollisionData, R0), R1, R5);
+    R0 = out.result;
+    SET_FLAGS_ADD(out.flag_operand_a, out.flag_operand_b);
     RETURN_TO_CALLER();
 }
 

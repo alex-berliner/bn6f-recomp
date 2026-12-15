@@ -767,7 +767,7 @@ Next sprite_clearSlot_8002BCC(void) {
 
 /* ── sprite_setScaleParameters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r6, r7; bool z, n, c, v; } call_sprite_setAffineTransform_802FE7A_result;
+typedef struct { u32 word0, word1, word2, result, word4, word6, word7; bool z, n, c, v; } call_sprite_setAffineTransform_802FE7A_result;
 /* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
 static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffineTransform_802FE7A(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -778,30 +778,34 @@ static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffin
     return (call_sprite_setAffineTransform_802FE7A_result){ R0, R1, R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sprite_setScaleParameters: 08002C24-08002C52 THUMB, bn6f sprite.s:946
- * Finds the object's sprite block (the header's high nibble gives its offset).
- * If the sprite's scale flags (low two bits) are clear, returns the sprite offset
- * in r3 and does nothing else. Otherwise applies an affine transform using an
- * index taken from SpriteFlags3, and returns the callee's r3.
- * The original pops r0-r2 back before the call, so the call receives the
- * entry values of r0-r2. */
-static u32 set_scale_parameters(u32 arg0, u32 arg1, u32 arg2, u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+/* sprite_setScaleParameters: 08002C24-08002C52 THUMB, bn6f sprite.s:946 */
+
+/* SpriteFlags: low two bits select the sprite's scale mode. */
+/* SpriteFlags3: bits 1-5 hold the affine transform index. */
+enum {
+    SPRITE_SCALE_FLAGS_MASK = 0x3,
+    SPRITE_AFFINE_INDEX_MASK = 0x3E,
+};
+
+/* Returns the object's sprite offset when its sprite does not use scaling.
+ * Otherwise applies the affine transform selected by SpriteFlags3 and returns
+ * that transform's result. The three affine arguments are forwarded unchanged. */
+static u32 set_scale_parameters(u32 affine_arg0, u32 affine_arg1, u32 affine_arg2, ObjectHeader *object) {
     u32 sprite_offset = object_sprite_offset(object);
     ObjectSprite *sprite = object_sprite(object);
 
-    if ((sprite->SpriteFlags & 3) == 0)
+    if ((sprite->SpriteFlags & SPRITE_SCALE_FLAGS_MASK) == 0)
         return sprite_offset;
 
-    u32 affine_index = (sprite->SpriteFlags3 & 0x3E) >> 1;
-    return call_sprite_setAffineTransform_802FE7A(arg0, arg1, arg2, affine_index).r3;
+    u32 affine_index = (sprite->SpriteFlags3 & SPRITE_AFFINE_INDEX_MASK) >> 1;
+    return call_sprite_setAffineTransform_802FE7A(affine_arg0, affine_arg1, affine_arg2, affine_index).result;
 }
 
-/* sprite_setScaleParameters(r0, r1, r2, r5 = object) -> r3
- * r1/r2 stay as on entry on the early-return path and are left by the callee otherwise.
- * r5 and r4/r6/r7 are preserved on both paths. */
+/* sprite_setScaleParameters(affine args, object) -> result.
+ * On the early return the affine args are returned as passed; otherwise the
+ * transform leaves its own values in those registers. */
 Next sprite_setScaleParameters(void) {
-    R3 = set_scale_parameters(R0, R1, R2, R5);
+    R3 = set_scale_parameters(R0, R1, R2, G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1014,19 +1018,18 @@ static void tail_cont_scalable(u32 scaled_ptr, u32 rounded_offset) {
 }
 
 /* Round the sprite offset in an object header down to a 16-byte boundary
- * and add it to the object pointer, yielding the scalable sprite data pointer.
+ * and add it to the object's address, yielding the scalable sprite data pointer.
  * Then tail-jump into the continuation routine at loc_8002D22. */
-static void sprite_make_scalable(u32 obj_ptr_addr) {
-    ObjectHeader *obj_ptr = G(ObjectHeader, obj_ptr_addr);
-    u32 raw_off = obj_ptr->SpriteOffset;
+static void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr) {
+    u32 raw_off = obj->SpriteOffset;
     u32 rounded = (raw_off >> 4) << 4;
-    u32 scaled  = obj_ptr_addr + rounded;
+    u32 scaled  = obj_addr + rounded;
     tail_cont_scalable(scaled, rounded);
 }
 
 /* sprite_makeScalable(r5 = object ptr) → tail-calls loc_8002D22 */
 Next sprite_makeScalable(void) {
-    sprite_make_scalable(R5);
+    sprite_make_scalable(G(ObjectHeader, R5), R5);
     RETURN_TO_CALLER();
 }
 

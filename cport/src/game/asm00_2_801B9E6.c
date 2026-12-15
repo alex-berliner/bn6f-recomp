@@ -444,71 +444,71 @@ Next battleObject_clearCollisionIfHitAction_801BADE(void) {
 }
 
 /* ── object_reservePanel ── */
+/* Flag bits, named by what they record. */
+enum {
+    PANEL_FLAG_RESERVED = 0x80,              /* panel has a reserver */
+    OBJECT_FLAG_HAS_RESERVED_PANEL = 0x20,   /* object has reserved a panel */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_reservePanel;
+typedef struct { PanelData *panel; u32 aux_a; u32 aux_b; u32 aux_c; bool carry; bool overflow; } call_object_getPanelDataOffset_result_object_reservePanel;
 /* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
 static inline call_object_getPanelDataOffset_result_object_reservePanel call_object_getPanelDataOffset_object_reservePanel(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_reservePanel){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_object_getPanelDataOffset_result_object_reservePanel){
+        R0 == 0 ? NULL : G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Result of object_reservePanel. The adapter writes r0, r1 and r2 from it.
- * r0 = 1 if the panel was reserved, else 0.
- * r1 = 0x20 when reserved, else the callee's r1 (the original leaves it alone).
- * r2 = the reserver pointer when already reserved, 0x80 when reserved now, else the callee's r2.
- * Pass-through values equal what the getPanelDataOffset wrapper already left in the registers. */
+/* Result of reserve_panel. The adapter writes its three output values from it.
+ * result: 1 if the panel was reserved, else 0.
+ * object_flags: OBJECT_FLAG_HAS_RESERVED_PANEL when reserved, else the callee's aux_a.
+ * panel_flags_or_reserver: the panel's existing reserver when already reserved,
+ *   PANEL_FLAG_RESERVED when reserved now, else the callee's aux_b. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
+    u32 result;
+    u32 object_flags;
+    u32 panel_flags_or_reserver;
 } reserve_panel_result;
 
 /* Reserve the panel for an object. The panel must exist and have no reserver yet.
- * On success the panel records the object as its reserver and gets flag 0x80,
- * and the object gets flag 0x20. */
-static reserve_panel_result reserve_panel(u32 x, u32 y, u32 object) {
-    call_object_getPanelDataOffset_result_object_reservePanel found = call_object_getPanelDataOffset_object_reservePanel(x, y);
+ * On success the panel records the object as its reserver and gets PANEL_FLAG_RESERVED,
+ * and the object gets OBJECT_FLAG_HAS_RESERVED_PANEL. */
+static reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object) {
+    call_object_getPanelDataOffset_result_object_reservePanel found = call_object_getPanelDataOffset_object_reservePanel(panel_x, panel_y);
     reserve_panel_result res;
-    u32 panel = found.r0;
-    u32 reserver;
-    u32 panel_flags;
-    u8 object_flags;
+    PanelData *panel;
+    BattleObject *reserver;
 
-    res.r0 = 0;
-    res.r1 = found.r1;
-    res.r2 = found.r2;
-    if (panel == 0)
+    res.result = 0;
+    res.object_flags = found.aux_a;
+    res.panel_flags_or_reserver = found.aux_b;
+    if (found.panel == NULL)               /* no panel here */
+        return res;
+    panel = found.panel;
+
+    reserver = panel->ReserverObjectPtr;
+    res.panel_flags_or_reserver = (u32)(uintptr_t)reserver;   /* the reserver's address as a value */
+    if (reserver != NULL)                  /* already reserved by someone */
         return res;
 
-    reserver = LD32(panel + oPanelData_ReserverObjectPtr);
-    res.r2 = reserver;
-    if (reserver != 0)                     /* already reserved by someone */
-        return res;
+    panel->ReserverObjectPtr = (BattleObject *)object;
+    panel->Flags |= PANEL_FLAG_RESERVED;
+    object->Flags |= OBJECT_FLAG_HAS_RESERVED_PANEL;
 
-    ST32(panel + oPanelData_ReserverObjectPtr, object);
-
-    panel_flags = LD32(panel + oPanelData_Flags) | 0x80;
-    ST32(panel + oPanelData_Flags, panel_flags);
-
-    object_flags = (u8)(LD8(object + oObjectHeader_Flags) | 0x20);
-    ST8(object + oObjectHeader_Flags, object_flags);
-
-    /* The original leaves r1 = 0x20 (from the mov before the object flag update)
-     * and r2 = 0x80 on this path. */
-    res.r0 = 1;
-    res.r1 = 0x20;
-    res.r2 = 0x80;
+    res.result = 1;
+    res.object_flags = OBJECT_FLAG_HAS_RESERVED_PANEL;
+    res.panel_flags_or_reserver = PANEL_FLAG_RESERVED;
     return res;
 }
 
-/* object_reservePanel(r0 = x, r1 = y, r5 = object) -> r0 = 1 if reserved, else 0 */
+/* object_reservePanel(x, y, object) -> 1 if reserved, else 0 */
 Next object_reservePanel(void) {
-    reserve_panel_result res = reserve_panel(R0, R1, R5);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
+    reserve_panel_result res = reserve_panel(R0, R1, G(ObjectHeader, R5));
+    R0 = res.result;
+    R1 = res.object_flags;
+    R2 = res.panel_flags_or_reserver;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

@@ -3315,21 +3315,21 @@ Next CopyBackgroundTiles_PET_811EF70(void) {
 
 /* ── ow_renderMapNameHudGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_sub_8123360_result;
+typedef struct { u32 present; u32 extra; } call_sub_8123360_result;
 /* register form: generated wrapper: isPetNaviPresent_8123360 has no typed C interface yet */
 static inline call_sub_8123360_result call_sub_8123360(void) {
     GUEST_CALL(isPetNaviPresent_8123360);
     return (call_sub_8123360_result){ R0, R4 };
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+typedef struct { u32 navi; u32 state; } call_GetCurPETNavi_result;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result;
+typedef struct { u32 stat; u32 extra; } call_GetCurPETNaviStatsHword_result;
 /* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
 static inline call_GetCurPETNaviStatsHword_result call_GetCurPETNaviStatsHword(u32 r0, u32 r1) {
     R0 = r0;
@@ -3338,7 +3338,7 @@ static inline call_GetCurPETNaviStatsHword_result call_GetCurPETNaviStatsHword(u
     return (call_GetCurPETNaviStatsHword_result){ R0, R3 };
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
+typedef struct { u32 unk_5, unk_6, unk_7, unk_8, unk_9, unk_10, unk_11, unk_12; } call_renderTextGfx_8045F8C_result;
 /* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
 static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -3361,74 +3361,79 @@ static inline void call_sprite_repackAndQueueTiles_811F5DC(u32 src, u32 dst, u32
 
 /* Map-name HUD refresh (overworld).
  *
- * What the original does, in order:
- *   1. Fetches the toolkit's "unk200a220" record and either clears its two
- *      cached stat words or refreshes them from the current PET navi
- *      (stats 0x40 and 0x42), depending on what isPetNaviPresent_8123360 reports.
+ * What it does, in order:
+ *   1. Fetches the toolkit's stat cache record and either clears its two
+ *      cached stat words or refreshes them from the current PET navi,
+ *      depending on whether a PET navi is present.
  *   2. Renders the current map's name text (9 glyphs) into the scratch tile
- *      buffer at 0x200BEA0 via renderTextGfx_8045F8C.
+ *      buffer at 0x200BEA0.
  *   3. Repacks that buffer and queues the tiles to VRAM at 0x06015000.
  *
- * Register behaviour: the original pushes r4-r7 and pops them, so those four
- * exit unchanged; r8-r12 are whatever renderTextGfx_8045F8C leaves behind
- * (sprite_repackAndQueueTiles_811F5DC preserves them), so they pass straight
- * through from that call. r0-r3, the flags and lr are free.
+ * The four caller working values come back unchanged, and the upper values
+ * from the text render pass straight through to the caller.
  */
-struct mapname_hud_regs {
-    u32 r4, r5, r6, r7;        /* restored to their entry values */
-    u32 r8, r9, r10, r11, r12; /* pass-through from renderTextGfx_8045F8C */
+enum {
+    NAVI_STAT_CACHE_A = 0x40,         /* navi stat cached into Unk_08 */
+    NAVI_STAT_CACHE_B = 0x42,         /* navi stat cached into Unk_0c */
+    MAP_NAME_RENDER_FLAGS = 0xF0,     /* text render flags for map names */
+    MAP_NAME_GLYPH_COUNT = 9,         /* glyphs in one map name */
+    MAP_NAME_VRAM_DEST_ow_renderMapNameHudGfx = 0x6015000,   /* VRAM: map-name tiles */
 };
 
-static struct mapname_hud_regs render_map_name_hud_gfx(u32 toolkit_addr, u32 r4,
-                                                       u32 r5, u32 r6, u32 r7)
+struct mapname_hud_regs {
+    u32 caller_a, caller_b, caller_c, caller_d;  /* restored to the caller's values */
+    u32 passthrough_8, passthrough_9, passthrough_10, passthrough_11, passthrough_12;
+};
+
+static struct mapname_hud_regs render_map_name_hud_gfx(u32 caller_a, u32 caller_b,
+                                                       u32 caller_c, u32 caller_d)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *pet_stats = eToolkit.Unk200a220_Ptr;
     struct mapname_hud_regs out;
     call_renderTextGfx_8045F8C_result gfx;
 
-    S200A220 *pet_stats = toolkit->Unk200a220_Ptr;
-
-    if (call_sub_8123360().r0 == 0) {
-        /* Nothing to read from the PET: clear both cached stat words. */
+    if (call_sub_8123360().present == 0) {
+        /* No PET navi present: clear both cached stat words. */
         pet_stats->Unk_08 = 0;
         pet_stats->Unk_0c = 0;
     } else {
-        /* Cache the current navi's stat words 0x40 and 0x42. */
-        u32 navi = call_GetCurPETNavi().r0;
-        pet_stats->Unk_08 = call_GetCurPETNaviStatsHword(navi, 0x40).r0;
-        pet_stats->Unk_0c = call_GetCurPETNaviStatsHword(navi, 0x42).r0;
+        /* Cache the current navi's two stats. */
+        u32 navi = call_GetCurPETNavi().navi;
+        pet_stats->Unk_08 = call_GetCurPETNaviStatsHword(navi, NAVI_STAT_CACHE_A).stat;
+        pet_stats->Unk_0c = call_GetCurPETNaviStatsHword(navi, NAVI_STAT_CACHE_B).stat;
     }
 
     /* Render the map-name text into the scratch tile buffer at 0x200BEA0. */
-    gfx = call_renderTextGfx_8045F8C(A_TextScriptMapNames, /* text script: map names */
-                                     0xF0,                 /* render flags */
-                                     A_unk_200BEA0,        /* tile buffer */
+    gfx = call_renderTextGfx_8045F8C(A_TextScriptMapNames,   /* text script: map names */
+                                     MAP_NAME_RENDER_FLAGS,
+                                     A_unk_200BEA0,          /* tile buffer */
                                      0,
-                                     9,                    /* glyph count */
+                                     MAP_NAME_GLYPH_COUNT,
                                      1,
-                                     A_textFontGlyphTiles_86A5D60,      /* glyph/layout table */
+                                     A_textFontGlyphTiles_86A5D60,  /* glyph/layout table */
                                      0);
 
     /* Repack the rendered tiles and queue them to VRAM at 0x06015000. */
     call_sprite_repackAndQueueTiles_811F5DC(A_unk_200BEA0, A_ow_RenderedMapNameGfx,
-                                            0x6015000, 9);
+                                            MAP_NAME_VRAM_DEST_ow_renderMapNameHudGfx,
+                                            MAP_NAME_GLYPH_COUNT);
 
-    out.r4 = r4;
-    out.r5 = r5;
-    out.r6 = r6;
-    out.r7 = r7;
-    out.r8 = gfx.r8;
-    out.r9 = gfx.r9;
-    out.r10 = gfx.r10;
-    out.r11 = gfx.r11;
-    out.r12 = gfx.r12;
+    out.caller_a = caller_a;
+    out.caller_b = caller_b;
+    out.caller_c = caller_c;
+    out.caller_d = caller_d;
+    out.passthrough_8 = gfx.unk_8;
+    out.passthrough_9 = gfx.unk_9;
+    out.passthrough_10 = gfx.unk_10;
+    out.passthrough_11 = gfx.unk_11;
+    out.passthrough_12 = gfx.unk_12;
     return out;
 }
 
 Next ow_renderMapNameHudGfx(void) {
-    struct mapname_hud_regs out = render_map_name_hud_gfx(R10, R4, R5, R6, R7);
-    R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
-    R8 = out.r8, R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12;
+    struct mapname_hud_regs out = render_map_name_hud_gfx(R4, R5, R6, R7);
+    R4 = out.caller_a, R5 = out.caller_b, R6 = out.caller_c, R7 = out.caller_d;
+    R8 = out.passthrough_8, R9 = out.passthrough_9, R10 = out.passthrough_10, R11 = out.passthrough_11, R12 = out.passthrough_12;
     RETURN_TO_CALLER();
 }
 
@@ -3507,27 +3512,14 @@ Next updateMapNameDisplay_811F014(void) {
 
 /* ── drawMapNamesScreen_811F050 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_gameState_getProtectedBugfrags_803D0F4_result;
+typedef struct { u32 bugfrags; } call_gameState_getProtectedBugfrags_803D0F4_result;
 /* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
 static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_getProtectedBugfrags_803D0F4(void) {
     GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
     return (call_gameState_getProtectedBugfrags_803D0F4_result){ R0 };
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_drawMapNamesScreen_811F050;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_drawMapNamesScreen_811F050 call_renderTextGfx_8045F8C_drawMapNamesScreen_811F050(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_drawMapNamesScreen_811F050){ R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit);
 
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
@@ -3535,30 +3527,51 @@ static inline void call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_81
     transfer_tiles(src, dst, width, height);
 }
 
+/* VRAM destination and size of the map names tile upload */
+#define MAP_NAMES_TILES_VRAM_ADDR 0x6015400
+#define MAP_NAMES_TILE_ROWS 6
+
+/* Text renderer settings for the map names screen */
+#define MAP_NAMES_TEXT_FONT 6
+#define MAP_NAMES_TEXT_PALETTE 1
+#define MAP_NAMES_TEXT_SCRIPT_ENTRY 0xF2 /* text script entry: map names */
+
+/* register form: the text renderer reads its font, palette, destination and glyph
+ * source from the guest argument registers, which only a register write can set */
+static void render_map_names_text(void) {
+    R0 = A_TextScriptMapNames;
+    R1 = MAP_NAMES_TEXT_SCRIPT_ENTRY;
+    R2 = A_mapNamesTextWorkBuffer;
+    R3 = 0;
+    R4 = MAP_NAMES_TEXT_FONT;
+    R5 = MAP_NAMES_TEXT_PALETTE;
+    R6 = A_textFontGlyphTiles_86A5D60;
+    R7 = 0;
+    R0 = render_text_entry(R0, R1, A_eToolkit);
+}
+
 /* drawMapNamesScreen_811F050 (0811F050-0811F08C THUMB).
  * Stores the protected bugfrag count in the toolkit, then draws the map names
- * text and queues its tilemap upload. r10 is the toolkit pointer on entry. */
-static void draw_map_names_screen(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 bugfragCount = call_gameState_getProtectedBugfrags_803D0F4().r0;
-    S200A220 *mapNamesState = toolkit->Unk200a220_Ptr;
+ * text and queues its tilemap upload. */
+static void draw_map_names_screen(void) {
+    u32 bugfragCount = call_gameState_getProtectedBugfrags_803D0F4().bugfrags;
+    S200A220 *mapNamesState = eToolkit.Unk200a220_Ptr;
     mapNamesState->Unk_08 = bugfragCount;
 
-    /* Render the map names text (font 6, palette 1) into the work buffer. */
-    call_renderTextGfx_8045F8C_drawMapNamesScreen_811F050(A_TextScriptMapNames, 0xF2, A_mapNamesTextWorkBuffer,
-                               0, 6, 1, A_textFontGlyphTiles_86A5D60, 0);
+    /* Render the map names text into the work buffer. */
+    render_map_names_text();
 
     /* Queue the work buffer as tiles for the map names screen tilemap. */
     call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_811F050(A_mapNamesTextWorkBuffer,
                                             A_eMapNamesScreenTilemap,
-                                            0x6015400, 6);
+                                            MAP_NAMES_TILES_VRAM_ADDR, MAP_NAMES_TILE_ROWS);
 }
 
-/* Thin adapter. The original restores r4-r7 from its push/pop, so the callee's
- * argument values left in them are put back to their entry values here. */
+/* Thin adapter. The original restores its saved registers, so the values the
+ * text renderer setup left in them are put back to their entry values here. */
 Next drawMapNamesScreen_811F050(void) {
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
-    draw_map_names_screen(R10);
+    draw_map_names_screen();
     R4 = entryR4;
     R5 = entryR5;
     R6 = entryR6;
@@ -3574,20 +3587,7 @@ static inline u32 call_getCurrentMapBgm_811F290(void) {
     return R0;
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_drawCurrentMapName_811F08C;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_drawCurrentMapName_811F08C call_renderTextGfx_8045F8C_drawCurrentMapName_811F08C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_drawCurrentMapName_811F08C){ R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit);
 
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
@@ -3595,35 +3595,53 @@ static inline void call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_81
     transfer_tiles(src, dst, width, height);
 }
 
-/* Registers the original pops back on return (r4-r7); the callees clobber them. */
+enum {
+    MAP_NAME_TILE_COUNT = 12,          /* tiles in the map-name text graphic */
+    MAP_NAME_VRAM_DEST = 0x6015780     /* VRAM slot of the map name */
+};
+
+/* register form: the text renderer reads its extra inputs (destination buffer, tile count,
+ * flags, glyph tile table) from the guest registers, which the call must set up first */
+static void render_map_name_text(u32 mapBgm) {
+    R0 = A_TextScriptMapNames;
+    R1 = mapBgm;
+    R2 = A_byte_200C620;
+    R3 = 0;
+    R4 = MAP_NAME_TILE_COUNT;
+    R5 = 1;
+    R6 = A_textFontGlyphTiles_86A5D60;
+    R7 = 0;
+    render_text_entry(A_TextScriptMapNames, mapBgm, A_eToolkit);
+}
+
+/* Values the original restores from the stack on return; the callees clobber them. */
 typedef struct {
-    u32 r4, r5, r6, r7;
+    u32 first, second, third, fourth;
 } MapNameSavedRegs;
 
 /* Draw the current map's name into the text graphics buffer, then queue its tiles.
- * Returns the caller's r4-r7, which the original restores from the stack. */
-static MapNameSavedRegs draw_current_map_name(u32 savedR4, u32 savedR5, u32 savedR6, u32 savedR7) {
+ * Returns the caller's preserved values, which the original restores from the stack. */
+static MapNameSavedRegs draw_current_map_name(u32 savedFirst, u32 savedSecond, u32 savedThird, u32 savedFourth) {
     u32 mapBgm = call_getCurrentMapBgm_811F290();
 
     /* Render the map name for the current BGM's text script. */
-    call_renderTextGfx_8045F8C_drawCurrentMapName_811F08C(A_TextScriptMapNames, mapBgm, A_byte_200C620, 0,
-                               12, 1, A_textFontGlyphTiles_86A5D60, 0);
+    render_map_name_text(mapBgm);
 
-    /* Repack the rendered text and queue it as 12 tiles at VRAM 0x6015780. */
+    /* Repack the rendered text and queue it as tiles at the map-name VRAM slot. */
     call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(A_byte_200C620, A_eMapNameTextGfxBuffer,
-                                            0x6015780, 12);
+                                            MAP_NAME_VRAM_DEST, MAP_NAME_TILE_COUNT);
 
-    MapNameSavedRegs regs = { savedR4, savedR5, savedR6, savedR7 };
-    return regs;
+    MapNameSavedRegs saved = { savedFirst, savedSecond, savedThird, savedFourth };
+    return saved;
 }
 
-/* drawCurrentMapName_811F08C: r4-r7 are restored to their entry values. */
+/* drawCurrentMapName_811F08C: the preserved registers are restored to their entry values. */
 Next drawCurrentMapName_811F08C(void) {
-    MapNameSavedRegs regs = draw_current_map_name(R4, R5, R6, R7);
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
+    MapNameSavedRegs saved = draw_current_map_name(R4, R5, R6, R7);
+    R4 = saved.first;
+    R5 = saved.second;
+    R6 = saved.third;
+    R7 = saved.fourth;
     RETURN_TO_CALLER();
 }
 

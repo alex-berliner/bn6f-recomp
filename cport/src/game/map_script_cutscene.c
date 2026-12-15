@@ -2290,7 +2290,7 @@ Next cutscene_end_8036ED4(void) {
 
 /* ── cutscene_forceEndCurrent_8036EFE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_cutscene_forceEndCurrent_8036EFE;
+typedef struct { u32 result; u32 scratch; bool carry; bool overflow; } call_ClearEventFlagFromImmediate_result_cutscene_forceEndCurrent_8036EFE;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline call_ClearEventFlagFromImmediate_result_cutscene_forceEndCurrent_8036EFE call_ClearEventFlagFromImmediate_cutscene_forceEndCurrent_8036EFE(u32 r0, u32 r1) {
     R0 = r0;
@@ -2299,25 +2299,30 @@ static inline call_ClearEventFlagFromImmediate_result_cutscene_forceEndCurrent_8
     return (call_ClearEventFlagFromImmediate_result_cutscene_forceEndCurrent_8036EFE){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* The cutscene-active event flag (EVENT_1731, 0x1731), given as its two bytes */
+enum {
+    CUTSCENE_ACTIVE_FLAG_HIGH_BYTE = 0x17,
+    CUTSCENE_ACTIVE_FLAG_LOW_BYTE = 0x31,
+};
+
 /* Force the current cutscene to end: point its script position and skip-continuation
- * at the dummy script, clear the continuation, then clear EVENT_1731.
- * The adapter's outputs (r1, r3) come from the ClearEventFlagFromImmediate call. */
-static void cutscene_forceEnd_current(u32 toolkit) {
-    u32 cutscene = LD32(toolkit + oToolkit_CutsceneStatePtr);
+ * at the dummy script, clear the continuation, then clear the cutscene-active event flag. */
+static void cutscene_forceEnd_current(void) {
+    CutsceneState *cutscene = eToolkit.CutsceneStatePtr;
     u32 dummy_script = A_DummyCutsceneScript;
 
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos, CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos2, dummy_script);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos3, dummy_script);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos4, dummy_script);
-    ST32(cutscene + oCutsceneState_CutsceneScriptAfterCutsceneSkip, 0);
+    cutscene->CutsceneScriptPos = CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1;
+    cutscene->CutsceneScriptPos2 = dummy_script;
+    cutscene->CutsceneScriptPos3 = dummy_script;
+    cutscene->CutsceneScriptPos4 = dummy_script;
+    cutscene->CutsceneScriptAfterCutsceneSkip = 0;
 
-    /* EVENT_1731 is passed as r0 = 0x17, r1 = 0x31 */
-    call_ClearEventFlagFromImmediate_cutscene_forceEndCurrent_8036EFE(0x17, 0x31);
+    call_ClearEventFlagFromImmediate_cutscene_forceEndCurrent_8036EFE(
+        CUTSCENE_ACTIVE_FLAG_HIGH_BYTE, CUTSCENE_ACTIVE_FLAG_LOW_BYTE);
 }
 
 Next cutscene_forceEndCurrent_8036EFE(void) {
-    cutscene_forceEnd_current(R10);
+    cutscene_forceEnd_current();
     RETURN_TO_CALLER();
 }
 

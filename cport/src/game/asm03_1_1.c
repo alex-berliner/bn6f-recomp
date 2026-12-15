@@ -854,7 +854,7 @@ Next shopBuyMenu_confirm_803ABB4(void) {
 
 /* ── markBattleObjCurDone_803ABDC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_markBattleObjCurDone_803ABDC;
+typedef struct { u32 soundArg, scratchA, scratchB, savedObject, toolkit; bool c, v; } call_PlaySoundEffect_result_markBattleObjCurDone_803ABDC;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_markBattleObjCurDone_803ABDC call_PlaySoundEffect_markBattleObjCurDone_803ABDC(u32 r0, u32 r2) {
     R0 = r0;
@@ -865,62 +865,68 @@ static inline call_PlaySoundEffect_result_markBattleObjCurDone_803ABDC call_Play
 
 /* markBattleObjCurDone_803ABDC: 0803ABDC-0803ABF4 THUMB, bn6f asm03_1_1.s:4451
  * Marks a battle object's current move as done. If the object is not already
- * marked (state byte at +8 is not 0x3F), it plays the cursor-move sound, clears
- * the byte at +0x13, and sets the state to 0x3F.
- * Returns r0 = 0x3F on both paths. */
+ * marked (state byte is not the "done" state), it plays the cursor-move sound,
+ * clears the panel Y byte, and sets the state to "done".
+ * Returns the "done" state value on both paths. */
 
-/* Result: r0 value, plus two operands whose CMP leaves the flags the original leaves. */
+enum {
+    BATTLE_OBJ_STATE_CUR_DONE = 0x3F,
+};
+
+#define FLAG_OPERAND_SIGN_BIT 0x80000000u
+
+/* Result: the done state, plus two operands whose CMP leaves the flags the original leaves. */
 typedef struct {
-    u32 r0;
-    u32 flag_a;
-    u32 flag_b;
+    u32 doneState;
+    u32 flagOperandA;
+    u32 flagOperandB;
 } CurDoneResult;
 
-static CurDoneResult mark_battle_obj_cur_done(u32 battle_obj, u32 sound_arg) {
+static CurDoneResult mark_battle_obj_cur_done(BattleObject *obj, u32 sound_arg) {
     CurDoneResult out;
-    out.r0 = 0x3F;
+    out.doneState = BATTLE_OBJ_STATE_CUR_DONE;
 
     /* Already marked done: the original's CMP gives Z=1, N=0, C=1, V=0. */
-    if (LD8(battle_obj + 8) == 0x3F) {
-        out.flag_a = 0x3F;
-        out.flag_b = 0x3F;
+    if (obj->CurState == BATTLE_OBJ_STATE_CUR_DONE) {
+        out.flagOperandA = BATTLE_OBJ_STATE_CUR_DONE;
+        out.flagOperandB = BATTLE_OBJ_STATE_CUR_DONE;
         return out;
     }
 
     call_PlaySoundEffect_result_markBattleObjCurDone_803ABDC snd = call_PlaySoundEffect_markBattleObjCurDone_803ABDC(SOUND_CUR_MOVE_80, sound_arg);
 
-    ST8(battle_obj + 0x13, 0);
-    ST8(battle_obj + 8, 0x3F);
+    obj->PanelY = 0;
+    obj->CurState = BATTLE_OBJ_STATE_CUR_DONE;
 
-    /* The final MOVS of 0x3F leaves N=0, Z=0. C and V are still the ones
+    /* The final MOVS of the done state leaves N=0, Z=0. C and V are still the ones
      * PlaySoundEffect left behind, so pick CMP operands that reproduce them. */
     if (snd.c) {
         if (snd.v) {
-            out.flag_a = 0x80000000u;   /* C=1, V=1 */
-            out.flag_b = 1;
+            out.flagOperandA = FLAG_OPERAND_SIGN_BIT;   /* C=1, V=1 */
+            out.flagOperandB = 1;
         } else {
-            out.flag_a = 1;             /* C=1, V=0 */
-            out.flag_b = 0;
+            out.flagOperandA = 1;                       /* C=1, V=0 */
+            out.flagOperandB = 0;
         }
     } else {
         if (snd.v) {
             /* C=0, V=1 with N=0, Z=0 cannot be produced by CMP. Falls back to C=1, V=1.
              * Verify that PlaySoundEffect never ends in this state. */
-            out.flag_a = 0x80000000u;
-            out.flag_b = 1;
+            out.flagOperandA = FLAG_OPERAND_SIGN_BIT;
+            out.flagOperandB = 1;
         } else {
-            out.flag_a = 0;             /* C=0, V=0 */
-            out.flag_b = 0x80000001u;
+            out.flagOperandA = 0;                       /* C=0, V=0 */
+            out.flagOperandB = FLAG_OPERAND_SIGN_BIT + 1;
         }
     }
     return out;
 }
 
-/* markBattleObjCurDone_803ABDC(r2 = sound arg, r5 = battle object) -> r0 = 0x3F */
+/* markBattleObjCurDone_803ABDC(r2 = sound arg, r5 = battle object) -> r0 = done state */
 Next markBattleObjCurDone_803ABDC(void) {
-    CurDoneResult res = mark_battle_obj_cur_done(R5, R2);
-    R0 = res.r0;
-    SET_FLAGS_CMP(res.flag_a, res.flag_b);
+    CurDoneResult res = mark_battle_obj_cur_done(G(BattleObject, R5), R2);
+    R0 = res.doneState;
+    SET_FLAGS_CMP(res.flagOperandA, res.flagOperandB);
     RETURN_TO_CALLER();
 }
 

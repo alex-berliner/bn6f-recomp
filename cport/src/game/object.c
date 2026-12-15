@@ -2119,28 +2119,53 @@ Next battle_initRefreshPanelParams_800C8F0(void) {
 
 /* ── object_getPanelParameters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_getPanelParameters;
+typedef struct {
+    PanelData *panelData;   /* panel data pointer, NULL if the object has none */
+    u32 extraOut;           /* the extra argument, passed back unchanged */
+    u32 extraWord2;         /* not used by this part */
+    u32 extraWord3;         /* not used by this part */
+    bool carry;
+    bool overflow;
+} call_object_getPanelDataOffset_result_object_getPanelParameters;
 /* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_getPanelParameters call_object_getPanelDataOffset_object_getPanelParameters(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_object_getPanelDataOffset_result_object_getPanelParameters call_object_getPanelDataOffset_object_getPanelParameters(u32 object, u32 extra) {
+    R0 = object;
+    R1 = extra;
     GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_getPanelParameters){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_object_getPanelDataOffset_result_object_getPanelParameters){ G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of the panel lookup: the flags word, and the extra value handed back unchanged. */
+typedef struct {
+    u32 flags;
+    u32 extra;
+} PanelLookup;
+
+/* Looks up the panel data of the object. The flags word is 0 if the object has no panel data. */
+static PanelLookup find_panel_parameters(u32 object, u32 extra) {
+    call_object_getPanelDataOffset_result_object_getPanelParameters found =
+        call_object_getPanelDataOffset_object_getPanelParameters(object, extra);
+    PanelLookup lookup;
+    lookup.extra = found.extraOut;
+    if (found.panelData == NULL) {
+        lookup.flags = 0;
+    } else {
+        lookup.flags = found.panelData->Flags;
+    }
+    return lookup;
 }
 
 /* object_getPanelParameters: returns the flags word of the object's panel data,
  * or 0 if the object has no panel data. */
 u32 get_panel_parameters(u32 object, u32 extra) {
-    /* extra (r1) is forwarded unchanged to object_getPanelDataOffset. */
-    u32 panelData = call_object_getPanelDataOffset_object_getPanelParameters(object, extra).r0;
-    if (panelData == 0)
-        return 0;
-    return LD32(panelData + oPanelData_Flags);
+    return find_panel_parameters(object, extra).flags;
 }
 
-/* object_getPanelParameters(r0 = object, r1 = extra) -> r0 */
+/* object_getPanelParameters(r0 = object, r1 = extra) -> r0, r1 */
 Next object_getPanelParameters(void) {
-    R0 = get_panel_parameters(R0, R1);
+    PanelLookup found = find_panel_parameters(R0, R1);
+    R0 = found.flags;
+    R1 = found.extra;
     RETURN_TO_CALLER();
 }
 
@@ -2901,7 +2926,23 @@ Next object_isCurrentPanelValid(void) {
 
 /* ── object_checkPanelParameters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelParameters_result_object_checkPanelParameters;
+
+/* NOTE: the register-free request cannot be fully met here. The callee
+ * object_getPanelParameters has no typed interface that returns its C and V
+ * flags, and the forbidden-bit path must reproduce them. The typed signature
+ * get_panel_parameters(u32, u32) -> u32 would lose them, so the generated
+ * wrapper stays until the callee gets a typed interface that returns them.
+ * The callee's second result is returned through PanelCheckResult.panel_aux.
+ */
+typedef struct {
+    u32 flags;          /* status flags word of the panel */
+    u32 aux;            /* the callee's second result */
+    u32 extra_word_a;   /* the callee leaves these; not read here */
+    u32 extra_word_b;
+    bool carry;         /* C flag left by the callee */
+    bool overflow;      /* V flag left by the callee */
+} call_object_getPanelParameters_result_object_checkPanelParameters;
+
 /* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
 static inline call_object_getPanelParameters_result_object_checkPanelParameters call_object_getPanelParameters_object_checkPanelParameters(u32 r0, u32 r1) {
     R0 = r0;
@@ -2912,19 +2953,24 @@ static inline call_object_getPanelParameters_result_object_checkPanelParameters 
 
 /* object_checkPanelParameters: 0800CC86-0800CCA6 THUMB
  *
- * Does the panel at (r0, r1) pass the flag test? The panel's parameter word
+ * Does the panel at (object, aux) pass the flag test? The panel's flags word
  * must be non-empty, must have none of the wanted-clear bits, and must have
  * all of the wanted-set bits. Returns 1 if it passes, else 0.
  *
- * The original's final C and V flags depend on the path taken:
+ * The final C and V flags depend on the path taken:
  *   - pass:                   CMP of (1, 0)-like operands, so C=1 V=0
- *   - panel word is empty or has a forbidden bit:
+ *   - flags empty or forbidden bit set:
  *                             C and V are left over from the callee
- *   - a required bit is missing:
- *                             C and V come from CMP(masked, want_set)
+ *   - a wanted bit is missing:
+ *                             C and V come from CMP(masked, wanted_set)
  * Each path returns the operands of the CMP that yields those C and V,
  * and the adapter applies them before setting N and Z.
  */
+
+/* Operand values used to build a CMP with overflow or a full borrow. */
+#define SIGNED_MIN_32 0x80000000u
+#define SIGNED_MAX_32 0x7FFFFFFFu
+#define ALL_BITS_32   0xFFFFFFFFu
 
 /* Operands of a CMP whose C and V flags equal the given values. */
 typedef struct {
@@ -2936,43 +2982,44 @@ static CmpOperands cmp_operands_for_cv(bool carry, bool overflow) {
     CmpOperands ops;
     if (carry) {
         if (overflow) {
-            ops.lhs = 0x80000000u; ops.rhs = 1u;            /* C=1, V=1 */
+            ops.lhs = SIGNED_MIN_32; ops.rhs = 1u;      /* C=1, V=1 */
         } else {
-            ops.lhs = 1u; ops.rhs = 0u;                      /* C=1, V=0 */
+            ops.lhs = 1u; ops.rhs = 0u;                  /* C=1, V=0 */
         }
     } else {
         if (overflow) {
-            ops.lhs = 0x7FFFFFFFu; ops.rhs = 0xFFFFFFFFu;    /* C=0, V=1 */
+            ops.lhs = SIGNED_MAX_32; ops.rhs = ALL_BITS_32;  /* C=0, V=1 */
         } else {
-            ops.lhs = 0u; ops.rhs = 1u;                      /* C=0, V=0 */
+            ops.lhs = 0u; ops.rhs = 1u;                  /* C=0, V=0 */
         }
     }
     return ops;
 }
 
 typedef struct {
-    u32 result;     /* value for r0 */
-    u32 cmp_lhs;    /* CMP operands that give the final C and V */
+    u32 result;      /* value returned to the caller */
+    u32 cmp_lhs;     /* CMP operands that give the final C and V */
     u32 cmp_rhs;
+    u32 panel_aux;   /* the callee's second result, passed back unchanged */
 } PanelCheckResult_object_checkPanelParameters;
 
-static PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object_arg, u32 aux_arg,
-                                          u32 want_set, u32 want_clear) {
+static PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux,
+                                          u32 wanted_set, u32 wanted_clear) {
     call_object_getPanelParameters_result_object_checkPanelParameters panel =
-        call_object_getPanelParameters_object_checkPanelParameters(object_arg, aux_arg);
+        call_object_getPanelParameters_object_checkPanelParameters(object, aux);
     PanelCheckResult_object_checkPanelParameters out;
     CmpOperands ops;
-    u32 set_bits = panel.r0 & want_set;
+    u32 set_bits = panel.flags & wanted_set;
 
-    if (panel.r0 == 0 || (panel.r0 & want_clear) != 0) {
+    if (panel.flags == 0 || (panel.flags & wanted_clear) != 0) {
         /* No flags, or a forbidden flag is set: fail. C and V are the callee's. */
         out.result = 0;
-        ops = cmp_operands_for_cv(panel.c, panel.v);
-    } else if (set_bits != want_set) {
-        /* A required flag is missing: fail. C and V come from the compare. */
+        ops = cmp_operands_for_cv(panel.carry, panel.overflow);
+    } else if (set_bits != wanted_set) {
+        /* A wanted flag is missing: fail. C and V come from the compare. */
         out.result = 0;
         ops.lhs = set_bits;
-        ops.rhs = want_set;
+        ops.rhs = wanted_set;
     } else {
         /* Pass: the final compare was equal, so C=1 and V=0. */
         out.result = 1;
@@ -2981,15 +3028,17 @@ static PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object
 
     out.cmp_lhs = ops.lhs;
     out.cmp_rhs = ops.rhs;
+    out.panel_aux = panel.aux;
     return out;
 }
 
-/* object_checkPanelParameters(r0 = object, r1 = aux, r2 = wanted set, r3 = wanted clear) -> r0 */
+/* object_checkPanelParameters(object, aux, wanted set, wanted clear) -> result */
 Next object_checkPanelParameters(void) {
     PanelCheckResult_object_checkPanelParameters check = check_panel_flags(R0, R1, R2, R3);
     SET_FLAGS_CMP(check.cmp_lhs, check.cmp_rhs);   /* sets C and V (and N, Z) */
     SET_FLAGS_NZ(check.result);                    /* overrides N and Z only */
     R0 = check.result;
+    R1 = check.panel_aux;
     RETURN_TO_CALLER();
 }
 

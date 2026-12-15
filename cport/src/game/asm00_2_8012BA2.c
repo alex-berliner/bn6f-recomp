@@ -10237,7 +10237,14 @@ Next battle_pickRandomAllianceFilteredPanel_8015C48(void) {
 
 /* ── sub_8015C94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r6; bool c, v; } call_object_getPanelsExceptCurrentFiltered_result;
+typedef struct {
+    u32 entry_count;   /* number of panels collected into the list */
+    u32 scan_cursor;   /* left behind by the callee; meaning not known */
+    u32 scan_limit;    /* left behind by the callee; meaning not known */
+    u32 scan_tag;      /* left behind by the callee; meaning not known */
+    u32 scan_saved;    /* left behind by the callee; meaning not known */
+    bool c, v;
+} call_object_getPanelsExceptCurrentFiltered_result;
 /* register form: generated wrapper: object_getPanelsExceptCurrentFiltered has no typed C interface yet */
 static inline call_object_getPanelsExceptCurrentFiltered_result call_object_getPanelsExceptCurrentFiltered(u32 r2, u32 r3, u32 r5, u32 r7) {
     R2 = r2;
@@ -10248,7 +10255,12 @@ static inline call_object_getPanelsExceptCurrentFiltered_result call_object_getP
     return (call_object_getPanelsExceptCurrentFiltered_result){ R0, R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_8015C94;
+typedef struct {
+    u32 positive_seed;   /* new RNG seed with the sign bit cleared */
+    u32 rng_scratch_a;   /* left behind by the callee */
+    u32 rng_scratch_b;   /* left behind by the callee */
+    u32 rng_scratch_c;   /* left behind by the callee */
+} call_GetPositiveSignedRNG_result_sub_8015C94;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
 static inline call_GetPositiveSignedRNG_result_sub_8015C94 call_GetPositiveSignedRNG_sub_8015C94(void) {
     GUEST_CALL(GetPositiveSignedRNG);
@@ -10266,15 +10278,22 @@ static inline call_GetPositiveSignedRNG_result_sub_8015C94 call_GetPositiveSigne
  * which leaves C and V alone, as THUMB TST/MOVS/ANDS do.
  */
 
+/* Panel-entry byte layout: low 3 bits hold the panel X, high nibble the panel Y. */
+enum { PANEL_X_MASK = 0x7 };
+
+/* Operand values for carry/overflow setup: the most negative and most positive 32-bit patterns. */
+static const u32 INT32_MIN_BITS = 0x80000000u;
+static const u32 INT32_MAX_BITS = 0x7fffffffu;
+
 typedef struct {
     u32 a;
     u32 b;
 } cmp_operands;
 
 typedef struct {
-    u32 r0;             /* list path: low 3 bits of the picked byte; fallback: PanelX */
-    u32 r1;             /* list path: high nibble of the picked byte; fallback: PanelY */
-    u32 r3;             /* list path: abs(quotient) from Div; fallback: callee's r3 */
+    u32 panel_x;        /* list path: panel X from the picked byte; fallback: PanelX */
+    u32 panel_y;        /* list path: panel Y from the picked byte; fallback: PanelY */
+    u32 aux_value;      /* list path: abs(quotient) from Div; fallback: value left by the scan */
     cmp_operands cmp;   /* SET_FLAGS_CMP operands that give the required C and V */
     u32 nz_src;         /* value N and Z are set from: picked byte on list path, 0 otherwise */
 } panel_result;
@@ -10283,11 +10302,11 @@ typedef struct {
 static cmp_operands carry_overflow_operands(bool c, bool v) {
     cmp_operands p;
     if (c && v) {
-        p.a = 0x80000000u; p.b = 1;
+        p.a = INT32_MIN_BITS; p.b = 1;
     } else if (c) {
         p.a = 1; p.b = 0;
     } else if (v) {
-        p.a = 0x7fffffffu; p.b = 0x80000000u;
+        p.a = INT32_MAX_BITS; p.b = INT32_MIN_BITS;
     } else {
         p.a = 0; p.b = 1;
     }
@@ -10299,52 +10318,52 @@ static cmp_operands carry_overflow_operands(bool c, bool v) {
  * passed to object_getPanelsExceptCurrentFiltered. That wrapper takes r7 as the
  * buffer pointer and clobbers it, so the caller's r7 is saved here and restored
  * before returning. SP is restored to its entry value too. */
-static panel_result pick_panel_from_list(u32 filter_r2, u32 filter_r3, u32 object) {
-    u32 saved_r7 = R7;          /* register form: caller's r7 (restored below) */
+static panel_result pick_panel_from_list(u32 attr_mask_a, u32 attr_mask_b, BattleObject *obj) {
+    u32 saved_list_reg = R7;    /* register form: caller's r7 (restored below) */
     SP -= 0x20;                 /* register form: reserve the list buffer */
     u32 list_buf = SP;          /* register form: buffer guest address */
 
     call_object_getPanelsExceptCurrentFiltered_result found =
-        call_object_getPanelsExceptCurrentFiltered(filter_r2, filter_r3, object, list_buf);
+        call_object_getPanelsExceptCurrentFiltered(attr_mask_a, attr_mask_b, (u32)(uintptr_t)obj, list_buf);
 
     panel_result out;
-    if (found.r0 == 0) {
+    if (found.entry_count == 0) {
         /* No other panel to pick: fall back to the object's own panel.
-         * tst r0,r0 leaves N=0, Z=1; C and V stay as the callee left them. */
-        out.r0 = LD8(object + oBattleObject_PanelX);
-        out.r1 = LD8(object + oBattleObject_PanelY);
-        out.r3 = found.r3;
+         * Testing the count for zero leaves N=0, Z=1; C and V stay as the callee left them. */
+        out.panel_x = obj->PanelX;
+        out.panel_y = obj->PanelY;
+        out.aux_value = found.scan_limit;
         out.cmp = carry_overflow_operands(found.c, found.v);
         out.nz_src = 0;
     } else {
         /* Pick a random index in [0, count) with the signed Div semantics of BIOS SWI 6 */
-        u32 count = found.r0;
+        u32 count = found.entry_count;
         call_GetPositiveSignedRNG_result_sub_8015C94 rng = call_GetPositiveSignedRNG_sub_8015C94();
-        s32 quotient = (s32)rng.r0 / (s32)count;
-        s32 remainder = (s32)rng.r0 % (s32)count;
+        s32 quotient = (s32)rng.positive_seed / (s32)count;
+        s32 remainder = (s32)rng.positive_seed % (s32)count;
         if (quotient < 0)
             quotient = -quotient;
 
         u32 entry = LD8(list_buf + (u32)remainder);
-        out.r0 = entry & 0x7;
-        out.r1 = entry >> 4;
-        out.r3 = (u32)quotient;
+        out.panel_x = entry & PANEL_X_MASK;
+        out.panel_y = entry >> 4;
+        out.aux_value = (u32)quotient;
         /* The original's final flag setter is the masked lsr: C = 0, V = 0
          * (the mov before the Div clears V), N = 0 since the value is 0..7. */
         out.cmp = carry_overflow_operands(false, false);
-        out.nz_src = out.r0;
+        out.nz_src = out.panel_x;
     }
 
-    R7 = saved_r7;              /* register form: restore caller's r7 */
+    R7 = saved_list_reg;        /* register form: restore caller's r7 */
     SP += 0x20;                 /* register form: release the list buffer */
     return out;
 }
 
 Next sub_8015C94(void) {
-    panel_result res = pick_panel_from_list(R2, R3, R5);
-    R0 = res.r0;
-    R1 = res.r1;
-    R3 = res.r3;
+    panel_result res = pick_panel_from_list(R2, R3, G(BattleObject, R5));
+    R0 = res.panel_x;
+    R1 = res.panel_y;
+    R3 = res.aux_value;
     SET_FLAGS_CMP(res.cmp.a, res.cmp.b);   /* sets C and V (N and Z are overwritten next) */
     SET_FLAGS_NZ(res.nz_src);              /* sets N and Z */
     RETURN_TO_CALLER();
@@ -10469,7 +10488,7 @@ Next battle_pickRandomPanelAlongRow(void) {
 
 /* ── panelFlagCheck_8015D80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getEnemyDirection_result;
+typedef struct { u32 direction; } call_object_getEnemyDirection_result;
 /* register form: generated wrapper: object_getEnemyDirection has no typed C interface yet */
 static inline call_object_getEnemyDirection_result call_object_getEnemyDirection(u32 r5) {
     R5 = r5;
@@ -10477,7 +10496,7 @@ static inline call_object_getEnemyDirection_result call_object_getEnemyDirection
     return (call_object_getEnemyDirection_result){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_checkPanelParameters_result_panelFlagCheck_8015D80;
+typedef struct { u32 accepted, panelY, panelArg2, panelArg3, tablePtr, objectPtr; } call_object_checkPanelParameters_result_panelFlagCheck_8015D80;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_panelFlagCheck_8015D80 call_object_checkPanelParameters_panelFlagCheck_8015D80(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -10488,7 +10507,7 @@ static inline call_object_checkPanelParameters_result_panelFlagCheck_8015D80 cal
     return (call_object_checkPanelParameters_result_panelFlagCheck_8015D80){ R0, R1, R2, R3, R4, R5 };
 }
 
-typedef struct { u32 r0, r2, r3, r7; bool v; } call_GetPositiveSignedRNG_result_panelFlagCheck_8015D80;
+typedef struct { u32 randomValue, scratchA, scratchB, savedCounter; bool overflow; } call_GetPositiveSignedRNG_result_panelFlagCheck_8015D80;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
 static inline call_GetPositiveSignedRNG_result_panelFlagCheck_8015D80 call_GetPositiveSignedRNG_panelFlagCheck_8015D80(void) {
     GUEST_CALL(GetPositiveSignedRNG);
@@ -10496,87 +10515,94 @@ static inline call_GetPositiveSignedRNG_result_panelFlagCheck_8015D80 call_GetPo
 }
 
 /* panelFlagCheck_8015D80 (bn6f 0x08015D80): walk a table of (dx, dy) signed byte
- * pairs ending at 0x7F. Each offset is scaled by the enemy's direction (dx only),
+ * pairs ending at a terminator. Each offset is scaled by the enemy's direction (dx only),
  * added to the panel position, and kept if object_checkPanelParameters accepts it.
  * One accepted entry is picked at random with the RNG modulo the count, and its
  * low 3 bits become the result, with the high nibble as y.
  *
- * Register notes:
- *   - When no entry is accepted, r1 and r3 keep whatever the last callee left.
- *     The adapter selects those via keepMask instead of branching.
- *   - Flags: the empty case reproduces N0 Z1 C1 V0 (from the loop's CMP 0x7F),
+ * Notes:
+ *   - When no entry is accepted, the second result and the quotient keep whatever
+ *     the last callee left. The adapter selects those via keepMask instead of branching.
+ *   - Flags: the empty case reproduces N0 Z1 C1 V0 (from the loop's final compare),
  *     and the picked case reproduces N0 Z(bits==0) C0 with V=0.
- *     Known gap: the original leaves V as GetPositiveSignedRNG's V. If that is
+ *     Known gap: the original leaves V as the RNG call's V. If that is
  *     ever 1, this port differs, because no flag-setting macro can produce N0 C0 V1.
  *   - The packed-entry buffer mirrors the 24 bytes the original keeps below its
  *     locals; tables longer than that are not supported. */
 
+enum {
+    PANEL_TABLE_END = 0x7F,        /* terminator of the relative panel table */
+    PANEL_TABLE_ENTRY_SIZE = 2,    /* one (dx, dy) pair of signed bytes */
+    MAX_PACKED_ENTRIES = 24,       /* size of the accepted-panel buffer */
+    PACKED_BITS_MASK = 7           /* low bits of the picked entry returned as the result */
+};
+
 typedef struct {
-    u32 r0;        /* result: low 3 bits of the picked entry, or 0 */
-    u32 r1;        /* y nibble of the picked entry */
-    u32 r3;        /* |quotient| of RNG / count */
-    u32 keepMask;  /* all-ones: write r1/r3 from this struct; zero: keep callee leftovers */
-    u32 flagA;     /* SET_FLAGS_ADD operands that reproduce the original N/Z/C/V */
+    u32 resultBits;   /* result: low 3 bits of the picked entry, or 0 */
+    u32 pickedY;      /* y nibble of the picked entry */
+    u32 quotient;     /* |quotient| of random value / count */
+    u32 keepMask;     /* all-ones: write pickedY/quotient from this struct; zero: keep callee leftovers */
+    u32 flagA;        /* SET_FLAGS_ADD operands that reproduce the original N/Z/C/V */
     u32 flagB;
 } PanelFlagResult;
 
 static PanelFlagResult panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3,
-                                        u32 table, u32 enemy_object) {
+                                        const s8 *table, u32 enemy_object) {
     PanelFlagResult result;
-    u32 direction = call_object_getEnemyDirection(enemy_object).r0;
-    u8 packed[24];
+    u32 direction = call_object_getEnemyDirection(enemy_object).direction;
+    u8 packed[MAX_PACKED_ENTRIES];
     u32 count = 0;
-    u32 entry = table;
+    const s8 *entry = table;
 
-    while (LDS8(entry) != 0x7F) {
-        s32 dx = LDS8(entry);
-        s32 dy = LDS8(entry + 1);
+    while (entry[0] != PANEL_TABLE_END) {
+        s32 dx = entry[0];          /* relative x offset */
+        s32 dy = entry[1];          /* relative y offset */
         u32 x = dx * direction + panel_x;
         u32 y = dy + panel_y;
 
-        if (call_object_checkPanelParameters_panelFlagCheck_8015D80(x, y, arg2, arg3).r0 != 0)
+        if (call_object_checkPanelParameters_panelFlagCheck_8015D80(x, y, arg2, arg3).accepted != 0)
             packed[count++] = x | (y << 4);
 
-        entry += 2;
+        entry += PANEL_TABLE_ENTRY_SIZE;
     }
 
     if (count == 0) {
-        /* Nothing accepted: r0 = 0, and r1/r3 stay as the callees left them. */
-        result.r0 = 0;
-        result.r1 = 0;
-        result.r3 = 0;
+        /* Nothing accepted: result 0, the rest stays as the callees left it. */
+        result.resultBits = 0;
+        result.pickedY = 0;
+        result.quotient = 0;
         result.keepMask = 0;
-        result.flagA = 0xFFFFFFFF;   /* ADD(-1, 1): N0 Z1 C1 V0 */
+        result.flagA = ~0u;          /* ADD(-1, 1): N0 Z1 C1 V0 */
         result.flagB = 1;
         return result;
     }
 
-    /* Pick one accepted entry: index = RNG % count, quotient magnitude goes to r3. */
+    /* Pick one accepted entry: index = random % count, quotient magnitude is returned. */
     {
-        u32 roll = call_GetPositiveSignedRNG_panelFlagCheck_8015D80().r0;
+        u32 roll = call_GetPositiveSignedRNG_panelFlagCheck_8015D80().randomValue;
         s32 quotient = (s32)roll / (s32)count;
         s32 remainder = (s32)roll % (s32)count;
         u8 picked = packed[remainder];
 
-        result.r0 = picked & 7;
-        result.r1 = picked >> 4;
-        result.r3 = quotient < 0 ? -quotient : quotient;
-        result.keepMask = 0xFFFFFFFF;
-        result.flagA = result.r0;    /* ADD(bits, 0): N0 Z(bits==0) C0 V0 */
+        result.resultBits = picked & PACKED_BITS_MASK;
+        result.pickedY = picked >> 4;
+        result.quotient = quotient < 0 ? -quotient : quotient;
+        result.keepMask = ~0u;
+        result.flagA = result.resultBits;    /* ADD(bits, 0): N0 Z(bits==0) C0 V0 */
         result.flagB = 0;
         return result;
     }
 }
 
-/* panelFlagCheck_8015D80(r0 x, r1 y, r2, r3, r4 table, r5 object) -> r0 */
+/* panelFlagCheck_8015D80(panel x, panel y, arg2, arg3, table, enemy object) -> result bits */
 Next panelFlagCheck_8015D80(void) {
-    PanelFlagResult res = panel_flag_check(R0, R1, R2, R3, R4, R5);
+    PanelFlagResult res = panel_flag_check(R0, R1, R2, R3, G(s8, R4), R5);
     u32 leftR1 = R1;   /* left by the last callee; used when nothing was accepted */
     u32 leftR3 = R3;
 
-    R0 = res.r0;
-    R1 = (res.r1 & res.keepMask) | (leftR1 & ~res.keepMask);
-    R3 = (res.r3 & res.keepMask) | (leftR3 & ~res.keepMask);
+    R0 = res.resultBits;
+    R1 = (res.pickedY & res.keepMask) | (leftR1 & ~res.keepMask);
+    R3 = (res.quotient & res.keepMask) | (leftR3 & ~res.keepMask);
     SET_FLAGS_ADD(res.flagA, res.flagB);
     RETURN_TO_CALLER();
 }
