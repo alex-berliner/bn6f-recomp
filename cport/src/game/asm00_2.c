@@ -8279,46 +8279,68 @@ Next aiAttack_resetVarsToTier8Defaults_8011EAC(void) {
 }
 
 /* ── sub_8011ED0 ── */
-/* Set up the AI attack variables (pointed to by r7) with this attack's starting
- * values: no charge or boosts, a 20-frame chip use delay, 40 damage plus 20 extra,
- * and init state 2. Always returns 0x32. */
-static u32 init_attack_vars_sub_8011ED0(u32 attackVars_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+/* Starting values for an attack's AI variables: no charge or boosts, a
+ * chip use delay, base damage plus extra damage, and init state for beast
+ * power setup. Returns ATTACK_VARS_INIT_RESULT_sub_8011ED0. */
+enum {
+    ATTACK_VARS_INIT_RESULT_sub_8011ED0 = 0x32,
+    CHIP_USE_DELAY_FRAMES_sub_8011ED0 = 20,
+    ATTACK_BASE_DAMAGE_sub_8011ED0 = 40,
+};
+
+static u32 init_attack_vars_sub_8011ED0(AIAttackVars *attackVars) {
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
-    attackVars->ChipUseDelay = 20;
+    attackVars->ChipUseDelay = CHIP_USE_DELAY_FRAMES_sub_8011ED0;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attackVars->InitFlag = AI_ATTACK_INIT_BEAST_POWER_SETUP;
-    attackVars->Damage = 40;
-    ST32(attackVars_addr + oAIAttackVars_AttackBoost2, 0);
-    return 0x32;
+    attackVars->Damage = ATTACK_BASE_DAMAGE_sub_8011ED0;
+    /* Clear the 32-bit word at AttackBoost2: its four bytes are these fields. */
+    attackVars->AttackBoost2 = 0;
+    attackVars->TimerOrCycles = 0;
+    attackVars->SubStepIndex = 0;
+    attackVars->AttackStepIndex = 0;
+    return ATTACK_VARS_INIT_RESULT_sub_8011ED0;
 }
 
 /* sub_8011ED0(r7 = AI attack vars) -> r0, nz */
 Next sub_8011ED0(void) {
-    R0 = init_attack_vars_sub_8011ED0(R7);
+    R0 = init_attack_vars_sub_8011ED0(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_resetAIAttackVars ── */
+/* Defaults for a fresh attack. The original wrote 0x003C1000 as one 32-bit store
+ * at AttackBoost2; split into bytes (little-endian) that is 0x00, 0x10, 0x3C, 0x00. */
+enum {
+    AI_CHIP_USE_DELAY_DEFAULT = 20,
+    AI_DAMAGE_DEFAULT = 100,
+    AI_TIMER_OR_CYCLES_DEFAULT = 0x10,
+    AI_SUB_STEP_INDEX_DEFAULT = 0x3C,
+    AI_RESET_STATUS = 0x42,   /* status code returned to the caller */
+};
+
 /* Reset an AI object's per-attack variables to their defaults before a new attack.
- * Always returns 0x42. */
-static u32 reset_ai_attack_vars(u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+ * Always returns AI_RESET_STATUS. */
+static u32 reset_ai_attack_vars(AIAttackVars *attack_vars) {
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
-    attack_vars->ChipUseDelay = 20;
+    attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_DEFAULT;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attack_vars->InitFlag = AI_ATTACK_INIT_RESET;
-    attack_vars->Damage = 100;
-    ST32(attack_vars_addr + oAIAttackVars_AttackBoost2, 0x3C1000);
-    return 0x42;
+    attack_vars->Damage = AI_DAMAGE_DEFAULT;
+    /* the four bytes of the packed boost/timer word, in address order */
+    attack_vars->AttackBoost2 = 0;
+    attack_vars->TimerOrCycles = AI_TIMER_OR_CYCLES_DEFAULT;
+    attack_vars->SubStepIndex = AI_SUB_STEP_INDEX_DEFAULT;
+    attack_vars->AttackStepIndex = 0;
+    return AI_RESET_STATUS;
 }
 
 /* battle_resetAIAttackVars(r7 = AI attack vars) -> r0, nz */
 Next battle_resetAIAttackVars(void) {
-    R0 = reset_ai_attack_vars(R7);
+    R0 = reset_ai_attack_vars(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -8570,6 +8592,10 @@ Next aiAttack_resetAttackVarsTier3_801216E(void) {
 /* Value handed back to the caller in r0 after the reset (90). */
 #define ATTACK_VARS_INIT_RESULT 0x5A
 
+/* Default base damage and chip use delay for a freshly reset AI attack. */
+#define AI_ATTACK_DEFAULT_DAMAGE 50
+#define AI_ATTACK_DEFAULT_CHIP_USE_DELAY 70
+
 /* Reset an AI's attack variables to their defaults: clear the init flag,
  * difficulty tier, charge flag and damage bonuses, then set the base damage,
  * step timer and chip use delay. */
@@ -8579,11 +8605,14 @@ static u32 init_ai_attack_vars_sub_80121BC(AIAttackVars *attackVars) {
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
     attackVars->ExtraDamage = 0;
-    ST32((uintptr_t)attackVars + oAIAttackVars_AttackBoost2, 0);
+    attackVars->AttackBoost2 = 0;
+    attackVars->TimerOrCycles = 0;
+    attackVars->SubStepIndex = 0;
+    attackVars->AttackStepIndex = 0;
 
-    attackVars->Damage = 50;
+    attackVars->Damage = AI_ATTACK_DEFAULT_DAMAGE;
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
-    attackVars->ChipUseDelay = 70;
+    attackVars->ChipUseDelay = AI_ATTACK_DEFAULT_CHIP_USE_DELAY;
 
     return ATTACK_VARS_INIT_RESULT;
 }

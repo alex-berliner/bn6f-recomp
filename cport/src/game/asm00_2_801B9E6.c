@@ -2778,25 +2778,27 @@ Next chatbox_drawHPNumber_801C906(void) {
 
 /* ── battle_initObjectStoryFlags_801C984 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit);
-/* generated wrapper: battle_getStoryFlagFromBattleState_802CE60 calls its typed function story_flag_from_battle_state directly (C values, no guest registers) */
-static inline u32 call_battle_getStoryFlagFromBattleState_802CE60(u32 caller_value) {
-    return story_flag_from_battle_state(caller_value, A_eToolkit);
+/* register form: generated wrapper: battle_getStoryFlagFromBattleState_802CE60 has no typed C interface yet */
+static inline u32 call_battle_getStoryFlagFromBattleState_802CE60(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getStoryFlagFromBattleState_802CE60);
+    return R0;
 }
 
-/* battle_initObjectStoryFlags_801C984: sets the byte at object+7 to 1 if
- * battle story flag 0 is set, else 0, then does the same for flag 1 into object+9. */
-static void init_object_story_flags(u32 object) {
-    u32 flag0 = call_battle_getStoryFlagFromBattleState_802CE60(0);
-    ST8(object + 7, flag0 != 0 ? 1 : 0);
+/* battle_initObjectStoryFlags_801C984: sets the AI data's first story-flag byte
+ * to 1 if battle story flag 0 is set, else 0, then does the same for flag 1
+ * into the second byte. */
+static void init_object_story_flags(AIData *aiData) {
+    u32 firstFlag = call_battle_getStoryFlagFromBattleState_802CE60(0);
+    aiData->BPwrAtk = (firstFlag != 0) ? 1 : 0;
 
-    u32 flag1 = call_battle_getStoryFlagFromBattleState_802CE60(1);
-    ST8(object + 9, flag1 != 0 ? 1 : 0);
+    u32 secondFlag = call_battle_getStoryFlagFromBattleState_802CE60(1);
+    aiData->PoisonTickCounter = (secondFlag != 0) ? 1 : 0;
 }
 
-/* battle_initObjectStoryFlags_801C984(r5 = object) -> no registers or flags */
+/* battle_initObjectStoryFlags_801C984(r5 = AI data) -> no registers or flags */
 Next battle_initObjectStoryFlags_801C984(void) {
-    init_object_story_flags(R5);
+    init_object_story_flags(G(AIData, R5));
     RETURN_TO_CALLER();
 }
 

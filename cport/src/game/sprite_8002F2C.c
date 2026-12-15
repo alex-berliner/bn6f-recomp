@@ -45,23 +45,25 @@ Next sprite_clearMosaic(void) {
 /* ── obj_getSpriteFlag10AndRenderInfoHigh_8002F3E ── */
 /* Results of obj_getSpriteFlag10AndRenderInfoHigh_8002F3E. */
 typedef struct {
-    u32 mosaic_high;    /* r0: high byte of the render info's mosaic size */
-    u32 sprite_flag10;  /* r2: sprite flag 0x10 (0 or 0x10) */
+    u32 mosaic_high;    /* high byte of the render info's mosaic size */
+    u32 sprite_flag10;  /* sprite flag 0x10 of the object's sprite (0 or 0x10) */
 } SpriteFlagMosaic;
+
+/* Bit 0x10 of the sprite's SpriteFlags byte. */
+enum { SPRITE_FLAG10_MASK = 0x10 };
 
 /* Finds the sprite that belongs to this object (its sprite offset is stored
  * in the high nibble of the header byte), reads its flag 0x10, and returns
  * the high byte of the toolkit's render info mosaic size. */
-static SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(u32 object, u32 toolkit) {
+static SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(ObjectHeader *object) {
     SpriteFlagMosaic result;
 
-    /* The sprite offset is the header's high nibble, in bytes. */
-    u32 sprite_offset = LD8(object + oObjectHeader_SpriteOffset) & 0xF0;
-    u32 sprite = object + sprite_offset;
-    result.sprite_flag10 = LD8(sprite + oObjectSprite_SpriteFlags) & 0x10;
+    /* The sprite block is found through the header's sprite offset. */
+    ObjectSprite *sprite = object_sprite(object);
+    result.sprite_flag10 = sprite->SpriteFlags & SPRITE_FLAG10_MASK;
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    u32 mosaic_size = LD16(render_info + oRenderInfo_MosaicSize);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
+    u16 mosaic_size = render_info->MosaicSize;
     result.mosaic_high = (mosaic_size >> 8) & 0xFF;
 
     return result;
@@ -69,7 +71,7 @@ static SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(u32 object, u32 toolk
 
 /* obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(r0 = object, r10 = toolkit) -> r0, r2 */
 Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
-    SpriteFlagMosaic result = read_sprite_flag10_and_mosaic_high(R0, R10);
+    SpriteFlagMosaic result = read_sprite_flag10_and_mosaic_high(G(ObjectHeader, R0));
     R0 = result.mosaic_high;
     R2 = result.sprite_flag10;
     RETURN_TO_CALLER();

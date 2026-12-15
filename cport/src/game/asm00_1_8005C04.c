@@ -5170,11 +5170,10 @@ Next battle_runFrame_8007B9C(void) {
 #define COUNTDOWN_FRAMES        10
 #define PHASE_AFTER_COUNTDOWN   4
 
-/* Runs one frame of the countdown on the battle state at `state`.
+/* Runs one frame of the countdown on the battle state.
  * First frame (sub-phase init flag clear): arm the countdown and set the flag.
  * Later frames: decrement the timer; once it runs past zero, advance the state phase. */
-static void battle_countdown_tick_frame(u32 state_addr) {
-    BattleState *state = G(BattleState, state_addr);
+static void battle_countdown_tick_frame(BattleState *state) {
     if (state->SubPhaseInitFlag == 0) {
         state->CountdownTimer = COUNTDOWN_FRAMES;
         state->SubPhaseInitFlag = PHASE_AFTER_COUNTDOWN;
@@ -5190,7 +5189,7 @@ static void battle_countdown_tick_frame(u32 state_addr) {
 
 /* battle_stateCountdownTick_8007BD0: r5 = battle state. No register outputs; clobbers r0 only. */
 Next battle_stateCountdownTick_8007BD0(void) {
-    battle_countdown_tick_frame(R5);
+    battle_countdown_tick_frame(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

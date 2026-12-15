@@ -25403,39 +25403,51 @@ Next ai_getOpponentNaviStatsByte(void) {
 }
 
 /* ── sub_810298C ── */
+/* Element ids used by the step timer. */
+enum {
+    ATTACK_ELEMENT_LOADED = 4, /* AttackElement value once the timer is loaded */
+    HIT_ELEMENT_TIMED_OUT = 4, /* HitElement value when the countdown ends */
+};
+
 /* Result of one tick of the step timer. */
 typedef struct {
-    u32 r0;          /* value left in r0 */
-    u32 timerBefore; /* step timer before this tick, for the C/V flags */
+    u32 timerOrHitElement; /* timer left after this tick, or hit element 4 when it ran out */
+    u16 timerBefore;       /* step timer before this tick, for the C/V flags */
 } StepTimerTick_sub_810298C;
 
 /* Count down an attack's step timer. On the first call (AttackElement still 0),
  * the timer is loaded from ScratchVar. When the timer runs out, HitElement is
  * set to 4. */
-static StepTimerTick_sub_810298C tick_attack_step_timer_sub_810298C(u32 attackVars) {
+static StepTimerTick_sub_810298C tick_attack_step_timer_sub_810298C(AIAttackVars *attackVars) {
     StepTimerTick_sub_810298C tick;
+    u16 timerAfter;
 
-    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
-        ST16(attackVars + oAIAttackVars_StepTimer,
-             LD32(attackVars + oAIAttackVars_ScratchVar));
-        ST8(attackVars + oAIAttackVars_AttackElement, 4);
+    /* First call: AttackElement is still 0, so load the timer from ScratchVar. */
+    if (attackVars->AttackElement == 0) {
+        attackVars->StepTimer = attackVars->ScratchVar;
+        attackVars->AttackElement = ATTACK_ELEMENT_LOADED;
     }
 
-    tick.timerBefore = LD16(attackVars + oAIAttackVars_StepTimer);
-    tick.r0 = tick.timerBefore - 1;
-    ST16(attackVars + oAIAttackVars_StepTimer, tick.r0);
+    tick.timerBefore = attackVars->StepTimer;
+    timerAfter = tick.timerBefore - 1;
+    attackVars->StepTimer = timerAfter;
 
-    if ((s32)tick.r0 < 0) {
-        tick.r0 = 4;
-        ST16(attackVars + oAIAttackVars_HitElement, tick.r0);
+    if (tick.timerBefore == 0) {
+        /* The original sets HitElement with one 16-bit write, which also
+         * zeroes the byte after it (AttackElement). */
+        tick.timerOrHitElement = HIT_ELEMENT_TIMED_OUT;
+        attackVars->HitElement = HIT_ELEMENT_TIMED_OUT;
+        attackVars->AttackElement = 0;
+    } else {
+        tick.timerOrHitElement = timerAfter;
     }
     return tick;
 }
 
 /* sub_810298C(r7 = AI attack vars) -> r0, flags */
 Next sub_810298C(void) {
-    StepTimerTick_sub_810298C tick = tick_attack_step_timer_sub_810298C(R7);
-    R0 = tick.r0;
+    StepTimerTick_sub_810298C tick = tick_attack_step_timer_sub_810298C(G(AIAttackVars, R7));
+    R0 = tick.timerOrHitElement;
     SET_FLAGS_CMP(tick.timerBefore, 1); /* C and V come from the decrement */
     SET_FLAGS_NZ(R0);                   /* N and Z match r0 on both paths */
     RETURN_TO_CALLER();

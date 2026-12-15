@@ -2634,33 +2634,30 @@ Next owPlayer_RequestFixedAnimation_809E14C(void) {
 }
 
 /* ── owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 ── */
-/* Move the overworld player to (x, y, z).
+/* Move the overworld player to (new_x, new_y, new_z).
  * The player object's old position is first copied into its "next" coordinate fields.
- * The new position is also written to the player coordinates in eStruct200ace0.
- * Returns the address of eStruct200ace0, which the original leaves in r3. */
-static u32 move_overworld_player(u32 x, u32 y, u32 z, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+ * The new position is also written to the player coordinates in eStruct200ace0. */
+static void move_overworld_player(u32 new_x, u32 new_y, u32 new_z) {
+    OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
 
-    ST32(player + oOWPlayerObject_NextX, LD32(player + oOWPlayerObject_X));
-    ST32(player + oOWPlayerObject_NextY, LD32(player + oOWPlayerObject_Y));
-    ST32(player + oOWPlayerObject_NextZ, LD32(player + oOWPlayerObject_Z));
+    player->NextX = player->X;
+    player->NextY = player->Y;
+    player->NextZ = player->Z;
 
-    ST32(player + oOWPlayerObject_X, x);
-    ST32(player + oOWPlayerObject_Y, y);
-    ST32(player + oOWPlayerObject_Z, z);
+    player->X = new_x;
+    player->Y = new_y;
+    player->Z = new_z;
 
     /* same stores as owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, which the original falls into */
-    ST32(A_eStruct200ace0 + oS200ace0_PlayerX, x);
-    ST32(A_eStruct200ace0 + oS200ace0_PlayerY, y);
-    ST32(A_eStruct200ace0 + oS200ace0_PlayerZ, z);
-
-    return A_eStruct200ace0;
+    eStruct200ace0.PlayerX = new_x;
+    eStruct200ace0.PlayerY = new_y;
+    eStruct200ace0.PlayerZ = new_z;
 }
 
-/* (r0 = x, r1 = y, r2 = z, r10 = toolkit) -> r3 = &eStruct200ace0; r7 is preserved */
+/* (r0 = x, r1 = y, r2 = z) -> r3 = &eStruct200ace0; r7 is preserved */
 Next owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(void) {
-    R3 = move_overworld_player(R0, R1, R2, R10);
+    move_overworld_player(R0, R1, R2);
+    R3 = A_eStruct200ace0;
     RETURN_TO_CALLER();
 }
 
@@ -2749,20 +2746,19 @@ typedef struct {
 
 /* Adds dx, dy, dz to the player's position in eStruct200ace0 and stores each result. */
 static PlayerZAdd offset_player_position(u32 dx, u32 dy, u32 dz) {
-    u32 player = A_eStruct200ace0;
     PlayerZAdd result;
 
-    ST32(player + oS200ace0_PlayerX, LD32(player + oS200ace0_PlayerX) + dx);
-    ST32(player + oS200ace0_PlayerY, LD32(player + oS200ace0_PlayerY) + dy);
+    eStruct200ace0.PlayerX += dx;
+    eStruct200ace0.PlayerY += dy;
 
-    result.z_before = LD32(player + oS200ace0_PlayerZ);
+    result.z_before = eStruct200ace0.PlayerZ;
     result.z_after = result.z_before + dz;
-    ST32(player + oS200ace0_PlayerZ, result.z_after);
+    eStruct200ace0.PlayerZ = result.z_after;
     return result;
 }
 
-/* owPlayer_offsetS200ace0Coords_809e1fa(r0 = dx, r1 = dy, r2 = dz) -> r3, flags from the Z add.
- * r7 is saved and restored by the original's push/pop, so it is left unchanged here. */
+/* Overworld player position offset: X, Y and Z deltas are added to the player's position.
+ * Returns the new Z value; the flags come from the Z add, as in the original. */
 Next owPlayer_offsetS200ace0Coords_809e1fa(void) {
     PlayerZAdd z = offset_player_position(R0, R1, R2);
     R3 = z.z_after;

@@ -838,41 +838,41 @@ Next camera_callModeHandler(void) {
 /* Mask for the 8-bit scroll offsets the render layers take. */
 #define SCROLL_OFFSET_MASK 0xFF
 
-/* Result of copying scroll: the camera pointer (r5) and the mask (r4). */
+/* Result of copying scroll: the camera and the scroll mask. */
 typedef struct {
-    u32 camera;
+    Camera *camera;
     u32 mask;
 } ScrollCopyResult;
 
 /* Copy the camera's scroll position into the render info block.
  * Each scroll value is truncated to 8 bits and written to the
  * X and Y scroll registers of the background layers. */
-static ScrollCopyResult copy_scroll_to_render_layers(u32 toolkit) {
+static ScrollCopyResult copy_scroll_to_render_layers(void) {
     ScrollCopyResult result;
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    u32 scroll_x = LD16(camera + oCamera_ScrollX) & SCROLL_OFFSET_MASK;
-    u32 scroll_y = LD16(camera + oCamera_CameraYInt) & SCROLL_OFFSET_MASK;
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    Camera *camera = eToolkit.CameraPtr;
+    u16 scroll_x = camera->ScrollX & SCROLL_OFFSET_MASK;
+    u16 scroll_y = camera->CameraYInt & SCROLL_OFFSET_MASK;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     /* X scroll goes to the three horizontal background offsets. */
-    ST16(render_info + oRenderInfo_BGScrollXOffset, scroll_x);
-    ST16(render_info + oRenderInfo_BG1ScrollXAlt, scroll_x);
-    ST16(render_info + oRenderInfo_BG2ScrollX, scroll_x);
+    render_info->BGScrollXOffset = scroll_x;
+    render_info->BG1ScrollXAlt = scroll_x;
+    render_info->BG2ScrollX = scroll_x;
 
     /* Y scroll goes to the three vertical background offsets. */
-    ST16(render_info + oRenderInfo_BGScrollY, scroll_y);
-    ST16(render_info + oRenderInfo_BGScrollY2, scroll_y);
-    ST16(render_info + oRenderInfo_BG3ScrollY, scroll_y);
+    render_info->BGScrollY = scroll_y;
+    render_info->BGScrollY2 = scroll_y;
+    render_info->BG3ScrollY = scroll_y;
 
     result.camera = camera;
     result.mask = SCROLL_OFFSET_MASK;
     return result;
 }
 
-/* camera_CopyScrollToRenderLayers_80302F8(r10 = toolkit) -> r4 = mask, r5 = camera */
+/* camera_CopyScrollToRenderLayers_80302F8() -> r4 = mask, r5 = camera */
 Next camera_CopyScrollToRenderLayers_80302F8(void) {
-    ScrollCopyResult result = copy_scroll_to_render_layers(R10);
-    R5 = result.camera;
+    ScrollCopyResult result = copy_scroll_to_render_layers();
+    R5 = (u32)result.camera;
     R4 = result.mask;
     RETURN_TO_CALLER();
 }
@@ -887,33 +887,35 @@ Next camera_CopyScrollToRenderLayers_80302F8(void) {
 
 typedef struct {
     u32 mask;
-    u32 camera;
+    Camera *camera;
 } SnapScrollResult;
 
-static SnapScrollResult snap_scroll_to_camera(u32 toolkit) {
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    u32 scroll_x = LD16(camera + oCamera_ScrollX) & SCROLL_MASK;
-    u32 scroll_y = LD16(camera + oCamera_CameraYInt) & SCROLL_MASK;
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+/* Snap the render-info background scroll to the camera's scroll position,
+ * then reset BG2 X and BG3 Y to zero. */
+static SnapScrollResult snap_scroll_to_camera(void) {
+    Camera *camera = eToolkit.CameraPtr;
+    u16 scroll_x = camera->ScrollX & SCROLL_MASK;
+    u16 scroll_y = camera->CameraYInt & SCROLL_MASK;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     /* Snap the background scroll to the camera, both X copies and both Y copies. */
-    ST16(render_info + oRenderInfo_BGScrollXOffset, scroll_x);
-    ST16(render_info + oRenderInfo_BG1ScrollXAlt, scroll_x);
-    ST16(render_info + oRenderInfo_BGScrollY, scroll_y);
-    ST16(render_info + oRenderInfo_BGScrollY2, scroll_y);
+    render_info->BGScrollXOffset = scroll_x;
+    render_info->BG1ScrollXAlt = scroll_x;
+    render_info->BGScrollY = scroll_y;
+    render_info->BGScrollY2 = scroll_y;
 
     /* BG2 X and BG3 Y are reset to zero. */
-    ST16(render_info + oRenderInfo_BG2ScrollX, 0);
-    ST16(render_info + oRenderInfo_BG3ScrollY, 0);
+    render_info->BG2ScrollX = 0;
+    render_info->BG3ScrollY = 0;
 
     return (SnapScrollResult){ SCROLL_MASK, camera };
 }
 
-/* renderInfo_SnapScrollToCamera_8030316(r10 = toolkit) -> r4 = mask, r5 = camera */
+/* renderInfo_SnapScrollToCamera_8030316() -> r4 = mask, r5 = camera */
 Next renderInfo_SnapScrollToCamera_8030316(void) {
-    SnapScrollResult result = snap_scroll_to_camera(R10);
+    SnapScrollResult result = snap_scroll_to_camera();
     R4 = result.mask;
-    R5 = result.camera;
+    R5 = (u32)(uintptr_t)result.camera;
     RETURN_TO_CALLER();
 }
 

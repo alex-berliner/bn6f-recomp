@@ -2166,8 +2166,7 @@ Next timefreezeObjectRunFunction_80E1880(void) {
  * frames and mark the phase as initialized (4). Each tick counts the timer
  * down; when it goes below zero, advance the object to phase 0xC.
  */
-static void battle_object_tick_phase_timer(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void battle_object_tick_phase_timer(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
@@ -2183,7 +2182,7 @@ static void battle_object_tick_phase_timer(u32 obj_addr) {
 
 /* sub_80E18DA(r5 = battle object) -> nothing; flags and r0 are clobbered */
 Next sub_80E18DA(void) {
-    battle_object_tick_phase_timer(R5);
+    battle_object_tick_phase_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7086,27 +7085,26 @@ Next battleObject_runBeastSpActionHandler_80E3A32(void) {
 }
 
 /* ── object_waitTimerThenDestroy ── */
-/* object_waitTimerThenDestroy (080E3A74): counts a battle object's timer down.
- * On the first call (CurPhase == 0) it enters phase 4 and loads the timer from Param2.
+/* object_waitTimerThenDestroy: counts a battle object's timer down.
+ * On the first call (CurPhase == 0) it enters the wait phase and loads the timer from Param2.
  * Each call decrements the timer. When the timer reaches zero or below,
  * the object switches to the DESTROY state. */
-static void object_waitTimerThenDestroy_step(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void object_waitTimerThenDestroy_step(BattleObject *obj) {
     if (obj->CurPhase == 0) {
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         obj->Timer = obj->Param2;
     }
 
-    s32 timer = obj->Timer - 1;
-    obj->Timer = timer;
+    s32 remaining = obj->Timer - 1;
+    obj->Timer = remaining;
 
-    if (timer <= 0)
+    if (remaining <= 0)
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
-/* object_waitTimerThenDestroy(r5 = object) */
+/* Adapter: the battle object arrives in the object register. */
 Next object_waitTimerThenDestroy(void) {
-    object_waitTimerThenDestroy_step(R5);
+    object_waitTimerThenDestroy_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10958,13 +10956,13 @@ enum {
 
 typedef struct {
     u32 timerBefore; /* timer value before this frame's decrement (decides C and V) */
-    u32 r0;          /* value left in r0 (also decides N and Z) */
+    u32 timerOrPhase; /* new timer value, or NEXT_PHASE once the countdown ends (decides N and Z) */
 } WaitPhaseResult;
 
 /* Battle object phase that waits WAIT_FRAMES frames, then switches to NEXT_PHASE. */
-static WaitPhaseResult update_wait_phase(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitPhaseResult update_wait_phase(BattleObject *object) {
     WaitPhaseResult result;
+    u32 remaining;
 
     /* First frame of the phase: start the countdown */
     if (object->PhaseInitialized == 0) {
@@ -10973,23 +10971,24 @@ static WaitPhaseResult update_wait_phase(u32 object_addr) {
     }
 
     result.timerBefore = object->Timer;
-    result.r0 = result.timerBefore - 1;
-    object->Timer = result.r0;
+    remaining = result.timerBefore - 1;
+    object->Timer = remaining;
+    result.timerOrPhase = remaining;
 
     /* Countdown over: change phase (this also clears PhaseInitialized) */
-    if ((s32)result.r0 <= 0) {
-        result.r0 = NEXT_PHASE;
-        object->CurPhaseAndPhaseInitialized = result.r0;
+    if ((s32)remaining <= 0) {
+        result.timerOrPhase = NEXT_PHASE;
+        object->CurPhaseAndPhaseInitialized = NEXT_PHASE;
     }
     return result;
 }
 
-/* sub_80E6180(r5 = battle object) -> r0, flags */
+/* sub_80E6180(battle object) -> r0, flags */
 Next sub_80E6180(void) {
-    WaitPhaseResult result = update_wait_phase(R5);
-    R0 = result.r0;
+    WaitPhaseResult result = update_wait_phase(G(BattleObject, R5));
+    R0 = result.timerOrPhase;
     SET_FLAGS_CMP(result.timerBefore, 1); /* C and V come from the timer decrement */
-    SET_FLAGS_NZ(result.r0);              /* N and Z follow the final r0 */
+    SET_FLAGS_NZ(result.timerOrPhase);    /* N and Z follow the final value */
     RETURN_TO_CALLER();
 }
 

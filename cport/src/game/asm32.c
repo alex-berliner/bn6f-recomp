@@ -11390,23 +11390,25 @@ static inline u32 call_battle_getStateUnk5c_800139A(void) {
     return read_alliance_permission_flags(A_eToolkit);
 }
 
-/* Battle AI helper: clear the object's "busy" flag bit (0x02) in its header,
- * then consult the battle state: if bit 1 of the state word is set (the bit
- * the original's "lsr #2" drops into the carry flag), start action 1 and
- * reset the phase counter/initialized flag pair. The mask value 2 stays in
- * r1 across the call, so r1 = 2 on exit for the caller. */
+enum {
+    OBJECT_FLAG_BUSY = 2,        /* the object's "busy" bit in its header flags */
+    BATTLE_STATE_START_ACTION_BIT = 1  /* bit index in the battle state word that asks for a new action */
+};
+
+/* Battle AI helper: clear the object's busy flag in its header, then consult
+ * the battle state: if the start-action bit of the state word is set, start
+ * action 1 and reset the phase counter/initialized flag pair. Returns the
+ * busy-flag mask, which the caller finds left over in its scratch value. */
 static u32 ai_clearFlagAndSetCurAction_body(BattleObject *obj) {
-    u32 flags = obj->Flags & ~2u;
-    obj->Flags = flags;
+    obj->Flags = obj->Flags & ~(u32)OBJECT_FLAG_BUSY;
 
     u32 state = call_battle_getStateUnk5c_800139A();
 
-    /* lsr #2 puts the old bit 1 into the carry; bcc skips the reset if clear */
-    if ((state >> 1) & 1u) {
+    if ((state >> BATTLE_STATE_START_ACTION_BIT) & 1u) {
         obj->CurAction = 1;
         obj->CurPhaseAndPhaseInitialized = 0;
     }
-    return 2;
+    return OBJECT_FLAG_BUSY;
 }
 
 Next ai_clearFlagAndSetCurAction(void) {
@@ -11719,9 +11721,8 @@ Next battle_conditionalRngRoll(void) {
 /* ── battle_decrementHp ── */
 /* Decrement a battle object's HP by one, unless it is already zero (or the
  * 16-bit value reads as negative, which the original also leaves alone).
- * Returns the value the original leaves in r1: the (possibly decremented) HP. */
-static u32 battle_decrementHp_typed(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * Returns the new HP. */
+static u32 battle_decrementHp_typed(BattleObject *object) {
     u32 hp = object->HP;
     if ((s32)hp <= 0)
         return hp;
@@ -11732,7 +11733,7 @@ static u32 battle_decrementHp_typed(u32 object_addr) {
 
 /* battle_decrementHp(r0 = battle object) -> r1 = new HP */
 Next battle_decrementHp(void) {
-    R1 = battle_decrementHp_typed(R0);
+    R1 = battle_decrementHp_typed(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 

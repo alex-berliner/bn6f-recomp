@@ -327,15 +327,15 @@ enum {
 };
 
 typedef struct {
-    u32 value;   /* new count, as left in r1 */
-    u32 status;  /* CHIP_ADD_* result, as left in r3 */
+    u32 value;   /* new count */
+    u32 status;  /* CHIP_ADD_* result */
 } ChipPackAddResult;
 
-/* Adds `amount` chips to the byte count at `countAddr`, clamped to CHIP_PACK_MAX.
+/* Adds `amount` chips to the chip pack count byte, clamped to CHIP_PACK_MAX.
  * The sum is compared as a signed value, as the original's signed branch does. */
-static ChipPackAddResult add_chips_to_chip_pack(u32 countAddr, u32 amount) {
+static ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount) {
     ChipPackAddResult result;
-    u32 count = LD8(countAddr);
+    u32 count = *chipCount;
     u32 sum;
 
     if (count == CHIP_PACK_MAX) {
@@ -352,13 +352,13 @@ static ChipPackAddResult add_chips_to_chip_pack(u32 countAddr, u32 amount) {
         }
     }
 
-    ST8(countAddr, result.value);
+    *chipCount = result.value;
     return result;
 }
 
 /* addChipsToChipPackOffset_8021b5a(r0 = count address, r2 = amount) -> r1 = new count, r3 = status */
 Next addChipsToChipPackOffset_8021b5a(void) {
-    ChipPackAddResult result = add_chips_to_chip_pack(R0, R2);
+    ChipPackAddResult result = add_chips_to_chip_pack(G(u8, R0), R2);
     R1 = result.value;
     R3 = result.status;
     RETURN_TO_CALLER();

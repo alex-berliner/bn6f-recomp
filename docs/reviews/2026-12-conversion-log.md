@@ -187,6 +187,7 @@ runs on the spare after each batch.
 | 2026-12-15 | 4 earlier results (11 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); retype 0; idiomatic 40; unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 44 | 25 | 21 | 1.06M | 21% / 90% -> 24% / 91% | cc-185-507: 123 of 123 | d4811fdc2 |
 | 2026-12-15 | 7 earlier results (8 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); retype 0; idiomatic 40; unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 47 | 23 | 16 | 1.12M | 24% / 91% -> 27% / 0% | cc-186-508: 123 of 123 | 51f0fe9f6 |
 | 2026-12-15 | 5 earlier results (10 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); retype 0; idiomatic 40; unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 45 | 16 | 11 | 1.37M | 27% / 0% -> 31% / 0% | cc-187-509: 123 of 123 | 7dfb5c669 |
+| 2026-12-15 | 6 earlier results (9 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); retype 0; idiomatic 40; unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 46 | 23 | 17 | 1.29M | 3% / 1% -> 7% / 2% | cc-188-510: 123 of 123 | PENDING-188 |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
