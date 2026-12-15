@@ -8062,7 +8062,7 @@ Next ow_objectStepSavePos(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8135A10 ── */
+/* ── beastsp_applyPendingStateFromSave_8135A10 ── */
 /* If the object's mode byte (MoveSubState) is non-zero, copy its pending saved value
  * (CurAnimCopy) into its state byte (Type). The flag byte (PanelY) is cleared in either case.
  * The struct is inferred from the parameter name and the summary; the field names
@@ -8074,8 +8074,8 @@ static void sub_8135A10_update_object(BattleObject *object) {
     object->PanelY = 0;
 }
 
-/* sub_8135A10(r5 = object) */
-Next sub_8135A10(void) {
+/* beastsp_applyPendingStateFromSave_8135A10(r5 = object) */
+Next beastsp_applyPendingStateFromSave_8135A10(void) {
     sub_8135A10_update_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

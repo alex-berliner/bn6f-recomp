@@ -1493,7 +1493,7 @@ Next initBattleFieldTable(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086600 ── */
+/* ── battleObject_setupFromSetupTableEntry_8086600 ── */
 /* Each entry of the table at battleObjSetupTable_8086584 is 0x14 bytes long. */
 #define ENTRY_SIZE            0x14
 #define NO_VALUE              0xFF
@@ -1530,8 +1530,8 @@ static EntrySetupResult setup_from_table_entry(u32 object, u32 toolkit) {
     return result;
 }
 
-/* sub_8086600(r5 = object, r10 = toolkit) -> r1, r2, flags from r0 = 0 */
-Next sub_8086600(void) {
+/* battleObject_setupFromSetupTableEntry_8086600(r5 = object, r10 = toolkit) -> r1, r2, flags from r0 = 0 */
+Next battleObject_setupFromSetupTableEntry_8086600(void) {
     EntrySetupResult result = setup_from_table_entry(R5, R10);
     R1 = result.r1;
     R2 = result.r2;

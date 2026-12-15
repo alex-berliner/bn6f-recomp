@@ -2,8 +2,8 @@ name: rfu_tickConnectionState_8148224
 address: '0x08148224'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_tickConnectionState_8148224. Runs one step of the wireless connection state
-  machine on the context at 0x0814FE94 by passing that context to sub_8148234.'
+summary: 'Proposed name: rfu_tickConnectionState_8148224. Runs one step of the wireless connection state machine
+  on the context at 0x0814FE94 by passing that context to sub_8148234.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,25 +11,23 @@ evidence:
     so it is a thin wrapper that passes the connection context to the state stepper.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_rfuCheckAndSpinUpdate calls it when the EWRAM state is not 4, so it serves as the non-connected
-    update path for the RFU connection logic.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148224|rfu_tickConnectionState_8148224'
-    bn6f | grep -v '// symdb:'
+  detail: t3_rfuCheckAndSpinUpdate calls it when the EWRAM state is not 4, so it serves as the non-connected update
+    path for the RFU connection logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148224|rfu_tickConnectionState_8148224' bn6f | grep
+    -v '// symdb:'
   result: '10 lines in 4 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine is the same thin wrapper as sub_8148214, differing only in the context address it
-    loads (rfuConnectionContext_814FE94 instead of 814FE90), then calling sub_8148234.
+  detail: The routine is the same thin wrapper as sub_8148214, differing only in the context address it loads (rfuConnectionContext_814FE94
+    instead of 814FE90), then calling sub_8148234.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148224' bn6f | grep -v '// symdb:'
   result: '10 lines in 4 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller t3_rfuCheckAndSpinUpdate uses the dword_814FE94 context for its own update path and
-    calls sub_8148224 in the other case, which is consistent with 0x0814FE94 being the context this wrapper
-    passes on.
+  detail: The caller t3_rfuCheckAndSpinUpdate uses the dword_814FE94 context for its own update path and calls sub_8148224
+    in the other case, which is consistent with 0x0814FE94 being the context this wrapper passes on.
 open_questions:
-- Whether submenu_step uses it as a per-frame tick or only on a specific menu state is not clear from
-  the context.
+- Whether submenu_step uses it as a per-frame tick or only on a specific menu state is not clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -50,5 +48,9 @@ changes:
   what: rename sub_8148224 -> rfu_tickConnectionState_8148224
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8148224

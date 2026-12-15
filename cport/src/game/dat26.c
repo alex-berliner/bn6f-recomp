@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_8092E78 ── */
+/* ── ow_player_dispatchStateHandler_8092E78 ── */
 /* register form: the handler is reached through a code address, takes r7 as an implicit
  * argument, and may change r4-r7 and lr, which this function must hand back unchanged
  * (the original's push/pop). */
@@ -42,8 +42,8 @@ static u32 run_player_state(u32 playerState) {
     return call_player_state_handler(handler, A_off_8092E90, playerState + 0x70);
 }
 
-/* sub_8092E78(r5 = player state data) -> N/Z of the state handler's result */
-Next sub_8092E78(void) {
+/* ow_player_dispatchStateHandler_8092E78(r5 = player state data) -> N/Z of the state handler's result */
+Next ow_player_dispatchStateHandler_8092E78(void) {
     u32 result = run_player_state(R5);
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();

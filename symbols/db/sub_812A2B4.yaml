@@ -2,28 +2,32 @@ name: sub_812A2B4
 address: '0x0812A2B4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: linkScene_tickCancelToExitWireless_812A2B4. Per-frame link scene state step that
-  leaves wireless mode when the B button is pressed during a screen fade check, and otherwise moves to
-  the link wait state.'
+summary: 'Proposed name: linkScene_tickCancelToExitWireless_812A2B4. Per-frame link scene state step that leaves
+  wireless mode when the B button is pressed during a screen fade check, and otherwise moves to the link wait state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: linkScene_tickWirelessStateMachine_812A27C calls this function through the state byte at offset
-    0xC, so it is one of the per-state handlers of the link scene.
+  detail: linkScene_tickWirelessStateMachine_812A27C calls this function through the state byte at offset 0xC, so
+    it is one of the per-state handlers of the link scene.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A2B4|linkScene_tickCancelToExitWireless_812A2B4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: If the RFU status bit 0x40 is set, it writes state 4 and returns. Otherwise, when no screen
-    fade is active and B is pressed, it plays the exit submenu sound, ends the RFU state, writes state
-    0x14, and starts fade 0xc. This is a cancel-and-exit path.
+  detail: If the RFU status bit 0x40 is set, it writes state 4 and returns. Otherwise, when no screen fade is active
+    and B is pressed, it plays the exit submenu sound, ends the RFU state, writes state 0x14, and starts fade 0xc.
+    This is a cancel-and-exit path.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The callees are a status flag test, a fade check, a button check, a sound effect, an RFU state
-    end, and a screen fade start. Together they match a cancel or exit action in a menu scene.
+  detail: The callees are a status flag test, a fade check, a button check, a sound effect, an RFU state end, and
+    a screen fade start. Together they match a cancel or exit action in a menu scene.
 open_questions:
 - The exact meaning of RFU status bit 0x40 and of state values 4 and 0x14 is not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py

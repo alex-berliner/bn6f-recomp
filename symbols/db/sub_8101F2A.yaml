@@ -2,25 +2,25 @@ name: sub_8101F2A
 address: '0x08101F2A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_initVarsFromTierTables_8101F2A. Fills the enemy AI attack variables
-  from difficulty tier tables, clears the init flag and sets the attack state to 0x0A.'
+summary: 'Proposed name: aiAttack_initVarsFromTierTables_8101F2A. Fills the enemy AI attack variables from difficulty
+  tier tables, clears the init flag and sets the attack state to 0x0A.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only caller is ai_chooseActionScript, an enemy AI decision routine, so this is setup run
-    as part of AI decision making.
+  detail: Its only caller is ai_chooseActionScript, an enemy AI decision routine, so this is setup run as part of
+    AI decision making.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101F2A|aiAttack_initVarsFromTierTables_8101F2A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls sub_800FE28 five times, each time storing the byte result into an oAIAttackVars field
-    (AttackDuration, AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex). It also stores two halfword
-    results from battle_aiGetVersionedTableEntry_800FE12 into Damage and ExtraDamage.
+  detail: It calls sub_800FE28 five times, each time storing the byte result into an oAIAttackVars field (AttackDuration,
+    AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex). It also stores two halfword results from battle_aiGetVersionedTableEntry_800FE12
+    into Damage and ExtraDamage.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It ends by clearing InitFlag and calling object_setAttack0 with 0x0A, which matches the callee
-    description of putting the object into a chosen action state and clearing the attack slot.
+  detail: It ends by clearing InitFlag and calling object_setAttack0 with 0x0A, which matches the callee description
+    of putting the object into a chosen action state and clearing the attack slot.
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee sub_800FE28 is described as a difficulty tier table lookup, and battle_aiGetVersionedTableEntry_800FE12
@@ -30,3 +30,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py

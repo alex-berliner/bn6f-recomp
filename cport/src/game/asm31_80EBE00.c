@@ -5413,7 +5413,7 @@ static void call_attack_handler_sub_80EE6FC(u32 tableOffset, u32 handler) { /* r
 }
 
 /* Dispatch to the handler selected by the attack's HitElement byte, which holds a
- * byte offset into the table (sub_80EE71C, aiAttack_tickChargeAndFireShot_80EE748, sub_80EE7A0). */
+ * byte offset into the table (aiAttack_initChargeAndSpawnTempObj_80EE71C, aiAttack_tickChargeAndFireShot_80EE748, aiAttack_tickRecoverAndExitState_80EE7A0). */
 static void dispatch_attack_by_hit_element(u32 attackVars_addr) {
     AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     u32 tableOffset = attackVars->HitElement;
@@ -5887,7 +5887,7 @@ static void call_attack_handler_sub_80EF1EC(u32 tableOffset, u32 handler) { /* r
 }
 
 /* Run the attack's current handler. The HitElement byte is already a byte offset into the
- * handler table (0 = sub_80EF208, 4 = aiAttack_countdownEffectAndEndAttack_80EF248). Whatever the handler leaves in the
+ * handler table (0 = aiAttack_beginWindupAnimation_80EF208, 4 = aiAttack_countdownEffectAndEndAttack_80EF248). Whatever the handler leaves in the
  * registers and flags is this function's result. */
 static void dispatch_by_hit_element_sub_80EF1EC(u32 attackVars_addr) {
     AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
@@ -24666,7 +24666,7 @@ Next aiAttack_dispatchStepByHitElement_8100DD6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8100E54 ── */
+/* ── aiAttack_playAnimThenCountdownStep_8100E54 ── */
 /* Timed-attack step tuning. */
 enum {
     /* AttackElement value meaning "already started" */
@@ -24702,8 +24702,8 @@ static void update_timed_attack_step(BattleObject *object, AIAttackVars *attack_
     }
 }
 
-/* sub_8100E54(r5 = battle object, r7 = AI attack vars) */
-Next sub_8100E54(void) {
+/* aiAttack_playAnimThenCountdownStep_8100E54(r5 = battle object, r7 = AI attack vars) */
+Next aiAttack_playAnimThenCountdownStep_8100E54(void) {
     update_timed_attack_step(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }

@@ -1,0 +1,186 @@
+name: customScreen_checkSpecialIdMatch_802A00C
+address: '0x0802A00C'
+kind: function
+status: probable
+summary: 'Proposed name: customScreen_checkSpecialIdMatch_802A00C. Returns 1 if the low 9 bits of the
+  argument equal 0x13F (either of the two stored words), otherwise 0.'
+interface: int checkIdMatchesSpecialValue(u32 id); /* preserves r1-r7; returns bool in r0 with Z set iff
+  true */
+details: 'Masks the argument down to 9 bits (id & 0x1FF) and compares it against two 32-bit words read
+  through the pointer at off_802A028: the word at dword_802A02C and the word at dword_802A030. If the
+  ID equals either word, returns 1 in r0, otherwise 0. In this build both words hold 0x13F (319), so the
+  effective check is id == 0x13F; the two-entry comparison suggests the words are meant to hold two distinct
+  target IDs (possibly differing in the Gregar version or patched at build/patch time). The final MOV
+  r0, r3 uses the flag-setting Thumb encoding, so the Z flag is also set when the result is 0 (match)
+  and cleared otherwise, with C/V forced to 0 — callers may be branching on Z rather than reading r0.
+  The 9-bit mask implies an ID space of at most 512 entries (text, flag, or battle/scene IDs); 0x13F =
+  319 would be near the top of such a range. Everything except r0 and the flags is preserved.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-08'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
+    sub_802A00C
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_802A00C
+
+    ./wf verify --function sub_802A00C --snapshots build-snapshots'
+  result: 'captured calls: 33 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-230952-verify-9)'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_802A00C
+
+    ./wf verify --function sub_802A00C --snapshots build-snapshots'
+  result: 24 compared, 0 differed, 0 out of domain (verify run convert-20261008-230952-verify-9)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_802A00C
+
+    ./wf verify --function sub_802A00C --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261008-230952-verify-9)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
+  reproduce: grep -l '^0802a00c ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: 'True for chip 0x13F (BeastOut, family 0x1C): customScreen_confirmPlaceChip then sets the custom
+    screen state to 0x44 (off_8026AA4 index 0x11: battleObjectStep, sub_8027618, t4_waitThenFadeScreen,
+    objectWaitFramesThenSetStateC, sub_8027672, battle_runFirstTutorialChatboxStep). scn_bo_r9_1 puts
+    0x13F in the beastsp_r9 draw pile and selects it: all 6 run. The selection did not make MegaMan beast
+    out (Transformation 0x0203CE2C stays 0), so the lock-on chips in the same pile (jt_8026584) still
+    never ran.'
+  reproduce: ./wf scenario map scn_bo_r9_1 --spare && python3 tools/verify/coverage.py target --spare
+    --by-route
+  result: 'scn_bo_r9_1: 10 new functions'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Both callers are custom screen handlers: customScreen_confirmPlaceChip adds the selected chip
+    as the next placed chip, and customScreen_ExitAction_8029032 handles the chip submenu exit, so the
+    check is used in custom screen chip logic.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A00C|customScreen_checkSpecialIdMatch_802A00C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It masks the argument with 0x1FF and compares it with two literal-pool words, both 0x13F in
+    this build, returning 1 on a match and 0 otherwise.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly masks the argument with lsl #0x17 then lsr #0x17, which keeps the low 9 bits.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A00C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It compares that value against the word at dword_802A02C and the word at dword_802A030, both
+    0x13F, and sets r3 to 1 on a match. The return value is moved from r3 to r0.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The C version matches this logic: it masks with 0x1FF, compares to the two special IDs, and
+    returns 1 or 0.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both confirmed or probable custom-screen callers use it, which fits a check on a chip ID.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_farm_3.c
+  where: recomp e9cb27b
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3d824122
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_802A00C -> customScreen_checkSpecialIdMatch_802A00C
+  where: bn6f 29c3f529
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_0_80299B6.c
+coverage:
+- battle
+- battles1
+- battlesweep
+- chips
+- fuzz
+- maps
+- menus2
+- story2
+open_questions:
+- What ID space the 9-bit argument belongs to (battle ID, scene/cutscene ID, or some other table index)
+- Why two comparison words exist when both hold 0x13F in this build; whether dword_802A02C/dword_802A030
+  are meant to be patched or differ between versions
+- Whether callers test the returned r0 or branch on the Z flag set by the final LSLS-like MOV encoding
+sources:
+- tools/wf run convert-20261008-230952
+signature:
+  c: u32 sub_802A00C(u16 r0)
+  params:
+  - reg: r0
+    type: u16
+    name: r0
+  ret:
+    reg: r0
+    type: u32
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r0; result r0'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
+  - 'r0: captures: 33 calls, int 0x1, 0x201, 0x236, 0x605'
+  - 'result: captures at exit: r0 int 0x0'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:d6500de6100617bf
+  range: 0x0802A00C-0x0802A034
+  contract: r0 lr -> r0 r2 r4 r5 r6; clobbers nz c v
+  callees: {}
+  headers: 2c36fa671cfb
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261008-230952
+  body: e92ec2f9c109cc76
+  installed: e9cb27b
+  stamped: '2026-10-12'
+previous_names:
+- sub_802A00C

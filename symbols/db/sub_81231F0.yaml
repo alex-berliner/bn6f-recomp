@@ -2,22 +2,27 @@ name: sub_81231F0
 address: '0x081231F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setNaviStatFlag10_81231F0. Sets a halfword flag at offset 0x10 of the
-  battle stat block to 1.'
+summary: 'Proposed name: battle_setNaviStatFlag10_81231F0. Sets a halfword flag at offset 0x10 of the battle stat
+  block to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It
-    has no other effects.
+  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It has no other
+    effects.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value
-    at offset 0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value at offset
+    0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 open_questions:
 - What the flag at 0x10 means and what reads it. The name only describes the write.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py

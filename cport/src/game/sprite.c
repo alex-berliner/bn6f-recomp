@@ -1413,7 +1413,7 @@ Next sprite_removeShadow(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002EAC ── */
+/* ── battleObject_setSpriteCurFrameFlag_8002EAC ── */
 /* Flag bit set in an object sprite's CurFrame value. */
 enum { SPRITE_CUR_FRAME_FLAG = 0x02 };
 
@@ -1427,8 +1427,8 @@ static void set_sprite_cur_frame_flag(ObjectHeader *object) {
     sprite->CurFrame |= SPRITE_CUR_FRAME_FLAG;
 }
 
-/* sub_8002EAC(r5 = object) */
-Next sub_8002EAC(void) {
+/* battleObject_setSpriteCurFrameFlag_8002EAC(r5 = object) */
+Next battleObject_setSpriteCurFrameFlag_8002EAC(void) {
     set_sprite_cur_frame_flag(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }

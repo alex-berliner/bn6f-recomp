@@ -2,21 +2,20 @@ name: sub_800907C
 address: '0x0800907C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_waitCrossNetReadyThenAdvance_800907C. On first entry clears the battle
-  flag bits, starts the 0x54 battle effect, and then waits until the cross net battle partner is ready
-  before moving the state to 4.'
+summary: 'Proposed name: battle_waitCrossNetReadyThenAdvance_800907C. On first entry clears the battle flag bits,
+  starts the 0x54 battle effect, and then waits until the cross net battle partner is ready before moving the state
+  to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On first entry with [r5+3] zero, the function calls dispatch_801DACC with 0x4c43, clears those
-    bits with flags_clearBits_eStruct2035280_801BED6, calls battle_dispatchKindEffect_801E792 with 0x54,
-    resets the timer at [r5+8], and sets [r5+3] to 4. Later calls return early while comm_checkCrossNetBattleReady_801E754
-    returns nonzero, and otherwise write 4 to the state halfword at [r5+2].
+  detail: On first entry with [r5+3] zero, the function calls dispatch_801DACC with 0x4c43, clears those bits with
+    flags_clearBits_eStruct2035280_801BED6, calls battle_dispatchKindEffect_801E792 with 0x54, resets the timer
+    at [r5+8], and sets [r5+3] to 4. Later calls return early while comm_checkCrossNetBattleReady_801E754 returns
+    nonzero, and otherwise write 4 to the state halfword at [r5+2].
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_8009058 is the main state dispatcher that calls this handler for the current battle state,
-    and the callee comm_checkCrossNetBattleReady_801E754 checks the linked battle partner, so this is
-    a link wait step.
+  detail: sub_8009058 is the main state dispatcher that calls this handler for the current battle state, and the
+    callee comm_checkCrossNetBattleReady_801E754 checks the linked battle partner, so this is a link wait step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800907C|battle_waitCrossNetReadyThenAdvance_800907C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -25,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py

@@ -26272,10 +26272,10 @@ static inline void call_sprite_hasShadow_sub_80CD91E(u32 r5) {
     GUEST_CALL(sprite_hasShadow);
 }
 
-/* register form: generated wrapper: sub_8002EAC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_setSpriteCurFrameFlag_8002EAC has no typed C interface yet */
 static inline void call_sub_8002EAC_sub_80CD91E(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8002EAC);
+    GUEST_CALL(battleObject_setSpriteCurFrameFlag_8002EAC);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_80CD91E;
@@ -27560,10 +27560,10 @@ static inline call_sprite_loadAnimationData_result_sub_80CDD64 call_sprite_loadA
     return (call_sprite_loadAnimationData_result_sub_80CDD64){ R2, R4, R5 };
 }
 
-/* register form: generated wrapper: sub_8002EAC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_setSpriteCurFrameFlag_8002EAC has no typed C interface yet */
 static inline void call_sub_8002EAC_sub_80CDD64(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8002EAC);
+    GUEST_CALL(battleObject_setSpriteCurFrameFlag_8002EAC);
 }
 
 typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_battle_pickRandomPanelFiltered_result;
@@ -31933,7 +31933,7 @@ Next battleObject_tickActionOrDestroyOnBattleEnd_80CEB66(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80CEB9C ── */
+/* ── battleObject_countdownToNextAction_80CEB9C ── */
 #define SUB_80CEB9C_PHASE_COUNTING 4
 #define SUB_80CEB9C_WAIT_FRAMES    0xB
 #define SUB_80CEB9C_NEXT_ACTION    4
@@ -31957,8 +31957,8 @@ static void wait_then_start_next_action(BattleObject *obj) {
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-/* sub_80CEB9C(r5 = battle object) */
-Next sub_80CEB9C(void) {
+/* battleObject_countdownToNextAction_80CEB9C(r5 = battle object) */
+Next battleObject_countdownToNextAction_80CEB9C(void) {
     wait_then_start_next_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -83843,10 +83843,10 @@ static inline call_battle_lungeSpawnHitRegion_result call_battle_lungeSpawnHitRe
 }
 
 typedef struct { u32 r5; } call_sub_80DCE18_result;
-/* register form: generated wrapper: sub_80DCE18 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnEffectAtCurPanel_80DCE18 has no typed C interface yet */
 static inline call_sub_80DCE18_result call_sub_80DCE18(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80DCE18);
+    GUEST_CALL(battleObject_spawnEffectAtCurPanel_80DCE18);
     return (call_sub_80DCE18_result){ R5 };
 }
 
@@ -84021,7 +84021,7 @@ Next battle_lungeSpawnHitRegion(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80DCE18 ── */
+/* ── battleObject_spawnEffectAtCurPanel_80DCE18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_80DCE18;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
@@ -84059,8 +84059,8 @@ static void spawn_effect_on_object_panel(u32 object_addr) {
     call_spawn_t1_0x0_EffectObject_sub_80DCE18(pos.r0, pos.r1, 0, PANEL_EFFECT_TYPE_sub_80DCE18);
 }
 
-/* sub_80DCE18(r5 = battle object) -> r5 (from the spawn call) */
-Next sub_80DCE18(void) {
+/* battleObject_spawnEffectAtCurPanel_80DCE18(r5 = battle object) -> r5 (from the spawn call) */
+Next battleObject_spawnEffectAtCurPanel_80DCE18(void) {
     u32 savedR4 = R4;   /* r4 carries the effect type into the spawn, but callers expect it kept */
     spawn_effect_on_object_panel(R5);
     R4 = savedR4;
@@ -95308,10 +95308,10 @@ static inline void call_sprite_setUnk0x2c(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setUnk0x2c);
 }
 
-/* register form: generated wrapper: sub_8002EAC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_setSpriteCurFrameFlag_8002EAC has no typed C interface yet */
 static inline void call_sub_8002EAC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8002EAC);
+    GUEST_CALL(battleObject_setSpriteCurFrameFlag_8002EAC);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_initTypeSpriteObject;

@@ -2,18 +2,17 @@ name: battleObject_initItemPickup_80C6438
 address: '0x080C6438'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initItemPickup_80C6438. Initializes a battle object as an item pickup
-  (sets active flag, loads sprite 0x80/0x0C/0x13, snaps to panel XYZ with a small upward hop velocity,
-  plays SFX 0xA1) and hands off to its update state.'
+summary: 'Proposed name: battleObject_initItemPickup_80C6438. Initializes a battle object as an item pickup (sets
+  active flag, loads sprite 0x80/0x0C/0x13, snaps to panel XYZ with a small upward hop velocity, plays SFX 0xA1)
+  and hands off to its update state.'
 interface: 'void sub_80C6438(void);  // uses: r5=object pointer, r10/lr=callers''  ->  r5/r8/r9/r10/r11/r12'
-details: 'Operates on the battle object pointed to by r5. Sets oObjectHeader_Flags |= 0x02 (active flag).
-  Calls sprite_load(0x80, 0x0C, 0x13), then sprite_noShadow(). Clears oBattleObject_CurAnim to 0 and sets
-  oBattleObject_CurAnimCopy to 0xFF (forces an anim restart on next tick). Writes 0x80000 to oBattleObject_ZVelocity
-  (a fixed-point upward hop). Reads oBattleObject_PanelX/PanelY and converts to world XY via object_getCoordinatesForPanels,
-  storing into oBattleObject_X/Y. Sets oBattleObject_Z to 0x1000000 (a fixed height above the panel).
-  Plays SFX 0xA1 (item get jingle). Sets oBattleObject_CurState = CUR_STATE_UPDATE and tail-calls sub_80C647C,
-  which is presumably the per-frame updater for this state. Effectively the "spawn/pop" reaction for a
-  battle object appearing as an item on the field.
+details: 'Operates on the battle object pointed to by r5. Sets oObjectHeader_Flags |= 0x02 (active flag). Calls
+  sprite_load(0x80, 0x0C, 0x13), then sprite_noShadow(). Clears oBattleObject_CurAnim to 0 and sets oBattleObject_CurAnimCopy
+  to 0xFF (forces an anim restart on next tick). Writes 0x80000 to oBattleObject_ZVelocity (a fixed-point upward
+  hop). Reads oBattleObject_PanelX/PanelY and converts to world XY via object_getCoordinatesForPanels, storing into
+  oBattleObject_X/Y. Sets oBattleObject_Z to 0x1000000 (a fixed height above the panel). Plays SFX 0xA1 (item get
+  jingle). Sets oBattleObject_CurState = CUR_STATE_UPDATE and tail-calls sub_80C647C, which is presumably the per-frame
+  updater for this state. Effectively the "spawn/pop" reaction for a battle object appearing as an item on the field.
 
   '
 evidence:
@@ -23,16 +22,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31.c
-  reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
-    fixes, m3'' --file inbox_farm_m_m3.c sub_80C6438'
+  reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
+    m3'' --file inbox_farm_m_m3.c sub_80C6438'
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80C6438
 
     ./wf verify --function sub_80C6438 --snapshots build-snapshots'
-  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-161706-verify-2)'
+  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261012-161706-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -53,17 +52,17 @@ evidence:
   reproduce: grep -l '^080c6438 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its caller t3_0xf_80C6414 dispatches a battle object's CurState to one of three handlers, which
-    fits a one-time init step that moves the object into its update state.
+  detail: Its caller t3_0xf_80C6414 dispatches a battle object's CurState to one of three handlers, which fits a
+    one-time init step that moves the object into its update state.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6438|battleObject_initItemPickup_80C6438'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6438|battleObject_initItemPickup_80C6438' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It sets the active flag, calls sprite_load with 0x80, 0x0C and 0x13, then sprite_noShadow. It
-    sets CurAnim to 0, ZVelocity to 0x80000 and snaps X and Y from the panel coordinates via object_getCoordinatesForPanels.
+  detail: It sets the active flag, calls sprite_load with 0x80, 0x0C and 0x13, then sprite_noShadow. It sets CurAnim
+    to 0, ZVelocity to 0x80000 and snaps X and Y from the panel coordinates via object_getCoordinatesForPanels.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
@@ -88,6 +87,10 @@ changes:
   what: rename sub_80C6438 -> battleObject_initItemPickup_80C6438
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:
 - menus2
@@ -123,8 +126,8 @@ signature:
   - 'r5: readable: battleobject_item_react(u32 obj) in cport/src/game/asm31.c'
   - 'model minimax/MiniMax-M3: Dropped nothing; only r5 is referenced in the upper/lower bounds.'
   - 'disagreement: r5: BattleObject *, captures pointed at T1BattleObject'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:3a60bbe8c1c634d7

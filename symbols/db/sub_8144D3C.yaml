@@ -2,14 +2,13 @@ name: sub_8144D3C
 address: '0x08144D3C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_checkBothBytesAtMostFive_8144D3C. Returns 0 when both byte_200F440 and
-  byte_200F448 are 5 or less, and 1 when either one is above 5.'
+summary: 'Proposed name: battle_checkBothBytesAtMostFive_8144D3C. Returns 0 when both byte_200F440 and byte_200F448
+  are 5 or less, and 1 when either one is above 5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function compares byte_200F440 with 5 using an unsigned higher test, then does the same
-    for byte_200F448. It returns 0 only if neither value is above 5, and returns 1 otherwise, through
-    the shared exit at loc_8144D5E.
+  detail: The function compares byte_200F440 with 5 using an unsigned higher test, then does the same for byte_200F448.
+    It returns 0 only if neither value is above 5, and returns 1 otherwise, through the shared exit at loc_8144D5E.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_8144D3C and its callers and callees in bn6f.
@@ -17,8 +16,12 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The game meaning of the two counters and the threshold of 5 is unknown, and there are no callers to
-  confirm it.
+- The game meaning of the two counters and the threshold of 5 is unknown, and there are no callers to confirm it.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py

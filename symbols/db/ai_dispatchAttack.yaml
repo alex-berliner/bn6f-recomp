@@ -2,30 +2,27 @@ name: ai_dispatchAttack
 address: '0x080F1460'
 kind: function
 status: probable
-summary: Wrapper that loads an object's AI attack-vars fields and passes them into the AI attack routine
-  at sub_80D5EB0
-interface: (r0 = object/attacker, r1 = unchanged pass-through from caller) -> r2 = oAIAttackVars_InitFlag,
-  r4 = oAIAttackVars_AiDifficultyTier (local), r6 = oAIAttackVars_Damage (loaded, not passed); r0 = sub_80D5EB0
-  return
-details: 'Reads three fields of the AI attack variables struct addressed by r7: InitFlag, AiDifficultyTier,
-  and Damage. r2 (InitFlag) is the only loaded value actually passed as an argument to sub_80D5EB0; r4
-  and r6 are loaded but unused, likely leftovers of an inlined or trimmed call setup. r0 and r1 flow straight
-  through from the caller. The function is a thin adapter around sub_80D5EB0, so its meaning depends entirely
-  on that callee.'
+summary: Wrapper that loads an object's AI attack-vars fields and passes them into the AI attack routine at sub_80D5EB0
+interface: (r0 = object/attacker, r1 = unchanged pass-through from caller) -> r2 = oAIAttackVars_InitFlag, r4 =
+  oAIAttackVars_AiDifficultyTier (local), r6 = oAIAttackVars_Damage (loaded, not passed); r0 = sub_80D5EB0 return
+details: 'Reads three fields of the AI attack variables struct addressed by r7: InitFlag, AiDifficultyTier, and
+  Damage. r2 (InitFlag) is the only loaded value actually passed as an argument to sub_80D5EB0; r4 and r6 are loaded
+  but unused, likely leftovers of an inlined or trimmed call setup. r0 and r1 flow straight through from the caller.
+  The function is a thin adapter around sub_80D5EB0, so its meaning depends entirely on that callee.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: ldrb r2,[r7,#oAIAttackVars_InitFlag] / ldrb r4,[r7,#oAIAttackVars_AiDifficultyTier] / ldr r6,[r7,#oAIAttackVars_Damage]
-    load attack-vars fields; only r2 of the loaded values is live across 'bl sub_80D5EB0', so it is the
-    sole new argument; r4/r6 are callee-saved yet loaded and never used, indicating trimmed/dead setup
-    code; sole caller sub_80F13B4 is itself undocumented, giving no behavioral confirmation
+    load attack-vars fields; only r2 of the loaded values is live across 'bl sub_80D5EB0', so it is the sole new
+    argument; r4/r6 are callee-saved yet loaded and never used, indicating trimmed/dead setup code; sole caller
+    sub_80F13B4 is itself undocumented, giving no behavioral confirmation
   refs:
   - bn6f/asm/asm31.s:125671
   - 0x080F13B4 sub_80F13B4
   - 0x080D5EB0 sub_80D5EB0
   reproduce: python3 tools/asmcat.py 0x080F1460
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-033611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-033611'
 - method: assembly-reading
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: reached only through PlayerObjectAIAttackJumptables
@@ -55,5 +52,9 @@ changes:
   what: rename sub_80F1460 -> ai_dispatchAttack
   where: bn6f efc3f1a6
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F1460

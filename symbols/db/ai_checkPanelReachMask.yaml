@@ -55,6 +55,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5ebc0898
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

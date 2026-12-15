@@ -1,0 +1,67 @@
+name: rng_pickRandomRecordSetB_8131D80
+address: '0x08131D80'
+kind: function
+status: probable
+summary: 'Proposed name: rng_pickRandomRecordSetB_8131D80. Picks one random pointer from each of three
+  tables (16, 16 and 8 entries) and stores them in dword_202522C, then calls sub_8131EB0 to flatten them
+  into a 60-byte buffer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls GetRNGSecondary three times. It indexes off_8131DC8 (16 entries), off_8131E0C
+    (16 entries) and off_8131E50 (8 entries, masked with 7), and stores each pick into dword_202522C.
+    It then calls sub_8131EB0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8131C04, which refers to it. It is a sibling of sub_8131CAC, which
+    uses the same RNG and table pattern with a different selection layout.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131D80|rng_pickRandomRecordSetB_8131D80'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first two picks mask GetRNGSecondary with 0xF and index off_8131DC8 and off_8131E0C, which
+    are 16-entry tables. The results are stored at offsets 0 and 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131D80' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The third pick masks with 7 and indexes off_8131E50, which has 8 entries. The result is stored
+    at offset 8. The mask matches the table size.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: There is no retry loop in this function, so each pick is independent. The summary does not claim
+    otherwise.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The call to sub_8131EB0 ends the function, matching the flatten step in the summary. That callee
+    is still a hypothesis.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: GetRNGSecondary is confirmed and is the only source of randomness here, which fits the rng_
+    prefix.
+open_questions:
+- What the three tables represent and why this variant uses a different selection layout from sub_8131CAC.
+  The subsystem prefix is a guess.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8131D80 -> rng_pickRandomRecordSetB_8131D80
+  where: bn6f 29c3f529
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8131D80

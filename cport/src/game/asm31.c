@@ -15149,7 +15149,7 @@ Next battle_objectCountdownPhaseAdvance(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80BB1BA ── */
+/* ── battleObject_setPhaseInitStateAlt_80BB1BA ── */
 /* Set extra var 0x18 to 1 and put the battle object's PhaseInitialized byte at 0xC.
  * Returns the value written to that byte (left in r0, with the flags set from it). */
 static u32 set_object_phase_0c(u32 object_addr) {
@@ -15161,8 +15161,8 @@ static u32 set_object_phase_0c(u32 object_addr) {
     return phaseValue;
 }
 
-/* sub_80BB1BA(r5 = battle object) -> r0, nz */
-Next sub_80BB1BA(void) {
+/* battleObject_setPhaseInitStateAlt_80BB1BA(r5 = battle object) -> r0, nz */
+Next battleObject_setPhaseInitStateAlt_80BB1BA(void) {
     R0 = set_object_phase_0c(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -51349,7 +51349,7 @@ Next battle_SetObjectExtraFlag14_80C4086(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C4090 ── */
+/* ── battleObject_setExtraFlagIfPresent_80C4090 ── */
 /* Set the flag word at ExtraVars+0x18 of a battle object, if there is an object.
  * Returns the value left in r1: 1 if the flag was set, else r1 unchanged. */
 static u32 set_object_extra_flag_sub_80C4090(u32 object_addr, u32 r1_in) {
@@ -51361,8 +51361,8 @@ static u32 set_object_extra_flag_sub_80C4090(u32 object_addr, u32 r1_in) {
     return 1;
 }
 
-/* sub_80C4090(r0 = battle object or 0) -> r1 */
-Next sub_80C4090(void) {
+/* battleObject_setExtraFlagIfPresent_80C4090(r0 = battle object or 0) -> r1 */
+Next battleObject_setExtraFlagIfPresent_80C4090(void) {
     R1 = set_object_extra_flag_sub_80C4090(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -59016,10 +59016,10 @@ static inline call_sprite_noShadow_result_battleObject_initTrainArrowVariant_80C
     return (call_sprite_noShadow_result_battleObject_initTrainArrowVariant_80C60CC){ R3 };
 }
 
-/* register form: generated wrapper: sub_8002EAC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_setSpriteCurFrameFlag_8002EAC has no typed C interface yet */
 static inline void call_sub_8002EAC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8002EAC);
+    GUEST_CALL(battleObject_setSpriteCurFrameFlag_8002EAC);
 }
 
 typedef struct { u32 r0; } call_object_getFlip_result_battleObject_initTrainArrowVariant_80C60CC;

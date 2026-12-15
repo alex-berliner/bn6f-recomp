@@ -1,0 +1,59 @@
+name: battleObject_tickTimerAndHighlightPanel_80E4FB6
+address: '0x080E4FB6'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickTimerAndHighlightPanel_80E4FB6. Decrements the object''s 16-bit
+  timer each tick, sets the object''s state to CUR_STATE_DESTROY when the timer reaches zero, and then
+  highlights the panels the object faces.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It decrements oBattleObject_Timer, and when the result is zero it writes CUR_STATE_DESTROY to
+    the state field. It then calls sub_80E4FE8 unconditionally.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E4E84 calls it as an action handler, so it runs once per frame during the action. The
+    highlight call is made every tick, not only on timeout.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FB6|battleObject_tickTimerAndHighlightPanel_80E4FB6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly does ''ldrh'' of oBattleObject_Timer, ''sub r0, #1'', ''strh'' back, then ''bne''
+    to loc_80E4FC4. Only when the result is zero does it store CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+    so the timer and destroy logic match the summary.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FB6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function always ends by calling battleObject_highlightFacingPanels_80E4FE8, which is the
+    per-tick highlight step described in the summary. That callee is only probable, so the highlight detail
+    rests on its own entry.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battleObject_tickCurActionAndSprite_80E4E84 is a per-frame object tick, which fits
+    a function that counts down each frame.
+open_questions:
+- Whether the highlight is a visual warning shown until the timer ends is not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-112032)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E4FB6 -> battleObject_tickTimerAndHighlightPanel_80E4FB6
+  where: bn6f 29c3f529
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E4FB6

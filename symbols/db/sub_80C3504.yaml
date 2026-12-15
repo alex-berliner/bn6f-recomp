@@ -2,24 +2,27 @@ name: sub_80C3504
 address: '0x080C3504'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteAndLaunch_80C3504. Loads the object''s sprite and animation,
-  sets its facing, places and launches it, then switches it to the update state and runs its current phase.'
+summary: 'Proposed name: battleObject_initSpriteAndLaunch_80C3504. Loads the object''s sprite and animation, sets
+  its facing, places and launches it, then switches it to the update state and runs its current phase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: t1_0x4c_80C34E0 runs this path when the object is in state 1, the state that is set at the end
-    of this function. The dispatcher then ticks the sprite animation, so this is the battle object's setup-and-start
-    step.
+  detail: t1_0x4c_80C34E0 runs this path when the object is in state 1, the state that is set at the end of this
+    function. The dispatcher then ticks the sprite animation, so this is the battle object's setup-and-start step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3504|battleObject_initSpriteAndLaunch_80C3504'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads sprite data, sets the animation and flip, sets the object's flag bit 2, calls
-    sub_80C36AE (placement and horizontal launch velocity), sets ExtraVars to 1, writes CUR_STATE_UPDATE,
-    and calls battleObject_runCurrentPhase.
+  detail: The function loads sprite data, sets the animation and flip, sets the object's flag bit 2, calls sub_80C36AE
+    (placement and horizontal launch velocity), sets ExtraVars to 1, writes CUR_STATE_UPDATE, and calls battleObject_runCurrentPhase.
 open_questions:
 - The exact game action behind the launch is not known. The name follows the placement and launch callee.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py

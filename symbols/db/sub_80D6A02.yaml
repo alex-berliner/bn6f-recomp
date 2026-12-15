@@ -2,23 +2,28 @@ name: sub_80D6A02
 address: '0x080D6A02'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnAtPanelAndMarkFlag_80D6A02. Spawns a battle object at a panel
-  through its callee, and if the spawn succeeds, sets flag bit 0x10 in the new object''s first byte.'
+summary: 'Proposed name: battleObject_spawnAtPanelAndMarkFlag_80D6A02. Spawns a battle object at a panel through
+  its callee, and if the spawn succeeds, sets flag bit 0x10 in the new object''s first byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls sub_80D69E2 and returns early when the result in r0 is null. Otherwise it
-    ORs 0x10 into the byte at [r0], which marks a flag on the returned object.
+  detail: The function calls sub_80D69E2 and returns early when the result in r0 is null. Otherwise it ORs 0x10
+    into the byte at [r0], which marks a flag on the returned object.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee sub_80D69E2 is described in the context as spawning a battle object at a given panel
-    and element and linking it to its parent. That matches the spawn-then-mark pattern here.
+  detail: The callee sub_80D69E2 is described in the context as spawning a battle object at a given panel and element
+    and linking it to its parent. That matches the spawn-then-mark pattern here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6A02|battleObject_spawnAtPanelAndMarkFlag_80D6A02'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of flag bit 0x10 is unknown. There are no callers in the context, so the exact game role
-  of the marked object is not confirmed.
+- The meaning of flag bit 0x10 is unknown. There are no callers in the context, so the exact game role of the marked
+  object is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py

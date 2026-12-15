@@ -7623,10 +7623,10 @@ static inline call_PlaySoundEffect_result_customScreen_confirmPlaceChip call_Pla
 }
 
 typedef struct { u32 r0, r2, r4, r5, r6; } call_sub_802A00C_result;
-/* register form: generated wrapper: sub_802A00C has no typed C interface yet */
+/* register form: generated wrapper: customScreen_checkSpecialIdMatch_802A00C has no typed C interface yet */
 static inline call_sub_802A00C_result call_sub_802A00C(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_802A00C);
+    GUEST_CALL(customScreen_checkSpecialIdMatch_802A00C);
     return (call_sub_802A00C_result){ R0, R2, R4, R5, R6 };
 }
 
@@ -8366,11 +8366,11 @@ static void update_chip_display(u32 count) {
     GUEST_CALL(customScreen_redrawChipSlot_8029CD4);
 }
 
-/* register form: calls sub_802A00C outside this file, which has no typed C interface yet */
+/* register form: calls customScreen_checkSpecialIdMatch_802A00C outside this file, which has no typed C interface yet */
 static u32 check_chip_condition(u32 value, u32 chip_ptr) {
     R0 = value;
     R4 = chip_ptr;
-    GUEST_CALL(sub_802A00C);
+    GUEST_CALL(customScreen_checkSpecialIdMatch_802A00C);
     return R0;
 }
 

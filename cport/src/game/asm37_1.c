@@ -1209,7 +1209,7 @@ Next getField0x18OfScenarioEffectState2000780_81421e0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81421E8 ── */
+/* ── scenarioEffect_isEntryRegistered_81421E8 ── */
 /* Result of scanning the scenario effect slot table for a value.
  * found: 1 if the value was in the table, else 0.
  * last:  the matching value when found, else 0 (the terminating entry). */
@@ -1237,9 +1237,9 @@ static SlotSearch find_effect_slot(u32 target) {
     return miss;
 }
 
-/* sub_81421E8(r0 = target) -> r0 = found (0/1), r1 = matching value or 0; sets N/Z from r0.
+/* scenarioEffect_isEntryRegistered_81421E8(r0 = target) -> r0 = found (0/1), r1 = matching value or 0; sets N/Z from r0.
  * r4-r6 are restored by the original's pop, so they are left untouched here. */
-Next sub_81421E8(void) {
+Next scenarioEffect_isEntryRegistered_81421E8(void) {
     SlotSearch search = find_effect_slot(R0);
     R0 = search.found;
     R1 = search.last;
@@ -2450,10 +2450,10 @@ static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_su
 }
 
 typedef struct { u32 r1, r4, r5, r6; bool z, n; } call_sub_81421E8_result;
-/* register form: generated wrapper: sub_81421E8 has no typed C interface yet */
+/* register form: generated wrapper: scenarioEffect_isEntryRegistered_81421E8 has no typed C interface yet */
 static inline call_sub_81421E8_result call_sub_81421E8(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_81421E8);
+    GUEST_CALL(scenarioEffect_isEntryRegistered_81421E8);
     return (call_sub_81421E8_result){ R1, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -2678,10 +2678,10 @@ Next battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
 /* ── sub_8142BB6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r4, r5, r6; bool z, n; } call_sub_81421E8_result_sub_8142BB6;
-/* register form: generated wrapper: sub_81421E8 has no typed C interface yet */
+/* register form: generated wrapper: scenarioEffect_isEntryRegistered_81421E8 has no typed C interface yet */
 static inline call_sub_81421E8_result_sub_8142BB6 call_sub_81421E8_sub_8142BB6(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_81421E8);
+    GUEST_CALL(scenarioEffect_isEntryRegistered_81421E8);
     return (call_sub_81421E8_result_sub_8142BB6){ R1, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -2746,7 +2746,7 @@ static void play_effect_sound(void) {
     call_PlaySoundEffect(EFFECT_SOUND, R2);
 }
 
-/* For every occupied slot that sub_81421E8 accepts: mark it triggered, spawn an
+/* For every occupied slot that scenarioEffect_isEntryRegistered_81421E8 accepts: mark it triggered, spawn an
  * effect object at its on-screen position and play a sound. */
 static void trigger_slot_effects(void) {
     u32 slot = A_byte_2006670;

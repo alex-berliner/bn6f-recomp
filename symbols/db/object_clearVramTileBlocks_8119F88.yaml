@@ -2,22 +2,19 @@ name: object_clearVramTileBlocks_8119F88
 address: '0x08119F88'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_clearVramTileBlocks_8119F88. Zeroes an object''s two sprite tile blocks
-  in object VRAM so its graphics slots can be reused.'
-interface: void sub_8119F88(void* r5 /* object */); // reads [r5+5] (resource id); preserves r0 and r3
-  for the caller
-details: 'Takes an object pointer in r5 and reads the resource-id byte at [r5+5]. That byte indexes a
-  table of pointers (off_8119FD0, four entries), and each resource entry holds the starting tile index
-  of two VRAM blocks: word +0 (e.g. 0xC0) for block 1 and word +8 (e.g. 0x170) for block 2. Each tile
-  index is multiplied by 32 (lsl #5) and added to vObjectTiles, then the helper ZeroFillByEightWords is
-  called to wipe the block: block 1 is 0xA00 bytes (80 tiles), block 2 is 0x780 bytes (60 tiles). This
-  frees the object''s character/tile slots when an object (e.g. an NPC or battle entity) releases its
-  graphics, letting the next allocation reuse the tiles. The pushes/pops around the calls only shuffle
-  r0/r1; the caller''s r0 and r3 are explicitly restored/preserved across the routine.
+summary: 'Proposed name: object_clearVramTileBlocks_8119F88. Zeroes an object''s two sprite tile blocks in object
+  VRAM so its graphics slots can be reused.'
+interface: void sub_8119F88(void* r5 /* object */); // reads [r5+5] (resource id); preserves r0 and r3 for the caller
+details: 'Takes an object pointer in r5 and reads the resource-id byte at [r5+5]. That byte indexes a table of pointers
+  (off_8119FD0, four entries), and each resource entry holds the starting tile index of two VRAM blocks: word +0
+  (e.g. 0xC0) for block 1 and word +8 (e.g. 0x170) for block 2. Each tile index is multiplied by 32 (lsl #5) and
+  added to vObjectTiles, then the helper ZeroFillByEightWords is called to wipe the block: block 1 is 0xA00 bytes
+  (80 tiles), block 2 is 0x780 bytes (60 tiles). This frees the object''s character/tile slots when an object (e.g.
+  an NPC or battle entity) releases its graphics, letting the next allocation reuse the tiles. The pushes/pops around
+  the calls only shuffle r0/r1; the caller''s r0 and r3 are explicitly restored/preserved across the routine.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -33,8 +30,8 @@ evidence:
   reproduce: './wf capture --function sub_8119F88
 
     ./wf verify --function sub_8119F88 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    297 out of domain (verify run convert-20261012-121255-verify-2)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 297 out of
+    domain (verify run convert-20261012-121255-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -56,17 +53,17 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: entity_initSpriteForState_8119E60 sets up an entity's sprite from its type and state, and menu_drawChipDescription
-    redraws chip text, so both are places where tile slots get reset or reassigned. The function fits
-    as a cleanup step before reloading graphics.
+    redraws chip text, so both are places where tile slots get reset or reassigned. The function fits as a cleanup
+    step before reloading graphics.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119F88|object_clearVramTileBlocks_8119F88'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119F88|object_clearVramTileBlocks_8119F88' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function reads the resource id at object+5, looks up two tile block indexes in a table,
-    scales them by 32, and calls ZeroFillByEightWords with 0xA00 and 0x780 byte sizes.
+  detail: The function reads the resource id at object+5, looks up two tile block indexes in a table, scales them
+    by 32, and calls ZeroFillByEightWords with 0xA00 and 0x780 byte sizes.
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -86,14 +83,18 @@ changes:
   what: rename sub_8119F88 -> object_clearVramTileBlocks_8119F88
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - story2
 open_questions:
 - exact meaning of the resource-id byte (sprite sheet slot vs. NPC id) not confirmed
 - whether all four table entries (off_8119FD0) are used at runtime and by which object types
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-121255
 - recomp 8b15962
@@ -112,10 +113,9 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 2 calls, ram eStructArr2008450'
-  - 'model minimax/MiniMax-M3: only r5 in upper bound; r0/r1 to ZeroFillByEightWords are computed locally
-    from r5'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: only r5 in upper bound; r0/r1 to ZeroFillByEightWords are computed locally from r5'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:105b78db4cfde229

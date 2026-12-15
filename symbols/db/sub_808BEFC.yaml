@@ -2,24 +2,29 @@ name: sub_808BEFC
 address: '0x0808BEFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_crowLessonResetAndReturnZero_808BEFC. Resets scene state for the Cybercrow
-  lesson and returns zero.'
+summary: 'Proposed name: ow_crowLessonResetAndReturnZero_808BEFC. Resets scene state for the Cybercrow lesson and
+  returns zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: 'The shown assembly is the same as sub_8088CA0: it calls sub_8005D88 and returns 0. It has no
-    direct bl to the crow lesson functions.'
+  detail: 'The shown assembly is the same as sub_8088CA0: it calls sub_8005D88 and returns 0. It has no direct bl
+    to the crow lesson functions.'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The listed callees are all Cybercrow lesson routines (lesson spawning, area flag clearing, the
-    peck cutscene frame and the crow state count). This suggests the function belongs to the crow lesson
-    subsystem, but the listed callees do not appear in the assembly shown.
+  detail: The listed callees are all Cybercrow lesson routines (lesson spawning, area flag clearing, the peck cutscene
+    frame and the crow state count). This suggests the function belongs to the crow lesson subsystem, but the listed
+    callees do not appear in the assembly shown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808BEFC|ow_crowLessonResetAndReturnZero_808BEFC'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm24.s'
 open_questions:
-- The callee list has five crow lesson functions, but the disassembly shows only sub_8005D88. The list
-  may be wrong, or the function may be a near-duplicate of sub_8088CA0 used in a different scene.
+- The callee list has five crow lesson functions, but the disassembly shows only sub_8005D88. The list may be wrong,
+  or the function may be a near-duplicate of sub_8088CA0 used in a different scene.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py

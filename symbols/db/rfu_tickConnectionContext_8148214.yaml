@@ -2,30 +2,30 @@ name: rfu_tickConnectionContext_8148214
 address: '0x08148214'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_tickConnectionContext_8148214. Runs one update step of the wireless connection
-  state machine on the context at 0x0814FE90 by passing that context to sub_8148234.'
+summary: 'Proposed name: rfu_tickConnectionContext_8148214. Runs one update step of the wireless connection state
+  machine on the context at 0x0814FE90 by passing that context to sub_8148234.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads rfuConnectionContext_814FE90 and passes it to sub_8148234, then returns, so it is a
-    thin entry point for that context.
+  detail: It loads rfuConnectionContext_814FE90 and passes it to sub_8148234, then returns, so it is a thin entry
+    point for that context.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers t3_runStateHandler, t4_dispatchWaitStep and sub_803A5DC are task or state dispatch
-    steps, which suggests it is called repeatedly as a per-frame update.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148214|rfu_tickConnectionContext_8148214'
-    bn6f | grep -v '// symdb:'
+  detail: Its callers t3_runStateHandler, t4_dispatchWaitStep and sub_803A5DC are task or state dispatch steps,
+    which suggests it is called repeatedly as a per-frame update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148214|rfu_tickConnectionContext_8148214' bn6f |
+    grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine loads the address of rfuConnectionContext_814FE90 into r0, calls sub_8148234, then
-    returns. It does no work of its own beyond forwarding the context pointer.
+  detail: The routine loads the address of rfuConnectionContext_814FE90 into r0, calls sub_8148234, then returns.
+    It does no work of its own beyond forwarding the context pointer.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148214' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_8148234 uses the passed pointer (kept in r4) as the context argument to its helper calls,
-    such as the call to sub_8144EF8, so the pointer carries the connection context into the step.
+  detail: sub_8148234 uses the passed pointer (kept in r4) as the context argument to its helper calls, such as
+    the call to sub_8144EF8, so the pointer carries the connection context into the step.
 open_questions:
 - sub_8148234 is unnamed, so what the connection context update actually does is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -48,5 +48,9 @@ changes:
   what: rename sub_8148214 -> rfu_tickConnectionContext_8148214
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8148214

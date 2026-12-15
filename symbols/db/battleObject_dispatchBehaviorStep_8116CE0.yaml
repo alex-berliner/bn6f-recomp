@@ -2,10 +2,9 @@ name: battleObject_dispatchBehaviorStep_8116CE0
 address: '0x08116CE0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchBehaviorStep_8116CE0. Battle object dispatcher that runs
-  the current behavior-step handler chosen from a 3-entry table.'
-interface: void sub_8116CE0(uint32_t r5_battleObject, uint32_t unused lr_in); r2 r3 r5 r10 r11 preserved
-  for caller
+summary: 'Proposed name: battleObject_dispatchBehaviorStep_8116CE0. Battle object dispatcher that runs the current
+  behavior-step handler chosen from a 3-entry table.'
+interface: void sub_8116CE0(uint32_t r5_battleObject, uint32_t unused lr_in); r2 r3 r5 r10 r11 preserved for caller
 details: 'Reads byte at r5+8 (oBattleObject_BehaviorStep = 8), uses it as an index into the
 
   3-entry jump table at off_8116CF4, and tail-calls the matching handler in Thumb mode
@@ -28,16 +27,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c
-    sub_8116CE0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c sub_8116CE0
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8116CE0
 
     ./wf verify --function sub_8116CE0 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    298 out of domain (verify run convert-20261011-234704-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 298 out
+    of domain (verify run convert-20261011-234704-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,20 +52,20 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-234704-verify-1)
 - method: coverage
   date: '2026-10-12'
-  detail: 'Executed by: battles1, battles2, battlesweep, fuzz, maps, menus2, menus3, story1, story2, story3,
-    story4, story5, story6, story7, story8, story9.'
+  detail: 'Executed by: battles1, battles2, battlesweep, fuzz, maps, menus2, menus3, story1, story2, story3, story4,
+    story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08116ce0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine reads the byte at offset 8 of the battle object (the behavior step), uses it to
-    index a 3-entry jump table, and tail-calls the matching handler in Thumb mode.
+  detail: The routine reads the byte at offset 8 of the battle object (the behavior step), uses it to index a 3-entry
+    jump table, and tail-calls the matching handler in Thumb mode.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its callees include battle_objectRunBehaviorStep_8116D6C, which runs one behavior step of a
-    battle object, and battle_initSpriteType23_8116D00, an initializer, so the table is a set of per-step
-    handlers. The caller entity_runStateHandler_8046450 dispatches entities by state in the same way.
+  detail: Its callees include battle_objectRunBehaviorStep_8116D6C, which runs one behavior step of a battle object,
+    and battle_initSpriteType23_8116D00, an initializer, so the table is a set of per-step handlers. The caller
+    entity_runStateHandler_8046450 dispatches entities by state in the same way.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116CE0|battleObject_dispatchBehaviorStep_8116CE0'
@@ -90,6 +88,10 @@ changes:
   what: rename sub_8116CE0 -> battleObject_dispatchBehaviorStep_8116CE0
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1
@@ -135,8 +137,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x370'
   - 'r5: readable: dispatch_behavior_step(u32 object_ptr) in cport/src/game/asm32.c'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:dd5ff0e6fd81d278

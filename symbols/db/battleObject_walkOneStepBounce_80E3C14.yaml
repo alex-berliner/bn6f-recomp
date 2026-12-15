@@ -2,11 +2,10 @@ name: battleObject_walkOneStepBounce_80E3C14
 address: '0x080E3C14'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_walkOneStepBounce_80E3C14. Battle object per-tick handler that walks
-  one panel step in its X-velocity direction, bouncing off unwalkable panels, snapping to the panel grid
-  when the timer expires.'
-interface: void sub_80E3C14(u32 obj /* r5 */) /* preserves r4 r5 r6; clobbers r0-r3, lr, nzcv; may set
-  CurStateActionPhaseAndPhaseInitialized to "0:8" (destroy) and CurPhase to 0 */
+summary: 'Proposed name: battleObject_walkOneStepBounce_80E3C14. Battle object per-tick handler that walks one panel
+  step in its X-velocity direction, bouncing off unwalkable panels, snapping to the panel grid when the timer expires.'
+interface: void sub_80E3C14(u32 obj /* r5 */) /* preserves r4 r5 r6; clobbers r0-r3, lr, nzcv; may set CurStateActionPhaseAndPhaseInitialized
+  to "0:8" (destroy) and CurPhase to 0 */
 details: 'Operates on a battle object (oBattleObject_*) passed in r5.
 
   First sanity-checks the current panel via object_isCurrentPanelValid; if invalid
@@ -55,16 +54,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
-    fixes, qwen'' --file inbox_farm_m_qwen.c sub_80E3C14'
+  reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
+    qwen'' --file inbox_farm_m_qwen.c sub_80E3C14'
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80E3C14
 
     ./wf verify --function sub_80E3C14 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-162938-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-162938-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -85,33 +84,30 @@ evidence:
   reproduce: grep -l '^080e3c14 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the next panel fails object_checkPanelParameters and Param2 is zero, the code negates XVelocity
-    and resets CurPhase, which is the bounce. Otherwise it adds XVelocity to X and recomputes the panel
-    coordinates.
+  detail: When the next panel fails object_checkPanelParameters and Param2 is zero, the code negates XVelocity and
+    resets CurPhase, which is the bounce. Otherwise it adds XVelocity to X and recomputes the panel coordinates.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Timer is seeded from Timer2 on phase 0 and decremented each tick. When it goes non-positive,
-    object_setCoordinatesFromPanels snaps the object to the grid and CurPhase is reset, so each step is
-    a fixed-length walk.
+  detail: Timer is seeded from Timer2 on phase 0 and decremented each tick. When it goes non-positive, object_setCoordinatesFromPanels
+    snaps the object to the grid and CurPhase is reset, so each step is a fixed-length walk.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: If the current panel is invalid or the related object is gone, the function sets the state to
-    destroy (8), which matches a walker that stops when its ground disappears.
+  detail: If the current panel is invalid or the related object is gone, the function sets the state to destroy
+    (8), which matches a walker that stops when its ground disappears.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is called once per update by battle_objectUpdatePosAndRunAction_80E3BEA, which runs the position
-    update before dispatching a per-action handler. That fits a movement step inside the object's per-frame
-    update.
+  detail: It is called once per update by battle_objectUpdatePosAndRunAction_80E3BEA, which runs the position update
+    before dispatching a per-action handler. That fits a movement step inside the object's per-frame update.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3C14|battleObject_walkOneStepBounce_80E3C14'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3C14|battleObject_walkOneStepBounce_80E3C14' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
@@ -130,6 +126,10 @@ changes:
   what: rename sub_80E3C14 -> battleObject_walkOneStepBounce_80E3C14
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:
 - battles2
@@ -142,14 +142,14 @@ coverage:
 - story8
 - story9
 open_questions:
-- Identity of the caller object class (likely an enemy/Navi step-AI used by patrolling or chasing routines)
-  — not derivable from this function alone.
-- Meaning of the byte_80E3CB4 parameter table for GetAllianceDependentPanelParamArgs (likely alliance-aware
-  walkability / movement-cost mask).
-- Exact semantics of CurAction = 4 and the special-action path triggered by ExtraVars[2] != 0 (probably
-  a custom attack/anim rather than a plain step).
-- Why the bounce path is gated on Param2 == 0 (Param2 likely toggles whether the object should reverse
-  on contact versus proceed through).
+- Identity of the caller object class (likely an enemy/Navi step-AI used by patrolling or chasing routines) — not
+  derivable from this function alone.
+- Meaning of the byte_80E3CB4 parameter table for GetAllianceDependentPanelParamArgs (likely alliance-aware walkability
+  / movement-cost mask).
+- Exact semantics of CurAction = 4 and the special-action path triggered by ExtraVars[2] != 0 (probably a custom
+  attack/anim rather than a plain step).
+- Why the bounce path is gated on Param2 == 0 (Param2 likely toggles whether the object should reverse on contact
+  versus proceed through).
 sources:
 - tools/wf run convert-20261012-162938
 - recomp 103684c
@@ -171,8 +171,8 @@ signature:
   - 'r5: readable: battle_walk_step(u32 obj) in cport/src/game/asm31_80E0F02.c'
   - 'model minimax/MiniMax-M3: Only r5 is in the upper bound and only r5 is read; the rest of r5''s lower-bound
     claim comes from callees that themselves only need self.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:d7b82bca797c76bc

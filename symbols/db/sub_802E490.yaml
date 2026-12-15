@@ -2,24 +2,29 @@ name: sub_802E490
 address: '0x0802E490'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_lookupRecordByIndex_802E490. Returns the address of a 0x42-byte battle
-  record, computed as a base table address plus the index times 0x42.'
+summary: 'Proposed name: battle_lookupRecordByIndex_802E490. Returns the address of a 0x42-byte battle record, computed
+  as a base table address plus the index times 0x42.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function multiplies the argument by 0x42, adds the base address byte_203CA80 and returns
-    the result, which is a plain indexed record lookup into a fixed table.
+  detail: The function multiplies the argument by 0x42, adds the base address byte_203CA80 and returns the result,
+    which is a plain indexed record lookup into a fixed table.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_802E454 reads a halfword at offset 4 of the looked-up record, and sub_802E45E writes a link
-    packet into it. Both fit a record accessor pattern. sub_802E8DE counts filled entries in a table from
-    this function, which supports the table reading.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E490|battle_lookupRecordByIndex_802E490'
-    bn6f | grep -v '// symdb:'
+  detail: sub_802E454 reads a halfword at offset 4 of the looked-up record, and sub_802E45E writes a link packet
+    into it. Both fit a record accessor pattern. sub_802E8DE counts filled entries in a table from this function,
+    which supports the table reading.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E490|battle_lookupRecordByIndex_802E490' bn6f
+    | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm03_0.s'
 open_questions:
-- bg_getParam0 describes the lookup as a background-table entry, which conflicts with the battle record
-  reading. The true table contents and the meaning of the 0x42 record size are not confirmed.
+- bg_getParam0 describes the lookup as a background-table entry, which conflicts with the battle record reading.
+  The true table contents and the meaning of the 0x42 record size are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py

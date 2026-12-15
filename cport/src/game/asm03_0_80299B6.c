@@ -1027,7 +1027,7 @@ Next chipIDIs13f_8029FF4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802A00C ── */
+/* ── customScreen_checkSpecialIdMatch_802A00C ── */
 /* Low 9 bits of the argument are the value being matched. */
 #define MATCH_VALUE_MASK 0x1FF
 
@@ -1048,8 +1048,8 @@ static u32 matches_special_id(u32 id) {
     return 0;
 }
 
-/* sub_802A00C(r0 = id) -> r0 */
-Next sub_802A00C(void) {
+/* customScreen_checkSpecialIdMatch_802A00C(r0 = id) -> r0 */
+Next customScreen_checkSpecialIdMatch_802A00C(void) {
     R0 = matches_special_id(R0);
     RETURN_TO_CALLER();
 }
