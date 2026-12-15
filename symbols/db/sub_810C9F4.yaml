@@ -17,10 +17,25 @@ evidence:
   detail: 3 reference lines name it, from off_810C9CC, locret_810CA4A.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C9F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 17923; null deterministic): return:0: oam@17925
+    x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17925 x744, sound_io@17925 x196,
+    screen@134 x59; return:1: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17925
+    x744, sound_io@17925 x196, screen@134 x59; skip: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925
+    x118, display_io@17924 x804, sound_io@17924 x206, screen@134 x59. Screenshots: At frames 134 and 194 the airshot
+    cloud in the baseline is replaced by a fire effect in the patched run, and the diff marks that area. Verdict
+    hypothesis: The packet records no proposed meaning, so the visible change cannot fit or contradict a named meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810C9F4 --intervention skip --route story6 --frames 120
+  result: 'skip: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17924 x804,
+    sound_io@17924 x206, screen@134 x59'
 open_questions:
 - What sub_810C9F4 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

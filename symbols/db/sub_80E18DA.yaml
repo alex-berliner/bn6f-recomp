@@ -1,7 +1,7 @@
 name: sub_80E18DA
 address: '0x080E18DA'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_waitThirtyFramesToPhaseC_80E18DA. Tick a battle object''s timed phase, advancing
   to phase 0x0C after a 0x1E-frame countdown.'
 interface: void sub_80E18DA(battleObject_t *r5); /* clobbers r0, sets N/Z based on timer-1 */
@@ -68,6 +68,22 @@ evidence:
     call, and writes 0x0C to the phase field when the timer goes negative. It makes no notify call.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story9 (first executed at game frame 2174; null deterministic): return:0: oam@2226 x68,
+    palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175 x912, sound_io@2175 x364, screen@162
+    x43; return:1: oam@2226 x68, palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175 x912, sound_io@2175
+    x364, screen@162 x43; skip: oam@2226 x68, palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175
+    x924, sound_io@2175 x366, screen@162 x43. Screenshots: Baseline shows the smoke burst and the ''DOUBLE DELETE!''
+    and ''ENEMY DELETED'' text as the enemy is removed. In all three patched variants the enemy stays on the panel
+    and the burst and text do not appear. Verdict probable: A countdown that no longer advances to the removal phase
+    would stop the removal effect, which fits the proposed timed phase change, but the screens do not show the 30-frame
+    countdown itself.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_80E18DA --intervention skip --route story9 --frames 120
+  result: 'skip: oam@2226 x68, palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175 x924, sound_io@2175
+    x366, screen@162 x43'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -92,6 +108,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_80E18DA(T4BattleObject *r5)
   params:

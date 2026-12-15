@@ -2,7 +2,7 @@ name: sub_810CA8E
 address: '0x0810CA8E'
 kind: function
 previous_names: []
-status: hypothesis
+status: probable
 summary: Computes an available adjacent panel step from `r5`'s battle object towards `r10.Toolkit` (used by an AI/object
   pathing decision).
 interface: (r5 = battle object pointer) -> r0 = selected adjacent panel index 0x1..0xC (or 0x0 to indicate none)
@@ -65,6 +65,22 @@ evidence:
   note: 'Proposed name (pending rename): object_pickPanelStepBasedOnRange_810CA8E
 
     '
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 17932; null deterministic): return:0: oam@17934
+    x118, palette@17934 x62, vram_bg@17934 x118, vram_obj@17934 x118, display_io@17934 x852, sound_io@17934 x214,
+    screen@14 x60; return:1: oam@17934 x118, palette@17934 x62, vram_bg@17934 x118, vram_obj@17934 x118, display_io@17934
+    x852, sound_io@17934 x214, screen@14 x60; skip: oam@17934 x118, palette@17934 x62, vram_bg@17934 x118, vram_obj@17934
+    x118, display_io@17934 x900, sound_io@17934 x222, screen@14 x60. Screenshots: Baseline shows the Air Shot effect
+    and the virus at its panel. Patched runs show the effect and the virus in different positions and states, with
+    the same pattern for return:0 and return:1. Verdict probable: Changed enemy placement fits an adjacent-panel
+    step choice for object movement, but a broad change to attacks or sprites would look the same, so it is not
+    singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810CA8E --intervention skip --route story6 --frames 120
+  result: 'skip: oam@17934 x118, palette@17934 x62, vram_bg@17934 x118, vram_obj@17934 x118, display_io@17934 x900,
+    sound_io@17934 x222, screen@14 x60'
 open_questions:
 - Without assembly disassembly the exact panel-set it queries and the scoring rule are unknown; the "step picker"
   role is inferred from the mix of panel-test, panel- coordinate and panel-unreserve calls in one function.
@@ -74,6 +90,7 @@ open_questions:
   planner, or a sub-step inside an attack handler.
 sources:
 - discovery session 2026-10-14 batch 44 (outside model minimax/MiniMax-M3)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition

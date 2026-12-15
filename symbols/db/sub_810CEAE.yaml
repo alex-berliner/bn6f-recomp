@@ -17,10 +17,25 @@ evidence:
   detail: 3 reference lines name it, from loc_810CE38, loc_810CF16, battleAiPanelChooseHandler_810CFE8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CEAE' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 17922; null deterministic): return:0: oam@17925
+    x117, palette@17925 x51, vram_bg@17925 x117, vram_obj@17925 x117, display_io@17923 x912, sound_io@17923 x224,
+    screen@134 x59; return:1: oam@17944 x98, palette@17947 x18, vram_bg@17946 x96, vram_obj@17946 x96, display_io@17924
+    x828, sound_io@17924 x210, screen@152 x50; skip: oam@17944 x98, palette@17947 x18, vram_bg@17946 x96, vram_obj@17946
+    x96, display_io@17932 x804, sound_io@17932 x206, screen@152 x50. Screenshots: At frames 134 (return:0) and 152
+    (return:1) the diff marks changes in the fire and trail effect area near the player. Verdict hypothesis: The
+    packet records no proposed meaning, so the visible effect change cannot fit or contradict a named meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810CEAE --intervention return:0 --route story6 --frames 120
+  result: 'return:0: oam@17925 x117, palette@17925 x51, vram_bg@17925 x117, vram_obj@17925 x117, display_io@17923
+    x912, sound_io@17923 x224, screen@134 x59'
 open_questions:
 - What sub_810CEAE does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

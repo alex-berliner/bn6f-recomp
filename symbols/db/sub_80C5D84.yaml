@@ -83,6 +83,16 @@ evidence:
     which matches the sword and wind hit flavors selected by Param1.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 26607; null deterministic): return:0: display_io@26608
+    x840, sound_io@26608 x140; return:1: display_io@26608 x840, sound_io@26608 x140; skip: display_io@26609 x840,
+    sound_io@26609 x140. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
+    differ, with no screen change listed, so the panel-hit spawn in the proposed meaning has no visible evidence.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_80C5D84 --intervention return:0 --route story6 --frames 120
+  result: 'return:0: display_io@26608 x840, sound_io@26608 x140'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c
@@ -108,6 +118,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053933
 - recomp c87843c
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_80C5D84(u32 extraData, T3BattleObject *self)
   params:

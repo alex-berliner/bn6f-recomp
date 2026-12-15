@@ -1,7 +1,7 @@
 name: sub_8084080
 address: '0x08084080'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: object_runCountdownCycleTick_8084080. Runs one frame of an object''s repeating countdown,
   sets up the countdown when idle, and marks the object finished after the required number of cycles.'
 evidence:
@@ -29,11 +29,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084080|object_runCountdownCycleTick_8084080' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 10133; null deterministic): return:0: oam@10137
+    x98, palette@10137 x116, vram_bg@10137 x116, vram_obj@10137 x116, display_io@10134 x972, sound_io@10134 x162,
+    screen@30 x45; return:1: oam@10137 x98, palette@10137 x116, vram_bg@10137 x116, vram_obj@10137 x116, display_io@10134
+    x972, sound_io@10134 x162, screen@30 x45; skip: oam@10137 x98, palette@10137 x116, vram_bg@10137 x116, vram_obj@10137
+    x116, display_io@10134 x972, sound_io@10134 x162, screen@30 x45. Screenshots: Frame 30 looks the same in baseline
+    and patched. At frame 90 the baseline shows attack flames at the lower left that the return:0 patched run does
+    not show. Verdict probable: A missing attack animation fits a countdown-driven cycle that ends an object''s
+    action, but it does not single out this countdown meaning over others.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_8084080 --intervention return:0 --route story6 --frames 120
+  result: 'return:0: oam@10137 x98, palette@10137 x116, vram_bg@10137 x116, vram_obj@10137 x116, display_io@10134
+    x972, sound_io@10134 x162, screen@30 x45'
 readable_c: cport/src/game/dat21.c
 open_questions:
 - What the object is (a PET, chatbox, or other effect) and what sub_80841F0 sets up are not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition

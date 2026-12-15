@@ -17,10 +17,25 @@ evidence:
   detail: 2 reference lines name it, from off_810C9CC, locret_810CB28.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CB14' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 17945; null deterministic): return:0: oam@17968
+    x97, palette@18029 x36, vram_bg@17968 x97, vram_obj@17968 x97, display_io@17947 x912, sound_io@17947 x224, screen@48
+    x49; return:1: oam@17968 x97, palette@18029 x36, vram_bg@17968 x97, vram_obj@17968 x97, display_io@17947 x912,
+    sound_io@17947 x224, screen@48 x49; skip: oam@17968 x97, palette@18029 x36, vram_bg@17968 x97, vram_obj@17968
+    x97, display_io@17947 x936, sound_io@17947 x228, screen@48 x49. Screenshots: Baseline and patched fire-effect
+    frames are nearly identical, with a red diff over the flame. Verdict hypothesis: No meaning is recorded for
+    this function, so no visible change can be checked against one.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810CB14 --intervention skip --route story6 --frames 120
+  result: 'skip: oam@17968 x97, palette@18029 x36, vram_bg@17968 x97, vram_obj@17968 x97, display_io@17947 x936,
+    sound_io@17947 x228, screen@48 x49'
 open_questions:
 - What sub_810CB14 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

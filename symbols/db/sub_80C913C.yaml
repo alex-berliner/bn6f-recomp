@@ -1,7 +1,7 @@
 name: sub_80C913C
 address: '0x080C913C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_linkRelatedObjectOnPanel_80C913C. Looks up another battle object sharing the
   panel using a derived alliance and stores it in RelatedObject1Ptr plus a state slot in the 0x203CFB0 globals.'
 interface: void sub_80C913C(void);  /* reads panel (X,Y) and Alliance from R5; returns the found object pointer
@@ -74,6 +74,22 @@ evidence:
     1 minus Alliance, and stores that object in RelatedObject1Ptr and in the globals at dword_203CFB0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 14229; null deterministic): return:0: oam@14232
+    x117, palette@14232 x117, vram_bg@14232 x117, vram_obj@14232 x117, display_io@14230 x804, sound_io@14230 x134,
+    screen@24 x59; return:1: oam@14232 x117, palette@14232 x117, vram_bg@14232 x117, vram_obj@14232 x117, display_io@14230
+    x864, sound_io@14230 x144, screen@24 x59; skip: oam@14232 x117, palette@14232 x117, vram_bg@14232 x117, vram_obj@14232
+    x117, display_io@14230 x924, sound_io@14230 x154, screen@24 x59. Screenshots: Baseline shows a red target ring
+    around a virus on the blue panel. In return:0, return:1 and skip the ring is missing from the patched frames
+    while the rest of the panel stays the same. Verdict probable: The ring disappears when the panel-sharing object
+    lookup is disturbed, which fits the proposed lookup of a related object on the same panel, but the identical
+    result for return:0 and return:1 does not show that the return value itself is what matters.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_80C913C --intervention skip --route story6 --frames 120
+  result: 'skip: oam@14232 x117, palette@14232 x117, vram_bg@14232 x117, vram_obj@14232 x117, display_io@14230 x924,
+    sound_io@14230 x154, screen@24 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -101,6 +117,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 signature:
   c: T1BattleObject * sub_80C913C(T3BattleObject *self)
   params:

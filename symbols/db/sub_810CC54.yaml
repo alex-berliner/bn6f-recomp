@@ -2,7 +2,7 @@ name: sub_810CC54
 address: '0x0810CC54'
 kind: function
 previous_names: []
-status: hypothesis
+status: probable
 summary: Per-object attack-state cleanup that releases panel reservations, clears/flags ObjectFlags1, refreshes
   pixel coordinates and spawns a type-4 effect object 0 (Story 6 calibrated poke).
 interface: (r5 = BattleObjectPtr [in/out], r6 = ?, r7 = ?, lr = ?) -> r1 = spawned-effect BattleObjectPtr ; side
@@ -41,6 +41,21 @@ evidence:
   note: 'Proposed name (pending rename): object_exitAttackStateSpawnEffect_810CC54
 
     '
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 17988; null deterministic): return:0: oam@18029
+    x79, palette@18029 x79, vram_bg@18029 x79, vram_obj@18029 x79, display_io@17991 x876, sound_io@17991 x146, screen@110
+    x40; return:1: oam@18029 x79, palette@18029 x79, vram_bg@18029 x79, vram_obj@18029 x79, display_io@17991 x876,
+    sound_io@17991 x146, screen@110 x40; skip: oam@18029 x79, palette@18029 x79, vram_bg@18029 x79, vram_obj@18029
+    x79, display_io@17989 x780, sound_io@17989 x130, screen@110 x40. Screenshots: At frames 110 and 170 the baseline
+    and return:0 patched frames look close, and the diff marks changes in the effect sprites near the player and
+    the enemy. Verdict probable: A change to effect sprites near the attacking object fits a cleanup that spawns
+    a type-4 effect object, but it does not single out that meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810CC54 --intervention return:0 --route story6 --frames 120
+  result: 'return:0: oam@18029 x79, palette@18029 x79, vram_bg@18029 x79, vram_obj@18029 x79, display_io@17991 x876,
+    sound_io@17991 x146, screen@110 x40'
 open_questions:
 - r1 returning the spawned effect object is plausible (`spawn_t1_0x0_EffectObject` returns the spawned pointer in
   r0; the contract writes r1 but not r0, so r1 may be a copy) but I have not inspected the assembly.
@@ -48,6 +63,7 @@ open_questions:
   of 0x0810cc54 would settle this.
 sources:
 - discovery session 2026-10-14 batch 44 (outside model minimax/MiniMax-M3)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition

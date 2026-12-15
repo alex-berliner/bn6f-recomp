@@ -17,10 +17,21 @@ evidence:
   detail: 2 reference lines name it, from battleObjectAiStateTable_810CD60, loc_810CDE4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CDC0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 17564; null deterministic): return:0: display_io@17565
+    x852, sound_io@17565 x142; return:1: display_io@17565 x852, sound_io@17565 x142; skip: display_io@17566 x828,
+    sound_io@17566 x138. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register anchors
+    differ and no picture is listed, and the summary records no meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810CDC0 --intervention return:0 --route story6 --frames 120
+  result: 'return:0: display_io@17565 x852, sound_io@17565 x142'
 open_questions:
 - What sub_810CDC0 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

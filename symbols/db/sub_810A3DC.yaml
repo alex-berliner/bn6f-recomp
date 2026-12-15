@@ -1,7 +1,7 @@
 name: sub_810A3DC
 address: '0x0810A3DC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_beginAndSpawnHitObject_810A3DC. Runs one AI attack state: on the first state it
   checks for matching actors and starts the attack animation, and on the next state it waits for a frame flag, then
   spawns the hit object in front of the attacker and plays a sound.'
@@ -31,11 +31,27 @@ evidence:
     and plays a sound.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus3 (first executed at game frame 7277; null deterministic): return:0:
+    oam@7279 x118, palette@7289 x94, vram_bg@7279 x118, vram_obj@7279 x118, display_io@7279 x816, sound_io@7279
+    x136, screen@16 x59; return:1: oam@7279 x118, palette@7289 x94, vram_bg@7279 x118, vram_obj@7279 x118, display_io@7279
+    x816, sound_io@7279 x136, screen@16 x59; skip: oam@7279 x118, palette@7289 x94, vram_bg@7279 x118, vram_obj@7279
+    x118, display_io@7278 x828, sound_io@7278 x138, screen@16 x59. Screenshots: Baseline and patched battle frames
+    differ in the area around the attacker and the enemy panels, where the diff panel shows red splats over the
+    hit effect. Verdict probable: The change sits on the attack''s hit effect, which is consistent with spawning
+    a hit object in front of the attacker, though other attack code could produce the same kind of change.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810A3DC --intervention skip --route scn_battles1_virus3 --frames 120
+  result: 'skip: oam@7279 x118, palette@7289 x94, vram_bg@7279 x118, vram_obj@7279 x118, display_io@7278 x828, sound_io@7278
+    x138, screen@16 x59'
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of object 0x42 and the exact attack it represents are not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition

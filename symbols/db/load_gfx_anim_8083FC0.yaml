@@ -1,7 +1,7 @@
 name: load_gfx_anim_8083FC0
 address: '0x08083FC0'
 kind: function
-status: hypothesis
+status: probable
 summary: Runs a staged graphics animation. On the first call it runs a setup routine, then every time its timer
   hits zero it loads the next pair of graphics animations, up to stage 5.
 evidence:
@@ -31,12 +31,27 @@ evidence:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'load_gfx_anim_8083FC0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 9984; null deterministic): return:0: palette@10015
+    x89, display_io@9986 x1008, sound_io@9986 x168, screen@160 x45; return:1: palette@10015 x89, display_io@9986
+    x1008, sound_io@9986 x168, screen@160 x45; skip: palette@10015 x89, display_io@9985 x792, sound_io@9985 x132,
+    screen@160 x45. Screenshots: Baseline shows the battle room with the robot and sprites on a normal palette.
+    Patched runs (return:0, return:1 and skip) turn the whole picture into a flat red field with noise, the same
+    on both return values. Verdict probable: The graphics collapse fits a loader that feeds tile and palette data
+    for animations, but a blank or red screen would also follow from many other faults, so it does not single out
+    this meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function load_gfx_anim_8083FC0 --intervention return:0 --route story6 --frames 120
+  result: 'return:0: palette@10015 x89, display_io@9986 x1008, sound_io@9986 x168, screen@160 x45'
 readable_c: cport/src/game/dat21.c
 open_questions:
 - What the object is and what the two stage tables hold. The setup routine uses_svc_8084308 is not described, and
   the caller loc_8083E56 is not explained.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition

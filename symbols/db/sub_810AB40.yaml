@@ -1,7 +1,7 @@
 name: sub_810AB40
 address: '0x0810AB40'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_sweepSetupTargetAndStart_810AB40. Sets up a sweep attack: picks the closest enemy
   as target, loads the attack duration, sets the attack to 0xB and starts its first step.'
 evidence:
@@ -20,11 +20,29 @@ evidence:
   date: '2026-12-11'
   detail: It calls object_setAttack0 with attack 0xB and then ai_sweepAttackRunStep, and clears the AI script state,
     so the sweep attack is started here.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4834; null deterministic): return:0:
+    oam@4837 x117, palette@4837 x45, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835 x948, sound_io@4835
+    x230, screen@38 x59; return:1: oam@4837 x117, palette@4837 x45, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835
+    x948, sound_io@4835 x230, screen@38 x59; skip: oam@4837 x117, palette@4837 x45, vram_bg@4837 x117, vram_obj@4837
+    x117, display_io@4835 x756, sound_io@4835 x198, screen@38 x59. Screenshots: Baseline shows a yellow sweep beam
+    across the top row and a target ring on the 240 virus. Patched frames lose the beam and the ring sits on a different
+    enemy, with the same result for return:0 and return:1. Verdict probable: Losing the sweep beam and changing
+    the target fits a sweep attack setup that picks a target and starts a step, but target changes could come from
+    any attack code, so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810AB40 --intervention return:0 --route scn_battles1_virus2 --frames
+    120
+  result: 'return:0: oam@4837 x117, palette@4837 x45, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835 x948,
+    sound_io@4835 x230, screen@38 x59'
 open_questions:
 - The exact meaning of the duration table byte_810AA6C and of flag 0x8000 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

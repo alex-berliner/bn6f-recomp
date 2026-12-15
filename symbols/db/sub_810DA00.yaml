@@ -1,7 +1,7 @@
 name: sub_810DA00
 address: '0x0810DA00'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiProbeForward_810DA00. AI step that probes the panel directly in front of the battle object
   and transitions AI state based on the result.'
 interface: 'void aiProbeForward_810DA00(void); /* in: r5=battle object, r6=AI state struct; clobbers r0,r1,r2,r3,lr,NZCV;
@@ -70,6 +70,22 @@ evidence:
     walkability or occupancy test on the panel ahead.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story4 (first executed at game frame 14365; null deterministic): return:0: oam@14369
+    x116, palette@14457 x28, vram_bg@14420 x65, vram_obj@14420 x65, display_io@14366 x852, sound_io@14366 x196,
+    screen@34 x58; return:1: oam@14369 x116, palette@14457 x28, vram_bg@14420 x65, vram_obj@14420 x65, display_io@14366
+    x852, sound_io@14366 x196, screen@34 x58; skip: oam@14369 x116, palette@14457 x28, vram_bg@14420 x65, vram_obj@14420
+    x65, display_io@14366 x660, sound_io@14366 x164, screen@34 x58. Screenshots: Baseline shows two 80 HP viruses
+    on the blue panels with a sword effect. Patched variants change the virus positions and the attack bar, with
+    the same pattern for return:0 and return:1. Verdict probable: Changed virus movement and attack effects fit
+    an AI step that probes the panel ahead and changes state, but any AI change would look similar, so the meaning
+    is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810DA00 --intervention return:0 --route story4 --frames 120
+  result: 'return:0: oam@14369 x116, palette@14457 x28, vram_bg@14420 x65, vram_obj@14420 x65, display_io@14366
+    x852, sound_io@14366 x196, screen@34 x58'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c
@@ -98,6 +114,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-095723
 - recomp e6190af
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_810DA00(T1BattleObject *self, AIData *ai_state)
   params:

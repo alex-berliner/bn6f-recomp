@@ -1,7 +1,7 @@
 name: sub_80E1332
 address: '0x080E1332'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_spawnLinkedType2d_80E1332. Tail-call wrapper that forwards its arguments to
   sub_80C0F52 and returns whatever sub_80C0F52 returns.'
 interface: 'void sub_80E1332(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4); // returns: flags c/v set by sub_80C0F52,
@@ -67,6 +67,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1332|battleObject_spawnLinkedType2d_80E1332' bn6f
     | grep -v '// symdb:'
   result: '11 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story9 (first executed at game frame 1899; null deterministic): return:0: oam@1901 x118,
+    palette@1904 x115, vram_bg@1902 x117, vram_obj@1902 x117, display_io@1900 x984, sound_io@1900 x164, screen@110
+    x60; return:1: oam@1901 x118, palette@1904 x115, vram_bg@1902 x117, vram_obj@1902 x117, display_io@1900 x984,
+    sound_io@1900 x164, screen@110 x60; skip: oam@1901 x118, palette@1904 x115, vram_bg@1902 x117, vram_obj@1902
+    x117, display_io@1900 x864, sound_io@1900 x144, screen@110 x60. Screenshots: At frames 110 and 170 the baseline
+    and return:0 patched frames look almost the same, and the diff marks a change on one sprite of the left-center
+    figure. Verdict probable: A visible sprite change in the object area is consistent with a wrapper that spawns
+    a linked 2D object, but it does not single out that meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_80E1332 --intervention return:0 --route story9 --frames 120
+  result: 'return:0: oam@1901 x118, palette@1904 x115, vram_bg@1902 x117, vram_obj@1902 x117, display_io@1900 x984,
+    sound_io@1900 x164, screen@110 x60'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -104,6 +119,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_80E1332(T1BattleObject *parent, u32 flag, u8 *param_byte, u32 x, u32 params)
   params:

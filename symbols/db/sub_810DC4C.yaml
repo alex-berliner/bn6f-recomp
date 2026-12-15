@@ -1,7 +1,7 @@
 name: sub_810DC4C
 address: '0x0810DC4C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_initVarsFromVersionTable_810DC4C. Sets up an enemy AI attack''s damage, timers
   and callbacks from per-version tables, then starts attack state 0xB'
 evidence:
@@ -20,11 +20,27 @@ evidence:
   date: '2026-12-11'
   detail: object_getFlag tests a flag mask that overrides the attack duration to 0x78, and another flag selects
     the boost and cycle bytes. The two callbacks are set to fields at offsets 0x68 and 0x6C of the object.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story4 (first executed at game frame 14417; null deterministic): return:0: oam@14420
+    x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420 x117, display_io@14419 x852, sound_io@14419 x300,
+    screen@84 x59; return:1: oam@14420 x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420 x117, display_io@14419
+    x852, sound_io@14419 x300, screen@84 x59; skip: oam@14420 x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420
+    x117, display_io@14418 x864, sound_io@14418 x302, screen@84 x59. Screenshots: Baseline shows a flame hit effect
+    in front of the attacker that is missing or changed in the patched frames, while the 80 damage labels stay the
+    same. Verdict probable: The attack effect changes, which fits initializing attack timers and callbacks and starting
+    an attack state, but that does not single out the proposed meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_810DC4C --intervention skip --route story4 --frames 120
+  result: 'skip: oam@14420 x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420 x117, display_io@14418 x864,
+    sound_io@14418 x302, screen@84 x59'
 open_questions:
 - The exact meaning of action 0xB and of the individual table values is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

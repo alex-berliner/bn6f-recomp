@@ -35,12 +35,23 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084180|ow_pickNonRepeatingRandomChoice_8084180'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story6 (first executed at game frame 9984; null deterministic): return:0: display_io@9986
+    x1068, sound_io@9986 x178; return:1: display_io@9986 x1068, sound_io@9986 x178; skip: display_io@9986 x624,
+    sound_io@9986 x104. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register anchors
+    differ and no picture is listed, so the proposed random-choice meaning is not supported.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152022 (spare)
+  reproduce: ./wf intervene --function sub_8084180 --intervention return:0 --route story6 --frames 120
+  result: 'return:0: display_io@9986 x1068, sound_io@9986 x178'
 readable_c: cport/src/game/dat21.c
 open_questions:
 - The callee reqBBS_81409D0 is described as a random helper, so the BBS in the C names may be wrong. It is unclear
   what the choice byte means for the map object.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
