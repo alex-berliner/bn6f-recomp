@@ -53,13 +53,13 @@
 0x03006E1C	thumb	chatbox_applyRowOffsets
 0x03006E7C	thumb	sprite_dispatchAnimHandler
 0x03006E98	thumb	sprite_queueAnimData
-0x03006F20	thumb	sub_3006F20
+0x03006F20	thumb	sprite_skipDescriptorHeader_3006F20
 0x03006F24	thumb	sub_3006F24
-0x03006F42	thumb	sub_3006F42
+0x03006F42	thumb	sprite_skipTileDescriptor2_3006F42
 0x03006F48	thumb	get_variantOffsetPtr
-0x03006F5C	thumb	sub_3006F5C
-0x03006F70	thumb	sub_3006F70
-0x03006F74	thumb	sub_3006F74
+0x03006F5C	thumb	sprite_skipTileDescriptorByType_3006F5C
+0x03006F70	thumb	sprite_skipTileDescriptor3_3006F70
+0x03006F74	thumb	sprite_lookupTileStepOffset_3006F74
 0x03006F8C	thumb	chatbox_blitGlyph
 0x03007038	thumb	chatbox_renderLineSubtitleGfx_03007038
 0x030070B4	thumb	chatbox_drawCustomBoxTiles_30070B4
@@ -341,7 +341,7 @@
 0x08002E52	thumb	sprite_removeShadow
 0x08002E68	thumb	sub_8002E68
 0x08002E7E	thumb	sub_8002E7E
-0x08002EAC	thumb	sub_8002EAC
+0x08002EAC	thumb	battleObject_setSpriteCurFrameFlag_8002EAC
 0x08002EBE	thumb	sub_8002EBE
 0x08002ED0	thumb	sprite_setColorShader
 0x08002EDC	thumb	sprite_getColorShader
@@ -2301,7 +2301,7 @@
 0x08029F70	thumb	sub_8029F70
 0x08029FB4	thumb	checkBattleEventGate_8029FB4
 0x08029FF4	thumb	chipIDIs13f_8029FF4
-0x0802A00C	thumb	sub_802A00C
+0x0802A00C	thumb	customScreen_checkSpecialIdMatch_802A00C
 0x0802A034	thumb	sub_802A034
 0x0802A040	thumb	e_loadHudBattleFormByte
 0x0802A088	thumb	battle_loadPlayerEmotionStatusGfx_802A088
@@ -3122,7 +3122,7 @@
 0x08038DE0	thumb	object_delayedSoundAndAnims
 0x08038E14	thumb	sub_8038E14
 0x08038E48	thumb	sub_8038E48
-0x08038E5C	thumb	sub_8038E5C
+0x08038E5C	thumb	battle_emotionWindowSetupOnTimer_8038E5C
 0x08038E78	thumb	sub_8038E78
 0x08038EAC	thumb	battle_commErrorGfxReloadTick
 0x08038EDC	thumb	t3_waitForAnyKeyStartFade
@@ -3413,7 +3413,7 @@
 0x0803CC40	thumb	t1_screenFadeBlankAndDispatch
 0x0803CC60	thumb	copyData_803CC60
 0x0803CCB0	thumb	RunTextScriptCommError_803CCB0
-0x0803CCC0	thumb	sub_803CCC0
+0x0803CCC0	thumb	battle_resetStateAndSetMainJump_803CCC0
 0x0803CCD6	thumb	cb_803CCD6
 0x0803CCFC	thumb	start_initBattleScene
 0x0803CD40	thumb	tryShowCommErrorAndSetState
@@ -4320,7 +4320,7 @@
 0x080842D8	thumb	battleObject_loadKindTableValues_80842D8
 0x08084308	thumb	uses_svc_8084308
 0x08085BCC	thumb	initBattleFieldTable
-0x08086600	thumb	sub_8086600
+0x08086600	thumb	battleObject_setupFromSetupTableEntry_8086600
 0x08086854	thumb	sub_8086854
 0x08086B7C	thumb	dead_8086B7C
 0x08086C08	thumb	sub_8086C08
@@ -4499,7 +4499,7 @@
 0x080922D4	thumb	sub_80922D4
 0x080924D0	thumb	sub_80924D0
 0x08092E44	thumb	sub_8092E44
-0x08092E78	thumb	sub_8092E78
+0x08092E78	thumb	ow_player_dispatchStateHandler_8092E78
 0x08092EC4	thumb	sub_8092EC4
 0x08092F1E	thumb	sub_8092F1E
 0x08092F64	thumb	sub_8092F64
@@ -5488,7 +5488,7 @@
 0x080BB170	thumb	ho_80BB170
 0x080BB19C	thumb	sub_80BB19C
 0x080BB1A6	thumb	battle_objectCountdownPhaseAdvance
-0x080BB1BA	thumb	sub_80BB1BA
+0x080BB1BA	thumb	battleObject_setPhaseInitStateAlt_80BB1BA
 0x080BB1C4	thumb	battle_objectAdvanceTimer
 0x080BB1D8	thumb	battle_highlightTwoVerticalPanels
 0x080BB1FE	thumb	battleObject_breakPanel2x2Block_80BB1FE
@@ -6092,7 +6092,7 @@
 0x080C4072	thumb	battle_ResetObjectTimerTo8_80C4072
 0x080C407C	thumb	sub_80C407C
 0x080C4086	thumb	battle_SetObjectExtraFlag14_80C4086
-0x080C4090	thumb	sub_80C4090
+0x080C4090	thumb	battleObject_setExtraFlagIfPresent_80C4090
 0x080C409C	thumb	battle_applyBackRowOffset
 0x080C40D8	thumb	t1_0x55_80C40D8
 0x080C40F8	thumb	battle_object_spawnBeast_80C40F8
@@ -6736,7 +6736,7 @@
 0x080CEB00	thumb	t3_0x53_80CEB00
 0x080CEB24	thumb	battle_initSpriteObject
 0x080CEB66	thumb	battleObject_tickActionOrDestroyOnBattleEnd_80CEB66
-0x080CEB9C	thumb	sub_80CEB9C
+0x080CEB9C	thumb	battleObject_countdownToNextAction_80CEB9C
 0x080CEBBE	thumb	battle_swoopAcrossFieldUpdate
 0x080CEC1A	thumb	sub_80CEC1A
 0x080CEC7C	thumb	battle_bombFlightPhase
@@ -7054,7 +7054,7 @@
 0x080D3CB0	thumb	battle_objectPhasePlayTimedTwoAnim
 0x080D3CE0	thumb	object_phaseTeleportToPanel
 0x080D3D22	thumb	sub_80D3D22
-0x080D3D68	thumb	sub_80D3D68
+0x080D3D68	thumb	battleObject_phaseSpawnThunderboltsWait_80D3D68
 0x080D3D90	thumb	object_spawnEffect0ThenExpire
 0x080D3DC4	thumb	battle_spawnAndConfigure77
 0x080D3DFA	thumb	sub_80D3DFA
@@ -7623,7 +7623,7 @@
 0x080DCD74	thumb	battle_lungeForwardState
 0x080DCDD4	thumb	battle_spawnObjectBDFromTemplate
 0x080DCDFA	thumb	battle_lungeSpawnHitRegion
-0x080DCE18	thumb	sub_80DCE18
+0x080DCE18	thumb	battleObject_spawnEffectAtCurPanel_80DCE18
 0x080DCE38	thumb	t3_0xbe_80DCE38
 0x080DCE5C	thumb	object_spawnShadowlessAtPanel
 0x080DCE9E	thumb	battle_waitForObjectAction
@@ -7834,7 +7834,7 @@
 0x080E02AC	thumb	sub_80E02AC
 0x080E02F4	thumb	object_getPanelInFrontOffset
 0x080E0348	thumb	object_lerpCoordinates
-0x080E0376	thumb	sub_80E0376
+0x080E0376	thumb	object_getRelativePanelScreenPos_80E0376
 0x080E0548	thumb	t4_0x0_80E0548
 0x080E0568	thumb	battle_objectInitAction_80E0568
 0x080E05C4	thumb	battle_objectTickTimer_80E05C4
@@ -8040,7 +8040,7 @@
 0x080E31C0	thumb	sub_80E31C0
 0x080E31D8	thumb	t4_0x27_80E31D8
 0x080E31F8	thumb	battleObject_dispatchFreezeScreenStep_80E31F8
-0x080E321C	thumb	sub_80E321C
+0x080E321C	thumb	battleObject_timedSpawnFrontPanelVariant_80E321C
 0x080E3242	thumb	sub_80E3242
 0x080E3264	thumb	battle_getFirstPanelInFrontByParam
 0x080E3290	thumb	battle_spawnPairedVariantAtFrontPanel
@@ -8191,12 +8191,12 @@
 0x080E4EB8	thumb	battle_hopActionHandler
 0x080E4EC8	thumb	battle_hopUpdate
 0x080E4F18	thumb	battle_updateSlideAttackObject
-0x080E4FB6	thumb	sub_80E4FB6
+0x080E4FB6	thumb	battleObject_tickTimerAndHighlightPanel_80E4FB6
 0x080E4FCA	thumb	battle_setupCrackPanelEffect
 0x080E4FE8	thumb	battleObject_highlightFacingPanels_80E4FE8
 0x080E4FFC	thumb	spawnFlippedIllusion
 0x080E5024	thumb	spawnIllusionAtFeet
-0x080E5050	thumb	sub_80E5050
+0x080E5050	thumb	battle_spawnHitsOnPanelAndNeighbors_80E5050
 0x080E5068	thumb	battle_spawnHitOnFlaggedPanel_80E5068
 0x080E50C4	thumb	t4_0x40_80E50C4
 0x080E50E4	thumb	object_initExtraVarsAndEnterUpdate
@@ -8408,7 +8408,7 @@
 0x080E79CE	thumb	sub_80E79CE
 0x080E7A50	thumb	battle_checkRelatedAction
 0x080E7A66	thumb	sub_80E7A66
-0x080E7A88	thumb	sub_80E7A88
+0x080E7A88	thumb	ai_spawnLinkedGuardObject_80E7A88
 0x080E7AA0	thumb	ai_setEntityGuardState
 0x080E7AB0	thumb	battle_spawnInFrontOfRelated
 0x080E7ACC	thumb	t4_0x64_80E7ACC
@@ -8823,9 +8823,9 @@
 0x080EE66E	thumb	sub_80EE66E
 0x080EE6A4	thumb	ai_attackBackstepTick
 0x080EE6FC	thumb	aiAttack_runHitElementPhaseTable_80EE6FC
-0x080EE71C	thumb	sub_80EE71C
+0x080EE71C	thumb	aiAttack_initChargeAndSpawnTempObj_80EE71C
 0x080EE748	thumb	aiAttack_tickChargeAndFireShot_80EE748
-0x080EE7A0	thumb	sub_80EE7A0
+0x080EE7A0	thumb	aiAttack_tickRecoverAndExitState_80EE7A0
 0x080EE7D0	thumb	sub_80EE7D0
 0x080EE7EC	thumb	ai_beginTelegraphedAttack
 0x080EE840	thumb	sub_80EE840
@@ -8865,9 +8865,9 @@
 0x080EF14A	thumb	sub_80EF14A
 0x080EF1AE	thumb	sub_80EF1AE
 0x080EF1EC	thumb	aiAttack_runHitElementStateHandler_80EF1EC
-0x080EF208	thumb	sub_80EF208
+0x080EF208	thumb	aiAttack_beginWindupAnimation_80EF208
 0x080EF248	thumb	aiAttack_countdownEffectAndEndAttack_80EF248
-0x080EF282	thumb	sub_80EF282
+0x080EF282	thumb	aiAttack_runHitElementStateHandler_80EF282
 0x080EF29C	thumb	aiAttack_windUpAndStrikeFrontPanel_80EF29C
 0x080EF30A	thumb	object_spawnSelfPanelCollisionRegion
 0x080EF328	thumb	ai_dispatchHitElementStep
@@ -8890,7 +8890,7 @@
 0x080EF990	thumb	ai_setWoodCharge
 0x080EF9A2	thumb	ai_chargedShotStep
 0x080EFA30	thumb	ai_attackEndWait
-0x080EFA56	thumb	sub_80EFA56
+0x080EFA56	thumb	aiAttack_dispatchHitElementStep_80EFA56
 0x080EFA74	thumb	sub_80EFA74
 0x080EFB0C	thumb	aiAttack_dashSlideTickAndWarpAway_80EFB0C
 0x080EFBA0	thumb	aiAttack_landAtFuturePanelTick_80EFBA0
@@ -8947,7 +8947,7 @@
 0x080F0C48	thumb	ai_dispatchTimedAttackByHitElement
 0x080F0C64	thumb	sub_80F0C64
 0x080F0C8C	thumb	ai_runTimedAttackState
-0x080F0CB0	thumb	sub_80F0CB0
+0x080F0CB0	thumb	aiAttack_runStepForHitElement_80F0CB0
 0x080F0CD4	thumb	sub_80F0CD4
 0x080F0D08	thumb	ai_attackStepChargeWindup
 0x080F0D64	thumb	battle_moveObjectStep
@@ -9098,7 +9098,7 @@
 0x080F357C	thumb	ai_stepRowAttackSweep
 0x080F35E4	thumb	sub_80F35E4
 0x080F3628	thumb	ai_attackCycleStrikes
-0x080F367E	thumb	sub_80F367E
+0x080F367E	thumb	aiAttack_tickDurationOrExit_80F367E
 0x080F36A2	thumb	sub_80F36A2
 0x080F3704	thumb	object_checkTargetColumnPanels
 0x080F3784	thumb	object_pickFilteredPanel
@@ -9132,7 +9132,7 @@
 0x080F3FB0	thumb	sub_80F3FB0
 0x080F4008	thumb	aiAttack_spawnMarkerAndWaitTick_80F4008
 0x080F404E	thumb	ai_woodAttackChargeTick
-0x080F40B4	thumb	sub_80F40B4
+0x080F40B4	thumb	aiAttack_waitDurationThenExitTick_80F40B4
 0x080F40D8	thumb	sub_80F40D8
 0x080F4108	thumb	ai_selectAttackState
 0x080F4144	thumb	ai_attackBeginDash
@@ -9498,7 +9498,7 @@
 0x080FAAD4	thumb	object_pickFilteredPanelFacingOrRandom
 0x080FAB2C	thumb	sub_80FAB2C
 0x080FAB48	thumb	ai_spawnRandomPatternAttacks
-0x080FABEC	thumb	sub_80FABEC
+0x080FABEC	thumb	ai_setScratchObjectsFlagOn_80FABEC
 0x080FAC34	thumb	ai_spawnAttackOnShuffledPanels_80FAC34
 0x080FAC8A	thumb	ai_spawnAttackFromVars
 0x080FADD0	thumb	sub_80FADD0
@@ -9799,7 +9799,7 @@
 0x080FFE26	thumb	ai_attackHitElementBranchTable
 0x080FFE48	thumb	ai_attackDelayHit
 0x080FFE72	thumb	aiAttack_armTargetPanelAndTick_80FFE72
-0x080FFEC0	thumb	sub_80FFEC0
+0x080FFEC0	thumb	aiAttack_spawnObjectsThenCountdown_80FFEC0
 0x080FFEE4	thumb	ai_attackTimerTick
 0x080FFF08	thumb	ai_judgeManAttackHitElementDispatch
 0x080FFF24	thumb	ai_judgeManChargeAttack
@@ -9828,7 +9828,7 @@
 0x081004EC	thumb	ai_readBossAttackTierValue_81004EC
 0x08100500	thumb	ai_getBossAttackDelay
 0x08100524	thumb	battle_aiGetAttackBoostValue
-0x08100538	thumb	sub_8100538
+0x08100538	thumb	ai_readTierValueWithFlagBonus_8100538
 0x0810055C	thumb	aiAttack_setupPanelPickerAttack_810055C
 0x08100570	thumb	ai_attack10SetupPanelChoose
 0x08100580	thumb	ai_bossInitAttackVarsSlot4_8100580
@@ -9869,7 +9869,7 @@
 0x08100DD6	thumb	aiAttack_dispatchStepByHitElement_8100DD6
 0x08100DF8	thumb	ai_beginWoodStrikeAttack
 0x08100E26	thumb	sub_8100E26
-0x08100E54	thumb	sub_8100E54
+0x08100E54	thumb	aiAttack_playAnimThenCountdownStep_8100E54
 0x08100E78	thumb	ai_updateAttackStep
 0x08100E9C	thumb	aiAttack_dispatchHitElementPhase_8100E9C
 0x08100EC0	thumb	sub_8100EC0
@@ -9950,11 +9950,11 @@
 0x081022B0	thumb	aiAttack_claimTargetPanelAndStep_81022B0
 0x081022E4	thumb	ai_attackMoveStepUpdate
 0x08102366	thumb	ai_attackPhaseOut
-0x081023A0	thumb	sub_81023A0
+0x081023A0	thumb	aiAttack_dispatchHitElementSubStep_81023A0
 0x081023C0	thumb	aiAttack_windupAndCollectTargetPanels_81023C0
 0x08102428	thumb	sub_8102428
 0x08102488	thumb	ai_attackStepWaitByIndex
-0x081024AA	thumb	sub_81024AA
+0x081024AA	thumb	aiAttack_dispatchHitElementStep_81024AA
 0x081024CC	thumb	sub_81024CC
 0x081024EE	thumb	ai_attackStepWaitThenHit
 0x08102510	thumb	aiAttack_stepSpawnPairThenAdvance_8102510
@@ -9976,7 +9976,7 @@
 0x081028B4	thumb	ai_attackColumnHighlightStep
 0x081028FE	thumb	aiAttack_spawnCrackPanelTick_81028FE
 0x0810293C	thumb	ai_attackWaitTimerEnd
-0x08102962	thumb	sub_8102962
+0x08102962	thumb	aiAttack_dispatchHitStepTable_8102962
 0x0810298C	thumb	aiAttack_countdownThenAdvanceHit_810298C
 0x081029AA	thumb	sub_81029AA
 0x081029CE	thumb	ai_stepQuakeAttack
@@ -10129,7 +10129,7 @@
 0x08105254	thumb	battle_spawnEffectAtIndexedPanel
 0x08105294	thumb	sub_8105294
 0x081052FC	thumb	object_highlightSelfPanel
-0x0810530C	thumb	sub_810530C
+0x0810530C	thumb	aiAttack_setAdvanceVelocityAndTimer_810530C
 0x08105354	thumb	ai_dashAttackSpawnPanelEffect
 0x081054B8	thumb	sub_81054B8
 0x081054D8	thumb	sub_81054D8
@@ -10182,7 +10182,7 @@
 0x08106014	thumb	sub_8106014
 0x0810604A	thumb	sub_810604A
 0x0810609E	thumb	ai_attackTeleportToPanelStep
-0x081060D8	thumb	sub_81060D8
+0x081060D8	thumb	aiAttack_chargeHighlightPanelTick_81060D8
 0x0810610A	thumb	ai_attackCycleRepeatStep
 0x08106162	thumb	aiAttackStepLunge
 0x081061B2	thumb	aiAttack_holdForDurationThenExit_81061B2
@@ -10336,7 +10336,7 @@
 0x08108408	thumb	sub_8108408
 0x08108454	thumb	ai_stepWindupStrikeAttack
 0x0810849C	thumb	ai_attackStepDurationStartExit
-0x081084C0	thumb	sub_81084C0
+0x081084C0	thumb	ai_tickAttackStepByHitElement_81084C0
 0x081084FC	thumb	sub_81084FC
 0x08108558	thumb	ai_sweepMoveStep
 0x08108580	thumb	battle_aiAttackTimerExpire
@@ -10366,7 +10366,7 @@
 0x08108B64	thumb	ai_attackStepTimerHitCMoveResume
 0x08108B82	thumb	sub_8108B82
 0x08108BC2	thumb	aiAttack_issueFrontPanelAttackTick_8108BC2
-0x08108BEC	thumb	sub_8108BEC
+0x08108BEC	thumb	aiAttack_holdDurationThenExitTick_8108BEC
 0x08108C10	thumb	object_findRandomFreeNearbyPanel
 0x08108CBA	thumb	battle_checkPanelBehindObject
 0x08108CDE	thumb	ai_findTargetRowFilteredByPanel
@@ -11128,7 +11128,7 @@
 0x08117218	thumb	entity_dispatchWaveStateHandler_8117218
 0x08117238	thumb	sprite_initWaveSpriteObject_8117238
 0x0811727C	thumb	sprite_setWaveRowFromFlag
-0x081172A6	thumb	sub_81172A6
+0x081172A6	thumb	sprite_resetScaleCounterUnscalable_81172A6
 0x081172B0	thumb	sprite_dispatchStateHandler
 0x081172D0	thumb	object_initSpriteFromDescriptor
 0x0811734C	thumb	sprite_updateWrapper
@@ -11328,7 +11328,7 @@
 0x08119D54	thumb	ow_dispatchEventObjectState_8119D54
 0x08119D74	thumb	ow_initEventObjectSprite_8119D74
 0x08119DE8	thumb	ow_updateEventObjectSprite
-0x08119E38	thumb	sub_8119E38
+0x08119E38	thumb	sprite_resetScaleToUnscalable_8119E38
 0x08119E40	thumb	entity_RunStateHandler_8119E40
 0x08119E60	thumb	entity_initSpriteForState_8119E60
 0x08119EEC	thumb	menu_drawChipDescription
@@ -11408,7 +11408,7 @@
 0x0811AE00	thumb	sub_811AE00
 0x0811AE04	thumb	sprite_shrinkStep
 0x0811AE2C	thumb	sprite_scaleUpStepAndAdvance_811AE2C
-0x0811AE54	thumb	sub_811AE54
+0x0811AE54	thumb	sprite_clearScaleAndMakeUnscalable_811AE54
 0x0811AE5C	thumb	sprite_setCoordinatesIfActive
 0x0811AE7C	thumb	sub_811AE7C
 0x0811B010	thumb	sprite_unscaleEntryIfBusy
@@ -11470,7 +11470,7 @@
 0x0811BC44	thumb	sub_811BC44
 0x0811BC68	thumb	battle_initWindowGuiSprite_811BC68
 0x0811BCD8	thumb	text_loadWindowGlyphs
-0x0811BD34	thumb	sub_811BD34
+0x0811BD34	thumb	sprite_runUpdateStep_811BD34
 0x0811BD3C	thumb	sprite_makeUnscalableWrapper
 0x0811BD64	thumb	submenu_runModeHandler_811BD64
 0x0811BD88	thumb	petSprite_setupSelectedNaviSprite_811BD88
@@ -12417,8 +12417,8 @@
 0x081318B0	thumb	sub_81318B0
 0x08131C04	thumb	e_linkDispatchSubStateTick_8131C04
 0x08131C2C	thumb	sub_8131C2C
-0x08131CAC	thumb	sub_8131CAC
-0x08131D80	thumb	sub_8131D80
+0x08131CAC	thumb	rng_pickRandomRecordSetA_8131CAC
+0x08131D80	thumb	rng_pickRandomRecordSetB_8131D80
 0x08131E70	thumb	sub_8131E70
 0x08131EB0	thumb	sub_8131EB0
 0x08131EE4	thumb	t3_remapIdsViaLookupTable
@@ -12596,7 +12596,7 @@
 0x0813594C	thumb	ow_objectStepSavePos
 0x08135968	thumb	navicust_initScreenState
 0x081359A0	thumb	e_confirmSelection
-0x08135A10	thumb	sub_8135A10
+0x08135A10	thumb	beastsp_applyPendingStateFromSave_8135A10
 0x08135A24	thumb	sub_8135A24
 0x08135A44	thumb	submenu_updateScroll
 0x08135AF8	thumb	t4_waitChatboxThenFadeScene
@@ -13155,7 +13155,7 @@
 0x081421D0	thumb	battle_getScenarioEffectStateField_81421D0
 0x081421D8	thumb	battleObject_scenarioEffectStateAddr_81421D8
 0x081421E0	thumb	getField0x18OfScenarioEffectState2000780_81421e0
-0x081421E8	thumb	sub_81421E8
+0x081421E8	thumb	scenarioEffect_isEntryRegistered_81421E8
 0x08142204	thumb	sub_8142204
 0x08142224	thumb	e_popScenarioEffectEntry
 0x0814223E	thumb	e_clearScenarioEffectStateFlag

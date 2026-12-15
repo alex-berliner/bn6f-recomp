@@ -637,6 +637,7 @@ aiAttack_pickRandomPanelTarget_80FDA62
 aiAttack_pickRandomStepOffset_810EF40
 aiAttack_pickTargetPanelValue_80F82E2
 aiAttack_pickTargetPanel_810EEDE
+aiAttack_playAnimThenCountdownStep_8100E54
 aiAttack_playWindupAnimThenAdvance_80FB4DA
 aiAttack_recoverCommit_80FD548
 aiAttack_resetAttackVarsDefault_80121BC
@@ -1233,6 +1234,7 @@ battleObject_countDownTimedEffect_80C29FC
 battleObject_countdownCollectObjects_80BBFE8
 battleObject_countdownThenChooseAction_80BBF94
 battleObject_countdownThenDestroy_80BBA8E
+battleObject_countdownToNextAction_80CEB9C
 battleObject_damagePanelAndDestroy_80CF554
 battleObject_decideDeathEffectKind_80C4C52
 battleObject_decideEnemyYTargetDirection_80CBAFA
@@ -1675,12 +1677,15 @@ battleObject_setCurStateAndQueueOamForShadow_8116A28
 battleObject_setCustomGaugeBarAnimate_801DC06
 battleObject_setElement_8019F8C
 battleObject_setExtraElementDamage_80C518C
+battleObject_setExtraFlagIfPresent_80C4090
 battleObject_setFlags6Bit_81171F4
 battleObject_setFlipFromXVelocity_80D7CB0
 battleObject_setFuturePanelAndFreeze_80F650A
 battleObject_setPaletteFromOffsetTable_81185E4
+battleObject_setPhaseInitStateAlt_80BB1BA
 battleObject_setPhaseToEight_80B87A6
 battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4
+battleObject_setSpriteCurFrameFlag_8002EAC
 battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202
 battleObject_setStateByteTo8_80273E4
 battleObject_setStateFieldIfValid_80E1E3E
@@ -1693,6 +1698,7 @@ battleObject_setupAttackHitbox_80CC964
 battleObject_setupBeastSprite
 battleObject_setupBlindEffectObject_80D5050
 battleObject_setupCustomChipCursorState_803C59C
+battleObject_setupFromSetupTableEntry_8086600
 battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C
 battleObject_setupSprite_80C4368
 battleObject_shootAtFrontPanel_80C0A90
@@ -1734,6 +1740,7 @@ battleObject_spawnCollisionChild_80C24D2
 battleObject_spawnCollisionRegionsAhead_80D7EF6
 battleObject_spawnDimmingCollisionRegion_80C0D98
 battleObject_spawnDimmingRegionOnPanel_80DC5DA
+battleObject_spawnEffectAtCurPanel_80DCE18
 battleObject_spawnEffectAtPosition_80D6544
 battleObject_spawnEffectInFront_80C26A0
 battleObject_spawnEffectTwoPanelsAhead_80C26C8
@@ -3928,6 +3935,7 @@ beastout_QueuePaletteGFXAndSheets_80286D4
 beastout_loadChipUseGfx
 beastout_loadSelectionScreenChipUseGfx
 beastout_loadSelectionScreenGfx
+beastsp_applyPendingStateFromSave_8135A10
 beastsp_checkSecretCode
 beastsp_clearObjectState_8135938
 beastsp_dispatchHandler_81356D4
@@ -4408,6 +4416,7 @@ custMenu_tryJackInSelectedChip_8028DD6
 customScreen_ExitAction_8029032
 customScreen_ExitSequence_8028E32
 customScreen_buildShuffledChipList_8029788
+customScreen_checkSpecialIdMatch_802A00C
 customScreen_chipSelectTick_8027406
 customScreen_confirmChipSelect
 customScreen_confirmChipSelection
@@ -5903,6 +5912,7 @@ ow_placeObjectNextToPlayer_8084214
 ow_playerAdvanceForwardStep
 ow_playerForcedWalkStep
 ow_playerSetFacingAndState
+ow_player_dispatchStateHandler_8092E78
 ow_player_perFrameSubstateDispatcher_809D470
 ow_player_processAction_809D75E
 ow_player_setCounterTalkStateAfterNpcInteract_809D7C8
@@ -6237,6 +6247,7 @@ save_runCompareRoutineFromStack_814D9C4
 save_validateInfoBlockFromSram_803FA42
 scanFrontPanels_800FAF6
 scenarioEffectAdvanceStep_8142178
+scenarioEffect_isEntryRegistered_81421E8
 scenario_ClearEffectActiveFlag_800399A
 scenario_finalizeFrameOrRestart_8005642
 scenario_initEffectState_8003962
@@ -6687,7 +6698,6 @@ stub_noop_80FFA1A
 stub_returnZero_8000E30
 style_getChipOverrideCode_8120B54
 sub_8000E28
-sub_8002EAC
 sub_8005F78
 sub_80062D0
 sub_8006910
@@ -6732,7 +6742,6 @@ sub_8028938
 sub_8029328
 sub_8029D80
 sub_8029F70
-sub_802A00C
 sub_802A034
 sub_802B75C
 sub_802B9E4
@@ -6807,13 +6816,11 @@ sub_8083F80
 sub_8084080
 sub_8084180
 sub_80841B0
-sub_8086600
 sub_8086C08
 sub_80896B0
 sub_8089F70
 sub_808FA84
 sub_80922D4
-sub_8092E78
 sub_8092EC4
 sub_8092F64
 sub_8093074
@@ -6855,7 +6862,6 @@ sub_80BAA0C
 sub_80BADB4
 sub_80BB048
 sub_80BB19C
-sub_80BB1BA
 sub_80BB4F8
 sub_80BBAC6
 sub_80BC024
@@ -6881,7 +6887,6 @@ sub_80C1B2E
 sub_80C23F0
 sub_80C2F96
 sub_80C314E
-sub_80C4090
 sub_80C493C
 sub_80C5176
 sub_80C5D84
@@ -6900,7 +6905,6 @@ sub_80CD6FC
 sub_80CD91E
 sub_80CE8F4
 sub_80CEA0A
-sub_80CEB9C
 sub_80CEC1A
 sub_80CF0F0
 sub_80CF250
@@ -6986,7 +6990,6 @@ sub_80DC1A2
 sub_80DC4B8
 sub_80DC588
 sub_80DCC70
-sub_80DCE18
 sub_80DCF88
 sub_80DD322
 sub_80DD382
@@ -7115,7 +7118,6 @@ sub_8100420
 sub_810075C
 sub_810084E
 sub_8100DB2
-sub_8100E54
 sub_8101484
 sub_8101498
 sub_81014D4
@@ -7223,7 +7225,6 @@ sub_8134F78
 sub_8134FB0
 sub_813581C
 sub_8135918
-sub_8135A10
 sub_8135A24
 sub_8135DF8
 sub_813633C
@@ -7261,7 +7262,6 @@ sub_813D62C
 sub_813DBC0
 sub_814189A
 sub_81421B2
-sub_81421E8
 sub_8142BB6
 sub_8143F1C
 sub_8143F72
