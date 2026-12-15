@@ -30759,7 +30759,7 @@ Next battle_clearObjectActionWrapper(void) {
 
 /* ── battle_getRandomPanelNearEnemySafe ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_battle_getRandomPanelNearEnemy_result;
+typedef struct { u32 panel_coords, aux1, aux2, aux3; } call_battle_getRandomPanelNearEnemy_result;
 /* register form: generated wrapper: battle_getRandomPanelNearEnemy has no typed C interface yet */
 static inline call_battle_getRandomPanelNearEnemy_result call_battle_getRandomPanelNearEnemy(u32 r4, u32 r5, u32 r6) {
     R4 = r4;
@@ -30769,20 +30769,22 @@ static inline call_battle_getRandomPanelNearEnemy_result call_battle_getRandomPa
     return (call_battle_getRandomPanelNearEnemy_result){ R0, R1, R2, R3 };
 }
 
-/* Pick a random panel near the enemy; same results as battle_getRandomPanelNearEnemy. */
-static call_battle_getRandomPanelNearEnemy_result random_panel_near_enemy_safe(u32 r4, u32 r5, u32 r6) {
-    return call_battle_getRandomPanelNearEnemy(r4, r5, r6);
+/* Pick a random panel near the enemy; same results as battle_getRandomPanelNearEnemy.
+ * The three arguments are passed through unchanged; their game meaning is not identified yet. */
+static call_battle_getRandomPanelNearEnemy_result random_panel_near_enemy_safe(u32 battle_object, u32 search_arg1, u32 search_arg2) {
+    return call_battle_getRandomPanelNearEnemy(battle_object, search_arg1, search_arg2);
 }
 
-/* battle_getRandomPanelNearEnemySafe(r4, r5, r6) -> r0-r3; r4-r7 are kept for the caller */
+/* Entry point: takes the object and two search arguments, returns the panel coordinates and
+ * three auxiliary results; the four argument inputs are kept for the caller. */
 Next battle_getRandomPanelNearEnemySafe(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    call_battle_getRandomPanelNearEnemy_result panel = random_panel_near_enemy_safe(saved_r4, saved_r5, saved_r6);
-    R0 = panel.r0;
-    R1 = panel.r1;
-    R2 = panel.r2;
-    R3 = panel.r3;
-    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;   /* the "Safe" part */
+    u32 saved_arg0 = R4, saved_arg1 = R5, saved_arg2 = R6, saved_arg3 = R7;
+    call_battle_getRandomPanelNearEnemy_result panel = random_panel_near_enemy_safe(saved_arg0, saved_arg1, saved_arg2);
+    R0 = panel.panel_coords;
+    R1 = panel.aux1;
+    R2 = panel.aux2;
+    R3 = panel.aux3;
+    R4 = saved_arg0, R5 = saved_arg1, R6 = saved_arg2, R7 = saved_arg3;
     RETURN_TO_CALLER();
 }
 

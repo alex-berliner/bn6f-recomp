@@ -29161,7 +29161,11 @@ Next battleObject_healTargetThenDestroy_80CE1D6(void) {
 
 /* ── object_releaseSlotAndReturn_80CE21C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_sub_80CE21C;
+typedef struct {
+    u32 result_a, result_b, result_c, result_d; /* leftover values object_freeMemory leaves in its registers; unused here */
+    u32 object;                                  /* the object pointer, returned unchanged */
+    bool z, n, c, v;
+} call_object_freeMemory_result_sub_80CE21C;
 /* register form: generated wrapper: object_freeMemory has no typed C interface yet */
 static inline call_object_freeMemory_result_sub_80CE21C call_object_freeMemory_sub_80CE21C(u32 r5) {
     R5 = r5;
@@ -29169,16 +29173,16 @@ static inline call_object_freeMemory_result_sub_80CE21C call_object_freeMemory_s
     return (call_object_freeMemory_result_sub_80CE21C){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Tail-call wrapper: frees the object's memory and returns whatever
- * object_freeMemory leaves in r5 (the original's push {lr} / bl / pop {pc}
+/* Tail-call wrapper: frees the object's memory and returns the object pointer
+ * that object_freeMemory hands back (the original's push {lr} / bl / pop {pc}
  * is a plain tail call, so nothing else needs saving). */
-static u32 free_object_and_return_r5(u32 object) {
-    return call_object_freeMemory_sub_80CE21C(object).r5;
+static u32 free_object_and_return_object(u32 object) {
+    return call_object_freeMemory_sub_80CE21C(object).object;
 }
 
-/* object_releaseSlotAndReturn_80CE21C(r5 = object) -> r5 */
+/* object_releaseSlotAndReturn_80CE21C(object) -> object */
 Next object_releaseSlotAndReturn_80CE21C(void) {
-    R5 = free_object_and_return_r5(R5);
+    R5 = free_object_and_return_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -38406,20 +38410,14 @@ Next battle_advanceObjectXAndDestroyIfInvalid_80D0498(void) {
 }
 
 /* ── object_destroyWrapper_80D04D2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_sub_80D04D2;
-/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
-static inline call_object_genericDestroy_result_sub_80D04D2 call_object_genericDestroy_sub_80D04D2(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_genericDestroy);
-    return (call_object_genericDestroy_result_sub_80D04D2){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Destroys a battle object: releases its panel tile reserves, collision data and memory. */
+void destroy_battle_object_object_genericDestroy(u32 battleObject);
 
 /* Destroy an object and hand the (unchanged) object pointer back to the caller.
- * The real work is done by object_genericDestroy, which takes the object in r5
- * and returns it there as well. */
+ * The real work is done by object_genericDestroy, which leaves the object pointer unchanged. */
 static u32 destroy_object_sub_80D04D2(u32 object) {
-    return call_object_genericDestroy_sub_80D04D2(object).r5;
+    destroy_battle_object_object_genericDestroy(object);
+    return object;
 }
 
 /* object_destroyWrapper_80D04D2: r5 = object -> r5 */

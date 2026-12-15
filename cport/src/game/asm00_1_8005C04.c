@@ -2199,17 +2199,21 @@ Next SetPrimaryToolkitPointers(void) {
 
 /* ── SetPrimaryToolkitPointersWrapper ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r10; } call_SetPrimaryToolkitPointers_result;
+typedef struct {
+    u32 unused_result_a;   /* second word the callee leaves in the result registers */
+    u32 unused_result_b;   /* third word the callee leaves in the result registers */
+    u32 toolkit_base;      /* eToolkit base the callee sets for the toolkit code */
+} call_SetPrimaryToolkitPointers_result;
 /* register form: generated wrapper: SetPrimaryToolkitPointers has no typed C interface yet */
 static inline call_SetPrimaryToolkitPointers_result call_SetPrimaryToolkitPointers(void) {
     GUEST_CALL(SetPrimaryToolkitPointers);
     return (call_SetPrimaryToolkitPointers_result){ R2, R3, R10 };
 }
 
-/* Calls SetPrimaryToolkitPointers and passes back its r10 result. The original
- * wrapper only forwards the call and returns to the saved caller. */
+/* Calls SetPrimaryToolkitPointers and passes back the toolkit base it sets.
+ * The original wrapper only forwards the call and returns to the saved caller. */
 static u32 set_primary_toolkit_pointers_SetPrimaryToolkitPointersWrapper(void) {
-    return call_SetPrimaryToolkitPointers().r10;
+    return call_SetPrimaryToolkitPointers().toolkit_base;
 }
 
 /* SetPrimaryToolkitPointersWrapper: 08006C18, bn6f asm00_1.s:7981

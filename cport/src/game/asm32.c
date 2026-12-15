@@ -12100,25 +12100,42 @@ Next battleObject_setCurStateAndQueueOamForShadow_8116A28(void) {
 
 /* ── sprite_clearScaleCounterAndReturn_8116A3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_8116A3C;
+typedef struct {
+    u32 scratch0, scratch1, scratch2, scratch3, scratch4, scale_counter_addr, scratch6, scratch7;
+    bool z, n, c, v;
+} call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_8116A3C;
 /* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
-static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_8116A3C call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_8116A3C(u32 r5) {
-    R5 = r5;
+static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_8116A3C call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_8116A3C(u32 scale_counter_addr) {
+    R5 = scale_counter_addr;
     GUEST_CALL(sprite_clearScaleCounterAndMakeUnscalable_804668A);
     return (call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_8116A3C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sprite_clearScaleCounterAndReturn_8116A3C: call sprite_clearScaleCounterAndMakeUnscalable_804668A, then return to the caller.
- * The original pushes lr, calls, and pops pc. The callee clobbers lr, so the caller's return
- * address is passed in and handed back. The wrapper leaves the callee's r2, r3 and r5 in place. */
-static u32 clear_scale_then_return(u32 r5, u32 return_addr) {
-    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_8116A3C(r5);
-    return return_addr;
+/* Result of clearing a sprite's scale counter: the scale counter address after the call,
+ * and the caller's return address. */
+typedef struct {
+    u32 scale_counter_addr;
+    u32 return_addr;
+} ClearScaleReturn;
+
+/* Clears the sprite's scale counter, then hands back the scale counter address the callee
+ * left and the caller's return address.
+ * Note: the callee has no typed C interface that returns its value yet, so the generated
+ * wrapper is still called here; it is the only source of the callee's leftover values. */
+static ClearScaleReturn clear_scale_then_return(u32 scale_counter_addr, u32 return_addr) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_8116A3C callee =
+        call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_8116A3C(scale_counter_addr);
+    ClearScaleReturn result = { callee.scale_counter_addr, return_addr };
+    return result;
 }
 
-/* sprite_clearScaleCounterAndReturn_8116A3C(r5, lr) -> r2 r3 r5 (set by the callee) */
+/* sprite_clearScaleCounterAndReturn_8116A3C: clears the scale counter and returns to the caller.
+ * The original pushes lr, calls, and pops pc. The callee clobbers lr, so the caller's return
+ * address is passed in and handed back. */
 Next sprite_clearScaleCounterAndReturn_8116A3C(void) {
-    LR = clear_scale_then_return(R5, LR);
+    ClearScaleReturn result = clear_scale_then_return(R5, LR);
+    R5 = result.scale_counter_addr;
+    LR = result.return_addr;
     RETURN_TO_CALLER();
 }
 

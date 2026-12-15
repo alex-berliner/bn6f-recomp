@@ -412,7 +412,9 @@ Next battle_probePanelChainRows_8026622(void) {
 
 /* ── battle_beastJumpCheckFacingTableA_8026650 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_8026650;
+/* hit_result: value returned by the facing scan; candidate_pos: position it last tested;
+ * scratch_a/scratch_b: scratch values left behind; ctx_a..ctx_d: caller context passed through */
+typedef struct { u32 hit_result, candidate_pos, scratch_a, scratch_b, ctx_a, ctx_b, ctx_c, ctx_d; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_8026650;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
 static inline call_battle_checkFacingOffsets_result_sub_8026650 call_battle_checkFacingOffsets_sub_8026650(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -425,13 +427,14 @@ static inline call_battle_checkFacingOffsets_result_sub_8026650 call_battle_chec
 }
 
 /* Run the facing-relative offset check using the offset table at byte_8026753.
- * The caller's r4-r7 context is handed straight to the check, and its results
- * (r0, r1, r5) are left in place for our caller. */
-static void check_facing_offsets_8026753(u32 r4, u32 object, u32 r6, u32 r7) {
-    call_battle_checkFacingOffsets_sub_8026650(A_byte_8026753, r4, object, r6, r7);
+ * The caller's context is handed straight to the check, and its results
+ * (hit result, candidate position, object) are left in place for our caller. */
+static void check_facing_offsets_8026753(u32 ctx_a, u32 object, u32 ctx_c, u32 ctx_d) {
+    call_battle_checkFacingOffsets_sub_8026650(A_byte_8026753, ctx_a, object, ctx_c, ctx_d);
 }
 
-/* battle_beastJumpCheckFacingTableA_8026650(r4, r5, r6, r7) -> r0, r1, r5 (as left by battle_checkFacingOffsets) */
+/* battle_beastJumpCheckFacingTableA_8026650(ctx_a, object, ctx_c, ctx_d) -> hit result, candidate position, object
+ * (as left by battle_checkFacingOffsets) */
 Next battle_beastJumpCheckFacingTableA_8026650(void) {
     check_facing_offsets_8026753(R4, R5, R6, R7);
     RETURN_TO_CALLER();
@@ -527,7 +530,11 @@ Next battle_runFacingOffsetCheck_8026668(void) {
 
 /* ── battle_checkFacingOffsets_table_8026672 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_8026672;
+typedef struct {
+    u32 result, result_b, aux_a, aux_b;
+    u32 front_direction, base_position, target_position, target_extra;
+    bool z, n, c, v;
+} call_battle_checkFacingOffsets_result_sub_8026672;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
 static inline call_battle_checkFacingOffsets_result_sub_8026672 call_battle_checkFacingOffsets_sub_8026672(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -540,17 +547,17 @@ static inline call_battle_checkFacingOffsets_result_sub_8026672 call_battle_chec
 }
 
 /* battle_checkFacingOffsets_table_8026672: run battle_checkFacingOffsets against the facing-offset table
- * baked into the code at byte_802676E. The caller's context in r4-r7 is
- * passed straight through; the callee's r0/r1 come back as this function's
- * result, and r5 is simply whatever the callee left behind. */
-static call_battle_checkFacingOffsets_result_sub_8026672 check_facing_offsets_table(u32 r4, u32 r5, u32 r6, u32 r7) {
-    return call_battle_checkFacingOffsets_sub_8026672(A_byte_802676E, r4, r5, r6, r7);
+ * baked into the code at byte_802676E. The four context values are
+ * passed straight through unchanged; the callee's first two results come back
+ * as this function's result, and the callee's fifth-to-eighth values are whatever it left behind. */
+static call_battle_checkFacingOffsets_result_sub_8026672 check_facing_offsets_table(u32 front_direction, u32 base_position, u32 target_position, u32 target_extra) {
+    return call_battle_checkFacingOffsets_sub_8026672(A_byte_802676E, front_direction, base_position, target_position, target_extra);
 }
 
 Next battle_checkFacingOffsets_table_8026672(void) {
     call_battle_checkFacingOffsets_result_sub_8026672 res = check_facing_offsets_table(R4, R5, R6, R7);
-    R0 = res.r0;
-    R1 = res.r1;
+    R0 = res.result;
+    R1 = res.result_b;
     RETURN_TO_CALLER();
 }
 
@@ -622,7 +629,11 @@ Next battle_beastJumpCheckFacingTableB_802668A(void) {
 
 /* ── battle_runFixedFacingOffsetCheck_8026694 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_8026694;
+typedef struct {
+    u32 hit_result, hit_position, candidate_position, table_entry;
+    u32 base_position, scan_cursor, facing_offset, target_position;
+    bool z, n, c, v;
+} call_battle_checkFacingOffsets_result_sub_8026694;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
 static inline call_battle_checkFacingOffsets_result_sub_8026694 call_battle_checkFacingOffsets_sub_8026694(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -636,15 +647,15 @@ static inline call_battle_checkFacingOffsets_result_sub_8026694 call_battle_chec
 
 /* battle_runFixedFacingOffsetCheck_8026694: run battle_checkFacingOffsets on a fixed parameter block.
  *
- * The only work here is loading the address byte_8026791 into r0 and tail-calling
- * battle_checkFacingOffsets with r4-r7 passed straight through. That callee produces
- * this function's outputs (r0, r1, r5) and leaves r4/r6/r7 as it received them,
- * so the wrapper's registers are already the final answer: nothing needs to be
- * copied through the typed function or the adapter.
+ * The only work here is passing the address of the fixed table byte_8026791 as the
+ * first argument and forwarding the four incoming parameters unchanged to
+ * battle_checkFacingOffsets. That callee produces this function's results and
+ * leaves the pass-through parameters as it received them, so its results are the
+ * final answer: nothing needs to be copied through the typed function or the adapter.
  */
-static void sub_8026694_body(u32 r4, u32 r5, u32 r6, u32 r7)
+static void sub_8026694_body(u32 base_position, u32 scan_cursor, u32 facing_offset, u32 target_position)
 {
-    call_battle_checkFacingOffsets_sub_8026694(A_byte_8026791, r4, r5, r6, r7);
+    call_battle_checkFacingOffsets_sub_8026694(A_byte_8026791, base_position, scan_cursor, facing_offset, target_position);
 }
 
 Next battle_runFixedFacingOffsetCheck_8026694(void) {
@@ -1745,7 +1756,7 @@ Next battle_endChipSelectionBeginTurn_8026DC4(void) {
 
 /* ── chatbox_stateMaybeFinishText_8026E4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C;
+typedef struct { u32 flagState, unusedScratch; } call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(u32 r0) {
     R0 = r0;
@@ -1753,7 +1764,7 @@ static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishTex
     return (call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C){ R0, R1 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_computePuppeteerSwitchElement_802A220_result;
+typedef struct { u32 switchElement, scratchA, textArg, scratchB, scratchC, object, scratchD, scratchE; } call_battleObject_computePuppeteerSwitchElement_802A220_result;
 /* register form: generated wrapper: battleObject_computePuppeteerSwitchElement_802A220 has no typed C interface yet */
 static inline call_battleObject_computePuppeteerSwitchElement_802A220_result call_battleObject_computePuppeteerSwitchElement_802A220(u32 r2, u32 r5) {
     R2 = r2;
@@ -1762,14 +1773,14 @@ static inline call_battleObject_computePuppeteerSwitchElement_802A220_result cal
     return (call_battleObject_computePuppeteerSwitchElement_802A220_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r5; } call_chatbox_8040818_result;
+typedef struct { u32 scratch, textArg, object; } call_chatbox_8040818_result;
 /* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
 static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
     GUEST_CALL(chatbox_8040818);
     return (call_chatbox_8040818_result){ R1, R2, R5 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C;
+typedef struct { u32 textArg, scratchA, scratchB, object, scratchC, scratchD, toolkit; } call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C call_PlaySoundEffect_chatbox_stateMaybeFinishText_8026E4C(u32 r0, u32 r2) {
     R0 = r0;
@@ -1778,7 +1789,7 @@ static inline call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C c
     return (call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_stateMaybeFinishText_8026E4C;
+typedef struct { u32 scratchA, scratchB, scratchC, scratchD, scratchE, object, scratchF, scratchG; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_stateMaybeFinishText_8026E4C;
 /* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
 static inline call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_stateMaybeFinishText_8026E4C call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(u32 r5) {
     R5 = r5;
@@ -1787,34 +1798,35 @@ static inline call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_stateM
 }
 
 /* Chatbox text-finished step. While the chatbox flag 0x80 is set and the puppeteer
- * switch element is not 0xFF, the chatbox is finished (chatbox_8040818) and the finish
- * sound plays. The chatbox object then moves to state 4 with its timer cleared.
+ * switch element is not "no switch", the chatbox is finished (chatbox_8040818) and the
+ * finish sound plays. The object then moves to state 4 with its timer cleared.
  * The chip-select animation ticks on every path. */
-#define CHATBOX_FINISH_FLAG 0x80
-#define SFX_TEXT_FINISH     0x9E
-#define CHATBOX_STATE_DONE  4
+#define CHATBOX_FINISH_FLAG   0x80
+#define SFX_TEXT_FINISH       0x9E
+#define CHATBOX_STATE_DONE    4
+#define PUPPETEER_NO_SWITCH   0xFF
 
-static void chatbox_finishText(u32 r2, u32 r5) {
-    if (call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(CHATBOX_FINISH_FLAG).r0 != 0) {
+static void chatbox_finishText(u32 textArg, GFXAnimState *anim, u32 object) {
+    if (call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(CHATBOX_FINISH_FLAG).flagState != 0) {
         call_battleObject_computePuppeteerSwitchElement_802A220_result puppet =
-            call_battleObject_computePuppeteerSwitchElement_802A220(r2, r5);
-        if (puppet.r0 == 0xFF) {
+            call_battleObject_computePuppeteerSwitchElement_802A220(textArg, object);
+        if (puppet.switchElement == PUPPETEER_NO_SWITCH) {
             /* Not ready to finish yet: just run the animation tick. */
-            call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(puppet.r5);
+            call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(puppet.object);
             return;
         }
         call_chatbox_8040818_result chat = call_chatbox_8040818();
-        r2 = chat.r2;
+        textArg = chat.textArg;
     }
 
-    call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C sound = call_PlaySoundEffect_chatbox_stateMaybeFinishText_8026E4C(SFX_TEXT_FINISH, r2);
-    ST8(sound.r5 + 1, CHATBOX_STATE_DONE);  /* object state byte */
-    ST16(sound.r5 + 2, 0);                  /* object timer halfword */
-    call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(sound.r5);
+    call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C sound = call_PlaySoundEffect_chatbox_stateMaybeFinishText_8026E4C(SFX_TEXT_FINISH, textArg);
+    anim->Index = CHATBOX_STATE_DONE;
+    anim->Timer = 0;
+    call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(sound.object);
 }
 
 Next chatbox_stateMaybeFinishText_8026E4C(void) {
-    chatbox_finishText(R2, R5);
+    chatbox_finishText(R2, G(GFXAnimState, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -2772,7 +2784,7 @@ Next chatbox_resetTextStateIfHidden_80273EC(void) {
 
 /* ── customScreen_chipSelectTick_8027406 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_sub_8027406;
+typedef struct { u32 ChipEntryAddr; } call_getLocOfActiveChips_8027E1C_result_sub_8027406;
 /* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
 static inline call_getLocOfActiveChips_8027E1C_result_sub_8027406 call_getLocOfActiveChips_8027E1C_sub_8027406(u32 r0) {
     R0 = r0;
@@ -2780,7 +2792,7 @@ static inline call_getLocOfActiveChips_8027E1C_result_sub_8027406 call_getLocOfA
     return (call_getLocOfActiveChips_8027E1C_result_sub_8027406){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battleObject_chipSelectAnimTick_8029C08_result_sub_8027406;
+typedef struct { u32 Out1, Out2, Out3, Out4, ChipSelectObjectAddr, Out6, Out7; } call_battleObject_chipSelectAnimTick_8029C08_result_sub_8027406;
 /* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
 static inline call_battleObject_chipSelectAnimTick_8029C08_result_sub_8027406 call_battleObject_chipSelectAnimTick_8029C08_sub_8027406(u32 r5) {
     R5 = r5;
@@ -2788,7 +2800,7 @@ static inline call_battleObject_chipSelectAnimTick_8029C08_result_sub_8027406 ca
     return (call_battleObject_chipSelectAnimTick_8029C08_result_sub_8027406){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battleStreamingGfxTransfer_802899C_result_sub_8027406;
+typedef struct { u32 Out0, Out1, Out2, Out3, Out5, Out6, Out7; bool z, n, c, v; } call_battleStreamingGfxTransfer_802899C_result_sub_8027406;
 /* register form: generated wrapper: battleStreamingGfxTransfer_802899C has no typed C interface yet */
 static inline call_battleStreamingGfxTransfer_802899C_result_sub_8027406 call_battleStreamingGfxTransfer_802899C_sub_8027406(u32 r5) {
     R5 = r5;
@@ -2796,12 +2808,16 @@ static inline call_battleStreamingGfxTransfer_802899C_result_sub_8027406 call_ba
     return (call_battleStreamingGfxTransfer_802899C_result_sub_8027406){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-#define CHIP_SELECT_STATE_sub_8027406 2   /* byte: offset of the current step in the handler table */
+/* index of the active-chip entry looked up for the chip select step */
+enum { CHIP_SELECT_ACTIVE_CHIP_INDEX = 8 };
 
-/* register form: the state handler is called through a jump table and takes the
- * active chips pointer in r4, which this function must leave as it found it. */
-static void run_chip_select_state(u32 state, u32 handler, u32 chips) {
+/* register form: the current step is looked up in a jump table (no struct) and
+ * called through its code address; it takes the active chips pointer in r4,
+ * which this function must leave as it found it. */
+static void run_chip_select_state(u32 self_addr, u32 chips) {
     u32 saved_r4 = R4;
+    u32 state = G(S20364C0, self_addr)->StateHandled;
+    u32 handler = LD32(A_off_8027428 + state);
     R0 = state;
     R1 = handler;
     R4 = chips;
@@ -2811,16 +2827,13 @@ static void run_chip_select_state(u32 state, u32 handler, u32 chips) {
 
 /* One frame of chip selection on the custom screen: run the current step,
  * then animate the selection and stream its graphics. */
-static void update_chip_select(u32 self_addr) {
-    S20364C0 *self = G(S20364C0, self_addr);
-    u32 active_chips = call_getLocOfActiveChips_8027E1C_sub_8027406(8).r0;
-    u32 state = self->StateHandled;
-    u32 handler = LD32(A_off_8027428 + state);
+void update_chip_select(u32 self_addr) {
+    u32 active_chips = call_getLocOfActiveChips_8027E1C_sub_8027406(CHIP_SELECT_ACTIVE_CHIP_INDEX).ChipEntryAddr;
 
-    run_chip_select_state(state, handler, active_chips);
+    run_chip_select_state(self_addr, active_chips);
 
-    u32 self_after_tick = call_battleObject_chipSelectAnimTick_8029C08_sub_8027406(self_addr).r5;
-    call_battleStreamingGfxTransfer_802899C_sub_8027406(self_after_tick);
+    u32 chip_select_object = call_battleObject_chipSelectAnimTick_8029C08_sub_8027406(self_addr).ChipSelectObjectAddr;
+    call_battleStreamingGfxTransfer_802899C_sub_8027406(chip_select_object);
 }
 
 /* customScreen_chipSelectTick_8027406(r5 = custom screen state) */
@@ -3499,7 +3512,7 @@ Next battle_runFirstTutorialChatboxStep(void) {
 
 /* ── battleObject_chipSelectAnimTick_802770C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result;
+typedef struct { u32 scratch0, scratch1, pulseValueA, pulseValueB, pulseValueC, objectAddr, pulseValueD, scratch7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result;
 /* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
 static inline call_battleObject_chipSelectAnimTick_8029C08_result call_battleObject_chipSelectAnimTick_8029C08(u32 r5) {
     R5 = r5;
@@ -3510,69 +3523,68 @@ static inline call_battleObject_chipSelectAnimTick_8029C08_result call_battleObj
 /* battleObject_chipSelectAnimTick_802770C -- one tick of the chip-select
  * animation for a battle object.
  *
- * The object's current animation step lives in the byte at self+2.  That byte
- * is a byte offset into the handler table at off_8027724, and the tick starts
- * by calling the selected handler through it (mov lr, pc / bx r1 in the
- * original), with r0 = step and r1 still holding the target address.  After
- * the handler returns, battleObject_chipSelectAnimTick_8029C08 runs on the
- * (possibly updated) object pointer.
+ * The object's current animation step lives in the StateHandled byte.  That
+ * byte is a byte offset into the handler table at off_8027724, and the tick
+ * starts by calling the selected handler through it, passing the step and the
+ * handler address.  After the handler returns, the shared pulse animation
+ * tick runs on the (possibly updated) object pointer.
  *
- * Register flow, matching the original:
- *   - r8-r12 are only ever written by the state handler; 8029C08 preserves
- *     them, so they stay in the guest register file and never pass through C.
- *   - the final r2-r6 come from 8029C08, so they are returned to the adapter
- *     explicitly.  r0, r1, r7 and the flags are clobbers callers ignore.
+ * The state handler's outputs in the high registers stay in the guest
+ * register file and never pass through C; the final low-register results come
+ * from the pulse animation tick and are returned to the adapter explicitly.
  */
 
 struct ChipSelectTickResult {
-    u32 r2;
-    u32 r3;
-    u32 r4;
-    u32 r5;
-    u32 r6;
+    u32 pulseValueA;
+    u32 pulseValueB;
+    u32 pulseValueC;
+    u32 objectAddr;
+    u32 pulseValueD;
 };
 
 /* register form: the step handler is reached through a jump-table address
- * (mov lr, pc; bx r1), and the handler's r5 (object pointer) has to be read
- * back out of the guest register file after the call, since the handler may
- * update it.  Its other results are left in the guest registers on purpose:
- * r8-r12 must survive into this function's callers, and r10 is consumed
- * directly from there by the 8029C08 wrapper. */
-static u32 run_chip_select_state_handler(u32 handler, u32 step) {
-    R0 = step;          /* original calls the handler with r0 = step byte */
-    R1 = handler;       /* ...and r1 still holding the branch target */
+ * (the table has no struct, so it is read here), called with the step as
+ * its first argument and its own address still in the second argument
+ * register.  The handler's updated object pointer has to be read back out of
+ * the guest register file after the call.  Its other results are left in the
+ * guest registers on purpose: the high registers must survive into this
+ * function's callers, and the toolkit register is consumed directly from
+ * there by the pulse tick wrapper. */
+static u32 run_chip_select_state_handler(u32 step) {
+    u32 handler = LD32(A_off_8027724 + step); /* no struct: step handler jump table */
+    R0 = step;
+    R1 = handler;
     GUEST_CALL_ADDR(handler);
     return R5;
 }
 
-static struct ChipSelectTickResult chip_select_anim_tick(u32 self_addr) {
-    S20364C0 *self = G(S20364C0, self_addr);
+static struct ChipSelectTickResult chip_select_anim_tick(S20364C0 *self) {
     u32 step = self->StateHandled;
-    u32 handler = LD32(A_off_8027724 + step);
 
-    self = G(S20364C0, run_chip_select_state_handler(handler, step));
+    /* the handler may update the object; its new address stays a plain number */
+    u32 updatedObjectAddr = run_chip_select_state_handler(step);
 
     call_battleObject_chipSelectAnimTick_8029C08_result tick =
-        call_battleObject_chipSelectAnimTick_8029C08((uintptr_t)self);
+        call_battleObject_chipSelectAnimTick_8029C08(updatedObjectAddr);
 
     struct ChipSelectTickResult out;
-    out.r2 = tick.r2;
-    out.r3 = tick.r3;
-    out.r4 = tick.r4;
-    out.r5 = tick.r5;
-    out.r6 = tick.r6;
+    out.pulseValueA = tick.pulseValueA;
+    out.pulseValueB = tick.pulseValueB;
+    out.pulseValueC = tick.pulseValueC;
+    out.objectAddr = tick.objectAddr;
+    out.pulseValueD = tick.pulseValueD;
     return out;
 }
 
 /* battleObject_chipSelectAnimTick_802770C(r5 = self, r10) -> r2 r3 r4 r5 r6
  * (r8-r12 pass through from the state handler) */
 Next battleObject_chipSelectAnimTick_802770C(void) {
-    struct ChipSelectTickResult out = chip_select_anim_tick(R5);
-    R2 = out.r2;
-    R3 = out.r3;
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
+    struct ChipSelectTickResult out = chip_select_anim_tick(G(S20364C0, R5));
+    R2 = out.pulseValueA;
+    R3 = out.pulseValueB;
+    R4 = out.pulseValueC;
+    R5 = out.objectAddr;
+    R6 = out.pulseValueD;
     RETURN_TO_CALLER();
 }
 
@@ -4415,8 +4427,17 @@ Next initBackgroundTilemap(void) {
 }
 
 /* ── battleObject_tickPhaseDispatch_8027A58 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_8029C08_result;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py).
+ * Result field names follow each callee's summary; fields this part does not read are provisional. */
+typedef struct {
+    u32 oam_record;
+    u32 fifo_slot;
+    u32 pulse_addr;
+    u32 pulse_value;
+    u32 object;
+    u32 affine_index;
+    u32 affine_scratch;
+} call_sub_8029C08_result;
 /* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
 static inline call_sub_8029C08_result call_sub_8029C08_sub_8027A58(u32 r5) {
     R5 = r5;
@@ -4424,7 +4445,17 @@ static inline call_sub_8029C08_result call_sub_8029C08_sub_8027A58(u32 r5) {
     return (call_sub_8029C08_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_802899C_result;
+typedef struct {
+    u32 gfx_source;
+    u32 gfx_bank;
+    u32 fifo_head;
+    u32 fifo_tail;
+    u32 fifo_free_slots;
+    u32 object;
+    u32 transfer_state;
+    u32 transfer_status;
+    bool zero, negative, carry, overflow;
+} call_sub_802899C_result;
 /* register form: generated wrapper: battleStreamingGfxTransfer_802899C has no typed C interface yet */
 static inline call_sub_802899C_result call_sub_802899C(u32 r5) {
     R5 = r5;
@@ -4432,14 +4463,14 @@ static inline call_sub_802899C_result call_sub_802899C(u32 r5) {
     return (call_sub_802899C_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Dispatch to the per-kind update handler for this battle object (table at
- * off_8027A74, indexed directly by the kind byte at self+2), then run the
- * two standard post-update passes (battleObject_chipSelectAnimTick_8029C08, battleStreamingGfxTransfer_802899C).
+/* Dispatch to the per-kind update handler for this battle object (jump table at
+ * off_8027A74, indexed by the object's kind byte), then run the two standard
+ * post-update passes (battleObject_chipSelectAnimTick_8029C08 and
+ * battleStreamingGfxTransfer_802899C).
  *
  * The kind byte is pre-scaled (0/4/8/12) so the table load is word-aligned.
- * After the handler returns, R5 may have been modified; the wrappers for
- * battleObject_chipSelectAnimTick_8029C08 and battleStreamingGfxTransfer_802899C pick up the current R10 from the register file.
- * R8-R12 and R10 pass through from the handler unchanged by the outer code.
+ * The handler may change the object pointer it was given, so the object
+ * returned by the handler is the one passed to the post-update passes.
  */
 
 /* register form: jump-table dispatch via GUEST_CALL_ADDR; the handler may
@@ -4454,33 +4485,36 @@ static u32 run_kind_handler(u32 self, u32 kind) {
 }
 
 typedef struct {
-    u32 r2, r3, r4, r5, r6;
+    u32 fifo_head;
+    u32 fifo_tail;
+    u32 fifo_free_slots;
+    u32 object;
+    u32 transfer_state;
 } Sub8027A58Result;
 
-static Sub8027A58Result sub_8027A58_body(u32 self_addr) {
-    S20364C0 *self = G(S20364C0, self_addr);
+static Sub8027A58Result sub_8027A58_body(u32 self_addr, S20364C0 *self) {
     u32 kind = self->StateHandled;
-    u32 r5_after_handler = run_kind_handler(self_addr, kind);
-    call_sub_8029C08_result s1 = call_sub_8029C08_sub_8027A58(r5_after_handler);
-    call_sub_802899C_result s2 = call_sub_802899C(s1.r5);
+    u32 object_after_handler = run_kind_handler(self_addr, kind);
+    call_sub_8029C08_result chip_select = call_sub_8029C08_sub_8027A58(object_after_handler);
+    call_sub_802899C_result gfx = call_sub_802899C(chip_select.object);
 
     Sub8027A58Result res;
-    res.r2 = s2.r2;
-    res.r3 = s2.r3;
-    res.r4 = s2.r4;
-    res.r5 = s2.r5;
-    res.r6 = s2.r6;
+    res.fifo_head = gfx.fifo_head;
+    res.fifo_tail = gfx.fifo_tail;
+    res.fifo_free_slots = gfx.fifo_free_slots;
+    res.object = gfx.object;
+    res.transfer_state = gfx.transfer_state;
     return res;
 }
 
 /* battleObject_tickPhaseDispatch_8027A58(r4, r5 = self, r6, r10) -> r2 r3 r4 r5 r6 r8 r9 r10 r11 r12 */
 Next battleObject_tickPhaseDispatch_8027A58(void) {
-    Sub8027A58Result res = sub_8027A58_body(R5);
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
+    Sub8027A58Result res = sub_8027A58_body(R5, G(S20364C0, R5));
+    R2 = res.fifo_head;
+    R3 = res.fifo_tail;
+    R4 = res.fifo_free_slots;
+    R5 = res.object;
+    R6 = res.transfer_state;
     RETURN_TO_CALLER();
 }
 

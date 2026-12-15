@@ -4615,7 +4615,7 @@ Next eStruct200BC30_getJumpOffset00(void) {
 
 /* ── eStruct200BC30_getJumpOffset00_pushpop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result;
+typedef struct { u32 jump_offset; u32 aux_value; } call_eStruct200BC30_getJumpOffset00_result;
 /* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
 static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
@@ -4623,26 +4623,27 @@ static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_get
 }
 
 /* eStruct200BC30_getJumpOffset00_pushpop: calls eStruct200BC30_getJumpOffset00 and
- * returns to our caller. The original pushes LR, makes the call, then pops the saved
- * LR into PC, so the callee's LR must not leak back to our caller. */
+ * returns to our caller. The original saves the return address, makes the call, then
+ * restores the saved address as the return target, so the callee's return address
+ * must not leak back to our caller. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 lr;   /* return address restored after the call */
+    u32 jump_offset;
+    u32 aux_value;
+    u32 return_address;   /* return address restored after the call */
 } JumpOffsetPushPopResult;
 
 static JumpOffsetPushPopResult eStruct200BC30_jump_offset_pushpop(u32 return_address) {
     call_eStruct200BC30_getJumpOffset00_result jump = call_eStruct200BC30_getJumpOffset00();
-    JumpOffsetPushPopResult result = { jump.r0, jump.r1, return_address };
+    JumpOffsetPushPopResult result = { jump.jump_offset, jump.aux_value, return_address };
     return result;
 }
 
 /* eStruct200BC30_getJumpOffset00_pushpop: inputs lr; outputs r0 r1 lr */
 Next eStruct200BC30_getJumpOffset00_pushpop(void) {
     JumpOffsetPushPopResult result = eStruct200BC30_jump_offset_pushpop(LR);
-    R0 = result.r0;
-    R1 = result.r1;
-    LR = result.lr;
+    R0 = result.jump_offset;
+    R1 = result.aux_value;
+    LR = result.return_address;
     RETURN_TO_CALLER();
 }
 

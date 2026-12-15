@@ -469,7 +469,7 @@ Next onUpdateInRealWorld_8033A96(void) {
 
 /* ── battle_runStartAnimFrame ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame;
+typedef struct { u32 scratch_a, anim_state, scratch_b, scratch_c; } call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame;
 /* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
 static inline call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame call_sprite_queueOamByFrameIndex_8033B80_battle_runStartAnimFrame(u32 r0, u32 r5) {
     R0 = r0;
@@ -478,7 +478,7 @@ static inline call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAni
     return (call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame;
+typedef struct { u32 scratch_a, anim_state, scratch_b, scratch_c; } call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame;
 /* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
 static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame call_battle_drawBattleStartOverlay_8033F80_battle_runStartAnimFrame(u32 r0) {
     R0 = r0;
@@ -486,7 +486,7 @@ static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartA
     return (call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r10; } call_updateChipSlotGfx_8033C68_result;
+typedef struct { u32 toolkit; } call_updateChipSlotGfx_8033C68_result;
 /* register form: generated wrapper: updateChipSlotGfx_8033C68 has no typed C interface yet */
 static inline call_updateChipSlotGfx_8033C68_result call_updateChipSlotGfx_8033C68(u32 r5) {
     R5 = r5;
@@ -496,79 +496,83 @@ static inline call_updateChipSlotGfx_8033C68_result call_updateChipSlotGfx_8033C
 
 /* battle_runStartAnimFrame (08033AB0): draws one frame of the battle start animation.
  * Queues the start sprite frame 0, draws the start overlay, then updates the chip slot
- * graphics. Each callee's r5 result feeds the next call, as in the original. */
-static void run_start_anim_frame(u32 anim_state) {
+ * graphics. The animation state returned by each callee feeds the next call.
+ * Returns the animation state handed to the chip slot update, which the entry
+ * leaves in the animation state register. */
+static u32 run_start_anim_frame(u32 anim_state) {
     u32 state = anim_state;
 
     /* Queue sprite frame 0 for the start animation. */
-    state = call_sprite_queueOamByFrameIndex_8033B80_battle_runStartAnimFrame(0, state).r5;
+    state = call_sprite_queueOamByFrameIndex_8033B80_battle_runStartAnimFrame(0, state).anim_state;
 
     /* Draw the start overlay (frame 0). */
-    state = call_battle_drawBattleStartOverlay_8033F80_battle_runStartAnimFrame(0).r5;
+    state = call_battle_drawBattleStartOverlay_8033F80_battle_runStartAnimFrame(0).anim_state;
 
     /* Refresh the chip slot graphics using the current animation state. */
     call_updateChipSlotGfx_8033C68(state);
+
+    return state;
 }
 
-/* battle_runStartAnimFrame: r5 = animation state; r10 is set by the chip slot update. */
+/* battle_runStartAnimFrame: r5 = animation state in and out. */
 Next battle_runStartAnimFrame(void) {
-    run_start_anim_frame(R5);
+    R5 = run_start_anim_frame(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_resetState_8033AC4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result;
 /* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
-static inline call_sprite_queueOamByFrameIndex_8033B80_result call_sprite_queueOamByFrameIndex_8033B80(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+typedef struct { u32 scratch_a, state_ptr, scratch_b, scratch_c; } call_sprite_queueOamByFrameIndex_8033B80_result;
+static inline call_sprite_queueOamByFrameIndex_8033B80_result call_sprite_queueOamByFrameIndex_8033B80(u32 frame_index, u32 work_ptr) { /* register form: calls sprite_queueOamByFrameIndex_8033B80, which has no typed C interface yet (noted by the tool) */
+    R0 = frame_index;
+    R5 = work_ptr;
     GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
     return (call_sprite_queueOamByFrameIndex_8033B80_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result;
 /* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result call_battle_drawBattleStartOverlay_8033F80(u32 r0) {
-    R0 = r0;
+typedef struct { u32 scratch_a, state_ptr, scratch_b, scratch_c; } call_battle_drawBattleStartOverlay_8033F80_result;
+static inline call_battle_drawBattleStartOverlay_8033F80_result call_battle_drawBattleStartOverlay_8033F80(u32 frame_index) { /* register form: calls battle_drawBattleStartOverlay_8033F80, which has no typed C interface yet (noted by the tool) */
+    R0 = frame_index;
     GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
     return (call_battle_drawBattleStartOverlay_8033F80_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r10; } call_updateChipSlotGfx_8033C68_result_battle_resetState_8033AC4;
 /* register form: generated wrapper: updateChipSlotGfx_8033C68 has no typed C interface yet */
-static inline call_updateChipSlotGfx_8033C68_result_battle_resetState_8033AC4 call_updateChipSlotGfx_8033C68_battle_resetState_8033AC4(u32 r5) {
-    R5 = r5;
+typedef struct { u32 toolkit; } call_updateChipSlotGfx_8033C68_result_battle_resetState_8033AC4;
+static inline call_updateChipSlotGfx_8033C68_result_battle_resetState_8033AC4 call_updateChipSlotGfx_8033C68_battle_resetState_8033AC4(u32 work_ptr) { /* register form: calls updateChipSlotGfx_8033C68, which has no typed C interface yet (noted by the tool) */
+    R5 = work_ptr;
     GUEST_CALL(updateChipSlotGfx_8033C68);
     return (call_updateChipSlotGfx_8033C68_result_battle_resetState_8033AC4){ R10 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result;
 /* register form: generated wrapper: battleObject_queueRealWorldNaviIconOAM_8033BE8 has no typed C interface yet */
-static inline call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result call_battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
+typedef struct { u32 result_0, result_1, result_2, result_3, result_4, result_5, result_6, result_7; bool z, n, c, v; } call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result;
+static inline call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result call_battleObject_queueRealWorldNaviIconOAM_8033BE8(void) { /* register form: calls battleObject_queueRealWorldNaviIconOAM_8033BE8, which has no typed C interface yet (noted by the tool) */
     GUEST_CALL(battleObject_queueRealWorldNaviIconOAM_8033BE8);
     return (call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battle_resetState_8033AC4: queue the battle-start sprites and the chip slot
- * and Navi icon graphics. Takes r5 on entry; r5 is threaded through the calls
- * that change it, and r10 is updated by updateChipSlotGfx. */
-static void battle_resetState(u32 r5) {
-    /* Queue sprite frame 0. This call returns a new r5 that the next call uses. */
-    r5 = call_sprite_queueOamByFrameIndex_8033B80(0, r5).r5;
+/* battle_resetState: queue the battle-start sprite, draw the battle-start
+ * overlay, refresh the chip slot graphics and queue the Navi icon.
+ * Returns the battle work-area pointer as the Navi icon call leaves it. */
+static u32 battle_resetState(u32 work_ptr) {
+    /* Queue sprite frame 0. Its result carries the work-area pointer. */
+    work_ptr = call_sprite_queueOamByFrameIndex_8033B80(0, work_ptr).state_ptr;
 
-    /* Draw the battle-start overlay (frame 0). Also updates r5. */
-    r5 = call_battle_drawBattleStartOverlay_8033F80(0).r5;
+    /* Draw the battle-start overlay (frame 0). Its result carries the work-area pointer. */
+    work_ptr = call_battle_drawBattleStartOverlay_8033F80(0).state_ptr;
 
-    /* Refresh the chip slot graphics using the current r5 and r10. */
-    call_updateChipSlotGfx_8033C68_battle_resetState_8033AC4(r5);
+    /* Refresh the chip slot graphics using the current work area. */
+    call_updateChipSlotGfx_8033C68_battle_resetState_8033AC4(work_ptr);
 
-    /* Queue the real-world Navi icon OAM entry. */
-    call_battleObject_queueRealWorldNaviIconOAM_8033BE8();
+    /* Queue the real-world Navi icon OAM entry. The work-area pointer is its result_5. */
+    return call_battleObject_queueRealWorldNaviIconOAM_8033BE8().result_5;
 }
 
 Next battle_resetState_8033AC4(void) {
-    battle_resetState(R5);
+    R5 = battle_resetState(R5);
     RETURN_TO_CALLER();
 }
 
@@ -623,7 +627,8 @@ Next onUpdateInInternet_8033B1E(void) {
 
 /* ── internet_redrawOverworldUi ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result;
+/* result field names are inferred from the callees' summaries */
+typedef struct { u32 hp_block_template, oam_dst, ui_state, digit_count, hp_block_index, hp_value; } call_internet_drawHpDigits_8033E0C_result;
 /* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
 static inline call_internet_drawHpDigits_8033E0C_result call_internet_drawHpDigits_8033E0C(u32 r5) {
     R5 = r5;
@@ -631,7 +636,7 @@ static inline call_internet_drawHpDigits_8033E0C_result call_internet_drawHpDigi
     return (call_internet_drawHpDigits_8033E0C_result){ R2, R4, R5, R6, R7, R8 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi;
+typedef struct { u32 alert_timer, overlay_dma_src, ui_state, oam_entry, frame_index; } call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi;
 /* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
 static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi call_battle_drawBattleStartOverlay_8033F80_internet_redrawOverworldUi(u32 r0) {
     R0 = r0;
@@ -639,7 +644,7 @@ static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawO
     return (call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_internet_tickAlertSoundTimer_result;
+typedef struct { u32 alert_timer, sound_ptr, ui_state, timer_reload, timer_tmp, toolkit; } call_internet_tickAlertSoundTimer_result;
 /* register form: generated wrapper: internet_tickAlertSoundTimer has no typed C interface yet */
 static inline call_internet_tickAlertSoundTimer_result call_internet_tickAlertSoundTimer(u32 r2, u32 r5) {
     R2 = r2;
@@ -648,7 +653,7 @@ static inline call_internet_tickAlertSoundTimer_result call_internet_tickAlertSo
     return (call_internet_tickAlertSoundTimer_result){ R2, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result;
+typedef struct { u32 name_text, name_len, banner_tile, banner_rows, text_dst, text_src, tile_count, char_index, tile_base, text_row, toolkit, text_x, text_y; bool z, n, c, v; } call_RenderMapName_8033EE8_result;
 /* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
 static inline call_RenderMapName_8033EE8_result call_RenderMapName_8033EE8(void) {
     GUEST_CALL(RenderMapName_8033EE8);
@@ -656,21 +661,21 @@ static inline call_RenderMapName_8033EE8_result call_RenderMapName_8033EE8(void)
 }
 
 /* Redraw the overworld UI: HP digits, battle-start overlay, alert sound timer,
- * then the map name. The map name's results (r8-r12) are what the caller sees. */
+ * then the map name. The map name's outputs are what the caller sees. */
 static void redraw_overworld_ui(u32 self_state) {
-    /* HP digits read the caller's state from r5. */
+    /* HP digits read the caller's UI state. */
     call_internet_drawHpDigits_8033E0C(self_state);
 
-    /* Battle-start overlay in mode 1. The alert timer takes its r2 and r5. */
+    /* Battle-start overlay in mode 1. The alert timer takes the overlay's timer and UI state. */
     call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi overlay =
         call_battle_drawBattleStartOverlay_8033F80_internet_redrawOverworldUi(1);
-    call_internet_tickAlertSoundTimer(overlay.r2, overlay.r5);
+    call_internet_tickAlertSoundTimer(overlay.alert_timer, overlay.ui_state);
 
-    /* Map name draws last; its r8-r12 results stay in the guest registers. */
+    /* Map name draws last; its outputs stay in the guest registers. */
     call_RenderMapName_8033EE8();
 }
 
-/* internet_redrawOverworldUi: self state in r5; outputs r8-r12 come from RenderMapName. */
+/* internet_redrawOverworldUi: self state from the caller; outputs come from RenderMapName. */
 Next internet_redrawOverworldUi(void) {
     redraw_overworld_ui(R5);
     RETURN_TO_CALLER();

@@ -1767,7 +1767,7 @@ Next nullsub_58(void) {
 
 /* ── battle_loadChipPreviewGfxInit_801BFEE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE;
+typedef struct { u32 preview_slot, load_flags, table_index, gfx_index; } call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE;
 /* register form: generated wrapper: battle_loadChipPreviewGfxFromHandTable_801C002 has no typed C interface yet */
 static inline call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE call_battle_loadChipPreviewGfxFromHandTable_801C002_battle_loadChipPreviewGfxInit_801BFEE(u32 r0, u32 r4, u32 r6, u32 r7) {
     R0 = r0;
@@ -1778,28 +1778,28 @@ static inline call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_
     return (call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE){ R4, R5, R6, R7 };
 }
 
-/* Loads chip-preview graphics from the hand table, selector 1.
- * Returns the callee's r4..r7 unchanged. */
+/* Loads chip-preview graphics from the hand table, selector 1 (open chip preview).
+ * Returns the callee's four result words unchanged. */
 static call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE
-load_chip_preview_gfx_from_hand(u32 r4, u32 r6, u32 r7) {
-    /* Selector 1 is passed in r0 (the original sets r0 = 1 before the call). */
-    return call_battle_loadChipPreviewGfxFromHandTable_801C002_battle_loadChipPreviewGfxInit_801BFEE(1, r4, r6, r7);
+load_chip_preview_gfx_from_hand(u32 preview_slot, u32 table_index, u32 gfx_index) {
+    /* Selector 1 opens the chip preview; the other inputs pass through unchanged. */
+    return call_battle_loadChipPreviewGfxFromHandTable_801C002_battle_loadChipPreviewGfxInit_801BFEE(1, preview_slot, table_index, gfx_index);
 }
 
-/* battle_loadChipPreviewGfxInit_801BFEE: r4 r6 r7 in -> r4 r5 r6 r7 out. */
+/* battle_loadChipPreviewGfxInit_801BFEE: preview slot, table index and GFX index in, the same four words out. */
 Next battle_loadChipPreviewGfxInit_801BFEE(void) {
     call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE res =
         load_chip_preview_gfx_from_hand(R4, R6, R7);
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    R4 = res.preview_slot;
+    R5 = res.load_flags;
+    R6 = res.table_index;
+    R7 = res.gfx_index;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_loadChipPreviewGfxDefault_801BFF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_battle_loadChipPreviewGfxFromHandTable_801C002_result;
+typedef struct { u32 slot; u32 gfx_a; u32 gfx_b; u32 gfx_c; } call_battle_loadChipPreviewGfxFromHandTable_801C002_result;
 /* register form: generated wrapper: battle_loadChipPreviewGfxFromHandTable_801C002 has no typed C interface yet */
 static inline call_battle_loadChipPreviewGfxFromHandTable_801C002_result call_battle_loadChipPreviewGfxFromHandTable_801C002(u32 r0, u32 r4, u32 r6, u32 r7) {
     R0 = r0;
@@ -1811,10 +1811,11 @@ static inline call_battle_loadChipPreviewGfxFromHandTable_801C002_result call_ba
 }
 
 /* Load the chip preview graphics using hand-table entry 0 (the default).
- * Passes r4, r6, r7 through; returns the callee's r4-r7 unchanged. */
+ * The slot and the two graphics arguments pass through unchanged; returns the
+ * callee's values unchanged. */
 static call_battle_loadChipPreviewGfxFromHandTable_801C002_result
-load_chip_preview_gfx_default(u32 r4, u32 r6, u32 r7) {
-    return call_battle_loadChipPreviewGfxFromHandTable_801C002(0, r4, r6, r7);
+load_chip_preview_gfx_default(u32 slot, u32 gfx_b, u32 gfx_c) {
+    return call_battle_loadChipPreviewGfxFromHandTable_801C002(0, slot, gfx_b, gfx_c);
 }
 
 /* battle_loadChipPreviewGfxDefault_801BFF8: 0801BFF8-0801C002 THUMB
@@ -1822,16 +1823,22 @@ load_chip_preview_gfx_default(u32 r4, u32 r6, u32 r7) {
 Next battle_loadChipPreviewGfxDefault_801BFF8(void) {
     call_battle_loadChipPreviewGfxFromHandTable_801C002_result res =
         load_chip_preview_gfx_default(R4, R6, R7);
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    R4 = res.slot;
+    R5 = res.gfx_a;
+    R6 = res.gfx_b;
+    R7 = res.gfx_c;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_RequestEndBattle_801C06E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_drawChipCountsOAM_801C082_result;
+typedef struct {
+    u32 result_a; /* callee result, meaning not yet known */
+    u32 result_b; /* callee result, meaning not yet known */
+    u32 result_c; /* callee result, meaning not yet known */
+    u32 result_d; /* callee result, meaning not yet known */
+    u32 result_e; /* callee result, meaning not yet known */
+} call_battle_drawChipCountsOAM_801C082_result;
 /* register form: generated wrapper: battle_drawChipCountsOAM_801C082 has no typed C interface yet */
 static inline call_battle_drawChipCountsOAM_801C082_result call_battle_drawChipCountsOAM_801C082(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -1843,14 +1850,14 @@ static inline call_battle_drawChipCountsOAM_801C082_result call_battle_drawChipC
     return (call_battle_drawChipCountsOAM_801C082_result){ R3, R4, R5, R6, R7 };
 }
 
-/* Request the end of battle: the original calls battle_drawChipCountsOAM_801C082
- * with r0 = 1 and passes r4-r7 through. That callee leaves its results in
- * r3-r7, which this function does not change. */
-static void request_end_battle(u32 r4, u32 r5, u32 r6, u32 r7) {
-    call_battle_drawChipCountsOAM_801C082(1, r4, r5, r6, r7);
+/* Request the end of battle: the chip-count drawing routine is called with
+ * mode 1, and the four values passed in are forwarded unchanged. The callee's
+ * results are left as they are. */
+static void request_end_battle(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c, u32 passthrough_d) {
+    call_battle_drawChipCountsOAM_801C082(1, passthrough_a, passthrough_b, passthrough_c, passthrough_d);
 }
 
-/* battle_RequestEndBattle_801C06E: no own results; r3-r7 come from the callee. */
+/* battle_RequestEndBattle_801C06E: no own results; the outputs come from the callee. */
 Next battle_RequestEndBattle_801C06E(void) {
     request_end_battle(R4, R5, R6, R7);
     RETURN_TO_CALLER();
@@ -1858,7 +1865,7 @@ Next battle_RequestEndBattle_801C06E(void) {
 
 /* ── battle_drawChipCountsOAMWithRetvalZero_801C078 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_drawChipCountsOAM_801C082_result_battle_drawChipCountsOAMWithRetvalZero_801C078;
+typedef struct { u32 first_out, second_out, third_out, fourth_out, fifth_out; } call_battle_drawChipCountsOAM_801C082_result_battle_drawChipCountsOAMWithRetvalZero_801C078;
 /* register form: generated wrapper: battle_drawChipCountsOAM_801C082 has no typed C interface yet */
 static inline call_battle_drawChipCountsOAM_801C082_result_battle_drawChipCountsOAMWithRetvalZero_801C078 call_battle_drawChipCountsOAM_801C082_battle_drawChipCountsOAMWithRetvalZero_801C078(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -1870,13 +1877,14 @@ static inline call_battle_drawChipCountsOAM_801C082_result_battle_drawChipCounts
     return (call_battle_drawChipCountsOAM_801C082_result_battle_drawChipCountsOAMWithRetvalZero_801C078){ R3, R4, R5, R6, R7 };
 }
 
-/* battle_drawChipCountsOAMWithRetvalZero_801C078: pass r0 = 0 to the chip-count
- * OAM drawer and tail into its results. The callee's r3..r7 stay as it left them. */
-static void battle_drawChipCountsOAMWithZeroArg(u32 r4, u32 r5, u32 r6, u32 r7) {
-    call_battle_drawChipCountsOAM_801C082_battle_drawChipCountsOAMWithRetvalZero_801C078(0, r4, r5, r6, r7);
+/* battle_drawChipCountsOAMWithRetvalZero_801C078: draw the chip-count OAM with a
+ * zero first argument. The four inputs are passed through unchanged (the summary
+ * does not name them); the drawer's results stay in the guest registers. */
+static void battle_drawChipCountsOAMWithZeroArg(u32 input_a, u32 input_b, u32 input_c, u32 input_d) {
+    call_battle_drawChipCountsOAM_801C082_battle_drawChipCountsOAMWithRetvalZero_801C078(0, input_a, input_b, input_c, input_d);
 }
 
-/* 0801C078: push {lr} ... bl battle_drawChipCountsOAM_801C082 ... pop {pc} */
+/* 0801C078: calls the chip-count OAM drawer with a zero first argument and returns */
 Next battle_drawChipCountsOAMWithRetvalZero_801C078(void) {
     battle_drawChipCountsOAMWithZeroArg(R4, R5, R6, R7);
     RETURN_TO_CALLER();

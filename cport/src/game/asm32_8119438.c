@@ -3122,7 +3122,7 @@ Next sprite_updatePositionAndClamp_811A57C(void) {
 
 /* ── sprite_clearScaleAndUnscalable_811A5B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result;
+typedef struct { u32 scratch0, scratch1, out2, out3, kept4, scale_counter_addr, kept6, kept7; bool z, n, c, v; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result;
 /* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
 static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result call_sprite_clearScaleCounterAndMakeUnscalable_804668A(u32 r5) {
     R5 = r5;
@@ -3130,15 +3130,19 @@ static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result call
     return (call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear the sprite's scale counter and make it unscalable (sprite_clearScaleCounterAndMakeUnscalable_804668A).
- * The callee's results in r2, r3 and r5 stay in the guest registers, so nothing is returned here. */
-static void clear_sprite_scale_and_unscalable(u32 r5) {
-    call_sprite_clearScaleCounterAndMakeUnscalable_804668A(r5);
+/* Clear the sprite's scale counter and make it unscalable
+ * (sprite_clearScaleCounterAndMakeUnscalable_804668A).
+ * Returns the scale counter address as the callee leaves it. */
+static u32 clear_sprite_scale_and_unscalable(u32 scale_counter_addr) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result result =
+        call_sprite_clearScaleCounterAndMakeUnscalable_804668A(scale_counter_addr);
+    return result.scale_counter_addr;
 }
 
-/* sprite_clearScaleAndUnscalable_811A5B4(r5) -> r2 r3 r5 (as left by the callee). Original: push {lr}; bl ...; pop {pc}. */
+/* sprite_clearScaleAndUnscalable_811A5B4(r5 = scale counter address) -> r5 (r2 and r3 stay as the callee leaves them).
+ * Original: push {lr}; bl ...; pop {pc}. */
 Next sprite_clearScaleAndUnscalable_811A5B4(void) {
-    clear_sprite_scale_and_unscalable(R5);
+    R5 = clear_sprite_scale_and_unscalable(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4085,7 +4089,7 @@ Next gui_initSprite0x2C_811B414(void) {
 
 /* ── sprite_updateWrapper_811B45C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateWrapper_811B45C;
+typedef struct { u32 Result0, Result1, Result2, Result3, Result4, ObjectAddr; bool z, n, c, v; } call_sprite_update_result_sprite_updateWrapper_811B45C;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_sprite_updateWrapper_811B45C call_sprite_update_sprite_updateWrapper_811B45C(u32 r5) {
     R5 = r5;
@@ -4093,13 +4097,14 @@ static inline call_sprite_update_result_sprite_updateWrapper_811B45C call_sprite
     return (call_sprite_update_result_sprite_updateWrapper_811B45C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Tail-call wrapper: sprite_update runs with r5 as its argument, and its results
- * (r0-r5, flags) are left in the guest registers for the caller. */
-static void sprite_update_wrapper(u32 r5) {
-    call_sprite_update_sprite_updateWrapper_811B45C(r5);
+/* Tail-call wrapper: sprite_update runs on the object at object_addr, and its results
+ * are left in the output registers for the caller. */
+static void sprite_update_wrapper(u32 object_addr) {
+    call_sprite_update_sprite_updateWrapper_811B45C(object_addr);
 }
 
-/* sprite_updateWrapper_811B45C(r5, lr) -> r2 r3 r5 (left by sprite_update) */
+/* Sprite update wrapper: runs sprite_update on the object at the given address and
+ * passes its results straight back to the caller. */
 Next sprite_updateWrapper_811B45C(void) {
     sprite_update_wrapper(R5);
     RETURN_TO_CALLER();
@@ -4335,7 +4340,7 @@ Next sprite_dispatchObjectUpdate_811BDCC(void) {
 
 /* ── sub_811BDEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_adjustSpriteByOffset_811BE9C_result;
+typedef struct { u32 result; } call_adjustSpriteByOffset_811BE9C_result;
 /* register form: generated wrapper: adjustSpriteByOffset_811BE9C has no typed C interface yet */
 static inline call_adjustSpriteByOffset_811BE9C_result call_adjustSpriteByOffset_811BE9C(u32 r5) {
     R5 = r5;
@@ -4343,9 +4348,9 @@ static inline call_adjustSpriteByOffset_811BE9C_result call_adjustSpriteByOffset
     return (call_adjustSpriteByOffset_811BE9C_result){ R3 };
 }
 
-/* Forwards r5 to adjustSpriteByOffset_811BE9C unchanged and returns its r3 result. */
-static u32 forward_adjust_sprite_offset(u32 r5_value) {
-    return call_adjustSpriteByOffset_811BE9C(r5_value).r3;
+/* Repositions the object's sprite by its per-type offset and returns the callee's result. */
+static u32 forward_adjust_sprite_offset(u32 object_addr) {
+    return call_adjustSpriteByOffset_811BE9C(object_addr).result;
 }
 
 /* sub_811BDEC(r5) -> r3 */
@@ -5108,35 +5113,35 @@ Next sprite_setupGuiResourceObject_811C1CC(void) {
 
 /* ── sprite_updateAnimPassthrough_811C22C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateAnimPassthrough_811C22C;
+typedef struct { u32 first, second, third, fourth, fifth, sixth; bool z, n, c, v; } call_sprite_update_result_sprite_updateAnimPassthrough_811C22C;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_updateAnimPassthrough_811C22C call_sprite_update_sprite_updateAnimPassthrough_811C22C(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_sprite_updateAnimPassthrough_811C22C call_sprite_update_sprite_updateAnimPassthrough_811C22C(u32 sprite) {
+    R5 = sprite;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_sprite_updateAnimPassthrough_811C22C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sprite_updateAnimPassthrough_811C22C: calls sprite_update with r5 and returns its
- * results in r2, r3 and r5. The original saves and restores lr around the call, so
- * RETURN_TO_CALLER() returns to the original caller. */
+/* sprite_updateAnimPassthrough_811C22C: calls sprite_update with the object's sprite and
+ * returns its third, fourth and sixth results. The original saves and restores the link
+ * register around the call, so RETURN_TO_CALLER() returns to the original caller. */
 typedef struct {
-    u32 r2;
-    u32 r3;
-    u32 r5;
+    u32 third;
+    u32 fourth;
+    u32 sixth;
 } SpriteUpdatePassResult;
 
-static SpriteUpdatePassResult sprite_update_passthrough(u32 r5) {
-    call_sprite_update_result_sprite_updateAnimPassthrough_811C22C res = call_sprite_update_sprite_updateAnimPassthrough_811C22C(r5);
-    SpriteUpdatePassResult out = { res.r2, res.r3, res.r5 };
-    return out;
+static SpriteUpdatePassResult sprite_update_passthrough(u32 sprite) {
+    call_sprite_update_result_sprite_updateAnimPassthrough_811C22C sprite_update_result = call_sprite_update_sprite_updateAnimPassthrough_811C22C(sprite);
+    SpriteUpdatePassResult pass_result = { sprite_update_result.third, sprite_update_result.fourth, sprite_update_result.sixth };
+    return pass_result;
 }
 
-/* sprite_updateAnimPassthrough_811C22C(r5 = sprite) -> r2 r3 r5 */
+/* sprite_updateAnimPassthrough_811C22C(sprite = the object's sprite) -> third, fourth, sixth */
 Next sprite_updateAnimPassthrough_811C22C(void) {
     SpriteUpdatePassResult result = sprite_update_passthrough(R5);
-    R2 = result.r2;
-    R3 = result.r3;
-    R5 = result.r5;
+    R2 = result.third;
+    R3 = result.fourth;
+    R5 = result.sixth;
     RETURN_TO_CALLER();
 }
 

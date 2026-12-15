@@ -3066,7 +3066,8 @@ Next battle_objectFlyAnimUpdateAndDestroy_80E1D54(void) {
 
 /* ── battle_objectFreeWrapper_80E1D72 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_objectFreeWrapper_80E1D72;
+/* object_freeMemory leaves four scratch values (a..d) that the symbols database does not name yet. */
+typedef struct { u32 leftover_a, leftover_b, leftover_c, leftover_d, object; bool z, n, c, v; } call_object_freeMemory_result_battle_objectFreeWrapper_80E1D72;
 /* register form: generated wrapper: object_freeMemory has no typed C interface yet */
 static inline call_object_freeMemory_result_battle_objectFreeWrapper_80E1D72 call_object_freeMemory_battle_objectFreeWrapper_80E1D72(u32 r5) {
     R5 = r5;
@@ -3074,11 +3075,10 @@ static inline call_object_freeMemory_result_battle_objectFreeWrapper_80E1D72 cal
     return (call_object_freeMemory_result_battle_objectFreeWrapper_80E1D72){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Forwards the object pointer to object_freeMemory and returns the r5 it leaves behind.
- * The original's push {lr} / pop {pc} only saves and restores the return address,
- * which RETURN_TO_CALLER() already handles. */
+/* Forwards the object pointer to object_freeMemory and returns the object pointer it leaves behind.
+ * The original's saved return address is restored by RETURN_TO_CALLER(), so nothing else is needed here. */
 static u32 free_object_memory_forward(u32 object) {
-    return call_object_freeMemory_battle_objectFreeWrapper_80E1D72(object).r5;
+    return call_object_freeMemory_battle_objectFreeWrapper_80E1D72(object).object;
 }
 
 /* battle_objectFreeWrapper_80E1D72(r5 = object) -> r5 */

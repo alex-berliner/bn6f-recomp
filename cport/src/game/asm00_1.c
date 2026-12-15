@@ -1754,11 +1754,11 @@ Next endMinigameEffectMaybe_8003a90(void) {
 
 /* ── zeroFill_8003AB2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_8003AB2;
+typedef struct { u32 dest_after_fill, control_after_fill, scratch_after_fill; bool c, v; } call_ZeroFillByWord_result_zeroFill_8003AB2;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_zeroFill_8003AB2 call_ZeroFillByWord_zeroFill_8003AB2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByWord_result_zeroFill_8003AB2 call_ZeroFillByWord_zeroFill_8003AB2(u32 dest, u32 byte_count) {
+    R0 = dest;
+    R1 = byte_count;
     GUEST_CALL(ZeroFillByWord);
     return (call_ZeroFillByWord_result_zeroFill_8003AB2){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -1766,15 +1766,15 @@ static inline call_ZeroFillByWord_result_zeroFill_8003AB2 call_ZeroFillByWord_ze
 /* Size in bytes of the work area at eStruct2001010. */
 #define STRUCT_2001010_SIZE 0x48
 
-/* Clear the eStruct2001010 work area, unless its byte at +2 is already nonzero,
- * then set its byte at +3.
- * The C/V flags and r2/r3 are left as the fill leaves them (or untouched if it is skipped). */
+/* Clear the eStruct2001010 work area, unless its byte Unk_02 is already nonzero,
+ * then set its byte Unk_03.
+ * The C/V flags and the fill's leftover values are left as the fill leaves them
+ * (or untouched if the clear is skipped). */
 void init_struct_2001010(void) {
-
-    if (LD8(A_eStruct2001010 + (A_byte_2001012 - 0x2001010)) == 0)
+    if (eStruct2001010.Unk_02 == 0)
         call_ZeroFillByWord_zeroFill_8003AB2(A_eStruct2001010, STRUCT_2001010_SIZE);
 
-    ST8(A_eStruct2001010 + (A_byte_2001013 - 0x2001010), 1);
+    eStruct2001010.Unk_03 = 1;
 }
 
 /* zeroFill_8003AB2() */

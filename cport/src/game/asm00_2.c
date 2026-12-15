@@ -6150,7 +6150,17 @@ Next sub_8011312(void)
 
 /* ── battle_spawnObj56Variant109_801131C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObj56StoreRelatedObject2_result_sub_801131C;
+typedef struct {
+    u32 spawned_object;   /* value the spawner leaves in its first result register */
+    u32 spawn_scratch_1;  /* spawner scratch value, meaning not known */
+    u32 spawn_scratch_2;  /* spawner scratch value, meaning not known */
+    u32 spawn_scratch_3;  /* spawner scratch value, meaning not known */
+    u32 spawn_scratch_4;  /* spawner scratch value, meaning not known */
+    u32 spawn_scratch_5;  /* spawner scratch value, meaning not known */
+    u32 spawn_scratch_6;  /* spawner scratch value, meaning not known */
+    u32 spawn_scratch_7;  /* spawner scratch value, meaning not known */
+    bool z, n, c, v;
+} call_battle_spawnObj56StoreRelatedObject2_result_sub_801131C;
 /* register form: generated wrapper: battle_spawnObj56StoreRelatedObject2 has no typed C interface yet */
 static inline call_battle_spawnObj56StoreRelatedObject2_result_sub_801131C call_battle_spawnObj56StoreRelatedObject2_sub_801131C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
@@ -6167,8 +6177,8 @@ static inline call_battle_spawnObj56StoreRelatedObject2_result_sub_801131C call_
 
 /* Spawn battle object 0x56 with parameter 0x109 and store it in the related object.
  * The other arguments are passed through unchanged to the spawner. */
-static void spawn_obj56_variant_109(u32 r1, u32 r2, u32 r3, u32 r5) {
-    call_battle_spawnObj56StoreRelatedObject2_sub_801131C(SPAWN_OBJ56_PARAM, r1, r2, r3, r5);
+static void spawn_obj56_variant_109(u32 spawner_arg1, u32 spawner_arg2, u32 spawner_arg3, u32 parent_object) {
+    call_battle_spawnObj56StoreRelatedObject2_sub_801131C(SPAWN_OBJ56_PARAM, spawner_arg1, spawner_arg2, spawner_arg3, parent_object);
 }
 
 /* battle_spawnObj56Variant109_801131C(r1, r2, r3 = spawner arguments, r5 = parent object); r4-r7 as the spawner leaves them */
