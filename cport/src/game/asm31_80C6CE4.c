@@ -74440,9 +74440,8 @@ Next battle_objectPhaseDispatch(void) {
 /* ── battle_setPhase4Timer40 ── */
 /* Start phase 4 of the object's current action with a 40-frame timer.
  * Writing the halfword also clears PhaseInitialized, so phase 4 runs its setup.
- * Returns the phase value written (left in r0, with flags set from it). */
-static u32 set_phase4_timer40(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * Returns the phase value written (the adapter sets the flags from it). */
+static u32 set_phase4_timer40(BattleObject *object) {
     const u32 timer_frames = 40;
     const u32 phase = 4;
 
@@ -74453,7 +74452,7 @@ static u32 set_phase4_timer40(u32 object_addr) {
 
 /* battle_setPhase4Timer40(r5 = battle object) -> r0, nz */
 Next battle_setPhase4Timer40(void) {
-    R0 = set_phase4_timer40(R5);
+    R0 = set_phase4_timer40(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

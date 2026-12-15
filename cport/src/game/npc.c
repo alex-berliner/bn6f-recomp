@@ -1178,18 +1178,20 @@ Next NPCCommand_move_in_direction(void) {
 }
 
 /* ── NPCCommand_set_animation ── */
+/* Size in bytes of the set-animation command: opcode plus animation ID. */
+enum { SET_ANIMATION_COMMAND_SIZE = 2 };
+
 /* NPCCommand_set_animation (0809EEF8): copy the animation byte that follows the
  * command into the NPC object, then step the script pointer past the 2-byte
- * command. Returns the advanced script pointer (the original leaves r0 clobbered). */
-static u32 npc_command_set_animation(u32 npc_object, u32 script_ptr) {
-    u8 animation = LD8(script_ptr + 1);
-    ST8(npc_object + oOverworldNPCObject_AnimationSelect, animation);
-    return script_ptr + 2;
+ * command. Returns the advanced script pointer (the original leaves a scratch register clobbered). */
+static u32 npc_command_set_animation(OverworldNPCObject *npc, const u8 *script_bytes, u32 script_cursor) {
+    npc->AnimationSelect = script_bytes[1]; /* animation ID follows the opcode */
+    return script_cursor + SET_ANIMATION_COMMAND_SIZE;
 }
 
 /* NPCCommand_set_animation(r5 = NPC object, r6 = script pointer) -> r6 */
 Next NPCCommand_set_animation(void) {
-    R6 = npc_command_set_animation(R5, R6);
+    R6 = npc_command_set_animation(G(OverworldNPCObject, R5), G(u8, R6), R6);
     RETURN_TO_CALLER();
 }
 
@@ -1271,24 +1273,29 @@ Next NPCCommand_set_text_script_index(void) {
 }
 
 /* ── NPCCommand_set_layer_priority_override_to_2 ── */
-/* Points the NPC's layer priority override at 2, then advances the caller's
- * counter by one. Returns the new counter value. */
-static u32 set_layer_priority_override_to_2(u32 npc, u32 counter) {
-    ST32(npc + oOverworldNPCObject_LayerPriorityOverride, 2);
-    return counter + 1;
+/* Layer priority override value this command selects (layer 2). */
+enum { LAYER_PRIORITY_OVERRIDE_LAYER = 2 };
+
+/* Points the NPC's layer priority override at layer 2, then advances the script
+ * cursor by one. Returns the new cursor value. */
+static u32 set_layer_priority_override_to_2(OverworldNPCObject *npc, u32 script_cursor) {
+    npc->LayerPriorityOverride = LAYER_PRIORITY_OVERRIDE_LAYER;
+    return script_cursor + 1;
 }
 
-/* NPCCommand_set_layer_priority_override_to_2(r5 = NPC object, r6 = counter) -> r6 */
+/* NPCCommand_set_layer_priority_override_to_2(r5 = NPC object, r6 = script cursor) -> r6 */
 Next NPCCommand_set_layer_priority_override_to_2(void) {
-    R6 = set_layer_priority_override_to_2(R5, R6);
+    R6 = set_layer_priority_override_to_2(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
 /* ── NPCCommand_set_layer_priority_override_to_3 ── */
-/* NPCCommand_set_layer_priority_override_to_3: store 3 as the NPC's layer priority
- * override, then advance the command cursor (r6) past this one-byte command. */
+/* Script opcode: set the NPC's layer priority override to the script value, then
+ * advance the command cursor past this one-byte command. */
+#define SCRIPT_LAYER_PRIORITY_OVERRIDE 3  /* value a script sets as the NPC's layer priority override */
+
 static u32 set_layer_priority_override_to_3(OverworldNPCObject *npc, u32 command_cursor) {
-    npc->LayerPriorityOverride = 3;
+    npc->LayerPriorityOverride = SCRIPT_LAYER_PRIORITY_OVERRIDE;
     return command_cursor + 1;
 }
 
@@ -1941,16 +1948,16 @@ Next NPCCommand_pause_secondary_script(void) {
 
 /* ── NPCCommand_end_secondary_script ── */
 /* NPCCommand_end_secondary_script: clear the NPC's secondary script pointer and
- * its timer, then return 0 in r6. */
-static u32 end_secondary_script(u32 npc) {
-    ST32(npc + oOverworldNPCObject_UnkNPCScriptPtr_5c, 0);  /* NULL: no secondary script */
-    ST16(npc + oOverworldNPCObject_Timer_22, 0);
+ * its timer, then return 0 as the command's result. */
+static u32 end_secondary_script(OverworldNPCObject *npc) {
+    npc->UnkNPCScriptPtr_5c = 0;  /* no secondary script */
+    npc->Timer_22 = 0;
     return 0;
 }
 
-/* NPCCommand_end_secondary_script(r5 = NPC object) -> r6 */
+/* NPCCommand_end_secondary_script: NPC object in, result out. */
 Next NPCCommand_end_secondary_script(void) {
-    R6 = end_secondary_script(R5);
+    R6 = end_secondary_script(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 

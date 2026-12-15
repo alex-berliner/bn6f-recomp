@@ -681,19 +681,19 @@ Next camera_applyScrollToBgLayers_8030158(void) {
 }
 
 /* ── camera_writeUnk03_14_80301b2 ── */
-/* Store the shake effect index and position source pointer into the
- * camera object reached from the toolkit. Returns the camera pointer
- * (the original leaves it in r2). */
-static u32 set_camera_shake_and_source(u32 toolkit, u8 shakeEffectIndex, u32 positionSrcPtr) {
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    ST8(camera + oCamera_ShakeEffectIndex, shakeEffectIndex);
-    ST32(camera + oCamera_PositionSrcPtr, positionSrcPtr);
+/* Point the camera at a new shake effect and position source. Returns the
+ * camera object so the caller can keep using it. */
+static Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr) {
+    Camera *camera = eToolkit.CameraPtr;
+    camera->ShakeEffectIndex = shakeEffectIndex;
+    camera->PositionSrcPtr = positionSrcPtr;
     return camera;
 }
 
-/* camera_writeUnk03_14_80301b2(r0 = shake effect index, r1 = position src ptr, r10 = toolkit) -> r2 = camera */
+/* Adapter: shake effect index, position source pointer and the camera object's
+ * address are passed through the registers. */
 Next camera_writeUnk03_14_80301b2(void) {
-    R2 = set_camera_shake_and_source(R10, (u8)R0, R1);
+    R2 = (u32)set_camera_shake_and_source((u8)R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -1033,9 +1033,8 @@ Next initMapTilesState_803037c(void) {
 #define DEFAULT_MAP_DIMENSION 0x20
 
 void map_tiles_reset_dimensions_to_default(void) {
-    u32 state = A_eMapTilesState200be70;
-    ST8(state + oMapTilesState200be70_MapWidth, DEFAULT_MAP_DIMENSION);
-    ST8(state + oMapTilesState200be70_MapHeight, DEFAULT_MAP_DIMENSION);
+    eMapTilesState200be70.MapWidth = DEFAULT_MAP_DIMENSION;
+    eMapTilesState200be70.MapHeight = DEFAULT_MAP_DIMENSION;
 }
 
 /* mapTiles_ResetDimensionsToDefault_80303E8(lr) -> - */
@@ -1045,10 +1044,13 @@ Next mapTiles_ResetDimensionsToDefault_80303E8(void) {
 }
 
 /* ── t3_setMapTilesSize64 ── */
+/* Map tile grid side length in tiles: 64 (64x64 map). */
+#define MAP_TILES_SIDE_64 0x40
+
 /* Set the map's tile dimensions to 64x64. */
 static void set_map_tiles_size_64(void) {
-    ST8(A_eMapTilesState200be70 + oMapTilesState200be70_MapWidth, 0x40);
-    ST8(A_eMapTilesState200be70 + oMapTilesState200be70_MapHeight, 0x40);
+    eMapTilesState200be70.MapWidth = MAP_TILES_SIDE_64;
+    eMapTilesState200be70.MapHeight = MAP_TILES_SIDE_64;
 }
 
 Next t3_setMapTilesSize64(void) {

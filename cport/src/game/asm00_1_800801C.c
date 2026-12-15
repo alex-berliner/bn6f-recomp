@@ -5701,10 +5701,13 @@ Next battle_getStateUnk40_800A704(void) {
 }
 
 /* ── getBattleSettingsFromList0 ── */
+/* Size of one battleSettingsList0 entry, in bytes. */
+enum { BATTLE_SETTINGS_LIST0_ENTRY_SIZE = 0x10 };
+
 /* getBattleSettingsFromList0: returns the address of entry `index` in battleSettingsList0.
- * Each entry is 0x10 bytes. Index arithmetic wraps at 32 bits, as the original mul does. */
+ * Index arithmetic wraps at 32 bits, as the original mul does. */
 u32 battle_settings_list0_entry(u32 index) {
-    return A_battleSettingsList0 + index * 0x10;
+    return A_battleSettingsList0 + index * BATTLE_SETTINGS_LIST0_ENTRY_SIZE;
 }
 
 /* getBattleSettingsFromList0(r0 = index) -> r0 = entry address */
@@ -5820,17 +5823,20 @@ Next battle_canAllianceAct_800A772(void) {
 
 /* ── sfx_playSfx0C_800A79C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 set_alliance_permission_flags(u32 flags);
-/* generated wrapper: battle_SetStateUnk5c_80013A2 calls its typed function set_alliance_permission_flags directly (C values, no guest registers) */
-static inline void call_battle_SetStateUnk5c_80013A2(u32 flags) {
-    set_alliance_permission_flags(flags);
+/* register form: generated wrapper: battle_SetStateUnk5c_80013A2 has no typed C interface yet */
+static inline void call_battle_SetStateUnk5c_80013A2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_SetStateUnk5c_80013A2);
 }
 
+/* Sound effect request for the battle state routine. The sound ID is kept as
+ * the original's literal (no name in the headers yet). */
+enum { SFX_PLAY_REQUEST = 0xC };
+
 /* sfx_playSfx0C_800A79C: 0800A79C-0800A7A6 THUMB
- * Requests sound effect 0x0C by passing it to the battle state routine.
- * The original saves and restores lr around the call; RETURN_TO_CALLER() handles the return. */
+ * Requests the sound effect by passing it to the battle state routine. */
 static void play_sfx_0c(void) {
-    call_battle_SetStateUnk5c_80013A2(0xC);
+    call_battle_SetStateUnk5c_80013A2(SFX_PLAY_REQUEST);
 }
 
 /* sfx_playSfx0C_800A79C: no inputs used, no outputs. */

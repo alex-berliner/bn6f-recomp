@@ -1609,16 +1609,21 @@ Next ow_playerAdvanceForwardStep(void) {
 }
 
 /* ── overworldObj_testStateBit10_809DAF8 ── */
-/* overworldObj_testStateBit10: returns bit 4 (0x10) of the 16-bit state word at
- * object+0x4C, masked and not normalized to 0/1. Callers test the result for zero. */
-static u32 overworldObj_testStateBit10(u32 obj) {
-    u16 state = LD16(obj + 0x4C);
-    return (u32)(state & 0x10);
+/* Bit 4 of the overworld object's state halfword. */
+enum {
+    OVERWORLD_OBJ_STATE_BIT10 = 0x10
+};
+
+/* overworldObj_testStateBit10: returns bit 4 (0x10) of the 16-bit state word of the object,
+ * masked and not normalized to 0/1. Callers test the result for zero. */
+static u32 overworldObj_testStateBit10(OWPlayerObject *obj) {
+    u16 state = obj->Unk_4c;
+    return state & OVERWORLD_OBJ_STATE_BIT10;
 }
 
 /* overworldObj_testStateBit10_809DAF8(r5 = object) -> r0 */
 Next overworldObj_testStateBit10_809DAF8(void) {
-    R0 = overworldObj_testStateBit10(R5);
+    R0 = overworldObj_testStateBit10(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2657,11 +2662,10 @@ Next owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoor
 /* Store the player's X, Y and Z coordinates in the player state block.
  * Returns the block's address, which the original leaves in r3. */
 static u32 set_player_coords(u32 x, u32 y, u32 z) {
-    u32 player_state = A_eStruct200ace0;
-    ST32(player_state + oS200ace0_PlayerX, x);
-    ST32(player_state + oS200ace0_PlayerY, y);
-    ST32(player_state + oS200ace0_PlayerZ, z);
-    return player_state;
+    eStruct200ace0.PlayerX = x;
+    eStruct200ace0.PlayerY = y;
+    eStruct200ace0.PlayerZ = z;
+    return A_eStruct200ace0;
 }
 
 /* owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(r0 = X, r1 = Y, r2 = Z) -> r3 */
