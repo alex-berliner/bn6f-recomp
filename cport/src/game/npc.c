@@ -990,18 +990,16 @@ Next NPCCommand_shift_center(void) {
 
 /* ── NPCCommand_disable_npc_interaction ── */
 /* Mark an overworld NPC as unable to be interacted with, and advance the
- * command counter. Returns the new counter value (the original leaves
- * r0/r1 as scratch, so only r6 is produced). */
-static u32 disable_npc_interaction(u32 npc, u32 command_counter) {
-    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60,
-         flags | OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION);
+ * command counter. Returns the new counter value. Only the counter is a
+ * result; the scratch values the original uses are not returned. */
+static u32 disable_npc_interaction(OverworldNPCObject *npc, u32 command_counter) {
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION;
     return command_counter + 1;
 }
 
 /* NPCCommand_disable_npc_interaction(r5 = npc, r6 = command counter) -> r6 */
 Next NPCCommand_disable_npc_interaction(void) {
-    R6 = disable_npc_interaction(R5, R6);
+    R6 = disable_npc_interaction(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -1081,17 +1079,15 @@ Next NPCCommand_face_player_when_interacted(void) {
 
 /* ── NPCCommand_do_not_face_player_when_interacted ── */
 /* Set the "face player when interacted" bit on an overworld NPC object, then
- * advance the counter in r6. Returns the new counter value. */
-static u32 npc_set_face_player_when_interacted(u32 npc, u32 count) {
-    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60,
-         flags | OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED);
-    return count + 1;
+ * advance the script counter. Returns the new counter value. */
+static u32 npc_set_face_player_when_interacted(OverworldNPCObject *npc, u32 counter) {
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED;
+    return counter + 1;
 }
 
 /* r5 = NPC object, r6 = counter -> r6 */
 Next NPCCommand_do_not_face_player_when_interacted(void) {
-    R6 = npc_set_face_player_when_interacted(R5, R6);
+    R6 = npc_set_face_player_when_interacted(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -1333,16 +1329,15 @@ Next NPCCommand_write_hidden_oam_pieces(void) {
 
 /* ── NPCCommand_disable_collision ── */
 /* Set the NPC's "disable collision" flag and advance the command counter.
- * Returns the incremented counter (the original leaves r6 + 1 in r6). */
-static u32 npc_disable_collision(u32 npc, u32 command_counter) {
-    u32 unk_flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, unk_flags | OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION);
+ * Returns the incremented counter. */
+static u32 npc_disable_collision(OverworldNPCObject *npc, u32 command_counter) {
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION;
     return command_counter + 1;
 }
 
-/* NPCCommand_disable_collision: r5 = NPC object, r6 = command counter -> r6 */
+/* NPCCommand_disable_collision: NPC object, command counter -> command counter */
 Next NPCCommand_disable_collision(void) {
-    R6 = npc_disable_collision(R5, R6);
+    R6 = npc_disable_collision(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -1492,15 +1487,14 @@ Next NPCCommand_set_sprite_with_category(void) {
 /* ── NPCCommand_disable_collision_alternate ── */
 /* Set the disable-collision bit in the NPC's unk-flags word, then advance the
  * command cursor past this one-byte command. Returns the new cursor. */
-static u32 npc_command_disable_collision(u32 npc, u32 script_pos) {
-    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags | OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10);
+static u32 npc_command_disable_collision(OverworldNPCObject *npc, u32 script_pos) {
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10;
     return script_pos + 1;
 }
 
-/* NPCCommand_disable_collision_alternate: r5 = NPC object, r6 = script position -> r6 */
+/* NPCCommand_disable_collision_alternate: NPC object and script position -> new script position */
 Next NPCCommand_disable_collision_alternate(void) {
-    R6 = npc_command_disable_collision(R5, R6);
+    R6 = npc_command_disable_collision(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 

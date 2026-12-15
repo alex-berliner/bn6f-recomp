@@ -1428,35 +1428,35 @@ Next sub_8002EAC(void) {
 
 /* ── sprite_setColorShader ── */
 /* sprite_setColorShader: 08002ED0-08002EDC THUMB, bn6f sprite.s:1490
- * Stores the color shader halfword (r0) into the object's sprite block.
- * The sprite block sits at the object's address with its low nibble cleared
- * from the type-and-sprite-offset byte. Returns the sprite block address.
- * The original's last flag-setting instruction is the ADDS that forms that
- * address, so the flags come from adding the object address to the masked offset. */
-static u32 set_color_shader(u32 color_shader, u32 object) {
-    u32 type_and_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+ * Stores the color shader halfword into the object's sprite block. The sprite
+ * block sits at the object's address plus the sprite offset, which is the
+ * type-and-sprite-offset byte with its low nibble cleared. Returns that offset.
+ * The original's last flag-setting instruction is the ADDS that forms the
+ * block address, so the flags come from adding the object address to the offset. */
+static u32 set_color_shader(u32 color_shader, ObjectHeader *header) {
+    u8 type_and_offset = header->TypeAndSpriteOffset;
     u32 sprite_offset = (type_and_offset >> 4) << 4;   /* clear the low nibble */
-    u32 sprite = sprite_offset + object;
-    ST16(sprite + oObjectSprite_ColorShader, (u16)color_shader);
-    return sprite;
+    ObjectSprite *sprite = object_sprite(header);
+    sprite->ColorShader = (u16)color_shader;
+    return sprite_offset;
 }
 
-/* sprite_setColorShader(r0 = color shader, r5 = object) -> r3; flags from the address add */
+/* sprite_setColorShader(color shader, object) -> sprite block address; flags from the address add */
 Next sprite_setColorShader(void) {
-    R3 = set_color_shader(R0, R5);
-    /* ADDS(masked offset, object): the masked offset is R3 - R5 modulo 2^32 */
-    SET_FLAGS_ADD(R3 - R5, R5);
+    u32 sprite_offset = set_color_shader(R0, G(ObjectHeader, R5));
+    R3 = R5 + sprite_offset;
+    /* ADDS(sprite offset, object address): sets the flags of the block address */
+    SET_FLAGS_ADD(sprite_offset, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_getColorShader ── */
 /* Returns the color-shader halfword of the sprite attached to an object.
- * The sprite block sits at the object address plus the high nibble of
- * oObjectHeader_TypeAndSpriteOffset, in 16-byte steps. */
+ * The sprite block is found from the object's header. */
 u16 get_sprite_color_shader(u32 object) {
-    u8 typeAndSpriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
-    u32 spriteBase = object + (u32)(typeAndSpriteOffset & 0xF0);
-    return LD16(spriteBase + oObjectSprite_ColorShader);
+    ObjectHeader *header = (ObjectHeader *)object;
+    ObjectSprite *sprite = object_sprite(header);
+    return sprite->ColorShader;
 }
 
 /* sprite_getColorShader: 08002EDC-08002EE8 THUMB, bn6f sprite.s:1503

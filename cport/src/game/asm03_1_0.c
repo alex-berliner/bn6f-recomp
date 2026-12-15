@@ -4367,6 +4367,11 @@ Next clearSetFlags_80355a8(void) {
 }
 
 /* ── getIndexed20ByteTableEntry_80355DE ── */
+/* Size in bytes of one overworld object record in overworldObjectRecordTable_80984C8. */
+enum {
+    OVERWORLD_OBJECT_RECORD_SIZE = 0x14,
+};
+
 /* Result of the 20-byte table lookup: the entry address (r0), the table base (r1),
  * and the byte offset of the entry (r2). */
 typedef struct {
@@ -4379,7 +4384,7 @@ typedef struct {
 static Indexed20ByteEntry get_indexed_20_byte_entry(u32 index) {
     Indexed20ByteEntry result;
     result.table_base = A_overworldObjectRecordTable_80984C8;
-    result.byte_offset = index * 0x14;
+    result.byte_offset = index * OVERWORLD_OBJECT_RECORD_SIZE;
     result.entry_address = result.table_base + result.byte_offset;
     return result;
 }

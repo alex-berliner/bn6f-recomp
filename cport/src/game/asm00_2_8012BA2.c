@@ -1711,25 +1711,25 @@ Next battle_initChipSelectState(void) {
  * The index is multiplied by the entry size and offset by the table base.
  * The flags come from the final add (scaled + base), as in the original. */
 typedef struct {
-    u32 addr;    /* stats entry address (r0) */
-    u32 scaled;  /* index * entry size */
-    u32 base;    /* table base address (r1) */
+    u32 entry_address;  /* stats entry address (r0) */
+    u32 entry_offset;   /* navi index * entry size */
+    u32 table_base;     /* table base address (r1) */
 } NaviStatsAddr;
 
-static NaviStatsAddr navi_stats_addr(u32 index) {
+static NaviStatsAddr navi_stats_addr(u32 navi_index) {
     NaviStatsAddr s;
-    s.scaled = index * oNaviStats_Size;
-    s.base = A_eBattleNaviStats0;
-    s.addr = s.scaled + s.base;
+    s.entry_offset = navi_index * sizeof(NaviStats);
+    s.table_base = A_eBattleNaviStats0;
+    s.entry_address = s.entry_offset + s.table_base;
     return s;
 }
 
 /* GetBattleNaviStatsAddr(r0 = index) -> r0 = entry address, r1 = table base */
 Next GetBattleNaviStatsAddr(void) {
     NaviStatsAddr s = navi_stats_addr(R0);
-    R0 = s.addr;
-    R1 = s.base;
-    SET_FLAGS_ADD(s.scaled, s.base);
+    R0 = s.entry_address;
+    R1 = s.table_base;
+    SET_FLAGS_ADD(s.entry_offset, s.table_base);
     RETURN_TO_CALLER();
 }
 

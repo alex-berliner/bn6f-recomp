@@ -132,28 +132,27 @@ Next sprite_noShadow(void) {
 }
 
 /* ── sprite_setUnk0x2c ── */
-/* Result of finding a sprite slot: the object's sprite address, and the
- * aligned base it was built from (the add's first operand). */
+/* Where a sprite slot was found: the object's sprite block address, and the
+ * aligned sprite-block offset it was built from (the add's first operand). */
 typedef struct {
-    u32 sum;
-    u32 base;
-} SpriteAddr;
+    u32 sprite_addr;
+    u32 sprite_offset;
+} SpriteSlot;
 
-/* Align the object's sprite-offset nibble down to a 16-byte boundary, add
- * the object address, and store the script parameter there. */
-static SpriteAddr store_script_param(u32 obj, u32 param) {
-    u32 type_and_offset = LD8(obj + oObjectHeader_TypeAndSpriteOffset);
-    u32 base = (type_and_offset >> 4) << 4;
-    u32 sum = base + obj;
-    ST32(sum + oObjectSprite_ScriptParam, param);
-    return (SpriteAddr){ sum, base };
+/* Find the object's sprite block, store the script parameter in it, and
+ * return the block's address together with the offset it was built from. */
+static SpriteSlot store_script_param(ObjectHeader *header, u32 script_param) {
+    u32 sprite_offset = object_sprite_offset(header);
+    u32 sprite_addr = (u32)header + sprite_offset;
+    object_sprite(header)->ScriptParam = script_param;
+    return (SpriteSlot){ sprite_addr, sprite_offset };
 }
 
 /* sprite_setUnk0x2c(r0 = script param, r5 = object) -> r3, flags from the add */
 Next sprite_setUnk0x2c(void) {
-    SpriteAddr slot = store_script_param(R5, R0);
-    R3 = slot.sum;
-    SET_FLAGS_ADD(slot.base, R5);
+    SpriteSlot slot = store_script_param(G(ObjectHeader, R5), R0);
+    R3 = slot.sprite_addr;
+    SET_FLAGS_ADD(slot.sprite_offset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -162,26 +161,25 @@ Next sprite_setUnk0x2c(void) {
  * Reads the script parameter of the sprite that belongs to an object. The sprite
  * sits at the object address plus the high nibble of the header's type/sprite byte,
  * scaled by 16. The adapter sets C from that final add, as the original's ADDS does.
- * Returns r0 = script parameter; C = carry out of (sprite offset + object). */
+ * Returns the script parameter; C = carry out of (sprite offset + object). */
 typedef struct {
-    u32 scriptParam;   /* value for r0 */
-    u32 spriteOffset;  /* operand of the address add, for the carry flag */
+    u32 scriptParam;   /* script parameter of the object's sprite */
+    u32 spriteOffset;  /* sprite offset: operand of the address add, for the carry flag */
 } SpriteScriptParam;
 
-static SpriteScriptParam get_sprite_script_param(u32 object) {
-    u32 typeAndSpriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
-    u32 spriteOffset = (typeAndSpriteOffset >> 4) << 4;  /* keep the high nibble, times 16 */
-    u32 spriteAddr = spriteOffset + object;
+static SpriteScriptParam get_sprite_script_param(ObjectHeader *header) {
+    u32 spriteOffset = object_sprite_offset(header);
+    ObjectSprite *sprite = object_sprite(header);
 
     SpriteScriptParam result;
-    result.scriptParam = LD32(spriteAddr + oObjectSprite_ScriptParam);
+    result.scriptParam = sprite->ScriptParam;
     result.spriteOffset = spriteOffset;
     return result;
 }
 
-/* sprite_getUnk0x2c: inputs r5 = object; outputs r0 = script parameter, C flag */
+/* sprite_getUnk0x2c: inputs the object; outputs the script parameter, C flag */
 Next sprite_getUnk0x2c(void) {
-    SpriteScriptParam res = get_sprite_script_param(R5);
+    SpriteScriptParam res = get_sprite_script_param(G(ObjectHeader, R5));
     R0 = res.scriptParam;
     SET_FLAGS_ADD(res.spriteOffset, R5);
     RETURN_TO_CALLER();

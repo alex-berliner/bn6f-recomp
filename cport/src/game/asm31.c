@@ -22676,8 +22676,7 @@ Next battle_phaseAttackPanelInFront(void) {
 /* Advance the attack phase once the object's Param4 counter has reached zero.
  * Writing the halfword sets CurPhase to 8 and clears PhaseInitialized.
  * Returns the nonzero Param4 while still waiting, or the new phase value. */
-static u32 phase_wait_param4_zero(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 phase_wait_param4_zero(BattleObject *obj) {
     u32 param4 = obj->Param4;
 
     if (param4 != 0)
@@ -22689,7 +22688,7 @@ static u32 phase_wait_param4_zero(u32 obj_addr) {
 
 /* object_phaseWaitParam4Zero(r5 = battle object) -> r0, nz */
 Next object_phaseWaitParam4Zero(void) {
-    R0 = phase_wait_param4_zero(R5);
+    R0 = phase_wait_param4_zero(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -30416,8 +30415,7 @@ Next battle_phaseDispatchHandler(void) {
 /* ── battle_setPhase4ResetTimers ── */
 /* Restart a battle object's phase sequence: clear both timers and switch to
  * phase 4, not yet initialized. Returns the phase value written. */
-static u32 set_phase4_reset_timers(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 set_phase4_reset_timers(BattleObject *object) {
     const u32 phase4 = 4; /* low byte: phase, high byte: initialized flag (0) */
 
     object->Timer = 0;
@@ -30428,7 +30426,7 @@ static u32 set_phase4_reset_timers(u32 object_addr) {
 
 /* battle_setPhase4ResetTimers(r5 = battle object) -> r0, nz */
 Next battle_setPhase4ResetTimers(void) {
-    R0 = set_phase4_reset_timers(R5);
+    R0 = set_phase4_reset_timers(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

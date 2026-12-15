@@ -3354,24 +3354,22 @@ Next sub_80E1E20(void) {
 }
 
 /* ── sub_80E1E3E ── */
-/* Offset and value of the state word written below. In the game's object structs, offset 8
- * holds the state bytes, so this likely moves the object to its state 8 (teardown) and
- * zeroes the sub-state bytes after it. The assembly uses bare numbers here. */
-#define OBJECT_STATE_WORD_OFFSET_sub_80E1E3E 8
+/* State value written to the object's state word. Teardown is state 8 (likely). */
 #define OBJECT_STATE_WORD_VALUE  8
 
-/* Set the state word of an object, if there is one.
- * Returns the value stored, or r1 unchanged when the object pointer is null. */
-static u32 set_object_state_if_present(u32 object, u32 r1) {
-    if (object == 0)
-        return r1;
-    ST32(object + OBJECT_STATE_WORD_OFFSET_sub_80E1E3E, OBJECT_STATE_WORD_VALUE);
+/* Set the state word of an object, if there is one. The word also holds the
+ * sub-state bytes, which this write clears.
+ * Returns the value stored, or prior_value unchanged when the object is null. */
+static u32 set_object_state_if_present(BattleObject *object, u32 prior_value) {
+    if (object == NULL)
+        return prior_value;
+    object->CurStateActionPhaseAndPhaseInitialized = OBJECT_STATE_WORD_VALUE;
     return OBJECT_STATE_WORD_VALUE;
 }
 
 /* sub_80E1E3E(r0 = object or null) -> r1 */
 Next sub_80E1E3E(void) {
-    R1 = set_object_state_if_present(R0, R1);
+    R1 = set_object_state_if_present(G(BattleObject, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -10453,25 +10451,29 @@ Next battle_spawnType4Obj71(void) {
 /* ── battle_getParam2RecordPtr ── */
 /* Param2 record pointer for a battle object.
  * Each Param2 index selects a 12-byte record, starting at object offset 0x40.
- * The result is the record address; the original also keeps the input value in r4. */
+ * The result is the record address; the input value is passed through unchanged. */
+enum {
+    PARAM2_RECORD_BASE = 0x40, /* offset of the record table inside the battle object */
+    PARAM2_RECORD_SIZE = 12,   /* bytes per Param2 record */
+};
+
 typedef struct {
-    u32 entry;   /* r4: the input value, unchanged */
-    u32 record;  /* r6: record address = entry + 0x40 + Param2 * 12 */
+    u32 entry;   /* the input value, unchanged */
+    u32 record;  /* record address = entry + PARAM2_RECORD_BASE + Param2 * PARAM2_RECORD_SIZE */
 } Param2RecordPtrs;
 
-static Param2RecordPtrs get_param2_record_ptr(u32 entry, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static Param2RecordPtrs get_param2_record_ptr(u32 entry, BattleObject *object) {
     u32 param2 = object->Param2;
     Param2RecordPtrs out;
 
     out.entry = entry;
-    out.record = entry + 0x40 + param2 * 12;
+    out.record = entry + PARAM2_RECORD_BASE + param2 * PARAM2_RECORD_SIZE;
     return out;
 }
 
-/* battle_getParam2RecordPtr(r0 = entry, r5 = battle object) -> r4 = entry, r6 = record ptr */
+/* battle_getParam2RecordPtr: entry value and battle object in, entry value and record pointer out */
 Next battle_getParam2RecordPtr(void) {
-    Param2RecordPtrs p = get_param2_record_ptr(R0, R5);
+    Param2RecordPtrs p = get_param2_record_ptr(R0, G(BattleObject, R5));
 
     R4 = p.entry;
     R6 = p.record;
@@ -11998,35 +12000,37 @@ Next battle_spawnObj5bWithChipFields(void) {
 
 /* ── sub_80E7394 ── */
 typedef struct {
-    u32 r0;        /* value left in r0: the new timer, or the new phase once expired */
-    u32 old_timer; /* timer before the tick, needed for the carry/overflow flags */
+    u32 timer_or_phase; /* the new timer, or the new phase once expired */
+    u32 old_timer;      /* timer before the tick, needed for the carry/overflow flags */
 } TimerTick;
 
+/* Phase the object moves to when its timer runs out (phase 8, not yet initialized). */
+enum { PHASE_TIMER_EXPIRED = 8 };
+
 /* Count down the battle object's timer by one frame. Once it runs past zero,
- * switch the object to phase 8 (with the phase marked as not yet initialized). */
-static TimerTick tick_phase_timer(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * switch the object to PHASE_TIMER_EXPIRED (with the phase marked as not yet initialized). */
+static TimerTick tick_phase_timer(BattleObject *obj) {
     TimerTick tick;
     s32 timer;
 
     tick.old_timer = obj->Timer;
     timer = tick.old_timer - 1;
     obj->Timer = timer;
-    tick.r0 = timer;
+    tick.timer_or_phase = timer;
 
     if (timer < 0) {
-        tick.r0 = 8;
-        obj->CurPhaseAndPhaseInitialized = tick.r0;
+        tick.timer_or_phase = PHASE_TIMER_EXPIRED;
+        obj->CurPhaseAndPhaseInitialized = tick.timer_or_phase;
     }
     return tick;
 }
 
-/* sub_80E7394(r5 = battle object) -> r0, flags */
+/* sub_80E7394(battle object = R5) -> R0, flags */
 Next sub_80E7394(void) {
-    TimerTick tick = tick_phase_timer(R5);
-    R0 = tick.r0;
+    TimerTick tick = tick_phase_timer(G(BattleObject, R5));
+    R0 = tick.timer_or_phase;
     SET_FLAGS_CMP(tick.old_timer, 1); /* C and V come from the timer decrement */
-    SET_FLAGS_NZ(tick.r0);            /* N and Z follow the final r0 */
+    SET_FLAGS_NZ(tick.timer_or_phase); /* N and Z follow the final value */
     RETURN_TO_CALLER();
 }
 
@@ -12560,33 +12564,38 @@ Next sub_80E7896(void) {
 }
 
 /* ── sub_80E78AE ── */
-/* What sub_80E78AE leaves behind: r1, and the value that last set N/Z. */
+/* Value written to the object's state word to request that it be removed. */
+enum {
+    DESPAWN_REQUEST_STATE = 8
+};
+
+/* What sub_80E78AE leaves behind: the passed-through value, and the value that last set N/Z. */
 typedef struct {
-    u32 r1;
+    u32 outValue;
     u32 flagValue;
 } SetWordResult;
 
-/* Set the word at +8 of the object to 8, if there is an object.
- * With a null object nothing is written and r1 is passed through unchanged. */
-static SetWordResult set_object_word8(u32 object, u32 r1) {
+/* Request the object's removal by setting its state word, if there is an object.
+ * With a null object nothing is written and the incoming value is passed through unchanged. */
+static SetWordResult request_object_despawn(BattleObject *object, u32 previousValue) {
     SetWordResult result;
 
-    if (object == 0) {
-        result.r1 = r1;
-        result.flagValue = object;
+    if (object == NULL) {
+        result.outValue = previousValue;
+        result.flagValue = 0;
         return result;
     }
 
-    ST32(object + 8, 8);
-    result.r1 = 8;
-    result.flagValue = 8;
+    object->CurStateActionPhaseAndPhaseInitialized = DESPAWN_REQUEST_STATE;
+    result.outValue = DESPAWN_REQUEST_STATE;
+    result.flagValue = DESPAWN_REQUEST_STATE;
     return result;
 }
 
 /* sub_80E78AE(r0 = object or null) -> r1, N/Z */
 Next sub_80E78AE(void) {
-    SetWordResult result = set_object_word8(R0, R1);
-    R1 = result.r1;
+    SetWordResult result = request_object_despawn(G(BattleObject, R0), R1);
+    R1 = result.outValue;
     SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }
