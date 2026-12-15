@@ -1,0 +1,27 @@
+name: AI_ATTACK_DAMAGE_DEFAULT
+address: '0x32'
+kind: constant
+status: hypothesis
+summary: The 50 damage the default AI attack resets write (aiAttack_resetAttackVarsDefault_80121BC, battle_aiAttackVarsInitDefaults_8012586).
+  (the value 0x32 of field:AIAttackVars.Damage).
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The assembly loads 0x32 into a register right before it touches AIAttackVars.Damage, so this value is
+    stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_Damage\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(50|0x32)$'
+  result: 0 lines
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Functions that use 0x32 for field:AIAttackVars.Damage: aiAttack_resetAttackVarsDefault_80121BC, battle_aiAttackVarsInitDefaults_8012586.
+    The 50 damage the default AI attack resets write (aiAttack_resetAttackVarsDefault_80121BC, battle_aiAttackVarsInitDefaults_8012586).'
+related: []
+sources:
+- tools/constants.py propose (claude opus (orchestrator), from the local names of tools/dedup_constants.py, 2026-12-15);
+  nothing run, so a hypothesis
+changes:
+- date: '2026-12-15'
+  what: new constant AI_ATTACK_DAMAGE_DEFAULT = 0x32 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

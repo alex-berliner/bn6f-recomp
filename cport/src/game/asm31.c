@@ -2853,7 +2853,7 @@ static void init_mirrored_object(u32 obj_addr) {
 
     obj->CurAnim = 0;
     obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;      /* differs from CurAnim: restart the animation */
-    obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
     /* Copy the parent's X/Y/Z (three words at 0x34). */
     BattleObject *parent = G(BattleObject, obj->RelatedObject1Ptr);
@@ -4045,7 +4045,7 @@ static B8F30Result update_timed_anim_action(u32 object_addr, u32 soundArg, u32 r
 
         call_PlaySoundEffect_result_sub_80B8F30 sound = call_PlaySoundEffect_sub_80B8F30(SFX_OBJECT_ACTION, soundArg);
 
-        object->Flags = object->Flags | BATTLE_OBJECT_FLAG_WAIT;
+        object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
         object->TimerAndTimer2 = BATTLE_OBJECT_TIMER_WAIT;
 
         result.r0 = 3;
@@ -5477,7 +5477,7 @@ static void start_anim_then_wait(struct Sub80B9340Result *out, u32 obj_addr, u32
 
         call_PlaySoundEffect_result_sub_80B9340 sound = call_PlaySoundEffect_sub_80B9340(0x94, r2);
 
-        obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
         obj->TimerAndTimer2 = 3;
 
         out->r0 = 3;
@@ -7696,8 +7696,7 @@ enum {
     END_ACTION_ANIM = 7,
     END_ACTION_ANIM_FRAMES = 0x13,
     NEXT_ACTION_battle_objPlayAnimAndEndAction = 4,
-    OBJECT_FLAG_BIT_1 = 0x02
-};
+    };
 
 /* Start the object's closing animation (with its sound), wait for it to
  * play out, then move the object on to its next action.
@@ -7708,7 +7707,7 @@ static void play_anim_and_end_action(u32 obj_addr, u32 sound_r2) {
         obj->CurPhase = PHASE_WAIT_ANIM;
         obj->CurAnim = END_ACTION_ANIM;
         call_PlaySoundEffect_battle_objPlayAnimAndEndAction(SOUND_END_ACTION_ANIM, sound_r2);
-        obj->Flags = obj->Flags | OBJECT_FLAG_BIT_1;
+        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
         /* word store: sets Timer and clears Timer2 */
         obj->TimerAndTimer2 = END_ACTION_ANIM_FRAMES;
         return;
@@ -9290,7 +9289,7 @@ static PanelWaitResult update_panel_wait(u32 obj_addr, u32 r1, u32 r2) {
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         obj->CurAnim = CUR_ANIM_ANIM_WAIT;
         call_PlaySoundEffect_result_sub_80B9FD8 sound = call_PlaySoundEffect_sub_80B9FD8(0x94, r2);
-        obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
         obj->TimerAndTimer2 = BATTLE_OBJECT_TIMER_WAIT;
 
         result.r0 = 3;
@@ -14410,7 +14409,6 @@ enum {
     INIT_NAVI_STAT_29    = 0x29,
     INIT_NAVI_STAT_2C    = 0x2C,
     INIT_SPRITE_LOAD_ARG = 0x80,
-    INIT_HEADER_FLAG_02  = 0x02,
 };
 
 /* Set up a battle object as a visual copy of its related object: load the same
@@ -14450,7 +14448,7 @@ static void init_object_from_related_object(u32 object) {
     /* Reset the animation state so that animation 0 starts afresh. */
     ST8(self + oBattleObject_CurAnim, 0);
     ST8(self + oBattleObject_CurAnimCopy, 0xFF);
-    ST8(self + oObjectHeader_Flags, LD8(self + oObjectHeader_Flags) | INIT_HEADER_FLAG_02);
+    ST8(self + oObjectHeader_Flags, LD8(self + oObjectHeader_Flags) | OBJECT_FLAG_VISIBLE);
 
     /* Copy the related object's coordinates and derive the panel from them. */
     u32 from = LD32(self + oBattleObject_RelatedObject1Ptr) + OBJECT_WORLD_COORDS;
@@ -20475,7 +20473,6 @@ static inline call_object_spawnType1_result_sub_80BC38A call_object_spawnType1_s
 /* Object type 1 index of the object spawned here */
 #define SPAWNED_OBJ_INDEX_sub_80BC38A 0x19
 /* object header flag bit set on the new object */
-#define SPAWNED_OBJ_HEADER_FLAG 0x04
 /* byte of the new object that keeps the spawn parameter */
 #define SPAWNED_OBJ_PARAM_OFFSET 0x64
 
@@ -20489,7 +20486,7 @@ static u32 spawn_child_object_sub_80BC38A(u32 x, u32 y, u32 z, u32 param, u32 pa
     if (child != 0) {
         G(BattleObject, child)->RelatedObject1Ptr = parent_addr;
         G(BattleObject, child)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
-        G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | SPAWNED_OBJ_HEADER_FLAG;
+        G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | OBJECT_FLAG_PAUSE_UPDATE;
         ST8(child + SPAWNED_OBJ_PARAM_OFFSET, param);
     }
     return child;
@@ -22466,7 +22463,6 @@ static inline call_battle_naviSpritePhaseUpdate_result call_battle_naviSpritePha
 #define NAVI_SPRITE_LOAD_FLAGS   0x80
 #define NAVI_STAT_29_battle_spawnNaviSprite             0x29
 #define NAVI_STAT_2C_battle_spawnNaviSprite             0x2C
-#define OBJECT_SPRITE_FLAG       0x02
 #define OBJECT_POSITION_OFFSET_battle_spawnNaviSprite   0x34   /* X, Y, Z words */
 
 /* First state of a navi's sprite object: load the sprite that matches the owning
@@ -22501,7 +22497,7 @@ static void spawn_navi_sprite(u32 obj) {
     /* A "current animation copy" that differs forces the animation to start. */
     G(BattleObject, obj)->CurAnim = 0;
     G(BattleObject, obj)->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_SPRITE_FLAG;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
 
     /* Stand where the owner stands. */
     u32 source = G(BattleObject, obj)->RelatedObject1Ptr + OBJECT_POSITION_OFFSET_battle_spawnNaviSprite;
@@ -31178,7 +31174,6 @@ static inline call_battle_offsetPointByAngle_result_battle_phaseInitPanelOffset 
 #define PANEL_OFFSET_FRAMES   3
 #define PANEL_OFFSET_BASE     0x14   /* added to the per-variant offset from the table */
 #define SILENT_VARIANT_FIRST  3      /* Param4 values from here on play no sound */
-#define OBJECT_FLAG_BIT_2     0x2
 #define PHASE_RUNNING         4
 #define NEXT_PHASE_battle_phaseInitPanelOffset            4      /* new phase; also clears PhaseInitialized */
 
@@ -31195,7 +31190,7 @@ static void init_panel_offset(u32 obj_addr, u32 r2) {
 
     if (obj->Param4 < SILENT_VARIANT_FIRST) {
         call_PlaySoundEffect_battle_phaseInitPanelOffset(PANEL_OFFSET_SFX, r2);
-        obj->Flags = obj->Flags | OBJECT_FLAG_BIT_2;
+        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
     }
 
     u32 variant = obj->Param4;
@@ -31348,7 +31343,7 @@ static void begin_turnaround_phase(u32 obj_addr) {
     call_sprite_setFlip_sub_80BEC84(call_object_getFlip_sub_80BEC84(obj_addr).r0, obj_addr);
 
     obj->CurAnim = CUR_ANIM_ANIM_WAIT;
-    obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
     obj->Timer = BATTLE_OBJECT_TIMER_STEP_WAIT;
     obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 }
@@ -32923,8 +32918,7 @@ enum {
     SPRITE_INDEX = 0x64,
     SPRITE_LOAD_MODE_sub_80BF284 = 0x80,
     SPAWN_Z = 0x400000,         /* 64.0 in 16.16 fixed point */
-    SPAWN_HEADER_FLAG = 0x02
-};
+    };
 
 /* First-frame setup of a battle object: load its sprite, face it the right way,
  * place it above its panel, then enter the update state and run it once.
@@ -32948,7 +32942,7 @@ static void init_battle_object_sub_80BF284(u32 object, u32 r11) {
     u32 coords_r2 = call_object_setCoordinatesFromPanels_sub_80BF284(self).r2;
 
     ST32(self + oBattleObject_Z, SPAWN_Z);
-    G(ObjectHeader, self)->Flags = G(ObjectHeader, self)->Flags | SPAWN_HEADER_FLAG;
+    G(ObjectHeader, self)->Flags = G(ObjectHeader, self)->Flags | OBJECT_FLAG_VISIBLE;
     G(BattleObject, self)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
     /* The dispatcher's results and flags are this function's results. */
@@ -36113,7 +36107,7 @@ static u32 spawn_obj26(u32 panelX, u32 panelY, u32 related, u32 z, u32 params, u
         G(BattleObject, obj)->RelatedObject1Ptr = related;
         G(BattleObject, obj)->DamageAndStaminaDamageCounterDisabler = 0;
         G(BattleObject, obj)->AllianceAndDirectionFlip = owner->AllianceAndDirectionFlip;
-        G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_RELATED_LINK;
+        G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     }
     return obj;
 }
@@ -37641,7 +37635,6 @@ enum {
     INIT_SPRITE_ARCHIVE      = 0x0C,   /* archive holding the object's sprite */
     INIT_SPRITE_SLOT         = 0x50,   /* sprite slot within that archive */
     INIT_SPRITE_TILE_BANK    = 0x80,   /* VRAM tile bank the graphics load into */
-    INIT_OBJECT_FLAG_SPRITE_READY = 0x02, /* object header flag set once initialized */
     INIT_PARAM1_ALT_PALETTE  = 4,      /* Param1 value that selects the alternate palette */
     INIT_PALETTE_DEFAULT     = 0,
     INIT_PALETTE_ALTERNATE   = 1,
@@ -37658,7 +37651,7 @@ static u32 battle_object_init(u32 anim_data, u32 object, u32 saved_state) {
     call_sprite_decompressTemp(INIT_SPRITE_ARCHIVE, INIT_SPRITE_SLOT);
 
     /* Mark the object header as initialized. */
-    G(BattleObject, object)->Flags |= INIT_OBJECT_FLAG_SPRITE_READY;
+    G(BattleObject, object)->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* Load the decompressed graphics into VRAM. */
     call_sprite_load_result_sub_80C07DC loaded =
@@ -39239,7 +39232,7 @@ static void spawn_from_related(u32 self) {
                 BattleObject *companion = G(BattleObject, G(BattleObject, self)->RelatedObject2Ptr);
                 if (companion != 0) {
                     companion->Param3 = 1;
-                    companion->Flags = companion->Flags | OBJECT_FLAG_RELATED_LINK;
+                    companion->Flags = companion->Flags | (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
                 }
             }
         }
@@ -41221,7 +41214,7 @@ static sub_80C1630_result sub_80C1630_update(u32 obj_addr, u32 sound_arg) {
         return out;
     }
 
-    obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
     u32 timer = obj->Timer;
     u32 remaining = timer - 1;
@@ -53584,7 +53577,7 @@ static void init_parent_overlay_object(u32 self) {
     BattleObject *companion = G(BattleObject, G(BattleObject, self)->RelatedObject2Ptr);
     if (companion != 0) {
         companion->Param3 = 1;
-        companion->Flags = companion->Flags | OBJECT_FLAG_RELATED_LINK;
+        companion->Flags = companion->Flags | (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     }
 
     /* Restart the animation and enter the update state. */
@@ -54101,8 +54094,6 @@ Next battle_stateEnter_loadSprite0x80_80C4B48(void) {
  * mirror related-object state (extra vars, direction/sprite flip), and
  * handle emotion data before freeing memory. */
 
-#define ANIM_ACTIVE     0x02u
-#define ANIM_CLEAR_MASK 0xFDu  /* ~ANIM_ACTIVE */
 #define REL_FLAG_4      0x04u
 #define EXTRA_VARS_OFF  0x34u
 
@@ -54169,17 +54160,17 @@ static void set_flags_emotion_eq2(void) {
 /* Mark this object as active, then gate on alliance validity. */
 static void update_active_flag(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
-    obj->Flags = obj->Flags | ANIM_ACTIVE;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
     u32 valid = check_alliance_valid(obj->Alliance);
 
     if (valid == 0) {
-        obj->Flags = obj->Flags & ANIM_CLEAR_MASK;
+        obj->Flags = obj->Flags & (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP | OBJECT_FLAG_UNK_20 | OBJECT_FLAG_UNK_40 | OBJECT_FLAG_UNK_80);
     } else {
-        obj->Flags = obj->Flags | ANIM_ACTIVE;
+        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
         if (obj->DirectionAngle == 0) {
-            obj->Flags = obj->Flags & ANIM_CLEAR_MASK;
+            obj->Flags = obj->Flags & (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP | OBJECT_FLAG_UNK_20 | OBJECT_FLAG_UNK_40 | OBJECT_FLAG_UNK_80);
         }
     }
 }
@@ -54191,7 +54182,7 @@ static u32 mirror_related(u32 obj_addr) {
 
     /* Clear active flag if the related object carries the hidden bit. */
     if (object_flag((uintptr_t)related) & REL_FLAG_4) {
-        obj->Flags = obj->Flags & ANIM_CLEAR_MASK;
+        obj->Flags = obj->Flags & (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP | OBJECT_FLAG_UNK_20 | OBJECT_FLAG_UNK_40 | OBJECT_FLAG_UNK_80);
     }
 
     related = G(BattleObject, obj->RelatedObject1Ptr);
@@ -61469,7 +61460,6 @@ Next t3_0x16_80C6B40(void) {
 /* ── battle_objectInitFromParamTable_80C6B64 ── */
 #define TABLE_ENTRY_SIZE 4
 #define PANEL_TYPE_FLAG  0x10
-#define OBJ_FLAG_HAS_SPRITE 2
 #define CUR_STATE_UPDATE_sub_80C6B64 4
 #define NO_TARGET 0xFF
 #define SPAWN_SFX 0xA6
@@ -61598,7 +61588,7 @@ static u32 init_object_from_table(u32 obj_addr) {
     guest_sprite_no_shadow();
 
     /* Mark object as having a sprite, set animation from table */
-    obj->Flags = obj->Flags | OBJ_FLAG_HAS_SPRITE;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
     u32 anim = LD8(entry + 1);
     obj->CurAnim = anim;
     obj->CurAnimCopy = anim;

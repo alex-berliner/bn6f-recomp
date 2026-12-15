@@ -3209,7 +3209,6 @@ static inline call_sprite_setPalette_result_spawn_panelObjectRowOffset call_spri
 #define PANEL_OBJECT_SPRITE_CATEGORY 0x10
 #define PANEL_OBJECT_SPRITE_INDEX    0x13
 #define PANEL_OBJECT_ANIM            2
-#define PANEL_OBJECT_VISIBLE_FLAG    2
 
 /* Initialise a panel object: place it on its panel (shifted in Y and Z unless
  * it is on row 3), load and start its sprite, then move to the update state.
@@ -3229,7 +3228,7 @@ static u32 init_panel_object(u32 object_addr) {
     call_sprite_loadAnimationData_spawn_panelObjectRowOffset(object_addr);
     call_sprite_noShadow_spawn_panelObjectRowOffset(object_addr);
 
-    object->Flags = object->Flags | PANEL_OBJECT_VISIBLE_FLAG;
+    object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
     object->CurAnim = PANEL_OBJECT_ANIM;
     object->CurAnimCopy = PANEL_OBJECT_ANIM;
     call_sprite_setAnimation_spawn_panelObjectRowOffset(PANEL_OBJECT_ANIM, object_addr);
@@ -8665,7 +8664,7 @@ static linked_obj3c_result_t spawn_linked_object_3C(u32 arg1, u32 arg2, u32 arg3
         ST32(extraVars, newObject);
 
         /* Mark the new object with flag bits 0x14. */
-        G(ObjectHeader, newObject)->Flags = G(ObjectHeader, newObject)->Flags | OBJECT_FLAG_RELATED_LINK;
+        G(ObjectHeader, newObject)->Flags = G(ObjectHeader, newObject)->Flags | (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     }
 
     return (linked_obj3c_result_t){ spawn.r3, parent_addr, spawn.r6 };
@@ -14369,7 +14368,6 @@ static inline call_object_spawnType4_result_battle_linkBigEnemySubobject call_ob
 }
 
 #define BIG_ENEMY_SUBOBJECT_ID    0x78
-#define BIG_ENEMY_SUBOBJECT_FLAGS 0x14
 
 /* Spawn the extra type-4 object belonging to a big enemy and attach it to its parent,
  * facing the same way and on the same side. Returns the new object, or 0 if the
@@ -14381,7 +14379,7 @@ static u32 link_big_enemy_subobject(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 
     if (child != 0) {
         G(BattleObject, child)->RelatedObject1Ptr = parent_addr;
         G(BattleObject, child)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
-        G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | BIG_ENEMY_SUBOBJECT_FLAGS;
+        G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     }
     return child;
 }
@@ -15320,7 +15318,6 @@ static inline call_object_spawnType4_result_battle_spawnLinkedType4 call_object_
 }
 
 #define LINKED_TYPE4_OBJECT_INDEX 0x89
-#define LINKED_OBJECT_HEADER_FLAGS 0x14
 
 /* Spawn the type-4 battle object 0x89 and link it to `parent`: it takes the parent's
  * alliance and facing, remembers the parent and the caller's slot, and is stored in that slot.
@@ -15337,7 +15334,7 @@ static u32 spawn_linked_type4(u32 r1, u32 r2, u32 r3, u32 r4, u32 parent_addr) {
         G(BattleObject, child)->RelatedObject1Ptr = parent_addr;
         ST32(child + oBattleObject_ExtraVars, slot);
         ST32(slot, child);
-        G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | LINKED_OBJECT_HEADER_FLAGS;
+        G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     }
 
     return parent_addr;

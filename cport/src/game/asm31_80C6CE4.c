@@ -4199,7 +4199,7 @@ static void init_panel_object_sub_80C7D98(u32 obj, u32 r8) {
     ST32(obj + oBattleObject_X, coords.r0);
     ST32(obj + oBattleObject_Y, coords.r1);
     ST32(obj + oBattleObject_Z, 0x68 << 16);
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_SPAWN_INIT;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
 
     /* Sprite: first animation, facing according to the object's side. */
     obj = call_sprite_load_sub_80C7D98(0x80, 0x10, 5, obj).r5;
@@ -8373,7 +8373,7 @@ static sub_80C8CA4_result init_object_sprite_and_collision(u32 obj_addr, u32 r8)
 
     call_sprite_load_sub_80C8CA4(0x80, 0x10, 2, obj_addr);
     call_sprite_noShadow_sub_80C8CA4(obj_addr);
-    obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
@@ -11809,7 +11809,7 @@ static AdvanceResult do_advance(u32 self_addr) {
     /* Sync bit 1 of header flags from the related object: clear our bit 1,
      * take bit 1 from the related object, OR them together and store back. */
     u32 self_after       = self->Flags & ~2;
-    u32 related_flag_bit = related->Flags & BATTLE_OBJECT_FLAG_WAIT;
+    u32 related_flag_bit = related->Flags & OBJECT_FLAG_VISIBLE;
     self->Flags = self_after | related_flag_bit;
 
     /* If the first dword of ExtraVars is zero, end the action now. */
@@ -11862,7 +11862,7 @@ static u8 read_u8_at(u32 base, u32 byteOffset) {
 static void battle_object_tick(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     if (obj->PhaseInitialized == 0) {
-        obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
         /* The extra-vars block is reached through a table pointer 4 bytes in.
          * The table's layout is not named yet, so its byte offsets stay numeric:
@@ -13730,7 +13730,7 @@ static u32 init_trap_object(u32 r4, u32 obj_addr, u32 r7, u32 r8) {
     }
 
     /* Sprite setup */
-    obj->Flags = obj->Flags | OBJECT_FLAG_SPAWN_INIT;
+    obj->Flags = obj->Flags | (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
     call_sprite_load_result_battle_initTrapObject sprite =
         call_sprite_load_battle_initTrapObject(TRAP_SPRITE_FLAGS, TRAP_SPRITE_CATEGORY, TRAP_SPRITE_INDEX, obj_addr);
     call_sprite_noShadow_battle_initTrapObject(obj_addr);
@@ -14383,7 +14383,6 @@ static inline call_PlaySoundEffect_result_battleObject_initProjectileFromTable_8
 #define PROJECTILE_SPRITE_CATEGORY 0x10
 #define PROJECTILE_SPRITE_INDEX 7
 #define PROJECTILE_SPRITE_INDEX_NO_SHADOW 0x57
-#define PROJECTILE_VISIBLE_FLAG 2
 
 #define PROJECTILE_ANIM_DEFAULT 0
 #define PROJECTILE_ANIM_LOWER_ROWS 1
@@ -14417,7 +14416,7 @@ static u32 init_projectile_from_table(u32 obj_addr, u32 present_arg) {
     else
         call_sprite_hasShadow_battleObject_initProjectileFromTable_80CA2D4(obj_addr);
 
-    G(ObjectHeader, obj_addr)->Flags |= PROJECTILE_VISIBLE_FLAG;
+    G(ObjectHeader, obj_addr)->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* The shadowless type uses its other animation outside the first panel row */
     u32 animation = PROJECTILE_ANIM_DEFAULT;
@@ -15709,7 +15708,7 @@ static u32 init_travelling_object(u32 self_addr, u32 r4, u32 r6, u32 r7, u32 r8,
     }
 
     /* Make the object visible, facing and coloured correctly. */
-    self->Flags = self->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    self->Flags = self->Flags | OBJECT_FLAG_VISIBLE;
     call_sprite_setFlip_sub_80CA6D8(call_object_getFlip_sub_80CA6D8(self_addr).r0, self_addr);
     call_sprite_setPalette_sub_80CA6D8(self->Param1, self_addr);
 
@@ -16556,7 +16555,6 @@ static inline call_object_spawnType3_result_sub_80CAC58 call_object_spawnType3_s
 }
 
 #define SPAWN_TYPE3_ID 0x36
-#define SPAWNED_OBJECT_FLAG 0x10
 
 /* Values the original leaves in r2, r3 and r5 for its caller. */
 typedef struct {
@@ -16590,7 +16588,7 @@ static SpawnChildResult spawn_child_object(u32 extra_vars, u32 arg1, u32 arg2, u
     G(BattleObject, object)->RelatedObject2Ptr = owner_slot;
     ST32(owner_slot, object);
 
-    u32 flags = G(ObjectHeader, object)->Flags | SPAWNED_OBJECT_FLAG;
+    u32 flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     G(ObjectHeader, object)->Flags = flags;
 
     result.r2 = flags;
@@ -19140,7 +19138,7 @@ static u32 init_moving_attack(u32 self_addr, u32 caller_r7, u32 r8, u32 r9, u32 
     BattleObject *self = G(BattleObject, self_addr);
     call_sprite_load_sub_80CB4D4(0x80, 0x10, 0x37, self_addr);
     call_sprite_noShadow_sub_80CB4D4(self_addr);
-    self->Flags = self->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    self->Flags = self->Flags | OBJECT_FLAG_VISIBLE;
 
     self->CurAnim = 0;
     self->CurAnimCopy = 0;
@@ -23983,8 +23981,7 @@ static inline call_object_spawnType3_result_sub_80CCD4A call_object_spawnType3_s
 
 enum {
     SPAWN_INDEX_46 = 0x46,        /* type-3 object spawned by this routine */
-    HEADER_FLAG_BIT4 = 0x10       /* object header flag set on the new object */
-};
+    };
 
 /* Spawn type-3 object 0x46 at a panel, giving it an element, a damage word and the
  * owner's alliance. Nothing more happens if the spawn fails.
@@ -24004,7 +24001,7 @@ static u32 spawn_owned_type3_object(u32 panel_x, u32 panel_y, u32 element,
         /* the damage word is whatever r6 holds after the spawn call */
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
         G(BattleObject, object)->Alliance = owner->Alliance;
-        G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | HEADER_FLAG_BIT4;
+        G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     }
     return owner_addr;
 }
@@ -24173,7 +24170,6 @@ static inline call_object_presentCollisionData_result_sub_80CCD94 call_object_pr
 #define SPRITE_LOAD_MODE_sub_80CCD94      0x80
 #define SPRITE_CATEGORY_sub_80CCD94       0x10
 #define SPRITE_INDEX_sub_80CCD94          0x42
-#define SPRITE_FLAG_ACTIVE    0x02
 #define OBJECT_Z              0xFF
 #define COLLISION_ARG_1       4
 #define COLLISION_ARG_2       5
@@ -24190,7 +24186,7 @@ static void init_object_sprite_and_collision_sub_80CCD94(u32 object, u32 r8) {
 
     object = call_sprite_load_sub_80CCD94(SPRITE_LOAD_MODE_sub_80CCD94, SPRITE_CATEGORY_sub_80CCD94, SPRITE_INDEX_sub_80CCD94, object).r5;
     call_sprite_noShadow_sub_80CCD94(object);
-    G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | SPRITE_FLAG_ACTIVE;
+    G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_VISIBLE;
 
     G(BattleObject, object)->CurAnim = 0;
     G(BattleObject, object)->CurAnimCopy = 0;
@@ -26385,7 +26381,7 @@ static void sub_80CD91E_init(u32 obj_addr, u32 r8, u32 r9, u32 r11, u32 r12) {
         return;
     }
 
-    obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
     /* sprite and starting animation */
     call_sprite_load_sub_80CD91E(0x80, 0xC, 0x23, obj_addr);
@@ -27324,7 +27320,6 @@ static inline call_setFieldBattleObject_800F614_result_battle_spawnPairedVariant
 #define PAIRED_VARIANT_OBJECT_ID 0x4B   /* type 3 object index */
 #define VARIANT_DATA_SIZE        8      /* bytes per Param1 entry in byte_80CD8AC */
 #define VARIANT_DATA_FIELD_VALUE 5      /* byte handed to setFieldBattleObject */
-#define OBJECT_FLAG_10           0x10
 
 typedef struct {
     u32 r1, r2, r3, r5;
@@ -27358,7 +27353,7 @@ static PairedVariantRegs spawn_paired_variant_object(u32 panelX, u32 panelY, u32
         ST32(linkSlot, object);
     }
 
-    G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_10;
+    G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
 
     u32 objectAlliance = G(BattleObject, object)->Alliance;
     u32 fieldValue = LD8(variantData + VARIANT_DATA_FIELD_VALUE);
@@ -31660,7 +31655,6 @@ static inline void call_BasicBattleObjectInitialize_battle_spawnType52(u32 r0, u
 }
 
 #define BATTLE_OBJECT_TYPE52      0x52
-#define TYPE52_OBJECT_FLAG        0x10
 
 typedef struct {
     u32 object;   /* spawned object, or 0 if no slot was free */
@@ -31687,7 +31681,7 @@ static SpawnType52Result spawn_battle_type52(u32 param0, u32 param1, u32 param2,
         call_BasicBattleObjectInitialize_battle_spawnType52(object, param0, param1, param2, owner, initArg6);
         ST32(object + (oBattleObject_ExtraVars + 4), extra);
 
-        flags = G(ObjectHeader, object)->Flags | TYPE52_OBJECT_FLAG;
+        flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
         G(ObjectHeader, object)->Flags = flags;
         result.r1 = flags;
     }
@@ -31857,7 +31851,6 @@ enum {
     SPRITE_LOAD_MODE = 0x80,          /* first argument of sprite_load */
     SPRITE_CATEGORY = 8,
     SPRITE_INDEX = 0x12,
-    OBJECT_FLAG_BIT_1 = 0x02,         /* header flag set once the sprite is set up */
     INITIAL_ANIMATION = 0x1E
 };
 
@@ -31870,7 +31863,7 @@ static void init_sprite_object(u32 object_addr) {
 
     call_sprite_load_battle_initSpriteObject(SPRITE_LOAD_MODE, SPRITE_CATEGORY, SPRITE_INDEX, object_addr);
     call_sprite_noShadow_battle_initSpriteObject(object_addr);
-    object->Flags = object->Flags | OBJECT_FLAG_BIT_1;
+    object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
 
     object->CurAnim = INITIAL_ANIMATION;
     object->CurAnimCopy = INITIAL_ANIMATION;
@@ -33414,7 +33407,6 @@ static inline call_object_updateSprite_result_battle_updateEnemyObjectFrame call
 }
 
 /* Object header flag bit set on every frame the object is updated (shown on screen). */
-#define FRAME_OBJECT_FLAG_VISIBLE 0x02
 
 /* Per-frame update of an enemy battle object: show it, resolve last frame's hit
  * reaction and timers, run the handler for its current action, then present its
@@ -33423,7 +33415,7 @@ static inline call_object_updateSprite_result_battle_updateEnemyObjectFrame call
 static u32 update_enemy_object_frame(ObjectHeader *object, u32 object_addr, u32 hit_context,
                                      u32 handler_arg_a, u32 handler_arg_b,
                                      u32 handler_arg_c, u32 handler_arg_d) {
-    object->Flags |= FRAME_OBJECT_FLAG_VISIBLE;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 
     call_sprite_clearFinalPalette_battle_updateEnemyObjectFrame(object_addr);
 
@@ -35544,7 +35536,7 @@ static void init_battle_panel_object(u32 obj_addr, u32 r8) {
         return;
     }
 
-    obj->Flags = obj->Flags | OBJECT_FLAG_SPAWN_INIT;
+    obj->Flags = obj->Flags | (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
 
     /* sprite */
     call_sprite_load_init_battlePanelObject(0x80, 0xC, 0x14, obj_addr);
@@ -36199,7 +36191,7 @@ static CollisionExpireResult spawn_collision_region_and_expire(u32 obj_addr, u32
         call_object_spawnCollisionRegion_battle_spawnCollisionRegionAndExpire(panelX, panelY, element, 0x100000,
                                          0x4050101, obj_addr, damage, param2);
 
-        obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
         obj->CurAnim = 0;
         obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
         obj->Timer = 0x25;
@@ -44944,7 +44936,7 @@ static BlinkOutResult blink_out_update(u32 obj_addr) {
     }
 
     /* Mark the object as blinking out for the object layer. */
-    obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
     /* Hide the sprite only on frames where timer bit 1 is set:
      * on the visible frames clear the bit again. */
@@ -45560,7 +45552,7 @@ static void init_object_80D2058(u32 obj_addr, u32 collisionR8) {
     /* load the sprite and start its animation */
     call_sprite_load_sub_80D2058(0x80, 8, 0xF, obj_addr);
     call_sprite_hasShadow_sub_80D2058(obj_addr);
-    obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
     obj->CurAnim = CUR_ANIM_DELAY;
     obj->CurAnimCopy = BATTLE_OBJ_ANIM_SPRITE_COLLISION;
     call_sprite_setAnimation_sub_80D2058(0xA, obj_addr);
@@ -48734,7 +48726,6 @@ static inline call_object_spawnType115_result call_object_spawnType115(u32 r0, u
 #define MID_ROW_DELAY_SAME      8
 #define MID_ROW_DELAY_CHANGED   0x18
 #define MID_ROW_NO_PICK         0xFF
-#define MID_ROW_SPAWN_FLAG      0x10
 
 enum {
     MID_ROW_PHASE_RUNNING = 1,
@@ -48825,7 +48816,7 @@ static MidRowResult midRowUpdate(u32 self_addr, u32 r1) {
     call_object_spawnType115_result spawned = call_object_spawnType115(
         pick.r0, pick.r1, pick.r2, pick.r3, pick.r4, self_addr, damage, self_addr + 0x64);
     ST8(spawned.r0 + oObjectHeader_Flags,
-        LD8(spawned.r0 + oObjectHeader_Flags) | MID_ROW_SPAWN_FLAG);
+        LD8(spawned.r0 + oObjectHeader_Flags) | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
 
     /* peek at the following pick, then restore Param3/Param4 */
     u32 savedPanel = LD16(self_addr + oBattleObject_Param3);
@@ -49160,7 +49151,6 @@ static inline call_object_getFrontDirection_result_riskyHoneyObject_init_80D30F4
 #define HONEY_EFFECT_ID       0x14
 #define HONEY_EFFECT_Z_OFFSET 0x100000
 #define HONEY_FLIGHT_DISTANCE 0x280000
-#define HONEY_FLAG_VISIBLE    0x02
 #define HONEY_HIT_EFFECT      4
 
 typedef struct {
@@ -49197,7 +49187,7 @@ static HoneyInitResult risky_honey_init(u32 object_addr, u32 r6, u32 r7, u32 r8)
         return result;
     }
 
-    object->Flags = object->Flags | HONEY_FLAG_VISIBLE;
+    object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
     call_object_setCollisionHitEffect_riskyHoneyObject_init_80D30F4(HONEY_HIT_EFFECT, object_addr);
     call_sprite_setPalette_riskyHoneyObject_init_80D30F4(object->Param1, object_addr);
 
@@ -51327,7 +51317,7 @@ static void init_spawn_on_current_panel(u32 obj, u32 r8) {
         return;
     }
 
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_SPAWN_INIT;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
 
     /* sprite and starting animation */
     obj = call_sprite_load_object_initSpawnOnCurrentPanel(0x80, 0x10, 0x2E, obj).r5;
@@ -51898,13 +51888,12 @@ static inline call_object_presentCollisionData_result_battle_objectPerFrameTick 
 }
 
 /* Header flag bit set on every object that ticks this frame. */
-#define OBJECT_FLAG_TICKED 0x02
 
 /* One frame of a battle object: upkeep (palette, hit reaction, timers), then
  * its current action handler, then sprite and collision presentation.
  * Returns the object address as left by the presentation step. */
 static u32 tick_battle_object_battle_objectPerFrameTick(u32 collision_data, u32 object_addr, ObjectHeader *object, u32 handler_arg_a, u32 handler_arg_b, u32 handler_arg_c, u32 handler_arg_d) {
-    object->Flags |= OBJECT_FLAG_TICKED;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 
     call_sprite_clearFinalPalette_battle_objectPerFrameTick(object_addr);
 
@@ -55953,7 +55942,7 @@ static u32 setup_blind_effect_object(BattleObject *obj, u32 object_addr, u32 pre
     call_sprite_load_sub_80D5050(BLIND_SPRITE_LOAD_ARG0, BLIND_SPRITE_LOAD_ARG1,
                                  BLIND_SPRITE_ID, object_addr);
     call_sprite_noShadow_sub_80D5050(object_addr);
-    obj->Flags = obj->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
     obj->CurAnim = CUR_ANIM_WAIT_TIMER;
     obj->CurAnimCopy = BLIND_ANIM_ID;
@@ -56086,8 +56075,7 @@ static inline call_object_spawnType3_result_sub_80D50FC call_object_spawnType3_s
 
 enum {
     SPAWN_TYPE3_INDEX_80D50FC = 0x7E,   /* type-3 object spawned here */
-    OBJECT_FLAG_BIT4_80D50FC = 0x10     /* header flag set on the new object */
-};
+    };
 
 /* Spawn type-3 object 0x7E as a child of `parent` at the given panel, taking the
  * parent's alliance and facing. The new object's address is also written back
@@ -56108,7 +56096,7 @@ static u32 spawn_child_object_80D50FC(u32 panelX, u32 panelY, u32 element,
         ST32(child + oBattleObject_ExtraVars, ownerSlot);
         ST32(ownerSlot, child);
         G(BattleObject, child)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
-        G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | OBJECT_FLAG_BIT4_80D50FC;
+        G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     }
     return parent_addr;
 }
@@ -56954,7 +56942,7 @@ static void init_airborne_object(u32 object_addr, u32 r8) {
     /* load the sprite (no shadow), mark it visible and start animation 0 */
     call_sprite_load_sub_80D538C(0x80, 0x10, 5, object_addr);
     call_sprite_noShadow_sub_80D538C(object_addr);
-    object->Flags = object->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
     object->CurAnim = 0;
     object->CurAnimCopy = 0;
     call_sprite_setAnimation_sub_80D538C(0, object_addr);
@@ -57192,7 +57180,6 @@ static inline call_object_spawnType3_result_object_spawnAttackObject call_object
 }
 
 #define ATTACK_OBJECT_INDEX 0x80   /* object index handed to object_spawnType3 */
-#define ATTACK_OBJECT_FLAG  0x10   /* header flag set on every spawned attack object */
 
 typedef struct {
     u32 r2;          /* header flags of the new object, or panelY if the spawn failed */
@@ -57226,7 +57213,7 @@ static AttackSpawnResult spawn_attack_object(u32 panelX, u32 panelY, u32 element
     u32 allianceAndFlip = parent->AllianceAndDirectionFlip;
     G(BattleObject, object)->AllianceAndDirectionFlip = allianceAndFlip;
 
-    u32 headerFlags = G(ObjectHeader, object)->Flags | ATTACK_OBJECT_FLAG;
+    u32 headerFlags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     G(ObjectHeader, object)->Flags = headerFlags;
 
     result.r2 = headerFlags;
@@ -57431,7 +57418,6 @@ static inline call_battle_tickHighlightPanelLine_result call_battle_tickHighligh
 }
 
 #define SPAWN_X_OFFSET_sub_80D55A4 0x280000   /* 40.0 in 16.16 fixed point */
-#define SPRITE_VISIBLE_FLAG 0x2
 
 /* First-frame setup of a battle object: load its sprite, start the animation chosen by
  * Param4, set the timer from Param3, place it 40 pixels in front of its panel and move it
@@ -57441,7 +57427,7 @@ static u32 init_object_sub_80D55A4(u32 obj) {
 
     obj = call_sprite_load_sub_80D55A4(0x80, 0x10, 0x44, obj).r5;
     call_sprite_noShadow_sub_80D55A4(obj);
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | SPRITE_VISIBLE_FLAG;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
 
     anim = G(BattleObject, obj)->Param4;
     G(BattleObject, obj)->CurAnim = anim;
@@ -58257,7 +58243,6 @@ enum {
     SPRITE_LOAD_FLAGS = 0x80,
     SPRITE_CATEGORY_battle_initSprite = 8,
     SPRITE_INDEX_battle_initSprite = 0xA,
-    OBJECT_HEADER_FLAG_2 = 0x2,
     INITIAL_ANIMATION_battle_initSprite = 0x19
 };
 
@@ -58277,7 +58262,7 @@ static void init_battle_sprite(u32 object_addr) {
 
     call_sprite_load_battle_initSprite(SPRITE_LOAD_FLAGS, SPRITE_CATEGORY_battle_initSprite, SPRITE_INDEX_battle_initSprite, object_addr);
     call_sprite_noShadow_battle_initSprite(object_addr);
-    object->Flags = object->Flags | OBJECT_HEADER_FLAG_2;
+    object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
 
     object->CurAnim = INITIAL_ANIMATION_battle_initSprite;
     object->CurAnimCopy = INITIAL_ANIMATION_battle_initSprite;
@@ -58510,7 +58495,6 @@ static inline call_object_spawnType3_result_battle_spawnType3AsType83 call_objec
 }
 
 #define SPAWN_AS_TYPE83_INDEX 0x83
-#define SPAWN_AS_TYPE83_HEADER_FLAG 0x10
 
 /* Spawn type-3 object #0x83 for `parent`, placed on the given panel with the
  * given element, facing the same way and on the same side as its parent.
@@ -58530,7 +58514,7 @@ static u32 spawn_type3_as_type83(u32 panelX, u32 panelY, u32 element, u32 arg3,
         G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
         G(BattleObject, object)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
-        G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | SPAWN_AS_TYPE83_HEADER_FLAG;
+        G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     }
     return parent_addr;
 }
@@ -59645,7 +59629,6 @@ enum {
 enum {
     SPAWN_FRONT_OFFSET_X = 0xA,    /* shift toward the direction the object faces */
     SPAWN_HEIGHT = 0x30,
-    SPAWN_OBJECT_FLAG_VISIBLE = 0x2,
 };
 
 /* Initial state of the object: place it just in front of its panel, above the
@@ -59662,7 +59645,7 @@ static u32 init_spawn_sprite(u32 obj) {
                            SPAWN_SPRITE_INDEX, obj).r5;
     call_sprite_hasShadow_e_initSpawnSprite(obj);
 
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | SPAWN_OBJECT_FLAG_VISIBLE;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
 
     /* start on animation 0 */
     G(BattleObject, obj)->CurAnim = 0;
@@ -62101,7 +62084,6 @@ enum {
     DRIFT_SPRITE_ARG2 = 0x45,
     DRIFT_ANIM = 1,
     DRIFT_ANIM_NONE = 0xFF,        /* "previous animation" value that matches no real one */
-    DRIFT_SPRITE_FLAG = 2,         /* object header flag set once the sprite is ready */
     DRIFT_DURATION = 0x168,
     DRIFT_NO_DIRECTION = 0xFF
 };
@@ -62129,7 +62111,7 @@ static u32 init_object_drift(u32 object_addr, BattleObject *obj, ObjectHeader *h
     object_addr = sprite.object;
 
     /* Mark the object header as ready */
-    header->Flags |= DRIFT_SPRITE_FLAG;
+    header->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* Orientation, position and palette */
     call_sprite_setFlip_battle_initObjectDrift(call_object_getFlip_battle_initObjectDrift(object_addr).flip, object_addr);
@@ -64685,7 +64667,6 @@ enum {
     SPAWN_SPRITE_LOAD_MODE_object_initSpawnedBattleObject = 0x80,
     SPAWN_SPRITE_CATEGORY_object_initSpawnedBattleObject = 0x10,
     SPAWN_SPRITE_INDEX_object_initSpawnedBattleObject = 0xF,
-    SPAWN_FLAG_VISIBLE = 2,
     SPAWN_ANIMATION = 1,
     SPAWN_PALETTE = 0,
     SPAWN_COLLISION_SELF_TYPE = 4,
@@ -64710,7 +64691,7 @@ static void init_spawned_battle_object(u32 obj_addr, u32 r8) {
     /* Sprite */
     call_sprite_load_object_initSpawnedBattleObject(SPAWN_SPRITE_LOAD_MODE_object_initSpawnedBattleObject, SPAWN_SPRITE_CATEGORY_object_initSpawnedBattleObject, SPAWN_SPRITE_INDEX_object_initSpawnedBattleObject, obj_addr);
     call_sprite_noShadow_object_initSpawnedBattleObject(obj_addr);
-    obj->Flags = obj->Flags | SPAWN_FLAG_VISIBLE;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
     obj->CurAnim = SPAWN_ANIMATION;
     obj->CurAnimCopy = SPAWN_ANIMATION;
     call_sprite_setAnimation_object_initSpawnedBattleObject(SPAWN_ANIMATION, obj_addr);
@@ -73208,7 +73189,7 @@ static LinkedSpawnResult_battle_spawnLinkedObjectA0 spawn_linked_object_a0(u32 p
 
     ST8(object + LINKED_PARAM_COPY_OFFSET, G(BattleObject, object)->Param3);
 
-    u32 flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_RELATED_LINK;
+    u32 flags = G(ObjectHeader, object)->Flags | (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     G(ObjectHeader, object)->Flags = flags;
 
     ST32(object + LINKED_PAUSED_OFFSET, call_battle_isPaused_battle_spawnLinkedObjectA0().r0);
@@ -73591,7 +73572,6 @@ static inline call_object_spawnType3_result_object_spawnA2FromSource call_object
 }
 
 /* Header flag bit set on every object spawned this way */
-#define SPAWNED_FROM_SOURCE_FLAG 0x10
 /* Object field that receives a third copy of the starting HP */
 #define OFFSET_HP_COPY 0x68
 
@@ -73613,7 +73593,7 @@ static u32 spawn_a2_from_source(u32 extraVar0, u32 extraVar1, u32 hp, u32 spawnA
         G(BattleObject, object)->AllianceAndDirectionFlip = source->AllianceAndDirectionFlip;
         G(BattleObject, object)->RelatedObject1Ptr = source_addr;
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = damage;
-        G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | SPAWNED_FROM_SOURCE_FLAG;
+        G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     }
     return object;
 }
@@ -74197,12 +74177,11 @@ static inline call_battleObject_hpLanternFrameUpdate_result call_battleObject_hp
 #define HP_LANTERN_ANIM       0x0A
 #define HP_LANTERN_NAME_ID    0xE4
 #define HP_LANTERN_LIFETIME   0x2D0
-#define HP_LANTERN_VISIBLE    0x02
 
 /* Set up a newly spawned HP lantern: sprite, panel position, HP and collision,
  * then run its first update frame. The object is freed if no collision data is available. */
 static void hp_lantern_init(u32 obj, u32 r8, u32 r9, u32 r11, u32 r12) {
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | HP_LANTERN_VISIBLE;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
 
     /* Sprite and animation */
     obj = call_sprite_load_battleObject_hpLanternInit_80DA07C(0x80, 4, 5, obj).r5;
@@ -74312,13 +74291,12 @@ static inline call_object_presentCollisionData_result_battleObject_hpLanternFram
 }
 
 /* Object header flag bit set every frame so the lantern is drawn. */
-#define HP_LANTERN_FLAG_VISIBLE 2
 
 /* Per-frame update of an HP Lantern battle object: react to hits, tick its timer,
  * run the handler for its current action, then draw it and publish its collision.
  * Returns the object as the collision presentation leaves it, which the caller sees. */
 static u32 hp_lantern_frame_update(u32 object, u32 hit_context, u32 action_arg_1, u32 action_arg_2, u32 action_arg_3, u32 action_arg_4) {
-    G(ObjectHeader, object)->Flags |= HP_LANTERN_FLAG_VISIBLE;
+    G(ObjectHeader, object)->Flags |= OBJECT_FLAG_VISIBLE;
     call_sprite_clearFinalPalette_battleObject_hpLanternFrameUpdate(object);
 
     call_object_finishCollisionHitReaction_801AD12_result_battleObject_hpLanternFrameUpdate hit =
@@ -77624,7 +77602,6 @@ static inline call_object_presentCollisionData_result_sub_80DB148 call_object_pr
 }
 
 /* Header flag bit set every frame before the update: the object is shown. */
-#define OBJECT_HEADER_VISIBLE_BIT 2
 
 /* Per-frame update of a battle object: show it, resolve any hit it took, tick
  * its timer, run the handler for its current action (table off_80DB174), then
@@ -77640,7 +77617,7 @@ static u32 update_battle_object_80DB148(ObjectHeader *object, u32 object_addr,
                                         u32 collision_context,
                                         u32 action_arg_a, u32 action_arg_b,
                                         u32 action_arg_c, u32 action_arg_d) {
-    object->Flags |= OBJECT_HEADER_VISIBLE_BIT;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 
     call_sprite_clearFinalPalette_sub_80DB148(object_addr);
 
@@ -78126,7 +78103,6 @@ static inline call_setFieldBattleObject_800F614_result_battle_registerFieldObjec
 }
 
 #define FIELD_OBJECT_TYPE3_INDEX 0xAD
-#define FIELD_OBJECT_HEADER_FLAG 0x10
 
 typedef struct {
     u32 outPanelX, outPanelY, outArg2;
@@ -78145,7 +78121,7 @@ static FieldObjectRegs register_field_object(u32 panelX, u32 panelY, u32 arg2, u
 
     if (object != NULL) {
         call_BasicBattleObjectInitialize_battle_registerFieldObject(object, panelX, panelY, 0, parent, spawned.objectInitArg);
-        object->Flags |= FIELD_OBJECT_HEADER_FLAG;
+        object->Flags |= OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
 
         u32 alliance = parent->Alliance;
         call_setFieldBattleObject_800F614_result_battle_registerFieldObject listed =
@@ -78254,7 +78230,6 @@ static inline call_object_clearCollisionRegion_result_battleObject_initLaunchedS
 #define LAUNCH_COLLISION_PARAMS   0x15050300
 #define LAUNCH_SOUND              0xC4
 #define LAUNCH_HIT_EFFECT         0xA
-#define LAUNCH_OBJECT_FLAG        2
 #define LAUNCH_SPEED              0x100000   /* initial X and Z speed */
 #define LAUNCH_DISTANCE           0x1000000  /* start offset behind the panel and height */
 #define LAUNCH_DURATION           0x10
@@ -78264,7 +78239,7 @@ static inline call_object_clearCollisionRegion_result_battleObject_initLaunchedS
  * Returns the new state (left in r0). */
 static u32 init_launched_object(u32 obj_addr, u32 r6, u32 r7) {
     BattleObject *obj = G(BattleObject, obj_addr);
-    obj->Flags = obj->Flags | LAUNCH_OBJECT_FLAG;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
     call_battleObject_initSpriteAndCollision_8011504_battleObject_initLaunchedState(LAUNCH_SPRITE_ID, LAUNCH_COLLISION_PARAMS,
                                                      obj_addr, r6, r7);
@@ -79412,8 +79387,7 @@ enum {
     APPEARANCE_SPRITE_CATEGORY  = 8,
     APPEARANCE_SPRITE_INDEX     = 0xA,
     APPEARANCE_ANIMATION        = 0x19,
-    APPEARANCE_VISIBLE_FLAG     = 0x02
-};
+    };
 
 /* How far the object is shifted from its panel centre, toward the side it faces. */
 #define APPEARANCE_FRONT_OFFSET_X (0x12u << 16)
@@ -79433,7 +79407,7 @@ static u32 init_object_appearance(u32 obj) {
     obj = call_sprite_load_object_initAppearance(APPEARANCE_SPRITE_LOAD_MODE, APPEARANCE_SPRITE_CATEGORY,
                            APPEARANCE_SPRITE_INDEX, obj).r5;
     call_sprite_hasShadow_object_initAppearance(obj);
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | APPEARANCE_VISIBLE_FLAG;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
 
     /* Start the animation, with the default palette and the object's facing. */
     G(BattleObject, obj)->CurAnim = APPEARANCE_ANIMATION;
@@ -80582,7 +80556,6 @@ static inline call_PlaySoundEffect_result_battle_initJump call_PlaySoundEffect_b
 #define JUMP_SPRITE_ARG0     0x80
 #define JUMP_SPRITE_ARG1     0xC
 #define JUMP_SPRITE_ARG2     0x62
-#define JUMP_OBJECT_FLAG     2
 #define JUMP_SOUND           0xC4
 
 /* First state of a jumping battle object: place it behind its panel, give it the
@@ -80606,7 +80579,7 @@ static u32 init_jump(u32 obj_addr) {
 
     call_sprite_load_battle_initJump(JUMP_SPRITE_ARG0, JUMP_SPRITE_ARG1, JUMP_SPRITE_ARG2, obj_addr);
     call_sprite_noShadow_battle_initJump(obj_addr);
-    obj->Flags = obj->Flags | JUMP_OBJECT_FLAG;
+    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
 
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
@@ -81057,7 +81030,6 @@ static inline call_object_spawnCollisionRegion_result_battle_spawnObjectElementR
 
 #define ELEMENT_REGION_PARAMS 0x15050001  /* fixed collision settings passed in r4 */
 #define ELEMENT_REGION_R7     3           /* fixed fifth setting passed in r7 */
-#define OBJECT_INHERITED_FLAG 0x10        /* header flag bit the region copies from its owner */
 
 /* Spawn a collision region carrying the object's element at its Z height.
  * r0 and r1 are the caller's placement arguments, handed straight to the spawner. */
@@ -81073,7 +81045,7 @@ static void spawn_object_element_region(u32 r0, u32 r1, u32 object_addr) {
 
     u32 region = spawned.r0;
     if (region != 0) {
-        u32 inherited = LD8(spawned.r5 + oObjectHeader_Flags) & OBJECT_INHERITED_FLAG;
+        u32 inherited = LD8(spawned.r5 + oObjectHeader_Flags) & OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
         G(ObjectHeader, region)->Flags = G(ObjectHeader, region)->Flags | inherited;
     }
 }
@@ -82425,7 +82397,6 @@ static inline call_object_spawnType3_result_battle_spawnLinkedCompanion call_obj
 }
 
 #define COMPANION_OBJECT_ID 0xB7
-#define COMPANION_HEADER_FLAG 0x10
 
 /* Spawn the companion object (type 3, index 0xB7) linked to `owner`.
  * The companion takes the owner's alliance and facing, and its address is written
@@ -82446,7 +82417,7 @@ static u32 spawn_linked_companion(u32 owner_addr, u32 r1, u32 r2, u32 r3, u32 r4
 
     G(BattleObject, companion)->Alliance = owner->Alliance;
     G(BattleObject, companion)->DirectionFlip = owner->DirectionFlip;
-    G(ObjectHeader, companion)->Flags = G(ObjectHeader, companion)->Flags | COMPANION_HEADER_FLAG;
+    G(ObjectHeader, companion)->Flags = G(ObjectHeader, companion)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
 
     return companion;
 }
@@ -87153,7 +87124,7 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80DD848 call_spawn_t1_0x
 /* Move the object to its target point, spawn an effect there, and advance to action 4. */
 static void arrive_and_spawn_effect(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
-    object->Flags = object->Flags | BATTLE_OBJECT_FLAG_WAIT;
+    object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
     object->Timer = 0;
 
     /* Final position from the movement parameters kept in ExtraVars (step 0 of 15). */
@@ -90707,8 +90678,7 @@ enum {
     SNAKEARM_SPRITE_CATEGORY = 4,
     SNAKEARM_SPRITE_INDEX = 0x1A,
     SNAKEARM_OBJECT_PALETTE = 0x62,     /* object byte holding the sprite palette */
-    SNAKEARM_FLAG_VISIBLE = 2
-};
+    };
 
 /* First-frame setup of the snake arm object: load and show its sprite, place it on its panel,
  * create its collision, start the move to the front panel, then run the first update.
@@ -90720,7 +90690,7 @@ static void snakearm_init(u32 obj, u32 r8, u32 r9, u32 r11, u32 r12) {
     obj = sprite.r5;
     call_sprite_noShadow_snakearmRelated_80DEAA8(obj);
 
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | SNAKEARM_FLAG_VISIBLE;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
     G(BattleObject, obj)->CurAnim = 1;
     G(BattleObject, obj)->CurAnimCopy = 1;
     call_sprite_setAnimation_snakearmRelated_80DEAA8(1, obj);
@@ -92855,8 +92825,7 @@ static inline call_object_spawnType3_result_ai_spawnSubObject call_object_spawnT
 
 enum {
     SUB_OBJECT_TYPE3_ID = 0xD1,
-    SUB_OBJECT_FLAG_BIT = 0x10
-};
+    };
 
 /* Per-object variables of the spawned sub-object (offsets into the battle object). */
 #define SUB_OBJECT_KIND_OFFSET    0x60
@@ -92884,7 +92853,7 @@ static void spawn_sub_object(u32 kind, u32 variant, u32 param, u32 spawn_r4, u32
     ST8(child + SUB_OBJECT_VARIANT_OFFSET, variant);
     ST32(child + (oBattleObject_ExtraVars + 4), param);
 
-    G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | SUB_OBJECT_FLAG_BIT;
+    G(ObjectHeader, child)->Flags = G(ObjectHeader, child)->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
 }
 
 /* ai_spawnSubObject(r0 = kind, r1 = variant, r2 = param, r4 = spawn argument, r5 = parent)
@@ -94247,9 +94216,6 @@ Next t4_0x2_80E0638(void) {
 }
 
 /* ── battleObject_setUpdateStateAndDispatch_80E0654 ── */
-/* Flag bit set while a battle object is in its update pass (the original ORs in 8). */
-enum { BATTLE_OBJECT_FLAG_UPDATING = 8 };
-
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 object, out_a, out_b, toolkit, out_c, out_d; } call_sub_80E0668_result;
 void dispatch_phase(u32 object, u32 toolkit);
@@ -94264,7 +94230,7 @@ static inline call_sub_80E0668_result call_sub_80E0668(u32 r5) {
  * object_addr is the object's guest address, which sub_80E0668 takes as a number.
  * Returns sub_80E0668's results. */
 static call_sub_80E0668_result begin_object_update(BattleObject *object, u32 object_addr) {
-    object->Flags |= BATTLE_OBJECT_FLAG_UPDATING;
+    object->Flags |= OBJECT_FLAG_STOP_SPRITE_UPDATE;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
     return call_sub_80E0668(object_addr);
 }
@@ -94999,7 +94965,6 @@ static inline call_battle_updateArmAttachedEffectObject_result call_battle_updat
  * category and index. */
 #define SPRITE_TABLE_ENTRY_SIZE 8
 #define SPRITE_LOAD_MODE_sub_80E091C        0x80
-#define OBJECT_FLAG_BIT_VISIBLE 0x02
 
 /* First-frame setup of an arm-attached effect object: load its sprite, make it
  * visible and facing the right way, then run its first update. */
@@ -95015,7 +94980,7 @@ static void init_arm_attached_effect_object(u32 object_addr) {
     call_sprite_loadAnimationData_sub_80E091C(object_addr);
     call_sprite_noShadow_sub_80E091C(object_addr);
 
-    object->Flags = object->Flags | OBJECT_FLAG_BIT_VISIBLE;
+    object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
 
     u32 flip = call_object_getFlip_sub_80E091C(object_addr).r0;
     call_sprite_setFlip_sub_80E091C(flip, object_addr);

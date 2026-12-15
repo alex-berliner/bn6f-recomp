@@ -6945,7 +6945,7 @@ static u32 step_forward_attack_update(u32 entry_context, u32 obj, u32 incoming_a
         if (related_object != 0) {
             G(BattleObject, related_object)->CurAnim = 0;
             G(BattleObject, related_object)->Param3 = 0;
-            G(ObjectHeader, related_object)->Flags |= OBJECT_FLAG_RELATED_LINK;
+            G(ObjectHeader, related_object)->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
         }
 
         call_battleObject_computeAIStepForwardDeltaX_8018856_result_ai_stepForwardAttackUpdate delta =
@@ -7991,7 +7991,6 @@ static inline call_sprite_clearFinalPalette_result_battle_naviAttackIntroStep ca
 }
 
 /* Flag bits set on the navi's second related object when the intro starts. */
-#define INTRO_RELATED_OBJECT_FLAGS 0x14
 /* BattleNaviStats byte indices used here. */
 #define NAVI_STAT_29_battle_naviAttackIntroStep 0x29
 #define NAVI_STAT_2C 0x2C
@@ -8011,7 +8010,7 @@ static u32 navi_attack_intro_step(u32 self, u32 vars, u32 reg4, u32 reg6) {
     if (G(AIAttackVars, vars)->AttackElement == 0) {
         u32 related = G(BattleObject, self)->RelatedObject2Ptr;
         if (related != 0) {
-            G(ObjectHeader, related)->Flags = G(ObjectHeader, related)->Flags | INTRO_RELATED_OBJECT_FLAGS;
+            G(ObjectHeader, related)->Flags = G(ObjectHeader, related)->Flags | (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
         }
 
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviAttackIntroStep stat =
@@ -8950,7 +8949,7 @@ void dismiss_related_object2(u32 self) {
     u32 related = G(BattleObject, self)->RelatedObject2Ptr;
     if (related != 0) {
         G(BattleObject, related)->Param3 = 1;
-        G(ObjectHeader, related)->Flags |= OBJECT_FLAG_RELATED_LINK;
+        G(ObjectHeader, related)->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     }
 }
 

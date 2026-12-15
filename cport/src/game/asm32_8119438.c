@@ -4885,7 +4885,7 @@ static inline call_reqBBS_updateFrame_811C18C_result call_reqBBS_updateFrame_811
 static u32 init_beast_out_overworld_gui(u32 gui_arg, u32 battle_object) {
     u32 object = battle_object;
 
-    G(BattleObject, object)->Flags = BATTLE_OBJECT_FLAG_SPRITE_INIT;
+    G(BattleObject, object)->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
     object = call_initGuiSprite_8002770_battleObject_initBeastOutOverworldGui_811C13C(0x3E, gui_arg, object).object;
     call_sprite_setAnimation_battleObject_initBeastOutOverworldGui_811C13C(0, object);
     object = call_sprite_loadAnimationData_battleObject_initBeastOutOverworldGui_811C13C(object).object;

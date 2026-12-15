@@ -7798,7 +7798,6 @@ Next battle_initBeastPwrAttackVars_8011C88(void) {
 /* Initial AI settings written when this AI is set up. */
 enum {
     AI_INITIAL_DIFFICULTY_TIER = 0x14,
-    AI_INITIAL_CHIP_USE_DELAY = 0x28,
     AI_INIT_RESULT = 0x1C, /* returned to the caller in r0 */
 };
 
@@ -7806,7 +7805,7 @@ enum {
  * Returns AI_INIT_RESULT, the result the caller receives. */
 static u32 init_ai_difficulty_and_chip_delay(AIAttackVars *attackVars) {
     attackVars->AiDifficultyTier = AI_INITIAL_DIFFICULTY_TIER;
-    attackVars->ChipUseDelay = AI_INITIAL_CHIP_USE_DELAY;
+    attackVars->ChipUseDelay = AI_CHIP_USE_DELAY_NORMAL;
     return AI_INIT_RESULT;
 }
 
@@ -7944,7 +7943,6 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeast
 /* Arguments of the damage calculation for this attack */
 #define BEAST_PWR_ATK_DAMAGE_BASE   0x32
 #define BEAST_PWR_ATK_DAMAGE_SCALE  0x14
-#define BEAST_PWR_ATK_EXTRA_DAMAGE  0x9E
 #define BEAST_PWR_ATK_INIT_FLAG     4
 /* Value handed back to the caller in r0 */
 #define BEAST_PWR_ATK_SETUP_RESULT  0x4E
@@ -7956,7 +7954,7 @@ static u32 setup_beast_pwr_atk_vars(u32 battle_object, u32 attack_vars_addr) {
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->ChipUseDelay = 0;
     attack_vars->AttackBoost = 0;
-    attack_vars->ExtraDamage = BEAST_PWR_ATK_EXTRA_DAMAGE;
+    attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SPECIAL;
 
     u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_setupBeastPwrAtkVars(
         BEAST_PWR_ATK_DAMAGE_BASE, BEAST_PWR_ATK_DAMAGE_SCALE, battle_object).r0;
@@ -8049,7 +8047,6 @@ typedef struct {
 #define CMP_ALL_ONES           0xFFFFFFFFu
 
 /* Attack-variable setup values. */
-#define PWRATK_INIT_CHIP_USE_DELAY      20
 #define PWRATK_DAMAGE_WITH_ALLIANCE     200
 #define PWRATK_DAMAGE_WITHOUT_ALLIANCE  80
 #define PWRATK_TIER_WITH_ALLIANCE       6
@@ -8095,7 +8092,7 @@ static AttackVarsSetup init_ai_attack_vars(AIAttackVars *attackVars, u32 battleO
 
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
-    attackVars->ChipUseDelay = PWRATK_INIT_CHIP_USE_DELAY;
+    attackVars->ChipUseDelay = AI_CHIP_USE_DELAY_SHORT;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attackVars->InitFlag = AI_ATTACK_INIT_AI_INIT;
 
@@ -8243,9 +8240,6 @@ Next battle_beastPwrAtk_initAllianceBoostVars_8011E78(void) {
 
 /* ── aiAttack_resetVarsToTier8Defaults_8011EAC ── */
 enum {
-    DEFAULT_CHIP_USE_DELAY     = 0x14,
-    DEFAULT_EXTRA_DAMAGE       = 0x14,
-    DEFAULT_DAMAGE             = 0x64,
     DEFAULT_AI_DIFFICULTY_TIER = 8,
     DEFAULT_ATTACK_BOOST2      = 0x300,
     INIT_RESULT                = 0x1C
@@ -8256,10 +8250,10 @@ enum {
 static u32 init_ai_attack_vars_sub_8011EAC(AIAttackVars *attack_vars, u32 *ai_tier) {
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
-    attack_vars->ChipUseDelay = DEFAULT_CHIP_USE_DELAY;
-    attack_vars->ExtraDamage = DEFAULT_EXTRA_DAMAGE;
+    attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_SHORT;
+    attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attack_vars->InitFlag = 1;
-    attack_vars->Damage = DEFAULT_DAMAGE;
+    attack_vars->Damage = AI_ATTACK_DAMAGE_TIER8;
     attack_vars->AiDifficultyTier = DEFAULT_AI_DIFFICULTY_TIER;
 
     /* The boost is one 32-bit word over AttackBoost2..AttackStepIndex (little-endian). */
@@ -8317,8 +8311,6 @@ Next sub_8011ED0(void) {
 /* Defaults for a fresh attack. The original wrote 0x003C1000 as one 32-bit store
  * at AttackBoost2; split into bytes (little-endian) that is 0x00, 0x10, 0x3C, 0x00. */
 enum {
-    AI_CHIP_USE_DELAY_DEFAULT = 20,
-    AI_DAMAGE_DEFAULT = 100,
     AI_TIMER_OR_CYCLES_DEFAULT = 0x10,
     AI_SUB_STEP_INDEX_DEFAULT = 0x3C,
     AI_RESET_STATUS = 0x42,   /* status code returned to the caller */
@@ -8329,10 +8321,10 @@ enum {
 static u32 reset_ai_attack_vars(AIAttackVars *attack_vars) {
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
-    attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_DEFAULT;
+    attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_SHORT;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attack_vars->InitFlag = AI_ATTACK_INIT_RESET;
-    attack_vars->Damage = AI_DAMAGE_DEFAULT;
+    attack_vars->Damage = AI_ATTACK_DAMAGE_TIER8;
     /* the four bytes of the packed boost/timer word, in address order */
     attack_vars->AttackBoost2 = 0;
     attack_vars->TimerOrCycles = AI_TIMER_OR_CYCLES_DEFAULT;
@@ -8354,7 +8346,6 @@ Next battle_resetAIAttackVars(void) {
 
 /* Starting values for the AI attack variables. */
 #define AI_CHIP_USE_DELAY_START_sub_8011F10 20
-#define AI_DAMAGE_START 100
 
 /* Result of the setup: the value for the caller and the difficulty tier it stored. */
 typedef struct {
@@ -8372,7 +8363,7 @@ static AISetupOutcome init_ai_attack_vars_sub_8011F10(AIAttackVars *attack_vars)
     attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_START_sub_8011F10;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attack_vars->InitFlag = AI_ATTACK_INIT_AI_SETUP;
-    attack_vars->Damage = AI_DAMAGE_START;
+    attack_vars->Damage = AI_ATTACK_DAMAGE_TIER8;
 
     attack_vars->AiDifficultyTier = difficulty_tier;
 
@@ -8434,14 +8425,13 @@ Next ai_initBeastPowerAtkVars(void) {
 
 /* ── ai_setChipUseDelay ── */
 enum {
-    CHIP_USE_DELAY_FRAMES = 0x28,
     CHIP_USE_DELAY_RESULT = 0x58   /* value handed back to the caller in r0 */
 };
 
 /* Start the AI's wait before it may use its next chip.
  * Returns the constant the original leaves in r0 for its callers. */
 static u32 ai_set_chip_use_delay(AIAttackVars *attack_vars) {
-    attack_vars->ChipUseDelay = CHIP_USE_DELAY_FRAMES;
+    attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_NORMAL;
     return CHIP_USE_DELAY_RESULT;
 }
 
@@ -8595,7 +8585,6 @@ Next aiAttack_setupNextChargeShot_8011FCE(void) {
  * AttackStepIndex, written in that order. */
 enum {
     AI_DIFFICULTY_TIER_3 = 3,
-    CHIP_USE_DELAY_RESET = 0x28,
     ATTACK_BOOST2_INIT_aiAttack_resetAttackVarsTier3_801216E = 0x214,
     RESET_RESULT_CODE = 0x2B,
 };
@@ -8612,7 +8601,7 @@ static u32 reset_ai_attack_vars_tier3(AIAttackVars *attackVars) {
     attackVars->TimerOrCycles = (ATTACK_BOOST2_INIT_aiAttack_resetAttackVarsTier3_801216E >> 8) & 0xFF;
     attackVars->SubStepIndex = (ATTACK_BOOST2_INIT_aiAttack_resetAttackVarsTier3_801216E >> 16) & 0xFF;
     attackVars->AttackStepIndex = (ATTACK_BOOST2_INIT_aiAttack_resetAttackVarsTier3_801216E >> 24) & 0xFF;
-    attackVars->ChipUseDelay = CHIP_USE_DELAY_RESET;
+    attackVars->ChipUseDelay = AI_CHIP_USE_DELAY_NORMAL;
     return RESET_RESULT_CODE; /* result code: tier 3 reset done */
 }
 
@@ -8628,7 +8617,6 @@ Next aiAttack_resetAttackVarsTier3_801216E(void) {
 #define ATTACK_VARS_INIT_RESULT 0x5A
 
 /* Default base damage and chip use delay for a freshly reset AI attack. */
-#define AI_ATTACK_DEFAULT_DAMAGE 50
 #define AI_ATTACK_DEFAULT_CHIP_USE_DELAY 70
 
 /* Reset an AI's attack variables to their defaults: clear the init flag,
@@ -8645,7 +8633,7 @@ static u32 init_ai_attack_vars_sub_80121BC(AIAttackVars *attackVars) {
     attackVars->SubStepIndex = 0;
     attackVars->AttackStepIndex = 0;
 
-    attackVars->Damage = AI_ATTACK_DEFAULT_DAMAGE;
+    attackVars->Damage = AI_ATTACK_DAMAGE_DEFAULT;
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
     attackVars->ChipUseDelay = AI_ATTACK_DEFAULT_CHIP_USE_DELAY;
 
@@ -8706,9 +8694,6 @@ Next battle_setupBeastPwrAttackVars(void) {
 /* ── ai_setupAttackVars ── */
 /* Default values the AI writes into its attack-variables struct for an incoming attack. */
 enum {
-    AI_SETUP_BASE_DAMAGE = 10,
-    AI_SETUP_ATTACK_BOOST = 6,
-    AI_SETUP_TIMER_CYCLES = 6,
     AI_SETUP_RETURN_VALUE = 9,
 };
 
@@ -8716,11 +8701,11 @@ enum {
  * base damage, extra damage, init flag, attack boost and timer.
  * Returns AI_SETUP_RETURN_VALUE. */
 static u32 ai_setup_attack_vars(AIAttackVars *attack_vars) {
-    attack_vars->Damage = AI_SETUP_BASE_DAMAGE;
+    attack_vars->Damage = AI_ATTACK_DAMAGE_BASE;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
     attack_vars->InitFlag = AI_ATTACK_INIT_AI_SETUP;
-    attack_vars->AttackBoost2 = AI_SETUP_ATTACK_BOOST;
-    attack_vars->TimerOrCycles = AI_SETUP_TIMER_CYCLES;
+    attack_vars->AttackBoost2 = AI_ATTACK_BOOST2_DEFAULT;
+    attack_vars->TimerOrCycles = AI_ATTACK_TIMER_DEFAULT;
     return AI_SETUP_RETURN_VALUE;
 }
 
@@ -8758,7 +8743,6 @@ static inline call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_sub_
 /* Arguments of the attack set up here */
 enum {
     BASE_POWER_INDEX = 0x12,      /* entry used for the Beast power attack's scaled base damage */
-    ATTACK_EXTRA_DAMAGE = 0x8A,
     ATTACK_SETUP_RESULT = 9       /* value handed back to the caller in r0 */
 };
 
@@ -8771,7 +8755,7 @@ static u32 setup_beast_power_attack(u32 object, AIAttackVars *attack_vars, u32 *
         call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_sub_80122C2(BASE_POWER_INDEX, object);
 
     attack_vars->Damage = scaled.Damage;
-    attack_vars->ExtraDamage = ATTACK_EXTRA_DAMAGE;
+    attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
     attack_vars->InitFlag = 0;
     *object_out = scaled.ObjectOut;
 
@@ -8792,9 +8776,6 @@ Next aiAttack_setupBeastPowerVars_80122C2(void) {
 /* ── aiAttack_initTenDamageVars_80122F2 ── */
 /* Starting values for a new AI attack. */
 enum {
-    ATTACK_BASE_DAMAGE = 10,   /* damage the attack deals */
-    ATTACK_BOOST2_INIT = 6,    /* second attack boost at the start */
-    ATTACK_TIMER_INIT = 6,     /* timer / cycle count at the start */
     /* step the AI attack state machine returns after initialising (ID 0xB, not yet named) */
     ATTACK_STEP_INIT_DONE = 0xB,
 };
@@ -8802,11 +8783,11 @@ enum {
 /* Set up the AI attack variables for this attack: 10 damage with no extra damage,
  * not yet initialised. Returns the init-done step. */
 static u32 init_attack_vars_80122F2(AIAttackVars *attackVars) {
-    attackVars->Damage = ATTACK_BASE_DAMAGE;
+    attackVars->Damage = AI_ATTACK_DAMAGE_BASE;
     attackVars->ExtraDamage = 0;
     attackVars->InitFlag = 0;
-    attackVars->AttackBoost2 = ATTACK_BOOST2_INIT;
-    attackVars->TimerOrCycles = ATTACK_TIMER_INIT;
+    attackVars->AttackBoost2 = AI_ATTACK_BOOST2_DEFAULT;
+    attackVars->TimerOrCycles = AI_ATTACK_TIMER_DEFAULT;
     return ATTACK_STEP_INIT_DONE;
 }
 
@@ -8819,9 +8800,6 @@ Next aiAttack_initTenDamageVars_80122F2(void) {
 /* ── sub_801230C ── */
 /* Values written by the 10-damage attack setup. */
 enum {
-    AI_ATTACK_DAMAGE = 10,           /* damage dealt by the attack */
-    AI_ATTACK_BOOST2_START = 6,      /* initial AttackBoost2 value */
-    AI_ATTACK_TIMER_START = 6,       /* initial TimerOrCycles value */
     AI_SETUP_NEXT_STEP = 0xC,        /* step id returned to the caller (id not yet named) */
 };
 
@@ -8829,11 +8807,11 @@ enum {
  * leaving InitFlag at 0 so the attack starts fresh. Returns the step id
  * AI_SETUP_NEXT_STEP. */
 static u32 setup_attack_vars(AIAttackVars *attack_vars) {
-    attack_vars->Damage = AI_ATTACK_DAMAGE;
+    attack_vars->Damage = AI_ATTACK_DAMAGE_BASE;
     attack_vars->ExtraDamage = 0;
     attack_vars->InitFlag = 0;
-    attack_vars->AttackBoost2 = AI_ATTACK_BOOST2_START;
-    attack_vars->TimerOrCycles = AI_ATTACK_TIMER_START;
+    attack_vars->AttackBoost2 = AI_ATTACK_BOOST2_DEFAULT;
+    attack_vars->TimerOrCycles = AI_ATTACK_TIMER_DEFAULT;
     return AI_SETUP_NEXT_STEP;
 }
 
@@ -8847,8 +8825,6 @@ Next sub_801230C(void) {
 /* Starting values for an enemy's AI attack variables. */
 enum {
     AI_DIFFICULTY_TIER_START = 4,
-    AI_ATTACK_DAMAGE_START = 50,
-    AI_CHIP_USE_DELAY_START = 40,
     /* Stored into the AttackBoost2 byte. The original wrote the word 0x114 at that
      * offset, so the following byte (TimerOrCycles) gets 1. */
     AI_ATTACK_BOOST2_START_battle_aiAttackVarsInitDefaults_8012586 = 0x14,
@@ -8865,14 +8841,14 @@ static u32 init_ai_attack_vars_battle_aiAttackVarsInitDefaults_8012586(AIAttackV
     vars->ChipUseDelay = 0;
     vars->AttackBoost = 0;
     vars->ExtraDamage = 0;
-    vars->Damage = AI_ATTACK_DAMAGE_START;
+    vars->Damage = AI_ATTACK_DAMAGE_DEFAULT;
     /* One 32-bit word store in the original, written here byte by byte in the same
      * address order: AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex. */
     vars->AttackBoost2 = AI_ATTACK_BOOST2_START_battle_aiAttackVarsInitDefaults_8012586;
     vars->TimerOrCycles = 1;
     vars->SubStepIndex = 0;
     vars->AttackStepIndex = 0;
-    vars->ChipUseDelay = AI_CHIP_USE_DELAY_START;
+    vars->ChipUseDelay = AI_CHIP_USE_DELAY_NORMAL;
     return AI_ATTACK_VARS_INIT_RESULT;
 }
 

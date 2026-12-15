@@ -1307,7 +1307,6 @@ static inline void call_req_setFourParams(u32 r0, u32 r1, u32 r2, u32 r3) {
  * the high halves of r0-r3 (the "lsl #16" packing the original uses). */
 #define MAP_PARAM_TABLE   A_byte_808FD98
 #define MAP_PARAM_STRIDE  8
-#define UNDERGROUND_MAP_GROUP 0x85   /* map group 0x85 always uses entry 3 */
 #define UNDERGROUND_MAP_INDEX 3
 
 /* Load the four halfwords for the current map and hand them to req_setFourParams.
@@ -1319,7 +1318,7 @@ void request_map_params(u32 toolkit_addr)
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
 
     u32 index;
-    if (gameState->MapGroup == UNDERGROUND_MAP_GROUP)
+    if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
         index = UNDERGROUND_MAP_INDEX;
     else
         index = gameState->MapNumber;
@@ -2710,7 +2709,6 @@ static inline call_TestEventFlag_result_sub_80902DC call_TestEventFlag_sub_80902
  * indexed after doubling (each entry is a halfword). */
 #define MAP_FLAG_TABLE A_byte_8090300
 /* Map group 0x85 ignores the map number and always uses table entry 3. */
-#define SPECIAL_MAP_GROUP 0x85
 #define SPECIAL_MAP_ENTRY 3
 
 typedef struct {
@@ -2729,7 +2727,7 @@ static MapFlagResult check_current_map_event_flag(u32 toolkit_addr, u32 r4, u32 
 
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 group = game_state->MapGroup;
-    u32 entry = (group == SPECIAL_MAP_GROUP)
+    u32 entry = (group == MAP_GROUP_OVERWORLD)
         ? SPECIAL_MAP_ENTRY
         : game_state->MapNumber;
 

@@ -4384,9 +4384,7 @@ Next ai_sweepAttackDispatch(void) {
 
 enum {
     AI_COUNTER_LIMIT   = 4,
-    AI_SCRIPT_AT_LIMIT = 4,
-    AI_SCRIPT_DEFAULT  = 8
-};
+    };
 
 /* Choose the AI's next script: normally the default one, but once the object's
  * counter reaches the limit, reset it and switch to the other script.
@@ -4398,9 +4396,9 @@ static u32 choose_ai_script(u32 object, u32 aiState_addr) {
     if (counter >= AI_COUNTER_LIMIT) {
         counter = 0;
         ST8(object + AI_SCRIPT_COUNTER_OFFSET, counter);
-        aiState->ScriptId = AI_SCRIPT_AT_LIMIT;
+        aiState->ScriptId = AI_SCRIPT_WAIT;
     } else {
-        aiState->ScriptId = AI_SCRIPT_DEFAULT;
+        aiState->ScriptId = AI_SCRIPT_ATTACK;
     }
     return counter;
 }
@@ -16522,7 +16520,6 @@ static inline call_battle_beastOut_runBattleStep_81183C4_result call_battle_beas
 /* battle_beastOut_initActor_8118368: sets up the beast-out actor from the source battle object.
  * Returns the actor address left by the battle step. */
 
-#define BEAST_OUT_ACTOR_TYPE        0x23
 #define BEAST_OUT_GUI_SPRITE_ARG    0x12
 #define BEAST_OUT_ANIM_ID           0
 #define BEAST_OUT_PRIORITY          3
@@ -16538,7 +16535,7 @@ static u32 init_beast_out_actor(BattleObject *actor, BattleObject *source) {
     u32 actor_addr;
     u32 source_addr;
 
-    actor->Flags = BEAST_OUT_ACTOR_TYPE;
+    actor->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
 
     /* The GUI setup hands back the actor and source object addresses. */
     call_initGuiSprite_8002770_result_battle_beastOut_initActor_8118368 gui =

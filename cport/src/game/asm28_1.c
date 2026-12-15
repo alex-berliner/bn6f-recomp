@@ -590,7 +590,6 @@ typedef struct {
 } NpcVisitResult;
 
 #define MYSTERY_ENTRY_SIZE   0xC
-#define INTERNET_MAP_GROUP   0x80
 
 /* Look up the mystery data entry for npcId on the current map and, if there
  * is one, hand it to the visit registration routine. */
@@ -603,8 +602,8 @@ static NpcVisitResult register_npc_visit(u32 npcId, u32 toolkit_addr) {
     u32 groupTable;
 
     /* Internet maps are numbered from 0x80 and use their own table */
-    if (mapGroup >= INTERNET_MAP_GROUP) {
-        mapGroup -= INTERNET_MAP_GROUP;
+    if (mapGroup >= MAP_GROUP_REAL_WORLD_START) {
+        mapGroup -= MAP_GROUP_REAL_WORLD_START;
         groupTable = A_InternetMysteryDataMapGroupEntries;
     } else {
         groupTable = A_RealWorldMysteryDataMapGroupEntries;

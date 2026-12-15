@@ -365,7 +365,6 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(u32 amount, 
 }
 
 enum {
-    STATUS_FLAG_BIT1 = 2,   /* bit 1 of the object's status byte */
     COUNTER_INCREMENT = 2   /* amount added to the object's counter */
 };
 
@@ -374,7 +373,7 @@ enum {
  * register the caller expects. The address is passed along with the typed
  * pointer because the counter helper takes the object as an address. */
 static u32 set_status_bit1_and_add_counter(BattleObject *object, u32 objectAddr) {
-    object->Flags |= STATUS_FLAG_BIT1;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(COUNTER_INCREMENT, objectAddr);
     return objectAddr;
 }
@@ -1643,7 +1642,7 @@ static u32 init_beastSp(u32 object_addr, u32 loader_arg, u32 owner) {
     u32 sprite_object = object_addr;   /* loading the animation data hands the object back */
     u8 anim;
 
-    G(BattleObject, object_addr)->Flags = BATTLE_OBJECT_FLAG_SPRITE_INIT;
+    G(BattleObject, object_addr)->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
     call_loc_8002774(0x33, loader_arg);
 
     anim = G(BattleObject, object_addr)->Param1;
@@ -1940,7 +1939,7 @@ static inline call_battleObject_setCoordsFromCutsceneScript_811E3CC_result call_
  * load the sprite, its animation and palette, then place it from the cutscene
  * script. Returns the object address as the placement step leaves it. */
 static u32 init_cutscene_sprite(u32 sprite_param, u32 object, u32 owner) {
-    G(BattleObject, object)->Flags = BATTLE_OBJECT_FLAG_SPRITE_INIT;
+    G(BattleObject, object)->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
 
     /* Load GUI sprite 0x36; the object and owner it hands back are used from here on. */
     call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384 gui = call_initGuiSprite_8002770_battleObject_initCutsceneSprite_811E384(0x36, sprite_param, object);

@@ -30717,12 +30717,6 @@ static inline call_sub_810AC9A_result call_sub_810AC9A(u32 r5) {
     return (call_sub_810AC9A_result){ R0, R1, R3, R5, R6 };
 }
 
-/* AI state script ids chosen after the check in sub_810AC9A. */
-enum {
-    SCRIPT_ON_SUCCESS = 4,   /* sub_810AC9A returned nonzero */
-    SCRIPT_ON_FAILURE = 8    /* sub_810AC9A returned zero */
-};
-
 /* Run sub_810AC9A on the object and pick the AI's next script from its result.
  * The AI state pointer is the one the callee hands back in r6. */
 static void choose_next_ai_script(u32 obj) {
@@ -30730,9 +30724,9 @@ static void choose_next_ai_script(u32 obj) {
     u32 ai_state = result.r6;
 
     if (result.r0 != 0)
-        ST8(ai_state + oAIState_ScriptId, SCRIPT_ON_SUCCESS);
+        ST8(ai_state + oAIState_ScriptId, AI_SCRIPT_WAIT);
     else
-        ST8(ai_state + oAIState_ScriptId, SCRIPT_ON_FAILURE);
+        ST8(ai_state + oAIState_ScriptId, AI_SCRIPT_ATTACK);
 }
 
 /* aiScript_chooseNextStateByCheck_810AAD0(r5 = battle object, r6 = AI state); r1, r3, r5 are left as sub_810AC9A sets them */
@@ -32034,7 +32028,6 @@ static inline call_battle_tryStartChipAttack_810BDC4_result call_battle_tryStart
 #define OBJ_ANIM_CHIP_ATTK  1       /* CurAnim set while the chip-attack flag is active */
 #define OBJ_LINK_FIELD_88   0x88    /* halfword zeroed when entering the killrEye script */
 #define OBJ_FLAG_MASK_A000  0xA000u /* object flags that route to the script path */
-#define AI_SCRIPT_KILLREYE  8u      /* ScriptId that the flag path switches to */
 
 /* register form: the handler is a code address read from a jump table and
  * called as `mov lr, pc; bx r1` with the script id in r0. */
@@ -32058,9 +32051,9 @@ static void try_use_chip_action(u32 obj_addr, u32 ai_addr, u32 r4, u32 r7) {
 
     if ((call_object_getFlag_battle_tryUseChipAction_810BC44(obj_addr) & OBJ_FLAG_MASK_A000) != 0) {
         /* Flagged object: switch to the killrEye script unless already on it. */
-        if (ai->ScriptId != AI_SCRIPT_KILLREYE) {
+        if (ai->ScriptId != AI_SCRIPT_ATTACK) {
             obj->CurAnim = OBJ_ANIM_CHIP_ATTK;
-            ai->ScriptId = AI_SCRIPT_KILLREYE;
+            ai->ScriptId = AI_SCRIPT_ATTACK;
             ST16(obj_addr + OBJ_LINK_FIELD_88, 0);
         }
     } else {

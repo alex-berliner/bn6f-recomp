@@ -3,12 +3,36 @@
 #pragma once
 
 
+/* AIAttackVarsAttackBoost2: field:AIAttackVars.AttackBoost2 */
+#ifndef AI_ATTACK_BOOST2_DEFAULT
+#define AI_ATTACK_BOOST2_DEFAULT 0x6u	/* The second attack boost the small AI attack setups start with (6). */
+#endif
+
 /* AiAttackElement: field:AIAttackVars.AttackElement */
 #ifndef AI_ATTACK_ELEMENT_TIMED
 #define AI_ATTACK_ELEMENT_TIMED 0x2u	/* Marks an attack phase that the attack timer update sets and later checks before  */
 #endif
 #ifndef AI_ATTACK_ELEMENT_DEFAULT
 #define AI_ATTACK_ELEMENT_DEFAULT 0x4u	/* Resets the attack element to its neutral default when an attack starts, ticks th */
+#endif
+
+/* AIAttackVarsChipUseDelay: field:AIAttackVars.ChipUseDelay */
+#ifndef AI_CHIP_USE_DELAY_SHORT
+#define AI_CHIP_USE_DELAY_SHORT 0x14u	/* The 20-frame chip use delay of the tier-8 and beast power alliance setups. */
+#endif
+#ifndef AI_CHIP_USE_DELAY_NORMAL
+#define AI_CHIP_USE_DELAY_NORMAL 0x28u	/* The 40-frame chip use delay the default, tier-3 and first AI attack setups write */
+#endif
+
+/* AIAttackVarsDamage: field:AIAttackVars.Damage */
+#ifndef AI_ATTACK_DAMAGE_BASE
+#define AI_ATTACK_DAMAGE_BASE 0xau	/* The 10 damage the small AI attack setups write (aiAttack_initTenDamageVars_80122 */
+#endif
+#ifndef AI_ATTACK_DAMAGE_DEFAULT
+#define AI_ATTACK_DAMAGE_DEFAULT 0x32u	/* The 50 damage the default AI attack resets write (aiAttack_resetAttackVarsDefaul */
+#endif
+#ifndef AI_ATTACK_DAMAGE_TIER8
+#define AI_ATTACK_DAMAGE_TIER8 0x64u	/* The 100 damage the tier-8 AI attack resets write (aiAttack_resetVarsToTier8Defau */
 #endif
 
 /* AiAttackExtraDamage: field:AIAttackVars.ExtraDamage */
@@ -140,6 +164,11 @@
 #endif
 #ifndef AI_ATTACK_STEP_TIMER_CHOOSE_CYCLE
 #define AI_ATTACK_STEP_TIMER_CHOOSE_CYCLE 0x64u	/* Countdown reset when the AI picks its next attack in the attack cycle. */
+#endif
+
+/* AIAttackVarsTimerOrCycles: field:AIAttackVars.TimerOrCycles */
+#ifndef AI_ATTACK_TIMER_DEFAULT
+#define AI_ATTACK_TIMER_DEFAULT 0x6u	/* The timer or cycle count the small AI attack setups start with (6). */
 #endif
 
 /* AIStateScriptId: field:AIState.ScriptId */
@@ -354,14 +383,6 @@
 #endif
 #ifndef BATTLE_OBJ_EXTRA_NO_OVERRIDE
 #define BATTLE_OBJ_EXTRA_NO_OVERRIDE 0xffu	/* A sentinel meaning the object has no override for its damage element or palette, */
-#endif
-
-/* BattleObjectFlags: field:BattleObject.Flags */
-#ifndef BATTLE_OBJECT_FLAG_WAIT
-#define BATTLE_OBJECT_FLAG_WAIT 0x2u	/* Bit set to mark an object as waiting, for example on an animation, a panel, or a */
-#endif
-#ifndef BATTLE_OBJECT_FLAG_SPRITE_INIT
-#define BATTLE_OBJECT_FLAG_SPRITE_INIT 0x23u	/* Complete initial flag value written when an overworld sprite object (beast out,  */
 #endif
 
 /* BattleObjectNameId: field:BattleObject.NameID */
@@ -638,14 +659,6 @@
 #endif
 #ifndef MAP_GROUP_OVERWORLD
 #define MAP_GROUP_OVERWORLD 0x85u	/* Map group of the real-world overworld, where overworld map objects spawn and are */
-#endif
-
-/* ObjectHeaderFlags: field:ObjectHeader.Flags */
-#ifndef OBJECT_FLAG_SPAWN_INIT
-#define OBJECT_FLAG_SPAWN_INIT 0x3u	/* Sets the low two flag bits on a newly created panel, trap, or spawned object dur */
-#endif
-#ifndef OBJECT_FLAG_RELATED_LINK
-#define OBJECT_FLAG_RELATED_LINK 0x14u	/* Sets bits 2 and 4 on a related or companion object so it stays tied to its paren */
 #endif
 
 /* EventFlagBank: arg:ClearEventFlagFromImmediate#0 */

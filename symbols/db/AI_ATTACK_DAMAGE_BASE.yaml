@@ -1,0 +1,28 @@
+name: AI_ATTACK_DAMAGE_BASE
+address: '0xa'
+kind: constant
+status: hypothesis
+summary: The 10 damage the small AI attack setups write (aiAttack_initTenDamageVars_80122F2, ai_setupAttackVars,
+  sub_801230C). (the value 0xa of field:AIAttackVars.Damage).
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The assembly loads 0xa into a register right before it touches AIAttackVars.Damage, so this value is stored
+    into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_Damage\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(10|0xa)$'
+  result: 3 lines
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Functions that use 0xa for field:AIAttackVars.Damage: aiAttack_initTenDamageVars_80122F2, ai_setupAttackVars,
+    sub_801230C. The 10 damage the small AI attack setups write (aiAttack_initTenDamageVars_80122F2, ai_setupAttackVars,
+    sub_801230C).'
+related: []
+sources:
+- tools/constants.py propose (claude opus (orchestrator), from the local names of tools/dedup_constants.py, 2026-12-15);
+  nothing run, so a hypothesis
+changes:
+- date: '2026-12-15'
+  what: new constant AI_ATTACK_DAMAGE_BASE = 0xa in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

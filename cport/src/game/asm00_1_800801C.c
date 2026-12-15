@@ -1817,14 +1817,13 @@ Next battle_stateIntroEffectWait(void) {
  * clears the phase/init word. */
 
 #define DELAY_FRAMES_INITIAL   10
-#define SUB_PHASE_COUNTING      4
 #define NEXT_STATE_INDEX        8
 
 static void phase_delay_to_state8(BattleState *state) {
     if (state->SubPhaseInitFlag == 0) {
         /* First call: arm the countdown and mark the sub-phase as counting. */
         state->CountdownTimer = DELAY_FRAMES_INITIAL;
-        state->SubPhaseInitFlag = SUB_PHASE_COUNTING;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return;
     }
 
@@ -4116,7 +4115,6 @@ Next battle_runStatePhaseHandler_8009D78(void) {
 /* Values written by this sub-state of the battle state machine. */
 enum {
     WAIT_FRAMES_sub_8009D98 = 10,        /* delay before moving on when events are pending */
-    SUBPHASE_WAITING = 4,    /* SubPhaseInitFlag: the countdown is running */
     NEXT_STATE_PHASE = 4,    /* state phase entered when the countdown expires */
     NEXT_STATE_INDEX_sub_8009D98 = 8     /* state entered at once when no events are pending */
 };
@@ -4134,7 +4132,7 @@ static void update_state4_wait(BattleState *battle_state) {
     } else if (battle_state->State4EventCount != 0) {
         /* first frame with events pending: start the countdown */
         battle_state->CountdownTimer = WAIT_FRAMES_sub_8009D98;
-        battle_state->SubPhaseInitFlag = SUBPHASE_WAITING;
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     } else {
         /* nothing to wait for */
         battle_state->Index_01 = NEXT_STATE_INDEX_sub_8009D98;

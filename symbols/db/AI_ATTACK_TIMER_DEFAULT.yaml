@@ -1,0 +1,27 @@
+name: AI_ATTACK_TIMER_DEFAULT
+address: '0x6'
+kind: constant
+status: hypothesis
+summary: The timer or cycle count the small AI attack setups start with (6). (the value 0x6 of field:AIAttackVars.TimerOrCycles).
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The assembly loads 0x6 into a register right before it touches AIAttackVars.TimerOrCycles, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_TimerOrCycles\b' bn6f/asm bn6f/maps | grep
+    -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(6|0x6)$'
+  result: 3 lines
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Functions that use 0x6 for field:AIAttackVars.TimerOrCycles: aiAttack_initTenDamageVars_80122F2, ai_setupAttackVars,
+    sub_801230C. The timer or cycle count the small AI attack setups start with (6).'
+related: []
+sources:
+- tools/constants.py propose (claude opus (orchestrator), from the local names of tools/dedup_constants.py, 2026-12-15);
+  nothing run, so a hypothesis
+changes:
+- date: '2026-12-15'
+  what: new constant AI_ATTACK_TIMER_DEFAULT = 0x6 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

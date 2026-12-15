@@ -1340,7 +1340,6 @@ typedef struct {
 } MapEntryPair;
 
 /* Map group that always uses table slot 2 instead of the map number. */
-#define MAP_GROUP_FIXED_SLOT 0x85
 
 /* Looks up one entry in each of the two per-map pointer tables for the current
  * game state, then offsets both by the object's selector byte (scaled by 4).
@@ -1354,7 +1353,7 @@ static MapEntryPair lookup_map_entry_pair(u32 object_addr) {
     MapEntryPair pair;
 
     /* Map group 0x85 always uses slot 2; otherwise slot is the map number. */
-    if (game_state->MapGroup == MAP_GROUP_FIXED_SLOT)
+    if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
         table_slot = 2;
     else
         table_slot = game_state->MapNumber;
@@ -6327,7 +6326,6 @@ static inline call_battle_beastSpStepper_80A7912_result call_battle_beastSpStepp
 }
 
 enum {
-    BEAST_SP_OBJECT_FLAGS = 3,    /* value stored in the object's first byte at init */
     BEAST_SP_SPRITE_PRIORITY = 2, /* OAM priority given to the beast sprite */
     BEAST_SP_STATE_RUNNING = 4,   /* initial CurState of the beast object */
     BEAST_SP_LOAD_ARG_A = 0x80,   /* beast sprite load argument 0 */
@@ -6346,7 +6344,7 @@ typedef struct {
 } beast_sp_init_result;
 
 static beast_sp_init_result beast_sp_init(BattleObject *object, BattleObject *owner) {
-    object->Flags = BEAST_SP_OBJECT_FLAGS;
+    object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
 
     /* Each sprite call can update the object it was given. */
     object = (BattleObject *)(uintptr_t)call_sprite_load_battle_beastSpInit(
@@ -11388,7 +11386,6 @@ static inline call_owMapObject_weatherTornado_active_80A8F08_result call_owMapOb
  * leaves it in the object register). */
 
 enum {
-    OBJECT_FLAGS_INITIALIZING = 3,   /* object header flags while initializing */
     TORNADO_STATE_ACTIVE_owMapObject_weatherTornado_init_80A8E9C = 4,
     TORNADO_STATE_CAUGHT = 0xC,
     TORNADO_LAYER_EFFECT_OFFSET = 0xC,  /* no struct: sub-object passed to the layer effect */
@@ -11402,7 +11399,7 @@ enum {
 #define EVENT_BFB_OFFSET 0xFB   /* no named field: low byte of flag 0xBFB */
 
 static u32 owMapObject_weatherTornado_init_impl(u32 obj_addr, u32 sibling, ObjectHeader *header, OverworldNPCObject *obj) {
-    header->Flags = OBJECT_FLAGS_INITIALIZING;
+    header->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
 
     /* Load tornado sprite */
     call_sprite_load_owMapObject_weatherTornado_init_80A8E9C(TORNADO_SPRITE_ARG0, TORNADO_SPRITE_ARG1, TORNADO_SPRITE_ARG2, obj_addr);

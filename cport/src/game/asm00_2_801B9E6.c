@@ -629,7 +629,6 @@ static inline call_object_removePanelReserve_result call_object_removePanelReser
 }
 
 /* Object header flag: only objects with this bit set are checked for panel reservations. */
-#define OBJECT_FLAG_MAY_RESERVE_PANELS 0x20
 
 /* The battle field's playable panels are numbered from 1. */
 #define LAST_PANEL_X 7
@@ -637,7 +636,7 @@ static inline call_object_removePanelReserve_result call_object_removePanelReser
 
 /* Release every panel on the battle field that is reserved by this object. */
 static void remove_battle_object_panel_reserves(u32 object) {
-    if (!(LD8(object + oObjectHeader_Flags) & OBJECT_FLAG_MAY_RESERVE_PANELS))
+    if (!(LD8(object + oObjectHeader_Flags) & OBJECT_FLAG_UNK_20))
         return;
 
     for (u32 y = LAST_PANEL_Y; y != 0; y--) {

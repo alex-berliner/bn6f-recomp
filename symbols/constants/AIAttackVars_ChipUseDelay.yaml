@@ -1,0 +1,24 @@
+group: AIAttackVarsChipUseDelay
+prefix: AI_CHIP_USE_DELAY_
+contexts:
+- field:AIAttackVars.ChipUseDelay
+constants:
+- name: AI_CHIP_USE_DELAY_SHORT
+  value: 20
+  status: hypothesis
+  summary: The 20-frame chip use delay of the tier-8 and beast power alliance setups.
+  uses:
+  - aiAttack_resetVarsToTier8Defaults_8011EAC
+  - battle_beastPwrAtk_initAllianceAttackVars_8011E40
+  - battle_resetAIAttackVars
+- name: AI_CHIP_USE_DELAY_NORMAL
+  value: 40
+  status: hypothesis
+  summary: The 40-frame chip use delay the default, tier-3 and first AI attack setups write.
+  uses:
+  - aiAttack_resetAttackVarsTier3_801216E
+  - ai_setChipUseDelay
+  - battle_aiAttackVarsInitDefaults_8012586
+  - sub_8011CA8
+proposed: '2026-12-15'
+model: claude opus (orchestrator), from the local names of tools/dedup_constants.py

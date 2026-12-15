@@ -1,0 +1,15 @@
+group: AIAttackVarsTimerOrCycles
+prefix: AI_ATTACK_TIMER_
+contexts:
+- field:AIAttackVars.TimerOrCycles
+constants:
+- name: AI_ATTACK_TIMER_DEFAULT
+  value: 6
+  status: hypothesis
+  summary: The timer or cycle count the small AI attack setups start with (6).
+  uses:
+  - aiAttack_initTenDamageVars_80122F2
+  - ai_setupAttackVars
+  - sub_801230C
+proposed: '2026-12-15'
+model: claude opus (orchestrator), from the local names of tools/dedup_constants.py
