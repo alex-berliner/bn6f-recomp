@@ -1,0 +1,63 @@
+name: aiAttack_pickRandomFilteredPanel_8104EF8
+address: '0x08104EF8'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_pickRandomFilteredPanel_8104EF8. Picks one random panel from the candidate
+  panels that match the attack''s panel flag rules, falls back to a wider filtered search of all panels
+  except the object''s own when none match, and returns the chosen panel''s packed coordinates.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Tests two candidate panel offsets with object_checkPanelParameters and stores the passing ones
+    in a local list. If none pass, it calls object_getPanelsExceptCurrentFiltered to build the list.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Calls GetPositiveSignedRNG, takes it modulo the list count with svc 6, and returns the chosen
+    entry split into two nibbles.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Called from the Gregar attack setup and its parameter helper, which pass panel filter values,
+    so it is a panel chooser for an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104EF8|aiAttack_pickRandomFilteredPanel_8104EF8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first loop runs twice over a two-entry byte table (byte_8104F68), indexed by a per-object
+    byte at +0x16, and calls object_checkPanelParameters for each entry. Matching panels are stored in
+    a list at sp+0x10.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104EF8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If the first pass finds nothing (r6 is zero), the code calls object_getPanelsExceptCurrentFiltered
+    to fill the same list. That is the wider filtered fallback.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: GetPositiveSignedRNG is called and then svc 6 (a divide) takes the remainder by the list count,
+    giving a random index into the list. The selected entry is split into a low 3-bit field and a high
+    nibble as the return values.
+open_questions:
+- The meaning of the two nibbles in the returned byte is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_8104EF8 -> aiAttack_pickRandomFilteredPanel_8104EF8
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8104EF8

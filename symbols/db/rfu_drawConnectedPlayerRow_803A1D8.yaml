@@ -1,0 +1,65 @@
+name: rfu_drawConnectedPlayerRow_803A1D8
+address: '0x0803A1D8'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_drawConnectedPlayerRow_803A1D8. Draws one row of wireless connection info
+  for row index r6. It draws two glyph strings at fixed x positions 0x27 and 0x7b, with y offset 0x23
+  plus 0x20 per row, then clears that row''s style flag.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: rfu_drawConnectedPlayerEntries calls it in a loop over up to 4 entries with a 0x20 row stride,
+    which matches the row offset computed here (0x23 + 0x20 * row).
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A1D8|rfu_drawConnectedPlayerRow_803A1D8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It draws two glyph strings from the object's fields at offsets 0x24 and 0x26, at x positions
+    0x27 and 0x7b, and then calls submenu_setRowStyleFlag with the row and flag 0.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_stepFrame also calls it four times in a fixed loop, so the same row drawer may be shared
+    with battle UI. That makes the RFU name less certain.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first sprite_drawGlyphString call uses x = 0x24 + 3 = 0x27 and y = 0x23 + 0x20 * r6, with
+    the string from [r5,#0x24] and the buffer pointer from sub_803C458 in r3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A1D8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The second call uses x = 0x7b, the same row offset, the string from [r5,#0x26], and the second
+    buffer pointer in r3.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: submenu_setRowStyleFlag is called with r6 (the row) and 0, which clears the row's style flag,
+    matching the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller rfu_drawConnectedPlayerEntries (status probable) draws wireless info with codes 0x27
+    and 0x7b and a stride of 0x20 per row, which matches the x positions and row offset used here.
+open_questions:
+- Whether the battle_stepFrame use draws the same kind of data or a different battle-side panel.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_803A1D8 -> rfu_drawConnectedPlayerRow_803A1D8
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_803A1D8

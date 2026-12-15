@@ -8728,7 +8728,7 @@ static inline call_stampRecordCounts_result call_stampRecordCounts(u32 r0) {
 }
 
 void reset_s2001c04_slots(u32 toolkit_addr);
-/* generated wrapper: sub_804ADD0 calls its typed function reset_s2001c04_slots directly (C values, no guest registers) */
+/* generated wrapper: submenu_resetS2001c04Slots_804ADD0 calls its typed function reset_s2001c04_slots directly (C values, no guest registers) */
 static inline void call_sub_804ADD0(void) {
     reset_s2001c04_slots(A_eToolkit);
 }
@@ -9058,7 +9058,7 @@ Next submenu_clampListScrollWindow_804ADB0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804ADD0 ── */
+/* ── submenu_resetS2001c04Slots_804ADD0 ── */
 /* Reset bytes 0 and 2 of the toolkit's S2001c04 struct to 0xFF
  * (presumably the "empty / none" value). */
 void reset_s2001c04_slots(u32 toolkit_addr) {
@@ -9069,8 +9069,8 @@ void reset_s2001c04_slots(u32 toolkit_addr) {
     ST8((uintptr_t)state + 2, 0xFF);
 }
 
-/* sub_804ADD0(r10 = toolkit) */
-Next sub_804ADD0(void) {
+/* submenu_resetS2001c04Slots_804ADD0(r10 = toolkit) */
+Next submenu_resetS2001c04Slots_804ADD0(void) {
     reset_s2001c04_slots(R10);
     RETURN_TO_CALLER();
 }

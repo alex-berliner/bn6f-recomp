@@ -1,0 +1,63 @@
+name: battleObject_initSpriteAnimAndFlip_80E5D68
+address: '0x080E5D68'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAnimAndFlip_80E5D68. Initialises a battle object''s sprite:
+  loads its sprite and animation data, turns off the shadow, sets the palette and horizontal flip from
+  the object''s facing, then sets the object''s state to update.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: t4_0x49_80E5D44 is a state dispatcher whose state 0 runs an unnamed routine. This function is
+    that one-time setup step, and it ends by setting the state to CUR_STATE_UPDATE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5D68|battleObject_initSpriteAnimAndFlip_80E5D68'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It recomputes panel coordinates, loads sprite 0x80 with a fallback, loads animation data, clears
+    the shadow, sets the flag bit 2, resets the current animation to 0, sets palette 0, and applies the
+    flip from object_getFlip.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls sprite_load with 0x80, 0 and 0x10, then sprite_loadAnimationData, which matches
+    the 'loads its graphics and animation' part of the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5D68' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sprite_noShadow is called directly, and sprite_setPalette is called with 0, matching the shadow
+    and palette parts of the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFlip's result is passed to sprite_setFlip, and the state word at oBattleObject_CurStateActionPhaseAndPhaseInitialized
+    is set to CUR_STATE_UPDATE at the end, matching the facing and update-state parts.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function also sets bit 2 of oObjectHeader_Flags and clears CurAnim and CurAnimCopy before
+    setting the animation. The summary does not mention these, but they do not contradict it.
+open_questions:
+- The exact meaning of sprite_load argument 0x80 and the purpose of the flag bit 2 are not known from
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E5D68 -> battleObject_initSpriteAnimAndFlip_80E5D68
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E5D68

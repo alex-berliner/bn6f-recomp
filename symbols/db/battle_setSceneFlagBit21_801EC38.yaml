@@ -1,0 +1,57 @@
+name: battle_setSceneFlagBit21_801EC38
+address: '0x0801EC38'
+kind: function
+status: probable
+summary: 'Proposed name: battle_setSceneFlagBit21_801EC38. Sets bit 21 (mask 0x200000) in the battle state
+  flag word by calling flagSetBits_eStruct2035280_801BEB8 with that mask.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads the mask 1 shifted left by 0x15 (bit 21) into r0 and tail-calls flagSetBits_eStruct2035280_801BEB8,
+    which ORs r0 into the flag word at eStruct2035280+0x44. Nothing else happens.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatch_801DA48 runs a set of scene setup routines selected by a bit mask, with the battle
+    state struct in r5. This routine is one of those setup steps, so it marks a scene flag as part of
+    setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EC38|battle_setSceneFlagBit21_801EC38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads 1 and shifts it left by 0x15 (21), giving the single-bit mask 0x200000, then
+    calls the flag setter. Nothing else is done, and the return value is not used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EC38' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee ORs its argument into the flag word at eStruct2035280+0x44, so this function sets
+    bit 21 of that word. The +0x44 offset comes from the callee's note, not from this function's assembly.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller dispatch_801DA48 is a bit-mask dispatcher that runs one scene setup routine per bit.
+    A function that sets one fixed bit fits that pattern, though the caller's status is only probable.
+open_questions:
+- The game meaning of flag bit 21 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_801EC38 -> battle_setSceneFlagBit21_801EC38
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_801EC38

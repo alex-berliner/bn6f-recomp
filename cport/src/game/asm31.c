@@ -2785,13 +2785,13 @@ static inline call_sprite_setFlip_result_sub_80B8A3C call_sprite_setFlip_sub_80B
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result_sub_80B8A3C;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_sub_80B8A3C call_sub_8010DF6_sub_80B8A3C(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_sub_80B8A3C){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -4610,13 +4610,13 @@ static inline call_sprite_setFlip_result_sub_80B909C call_sprite_setFlip_sub_80B
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result_sub_80B909C;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_sub_80B909C call_sub_8010DF6_sub_80B909C(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_sub_80B909C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -6141,13 +6141,13 @@ static inline call_PlaySoundEffect_result_battle_landingPhase call_PlaySoundEffe
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result_battle_landingPhase;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_battle_landingPhase call_sub_8010DF6_battle_landingPhase(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_battle_landingPhase){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -6192,7 +6192,7 @@ static LandingResult update_landing_phase(u32 object_addr, u32 r1, u32 r2) {
 
         result.r0 = LANDING_FRAMES;
         result.r1 = 2;
-        /* C and V stay as sub_8010DF6 left them: pick compare operands that
+        /* C and V stay as battle_dispatchSpawnHelperByKind_8010DF6 left them: pick compare operands that
          * produce the same pair. */
         if (effect.v) {
             result.cmp_lhs = effect.c ? 0x80000000u : 0x7FFFFFFFu;
@@ -7601,13 +7601,13 @@ static inline call_sprite_setFlip_result_sub_80B99E4 call_sprite_setFlip_sub_80B
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result_sub_80B99E4;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_sub_80B99E4 call_sub_8010DF6_sub_80B99E4(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_sub_80B99E4){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -10551,13 +10551,13 @@ static inline call_sprite_setFlip_result_battle_initSpriteEffectObject call_spri
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result call_sub_8010DF6(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -10588,7 +10588,7 @@ static u32 init_sprite_effect_object(u32 object_addr) {
     u32 flip = call_object_getFlip_battle_initSpriteEffectObject(object_addr).r0;
     call_sprite_setFlip_battle_initSpriteEffectObject(flip, object_addr);
 
-    /* The state is stored through r5 as sub_8010DF6 leaves it */
+    /* The state is stored through r5 as battle_dispatchSpawnHelperByKind_8010DF6 leaves it */
     u32 updated_object = call_sub_8010DF6(2, 0xE, 1, object_addr).r5;
     G(BattleObject, updated_object)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
@@ -12791,13 +12791,13 @@ static inline call_sprite_setFlip_result_object_setupSpriteAndEnterUpdate call_s
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result_object_setupSpriteAndEnterUpdate;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_object_setupSpriteAndEnterUpdate call_sub_8010DF6_object_setupSpriteAndEnterUpdate(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_object_setupSpriteAndEnterUpdate){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -12826,7 +12826,7 @@ static u32 setup_sprite_and_enter_update(u32 obj_addr) {
     u32 flip = call_object_getFlip_object_setupSpriteAndEnterUpdate(obj_addr).r0;
     call_sprite_setFlip_object_setupSpriteAndEnterUpdate(flip, obj_addr);
 
-    /* The state is stored through r5 as sub_8010DF6 leaves it. */
+    /* The state is stored through r5 as battle_dispatchSpawnHelperByKind_8010DF6 leaves it. */
     u32 obj_after = call_sub_8010DF6_object_setupSpriteAndEnterUpdate(2, 0x10, 1, obj_addr).r5;
     G(BattleObject, obj_after)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
     return CUR_STATE_UPDATE;
@@ -14367,13 +14367,13 @@ static inline call_sprite_setFlip_result_battle_initObjectFromRelatedObject call
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result_battle_initObjectFromRelatedObject;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_battle_initObjectFromRelatedObject call_sub_8010DF6_battle_initObjectFromRelatedObject(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_battle_initObjectFromRelatedObject){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -15616,13 +15616,13 @@ static inline call_sprite_setFlip_result_sub_80BB2C4 call_sprite_setFlip_sub_80B
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result_sub_80BB2C4;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_sub_80BB2C4 call_sub_8010DF6_sub_80BB2C4(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_sub_80BB2C4){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -18498,13 +18498,13 @@ static inline call_sprite_setFlip_result_sub_80BBBBC call_sprite_setFlip_sub_80B
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result_sub_80BBBBC;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_sub_80BBBBC call_sub_8010DF6_sub_80BBBBC(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_sub_80BBBBC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -18535,7 +18535,7 @@ static u32 init_battle_object_sub_80BBBBC(u32 obj) {
     return CUR_STATE_UPDATE;
 }
 
-/* battleObject_initPanelSpriteAndState_80BBBBC(r5 = battle object); C and V are left as sub_8010DF6 set them */
+/* battleObject_initPanelSpriteAndState_80BBBBC(r5 = battle object); C and V are left as battle_dispatchSpawnHelperByKind_8010DF6 set them */
 Next battleObject_initPanelSpriteAndState_80BBBBC(void) {
     R0 = init_battle_object_sub_80BBBBC(R5);
     SET_FLAGS_NZ(R0);
@@ -22417,13 +22417,13 @@ static inline call_sprite_setFlip_result_battle_spawnNaviSprite call_sprite_setF
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result_battle_spawnNaviSprite;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_battle_spawnNaviSprite call_sub_8010DF6_battle_spawnNaviSprite(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_battle_spawnNaviSprite){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -23050,13 +23050,13 @@ static inline call_sprite_setFlip_result_battle_initDblHeroSprite call_sprite_se
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result_battle_initDblHeroSprite;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_battle_initDblHeroSprite call_sub_8010DF6_battle_initDblHeroSprite(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_battle_initDblHeroSprite){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -24785,13 +24785,13 @@ static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battle_initObjectFrom
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result_battle_initObjectFromParam1Table;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_battle_initObjectFromParam1Table call_sub_8010DF6_battle_initObjectFromParam1Table(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_battle_initObjectFromParam1Table){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -27153,13 +27153,13 @@ static inline call_sprite_setFlip_result_sub_80BDBC8 call_sprite_setFlip_sub_80B
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result_sub_80BDBC8;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_sub_80BDBC8 call_sub_8010DF6_sub_80BDBC8(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_sub_80BDBC8){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -33031,7 +33031,7 @@ Next object_playSfxAndWait(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80BF324 ── */
+/* ── battleObject_runTwoEntryPhaseHandler_80BF324 ── */
 /* Call a phase handler through its code address. The original also leaves the
  * phase offset in r0 and the handler address in r1 on entry to the handler. */
 static void call_phase_handler_sub_80BF324(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
@@ -33050,8 +33050,8 @@ static void run_current_phase_sub_80BF324(u32 object_addr) {
     call_phase_handler_sub_80BF324(phase, handler);
 }
 
-/* sub_80BF324(r5 = battle object); registers and flags are left as the handler sets them */
-Next sub_80BF324(void) {
+/* battleObject_runTwoEntryPhaseHandler_80BF324(r5 = battle object); registers and flags are left as the handler sets them */
+Next battleObject_runTwoEntryPhaseHandler_80BF324(void) {
     run_current_phase_sub_80BF324(R5);
     RETURN_TO_CALLER();
 }
@@ -36859,15 +36859,15 @@ Next battle_spawnOnRelatedDeath(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C0136 ── */
+/* ── battleObject_setField60IfNonNull_80C0136 ── */
 /* Set the word at +0x60 of an object to 1; a null pointer is ignored. */
 static void set_object_field_60(u32 object) {
     if (object != 0)
         ST32(object + 0x60, 1);
 }
 
-/* sub_80C0136(r0 = object pointer or 0); r5 is left as the caller had it */
-Next sub_80C0136(void) {
+/* battleObject_setField60IfNonNull_80C0136(r0 = object pointer or 0); r5 is left as the caller had it */
+Next battleObject_setField60IfNonNull_80C0136(void) {
     set_object_field_60(R0);
     RETURN_TO_CALLER();
 }
@@ -44469,13 +44469,13 @@ static inline call_sprite_setFlip_result_battle_initR5ObjectSpriteAndState call_
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result_battle_initR5ObjectSpriteAndState;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_battle_initR5ObjectSpriteAndState call_sub_8010DF6_battle_initR5ObjectSpriteAndState(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_battle_initR5ObjectSpriteAndState){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -48595,13 +48595,13 @@ static inline call_sprite_setFlip_result_battle_initSpriteFromSourceObject call_
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result_battle_initSpriteFromSourceObject;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_battle_initSpriteFromSourceObject call_sub_8010DF6_battle_initSpriteFromSourceObject(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_battle_initSpriteFromSourceObject){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -53486,13 +53486,13 @@ static inline call_sprite_setFlip_result_sub_80C4848 call_sprite_setFlip_sub_80C
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result_sub_80C4848;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result_sub_80C4848 call_sub_8010DF6_sub_80C4848(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result_sub_80C4848){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 

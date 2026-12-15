@@ -1,0 +1,58 @@
+name: ow_releaseOverworldMapObject_80A549C
+address: '0x080A549C'
+kind: function
+status: probable
+summary: 'Proposed name: ow_releaseOverworldMapObject_80A549C. Releases an overworld map object slot by
+  calling FreeOverworldMapObject, used as a per-mode cleanup step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function only saves lr, calls FreeOverworldMapObject, and restores pc. It is a thin wrapper
+    that does nothing else.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatchModeHandler_80A5428 picks a per-mode handler for an object, so this wrapper is one of
+    the handlers that frees the object when its mode ends. FreeOverworldMapObject clears the allocation
+    bit and frees the slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A549C|ow_releaseOverworldMapObject_80A549C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is only push lr, bl FreeOverworldMapObject, pop pc. The function's sole action is to
+    release an overworld map object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A549C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee FreeOverworldMapObject clears the object's active bit in the global allocation bitfield,
+    marks the slot free and unmarks it in the sprite system. That matches releasing the slot.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller dispatchModeHandler_80A5428 dispatches to per-mode handlers chosen by [r5+8]. The
+    caller does not say this function is a cleanup handler, so the cleanup role is an inference from its
+    only action.
+open_questions:
+- Which mode value selects this handler is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80A549C -> ow_releaseOverworldMapObject_80A549C
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A549C

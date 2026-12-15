@@ -6613,19 +6613,19 @@ static inline call_sub_8011268_result call_sub_8011268(u32 r0, u32 r3, u32 r5) {
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result call_sub_8010DF6(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* sub_8011420: a zero selector (r0) passes arg1 (r1) to dispatchMode_8011268 as its
  * first argument. Otherwise, mode 2 goes in r0, the selector goes in r1, and
- * sub_8010DF6 runs. Both callees leave their results in r5-r12 through their
+ * battle_dispatchSpawnHelperByKind_8010DF6 runs. Both callees leave their results in r5-r12 through their
  * wrappers, so this function writes no outputs itself. */
 static void sub_8011420_dispatch(u32 selector, u32 arg1, u32 arg2, u32 arg3, u32 arg5) {
     if (selector == 0) {
@@ -8350,7 +8350,7 @@ Next battle_resetAIAttackVars(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8011F10 ── */
+/* ── aiAttack_initAiSetupVars_8011F10 ── */
 /* Value the setup reports back to its caller; the code here does not show what it selects. */
 #define AI_SETUP_RESULT 0x1C
 
@@ -8389,8 +8389,8 @@ static AISetupOutcome init_ai_attack_vars_sub_8011F10(AIAttackVars *attack_vars)
     };
 }
 
-/* sub_8011F10(AI attack vars) -> r0, r1, NZ of r0 */
-Next sub_8011F10(void) {
+/* aiAttack_initAiSetupVars_8011F10(AI attack vars) -> r0, r1, NZ of r0 */
+Next aiAttack_initAiSetupVars_8011F10(void) {
     AISetupOutcome outcome = init_ai_attack_vars_sub_8011F10(G(AIAttackVars, R7));
     R0 = outcome.result;
     R1 = outcome.difficulty_tier;

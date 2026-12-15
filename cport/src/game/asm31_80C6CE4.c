@@ -1870,10 +1870,10 @@ static inline call_battle_markSubobjectsMatchingPanelY_result call_battle_markSu
 }
 
 typedef struct { u32 r3; } call_sub_80C791E_result;
-/* register form: generated wrapper: sub_80C791E has no typed C interface yet */
+/* register form: generated wrapper: battleObject_setLinkedObjectsState_80C791E has no typed C interface yet */
 static inline call_sub_80C791E_result call_sub_80C791E(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80C791E);
+    GUEST_CALL(battleObject_setLinkedObjectsState_80C791E);
     return (call_sub_80C791E_result){ R3 };
 }
 
@@ -2823,7 +2823,7 @@ Next battle_markSubobjectsMatchingPanelY(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C791E ── */
+/* ── battleObject_setLinkedObjectsState_80C791E ── */
 /* The object (r5) keeps up to three pointers to linked objects from offset 0x64. */
 #define LINKED_OBJECT_LIST_OFFSET 0x64
 #define LINKED_OBJECT_COUNT       3
@@ -2845,8 +2845,8 @@ static u32 set_linked_objects_state(u32 object) {
     return slot;
 }
 
-/* sub_80C791E(r5 = object) -> r3 */
-Next sub_80C791E(void) {
+/* battleObject_setLinkedObjectsState_80C791E(r5 = object) -> r3 */
+Next battleObject_setLinkedObjectsState_80C791E(void) {
     R3 = set_linked_objects_state(R5);
     RETURN_TO_CALLER();
 }
@@ -65307,7 +65307,7 @@ Next object_processCollision(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D6FDC ── */
+/* ── battleObject_playSoundAndWaitThenAdvance_80D6FDC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_80D6FDC;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
@@ -65346,8 +65346,8 @@ static u32 wait_after_sound_then_advance(u32 r1, u32 r2, u32 object_addr) {
     return r1;
 }
 
-/* sub_80D6FDC(r2, r5 = battle object) -> r1 */
-Next sub_80D6FDC(void) {
+/* battleObject_playSoundAndWaitThenAdvance_80D6FDC(r2, r5 = battle object) -> r1 */
+Next battleObject_playSoundAndWaitThenAdvance_80D6FDC(void) {
     R1 = wait_after_sound_then_advance(R1, R2, R5);
     RETURN_TO_CALLER();
 }

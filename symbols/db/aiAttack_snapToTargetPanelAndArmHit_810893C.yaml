@@ -1,0 +1,63 @@
+name: aiAttack_snapToTargetPanelAndArmHit_810893C
+address: '0x0810893C'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_snapToTargetPanelAndArmHit_810893C. Counts down StepTimer. When it runs
+  out, it sets CurAnim to 3, moves the object onto its target panel, recomputes its pixel position and
+  collision panels, resets StepTimer to 3 and arms HitElement to 0x1C.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: aiAttack_dispatchHitElementStep_810874A dispatches to this routine by the HitElement byte, so
+    it is one step of a hit-element attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810893C|aiAttack_snapToTargetPanelAndArmHit_810893C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine counts down StepTimer and returns early while it is positive. On expiry it copies
+    the target panel X and Y from the AI attack vars into the object's panel fields, then calls object_setCoordinatesFromPanels
+    and object_updateCollisionPanels to move it there. It sets CurAnim to 3, reloads StepTimer with 3,
+    and sets HitElement to 0x1c for the next step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: StepTimer is decremented first. The branch to locret is taken while the result is greater than
+    zero, so the body runs only when the timer has run out.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810893C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine copies TargetPanelX and TargetPanelY into the object's PanelX and PanelY. This is
+    the snap to the target panel.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls object_setCoordinatesFromPanels to recompute pixel coordinates and object_updateCollisionPanels
+    to sync the collision record and facing. Both are confirmed and match the snap step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets HitElement to 0x1C at the end, which arms the next hit element as the summary says.
+    The timer is reloaded to 3, which is a short delay the summary does not mention.
+open_questions:
+- The exact meaning of animation 3 and of hit element 0x1c is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_810893C -> aiAttack_snapToTargetPanelAndArmHit_810893C
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_810893C

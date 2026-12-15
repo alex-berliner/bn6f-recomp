@@ -6622,13 +6622,13 @@ static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battleObject_initSpri
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result;
-/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
 static inline call_sub_8010DF6_result call_sub_8010DF6(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_8010DF6);
+    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
     return (call_sub_8010DF6_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 

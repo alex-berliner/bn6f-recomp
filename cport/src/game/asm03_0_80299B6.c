@@ -4652,15 +4652,15 @@ Next stateMachine_updateAndDispatch_802B734(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802B75C ── */
+/* ── stateMachine_setStateWordTo4_802B75C ── */
 /* Set the state word of the structure in r5 to 4 and return 0. */
 static u32 set_state_word_to_4(u32 state_addr) {
     ST32(state_addr, 4);
     return 0;
 }
 
-/* sub_802B75C(r5 = state structure) -> r0 = 0 */
-Next sub_802B75C(void) {
+/* stateMachine_setStateWordTo4_802B75C(r5 = state structure) -> r0 = 0 */
+Next stateMachine_setStateWordTo4_802B75C(void) {
     R0 = set_state_word_to_4(R5);
     RETURN_TO_CALLER();
 }
@@ -4837,10 +4837,10 @@ Next comm_waitCrossNetReady(void) {
 /* ── chipAnimFolderCycle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6; } call_sub_802B9E4_result;
-/* register form: generated wrapper: sub_802B9E4 has no typed C interface yet */
+/* register form: generated wrapper: chip_queueVariantGfxCopy_802B9E4 has no typed C interface yet */
 static inline call_sub_802B9E4_result call_sub_802B9E4(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_802B9E4);
+    GUEST_CALL(chip_queueVariantGfxCopy_802B9E4);
     return (call_sub_802B9E4_result){ R2, R3, R4, R5, R6 };
 }
 
@@ -5033,10 +5033,10 @@ Next chip_drawNameGlyphStrip_802B8B0(void) {
 /* ── chip_previewPlaySoundAfterDelay_802B8E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_sub_802B9E4_result_sub_802B8E0;
-/* register form: generated wrapper: sub_802B9E4 has no typed C interface yet */
+/* register form: generated wrapper: chip_queueVariantGfxCopy_802B9E4 has no typed C interface yet */
 static inline call_sub_802B9E4_result_sub_802B8E0 call_sub_802B9E4_sub_802B8E0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_802B9E4);
+    GUEST_CALL(chip_queueVariantGfxCopy_802B9E4);
     return (call_sub_802B9E4_result_sub_802B8E0){ R1, R2, R3, R4, R5, R6 };
 }
 
@@ -5074,7 +5074,7 @@ struct wait_regs {
     u32 r4, r5, r6;
 };
 
-/* Run the per-frame update (sub_802B9E4) and count frames. After 0x18 frames,
+/* Run the per-frame update (chip_queueVariantGfxCopy_802B9E4) and count frames. After 0x18 frames,
  * call sound_previewPlayIfReady at a position derived from the object's column
  * and row, then move the object to state 0x10 with substate and timer reset. */
 static struct wait_regs update_and_wait(u32 object) {
@@ -5110,10 +5110,10 @@ Next chip_previewPlaySoundAfterDelay_802B8E0(void) {
 /* ── chip_previewShowSelectedChip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_sub_802B9E4_result_chip_previewShowSelectedChip;
-/* register form: generated wrapper: sub_802B9E4 has no typed C interface yet */
+/* register form: generated wrapper: chip_queueVariantGfxCopy_802B9E4 has no typed C interface yet */
 static inline call_sub_802B9E4_result_chip_previewShowSelectedChip call_sub_802B9E4_chip_previewShowSelectedChip(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_802B9E4);
+    GUEST_CALL(chip_queueVariantGfxCopy_802B9E4);
     return (call_sub_802B9E4_result_chip_previewShowSelectedChip){ R1, R2, R3, R4, R5, R6 };
 }
 
@@ -5323,7 +5323,7 @@ Next chip_previewWaitForFadeEnd_802B9D4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802B9E4 ── */
+/* ── chip_queueVariantGfxCopy_802B9E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6; } call_copy_queue8Bytes_result_sub_802B9E4;
 /* register form: generated wrapper: copy_queue8Bytes has no typed C interface yet */
@@ -5348,8 +5348,8 @@ static void queue_copy_for_state(u32 object) {
     call_copy_queue8Bytes_sub_802B9E4(variant);
 }
 
-/* sub_802B9E4(r5 = object); r0 and r1 are preserved */
-Next sub_802B9E4(void) {
+/* chip_queueVariantGfxCopy_802B9E4(r5 = object); r0 and r1 are preserved */
+Next chip_queueVariantGfxCopy_802B9E4(void) {
     u32 saved_r0 = R0;
     u32 saved_r1 = R1;
     queue_copy_for_state(R5);

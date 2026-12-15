@@ -8592,11 +8592,11 @@ static inline call_custMenu_matchChipComboPattern_result call_custMenu_matchChip
 }
 
 typedef struct { u32 r0, r3, r4; } call_sub_8029328_result;
-/* register form: generated wrapper: sub_8029328 has no typed C interface yet */
+/* register form: generated wrapper: custMenu_countUsedChipQueueEntries_8029328 has no typed C interface yet */
 static inline call_sub_8029328_result call_sub_8029328(u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(sub_8029328);
+    GUEST_CALL(custMenu_countUsedChipQueueEntries_8029328);
     return (call_sub_8029328_result){ R0, R3, R4 };
 }
 
@@ -8938,7 +8938,7 @@ Next custMenu_formProgramAdvance_80292CC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8029328 ── */
+/* ── custMenu_countUsedChipQueueEntries_8029328 ── */
 /* Bits of a list entry that make it count (bit 0 and the high byte are ignored). */
 #define LIST_ENTRY_MASK 0xFE
 /* Offset of the halfword list within a record. */
@@ -8960,8 +8960,8 @@ static u32 count_used_list_entries(u32 record_offset, u32 length) {
     return used;
 }
 
-/* sub_8029328(r1 = record offset, r2 = list length) -> r0 = count, r3 = entry mask */
-Next sub_8029328(void) {
+/* custMenu_countUsedChipQueueEntries_8029328(r1 = record offset, r2 = list length) -> r0 = count, r3 = entry mask */
+Next custMenu_countUsedChipQueueEntries_8029328(void) {
     R0 = count_used_list_entries(R1, R2);
     R3 = LIST_ENTRY_MASK;   /* the original leaves its mask in r3 */
     RETURN_TO_CALLER();

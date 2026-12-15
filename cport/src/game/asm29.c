@@ -4269,7 +4269,7 @@ Next battleObject_loadListEntryScript_80A6D8A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A6DAC ── */
+/* ── battleObject_resetActionStateForKind_80A6DAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_sub_80A6DAC;
 /* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
@@ -4294,8 +4294,8 @@ static bool reset_object_and_add_for_kind_24(u32 object, u32 kind) {
     return true;
 }
 
-/* sub_80A6DAC(r5 = object, r6 = kind) -> Z clear if the add was done */
-Next sub_80A6DAC(void) {
+/* battleObject_resetActionStateForKind_80A6DAC(r5 = object, r6 = kind) -> Z clear if the add was done */
+Next battleObject_resetActionStateForKind_80A6DAC(void) {
     u32 added = reset_object_and_add_for_kind_24(R5, R6);
     SET_FLAGS_NZ(added);
     RETURN_TO_CALLER();
@@ -15426,7 +15426,7 @@ static inline void call_sprite_setPalette_object_initSprite(u32 r0, u32 r5) {
 }
 
 u32 get_palette_work_byte_shifted(u32 offset);
-/* generated wrapper: sub_80AA134 calls its typed function get_palette_work_byte_shifted directly (C values, no guest registers) */
+/* generated wrapper: object_readPaletteWorkByteShifted_80AA134 calls its typed function get_palette_work_byte_shifted directly (C values, no guest registers) */
 static inline u32 call_sub_80AA134(u32 offset) {
     return get_palette_work_byte_shifted(offset);
 }
@@ -15442,12 +15442,12 @@ static inline call_object_stepApproachTarget_result call_object_stepApproachTarg
 /* Field offsets of the overworld object set up here (r5 in the original). */
 enum {
     InitObj_Flags          = 0x00,
-    InitObj_Param          = 0x04,  /* input to sub_80AA134 */
+    InitObj_Param          = 0x04,  /* input to object_readPaletteWorkByteShifted_80AA134 */
     InitObj_SpriteIndex    = 0x05,
     InitObj_Animation      = 0x06,
     InitObj_SpritePriority = 0x07,
     InitObj_State          = 0x08,
-    InitObj_ParamResult    = 0x14,  /* what sub_80AA134 returned */
+    InitObj_ParamResult    = 0x14,  /* what object_readPaletteWorkByteShifted_80AA134 returned */
     InitObj_Unk24          = 0x24
 };
 
@@ -15491,7 +15491,7 @@ Next object_initSprite(void) {
 /* ── object_stepApproachTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_palette_work_byte_shifted(u32 offset);
-/* generated wrapper: sub_80AA134 calls its typed function get_palette_work_byte_shifted directly (C values, no guest registers) */
+/* generated wrapper: object_readPaletteWorkByteShifted_80AA134 calls its typed function get_palette_work_byte_shifted directly (C values, no guest registers) */
 static inline u32 call_sub_80AA134_object_stepApproachTarget(u32 offset) {
     return get_palette_work_byte_shifted(offset);
 }
@@ -15591,7 +15591,7 @@ Next palette_copyTableRow_80AA104(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA134 ── */
+/* ── object_readPaletteWorkByteShifted_80AA134 ── */
 /* Read a signed byte from the palette copy work buffer and return it
  * shifted into the upper halfword (value << 16). */
 u32 get_palette_work_byte_shifted(u32 offset) {
@@ -15600,8 +15600,8 @@ u32 get_palette_work_byte_shifted(u32 offset) {
     return value << 16;
 }
 
-/* sub_80AA134(r0 = byte offset into paletteCopyWorkBuffer) -> r0 */
-Next sub_80AA134(void) {
+/* object_readPaletteWorkByteShifted_80AA134(r0 = byte offset into paletteCopyWorkBuffer) -> r0 */
+Next object_readPaletteWorkByteShifted_80AA134(void) {
     R0 = get_palette_work_byte_shifted(R0);
     RETURN_TO_CALLER();
 }

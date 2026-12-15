@@ -5094,7 +5094,7 @@ Next setupBattleBackground_801DDF6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801DE64 ── */
+/* ── battle_runSetupAndClearFlag_801DE64 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_call_sub_3005EBA_result_sub_801DE64;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
@@ -5156,7 +5156,7 @@ static Sub801DE64Result setup_and_clear_flag(u32 preserved_first, u32 preserved_
     return result;
 }
 
-Next sub_801DE64(void) {
+Next battle_runSetupAndClearFlag_801DE64(void) {
     Sub801DE64Result result = setup_and_clear_flag(R4, R5);
     R4 = result.preserved_first;
     R5 = result.preserved_second;

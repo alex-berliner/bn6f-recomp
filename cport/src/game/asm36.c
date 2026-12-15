@@ -9111,10 +9111,10 @@ static inline void call_storeWorkByte_813B920(u32 r0) {
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_sub_8136384_result;
-/* register form: generated wrapper: sub_8136384 has no typed C interface yet */
+/* register form: generated wrapper: navicust_clampPlacementCursorToGrid_8136384 has no typed C interface yet */
 static inline call_sub_8136384_result call_sub_8136384(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8136384);
+    GUEST_CALL(navicust_clampPlacementCursorToGrid_8136384);
     return (call_sub_8136384_result){ R2, R8, R9, R10, R11, R12 };
 }
 

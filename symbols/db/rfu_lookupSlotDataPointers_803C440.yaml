@@ -1,0 +1,65 @@
+name: rfu_lookupSlotDataPointers_803C440
+address: '0x0803C440'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_lookupSlotDataPointers_803C440. Looks up two data pointers for a slot index
+  (index times 4) from the tables at unk_200A3C0 and unk_200A3E0. If the first is null it falls back to
+  byte_803C46C, and if the second is null it falls back to byte_803C47C.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The index in r0 is scaled by 4 and used to read two word tables, unk_200A3E0 into r1 and unk_200A3C0
+    into r0. If r0 is zero it is replaced by byte_803C46C, and if r1 is zero it is replaced by byte_803C47C.
+    The function returns the pair as its result.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: rfu_drawConnectedPlayerEntries draws one wireless entry per slot and submenu_queueSlotIcons
+    loads one icon set per slot. Both fit a per-slot lookup that returns pointers to text or graphics
+    data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C440|rfu_lookupSlotDataPointers_803C440'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ow_attemptJackIn and sub_8039CB4 also call it, so the lookup is shared across the link, overworld
+    and menu code rather than belonging to one screen.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: lsl r0,r0,#2 scales the slot index to a 4-byte word offset, and both table reads use [r3,r0]
+    to fetch word pointers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C440' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: tst r0,r0 / bne loc_803C450 falls back to off_803C468 (byte_803C46C) when the first table entry
+    is zero, and tst r1,r1 / bne locret_803C456 falls back to off_803C478 (byte_803C47C) when the second
+    is zero. This is the default fallback the summary describes.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function is a leaf routine that returns r0 and r1 directly, with no stack use, which matches
+    a pure lookup.
+open_questions:
+- The exact meaning of the two tables and the two default blocks is not shown. The pointers could be names,
+  icons or status strings.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_803C440 -> rfu_lookupSlotDataPointers_803C440
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_803C440

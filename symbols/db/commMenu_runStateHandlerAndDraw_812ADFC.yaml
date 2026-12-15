@@ -1,0 +1,70 @@
+name: commMenu_runStateHandlerAndDraw_812ADFC
+address: '0x0812ADFC'
+kind: function
+status: probable
+summary: 'Proposed name: commMenu_runStateHandlerAndDraw_812ADFC. Comm-menu frame step. If the value from
+  eStruct200BC30_getJumpOffset00 is 8 and [r5+2] is nonzero, it advances the link battle frame. It then
+  calls the handler in a table at off_812AE30, indexed by the byte at [r5+2], runs battle_stepWaitForStateRunUpdate,
+  and draws the sprite via sprite_drawIfFlagSet_812B504 only when getJumpOffset00 returns 0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: HandleCommMenu81291E8 is a comm-menu state dispatcher that tail-calls handlers from a jump table,
+    and this function is one of those handlers, so it belongs to the comm menu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812ADFC|commMenu_runStateHandlerAndDraw_812ADFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It indexes a jump table with the state byte at [r5+2] and calls link_stepCommState, chatbox_dispatchEventByOffset,
+    or battle_initSceneFromFade. It then runs battle_stepWaitForStateRunUpdate and calls sprite_drawIfFlagSet_812B504
+    when the comm offset check passes.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table at off_812AE30 holds link_stepCommState, chatbox_dispatchEventByOffset and battle_initSceneFromFade.
+    The handler is picked by the byte at [r5+2] and called with mov lr, pc and bx r0. These are comm-related
+    handlers, which fits the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812ADFC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The byte at [r5+2] is used directly as the offset (ldr r0, [r0, r1]), not scaled by 4. Valid
+    states are therefore byte values 0, 4 and 8, which matches the 4-byte table entries.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The draw call runs only when eStruct200BC30_getJumpOffset00 returns 0, and sprite_drawIfFlagSet_812B504
+    draws only when bit 4 of [r5+0x1B] is set. The 'draws when comm mode allows' part is accurate.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The summary omits the conditional sub_803C612 call. It runs only when the jump offset is 8 and
+    [r5+2] is nonzero. Adding it makes the summary complete.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: HandleCommMenu81291E8 is the caller. It is described as tail-calling a handler, but this function
+    calls its handler with a normal call sequence and then keeps running, so the two are not the same
+    pattern.
+open_questions:
+- The exact meaning of each state in the jump table and the role of the sub_803C612 call are not fully
+  clear from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_812ADFC -> commMenu_runStateHandlerAndDraw_812ADFC
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_812ADFC

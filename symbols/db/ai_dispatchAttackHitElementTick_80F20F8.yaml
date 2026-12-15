@@ -1,0 +1,61 @@
+name: ai_dispatchAttackHitElementTick_80F20F8
+address: '0x080F20F8'
+kind: function
+status: probable
+summary: 'Proposed name: ai_dispatchAttackHitElementTick_80F20F8. Per-frame dispatcher: reads the hit
+  element byte and uses it as a byte offset into a six-entry table of attack handlers, then calls the
+  matching handler.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: playerObject_update_80EA484 runs the attack action each frame, and this function is the step
+    that picks the handler from the attack's hit element.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F20F8|ai_dispatchAttackHitElementTick_80F20F8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads HitElement from the AI attack variables, indexes a six-entry table of handler pointers,
+    and calls the chosen one with a bx through lr. The handlers are charge update, hit-frame damage, hitbox
+    activation, element tick, and return to idle.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads the handler table address, reads the hit element byte, and uses it as the offset
+    in a register-offset load. It then calls the handler with bx r1, so the handler is chosen by the hit
+    element value.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F20F8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table has six word entries, one for each handler listed in the callees. The hit element
+    values written elsewhere (4 in sub_80F1A60 and 8 in ai_tickAttackHitElem) are multiples of 4, so they
+    act as byte offsets into the table.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: playerObject_update_80EA484 is the caller in the neighbour list, which fits a per-frame attack
+    tick that runs the current handler.
+open_questions:
+- It is unclear whether this is the same dispatcher as the one for the step-based attack path in sub_80F2ED4,
+  or a separate player-side table.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80F20F8 -> ai_dispatchAttackHitElementTick_80F20F8
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F20F8

@@ -1,0 +1,66 @@
+name: battleObject_initHorizontalTravel_80DBCBA
+address: '0x080DBCBA'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initHorizontalTravel_80DBCBA. Sets the object''s X velocity to its
+  facing direction times 1.5 pixels per frame (0x60000 in 16.16), then sets its timer to the frames needed
+  to cross to the far panel column.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller sub_80DBC48 is described as a per-frame step that moves a battle object sideways
+    by its X velocity until its timer runs out, so this function is the setup half of that movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBCBA|battleObject_initHorizontalTravel_80DBCBA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It multiplies the front direction from object_getFrontDirection by 0x60000 and stores the result
+    in oBattleObject_XVelocity. It then picks target column 7 or 0 by alliance, gets that panel's X from
+    object_getCoordinatesForPanels, and takes the absolute distance from the object's X.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It divides that distance by the same 0x60000 speed through svc 6 (the GBA BIOS divide) and stores
+    the quotient as a halfword in oBattleObject_Timer, so the timer is a frame count for the crossing.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFrontDirection returns the +1 or -1 facing multiplier, which is multiplied by 0x60000
+    and stored to XVelocity. That gives a sideways speed with the facing sign.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBCBA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The target column is 7 when Alliance is 0 and 0 otherwise, on row 1. object_getCoordinatesForPanels
+    converts it to an X position, and the code takes the absolute distance from the object's X.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The distance is divided by the speed constant with svc 6, which looks like the GBA divide call,
+    and the result is stored to Timer. That gives the frame count to cross, matching the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_80DBC48 is a hypothesis that ticks sideways movement, which fits this setup function.
+open_questions:
+- The exact meaning of columns 0 and 7 as edge panels is inferred from the alliance check and not stated
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4045d948
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80DBCBA -> battleObject_initHorizontalTravel_80DBCBA
+  where: bn6f 0f5ca2a2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DBCBA

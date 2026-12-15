@@ -9246,7 +9246,7 @@ Next battle_getAttackDuration(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F2CE4 ── */
+/* ── ai_getAttackDurationFrames_80F2CE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_80F2CE4;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -9281,8 +9281,8 @@ static u32 get_flag_adjusted_duration(u32 object) {
     return duration;
 }
 
-/* sub_80F2CE4(r5 = battle object) -> r0 = duration in frames */
-Next sub_80F2CE4(void) {
+/* ai_getAttackDurationFrames_80F2CE4(r5 = battle object) -> r0 = duration in frames */
+Next ai_getAttackDurationFrames_80F2CE4(void) {
     R0 = get_flag_adjusted_duration(R5);
     RETURN_TO_CALLER();
 }
@@ -10220,7 +10220,7 @@ static void call_attack_step_sub_80F4C24(u32 stepOffset, u32 handler, u32 attack
 }
 
 /* Run the current step of the attack. The byte read from the attack vars is a byte offset
- * into the step table: choose a panel (ai_attackChoosePanelStep), sub_80F4CB4, sub_80F4CFA. */
+ * into the step table: choose a panel (ai_attackChoosePanelStep), aiAttack_moveToFuturePanelThenArmHit_80F4CB4, sub_80F4CFA. */
 static void run_attack_step_sub_80F4C24(u32 attackVars_addr) {
     AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     u32 stepOffset = attackVars->HitElement;
@@ -19174,7 +19174,7 @@ Next battleObject_syncPanelCacheTick_80FDEFC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FDF38 ── */
+/* ── battleObject_clearObjectAndAiFlags_80FDF38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_object_clearFlag_result_sub_80FDF38;
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
@@ -19206,8 +19206,8 @@ static void clear_object_and_ai_flags(u32 object) {
     call_ClearAIDataUnk0x48Flag_sub_80FDF38(CLEARED_AI_DATA_FLAG, object);
 }
 
-/* sub_80FDF38(r5 = battle object) */
-Next sub_80FDF38(void) {
+/* battleObject_clearObjectAndAiFlags_80FDF38(r5 = battle object) */
+Next battleObject_clearObjectAndAiFlags_80FDF38(void) {
     clear_object_and_ai_flags(R5);
     RETURN_TO_CALLER();
 }

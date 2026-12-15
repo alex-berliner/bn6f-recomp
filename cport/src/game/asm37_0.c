@@ -2155,13 +2155,13 @@ Next applyNavicustPrograms_813C684(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813C808 ── */
+/* ── navicust_doNothingProgramHandler_813C808 ── */
 /* Empty stub in the original game: does nothing. */
 static void do_nothing_813C808(void) {
 }
 
-/* sub_813C808() */
-Next sub_813C808(void) {
+/* navicust_doNothingProgramHandler_813C808() */
+Next navicust_doNothingProgramHandler_813C808(void) {
     do_nothing_813C808();
     RETURN_TO_CALLER();
 }
