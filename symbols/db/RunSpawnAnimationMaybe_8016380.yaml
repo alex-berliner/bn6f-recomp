@@ -1,7 +1,7 @@
 name: RunSpawnAnimationMaybe_8016380
 address: '0x08016380'
 kind: function
-status: hypothesis
+status: probable
 summary: Per-object step that reads the AI disable-counter-decrement byte. When that byte is zero it runs the generic
   phase handler. When it is set it runs the spawn-animation phase dispatcher.
 evidence:
@@ -21,6 +21,23 @@ evidence:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunSpawnAnimationMaybe_8016380' bn6f | grep -v '// symdb:'
   result: '68 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11091; null deterministic): return:0:
+    oam@11093 x118, palette@11093 x99, vram_bg@11093 x114, vram_obj@11093 x114, display_io@11094 x856, sound_io@11094
+    x184, screen@22 x59; return:1: oam@11093 x118, palette@11093 x99, vram_bg@11093 x114, vram_obj@11093 x114, display_io@11094
+    x856, sound_io@11094 x184, screen@22 x59; skip: oam@11093 x118, palette@11093 x99, vram_bg@11093 x114, vram_obj@11093
+    x114, display_io@11093 x976, sound_io@11093 x204, screen@22 x59. Screenshots: At frame 32 the baseline shows
+    only Megaman on the field while the patched run shows the Grand Man boss sprite; at frame 82 the patched chip-select
+    window shows a Grand Man label that the baseline lacks. Return:0 and return:1 look the same. Verdict probable:
+    The visible change is in how the boss object appears on the field, which fits a per-object spawn-animation step,
+    but it does not single out a spawn dispatcher over other per-object logic.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function RunSpawnAnimationMaybe_8016380 --intervention skip --route scn_battles1_virus
+    --frames 120
+  result: 'skip: oam@11093 x118, palette@11093 x99, vram_bg@11093 x114, vram_obj@11093 x114, display_io@11093 x976,
+    sound_io@11093 x204, screen@22 x59'
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - 'The name may be wrong: The name says it runs the spawn animation. The code only does that when the disable-counter
@@ -29,6 +46,7 @@ open_questions:
   may reflect that uncertainty.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition

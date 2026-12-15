@@ -65,6 +65,16 @@ evidence:
     halfword, and performs no stores to memory.
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11701; null deterministic): return:0:
+    display_io@11702 x1188, sound_io@11702 x198; return:1: display_io@11702 x1188, sound_io@11702 x198; skip: display_io@11702
+    x1200, sound_io@11702 x200. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
+    anchors differ (x1188 and x198), with no screen change, so the packet says nothing about the proposed slot scan.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_800A86E --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: display_io@11702 x1200, sound_io@11702 x200'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -99,6 +109,7 @@ open_questions:
 - Is the HP load ever needed, or is it dead code from an edited body?
 sources:
 - tools/wf run convert-20261008-231241
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_800A86E(void)
   params: []

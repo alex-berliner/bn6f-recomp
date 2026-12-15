@@ -1,7 +1,7 @@
 name: tooManyGigasMegasAntiCheatHappensHere_800B022
 address: '0x0800B022'
 kind: function
-status: hypothesis
+status: probable
 summary: Checks whether a chip is a Mega or Giga chip that the player has already used or drawn too many times,
   and if so, flags it so it can be replaced with an error chip.
 evidence:
@@ -22,12 +22,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tooManyGigasMegasAntiCheatHappensHere_800B022' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11143; null deterministic): return:0:
+    display_io@11155 x888, sound_io@11155 x148; return:1: palette@11145 x15, vram_bg@11145 x118, vram_obj@11145
+    x118, display_io@11145 x480, sound_io@11145 x80, screen@76 x27; skip: palette@11145 x15, vram_bg@11145 x118,
+    vram_obj@11145 x118, display_io@11145 x1152, sound_io@11145 x192, screen@76 x27. Screenshots: return:0 matches
+    the baseline; return:1 and skip show the chip-select panel with the Cannon chip drawn red and the chip slots
+    greyed, where the baseline shows the normal Cannon chip, and the Lan message stays the same. Verdict probable:
+    A check that flags a Mega or Giga chip for replacement would show that chip as unusable in chip select, which
+    matches the red flagged chip, but any generic chip-blocking check would look the same.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function tooManyGigasMegasAntiCheatHappensHere_800B022 --intervention skip --route
+    scn_battles1_virus --frames 120
+  result: 'skip: palette@11145 x15, vram_bg@11145 x118, vram_obj@11145 x118, display_io@11145 x1152, sound_io@11145
+    x192, screen@76 x27'
 open_questions:
 - The final pop {r0} overwrites the return value of validateChipCode_8006EE8 with the saved battle-effects flag
   word, so it is unclear what the function actually returns. The meaning of the 0x1B and 0x1C values in the high
   bits of the chip word is not stated. The chip class byte at offset 7 is only inferred to be Mega or Giga.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition

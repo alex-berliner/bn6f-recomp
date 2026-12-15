@@ -1,7 +1,7 @@
 name: sub_80F9E58
 address: '0x080F9E58'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: ai_getTierTimingValue_80F9E58. Returns one timing value from the AI difficulty tier table,
   using a second table of bytes.'
 evidence:
@@ -16,11 +16,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9E58|ai_getTierTimingValue_80F9E58' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11492; null deterministic): return:0:
+    oam@11502 x107, palette@11502 x26, vram_bg@11502 x75, vram_obj@11502 x75, display_io@11493 x874, sound_io@11493
+    x426, screen@46 x56; return:1: oam@11502 x107, palette@11502 x26, vram_bg@11502 x75, vram_obj@11502 x75, display_io@11493
+    x874, sound_io@11493 x426, screen@46 x56; skip: oam@11521 x70, palette@11521 x9, vram_bg@11521 x39, vram_obj@11521
+    x39, display_io@11519 x644, sound_io@11519 x242, screen@66 x38. Screenshots: Between frames 46 and 106 the patched
+    run shows the Grand Man sprite and a MEGAMAN DELETED banner at frames where the baseline does not, and the diff
+    panel marks the sprite area. Return:0 and return:1 look the same. Verdict probable: Sprites appearing and disappearing
+    at different frames is consistent with a timing value driving animation, but the change is large and does not
+    single out a timing table.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_80F9E58 --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: oam@11502 x107, palette@11502 x26, vram_bg@11502 x75, vram_obj@11502 x75, display_io@11493
+    x874, sound_io@11493 x426, screen@46 x56'
 open_questions:
 - The game meaning of this second table (for example speed, delay or spacing) is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

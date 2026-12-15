@@ -1,7 +1,7 @@
 name: sub_80FA0B0
 address: '0x080FA0B0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: ai_lungeAttackDispatchStep_80FA0B0. Runs the current lunge attack step, picking one of
   three step handlers by the object''s hit element index.'
 evidence:
@@ -16,12 +16,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA0B0|ai_lungeAttackDispatchStep_80FA0B0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11409; null deterministic): return:0:
+    oam@11412 x117, palette@11414 x106, vram_bg@11414 x111, vram_obj@11414 x111, display_io@11410 x900, sound_io@11410
+    x180, screen@20 x59; return:1: oam@11412 x117, palette@11414 x106, vram_bg@11414 x111, vram_obj@11414 x111,
+    display_io@11410 x900, sound_io@11410 x180, screen@20 x59; skip: oam@11412 x117, palette@11414 x106, vram_bg@11414
+    x111, vram_obj@11414 x111, display_io@11412 x900, sound_io@11412 x180, screen@20 x59. Screenshots: Baseline
+    and patched frames both show the boss in the field, and the patched frames show the boss sprite in a different
+    pose or position, with the diff concentrated on the boss at frames 20, 50 and 80. Verdict probable: A lunge
+    attack step would move the boss sprite as seen, but any boss attack or movement step would produce the same
+    kind of change, so it does not single out a lunge.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_80FA0B0 --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: oam@11412 x117, palette@11414 x106, vram_bg@11414 x111, vram_obj@11414 x111, display_io@11410
+    x900, sound_io@11410 x180, screen@20 x59'
 open_questions:
 - The exact meaning of each hit element index is not given in the context, so the lunge label for the whole table
   is inferred from the callee names.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

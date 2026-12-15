@@ -1,7 +1,7 @@
 name: sub_80F9D74
 address: '0x080F9D74'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: ai_dispatchScriptStateTick_80F9D74. Runs the AI script tick for the object''s current AI
   state by indexing a handler table with the script id.'
 evidence:
@@ -16,11 +16,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9D74|ai_dispatchScriptStateTick_80F9D74' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11408; null deterministic): return:0:
+    oam@11412 x116, palette@11414 x105, vram_bg@11414 x110, vram_obj@11414 x110, display_io@11410 x888, sound_io@11410
+    x173, screen@20 x59; return:1: oam@11412 x116, palette@11414 x105, vram_bg@11414 x110, vram_obj@11414 x110,
+    display_io@11410 x888, sound_io@11410 x173, screen@20 x59; skip: oam@11412 x116, palette@11414 x105, vram_bg@11414
+    x110, vram_obj@11414 x110, display_io@11409 x900, sound_io@11409 x175, screen@20 x59. Screenshots: Baseline
+    and patched frames both show the battle field with the boss, but in the patched frames the boss sprite is drawn
+    in a different pose and position, the diff is concentrated on the boss, and the boss HP counter reads 1499 instead
+    of 1500 in some frames. Verdict probable: The function runs the enemy AI script tick, so a changed enemy pose
+    and position fits, but any enemy AI routine would produce the same kind of change, so it does not single this
+    meaning out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_80F9D74 --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: oam@11412 x116, palette@11414 x105, vram_bg@11414 x110, vram_obj@11414 x110, display_io@11409 x900,
+    sound_io@11409 x175, screen@20 x59'
 open_questions:
 - The table lists only one handler at index 0, so it is unclear whether other script ids dispatch to other handlers.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

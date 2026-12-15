@@ -1,7 +1,7 @@
 name: sub_80FA37C
 address: '0x080FA37C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_surfaceOntoFuturePanelTick_80FA37C. Brings the object back up onto its reserved
   future panel, restoring collision, status display and shadow, after a short wait.'
 evidence:
@@ -18,11 +18,27 @@ evidence:
 - method: assembly-reading
   date: '2026-12-15'
   detail: It is the counterpart of sub_80FA1D8, which reserves the panel and removes the object from view.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11571; null deterministic): return:0:
+    oam@11573 x117, palette@11573 x7, vram_bg@11573 x118, vram_obj@11573 x118, display_io@11572 x828, sound_io@11572
+    x138, screen@54 x57; return:1: oam@11573 x117, palette@11573 x7, vram_bg@11573 x118, vram_obj@11573 x118, display_io@11572
+    x828, sound_io@11572 x138, screen@54 x57; skip: oam@11573 x117, palette@11573 x7, vram_bg@11573 x118, vram_obj@11573
+    x118, display_io@11572 x792, sound_io@11572 x132, screen@54 x57. Screenshots: At frame 114 the baseline shows
+    the Grand Man sprite on the field while the patched run does not, and the diff panel marks that sprite. Return:0
+    and return:1 look the same. Verdict probable: The object appearing or vanishing on the field is consistent with
+    bringing it back onto its panel, but other per-object code could produce the same change.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_80FA37C --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: oam@11573 x117, palette@11573 x7, vram_bg@11573 x118, vram_obj@11573 x118, display_io@11572
+    x828, sound_io@11572 x138, screen@54 x57'
 open_questions:
 - The exact animation played during the 9-frame wait is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-15'
   what: doc comment (symdb block) at the definition

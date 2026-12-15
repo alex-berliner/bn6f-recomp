@@ -71,6 +71,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006910|sys_setBusyFlagByte20081B0_8006910' bn6f
     | grep -v '// symdb:'
   result: '8 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 12868; null deterministic): return:0:
+    display_io@12869 x804, sound_io@12869 x134; return:1: display_io@12869 x804, sound_io@12869 x134; skip: display_io@12869
+    x1116, sound_io@12869 x186. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
+    anchors differ, with no screen change, so the proposed busy-flag meaning is not visible in the packet.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_8006910 --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: display_io@12869 x1116, sound_io@12869 x186'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -109,6 +119,7 @@ open_questions:
 - whether callers genuinely depend on r0/r1/flags or the contract is just conservative
 sources:
 - tools/wf run convert-20261008-231241
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: U32Pair sub_8006910(void)
   params: []

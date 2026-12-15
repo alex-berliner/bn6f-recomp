@@ -1,7 +1,7 @@
 name: sub_811CC3A
 address: '0x0811CC3A'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_clearStatusBitAndCount_811CC3A. Clears bit 1 of an object/status byte, dispatches
   command 2 through sub_811CC60, and always reports success (returns 1).'
 interface: int sub_811CC3A(void* statusByte /* r5 */); /* always returns 1; sets NZ,C,V from r0=1; r1 and lr are
@@ -62,6 +62,21 @@ evidence:
     with r0 = 2 and r5 = the same pointer, returning 1.
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 12707; null deterministic): return:0:
+    oam@12709 x118, palette@12710 x117, vram_bg@12709 x118, vram_obj@12709 x118, display_io@12708 x936, sound_io@12708
+    x156, screen@44 x57; return:1: display_io@12708 x12, sound_io@12708 x2, screen@40 x59 HUNG; skip: display_io@12708
+    x12, sound_io@12708 x2, screen@40 x59 HUNG. Screenshots: With return:0 the baseline shows a starburst effect
+    with white rectangles at frames 44 to 104 that the patched run lacks; with return:1 and skip the game hangs
+    and the patched frames go blank white and red. Verdict probable: The removed white effect rectangles are consistent
+    with a command dispatch that drives an effect, and the hang when the side effects are skipped fits a status-clearing
+    and dispatch step, but the screens do not single out this meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_811CC3A --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: oam@12709 x118, palette@12710 x117, vram_bg@12709 x118, vram_obj@12709 x118, display_io@12708
+    x936, sound_io@12708 x156, screen@44 x57'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -94,6 +109,7 @@ open_questions:
 - whether callers actually use the boolean return or the flags
 sources:
 - tools/wf run convert-20261008-230952
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: bool sub_811CC3A(u8 *r5)
   params:

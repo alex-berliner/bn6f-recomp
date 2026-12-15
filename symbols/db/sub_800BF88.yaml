@@ -64,6 +64,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BF88|battle_resetSelectionSlots_800BF88' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11088; null deterministic): return:0:
+    palette@11093 x115, vram_bg@11092 x116, vram_obj@11092 x116, display_io@11090 x708, sound_io@11090 x118, screen@22
+    x58; return:1: palette@11093 x115, vram_bg@11092 x116, vram_obj@11092 x116, display_io@11090 x708, sound_io@11090
+    x118, screen@22 x58; skip: palette@11093 x115, vram_bg@11092 x116, vram_obj@11092 x116, display_io@11092 x816,
+    sound_io@11092 x136, screen@22 x58. Screenshots: Baseline and patched chip-select screens at frame 52 both show
+    the Cannon chip with the same 1500 target, so the selection panel is unchanged; the differences are in the field
+    background and a fade, for return:0, return:1 and skip alike. Verdict hypothesis: The proposed selection-slot
+    reset would change the chip-select panel, which is identical, and the visible change (field tiles and fade)
+    has no link to selection slots.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_800BF88 --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: palette@11093 x115, vram_bg@11092 x116, vram_obj@11092 x116, display_io@11092 x816, sound_io@11092
+    x136, screen@22 x58'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_26.c
@@ -103,6 +119,7 @@ open_questions:
 - Why callers depend on sub_800C4BC's r2-r7 outputs being passed through — which results those actually are
 sources:
 - tools/wf run convert-20261009-042017
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_800BF88(u32 r0, u8 r1)
   params:

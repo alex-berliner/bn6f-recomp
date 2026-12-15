@@ -65,6 +65,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031600|textPrinter_QueueEndCommand_8031600' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11703; null deterministic): return:0:
+    display_io@11704 x864, sound_io@11704 x144; return:1: display_io@11704 x864, sound_io@11704 x144; skip: display_io@11704
+    x888, sound_io@11704 x148. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
+    anchors differ, so the text-printer end-command meaning has no visible evidence here.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_8031600 --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: display_io@11704 x888, sound_io@11704 x148'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -103,6 +113,7 @@ open_questions:
 - What the stored halfword operand at word_2011A24 is used for by the printer (a delay count, a sound id, or similar)
 sources:
 - tools/wf run convert-20261008-230952
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8031600(u8 *r0)
   params:

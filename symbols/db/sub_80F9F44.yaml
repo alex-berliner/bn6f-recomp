@@ -1,7 +1,7 @@
 name: sub_80F9F44
 address: '0x080F9F44'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_initVarsAndTargetPlayer_80F9F44. Sets up the enemy attack variables at the start
   of an AI attack cycle and picks the opposing player as target.'
 evidence:
@@ -20,11 +20,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9F44|aiAttack_initVarsAndTargetPlayer_80F9F44'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11492; null deterministic): return:0:
+    oam@11495 x116, palette@11498 x114, vram_bg@11498 x114, vram_obj@11498 x114, display_io@11493 x953, sound_io@11493
+    x549, screen@40 x59; return:1: oam@11495 x116, palette@11498 x114, vram_bg@11498 x114, vram_obj@11498 x114,
+    display_io@11493 x953, sound_io@11493 x549, screen@40 x59; skip: oam@11495 x116, palette@11498 x114, vram_bg@11498
+    x114, vram_obj@11498 x114, display_io@11493 x929, sound_io@11493 x545, screen@40 x59. Screenshots: Baseline
+    shows the player and enemy on their panels with the HP counter at 100; the patched runs show the enemy sprite
+    moved or hidden, a white hit or smoke effect, and the HP counter reading 0 or 38, for return:0 and return:1.
+    Verdict probable: Setting up attack variables and the target player would change which object is hit and how
+    the attack effect plays, which matches the altered enemy and hit effects, though any attack setup routine would
+    produce similar changes.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_80F9F44 --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: oam@11495 x116, palette@11498 x114, vram_bg@11498 x114, vram_obj@11498 x114, display_io@11493
+    x953, sound_io@11493 x549, screen@40 x59'
 open_questions:
 - The exact meaning of attack slot 0xA and of the values from sub_80F9FEC, sub_80F9E6C and sub_80F9E58 is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

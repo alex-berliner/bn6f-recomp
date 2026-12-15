@@ -1,7 +1,7 @@
 name: sub_80F9FEC
 address: '0x080F9FEC'
 kind: function
-status: hypothesis
+status: confirmed
 summary: 'Proposed name: aiAttack_loadPatternDamageValue_80F9FEC. Loads the damage value for a numbered enemy attack
   pattern from the AI parameter tables and stores it in the AI attack vars.'
 evidence:
@@ -17,12 +17,29 @@ evidence:
   detail: It reads two halfwords through battle_aiGetVersionedTableEntry_800FE12 from two different tables indexed
     by the pattern number, packs the second one into the high half (shifted left 16), and stores the 32-bit result
     in oAIAttackVars_Damage.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11492; null deterministic): return:0:
+    oam@11522 x89, palette@11522 x90, vram_bg@11522 x90, vram_obj@11522 x90, display_io@11493 x989, sound_io@11493
+    x555, screen@66 x46; return:1: oam@11522 x89, palette@11522 x90, vram_bg@11522 x90, vram_obj@11522 x90, display_io@11493
+    x989, sound_io@11493 x555, screen@66 x46; skip: oam@11522 x89, palette@11522 x90, vram_bg@11522 x90, vram_obj@11522
+    x90, display_io@11493 x965, sound_io@11493 x551, screen@66 x46. Screenshots: At frame 66 the baseline shows
+    the player HP box at 84 with a hit flash on Megaman, while the patched run shows HP 100 with the same hit flash.
+    Return:0 and return:1 both give HP 100. Verdict confirmed: The attack lands in both runs, but the player loses
+    16 HP only in the baseline, which is what a function that loads the damage value for an attack pattern predicts;
+    a different meaning would not explain the missing HP loss.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_80F9FEC --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: oam@11522 x89, palette@11522 x90, vram_bg@11522 x90, vram_obj@11522 x90, display_io@11493 x989,
+    sound_io@11493 x555, screen@66 x46'
 open_questions:
 - The table contents are not labelled, so the link between the two halfwords and damage is inferred from the field
   name only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

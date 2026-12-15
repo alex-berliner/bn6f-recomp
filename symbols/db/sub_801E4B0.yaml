@@ -1,7 +1,7 @@
 name: sub_801E4B0
 address: '0x0801E4B0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: chip_runCustomSlotTable_801E4B0. Walks the custom-chip slot table on a struct and dispatches
   each filled slot to the IWRAM chip handler twice (modes 0 and 3), then clears the "0x2000" bit of the global state
   flag word.'
@@ -91,6 +91,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E4B0|chip_runCustomSlotTable_801E4B0' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11280; null deterministic): return:0:
+    vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x912, sound_io@11281 x152, screen@18 x60; return:1:
+    vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x912, sound_io@11281 x152, screen@18 x60; skip: vram_bg@11282
+    x118, vram_obj@11282 x118, display_io@11281 x876, sound_io@11281 x146, screen@18 x60. Screenshots: At frames
+    28 and 78 the baseline shows Megaman with spark or attack graphics while the patched run shows a white cone-shaped
+    chip graphic and a different Megaman pose, with the diff panel marking the chip area. Return:0 and return:1
+    look the same. Verdict probable: The changed sprites are chip-attack graphics, consistent with dispatching custom
+    chip slots to chip handlers, but nothing singles out that dispatch over other chip-drawing code.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_801E4B0 --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x912, sound_io@11281 x152, screen@18
+    x60'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c
@@ -134,6 +149,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-225351
 - recomp de99dd6
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: U32Pair sub_801E4B0(Struct2035280 *owner)
   params:

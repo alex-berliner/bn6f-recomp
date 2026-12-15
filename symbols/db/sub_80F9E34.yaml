@@ -1,7 +1,7 @@
 name: sub_80F9E34
 address: '0x080F9E34'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: ai_computeAttackDuration_80F9E34. Returns an attack duration in frames, taken from the
   AI difficulty tier table and increased by 60 when a flag bit is set on the object.'
 evidence:
@@ -17,11 +17,29 @@ evidence:
   detail: The function passes a pointer to a small table (bytes 0x0F, 0x14, 0x19, 0x1E) to sub_800FE28, which is
     the difficulty tier table lookup. It then tests object_getFlag against mask 0xA000 and adds 0x3C when the bits
     are set.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11408; null deterministic): return:0:
+    oam@11430 x98, palette@11432 x78, vram_bg@11432 x82, vram_obj@11432 x82, display_io@11411 x797, sound_io@11411
+    x430, screen@38 x50; return:1: oam@11430 x98, palette@11432 x78, vram_bg@11432 x82, vram_obj@11432 x82, display_io@11411
+    x797, sound_io@11411 x430, screen@38 x50; skip: oam@11453 x75, palette@11456 x33, vram_bg@11456 x37, vram_obj@11456
+    x37, display_io@11412 x816, sound_io@11412 x161, screen@62 x38. Screenshots: In the baseline the enemy stands
+    on its panel with a normal sprite; in the patched run (return:0 and return:1) the enemy sprite is missing or
+    replaced by a white flash and the player panel is highlighted yellow, while skip shows a similar but different
+    enemy state. Verdict probable: Changing the attack duration would shift when the enemy''s attack animation starts
+    and ends, which matches the altered enemy sprite and timing, but many AI attack routines would show the same
+    change.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_80F9E34 --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: oam@11430 x98, palette@11432 x78, vram_bg@11432 x82, vram_obj@11432 x82, display_io@11411 x797,
+    sound_io@11411 x430, screen@38 x50'
 open_questions:
 - The meaning of the 0xA000 flag and the exact unit of the returned value are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

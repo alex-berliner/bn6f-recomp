@@ -66,6 +66,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DDD8|battle_setupTextWindowClearFlag_801DDD8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11577; null deterministic): return:0:
+    vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x828, sound_io@11578 x138, screen@60 x54; return:1:
+    vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x828, sound_io@11578 x138, screen@60 x54; skip: vram_bg@11579
+    x118, vram_obj@11579 x118, display_io@11578 x876, sound_io@11578 x146, screen@60 x54. Screenshots: Baseline
+    and patched frames match for the MEGAMAN DELETED banner and the field, but the patched frame shows a CUSTOM
+    gauge at the top that the baseline lacks, for return:0, return:1 and skip alike. Verdict hypothesis: The proposed
+    text-window setup would change the chatbox or window, and the only visible change is a top gauge, which that
+    meaning does not predict.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_801DDD8 --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: vram_bg@11579 x118, vram_obj@11579 x118, display_io@11578 x876, sound_io@11578 x146, screen@60
+    x54'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -99,6 +114,7 @@ open_questions:
 - which game scene/dialog invokes this, to pin the window identity
 sources:
 - tools/wf run convert-20261009-003052
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: U32Pair sub_801DDD8(void)
   params: []

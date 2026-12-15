@@ -1,7 +1,7 @@
 name: sub_80FA1D8
 address: '0x080FA1D8'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_submergeAndReservePanelTick_80FA1D8. Sinks the object out of view on its panel,
   reserving that panel and removing its status and shadow, then marks the next attack step.'
 evidence:
@@ -21,11 +21,28 @@ evidence:
   date: '2026-12-15'
   detail: It is the mirror of sub_80FA37C, which restores the shadow, claims the status slot and moves the object
     onto the future panel.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11493; null deterministic): return:0:
+    oam@11495 x118, palette@11498 x115, vram_bg@11498 x115, vram_obj@11498 x115, display_io@11497 x798, sound_io@11497
+    x525, screen@40 x59; return:1: oam@11495 x118, palette@11498 x115, vram_bg@11498 x115, vram_obj@11498 x115,
+    display_io@11497 x798, sound_io@11497 x525, screen@40 x59; skip: oam@11495 x118, palette@11498 x115, vram_bg@11498
+    x115, vram_obj@11498 x115, display_io@11494 x954, sound_io@11494 x551, screen@40 x59. Screenshots: In the baseline
+    the enemy is hidden or sunk on its panel at frame 50; in the patched run (return:0 and return:1) the enemy sprite
+    is visible on that panel, and the skip run shows the same change. Verdict probable: The proposed sinking of
+    an object out of view on its panel predicts a visibility change on that panel, which matches, but other object
+    show/hide routines would look the same.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_80FA1D8 --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: oam@11495 x118, palette@11498 x115, vram_bg@11498 x115, vram_obj@11498 x115, display_io@11494 x954,
+    sound_io@11494 x551, screen@40 x59'
 open_questions:
 - The exact visual effect of Z 0xff and the meaning of the reserved future panel are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-15'
   what: doc comment (symdb block) at the definition

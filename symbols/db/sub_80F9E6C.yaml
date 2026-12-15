@@ -1,7 +1,7 @@
 name: sub_80F9E6C
 address: '0x080F9E6C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_getDifficultyFlagAdjustedValue_80F9E6C. Returns a difficulty-table value for the
   object, adding 60 when the object has one of the 0xA000 flag bits set.'
 evidence:
@@ -28,12 +28,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9E6C|aiAttack_getDifficultyFlagAdjustedValue_80F9E6C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11492; null deterministic): return:0:
+    oam@11587 x25, palette@11589 x3, vram_bg@11589 x7, vram_obj@11589 x7, display_io@11498 x468, sound_io@11498
+    x78, screen@132 x13; return:1: oam@11587 x25, palette@11589 x3, vram_bg@11589 x7, vram_obj@11589 x7, display_io@11498
+    x468, sound_io@11498 x78, screen@132 x13; skip: oam@11587 x25, palette@11589 x3, vram_bg@11589 x7, vram_obj@11589
+    x7, display_io@11493 x540, sound_io@11493 x90, screen@132 x13. Screenshots: Baseline and patched frames both
+    show the NEGAMAN DELETED banner, and the patched frames differ by a red diff patch over the enemy sprite area,
+    with the frame-132 and frame-142 changes in the same region. Verdict probable: A difficulty-adjusted value could
+    drive enemy behaviour that moves the enemy sprite, but the change appears only at the end-of-battle state and
+    any value feeding enemy behaviour would look the same, so it does not single out a difficulty lookup.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_80F9E6C --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: oam@11587 x25, palette@11589 x3, vram_bg@11589 x7, vram_obj@11589 x7, display_io@11493 x540, sound_io@11493
+    x90, screen@132 x13'
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - What the table values 30, 25, 20 and 15 represent in game terms, and what the 0xA000 flags mean, are not shown
   in the context.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-15'
   what: doc comment (symdb block) at the definition

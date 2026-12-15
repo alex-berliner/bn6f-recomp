@@ -13,11 +13,22 @@ evidence:
   date: '2026-12-09'
   detail: It reads three bytes from the stream pointer at track+0x40, assembles them into a shifted address, passes
     the result through sub_814E0B4, and stores the combined value back into track+0x40.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 530; null deterministic): return:0:
+    display_io@531 x936, sound_io@531 x156; return:1: display_io@531 x936, sound_io@531 x156; skip: display_io@531
+    x900, sound_io@531 x150. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
+    differ, with no screen change, so the packet says nothing about a music read position.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function ply_goto --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: display_io@531 x936, sound_io@531 x156'
 open_questions:
 - The behavior of sub_814E0B4 is unclear from this context, so the exact address calculation and whether this is
   a true jump or a yield are not certain.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition

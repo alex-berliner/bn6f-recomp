@@ -57,6 +57,19 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^08006c22 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11021; null deterministic): return:0:
+    vram_bg@11022 x1, vram_obj@11022 x1, display_io@11022 x408, sound_io@11022 x68; return:1: vram_bg@11022 x1,
+    vram_obj@11022 x1, display_io@11022 x408, sound_io@11022 x68; skip: vram_bg@11022 x1, vram_obj@11022 x1, display_io@11022
+    x564, sound_io@11022 x94. Screenshots: no screenshots Verdict hypothesis: Only register anchors differ (display_io,
+    sound_io, plus a single vram_bg and vram_obj frame) and no screen is listed, so the packet says nothing about
+    the toolkit-pointer meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function RandomizeExtraToolkitPointers --intervention skip --route scn_battles1_virus
+    --frames 120
+  result: 'skip: vram_bg@11022 x1, vram_obj@11022 x1, display_io@11022 x564, sound_io@11022 x94'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_1_8005C04.c
@@ -100,6 +113,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-013438
 - recomp d8c9349
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: void RandomizeExtraToolkitPointers(void)
   params: []

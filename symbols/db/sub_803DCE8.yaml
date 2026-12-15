@@ -52,6 +52,17 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^0803dce8 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11702; null deterministic): return:0:
+    display_io@11703 x396, sound_io@11703 x66; return:1: display_io@11703 x396, sound_io@11703 x66; skip: display_io@11703
+    x636, sound_io@11703 x106. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
+    anchors differ (x396 and x66), with no screen change, so the packet says nothing about the camera/screen state
+    init.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_803DCE8 --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: display_io@11703 x636, sound_io@11703 x106'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -89,6 +100,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-011542
 - recomp 8ff3af8
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_803DCE8(u8 ptr, u8 layout_ix, u8 r2, u8 r3)
   params:

@@ -28,6 +28,16 @@ evidence:
     a register call. The jump table note says it is indexed by the NaviStats Transformation value.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11090; null deterministic): return:0:
+    display_io@11097 x360, sound_io@11097 x60; return:1: display_io@11097 x360, sound_io@11097 x60; skip: display_io@11092
+    x552, sound_io@11092 x92. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
+    anchors differ, with no screen change, so the packet says nothing about the navi-stat AI dispatch.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_8014536 --intervention skip --route scn_battles1_virus --frames 120
+  result: 'skip: display_io@11092 x552, sound_io@11092 x92'
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The note on JumpTable8014550 says the index is Transformation, but this context does not confirm that stat byte
@@ -35,6 +45,7 @@ open_questions:
   this.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition

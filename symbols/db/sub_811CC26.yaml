@@ -59,6 +59,19 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC26|battleObject_setStatusBit1AndCount_811CC26'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 12707; null deterministic): return:0:
+    oam@12709 x118, palette@12729 x98, display_io@12708 x852, sound_io@12708 x142, screen@44 x57; return:1: display_io@12708
+    x12, sound_io@12708 x2, screen@40 x59 HUNG; skip: display_io@12708 x12, sound_io@12708 x2, screen@40 x59 HUNG.
+    Screenshots: return:0 changes only the sprite set of a battle intro burst (white rectangles differ in count
+    and position); return:1 and skip both leave the screen blank white or red and hang the game (HUNG). Verdict
+    hypothesis: The proposed status-bit set on a battle object has no visible effect in the intro burst, and two
+    of the three patches hang the game, which the packet treats as no usable evidence.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_811CC26 --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: oam@12709 x118, palette@12729 x98, display_io@12708 x852, sound_io@12708 x142, screen@44 x57'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -93,6 +106,7 @@ open_questions:
 - Which subsystem this belongs to (the function itself is too small to identify a prefix confidently)
 sources:
 - tools/wf run convert-20261008-230952
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
 signature:
   c: bool sub_811CC26(u8 *r5)
   params:
