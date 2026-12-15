@@ -36,7 +36,7 @@ dropped in October; its leftovers were deleted from the disk (plan step 7); the 
 | Recordings | The user records gameplay sessions; ask for recordings rather than scripting inputs blindly (`tools/traces/SESSIONS.md`). |
 | Symbols | **Every discovery about a symbol goes back into the disassembly (names, comments) and into the symbol database with evidence and reproduction steps** (section 6; the record workflow). |
 | Coverage | Prefer converting functions the recorded routes execute, so lockstep checks them; mark exceptions "oracle only". |
-| Models | Since 2026-12-03, Claude only: no outside APIs. Claude subagents (or `claude -p`) with the cheapest model that fits; pause at 80% of the 5-hour or weekly quota (`tools/claude_usage.sh`). Until then outside models wrote all the code (§4, history). |
+| Models | Since 2026-12-03, Claude only: no outside APIs. Claude subagents (or `claude -p`) with the cheapest model that fits; pause at 80% of the 5-hour quota; the weekly quota is paced (user, 2026-12-15): by the end of day I of the quota week at most I/7 is used (`WEEKLY_PACE=1` in tools/claude_batch.py; `tools/claude_usage.sh`). Until then outside models wrote all the code (§4, history). |
 | C semantics | Models move each function out of its registers-as-arguments origin: typed C functions with real parameters and results, `Next NAME(void)` only as a thin register adapter. Where C cannot work they say so in a `/* register form: why */` comment, which review and symbols/db carry forward (future work: `docs/C_CALLING_CONVENTION.md`). |
 | Workflows | The process lives in small typed Burr graphs (pydantic models, NewTypes, readable step names), observable in the Burr UI on the LAN; not in prose. |
 | Model cost | Cost per converted function is the most important factor; measure it in Claude quota points and tokens per function. |
@@ -969,7 +969,7 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   | `--stock N` | install N results that passed an earlier run and were never installed (new functions first); they get farm.test's preserves check again before install |
   | `--names NAME...`, `--names-file FILE` | named functions: a passing result is reused, a taken-out one is put back |
   | `-j 8`, `--models haiku,sonnet` | calls at once; models in order |
-  | `--batches K` | K batches in a row (stops at the weekly 80%, a suite that will not pass, or a failed commit) |
+  | `--batches K` | K batches in a row (stops at the weekly LIMIT, a suite that will not pass, or a failed commit; with WEEKLY_PACE=1 it waits at the day's budget, I/7 by the end of day I) |
   | `--blocked a.c,b.c` | laid-out files nothing is installed into (the suite gets them from HEAD) |
 
   Run it in the background (`... batch --stock 100 --batches 5 > build-claude-convert/_batch/run.out 2>&1 &`) and

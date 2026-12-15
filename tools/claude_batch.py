@@ -6,8 +6,9 @@
 
 What one batch does, in order (each step is restartable; state is build-claude-convert/_batch/state.json):
 To stop between batches: touch build-claude-convert/_batch/stop (the loop removes it and exits before the next batch).
-  1. waits while tools/claude_usage.sh shows the 5-hour or weekly meter at 80% or more (the weekly meter at
-     80% ends the run instead: the next reset is days away);
+  1. waits while tools/claude_usage.sh shows the 5-hour meter at LIMIT_5H (default LIMIT, 80) or more, and with
+     WEEKLY_PACE=1 while the weekly meter is at its budget for the day (I/7 by the end of day I of the quota
+     week); the weekly meter at LIMIT ends the run instead: the next reset is days away;
   2. picks and converts: --retype N executed register-form bodies, --new N executed lifted-only functions from
      --source (a bn6f assembly file, a comma list, or `auto`: the sources with the most candidates first),
      --stock N results that passed an earlier run and were never installed, --names / --names-file named
@@ -88,6 +89,28 @@ def limit_5h() -> int:
     if LIMIT_5H_UNTIL and time.strftime("%Y-%m-%d %H:%M") >= LIMIT_5H_UNTIL:
         return LIMIT
     return LIMIT_5H
+
+
+# WEEKLY_PACE=1 (user, 2026-12-15): by the end of day I of the quota week, at most I/7 of the weekly meter is used.
+# Day I counts from the week's start (the reset tools/claude_usage.sh prints, minus 7 days); at the day's budget the
+# loop waits for the next day instead of stopping. LIMIT stays the hard stop.
+WEEKLY_PACE = os.environ.get("WEEKLY_PACE", "") == "1"
+MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
+
+
+def weekly_budget(line: str, now: datetime.datetime | None = None) -> float | None:
+    """(percent of the weekly meter allowed by now under WEEKLY_PACE, or None when the reset is not in LINE).
+    LINE is tools/claude_usage.sh's: `... week 12% (Dec 22, 2am (America/New_York))` (local time)."""
+    m = re.search(r"week \d+% \((\w{3}) (\d+), (\d+)(?::(\d+))?(am|pm)", line)
+    if not m or m[1] not in MONTHS:
+        return None
+    now = now or datetime.datetime.now()
+    hour = int(m[3]) % 12 + (12 if m[5] == "pm" else 0)
+    reset = datetime.datetime(now.year, MONTHS[m[1]], int(m[2]), hour, int(m[4] or 0))
+    if reset < now - datetime.timedelta(days=1):     # December's run reads a January reset
+        reset = reset.replace(year=now.year + 1)
+    day = min(7, max(1, int((now - (reset - datetime.timedelta(days=7))) / datetime.timedelta(days=1)) + 1))
+    return 100.0 * day / 7
 ATTRIBUTION = ("Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
                "Claude-Session: https://claude.ai/code/session_019re4QNxn4vzb3ZkL7vj4gs")
 
@@ -228,6 +251,11 @@ def wait_quota() -> tuple[int, int]:
             continue
         if w >= LIMIT:
             raise Stop(f"weekly meter at {w}% (limit {LIMIT}%)")
+        budget = weekly_budget(line) if WEEKLY_PACE else None
+        if budget is not None and w >= budget:
+            say(f"weekly meter at {w}%, today's budget {budget:.0f}% (WEEKLY_PACE): waiting 30 minutes")
+            time.sleep(1800)
+            continue
         if s >= limit_5h():
             say(f"5-hour meter at {s}% (limit {limit_5h()}%): waiting 10 minutes")
             time.sleep(600)
