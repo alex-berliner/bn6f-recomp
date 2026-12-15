@@ -22506,7 +22506,7 @@ Next battle_findForwardUsableAttackPanel(void) {
 
 /* ── aiAttackForwardToType5E_80FF7A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r5; } call_sub_80D036C_result;
+typedef struct { u32 spawn_result, linked_object; } call_sub_80D036C_result;
 /* register form: generated wrapper: spawnType5ELinkedToObject has no typed C interface yet */
 static inline call_sub_80D036C_result call_sub_80D036C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -22520,19 +22520,15 @@ static inline call_sub_80D036C_result call_sub_80D036C(u32 r0, u32 r1, u32 r2, u
 }
 
 /* AI attack-state helper: read the attack's init flag and cycle timer from the
- * AI attack-vars block (r7) and hand them, together with the caller's other
- * arguments, to spawnType5ELinkedToObject.  Its results in r1 and r5 (the updated attack
- * fields) are this function's outputs.
- *
- * Note on r4: the original wraps the call in push {r4} / pop {r4}, because
- * spawnType5ELinkedToObject runs as guest code and clobbers the register.  The adapter saves
- * and restores it around the call so the preserved-register contract holds. */
-static call_sub_80D036C_result forward_attack_update(u32 r0, u32 r1, u32 r3, u32 r5, AIAttackVars *attack_vars)
+ * AI attack-vars block and pass them, together with the caller's other
+ * arguments, to spawnType5ELinkedToObject. Its two results (the spawn result and
+ * the linked attack field) are this function's outputs. */
+static call_sub_80D036C_result forward_attack_update(u32 element, u32 panel_pos, u32 spawn_extra, u32 linked_object, AIAttackVars *attack_vars)
 {
     u32 init_flag = attack_vars->InitFlag;
     u32 timer     = attack_vars->TimerOrCycles;
 
-    return call_sub_80D036C(r0, r1, init_flag, r3, timer, r5);
+    return call_sub_80D036C(element, panel_pos, init_flag, spawn_extra, timer, linked_object);
 }
 
 Next aiAttackForwardToType5E_80FF7A4(void)
@@ -22540,8 +22536,8 @@ Next aiAttackForwardToType5E_80FF7A4(void)
     u32 saved_r4 = R4;   /* spawnType5ELinkedToObject clobbers r4; original push/pop preserves it */
     call_sub_80D036C_result res = forward_attack_update(R0, R1, R3, R5, G(AIAttackVars, R7));
     R4 = saved_r4;
-    R1 = res.r1;
-    R5 = res.r5;
+    R1 = res.spawn_result;
+    R5 = res.linked_object;
     RETURN_TO_CALLER();
 }
 
@@ -28974,7 +28970,7 @@ Next battle_objectTickWithExtraHandler_8109F6A(void) {
 
 /* ── battleObject_runAIDispatcher_8109F7E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_initAndRunAI_8016B02_result_battleObject_runAIDispatcher_8109F7E;
+typedef struct { u32 ai_value_a, ai_value_b, ai_value_c, ai_value_d, object, ai_value_e, ai_value_f, ai_value_g, ai_value_h, ai_value_i, ai_value_j, ai_value_k; } call_battleObject_initAndRunAI_8016B02_result_battleObject_runAIDispatcher_8109F7E;
 /* register form: generated wrapper: battleObject_initAndRunAI_8016B02 has no typed C interface yet */
 static inline call_battleObject_initAndRunAI_8016B02_result_battleObject_runAIDispatcher_8109F7E call_battleObject_initAndRunAI_8016B02_battleObject_runAIDispatcher_8109F7E(u32 r4, u32 r5, u32 r7, u32 r8) {
     R4 = r4;
@@ -28985,7 +28981,7 @@ static inline call_battleObject_initAndRunAI_8016B02_result_battleObject_runAIDi
     return (call_battleObject_initAndRunAI_8016B02_result_battleObject_runAIDispatcher_8109F7E){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r3, r4, r7; bool z, n, c, v; } call_battle_object_onAction8EndClearExtraVars_8109FA2_result_battleObject_runAIDispatcher_8109F7E;
+typedef struct { u32 cleanup_value_a, cleanup_result, cleanup_value_c, cleanup_value_d, cleanup_value_e; bool z, n, c, v; } call_battle_object_onAction8EndClearExtraVars_8109FA2_result_battleObject_runAIDispatcher_8109F7E;
 /* register form: generated wrapper: battle_object_onAction8EndClearExtraVars_8109FA2 has no typed C interface yet */
 static inline call_battle_object_onAction8EndClearExtraVars_8109FA2_result_battleObject_runAIDispatcher_8109F7E call_battle_object_onAction8EndClearExtraVars_8109FA2_battleObject_runAIDispatcher_8109F7E(u32 r5) {
     R5 = r5;
@@ -28994,30 +28990,30 @@ static inline call_battle_object_onAction8EndClearExtraVars_8109FA2_result_battl
 }
 
 /* battleObject_runAIDispatcher_8109F7E: run the object's AI init, then the action-8 end cleanup.
- * The original is a tail sequence (push lr; bl; bl; pop pc). Results left behind by the
- * callees (r5 r8-r12) are not rewritten here; the wrappers leave them in place. */
+ * The original is a tail sequence (push lr; bl; bl; pop pc). Values the callees leave behind
+ * in other slots are not rewritten here; the wrappers leave them in place. */
 
 /* Run the AI init for the object, then clear its action-8 extra vars.
- * The second call takes r5 as the first call left it. Returns the second call's result. */
+ * The second call takes the object as the first call left it. Returns the second call's result. */
 static call_battle_object_onAction8EndClearExtraVars_8109FA2_result_battleObject_runAIDispatcher_8109F7E
-run_ai_dispatcher(u32 r4, u32 r5, u32 r7, u32 r8) {
+run_ai_dispatcher(u32 init_arg_a, u32 object, u32 init_arg_b, u32 init_arg_c) {
     call_battleObject_initAndRunAI_8016B02_result_battleObject_runAIDispatcher_8109F7E init =
-        call_battleObject_initAndRunAI_8016B02_battleObject_runAIDispatcher_8109F7E(r4, r5, r7, r8);
-    return call_battle_object_onAction8EndClearExtraVars_8109FA2_battleObject_runAIDispatcher_8109F7E(init.r5);
+        call_battleObject_initAndRunAI_8016B02_battleObject_runAIDispatcher_8109F7E(init_arg_a, object, init_arg_b, init_arg_c);
+    return call_battle_object_onAction8EndClearExtraVars_8109FA2_battleObject_runAIDispatcher_8109F7E(init.object);
 }
 
 /* battleObject_runAIDispatcher_8109F7E: 08109F7E-08109F8A THUMB */
 Next battleObject_runAIDispatcher_8109F7E(void) {
     call_battle_object_onAction8EndClearExtraVars_8109FA2_result_battleObject_runAIDispatcher_8109F7E last =
         run_ai_dispatcher(R4, R5, R7, R8);
-    R1 = last.r1;
-    R3 = last.r3;
+    R1 = last.cleanup_result;
+    R3 = last.cleanup_value_c;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_commitStateAndEndAction8_8109F8A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_objectStatePendingCommit_result_sub_8109F8A;
+typedef struct { u32 out1, out2, out3, out4, object, out6, out7, out8, out9, out10, out11, out12; } call_battle_objectStatePendingCommit_result_sub_8109F8A;
 /* register form: generated wrapper: battle_objectStatePendingCommit has no typed C interface yet */
 static inline call_battle_objectStatePendingCommit_result_sub_8109F8A call_battle_objectStatePendingCommit_sub_8109F8A(u32 r4, u32 r5, u32 r7, u32 r8) {
     R4 = r4;
@@ -29028,7 +29024,7 @@ static inline call_battle_objectStatePendingCommit_result_sub_8109F8A call_battl
     return (call_battle_objectStatePendingCommit_result_sub_8109F8A){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r3, r4, r7; bool z, n, c, v; } call_battle_object_onAction8EndClearExtraVars_8109FA2_result;
+typedef struct { u32 result, aux_a, aux_b, aux_c, aux_d; bool zero, negative, carry, overflow; } call_battle_object_onAction8EndClearExtraVars_8109FA2_result;
 /* register form: generated wrapper: battle_object_onAction8EndClearExtraVars_8109FA2 has no typed C interface yet */
 static inline call_battle_object_onAction8EndClearExtraVars_8109FA2_result call_battle_object_onAction8EndClearExtraVars_8109FA2(u32 r5) {
     R5 = r5;
@@ -29036,17 +29032,17 @@ static inline call_battle_object_onAction8EndClearExtraVars_8109FA2_result call_
     return (call_battle_object_onAction8EndClearExtraVars_8109FA2_result){ R0, R1, R3, R4, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Commit the object's pending state, then clear its extra variables at the end of action 8.
- * The cleanup uses r5 (the battle object) as the state commit leaves it.
+/* Commit the battle object's pending state, then clear its extra variables at the end of action 8.
+ * The cleanup runs on the object as the state commit leaves it.
  * All output registers and flags are whatever these two calls leave behind. */
-static void commit_state_and_end_action8(u32 r4, u32 object, u32 r7, u32 r8) {
+static void commit_state_and_end_action8(u32 commit_arg_a, u32 object, u32 commit_arg_b, u32 commit_arg_c) {
     call_battle_objectStatePendingCommit_result_sub_8109F8A committed =
-        call_battle_objectStatePendingCommit_sub_8109F8A(r4, object, r7, r8);
+        call_battle_objectStatePendingCommit_sub_8109F8A(commit_arg_a, object, commit_arg_b, commit_arg_c);
 
-    call_battle_object_onAction8EndClearExtraVars_8109FA2(committed.r5);
+    call_battle_object_onAction8EndClearExtraVars_8109FA2(committed.object);
 }
 
-/* battle_commitStateAndEndAction8_8109F8A(r4, r5 = battle object, r7, r8) */
+/* Adapter: the arguments arrive in the registers, see commit_state_and_end_action8 */
 Next battle_commitStateAndEndAction8_8109F8A(void) {
     commit_state_and_end_action8(R4, R5, R7, R8);
     RETURN_TO_CALLER();
@@ -29054,7 +29050,7 @@ Next battle_commitStateAndEndAction8_8109F8A(void) {
 
 /* ── battle_attackExitRunUpdateAndCleanup_8109F96 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_hoverBobObjectUpdate_result_sub_8109F96;
+typedef struct { u32 out_a, out_b, out_c, out_d, object, out_f, out_g, out_h, out_i, out_j, out_k, out_l; } call_battle_hoverBobObjectUpdate_result_sub_8109F96;
 /* register form: generated wrapper: battle_hoverBobObjectUpdate has no typed C interface yet */
 static inline call_battle_hoverBobObjectUpdate_result_sub_8109F96 call_battle_hoverBobObjectUpdate_sub_8109F96(u32 r5, u32 r7, u32 r8) {
     R5 = r5;
@@ -29064,7 +29060,7 @@ static inline call_battle_hoverBobObjectUpdate_result_sub_8109F96 call_battle_ho
     return (call_battle_hoverBobObjectUpdate_result_sub_8109F96){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r3, r4, r7; bool z, n, c, v; } call_battle_object_onAction8EndClearExtraVars_8109FA2_result_sub_8109F96;
+typedef struct { u32 result, out_a, out_c, out_d, out_g; bool z, n, c, v; } call_battle_object_onAction8EndClearExtraVars_8109FA2_result_sub_8109F96;
 /* register form: generated wrapper: battle_object_onAction8EndClearExtraVars_8109FA2 has no typed C interface yet */
 static inline call_battle_object_onAction8EndClearExtraVars_8109FA2_result_sub_8109F96 call_battle_object_onAction8EndClearExtraVars_8109FA2_sub_8109F96(u32 r5) {
     R5 = r5;
@@ -29075,12 +29071,12 @@ static inline call_battle_object_onAction8EndClearExtraVars_8109FA2_result_sub_8
 /* Keep the object bobbing in the air for this frame, then run the end-of-action-8
  * check that clears its extra variables. The registers and flags callers read are
  * the ones these two routines leave behind. */
-static void hover_bob_and_end_action(u32 object, u32 bob_r7, u32 bob_r8) {
+static void hover_bob_and_end_action(u32 object, u32 bob_arg_a, u32 bob_arg_b) {
     call_battle_hoverBobObjectUpdate_result_sub_8109F96 bob =
-        call_battle_hoverBobObjectUpdate_sub_8109F96(object, bob_r7, bob_r8);
+        call_battle_hoverBobObjectUpdate_sub_8109F96(object, bob_arg_a, bob_arg_b);
 
     /* continue with the object pointer as the bob update left it */
-    call_battle_object_onAction8EndClearExtraVars_8109FA2_sub_8109F96(bob.r5);
+    call_battle_object_onAction8EndClearExtraVars_8109FA2_sub_8109F96(bob.object);
 }
 
 /* battle_attackExitRunUpdateAndCleanup_8109F96(r5 = battle object, r7, r8 = passed on to the hover bob update) */
@@ -30840,7 +30836,7 @@ Next battle_pickRandomPanelFromEffectParam(void) {
 
 /* ── aiAttack_pickRandomPanelByAlliance_810AD9E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_sub_810AD9E;
+typedef struct { u32 param_word, args_ptr; } call_GetAllianceDependentPanelParamArgs_result_sub_810AD9E;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_sub_810AD9E call_GetAllianceDependentPanelParamArgs_sub_810AD9E(u32 r3, u32 r5) {
     R3 = r3;
@@ -30849,7 +30845,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_sub_810AD9E call_Ge
     return (call_GetAllianceDependentPanelParamArgs_result_sub_810AD9E){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_8015C94_result;
+typedef struct { u32 picked_panel, picked_panel_data, extra_result_2, extra_result_3; bool z, n, c, v; } call_sub_8015C94_result;
 /* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
 static inline call_sub_8015C94_result call_sub_8015C94(u32 r2, u32 r3, u32 r5) {
     R2 = r2;
@@ -30860,15 +30856,15 @@ static inline call_sub_8015C94_result call_sub_8015C94(u32 r2, u32 r3, u32 r5) {
 }
 
 /* Pick the panel parameters from byte_810AE08 that match the object's alliance
- * and run sub_8015C94 with them. Its r0-r3 and flags are this function's results. */
+ * and run the random panel picker with them. Its results and flags are this function's results. */
 static void query_panels_for_alliance(u32 battle_object) {
     call_GetAllianceDependentPanelParamArgs_result_sub_810AD9E panel_params =
         call_GetAllianceDependentPanelParamArgs_sub_810AD9E(A_byte_810AE08, battle_object);
 
-    call_sub_8015C94(panel_params.r2, panel_params.r3, battle_object);
+    call_sub_8015C94(panel_params.param_word, panel_params.args_ptr, battle_object);
 }
 
-/* aiAttack_pickRandomPanelByAlliance_810AD9E(r5 = battle object) -> r0-r3 and N/Z as left by sub_8015C94 */
+/* aiAttack_pickRandomPanelByAlliance_810AD9E(battle object) -> picker results and N/Z as left by the picker */
 Next aiAttack_pickRandomPanelByAlliance_810AD9E(void) {
     query_panels_for_alliance(R5);
     RETURN_TO_CALLER();

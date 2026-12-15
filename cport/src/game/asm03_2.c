@@ -392,7 +392,7 @@ Next sprite_buildTileBufferAndQueueGfx_8046290(void) {
 
 /* ── sub_804634C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r4, r6, r7; bool c, v; } call_sub_8046356_result;
+typedef struct { u32 reveal_result, reveal_scratch1, reveal_scratch2, reveal_out_a, reveal_out_b, reveal_scratch3; bool c, v; } call_sub_8046356_result;
 /* register form: generated wrapper: bitmapRevealStep_8046356 has no typed C interface yet */
 static inline call_sub_8046356_result call_sub_8046356(u32 r0) {
     R0 = r0;
@@ -400,32 +400,33 @@ static inline call_sub_8046356_result call_sub_8046356(u32 r0) {
     return (call_sub_8046356_result){ R0, R1, R2, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_804634C: calls bitmapRevealStep_8046356 and returns its r0, r4 and r6, with r3 set to 0.
+/* sprite_advanceColumnRevealStep_804634C: advances the column-reveal bitmap effect one step
+ * through bitmapRevealStep_8046356 and returns its result and two outputs, with cleared_zero set to 0.
  * The original's push/pop of lr is replaced by the adapter's RETURN_TO_CALLER(). */
 typedef struct {
-    u32 r0;
-    u32 r3;
-    u32 r4;
-    u32 r6;
+    u32 reveal_result;
+    u32 cleared_zero;
+    u32 reveal_out_a;
+    u32 reveal_out_b;
 } sub_804634C_result;
 
-static sub_804634C_result sub_804634C_body(u32 r0) {
-    call_sub_8046356_result callee = call_sub_8046356(r0);
+static sub_804634C_result sub_804634C_body(u32 reveal_input) {
+    call_sub_8046356_result reveal = call_sub_8046356(reveal_input);
     sub_804634C_result result;
-    result.r0 = callee.r0;
-    result.r3 = 0;
-    result.r4 = callee.r4;
-    result.r6 = callee.r6;
+    result.reveal_result = reveal.reveal_result;
+    result.cleared_zero = 0;
+    result.reveal_out_a = reveal.reveal_out_a;
+    result.reveal_out_b = reveal.reveal_out_b;
     return result;
 }
 
 /* sub_804634C(r0 = input) -> r0 r3 r4 r6 */
 Next sub_804634C(void) {
     sub_804634C_result result = sub_804634C_body(R0);
-    R0 = result.r0;
-    R3 = result.r3;
-    R4 = result.r4;
-    R6 = result.r6;
+    R0 = result.reveal_result;
+    R3 = result.cleared_zero;
+    R4 = result.reveal_out_a;
+    R6 = result.reveal_out_b;
     RETURN_TO_CALLER();
 }
 
@@ -1983,36 +1984,34 @@ Next battle_objectAdvanceCounterToState8_8046DDC(void) {
 
 /* ── sub_8046DF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r10; } call_battleMenu_navigate_8047950_result;
+
 /* register form: generated wrapper: battleMenu_navigate_8047950 has no typed C interface yet */
-static inline call_battleMenu_navigate_8047950_result call_battleMenu_navigate_8047950(u32 r2, u32 r3, u32 r5) {
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
+static inline u32 call_battleMenu_navigate_8047950(u32 menu, u32 input, u32 cursor) {
+    R2 = menu;
+    R3 = input;
+    R5 = cursor;
     GUEST_CALL(battleMenu_navigate_8047950);
-    return (call_battleMenu_navigate_8047950_result){ R5, R10 };
+    return R5;
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_shopBuyMenu_updateFrame_8047134_result_sub_8046DF8;
 /* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
-static inline call_shopBuyMenu_updateFrame_8047134_result_sub_8046DF8 call_shopBuyMenu_updateFrame_8047134_sub_8046DF8(u32 r5) {
-    R5 = r5;
+static inline u32 call_shopBuyMenu_updateFrame_8047134_sub_8046DF8(u32 cursor) {
+    R5 = cursor;
     GUEST_CALL(shopBuyMenu_updateFrame_8047134);
-    return (call_shopBuyMenu_updateFrame_8047134_result_sub_8046DF8){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return R5;
 }
 
-/* Runs battleMenu_navigate, then one shopBuyMenu_updateFrame with the r5 it leaves behind.
- * Returns nothing: r10 and r11 are left by the callees, and r0 is a clobbered
- * register (the original sets it to 0 at the end, but callers never read it). */
-static void battle_menu_then_shop_frame(u32 navR2, u32 navR3, u32 navR5) {
-    call_battleMenu_navigate_8047950_result nav =
-        call_battleMenu_navigate_8047950(navR2, navR3, navR5);
-    call_shopBuyMenu_updateFrame_8047134_sub_8046DF8(nav.r5);
+/* Runs the battle menu's input frame, then one shop buy-menu frame with the cursor
+ * the battle menu left behind. Returns the cursor value the shop pass leaves, which
+ * is the value the original ends with, so the entry hands it back as its output. */
+static u32 battle_menu_then_shop_frame(u32 menu, u32 input, u32 cursor) {
+    u32 navigated_cursor = call_battleMenu_navigate_8047950(menu, input, cursor);
+    return call_shopBuyMenu_updateFrame_8047134_sub_8046DF8(navigated_cursor);
 }
 
-/* sub_8046DF8(r2, r3, r5, r10) -> r10, r11 (left by the callees) */
+/* sub_8046DF8(r2 = menu, r3 = input, r5 = cursor) -> r5 */
 Next sub_8046DF8(void) {
-    battle_menu_then_shop_frame(R2, R3, R5);
+    R5 = battle_menu_then_shop_frame(R2, R3, R5);
     RETURN_TO_CALLER();
 }
 

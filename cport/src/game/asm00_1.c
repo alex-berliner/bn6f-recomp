@@ -4310,7 +4310,12 @@ Next endBattleAndEnterMap_800531C(void) {
 
 /* ── HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_main_8007800_result;
+typedef struct {
+    u32 state_nibbles;        /* battle_main result r0: state-byte nibbles */
+    u32 active_effect_count;  /* battle_main result r1: active-effect count */
+    u32 spare_2, spare_3, spare_4, spare_5, spare_6, spare_7, spare_8, spare_9, spare_10, spare_11, spare_12; /* not used by callers */
+    bool z, n, c, v;
+} call_battle_main_8007800_result;
 /* register form: generated wrapper: battle_main_8007800 has no typed C interface yet */
 static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -4335,9 +4340,12 @@ static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u
 /* Runs one battle_main step. If it returns with Z clear (battle still going),
  * nothing changes. If Z is set (battle over), sets the GameState subsystem
  * index to 0 so the game moves to the EnterMap subsystem next. */
-static void run_battle_step_and_maybe_enter_map(u32 r2, u32 r4, GameState *game_state, u32 r6,
-                                                u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    if (!call_battle_main_8007800(r2, r4, (uintptr_t)game_state, r6, r7, r8, r9, r11, r12).z)
+static void run_battle_step_and_maybe_enter_map(u32 battle_arg_2, u32 battle_arg_4, GameState *game_state, u32 battle_arg_6,
+                                                u32 battle_arg_7, u32 battle_arg_8, u32 battle_arg_9, u32 battle_arg_11, u32 battle_arg_12) {
+    call_battle_main_8007800_result battle_step =
+        call_battle_main_8007800(battle_arg_2, battle_arg_4, (uintptr_t)game_state, battle_arg_6,
+                                 battle_arg_7, battle_arg_8, battle_arg_9, battle_arg_11, battle_arg_12);
+    if (!battle_step.z)
         return;
     game_state->SubsystemIndex = 0;
 }

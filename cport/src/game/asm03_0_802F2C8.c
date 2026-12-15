@@ -3934,7 +3934,13 @@ Next textbox_sumCursorEntryHeader_80317C2(void) {
 
 /* ── table_GetCurrentEntryColumnCount_80317FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA;
+typedef struct {
+    u32 base_size;   /* header field 0: signed count at +0 */
+    u32 extra_size;  /* header field 1: byte at +1 */
+    u32 aux_a;       /* other header output, unused here */
+    u32 aux_b;       /* other header output, unused here */
+    u32 aux_c;       /* other header output, unused here */
+} call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA;
 /* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
 static inline call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA call_table_GetCurrentEntryHeader_8031760_table_GetCurrentEntryColumnCount_80317FA(u32 r0) {
     R0 = r0;
@@ -3954,15 +3960,16 @@ static ColumnCountSum column_count_sum(void) {
     call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA header =
         call_table_GetCurrentEntryHeader_8031760_table_GetCurrentEntryColumnCount_80317FA(1);
     ColumnCountSum result;
-    result.first = header.r0;
-    result.second = header.r1;
+    result.first = header.base_size;
+    result.second = header.extra_size;
     result.sum = result.first + result.second;
     return result;
 }
 
 /* table_GetCurrentEntryColumnCount_80317FA: returns the column count for the current
- * entry header (header field 0 plus field 1). r1 is always left as 0. The final flags
- * are N/Z from r1 = 0 (Z set, N clear); C and V are those of the add. */
+ * entry header (header field 0 plus field 1). The second output register is always
+ * left as 0. The final flags are N/Z from that 0 (Z set, N clear); C and V are those
+ * of the add. */
 Next table_GetCurrentEntryColumnCount_80317FA(void) {
     ColumnCountSum s = column_count_sum();
     R0 = s.sum;
@@ -4382,7 +4389,7 @@ Next battle_aiTargetInRangeActorCount(void) {
 
 /* ── battleObject_getChipLockColourOne_8031A5E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; bool z, n, c, v; } call_battle_aiIndexToActorCount_8031980_result_battleObject_getChipLockColourOne_8031A5E;
+typedef struct { u32 actor_count, aux_result; bool z, n, c, v; } call_battle_aiIndexToActorCount_8031980_result_battleObject_getChipLockColourOne_8031A5E;
 /* register form: generated wrapper: battle_aiIndexToActorCount_8031980 has no typed C interface yet */
 static inline call_battle_aiIndexToActorCount_8031980_result_battleObject_getChipLockColourOne_8031A5E call_battle_aiIndexToActorCount_8031980_battleObject_getChipLockColourOne_8031A5E(u32 r0) {
     R0 = r0;
@@ -4390,11 +4397,12 @@ static inline call_battle_aiIndexToActorCount_8031980_result_battleObject_getChi
     return (call_battle_aiIndexToActorCount_8031980_result_battleObject_getChipLockColourOne_8031A5E){ R0, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battleObject_getChipLockColourOne_8031A5E: asks the AI index lookup for
- * entry 1 and returns its result unchanged (the original tail-returns the
- * callee's r0). */
+/* battleObject_getChipLockColourOne_8031A5E: returns the chip-lockout palette
+ * index for the locked state. It asks the AI index lookup for entry 1 and
+ * returns that lookup's actor count unchanged (the original tail-returns the
+ * callee's result). */
 static u32 battleObject_getChipLockColourOne(void) {
-    return call_battle_aiIndexToActorCount_8031980_battleObject_getChipLockColourOne_8031A5E(1).r0;
+    return call_battle_aiIndexToActorCount_8031980_battleObject_getChipLockColourOne_8031A5E(1).actor_count;
 }
 
 /* battleObject_getChipLockColourOne_8031A5E(lr) -> r0 */
@@ -5058,21 +5066,22 @@ Next FreeOWPlayerObject(void) {
 
 /* ── sub_8031C5A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A;
+typedef struct { u32 blink_visible, blink_state; } call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A;
 /* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A call_chatbox_getCursorBlinkState_8031B7C_sub_8031C5A(u32 r0) {
-    R0 = r0;
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A call_chatbox_getCursorBlinkState_8031B7C_sub_8031C5A(u32 mode) {
+    R0 = mode;
     GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
     return (call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A){ R0, R5 };
 }
 
-/* sub_8031C5A: calls chatbox_getCursorBlinkState(1) and returns its result.
- * The original pushes and pops lr around the call, so the caller's lr is
- * left unchanged, which RETURN_TO_CALLER() already does. */
+/* chatbox_queryCursorBlinkVisible(): asks the chatbox for the cursor blink
+ * state of cursor slot 1. The original saves and restores its return address
+ * around the call, so the caller's return is left unchanged, which
+ * RETURN_TO_CALLER() already does. */
 
 typedef struct {
-    u32 r0;
-    u32 r5;
+    u32 blink_visible;
+    u32 blink_state;
 } ChatboxBlinkResult_sub_8031C5A;
 
 /* Ask the chatbox for the cursor blink state of cursor slot 1. */
@@ -5080,16 +5089,16 @@ static ChatboxBlinkResult_sub_8031C5A get_chatbox_cursor_blink_state_slot1(void)
     call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A res =
         call_chatbox_getCursorBlinkState_8031B7C_sub_8031C5A(1);
     ChatboxBlinkResult_sub_8031C5A out;
-    out.r0 = res.r0;
-    out.r5 = res.r5;
+    out.blink_visible = res.blink_visible;
+    out.blink_state = res.blink_state;
     return out;
 }
 
-/* sub_8031C5A(lr) -> r0, r5 (lr returned unchanged) */
+/* sub_8031C5A() -> blink_visible, blink_state (return address left unchanged) */
 Next sub_8031C5A(void) {
     ChatboxBlinkResult_sub_8031C5A res = get_chatbox_cursor_blink_state_slot1();
-    R0 = res.r0;
-    R5 = res.r5;
+    R0 = res.blink_visible;
+    R5 = res.blink_state;
     RETURN_TO_CALLER();
 }
 

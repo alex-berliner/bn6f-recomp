@@ -10405,7 +10405,7 @@ Next sub_80E59C6(void) {
 
 /* ── battle_spawnType4Obj71 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnType4Obj71;
+typedef struct { u32 out1, out2, out3, out4, spawned_object, out6, out7; } call_object_spawnType4_result_battle_spawnType4Obj71;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
 static inline call_object_spawnType4_result_battle_spawnType4Obj71 call_object_spawnType4_battle_spawnType4Obj71(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -10418,29 +10418,30 @@ static inline call_object_spawnType4_result_battle_spawnType4Obj71 call_object_s
 }
 
 /* Spawn the type-4 object with kind 0x47, passing through the caller's arguments.
- * The original restores the caller's r5 from the stack after the call, so r5 is
- * returned unchanged here and the callee's r5 is discarded. */
+ * The caller's value is handed back unchanged, and whatever the callee leaves
+ * in its fifth output is discarded except for the spawned object itself. */
 #define OBJ_KIND_TYPE4_OBJ71 0x47
 
 typedef struct {
-    u32 r0;   /* the callee's r5, moved into r0 by the original */
-    u32 r5;   /* the caller's r5, restored from the stack */
+    u32 spawned_object;   /* the object the spawn produced, returned to the caller */
+    u32 caller_value;     /* the caller's value, handed back unchanged */
 } spawn_type4_result;
 
-static spawn_type4_result spawn_type4_obj71(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 caller_r5) {
+static spawn_type4_result spawn_type4_obj71(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 caller_value) {
     call_object_spawnType4_result_battle_spawnType4Obj71 spawned =
         call_object_spawnType4_battle_spawnType4Obj71(OBJ_KIND_TYPE4_OBJ71, arg1, arg2, arg3, arg4);
     spawn_type4_result result;
-    result.r0 = spawned.r5;
-    result.r5 = caller_r5;
+    result.spawned_object = spawned.spawned_object;
+    result.caller_value = caller_value;
     return result;
 }
 
-/* battle_spawnType4Obj71(r1..r4, r5 = caller's r5) -> r0 = callee's r5, r5 = caller's r5 restored */
+/* Adapter: four arguments in, the spawned object back in the first result register,
+ * and the caller's value restored in the fifth. */
 Next battle_spawnType4Obj71(void) {
     spawn_type4_result result = spawn_type4_obj71(R1, R2, R3, R4, R5);
-    R0 = result.r0;
-    R5 = result.r5;
+    R0 = result.spawned_object;
+    R5 = result.caller_value;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

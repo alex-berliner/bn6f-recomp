@@ -6291,23 +6291,23 @@ Next MapScriptCutsceneCmd_init_eStruct200a6a0(void) {
 
 /* ── MapScriptCutsceneCmd_run_eStruct200a6a0_callback ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_run_eStruct200a6a0_Callback_8002484_result;
+typedef struct {
+    u32 out_1, out_2, out_3, out_4, out_5, out_6;
+    u32 callback_script_counter, out_8, out_9, out_10, out_11, out_12;
+} call_run_eStruct200a6a0_Callback_8002484_result;
 /* register form: generated wrapper: run_eStruct200a6a0_Callback_8002484 has no typed C interface yet */
 static inline call_run_eStruct200a6a0_Callback_8002484_result call_run_eStruct200a6a0_Callback_8002484(void) {
     GUEST_CALL(run_eStruct200a6a0_Callback_8002484);
     return (call_run_eStruct200a6a0_Callback_8002484_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* Map-script command "run cutscene callback": invoke the cutscene callback
- * (which leaves its own results in r1..r12 and keeps r10 as it was), then
- * advance the map-script program counter in r7 past this command. The status
- * in r0 is always 1 ("keep running"); the flags the callers see come from
- * that movs r0, #1, i.e. always not-zero/not-negative. The r7 value on entry
- * is dead: the callback writes r7 itself, and only its result is incremented. */
+/* Map-script command "run cutscene callback": invoke the cutscene callback,
+ * then advance the map-script program counter past this command. The callback
+ * leaves the advanced counter in its result. Always returns 1 ("keep running"). */
 static u32 run_cutscene_cmd(u32 *script_counter) {
     call_run_eStruct200a6a0_Callback_8002484_result res =
         call_run_eStruct200a6a0_Callback_8002484();
-    *script_counter = res.r7 + 1;
+    *script_counter = res.callback_script_counter + 1;
     return 1;
 }
 

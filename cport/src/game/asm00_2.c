@@ -3947,7 +3947,7 @@ static inline u32 call_battle_getStateByte0d_800A7E2(void) {
     return battle_player_side(A_eToolkit);
 }
 
-typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_battle_preUpdateAndGetPlayerObject_80103EC;
+typedef struct { u32 object, aux_1, aux_2, kept_1, kept_2, kept_3; bool carry, overflow; } call_battle_findPlayer_result_battle_preUpdateAndGetPlayerObject_80103EC;
 /* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
 static inline call_battle_findPlayer_result_battle_preUpdateAndGetPlayerObject_80103EC call_battle_findPlayer_battle_preUpdateAndGetPlayerObject_80103EC(u32 r0) {
     R0 = r0;
@@ -3955,17 +3955,16 @@ static inline call_battle_findPlayer_result_battle_preUpdateAndGetPlayerObject_8
     return (call_battle_findPlayer_result_battle_preUpdateAndGetPlayerObject_80103EC){ R0, R1, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Look up the player's BattleObject: r10 stays as on entry, the state byte
- * from battle_getStateByte0d_800A7E2 is the alliance passed to battle_findPlayer.
- * Returns the object pointer and the registers that the original leaves behind. */
+/* Look up the player's BattleObject on the side named by the battle state byte.
+ * Returns the object pointer and the values that the original leaves behind. */
 typedef struct {
-    u32 r0, r2, r4, r5, r6;
+    u32 object, aux_2, kept_1, kept_2, kept_3;
 } PlayerLookupResult;
 
 static PlayerLookupResult find_player_object(void) {
     u32 alliance = call_battle_getStateByte0d_800A7E2();
     call_battle_findPlayer_result_battle_preUpdateAndGetPlayerObject_80103EC found = call_battle_findPlayer_battle_preUpdateAndGetPlayerObject_80103EC(alliance);
-    PlayerLookupResult out = { found.r0, found.r2, found.r4, found.r5, found.r6 };
+    PlayerLookupResult out = { found.object, found.aux_2, found.kept_1, found.kept_2, found.kept_3 };
     return out;
 }
 
@@ -3976,11 +3975,11 @@ static PlayerLookupResult find_player_object(void) {
  *   preserved: r4 r5 r6 */
 Next battle_preUpdateAndGetPlayerObject_80103EC(void) {
     PlayerLookupResult res = find_player_object();
-    R0 = res.r0;
-    R2 = res.r2;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
+    R0 = res.object;
+    R2 = res.aux_2;
+    R4 = res.kept_1;
+    R5 = res.kept_2;
+    R6 = res.kept_3;
     RETURN_TO_CALLER();
 }
 

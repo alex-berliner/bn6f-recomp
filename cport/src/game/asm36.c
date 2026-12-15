@@ -14605,14 +14605,17 @@ Next sub_8138758(void) {
 
 /* ── object_freeAllOfType25 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
+typedef struct {
+    u32 out1, out2, out3, out4, out5, out6,
+        out7, out8, out9, out10, out11, out12;   /* callee's leftover outputs, unused here */
+} call_FreeAllObjectsOfSpecifiedTypes_result;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 type_mask, u32 forwarded_a, u32 forwarded_b, u32 forwarded_c, u32 forwarded_d) {
+    R0 = type_mask;
+    R4 = forwarded_a;
+    R5 = forwarded_b;
+    R6 = forwarded_c;
+    R7 = forwarded_d;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
     return (call_FreeAllObjectsOfSpecifiedTypes_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
@@ -14621,12 +14624,13 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSp
 #define FREE_OBJECT_TYPES_25 0x25
 
 /* Free every battle/overworld object selected by type value 0x25.
- * r4-r7 are only forwarded to the callee, which preserves or reports them. */
-static void free_all_objects_of_type_25(u32 r4, u32 r5, u32 r6, u32 r7) {
-    call_FreeAllObjectsOfSpecifiedTypes(FREE_OBJECT_TYPES_25, r4, r5, r6, r7);
+ * The four forwarded arguments are passed to the callee unchanged. */
+static void free_all_objects_of_type_25(u32 forwarded_a, u32 forwarded_b, u32 forwarded_c, u32 forwarded_d) {
+    call_FreeAllObjectsOfSpecifiedTypes(FREE_OBJECT_TYPES_25, forwarded_a, forwarded_b, forwarded_c, forwarded_d);
 }
 
-/* object_freeAllOfType25(r4-r7 passed through); r2-r12 are left as the callee leaves them */
+/* object_freeAllOfType25: the incoming arguments are passed through; the other
+ * registers are left as the callee leaves them */
 Next object_freeAllOfType25(void) {
     free_all_objects_of_type_25(R4, R5, R6, R7);
     RETURN_TO_CALLER();

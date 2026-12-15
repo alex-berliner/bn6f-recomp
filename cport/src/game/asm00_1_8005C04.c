@@ -1173,7 +1173,7 @@ Next sub_80062D0(void) {
 
 /* ── screenFade_resetSecondSlot_80062EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_sub_80062D0_result;
+typedef struct { u32 slot; } call_sub_80062D0_result;
 /* register form: generated wrapper: sub_80062D0 has no typed C interface yet */
 static inline call_sub_80062D0_result call_sub_80062D0(u32 r5) {
     R5 = r5;
@@ -1181,7 +1181,7 @@ static inline call_sub_80062D0_result call_sub_80062D0(u32 r5) {
     return (call_sub_80062D0_result){ R5 };
 }
 
-typedef struct { u32 r2, r5; } call_sub_80062D6_result;
+typedef struct { u32 reset_status, slot; } call_sub_80062D6_result;
 /* register form: generated wrapper: sub_80062D6 has no typed C interface yet */
 static inline call_sub_80062D6_result call_sub_80062D6(u32 r5) {
     R5 = r5;
@@ -1189,29 +1189,30 @@ static inline call_sub_80062D6_result call_sub_80062D6(u32 r5) {
     return (call_sub_80062D6_result){ R2, R5 };
 }
 
-/* screenFade_resetSecondSlot_80062EC: call sub_80062D0 (r5 -> r5), then sub_80062D6 (r5 -> r2, r5).
- * Returns the r2 and r5 that sub_80062D6 leaves behind. */
+/* screenFade_resetSecondSlot_80062EC: run the shared step on the slot (sub_80062D0), then reset
+ * the second screen-fade slot (sub_80062D6). Returns the reset status and slot that sub_80062D6
+ * leaves behind. */
 typedef struct {
-    u32 r2;
-    u32 r5;
+    u32 reset_status;
+    u32 slot;
 } sub_80062EC_result;
 
-static sub_80062EC_result run_sub_80062EC(u32 r5) {
+static sub_80062EC_result run_sub_80062EC(u32 slot) {
     sub_80062EC_result out;
     call_sub_80062D6_result second;
 
-    r5 = call_sub_80062D0(r5).r5;
-    second = call_sub_80062D6(r5);
-    out.r2 = second.r2;
-    out.r5 = second.r5;
+    slot = call_sub_80062D0(slot).slot;
+    second = call_sub_80062D6(slot);
+    out.reset_status = second.reset_status;
+    out.slot = second.slot;
     return out;
 }
 
-/* screenFade_resetSecondSlot_80062EC(r5 = input, lr = return address) -> r2, r5 */
+/* screenFade_resetSecondSlot_80062EC(slot = input, lr = return address) -> reset status, slot */
 Next screenFade_resetSecondSlot_80062EC(void) {
     sub_80062EC_result out = run_sub_80062EC(R5);
-    R2 = out.r2;
-    R5 = out.r5;
+    R2 = out.reset_status;
+    R5 = out.slot;
     RETURN_TO_CALLER();
 }
 

@@ -2329,7 +2329,7 @@ Next ai_actorStateDispatch(void) {
 
 /* ── battle_pickPanelByAllianceEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect;
+typedef struct { u32 param_word, args_ptr; } call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect call_GetAllianceDependentPanelParamArgs_battle_pickPanelByAllianceEffect(u32 r3, u32 r5) {
     R3 = r3;
@@ -2338,7 +2338,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByA
     return (call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1; } call_sub_8015C94_result_battle_pickPanelByAllianceEffect;
+typedef struct { u32 panel_index, panel_extra; } call_sub_8015C94_result_battle_pickPanelByAllianceEffect;
 /* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
 static inline call_sub_8015C94_result_battle_pickPanelByAllianceEffect call_sub_8015C94_battle_pickPanelByAllianceEffect(u32 r2, u32 r3, u32 r5) {
     R2 = r2;
@@ -2350,15 +2350,15 @@ static inline call_sub_8015C94_result_battle_pickPanelByAllianceEffect call_sub_
 
 /* Pick a battle panel for the object's side: choose the panel filter parameters
  * from the table according to its alliance, then run the panel search with them.
- * The search leaves its result in r0/r1 for the caller. */
+ * The search's result is left for the caller. */
 static void pick_panel_by_alliance(u32 object) {
     call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect params =
         call_GetAllianceDependentPanelParamArgs_battle_pickPanelByAllianceEffect(A_byte_81100A0, object);
 
-    call_sub_8015C94_battle_pickPanelByAllianceEffect(params.r2, params.r3, object);
+    call_sub_8015C94_battle_pickPanelByAllianceEffect(params.param_word, params.args_ptr, object);
 }
 
-/* battle_pickPanelByAllianceEffect(r5 = battle object) -> r0, r1 (from sub_8015C94) */
+/* battle_pickPanelByAllianceEffect(R5 = battle object) -> R0, R1 (from sub_8015C94) */
 Next battle_pickPanelByAllianceEffect(void) {
     pick_panel_by_alliance(R5);
     RETURN_TO_CALLER();
@@ -8429,28 +8429,28 @@ Next battleObject_clearRelatedAndDispatchState_81130F0(void) {
 /* ── battleObject_clearRelatedAndCommitState_81130FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_clearRelatedObject1Ptr_8113114 has no typed C interface yet */
-static inline void call_battleObject_clearRelatedObject1Ptr_8113114(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
+static inline void call_battleObject_clearRelatedObject1Ptr_8113114(u32 battle_object, u32 ai_data) {
+    R4 = battle_object;
+    R5 = ai_data;
     GUEST_CALL(battleObject_clearRelatedObject1Ptr_8113114);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectStatePendingCommit_result_sub_81130FC;
+typedef struct { u32 result, out1, out2, out3, out4, out5, out6, out7, out8, out9, out10, out11, out12; bool zero, negative, carry, overflow; } call_battle_objectStatePendingCommit_result_sub_81130FC;
 /* register form: generated wrapper: battle_objectStatePendingCommit has no typed C interface yet */
-static inline call_battle_objectStatePendingCommit_result_sub_81130FC call_battle_objectStatePendingCommit_sub_81130FC(u32 r4, u32 r5, u32 r7, u32 r8) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
+static inline call_battle_objectStatePendingCommit_result_sub_81130FC call_battle_objectStatePendingCommit_sub_81130FC(u32 battle_object, u32 ai_data, u32 commit_state, u32 commit_action) {
+    R4 = battle_object;
+    R5 = ai_data;
+    R7 = commit_state;
+    R8 = commit_action;
     GUEST_CALL(battle_objectStatePendingCommit);
     return (call_battle_objectStatePendingCommit_result_sub_81130FC){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Run battleObject_clearRelatedObject1Ptr_8113114 for the battle object, then commit its pending object state.
+/* Clear the object's related-object pointer, then commit its pending object state.
  * Output registers and flags are whatever the commit leaves behind. */
-static void update_and_commit_object_state(u32 r4, u32 r5, u32 r7, u32 r8) {
-    call_battleObject_clearRelatedObject1Ptr_8113114(r4, r5);
-    call_battle_objectStatePendingCommit_sub_81130FC(r4, r5, r7, r8);
+static void update_and_commit_object_state(u32 battle_object, u32 ai_data, u32 commit_state, u32 commit_action) {
+    call_battleObject_clearRelatedObject1Ptr_8113114(battle_object, ai_data);
+    call_battle_objectStatePendingCommit_sub_81130FC(battle_object, ai_data, commit_state, commit_action);
 }
 
 /* battleObject_clearRelatedAndCommitState_81130FC(r4, r5, r7, r8) -> registers and flags of battle_objectStatePendingCommit */

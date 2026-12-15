@@ -3156,7 +3156,7 @@ Next GetGroundmanMinigameGridOffsetsForMap(void) {
 
 /* ── groundmanMinigameGetPlayerGridIndex ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex;
+typedef struct { u32 pos_x, pos_y, pos_z, object_ptr; } call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
 static inline call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex call_ReadOWPlayerObjectCoords_groundmanMinigameGetPlayerGridIndex(void) {
     GUEST_CALL(ReadOWPlayerObjectCoords);
@@ -3175,8 +3175,8 @@ static inline u32 call_groundmanMinigamePosToGridIndex(u32 r0, u32 r1) {
 static u32 groundman_player_grid_index(void) {
     call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex coords = call_ReadOWPlayerObjectCoords_groundmanMinigameGetPlayerGridIndex();
 
-    /* r0/r1 of the coordinates are the position on the ground plane */
-    return call_groundmanMinigamePosToGridIndex(coords.r0, coords.r1);
+    /* the player's X and Y on the ground plane */
+    return call_groundmanMinigamePosToGridIndex(coords.pos_x, coords.pos_y);
 }
 
 /* groundmanMinigameGetPlayerGridIndex() -> r0 = grid index

@@ -3306,7 +3306,7 @@ Next battle_aiBeastSPageStep_80A5C9C(void) {
 
 /* ── sprite_updateAnimFacingPlayer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sprite_updateAnimFacingPlayer;
+typedef struct { u32 target_x, target_y; } call_ReadOWPlayerObjectCoords_result_sprite_updateAnimFacingPlayer;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
 static inline call_ReadOWPlayerObjectCoords_result_sprite_updateAnimFacingPlayer call_ReadOWPlayerObjectCoords_sprite_updateAnimFacingPlayer(void) {
     GUEST_CALL(ReadOWPlayerObjectCoords);
@@ -3324,13 +3324,13 @@ static inline void call_sprite_updateAnimByAngleToTarget(u32 r0, u32 r1, u32 r4,
 
 /* Turn the sprite toward the player: fetch the player's object coordinates
  * and aim this sprite's animation by the angle to that target.
- * r4 and r5 are passed straight through to the aiming routine. */
-static void update_anim_facing_player(u32 r4, u32 r5) {
+ * The two aim arguments are passed straight through to the aiming routine. */
+static void update_anim_facing_player(u32 aim_arg_a, u32 aim_arg_b) {
     call_ReadOWPlayerObjectCoords_result_sprite_updateAnimFacingPlayer player = call_ReadOWPlayerObjectCoords_sprite_updateAnimFacingPlayer();
-    call_sprite_updateAnimByAngleToTarget(player.r0, player.r1, r4, r5);
+    call_sprite_updateAnimByAngleToTarget(player.target_x, player.target_y, aim_arg_a, aim_arg_b);
 }
 
-/* sprite_updateAnimFacingPlayer(r4, r5, r10) -> r4, r5 (unchanged by this routine) */
+/* sprite_updateAnimFacingPlayer(aim arguments 4 and 5, player object) -> aim arguments 4 and 5 (unchanged by this routine) */
 Next sprite_updateAnimFacingPlayer(void) {
     update_anim_facing_player(R4, R5);
     RETURN_TO_CALLER();
@@ -7453,7 +7453,7 @@ Next spawnBeastSpEncounterObject(void) {
 
 /* ── owMapObject_updateBeastSpEncounter_80A7CEA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE_result;
+typedef struct { u32 object; } call_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE_result;
 /* register form: generated wrapper: owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE has no typed C interface yet */
 static inline call_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE_result call_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(u32 r5) {
     R5 = r5;
@@ -7461,7 +7461,7 @@ static inline call_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE_resul
     return (call_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_owMapObject_updateBeastSpEncounter_80A7CEA;
+typedef struct { u32 value0, value1, value2, value3; bool z, n, c, v; } call_sprite_update_result_owMapObject_updateBeastSpEncounter_80A7CEA;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_owMapObject_updateBeastSpEncounter_80A7CEA call_sprite_update_owMapObject_updateBeastSpEncounter_80A7CEA(u32 r5) {
     R5 = r5;
@@ -7472,13 +7472,13 @@ static inline call_sprite_update_result_owMapObject_updateBeastSpEncounter_80A7C
 /* Beast SP encounter update for an overworld map object.
  * First checks the object's bounds and starts the encounter if needed, then runs
  * the sprite update on the object as returned by that check.
- * r2 and the flags are whatever sprite_update leaves behind. */
+ * The result value and the flags are whatever the sprite update leaves behind. */
 static void update_beast_sp_encounter(u32 object) {
-    u32 checked_object = call_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(object).r5;
+    u32 checked_object = call_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(object).object;
     call_sprite_update_owMapObject_updateBeastSpEncounter_80A7CEA(checked_object);
 }
 
-/* owMapObject_updateBeastSpEncounter_80A7CEA: r5 r10 lr -> r2 (and flags, from sprite_update) */
+/* owMapObject_updateBeastSpEncounter_80A7CEA: object in; the result value and flags come from sprite_update */
 Next owMapObject_updateBeastSpEncounter_80A7CEA(void) {
     update_beast_sp_encounter(R5);
     RETURN_TO_CALLER();
@@ -15078,7 +15078,8 @@ Next sprite_frameTickMarkState8_80A9F30(void) {
 
 /* ── ow_releaseMapObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_FreeOverworldMapObject_result_ow_releaseMapObject;
+/* FreeOverworldMapObject has no typed interface yet, so its four results are named by position. */
+typedef struct { u32 status, detail1, detail2, detail3; bool z, n, c, v; } call_FreeOverworldMapObject_result_ow_releaseMapObject;
 /* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
 static inline call_FreeOverworldMapObject_result_ow_releaseMapObject call_FreeOverworldMapObject_ow_releaseMapObject(u32 r5) {
     R5 = r5;
@@ -15086,22 +15087,19 @@ static inline call_FreeOverworldMapObject_result_ow_releaseMapObject call_FreeOv
     return (call_FreeOverworldMapObject_result_ow_releaseMapObject){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Release a map object slot on the overworld: hand the object in r5 to
- * FreeOverworldMapObject, which frees it and reports r0-r3 (release status and
- * related values). Callers of this thunk only look at r2 and r3, which are
- * whatever FreeOverworldMapObject left there; r4-r7 are untouched. */
-static void release_map_object(u32 object, u32 *out_r2, u32 *out_r3) {
-    call_FreeOverworldMapObject_result_ow_releaseMapObject res = call_FreeOverworldMapObject_ow_releaseMapObject(object);
-    *out_r2 = res.r2;
-    *out_r3 = res.r3;
+/* Release a map object slot on the overworld: hand the object to
+ * FreeOverworldMapObject, which frees it and reports the release status and
+ * related values. The caller only uses detail2 and detail3, which are
+ * whatever FreeOverworldMapObject produced. */
+static call_FreeOverworldMapObject_result_ow_releaseMapObject release_map_object(u32 object) {
+    return call_FreeOverworldMapObject_ow_releaseMapObject(object);
 }
 
 /* ow_releaseMapObject(r5 = map object) -> r2 r3 from FreeOverworldMapObject */
 Next ow_releaseMapObject(void) {
-    u32 out_r2, out_r3;
-    release_map_object(R5, &out_r2, &out_r3);
-    R2 = out_r2;
-    R3 = out_r3;
+    call_FreeOverworldMapObject_result_ow_releaseMapObject released = release_map_object(R5);
+    R2 = released.detail2;
+    R3 = released.detail3;
     RETURN_TO_CALLER();
 }
 

@@ -1123,26 +1123,26 @@ Next ow_setEventFlagForCurrentChapter(void) {
 
 /* ── cutscene_endScenarioEffect_808FCE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_endScenarioEffectMaybe_8003940_result;
+typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g, out_h, out_i, out_j, out_k; } call_endScenarioEffectMaybe_8003940_result;
 /* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
-static inline call_endScenarioEffectMaybe_8003940_result call_endScenarioEffectMaybe_8003940(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline call_endScenarioEffectMaybe_8003940_result call_endScenarioEffectMaybe_8003940(u32 arg_a, u32 arg_b, u32 arg_c, u32 arg_d, u32 arg_e, u32 arg_f, u32 arg_g, u32 arg_h) {
+    R2 = arg_a;
+    R3 = arg_b;
+    R4 = arg_c;
+    R6 = arg_d;
+    R8 = arg_e;
+    R9 = arg_f;
+    R11 = arg_g;
+    R12 = arg_h;
     GUEST_CALL(endScenarioEffectMaybe_8003940);
     return (call_endScenarioEffectMaybe_8003940_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
 }
 
 /* Run endScenarioEffectMaybe_8003940, then report zero (Z set, N clear) to the caller.
- * The original also loads r0 = 1 before the call, but the callee does not take r0 as an input.
- * The registers the callee returns are left where it put them. */
-static u32 end_scenario_effect(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_endScenarioEffectMaybe_8003940(r2, r3, r4, r6, r8, r9, r11, r12);
+ * The original also sets a value of 1 before the call, but the callee does not read it.
+ * The values the callee leaves behind stay where it put them. */
+u32 end_scenario_effect(u32 arg_a, u32 arg_b, u32 arg_c, u32 arg_d, u32 arg_e, u32 arg_f, u32 arg_g, u32 arg_h) {
+    call_endScenarioEffectMaybe_8003940(arg_a, arg_b, arg_c, arg_d, arg_e, arg_f, arg_g, arg_h);
     return 0;
 }
 

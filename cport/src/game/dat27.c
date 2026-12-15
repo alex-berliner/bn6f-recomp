@@ -326,7 +326,7 @@ Next sub_8097580(void) {
 
 /* ── sub_8097654 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_init_resetGameState_result;
+typedef struct { u32 out1, out2, out3, out4, out5, out7, out8, out9, out10, out11, out12; } call_init_resetGameState_result;
 /* register form: generated wrapper: init_resetGameState has no typed C interface yet */
 static inline call_init_resetGameState_result call_init_resetGameState(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -339,10 +339,12 @@ static inline call_init_resetGameState_result call_init_resetGameState(u32 r4, u
     return (call_init_resetGameState_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
 }
 
-/* Reset the game state, then report 0 (the caller sees the Z flag set). */
-static u32 reset_game_state_and_return_zero(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+/* Reset the game state, then report 0 (the caller sees the Z flag set).
+ * The six inputs are passed through to init_resetGameState unchanged;
+ * their game meaning is not yet known. */
+static u32 reset_game_state_and_return_zero(u32 init_arg_a, u32 init_arg_b, u32 init_arg_c, u32 init_arg_d, u32 init_arg_e, u32 init_arg_f) {
     /* The reset leaves its own results in the output registers. */
-    call_init_resetGameState(r4, r6, r7, r9, r11, r12);
+    call_init_resetGameState(init_arg_a, init_arg_b, init_arg_c, init_arg_d, init_arg_e, init_arg_f);
     return 0;
 }
 

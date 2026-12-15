@@ -5912,20 +5912,16 @@ static inline void call_battle_runObjects_80C8368(u32 table_base) {
     battle_runObjects(table_base);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result;
-/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
-static inline call_object_genericDestroy_result call_object_genericDestroy(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_genericDestroy);
-    return (call_object_genericDestroy_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* object_genericDestroy: releases the object's panel tile reserves, collision data and memory.
+ * The object pointer is passed back unchanged. */
+void destroy_battle_object_object_genericDestroy(u32 battleObject);
 
-/* battleObject_runOneFrameAndDestroy_80C829C: run one frame of battle object updates for the object in r5,
- * then destroy it. r5 goes out as object_genericDestroy leaves it. */
-
+/* battleObject_runOneFrameAndDestroy_80C829C: run one frame of battle object updates for the object,
+ * then destroy it. The object is returned as it was passed in. */
 static u32 sub_80C829C_body(u32 object) {
     call_battle_runObjects_80C8368(object);
-    return call_object_genericDestroy(object).r5;
+    destroy_battle_object_object_genericDestroy(object);
+    return object;
 }
 
 Next battleObject_runOneFrameAndDestroy_80C829C(void) {
@@ -37368,25 +37364,19 @@ static inline void call_battle_clearExtraVarsOwnerRef(u32 object) {
     battle_clearExtraVarsOwnerRef_typed(object);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_sub_80D01BC;
-/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
-static inline call_object_genericDestroy_result_sub_80D01BC call_object_genericDestroy_sub_80D01BC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_genericDestroy);
-    return (call_object_genericDestroy_result_sub_80D01BC){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* object_genericDestroy: releases the panel tile reserves, collision data and memory of the object */
+void destroy_battle_object_object_genericDestroy(u32 battleObject);
 
 /* Tear down a battle object: clear its owner back-reference in the extra-vars
- * list, then release the object itself. Returns the object pointer (r5),
+ * list, then release the object itself. Returns the object pointer,
  * which both callees leave unchanged. */
-static u32 destroy_battle_object(u32 object) {
+u32 destroy_battle_object(u32 object) {
     call_battle_clearExtraVarsOwnerRef(object);
-
-    call_object_genericDestroy_result_sub_80D01BC result = call_object_genericDestroy_sub_80D01BC(object);
-    return result.r5;
+    destroy_battle_object_object_genericDestroy(object);
+    return object;
 }
 
-/* battle_destroyObject_80D01BC(r5 = object) -> r5 */
+/* battle_destroyObject_80D01BC: the object pointer is passed in R5 and returned in R5 */
 Next battle_destroyObject_80D01BC(void) {
     R5 = destroy_battle_object(R5);
     RETURN_TO_CALLER();
@@ -74029,7 +74019,7 @@ Next t3_0xa6_80DA050(void) {
 
 /* ── battleObject_cleanupAndDestroy_80DA070 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6; } call_ai_attackCleanSubObjects_result;
+typedef struct { u32 sub_object_result_a, attack_object, sub_object_result_b; } call_ai_attackCleanSubObjects_result;
 /* register form: generated wrapper: ai_attackCleanSubObjects has no typed C interface yet */
 static inline call_ai_attackCleanSubObjects_result call_ai_attackCleanSubObjects(u32 r5) {
     R5 = r5;
@@ -74037,7 +74027,7 @@ static inline call_ai_attackCleanSubObjects_result call_ai_attackCleanSubObjects
     return (call_ai_attackCleanSubObjects_result){ R4, R5, R6 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_sub_80DA070;
+typedef struct { u32 destroy_result0, destroy_result1, destroy_result2, destroy_result3, attack_object, destroy_result5, destroy_result6; bool zero, negative, carry, overflow; } call_object_genericDestroy_result_sub_80DA070;
 /* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
 static inline call_object_genericDestroy_result_sub_80DA070 call_object_genericDestroy_sub_80DA070(u32 r5) {
     R5 = r5;
@@ -74050,8 +74040,8 @@ static inline call_object_genericDestroy_result_sub_80DA070 call_object_genericD
 static void destroy_attack_object(u32 object) {
     call_ai_attackCleanSubObjects_result cleaned = call_ai_attackCleanSubObjects(object);
 
-    /* The registers and flags callers see are the ones this call leaves behind. */
-    call_object_genericDestroy_sub_80DA070(cleaned.r5);
+    /* The destructor leaves its results in the registers and flags for the caller. */
+    call_object_genericDestroy_sub_80DA070(cleaned.attack_object);
 }
 
 /* battleObject_cleanupAndDestroy_80DA070(r5 = attack object) */

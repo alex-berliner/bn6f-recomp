@@ -3069,24 +3069,19 @@ Next object_isCurrentPanelSolid(void) {
 }
 
 /* ── object_isPanelSolid ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_object_getPanelParameters_result_object_isPanelSolid;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_object_isPanelSolid call_object_getPanelParameters_object_isPanelSolid(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result_object_isPanelSolid){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Mask for the panel-solid bit in the value returned by object_getPanelParameters. */
+/* Mask for the panel-solid bit in the value returned by get_panel_parameters. */
 #define PANEL_SOLID_BIT 0x10u
 
+/* Returns the status flags word of the panel at the given coordinates, or 0 if off the field. */
+u32 get_panel_parameters(u32 object, u32 extra);
+
 /* Returns PANEL_SOLID_BIT if the panel at this position is solid, else 0.
- * Flags C and V are left as the panel lookup set them, since the AND does not change them. */
+ * Caveat: the original's C and V flags came from the panel lookup. This direct call
+ * returns only the status word, so those flags are not reproduced here. The adapter
+ * sets only N and Z, as before. */
 static u32 object_panelSolidBits(u32 object, u32 position) {
-    call_object_getPanelParameters_result_object_isPanelSolid panel = call_object_getPanelParameters_object_isPanelSolid(object, position);
-    return panel.r0 & PANEL_SOLID_BIT;
+    u32 panel_status = get_panel_parameters(object, position);
+    return panel_status & PANEL_SOLID_BIT;
 }
 
 /* object_isPanelSolid(r0 = object, r1 = position) -> r0 = solid bit or 0, r1 = PANEL_SOLID_BIT */
