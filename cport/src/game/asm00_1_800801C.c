@@ -6053,14 +6053,14 @@ static inline u32 call_GetBattleEffects_battle_tickCustomScreenEffect_800A892(vo
     return R0;
 }
 
-typedef struct { u32 r0; } call_battle_getStateByteNibbles_800A832_result_battle_tickCustomScreenEffect_800A892;
+typedef struct { u32 low_nibble; } call_battle_getStateByteNibbles_800A832_result_battle_tickCustomScreenEffect_800A892;
 /* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
 static inline call_battle_getStateByteNibbles_800A832_result_battle_tickCustomScreenEffect_800A892 call_battle_getStateByteNibbles_800A832_battle_tickCustomScreenEffect_800A892(void) {
     GUEST_CALL(battle_getStateByteNibbles_800A832);
     return (call_battle_getStateByteNibbles_800A832_result_battle_tickCustomScreenEffect_800A892){ R0 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_initFullSetup_8005DBE_result;
+typedef struct { u32 setup_result0, setup_result1, setup_result2, setup_result3, setup_result4, setup_result5; } call_battle_initFullSetup_8005DBE_result;
 /* register form: generated wrapper: battle_initFullSetup_8005DBE has no typed C interface yet */
 static inline call_battle_initFullSetup_8005DBE_result call_battle_initFullSetup_8005DBE(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -6075,22 +6075,25 @@ static inline call_battle_initFullSetup_8005DBE_result call_battle_initFullSetup
 
 /* Custom screen-effect tick: if battle effect bit 0x100 is set and bit 0x8 is clear,
  * and the battle state nibble check returns 2, run the full battle setup.
- * Nothing is returned in registers; the wrapped callees already leave their outputs in place. */
+ * The six init_argN values are the inputs battle_initFullSetup_8005DBE receives;
+ * they are passed through unchanged (the game does not name them yet).
+ * Nothing is returned; the wrapped callees already leave their outputs in place. */
 #define BATTLE_EFFECT_SCREEN_BIT   0x100   /* literal pool value at off_800A94C */
 #define BATTLE_EFFECT_SKIP_BIT     0x8
 #define BATTLE_STATE_TRIGGER       2
 
-static void tick_custom_screen_effect(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+static void tick_custom_screen_effect(u32 init_arg0, u32 init_arg1, u32 init_arg2,
+                                      u32 init_arg3, u32 init_arg4, u32 init_arg5) {
     u32 effects = call_GetBattleEffects_battle_tickCustomScreenEffect_800A892();
 
     if ((effects & BATTLE_EFFECT_SCREEN_BIT) == 0)
         return;
     if ((effects & BATTLE_EFFECT_SKIP_BIT) != 0)
         return;
-    if (call_battle_getStateByteNibbles_800A832_battle_tickCustomScreenEffect_800A892().r0 != BATTLE_STATE_TRIGGER)
+    if (call_battle_getStateByteNibbles_800A832_battle_tickCustomScreenEffect_800A892().low_nibble != BATTLE_STATE_TRIGGER)
         return;
 
-    call_battle_initFullSetup_8005DBE(r4, r6, r7, r9, r11, r12);
+    call_battle_initFullSetup_8005DBE(init_arg0, init_arg1, init_arg2, init_arg3, init_arg4, init_arg5);
 }
 
 /* battle_tickCustomScreenEffect_800A892: no results; the callee wrappers leave r5 r8 r9-r12 set. */

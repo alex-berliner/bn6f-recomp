@@ -60437,7 +60437,7 @@ Next battle_applyQueuedDamageEntries(void) {
 
 /* ── battleObject_spawnType3Child_80C67D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_sub_80C67D8;
+typedef struct { u32 spawn_status, object, init_arg, spawn_extra; } call_object_spawnType3_result_sub_80C67D8;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_sub_80C67D8 call_object_spawnType3_sub_80C67D8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -60449,7 +60449,7 @@ static inline call_object_spawnType3_result_sub_80C67D8 call_object_spawnType3_s
     return (call_object_spawnType3_result_sub_80C67D8){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result_sub_80C67D8;
+typedef struct { u32 init_result; } call_BasicBattleObjectInitialize_result_sub_80C67D8;
 /* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
 static inline call_BasicBattleObjectInitialize_result_sub_80C67D8 call_BasicBattleObjectInitialize_sub_80C67D8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
     R0 = r0;
@@ -60464,10 +60464,11 @@ static inline call_BasicBattleObjectInitialize_result_sub_80C67D8 call_BasicBatt
 
 enum { SPAWNED_OBJECT_INDEX_sub_80C67D8 = 0x10 };
 
-/* Registers left by the spawner: the new object, then r1-r3 and r5. */
+/* What the spawner leaves behind: the new object, the init result (or x if
+ * nothing ran the initializer), and the position and parent passed through. */
 typedef struct {
-    u32 object;      /* new type-3 object, 0 if none was free */
-    u32 r1;
+    u32 object;        /* new type-3 object, 0 if none was free */
+    u32 init_result;
     u32 y;
     u32 z;
     u32 parent;
@@ -60475,21 +60476,21 @@ typedef struct {
 
 /* Spawn type-3 battle object 0x10 at (x, y, z) and, if a slot was free,
  * initialise it from the spawning object (parent). */
-static SpawnedObject spawn_type3_object_10(u32 x, u32 y, u32 z, u32 spawn_r3,
+static SpawnedObject spawn_type3_object_10(u32 x, u32 y, u32 z, u32 spawn_arg,
                                            u32 spawn_params, u32 parent) {
     call_object_spawnType3_result_sub_80C67D8 spawn =
-        call_object_spawnType3_sub_80C67D8(SPAWNED_OBJECT_INDEX_sub_80C67D8, y, z, spawn_r3, spawn_params);
+        call_object_spawnType3_sub_80C67D8(SPAWNED_OBJECT_INDEX_sub_80C67D8, y, z, spawn_arg, spawn_params);
     SpawnedObject result;
 
-    result.object = spawn.r5;
-    result.r1 = x;               /* stays x if nothing was spawned */
+    result.object = spawn.object;
+    result.init_result = x;      /* stays x if nothing was spawned */
     result.y = y;
     result.z = z;
     result.parent = parent;
 
     if (result.object != 0) {
-        result.r1 = call_BasicBattleObjectInitialize_sub_80C67D8(result.object, x, y, z,
-                                                     parent, spawn.r6).r1;
+        result.init_result = call_BasicBattleObjectInitialize_sub_80C67D8(result.object, x, y, z,
+                                                     parent, spawn.init_arg).init_result;
     }
     return result;
 }
@@ -60498,7 +60499,7 @@ static SpawnedObject spawn_type3_object_10(u32 x, u32 y, u32 z, u32 spawn_r3,
 Next battleObject_spawnType3Child_80C67D8(void) {
     SpawnedObject spawned = spawn_type3_object_10(R0, R1, R2, R3, R4, R5);
     R0 = spawned.object;
-    R1 = spawned.r1;
+    R1 = spawned.init_result;
     R2 = spawned.y;
     R3 = spawned.z;
     R5 = spawned.parent;

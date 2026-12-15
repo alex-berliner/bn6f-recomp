@@ -677,6 +677,90 @@ Next battleObject_spawnOwnedObjectOnce_810DCCE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_freeBattleObjectExtraSlots ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; bool c, v; } call_ai_freeExtraSlot_result;
+/* register form: generated wrapper: ai_freeExtraSlot has no typed C interface yet */
+static inline call_ai_freeExtraSlot_result call_ai_freeExtraSlot(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ai_freeExtraSlot);
+    return (call_ai_freeExtraSlot_result){ R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* ai_freeBattleObjectExtraSlots: 0810E0D4-0810E17A (THUMB, bn6f asm32.s:961)
+ *
+ * Releases the four extra slots of a battle object (ExtraVars +0x08, +0x0C, +0x10, +0x14).
+ * Each non-zero slot is freed with ai_freeExtraSlot and then cleared to 0.
+ * ai_freeExtraSlot returns r5 (the object pointer used by the rest of the loop), so the
+ * updated pointer is used for the remaining slots and stores.
+ *
+ * C and V come from the last ai_freeExtraSlot call. The register contract gives no input
+ * for C/V, so when no slot is set the original leaves the caller's flags in place. This
+ * port cannot read those, so it reports C=0, V=0 on that path. Verify against tests.
+ */
+
+/* Result of freeing the slots: the (possibly moved) object pointer, and the operands
+ * for SET_FLAGS_CMP that reproduce the C and V flags of the last call. */
+typedef struct {
+    u32 obj;
+    u32 cmp_a;
+    u32 cmp_b;
+} free_extra_slots_result;
+
+/* Operands for SET_FLAGS_CMP(a, b) that yield the requested C and V:
+ *   C=0 V=0: 0 - 1      C=1 V=0: 1 - 0
+ *   C=0 V=1: 0x7FFFFFFF - 0x80000000     C=1 V=1: 0x80000000 - 1 */
+static void cmp_operands_for_cv(bool c, bool v, u32 *a, u32 *b) {
+    if (c && v) {
+        *a = 0x80000000u; *b = 1u;
+    } else if (c) {
+        *a = 1u; *b = 0u;
+    } else if (v) {
+        *a = 0x7FFFFFFFu; *b = 0x80000000u;
+    } else {
+        *a = 0u; *b = 1u;
+    }
+}
+
+static free_extra_slots_result free_battle_object_extra_slots(u32 obj) {
+    /* ExtraVars slot offsets, in the order the original checks them */
+    const u32 slot_offsets[4] = {
+        oBattleObject_ExtraVars + 0x08,
+        oBattleObject_ExtraVars + 0x0C,
+        oBattleObject_ExtraVars + 0x10,
+        oBattleObject_ExtraVars + 0x14,
+    };
+    u32 cur = obj;
+    bool c = false, v = false;
+    free_extra_slots_result res;
+
+    for (u32 i = 0; i < 4; i++) {
+        u32 slot = LD32(cur + slot_offsets[i]);
+        if (slot == 0)
+            continue;
+
+        /* Free the slot; the callee may hand back a different object pointer */
+        call_ai_freeExtraSlot_result freed = call_ai_freeExtraSlot(slot);
+        cur = freed.r5;
+        c = freed.c;
+        v = freed.v;
+
+        ST32(cur + slot_offsets[i], 0);
+    }
+
+    res.obj = cur;
+    cmp_operands_for_cv(c, v, &res.cmp_a, &res.cmp_b);
+    return res;
+}
+
+/* Entry point: r5 = battle object. Returns r5 = object, flags C/V as the original leaves them. */
+Next ai_freeBattleObjectExtraSlots(void) {
+    free_extra_slots_result res = free_battle_object_extra_slots(R5);
+    R5 = res.obj;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_clearObjByte67 ── */
 /* Byte 0x67 of the battle object (no field name known here). */
 #define BATTLE_OBJECT_BYTE_67 0x67
@@ -1038,6 +1122,86 @@ Next ai_pickRandomPanelNearEnemyPanelThunk(void) {
     R5 = r5;
     R6 = r6;
     R7 = r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_pickRandomPanelNearEnemyPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3, r4, r5; } call_object_getClosestPanelMatchingRowFiltered_result;
+/* register form: generated wrapper: object_getClosestPanelMatchingRowFiltered has no typed C interface yet */
+static inline call_object_getClosestPanelMatchingRowFiltered_result call_object_getClosestPanelMatchingRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_getClosestPanelMatchingRowFiltered);
+    return (call_object_getClosestPanelMatchingRowFiltered_result){ R0, R1, R3, R4, R5 };
+}
+
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelNearEnemyPanel;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelNearEnemyPanel call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelNearEnemyPanel(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelNearEnemyPanel){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r3; } call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPanel;
+/* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
+static inline call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPanel call_panelFlagCheck_8015D80_ai_pickRandomPanelNearEnemyPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(panelFlagCheck_8015D80);
+    return (call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPanel){ R0, R1, R3 };
+}
+
+/* Registers the original leaves behind on return: r0, r1, r3. */
+typedef struct {
+    u32 r0, r1, r3;
+} PanelPickRegs;
+
+/* Find the closest panel on the side opposite the object's alliance in row 2.
+ * If one is found, load the alliance-specific panel effect args and run the
+ * AI panel picker on them. Otherwise return the first search's registers. */
+static PanelPickRegs pick_random_panel_near_enemy_panel(u32 object) {
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 opposite_side = alliance ^ 1;
+
+    call_object_getClosestPanelMatchingRowFiltered_result found =
+        call_object_getClosestPanelMatchingRowFiltered(opposite_side, 2, 0, 0x20);
+
+    PanelPickRegs regs = { found.r0, found.r1, found.r3 };
+    if (found.r0 == 0)
+        return regs;
+
+    /* r5 is the value the first search left in it, passed on as the original does. */
+    call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelNearEnemyPanel args =
+        call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelNearEnemyPanel(A_byte_810EC30, found.r5);
+
+    call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPanel checked =
+        call_panelFlagCheck_8015D80_ai_pickRandomPanelNearEnemyPanel(found.r0, found.r1, args.r2, args.r3,
+                                    A_byte_810EBE4, found.r5);
+
+    regs.r0 = checked.r0;
+    regs.r1 = checked.r1;
+    regs.r3 = checked.r3;
+    return regs;
+}
+
+/* Thin adapter: r5 = object pointer. Writes r0, r1, r3 and restores r4,
+ * which the original pushes and pops (the wrappers overwrite it). */
+Next ai_pickRandomPanelNearEnemyPanel(void) {
+    u32 entry_r4 = R4;
+    PanelPickRegs regs = pick_random_panel_near_enemy_panel(R5);
+    R0 = regs.r0;
+    R1 = regs.r1;
+    R3 = regs.r3;
+    R4 = entry_r4;
     RETURN_TO_CALLER();
 }
 
@@ -4341,6 +4505,68 @@ Next battle_checkPanelFlagsByState_8110FA2(void) {
     R0 = result.r0;
     R1 = result.r1;
     R5 = result.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_pickAdjacentNeighborPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel call_GetAllianceDependentPanelParamArgs_ai_pickAdjacentNeighborPanel(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r3; } call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel;
+/* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
+static inline call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel call_panelFlagCheck_8015D80_ai_pickAdjacentNeighborPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(panelFlagCheck_8015D80);
+    return (call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel){ R0, R1, R3 };
+}
+
+/* ai_pickAdjacentNeighborPanel: looks up the panel under the AI object (r5),
+ * fetches the alliance-dependent parameter block, then runs the panel-flag check.
+ * Results come back in r0, r1 and r3. The original pushes and pops r4, so the
+ * adapter saves r4 on entry and restores it before returning. */
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r3;
+} PanelPick_ai_pickAdjacentNeighborPanel;
+
+static PanelPick_ai_pickAdjacentNeighborPanel pick_adjacent_neighbor_panel(u32 battleObject) {
+    u32 panelX = (u32)LD8(battleObject + oBattleObject_PanelX);
+    u32 panelY = (u32)LD8(battleObject + oBattleObject_PanelY);
+
+    /* Parameter block for this object's alliance. */
+    call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel params =
+        call_GetAllianceDependentPanelParamArgs_ai_pickAdjacentNeighborPanel(A_byte_8111020, battleObject);
+
+    /* Run the panel-flag check with the block's r2/r3 and the flag table. */
+    call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel check =
+        call_panelFlagCheck_8015D80_ai_pickAdjacentNeighborPanel(panelX, panelY, params.r2, params.r3,
+                                    A_byte_8111014, battleObject);
+
+    PanelPick_ai_pickAdjacentNeighborPanel pick = { check.r0, check.r1, check.r3 };
+    return pick;
+}
+
+Next ai_pickAdjacentNeighborPanel(void) {
+    u32 savedR4 = R4;
+    PanelPick_ai_pickAdjacentNeighborPanel pick = pick_adjacent_neighbor_panel(R5);
+    R4 = savedR4;
+    R0 = pick.r0;
+    R1 = pick.r1;
+    R3 = pick.r3;
     RETURN_TO_CALLER();
 }
 
@@ -9699,7 +9925,7 @@ Next snakearmAI_attack0xa_0xc_81146BC(void) {
 
 /* ── snakearm_getPanelParamAndNext ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext;
+typedef struct { u32 param_word; u32 args_ptr; } call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext call_GetAllianceDependentPanelParamArgs_snakearm_getPanelParamAndNext(u32 r3, u32 r5) {
     R3 = r3;
@@ -9708,7 +9934,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelPa
     return (call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1; } call_sub_8114C90_result;
+typedef struct { u32 column; u32 row; } call_sub_8114C90_result;
 /* register form: generated wrapper: snakearm_pickRandomMatchingPanel_8114C90 has no typed C interface yet */
 static inline call_sub_8114C90_result call_sub_8114C90(u32 r2, u32 r3, u32 r5) {
     R2 = r2;
@@ -9718,20 +9944,21 @@ static inline call_sub_8114C90_result call_sub_8114C90(u32 r2, u32 r3, u32 r5) {
     return (call_sub_8114C90_result){ R0, R1 };
 }
 
-/* Snake Arm: look up the panel parameters for the attacker's alliance (r5 = its
- * battle object) and run the panel lookup with them. Returns that lookup's r0/r1. */
+/* Snake Arm: look up the panel parameters for the attacker's alliance and run the
+ * panel lookup with them. Returns that lookup's column and row. */
 static call_sub_8114C90_result snake_arm_get_panel(u32 object) {
     call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext params =
         call_GetAllianceDependentPanelParamArgs_snakearm_getPanelParamAndNext(A_byte_8114C30, object);
 
-    return call_sub_8114C90(params.r2, params.r3, object);
+    return call_sub_8114C90(params.param_word, params.args_ptr, object);
 }
 
-/* snakearm_getPanelParamAndNext(r5 = battle object) -> r0, r1 */
+/* snakearm_getPanelParamAndNext: the attacker's battle object arrives in R5;
+ * the picked panel's column and row go back in R0 and R1. */
 Next snakearm_getPanelParamAndNext(void) {
     call_sub_8114C90_result panel = snake_arm_get_panel(R5);
-    R0 = panel.r0;
-    R1 = panel.r1;
+    R0 = panel.column;
+    R1 = panel.row;
     RETURN_TO_CALLER();
 }
 
@@ -13881,7 +14108,7 @@ Next battleObject_beastOutClearSpriteScale_81171CC(void) {
 
 /* ── battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4;
+typedef struct { u32 entry_addr, status; bool z, n; } call_getStructFrom2008450_result_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
 static inline call_getStructFrom2008450_result_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4 call_getStructFrom2008450_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(u32 r0) {
     R0 = r0;
@@ -13889,7 +14116,7 @@ static inline call_getStructFrom2008450_result_battleObject_setSpriteCoordsFromE
     return (call_getStructFrom2008450_result_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4;
+typedef struct { u32 scratch; } call_sprite_setCoordinates_result_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline call_sprite_setCoordinates_result_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4 call_sprite_setCoordinates_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -13900,16 +14127,16 @@ static inline call_sprite_setCoordinates_result_battleObject_setSpriteCoordsFrom
 }
 
 /* If the entry at `index` of the 0x2008450 struct array is active, move that
- * object's sprite to (x, y). sprite_setCoordinates takes the object in r5.
- * Returns the caller's r5, which the original restores before returning. */
-static u32 set_entry_sprite_coords_if_active(u32 x, u32 y, u32 index, u32 caller_r5) {
+ * object's sprite to (x, y). sprite_setCoordinates takes the object's entry address.
+ * Returns the caller's value, which the original restores before returning. */
+static u32 set_entry_sprite_coords_if_active(u32 x, u32 y, u32 index, u32 caller_value) {
     call_getStructFrom2008450_result_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4 entry = call_getStructFrom2008450_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(index);
 
-    /* Z set means the entry is not active; r1 is the entry's address */
+    /* Z set means the entry is not active; entry_addr is the entry's address */
     if (!entry.z)
-        call_sprite_setCoordinates_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(x, y, entry.r1);
+        call_sprite_setCoordinates_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(x, y, entry.entry_addr);
 
-    return caller_r5;
+    return caller_value;
 }
 
 /* battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(r0 = x, r1 = y, r2 = entry index) */
@@ -18926,7 +19153,7 @@ Next sprite_setPaletteBankFromIndexTable_81190E0(void) {
 
 /* ── sprite_testFrameParamsMaskC0_81190F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8;
+typedef struct { u32 entry_addr, lookup_aux; bool z, n; } call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
 static inline call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8 call_getStructFrom2008450_sprite_testFrameParamsMaskC0_81190F8(u32 r0) {
     R0 = r0;
@@ -18934,7 +19161,7 @@ static inline call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_8119
     return (call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r3; } call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0_81190F8;
+typedef struct { u32 attribute_byte, tile_index, flip_disable; } call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0_81190F8;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0_81190F8 call_sprite_getFrameParameters_sprite_testFrameParamsMaskC0_81190F8(u32 r5) {
     R5 = r5;
@@ -18942,40 +19169,41 @@ static inline call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0
     return (call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0_81190F8){ R0, R2, R3 };
 }
 
-/* Result of the frame-parameter test: flag is 1 when the frame mask bits (0xC0) are set,
- * r5_out is the caller's r5 (the original restores it with pop). */
+/* Result of the frame-parameter test: flag is 1 when the frame attribute bits (0xC0) are set.
+ * preserved_arg is the caller's value, passed through unchanged (the original restores it with pop). */
 typedef struct {
     u32 flag;
-    u32 r5_out;
+    u32 preserved_arg;
 } frame_mask_result;
 
 #define FRAME_PARAM_MASK_C0 0xC0u
 
-/* Looks up a struct for r0. If it exists, reads its frame parameters and checks the
- * 0xC0 bits. Returns 1 when that check passes, else 0. */
-static frame_mask_result test_frame_params_mask_c0(u32 r0_in, u32 r5_in) {
+/* Looks up the struct for lookup_key. If it exists, reads its frame parameters and checks the
+ * 0xC0 attribute bits. Returns 1 when that check passes, else 0. */
+static frame_mask_result test_frame_params_mask_c0(u32 lookup_key, u32 preserved_arg) {
     frame_mask_result res;
     u32 found = 0;
 
-    call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8 lookup = call_getStructFrom2008450_sprite_testFrameParamsMaskC0_81190F8(r0_in);
+    call_getStructFrom2008450_result_sprite_testFrameParamsMaskC0_81190F8 lookup =
+        call_getStructFrom2008450_sprite_testFrameParamsMaskC0_81190F8(lookup_key);
     if (!lookup.z) {
-        /* The original leaves the struct's r1 in r5 for sprite_getFrameParameters. */
+        /* The entry's address is the object whose frame parameters are read. */
         call_sprite_getFrameParameters_result_sprite_testFrameParamsMaskC0_81190F8 params =
-            call_sprite_getFrameParameters_sprite_testFrameParamsMaskC0_81190F8(lookup.r1);
-        if ((params.r0 & FRAME_PARAM_MASK_C0) != 0)
+            call_sprite_getFrameParameters_sprite_testFrameParamsMaskC0_81190F8(lookup.entry_addr);
+        if ((params.attribute_byte & FRAME_PARAM_MASK_C0) != 0)
             found = 1;
     }
 
     res.flag = found;
-    res.r5_out = r5_in;   /* r5 is restored to its entry value on every path */
+    res.preserved_arg = preserved_arg;   /* returned unchanged on every path */
     return res;
 }
 
-/* sprite_testFrameParamsMaskC0_81190F8(r0 = lr-independent lookup key, r5 preserved) -> nz */
+/* sprite_testFrameParamsMaskC0_81190F8(first argument = lookup key, second argument preserved) -> nz */
 Next sprite_testFrameParamsMaskC0_81190F8(void) {
     frame_mask_result res = test_frame_params_mask_c0(R0, R5);
     R0 = res.flag;
-    R5 = res.r5_out;
+    R5 = res.preserved_arg;
     SET_FLAGS_NZ(res.flag);
     RETURN_TO_CALLER();
 }

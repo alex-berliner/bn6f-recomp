@@ -3120,6 +3120,37 @@ Next get_groundmanMinigameMapId(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── groundmanMinigamePosToGridIndex ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_GetGroundmanMinigameGridOffsetsForMap_result;
+/* register form: generated wrapper: GetGroundmanMinigameGridOffsetsForMap has no typed C interface yet */
+static inline call_GetGroundmanMinigameGridOffsetsForMap_result call_GetGroundmanMinigameGridOffsetsForMap(void) {
+    GUEST_CALL(GetGroundmanMinigameGridOffsetsForMap);
+    return (call_GetGroundmanMinigameGridOffsetsForMap_result){ R0, R1 };
+}
+
+/* Converts a minigame position (x, y in 16.16 fixed point) to a grid index.
+ * The map's grid origin offsets each axis, then the value is scaled to 32-unit
+ * grid cells and centred by 0x80. The result packs as column + row * 0x100. */
+static u32 groundman_minigame_pos_to_grid_index(u32 pos_x, u32 pos_y) {
+    call_GetGroundmanMinigameGridOffsetsForMap_result origin =
+        call_GetGroundmanMinigameGridOffsetsForMap();
+
+    s32 col = ((s32)origin.r0 + ((s32)pos_x >> 16)) >> 5;
+    s32 row = ((s32)origin.r1 + ((s32)pos_y >> 16)) >> 5;
+
+    col += 0x80;
+    row += 0x80;
+
+    return (u32)col + (u32)row * 0x100u;
+}
+
+/* groundmanMinigamePosToGridIndex(r0 = pos x, r1 = pos y) -> r0 */
+Next groundmanMinigamePosToGridIndex(void) {
+    R0 = groundman_minigame_pos_to_grid_index(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetGroundmanMinigameGridOffsetsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetGroundmanMinigameMapIndex_result;

@@ -225,6 +225,72 @@ Next reqBBS_813ED40(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_813EE58 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
+static inline void call_sprite_setUnk0x2c_reqBBS_813EE58(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setUnk0x2c);
+}
+
+/* ARM LSL by register: only the low byte of the amount counts,
+ * and a shift of 32 or more yields 0. */
+static u32 lsl_by_reg(u32 value, u32 amount) {
+    amount &= 0xFF;
+    if (amount >= 32)
+        return 0;
+    return value << amount;
+}
+
+/* Thresholds for the timer buckets, highest first. The last bucket is 0. */
+static const u32 timer_threshold[5] = { 0x28, 0x1E, 0x14, 0x0A, 0x00 };
+
+/* Returns the index of the highest threshold that value reaches (0..3),
+ * or 4 if it reaches none. */
+static u32 timer_bucket(u32 value) {
+    if (value >= 0x28) return 0;
+    if (value >= 0x1E) return 1;
+    if (value >= 0x14) return 2;
+    if (value >= 0x0A) return 3;
+    return 4;
+}
+
+/* Builds the mask from the battle object's timers. The original toggles one bit
+ * per timer bucket, then one more bit for the remainder within that bucket.
+ * The first half uses the 16-bit timer at +0x1E, the second the 8-bit value at +0x05.
+ * Returns the mask that is passed to sprite_setUnk0x2c. */
+static u32 reqBBS_build_mask(u32 battle_object) {
+    u32 mask = 0x3FFFFFFF;
+
+    /* Timer: bucket bits 10..14, then remainder bit at 9 - remainder. */
+    u32 timer = LD16(battle_object + 0x1E);
+    u32 bucket = timer_bucket(timer);
+    u32 threshold = timer_threshold[bucket];
+    mask ^= lsl_by_reg(1, 10 + bucket);
+    mask ^= lsl_by_reg(1, 9 - (timer - threshold));
+
+    /* Level: bucket bits 25..29, then remainder bit at 24 - remainder. */
+    u32 level = LD8(battle_object + 0x05);
+    bucket = timer_bucket(level);
+    threshold = timer_threshold[bucket];
+    mask ^= lsl_by_reg(1, 25 + bucket);
+    mask ^= lsl_by_reg(1, 24 - (level - threshold));
+
+    return mask;
+}
+
+/* sprite_setUnk0x2c gets the mask in r0 and the sprite table in r5. The wrapper
+ * overwrites r5, so the battle object is kept in a local and written back to r5
+ * before returning, as the original's pop {r5,pc} does. */
+Next reqBBS_813EE58(void) {
+    u32 battle_object = R5;
+    u32 mask = reqBBS_build_mask(battle_object);
+    call_sprite_setUnk0x2c_reqBBS_813EE58(mask, A_eStructArr2008450);
+    R5 = battle_object;
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_init_s_2005780 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */

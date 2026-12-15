@@ -2190,9 +2190,43 @@ Next sprite_stepSetPos22462(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sound_applyBiasWithSpriteFade ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade;
+/* register form: generated wrapper: groundmanMinigame_getCountdownScaled40_8143F90 has no typed C interface yet */
+static inline call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade call_groundmanMinigame_getCountdownScaled40_8143F90_sound_applyBiasWithSpriteFade(void) {
+    GUEST_CALL(groundmanMinigame_getCountdownScaled40_8143F90);
+    return (call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade){ R0, R5 };
+}
+
+/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
+static inline void call_sprite_setUnk0x2c_sound_applyBiasWithSpriteFade(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setUnk0x2c);
+}
+
+/* Look up a fade value from the high halfword of the minigame countdown, scaled
+ * down by 8, then apply it to the sprite. The table entry is read as a 32-bit word. */
+static void apply_sprite_fade_bias(void) {
+    call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade countdown =
+        call_groundmanMinigame_getCountdownScaled40_8143F90_sound_applyBiasWithSpriteFade();
+
+    u32 tableIndex = (countdown.r0 >> 16) / 8;
+    u32 fadeValue = LD32(A_byte_811E8FC + tableIndex * 4);
+
+    call_sprite_setUnk0x2c_sound_applyBiasWithSpriteFade(fadeValue, countdown.r5);
+}
+
+/* sound_applyBiasWithSpriteFade: no arguments, no results. r5 is left by the sprite call. */
+Next sound_applyBiasWithSpriteFade(void) {
+    apply_sprite_fade_bias();
+    RETURN_TO_CALLER();
+}
+
 /* ── groundmanMinigame_placeCountdownMarker_811E980 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_groundmanMinigame_getCountdownScaled40_8143F90_result;
+typedef struct { u32 scaled_countdown, marker_object; } call_groundmanMinigame_getCountdownScaled40_8143F90_result;
 /* register form: generated wrapper: groundmanMinigame_getCountdownScaled40_8143F90 has no typed C interface yet */
 static inline call_groundmanMinigame_getCountdownScaled40_8143F90_result call_groundmanMinigame_getCountdownScaled40_8143F90(void) {
     GUEST_CALL(groundmanMinigame_getCountdownScaled40_8143F90);
@@ -2207,7 +2241,7 @@ static inline void call_sprite_setCoordinates_groundmanMinigame_placeCountdownMa
     GUEST_CALL(sprite_setCoordinates);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_groundmanMinigame_placeCountdownMarker_811E980;
+typedef struct { u32 ret_word0, ret_word1, ret_word2, ret_word3, ret_word4, ret_word5; bool zero, negative, carry, overflow; } call_sprite_update_result_groundmanMinigame_placeCountdownMarker_811E980;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_groundmanMinigame_placeCountdownMarker_811E980 call_sprite_update_groundmanMinigame_placeCountdownMarker_811E980(u32 r5) {
     R5 = r5;
@@ -2223,13 +2257,13 @@ enum {
 /* Position the Groundman minigame's countdown marker and animate it.
  * The marker rises by the integer part (upper halfword) of the scaled countdown. */
 static void place_countdown_marker(void) {
-    /* r0 = scaled countdown (16.16), r5 = the marker's object */
+    /* the scaled countdown is 16.16 fixed point; the marker object is the sprite to move */
     call_groundmanMinigame_getCountdownScaled40_8143F90_result countdown =
         call_groundmanMinigame_getCountdownScaled40_8143F90();
-    u32 rise = countdown.r0 >> 16;
+    u32 rise = countdown.scaled_countdown >> 16;
 
-    call_sprite_setCoordinates_groundmanMinigame_placeCountdownMarker_811E980(COUNTDOWN_MARKER_X, COUNTDOWN_MARKER_BASE_Y - rise, countdown.r5);
-    call_sprite_update_groundmanMinigame_placeCountdownMarker_811E980(countdown.r5);
+    call_sprite_setCoordinates_groundmanMinigame_placeCountdownMarker_811E980(COUNTDOWN_MARKER_X, COUNTDOWN_MARKER_BASE_Y - rise, countdown.marker_object);
+    call_sprite_update_groundmanMinigame_placeCountdownMarker_811E980(countdown.marker_object);
 }
 
 /* groundmanMinigame_placeCountdownMarker_811E980(r10) -> r2, r3, r5 (as left by the callees) */
@@ -3121,24 +3155,24 @@ Next pet_initNavCustMenuSubscreen_811EED0(void) {
 
 /* ── naviSelect_SetupBackgrounds_811EF0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r7; } call_startScreen_queueFourCornerArrows_811F1B8_result;
+typedef struct { u32 state_addr; u32 second; } call_startScreen_queueFourCornerArrows_811F1B8_result;
 /* register form: generated wrapper: startScreen_queueFourCornerArrows_811F1B8 has no typed C interface yet */
 static inline call_startScreen_queueFourCornerArrows_811F1B8_result call_startScreen_queueFourCornerArrows_811F1B8(void) {
     GUEST_CALL(startScreen_queueFourCornerArrows_811F1B8);
     return (call_startScreen_queueFourCornerArrows_811F1B8_result){ R5, R7 };
 }
 
-typedef struct { u32 r5, r7; } call_sub_811F214_result;
+typedef struct { u32 state_addr; u32 second; } call_sub_811F214_result;
 /* register form: generated wrapper: naviSelect_queueFixedOamEntries_811F214 has no typed C interface yet */
 static inline call_sub_811F214_result call_sub_811F214_naviSelect_SetupBackgrounds_811EF0C(void) {
     GUEST_CALL(naviSelect_queueFixedOamEntries_811F214);
     return (call_sub_811F214_result){ R5, R7 };
 }
 
-typedef struct { u32 r5, r7; } call_battle_updateCursorPulsate_811F0C8_result;
+typedef struct { u32 state_addr; u32 second; } call_battle_updateCursorPulsate_811F0C8_result;
 /* register form: generated wrapper: battle_updateCursorPulsate_811F0C8 has no typed C interface yet */
-static inline call_battle_updateCursorPulsate_811F0C8_result call_battle_updateCursorPulsate_811F0C8(u32 r5) {
-    R5 = r5;
+static inline call_battle_updateCursorPulsate_811F0C8_result call_battle_updateCursorPulsate_811F0C8(u32 state_addr) {
+    R5 = state_addr;
     GUEST_CALL(battle_updateCursorPulsate_811F0C8);
     return (call_battle_updateCursorPulsate_811F0C8_result){ R5, R7 };
 }
@@ -3149,46 +3183,47 @@ static inline void call_petCommSaveInit_811F11C_naviSelect_SetupBackgrounds_811E
     pet_comm_save_init(state_addr);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C;
+typedef struct { u32 first; u32 state_addr; u32 third; u32 second; } call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C;
 /* register form: generated wrapper: CopyBackgroundTiles_PET_811EF70 has no typed C interface yet */
-static inline call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C call_CopyBackgroundTiles_PET_811EF70_naviSelect_SetupBackgrounds_811EF0C(u32 r5) {
-    R5 = r5;
+static inline call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C call_CopyBackgroundTiles_PET_811EF70_naviSelect_SetupBackgrounds_811EF0C(u32 state_addr) {
+    R5 = state_addr;
     GUEST_CALL(CopyBackgroundTiles_PET_811EF70);
     return (call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C;
+typedef struct { u32 first; u32 state_addr; u32 third; u32 second; } call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C;
 /* register form: generated wrapper: CopyBackgroundTiles_onNaviSelect_811F54C has no typed C interface yet */
-static inline call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C call_CopyBackgroundTiles_onNaviSelect_811F54C_naviSelect_SetupBackgrounds_811EF0C(u32 r5) {
-    R5 = r5;
+static inline call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C call_CopyBackgroundTiles_onNaviSelect_811F54C_naviSelect_SetupBackgrounds_811EF0C(u32 state_addr) {
+    R5 = state_addr;
     GUEST_CALL(CopyBackgroundTiles_onNaviSelect_811F54C);
     return (call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C){ R4, R5, R6, R7 };
 }
 
-/* Sets up the Navi select background state. The final r5/r7 come from the last
- * tile copy; each earlier r5 result is passed on as the next step's r5 input. */
+/* Sets up the Navi select background state. The final state address and second
+ * value come from the last tile copy; each earlier state address result is passed
+ * on as the next step's state address input. */
 typedef struct {
-    u32 r5;
-    u32 r7;
+    u32 state_addr;
+    u32 second;
 } NaviSelectBgResult;
 
 static NaviSelectBgResult naviSelect_setupBackgrounds(void) {
-    /* Its r5/r7 results are overwritten by the next call, so they are discarded. */
+    /* Its outputs are overwritten by the next call, so they are discarded. */
     call_startScreen_queueFourCornerArrows_811F1B8();
 
     call_sub_811F214_result cursor = call_sub_811F214_naviSelect_SetupBackgrounds_811EF0C();
     call_battle_updateCursorPulsate_811F0C8_result pulsate =
-        call_battle_updateCursorPulsate_811F0C8(cursor.r5);
+        call_battle_updateCursorPulsate_811F0C8(cursor.state_addr);
 
-    /* Returns nothing; r5 passes through unchanged. */
-    call_petCommSaveInit_811F11C_naviSelect_SetupBackgrounds_811EF0C(pulsate.r5);
+    /* Returns nothing; the state address passes through unchanged. */
+    call_petCommSaveInit_811F11C_naviSelect_SetupBackgrounds_811EF0C(pulsate.state_addr);
 
     call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C petTiles =
-        call_CopyBackgroundTiles_PET_811EF70_naviSelect_SetupBackgrounds_811EF0C(pulsate.r5);
+        call_CopyBackgroundTiles_PET_811EF70_naviSelect_SetupBackgrounds_811EF0C(pulsate.state_addr);
     call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C navi =
-        call_CopyBackgroundTiles_onNaviSelect_811F54C_naviSelect_SetupBackgrounds_811EF0C(petTiles.r5);
+        call_CopyBackgroundTiles_onNaviSelect_811F54C_naviSelect_SetupBackgrounds_811EF0C(petTiles.state_addr);
 
-    NaviSelectBgResult result = { navi.r5, navi.r7 };
+    NaviSelectBgResult result = { navi.state_addr, navi.second };
     return result;
 }
 
@@ -3197,8 +3232,8 @@ static NaviSelectBgResult naviSelect_setupBackgrounds(void) {
  *   outputs: r5 r7 */
 Next naviSelect_SetupBackgrounds_811EF0C(void) {
     NaviSelectBgResult result = naviSelect_setupBackgrounds();
-    R5 = result.r5;
-    R7 = result.r7;
+    R5 = result.state_addr;
+    R7 = result.second;
     RETURN_TO_CALLER();
 }
 

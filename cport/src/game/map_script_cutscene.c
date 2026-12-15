@@ -5531,7 +5531,7 @@ Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
 
 /* ── CutsceneCmd_call_native_with_return_value ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; bool z, n; } call_ReadMapScriptWord_result_CutsceneCmd_call_native_with_return_value;
+typedef struct { u32 routine_address, script_aux, cursor; bool z, n; } call_ReadMapScriptWord_result_CutsceneCmd_call_native_with_return_value;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_CutsceneCmd_call_native_with_return_value call_ReadMapScriptWord_CutsceneCmd_call_native_with_return_value(u32 r6, u32 r7) {
     R6 = r6;
@@ -5564,7 +5564,7 @@ static bool call_native_and_advance(u32 routine_address, u32 cursor) {
 /* Reads the routine address from the script, runs it, and returns 1 on success, 0 on halt. */
 static u32 run_native_command(u32 cursor) {
     call_ReadMapScriptWord_result_CutsceneCmd_call_native_with_return_value read = call_ReadMapScriptWord_CutsceneCmd_call_native_with_return_value(1, cursor);
-    return call_native_and_advance(read.r4, read.r7) ? 1 : 0;
+    return call_native_and_advance(read.routine_address, read.cursor) ? 1 : 0;
 }
 
 Next CutsceneCmd_call_native_with_return_value(void) {

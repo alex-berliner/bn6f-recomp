@@ -3657,7 +3657,7 @@ Next object_getClosestPanelMatchingRowFiltered(void) {
 
 /* ── object_getFirstPanelInDirectionFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; bool c, v; } call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered;
+typedef struct { u32 matches, flagsFound, flagsMissing; bool c, v; } call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered call_object_checkPanelParameters_object_getFirstPanelInDirectionFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -3668,7 +3668,7 @@ static inline call_object_checkPanelParameters_result_object_getFirstPanelInDire
     return (call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered){ R0, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; bool c, v; } call_object_isValidPanel_result_object_getFirstPanelInDirectionFiltered;
+typedef struct { u32 inBoard; bool c, v; } call_object_isValidPanel_result_object_getFirstPanelInDirectionFiltered;
 /* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
 static inline call_object_isValidPanel_result_object_getFirstPanelInDirectionFiltered call_object_isValidPanel_object_getFirstPanelInDirectionFiltered(u32 r0, u32 r1) {
     R0 = r0;
@@ -3696,14 +3696,14 @@ static PanelSearch find_first_panel_in_direction(u32 panelX, u32 panelY,
 
     do {
         u32 matches = call_object_checkPanelParameters_object_getFirstPanelInDirectionFiltered(panelX, panelY,
-                                                       requiredFlags, forbiddenFlags).r0;
+                                                       requiredFlags, forbiddenFlags).matches;
         if (matches != 0) {
             search.panelX = panelX;
             search.flagValue = matches;
             return search;
         }
         panelX += stepX;
-    } while (call_object_isValidPanel_object_getFirstPanelInDirectionFiltered(panelX, panelY).r0 != 0);
+    } while (call_object_isValidPanel_object_getFirstPanelInDirectionFiltered(panelX, panelY).inBoard != 0);
 
     return search;
 }
@@ -4199,7 +4199,7 @@ Next battle_findAllianceEdgeColumn(void) {
 
 /* ── battle_scanPanelsInFront_800D58C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_battle_findPanelXAwayFromEnemies_result;
+typedef struct { u32 panel_x, object; } call_battle_findPanelXAwayFromEnemies_result;
 /* register form: generated wrapper: battle_findPanelXAwayFromEnemies has no typed C interface yet */
 static inline call_battle_findPanelXAwayFromEnemies_result call_battle_findPanelXAwayFromEnemies(u32 r5) {
     R5 = r5;
@@ -4207,7 +4207,7 @@ static inline call_battle_findPanelXAwayFromEnemies_result call_battle_findPanel
     return (call_battle_findPanelXAwayFromEnemies_result){ R0, R5 };
 }
 
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_scanPanelsInFront_800D58C;
+typedef struct { u32 direction; } call_object_getFrontDirection_result_battle_scanPanelsInFront_800D58C;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_battle_scanPanelsInFront_800D58C call_object_getFrontDirection_battle_scanPanelsInFront_800D58C(u32 r5) {
     R5 = r5;
@@ -4215,7 +4215,7 @@ static inline call_object_getFrontDirection_result_battle_scanPanelsInFront_800D
     return (call_object_getFrontDirection_result_battle_scanPanelsInFront_800D58C){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result_battle_scanPanelsInFront_800D58C;
+typedef struct { u32 count, left1, left2, left3, left4, left5, left6, left7; } call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result_battle_scanPanelsInFront_800D58C;
 /* register form: generated wrapper: battle_countAdjacentPanelsOfOtherAlliance_800D5F0 has no typed C interface yet */
 static inline call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result_battle_scanPanelsInFront_800D58C call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_battle_scanPanelsInFront_800D58C(u32 r0, u32 r1) {
     R0 = r0;
@@ -4224,7 +4224,7 @@ static inline call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result_batt
     return (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result_battle_scanPanelsInFront_800D58C){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C;
+typedef struct { u32 is_valid, row; bool z, n; } call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C;
 /* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
 static inline call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C call_object_isValidPanel_battle_scanPanelsInFront_800D58C(u32 r0, u32 r1) {
     R0 = r0;
@@ -4233,38 +4233,41 @@ static inline call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C c
     return (call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* battle_scanPanelsInFront_800D58C: steps from the object's panel along its
- * front direction. It stops at the first panel with no adjacent panels of the
- * other alliance, or on the panel where the step lands on a valid panel.
- * Returns the panel the scan stopped on. */
-static u32 scan_panels_in_front(u32 obj) {
-    call_battle_findPanelXAwayFromEnemies_result found =
-        call_battle_findPanelXAwayFromEnemies(obj);
-    u32 panel = found.r0;
-    u32 owner = found.r5;   /* object pointer as the callee left it */
-    u32 alliance = LD8(owner + oBattleObject_Alliance);
-    u32 step = call_object_getFrontDirection_battle_scanPanelsInFront_800D58C(owner).r0;
+/* Scans panel columns from a starting column along the object's front direction.
+ * Returns the first column that has adjacent panels of the other alliance, or
+ * the failed validity check's result once the scan steps off the field.
+ * object and object_addr refer to the same battle object; the object left by
+ * the starting column search is stored in *object_out. */
+static u32 scan_panels_in_front(const BattleObject *object, u32 object_addr, u32 *object_out) {
+    call_battle_findPanelXAwayFromEnemies_result start =
+        call_battle_findPanelXAwayFromEnemies(object_addr);
+    u32 panel_x = start.panel_x;
+    u32 alliance = object->Alliance;
+    u32 direction = call_object_getFrontDirection_battle_scanPanelsInFront_800D58C(start.object).direction;
+
+    *object_out = start.object;
 
     for (;;) {
-        /* Stop here if this panel borders panels of the other alliance. */
-        if (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_battle_scanPanelsInFront_800D58C(panel, alliance).r0 != 0)
-            return panel;
+        /* Stop here if this column borders panels of the other alliance. */
+        if (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_battle_scanPanelsInFront_800D58C(panel_x, alliance).count != 0)
+            return panel_x;
 
-        panel += step;
+        panel_x += direction;
 
-        /* Keep scanning while the next panel is not valid; otherwise the
-         * validity check's result is the panel we stop on. */
-        call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C check = call_object_isValidPanel_battle_scanPanelsInFront_800D58C(panel, 1);
+        /* Stop once the next column is off the field (row 1 is used for the check). */
+        call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C check =
+            call_object_isValidPanel_battle_scanPanelsInFront_800D58C(panel_x, 1);
         if (check.z)
-            return check.r0;
+            return check.is_valid;
     }
 }
 
-/* Entry point: r5 = object, returns the scanned panel in r0.
+/* Entry point: r5 = object, returns the scanned panel column in r0.
  * r1 and r3 are left by the last callee, as in the original. */
 Next battle_scanPanelsInFront_800D58C(void) {
-    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    R0 = scan_panels_in_front(R5);
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, object;
+    R0 = scan_panels_in_front(G(BattleObject, R5), R5, &object);
+    R5 = object;
     /* register form: restores r4/r6/r7 that the original pops back from the
      * stack, since the callees wrapped above may leave other values in them */
     R4 = savedR4;

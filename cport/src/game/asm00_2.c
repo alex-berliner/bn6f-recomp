@@ -824,7 +824,21 @@ Next getBattleObjectPalette_800F334(void) {
 
 /* ── battle_dispatchActorHandlerByType_800F35C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C;
+/* Results of the dispatcher as the handler leaves them. The handler reads the
+ * object and the three extra arguments; the others are its leftover values. */
+typedef struct {
+    u32 dispatch_status;   /* leftover from the dispatcher */
+    u32 dispatch_scratch;  /* leftover from the dispatcher */
+    u32 saved_arg;         /* the first extra argument, as the handler leaves it */
+    u32 object;            /* the object the handler acts on */
+    u32 handler_aux_a;
+    u32 handler_aux_b;
+    u32 handler_aux_c;
+    u32 aux_d;
+    u32 toolkit;           /* the toolkit, as on entry */
+    u32 aux_e;
+    u32 aux_f;
+} call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C;
 /* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
 static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorHandlerByType_800F35C(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
     R0 = r0;
@@ -838,26 +852,14 @@ static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_di
 
 /* battle_dispatchActorHandlerByType_800F35C: 0800F35C-0800F378 THUMB, bn6f asm00_2.s:965
  * Passes the actor-type handler table (virus, navi, player) to the indexing dispatcher,
- * which picks the handler by actor type and AI index. Returns the dispatcher's results. */
-static void dispatch_actor_handler(u32 r4, u32 r5, u32 r7, u32 r8,
-                                   u32 *out_r5, u32 *out_r6, u32 *out_r7, u32 *out_r8,
-                                   u32 *out_r9, u32 *out_r10, u32 *out_r11, u32 *out_r12) {
-    call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C res =
-        call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorHandlerByType_800F35C(A_off_800F36C, r4, r5, r7, r8);
-
-    *out_r5 = res.r5;
-    *out_r6 = res.r6;
-    *out_r7 = res.r7;
-    *out_r8 = res.r8;
-    *out_r9 = res.r9;
-    *out_r10 = res.r10;
-    *out_r11 = res.r11;
-    *out_r12 = res.r12;
+ * which picks the handler by actor type and AI index. The handler's results stay
+ * in the machine state after the call, so nothing is copied back here. */
+static void dispatch_actor_handler(u32 extra_arg_a, u32 object, u32 extra_arg_b, u32 extra_arg_c) {
+    call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorHandlerByType_800F35C(A_off_800F36C, extra_arg_a, object, extra_arg_b, extra_arg_c);
 }
 
 Next battle_dispatchActorHandlerByType_800F35C(void) {
-    dispatch_actor_handler(R4, R5, R7, R8,
-                           &R5, &R6, &R7, &R8, &R9, &R10, &R11, &R12);
+    dispatch_actor_handler(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 

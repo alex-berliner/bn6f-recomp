@@ -8127,7 +8127,7 @@ static inline u32 call_eStruct200A008_getUnk04(void) {
     return read_player_object_end_unk04();
 }
 
-typedef struct { u32 r0, r1, r2; } call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82;
+typedef struct { u32 group; u32 index; u32 subIndex; } call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82;
 /* register form: generated wrapper: decodePackedIdFields_802C54C has no typed C interface yet */
 static inline call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82 call_decodePackedIdFields_802C54C_eStruct200A008_redrawOnDirtyFlags_802CA82(u32 r0) {
     R0 = r0;
@@ -8135,7 +8135,7 @@ static inline call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDi
     return (call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82){ R0, R1, R2 };
 }
 
-typedef struct { u32 r2, r5, r6, r7; } call_battle_applyRewardByType_802CAA6_result;
+typedef struct { u32 spent; u32 cursor; u32 tile; u32 status; } call_battle_applyRewardByType_802CAA6_result;
 /* register form: generated wrapper: battle_applyRewardByType_802CAA6 has no typed C interface yet */
 static inline call_battle_applyRewardByType_802CAA6_result call_battle_applyRewardByType_802CAA6(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -8151,43 +8151,43 @@ static inline u32 call_eStruct200A008_getUnk06(void) {
     return read_ow_player_unk06();
 }
 
-/* Registers the redraw code carries through: r5-r7 are the outputs.
- * r4 is saved and restored by the original, so the adapter never writes it. */
+/* The redraw state carried through the checks: cursor, tile and status are the outputs.
+ * The other saved state is restored by the original, so the adapter never writes it. */
 typedef struct {
-    u32 r5;
-    u32 r6;
-    u32 r7;
-} RedrawRegs;
+    u32 cursor;
+    u32 tile;
+    u32 status;
+} RedrawState;
 
 /* Redraws one dirty entry if its lookup returned a nonzero packed ID.
- * Returns the r5-r7 left by battle_applyRewardByType_802CAA6, or the input values unchanged when nothing was redrawn. */
-static RedrawRegs redraw_if_dirty(u32 packedId, RedrawRegs regs) {
+ * Returns the state left by battle_applyRewardByType_802CAA6, or the input state unchanged when nothing was redrawn. */
+static RedrawState redraw_if_dirty(u32 packedId, RedrawState state) {
     if (packedId == 0)
-        return regs;
+        return state;
 
     call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82 fields = call_decodePackedIdFields_802C54C_eStruct200A008_redrawOnDirtyFlags_802CA82(packedId);
-    call_battle_applyRewardByType_802CAA6_result drawn = call_battle_applyRewardByType_802CAA6(fields.r0, fields.r1, fields.r2);
+    call_battle_applyRewardByType_802CAA6_result drawn = call_battle_applyRewardByType_802CAA6(fields.group, fields.index, fields.subIndex);
 
-    regs.r5 = drawn.r5;
-    regs.r6 = drawn.r6;
-    regs.r7 = drawn.r7;
-    return regs;
+    state.cursor = drawn.cursor;
+    state.tile = drawn.tile;
+    state.status = drawn.status;
+    return state;
 }
 
 /* Checks both dirty-flag slots in order and redraws each one that is set. */
-static RedrawRegs redraw_on_dirty_flags(RedrawRegs regs) {
-    regs = redraw_if_dirty(call_eStruct200A008_getUnk04(), regs);
-    regs = redraw_if_dirty(call_eStruct200A008_getUnk06(), regs);
-    return regs;
+static RedrawState redraw_on_dirty_flags(RedrawState state) {
+    state = redraw_if_dirty(call_eStruct200A008_getUnk04(), state);
+    state = redraw_if_dirty(call_eStruct200A008_getUnk06(), state);
+    return state;
 }
 
 /* eStruct200A008_redrawOnDirtyFlags_802CA82: inputs r5-r7 are passed through, outputs r5-r7 */
 Next eStruct200A008_redrawOnDirtyFlags_802CA82(void) {
-    RedrawRegs regs = { R5, R6, R7 };
-    regs = redraw_on_dirty_flags(regs);
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
+    RedrawState state = { R5, R6, R7 };
+    state = redraw_on_dirty_flags(state);
+    R5 = state.cursor;
+    R6 = state.tile;
+    R7 = state.status;
     RETURN_TO_CALLER();
 }
 

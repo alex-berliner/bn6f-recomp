@@ -8026,8 +8026,10 @@ Next ow_tryJackIn(void) {
 }
 
 /* ── customScreen_ExitSequence_8028E32 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_classifyActiveChipElements_8028E4C_result;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py).
+ * The out_N fields are results whose game meaning the symbol summaries do not give yet;
+ * slot is the chip-list slot the callee hands back. */
+typedef struct { u32 out_4, slot, out_6, out_7; } call_classifyActiveChipElements_8028E4C_result;
 /* register form: generated wrapper: classifyActiveChipElements_8028E4C has no typed C interface yet */
 static inline call_classifyActiveChipElements_8028E4C_result call_classifyActiveChipElements_8028E4C(u32 r5) {
     R5 = r5;
@@ -8035,7 +8037,7 @@ static inline call_classifyActiveChipElements_8028E4C_result call_classifyActive
     return (call_classifyActiveChipElements_8028E4C_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_updateCustomScreen_WhenUnselectingChip_8028EC8_result;
+typedef struct { u32 out_3, out_4, slot, out_6, out_7; } call_updateCustomScreen_WhenUnselectingChip_8028EC8_result;
 /* register form: generated wrapper: updateCustomScreen_WhenUnselectingChip_8028EC8 has no typed C interface yet */
 static inline call_updateCustomScreen_WhenUnselectingChip_8028EC8_result call_updateCustomScreen_WhenUnselectingChip_8028EC8(u32 r5) {
     R5 = r5;
@@ -8043,7 +8045,7 @@ static inline call_updateCustomScreen_WhenUnselectingChip_8028EC8_result call_up
     return (call_updateCustomScreen_WhenUnselectingChip_8028EC8_result){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_updateActiveChipSlotB_state_8028F48_result;
+typedef struct { u32 out_3, out_4, slot, out_6, out_7; } call_battle_updateActiveChipSlotB_state_8028F48_result;
 /* register form: generated wrapper: battle_updateActiveChipSlotB_state_8028F48 has no typed C interface yet */
 static inline call_battle_updateActiveChipSlotB_state_8028F48_result call_battle_updateActiveChipSlotB_state_8028F48(u32 r5) {
     R5 = r5;
@@ -8051,15 +8053,16 @@ static inline call_battle_updateActiveChipSlotB_state_8028F48_result call_battle
     return (call_battle_updateActiveChipSlotB_state_8028F48_result){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r6, r7; } call_battle_updateExtraSlotChipKeepFlag_8028F84_result;
-/* register form: generated wrapper: battle_updateExtraSlotChipKeepFlag_8028F84 has no typed C interface yet */
-static inline call_battle_updateExtraSlotChipKeepFlag_8028F84_result call_battle_updateExtraSlotChipKeepFlag_8028F84(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_updateExtraSlotChipKeepFlag_8028F84);
-    return (call_battle_updateExtraSlotChipKeepFlag_8028F84_result){ R4, R6, R7 };
+void update_extra_slot_chip_keep_flag(u32 battle_base);
+/* generated wrapper: battle_updateExtraSlotChipKeepFlag_8028F84 calls its typed function update_extra_slot_chip_keep_flag directly (C values, no guest registers) */
+static inline void call_battle_updateExtraSlotChipKeepFlag_8028F84(u32 battle_base) {
+    update_extra_slot_chip_keep_flag(battle_base);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_customScreenReloadFromChipEntries_8028250_result;
+typedef struct {
+    u32 out_1, out_2, out_3, out_4, slot, out_6, out_7, out_8, out_9, out_10, out_11, out_12;
+    bool carry, overflow;
+} call_battle_customScreenReloadFromChipEntries_8028250_result;
 /* register form: generated wrapper: battle_customScreenReloadFromChipEntries_8028250 has no typed C interface yet */
 static inline call_battle_customScreenReloadFromChipEntries_8028250_result call_battle_customScreenReloadFromChipEntries_8028250(u32 r0) {
     R0 = r0;
@@ -8068,21 +8071,19 @@ static inline call_battle_customScreenReloadFromChipEntries_8028250_result call_
 }
 
 /* Exit sequence of the custom screen: finish each chip-slot update in order, then
- * reload the chip entries in mode 0. Each callee leaves its results in the registers. */
-static void customScreen_exitSequence(u32 selectedSlot) {
-    u32 slot = selectedSlot;
-
-    slot = call_classifyActiveChipElements_8028E4C(slot).r5;
-    slot = call_updateCustomScreen_WhenUnselectingChip_8028EC8(slot).r5;
-    slot = call_battle_updateActiveChipSlotB_state_8028F48(slot).r5;
+ * reload the chip entries in mode 0. Returns the slot the final reload leaves behind. */
+static u32 customScreen_exitSequence(u32 selectedSlot) {
+    u32 slot = call_classifyActiveChipElements_8028E4C(selectedSlot).slot;
+    slot = call_updateCustomScreen_WhenUnselectingChip_8028EC8(slot).slot;
+    slot = call_battle_updateActiveChipSlotB_state_8028F48(slot).slot;
     call_battle_updateExtraSlotChipKeepFlag_8028F84(slot);
 
-    call_battle_customScreenReloadFromChipEntries_8028250(0);
+    return call_battle_customScreenReloadFromChipEntries_8028250(0).slot;
 }
 
-/* Thin adapter: r5 is the selected slot; r10 is passed through by the wrappers. */
+/* Thin adapter: the selected slot comes in on R5; the final slot goes back out on R5. */
 Next customScreen_ExitSequence_8028E32(void) {
-    customScreen_exitSequence(R5);
+    R5 = customScreen_exitSequence(R5);
     RETURN_TO_CALLER();
 }
 
@@ -8381,7 +8382,7 @@ static inline call_getLocOfActiveChips_8027E1C_result_battle_updateExtraSlotChip
  * The record is found via getLocOfActiveChips(8). Its flag becomes 0 only when
  * the record is in state 8 and not already 2 or 3, the battle state's byte +8
  * is nonzero, and the chip it names has a zero first byte. Otherwise it becomes 1. */
-static void update_extra_slot_chip_keep_flag(u32 battle_base) {
+void update_extra_slot_chip_keep_flag(u32 battle_base) {
     u32 slot = call_getLocOfActiveChips_8027E1C_battle_updateExtraSlotChipKeepFlag_8028F84(8).r0;
     if (LD8(slot) != 8)
         return;

@@ -59447,7 +59447,12 @@ Next sub_80D5CDC(void) {
 
 /* ── sub_80D5D34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_sub_80D5D34;
+typedef struct {
+    u32 spawnStatus;
+    u32 newObject;
+    u32 newObjectIndex;
+    u32 spawnExtra;
+} call_object_spawnType3_result_sub_80D5D34;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_sub_80D5D34 call_object_spawnType3_sub_80D5D34(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -59459,7 +59464,9 @@ static inline call_object_spawnType3_result_sub_80D5D34 call_object_spawnType3_s
     return (call_object_spawnType3_result_sub_80D5D34){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result_sub_80D5D34;
+typedef struct {
+    u32 resultValue;
+} call_BasicBattleObjectInitialize_result_sub_80D5D34;
 /* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
 static inline call_BasicBattleObjectInitialize_result_sub_80D5D34 call_BasicBattleObjectInitialize_sub_80D5D34(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
     R0 = r0;
@@ -59475,35 +59482,38 @@ static inline call_BasicBattleObjectInitialize_result_sub_80D5D34 call_BasicBatt
 /* Type 3 battle object kind spawned by this function */
 #define SPAWNED_OBJECT_ID_sub_80D5D34 0x85
 
-/* Registers left for the caller: the saved r0-r2 popped into r1-r3, and r5 restored. */
+/* Values handed back to the caller: the first three setup values (the first one may be
+ * replaced by the initializer's result) and the caller's object, which is passed through. */
 typedef struct {
-    u32 r1, r2, r3, r5;
+    u32 firstValue, secondValue, thirdValue, owner;
 } SpawnResult80D5D34;
 
 /* Spawn type 3 object 0x85 and, if a slot was free, run the basic battle object setup on it.
- * The spawner receives r1-r4 as given; the setup receives the original r0-r2 as its
- * three parameters, with the caller's object back in r5. */
-static SpawnResult80D5D34 spawn_object_85(u32 param0, u32 param1, u32 param2, u32 spawnArg3,
-                                          u32 spawnArg4, u32 owner) {
-    SpawnResult80D5D34 result = { param0, param1, param2, owner };
+ * The spawner receives the second and third setup values and the spawn arguments as given;
+ * the setup receives the three setup values, with the caller's object as its owner. */
+static SpawnResult80D5D34 spawn_object_85(u32 setupArg0, u32 setupArg1, u32 setupArg2,
+                                          u32 spawnArg3, u32 spawnArg4, u32 owner) {
+    SpawnResult80D5D34 result = { setupArg0, setupArg1, setupArg2, owner };
     call_object_spawnType3_result_sub_80D5D34 spawned =
-        call_object_spawnType3_sub_80D5D34(SPAWNED_OBJECT_ID_sub_80D5D34, param1, param2, spawnArg3, spawnArg4);
+        call_object_spawnType3_sub_80D5D34(SPAWNED_OBJECT_ID_sub_80D5D34, setupArg1, setupArg2,
+                                           spawnArg3, spawnArg4);
 
-    /* r5 is the new object, or 0 if the spawn failed */
-    if (spawned.r5 != 0) {
-        result.r1 = call_BasicBattleObjectInitialize_sub_80D5D34(spawned.r5, param0, param1, param2, owner,
-                                                     spawned.r6).r1;
+    /* newObject is the new object, or 0 if the spawn failed */
+    if (spawned.newObject != 0) {
+        result.firstValue = call_BasicBattleObjectInitialize_sub_80D5D34(spawned.newObject, setupArg0,
+                                                     setupArg1, setupArg2, owner,
+                                                     spawned.newObjectIndex).resultValue;
     }
     return result;
 }
 
-/* sub_80D5D34(r0-r2 = setup parameters, r1-r4 = spawn arguments, r5 = caller's object) */
+/* sub_80D5D34: spawns the charge shot effect object and sets up its base fields */
 Next sub_80D5D34(void) {
     SpawnResult80D5D34 result = spawn_object_85(R0, R1, R2, R3, R4, R5);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
-    R5 = result.r5;
+    R1 = result.firstValue;
+    R2 = result.secondValue;
+    R3 = result.thirdValue;
+    R5 = result.owner;
     RETURN_TO_CALLER();
 }
 

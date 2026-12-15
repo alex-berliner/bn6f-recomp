@@ -1672,11 +1672,11 @@ Next chatbox_advanceNextState_8040C9C(void) {
 
 /* ── chatbox_8040DBC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ZeroFillByWord_result_chatbox_8040DBC;
+typedef struct { u32 leftover; } call_ZeroFillByWord_result_chatbox_8040DBC;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_chatbox_8040DBC call_ZeroFillByWord_chatbox_8040DBC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByWord_result_chatbox_8040DBC call_ZeroFillByWord_chatbox_8040DBC(u32 fill_addr, u32 fill_bytes) {
+    R0 = fill_addr;
+    R1 = fill_bytes;
     GUEST_CALL(ZeroFillByWord);
     return (call_ZeroFillByWord_result_chatbox_8040DBC){ R3 };
 }
@@ -1684,18 +1684,19 @@ static inline call_ZeroFillByWord_result_chatbox_8040DBC call_ZeroFillByWord_cha
 /* chatbox_8040DBC: clears the 14 rows of the chatbox text buffer.
  * Each row is CHATBOX_ROW_STRIDE bytes after the previous one, and
  * CHATBOX_ROW_BYTES bytes at each row are zeroed by word.
- * r0-r5 are all restored to their entry values on return. */
+ * All argument and scratch values are restored to their entry values on return. */
 
 #define CHATBOX_TEXT_BUFFER A_unk_200BEA0
 #define CHATBOX_ROW_COUNT   14
 #define CHATBOX_ROW_STRIDE  0x60
 #define CHATBOX_ROW_BYTES   0x40
 
+/* The caller's values, kept unchanged across the fill calls, which clobber them. */
 typedef struct {
-    u32 r0, r1, r2, r3, r4, r5;
-} ChatboxRegs;
+    u32 saved_a, saved_b, saved_c, saved_d, saved_e, saved_f;
+} ChatboxCallerRegs;
 
-static ChatboxRegs clear_chatbox_rows(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+static ChatboxCallerRegs clear_chatbox_rows(ChatboxCallerRegs saved) {
     u32 row_addr = CHATBOX_TEXT_BUFFER;
 
     for (u32 row = 0; row < CHATBOX_ROW_COUNT; row++) {
@@ -1703,20 +1704,19 @@ static ChatboxRegs clear_chatbox_rows(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u3
         row_addr += CHATBOX_ROW_STRIDE;
     }
 
-    /* The original saves and restores every register it uses around the calls,
+    /* The original saves and restores every value it uses around the calls,
      * so the entry values are what the caller sees on return. */
-    ChatboxRegs preserved = { r0, r1, r2, r3, r4, r5 };
-    return preserved;
+    return saved;
 }
 
 Next chatbox_8040DBC(void) {
-    ChatboxRegs regs = clear_chatbox_rows(R0, R1, R2, R3, R4, R5);
-    R0 = regs.r0;
-    R1 = regs.r1;
-    R2 = regs.r2;
-    R3 = regs.r3;
-    R4 = regs.r4;
-    R5 = regs.r5;
+    ChatboxCallerRegs saved = clear_chatbox_rows((ChatboxCallerRegs){ R0, R1, R2, R3, R4, R5 });
+    R0 = saved.saved_a;
+    R1 = saved.saved_b;
+    R2 = saved.saved_c;
+    R3 = saved.saved_d;
+    R4 = saved.saved_e;
+    R5 = saved.saved_f;
     RETURN_TO_CALLER();
 }
 

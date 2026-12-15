@@ -9376,7 +9376,7 @@ Next battle_raiseAiFlag40IfPresent_8015994(void) {
 
 /* ── battle_isObjectInSpecialAiState_80159A2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_battle_isObjectInSpecialAiState_80159A2;
+typedef struct { u32 flags_word, ai_data_ptr; } call_GetAIDataUnk0x48Flag_result_battle_isObjectInSpecialAiState_80159A2;
 /* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
 static inline call_GetAIDataUnk0x48Flag_result_battle_isObjectInSpecialAiState_80159A2 call_GetAIDataUnk0x48Flag_battle_isObjectInSpecialAiState_80159A2(u32 r5) {
     R5 = r5;
@@ -9384,7 +9384,7 @@ static inline call_GetAIDataUnk0x48Flag_result_battle_isObjectInSpecialAiState_8
     return (call_GetAIDataUnk0x48Flag_result_battle_isObjectInSpecialAiState_80159A2){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3; } call_GetAIData_Unk_44_Flag_result;
+typedef struct { u32 flag, ai_data_ptr; } call_GetAIData_Unk_44_Flag_result;
 /* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
 static inline call_GetAIData_Unk_44_Flag_result call_GetAIData_Unk_44_Flag(u32 r5) {
     R5 = r5;
@@ -9398,12 +9398,20 @@ static inline call_GetAIData_Unk_44_Flag_result call_GetAIData_Unk_44_Flag(u32 r
 /* Returns 1 if the battle object's AI data has either "special state" flag set,
  * else 0. A null object is never in a special state. */
 static u32 is_object_in_special_ai_state(u32 object) {
+    call_GetAIDataUnk0x48Flag_result_battle_isObjectInSpecialAiState_80159A2 ai_flags_48;
+    call_GetAIData_Unk_44_Flag_result ai_flags_44;
+
     if (object == 0)
         return 0;
-    if (call_GetAIDataUnk0x48Flag_battle_isObjectInSpecialAiState_80159A2(object).r0 & AI_FLAG_48_SPECIAL)
+
+    ai_flags_48 = call_GetAIDataUnk0x48Flag_battle_isObjectInSpecialAiState_80159A2(object);
+    if (ai_flags_48.flags_word & AI_FLAG_48_SPECIAL)
         return 1;
-    if (call_GetAIData_Unk_44_Flag(object).r0 & AI_FLAG_44_SPECIAL)
+
+    ai_flags_44 = call_GetAIData_Unk_44_Flag(object);
+    if (ai_flags_44.flag & AI_FLAG_44_SPECIAL)
         return 1;
+
     return 0;
 }
 

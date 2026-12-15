@@ -5621,30 +5621,33 @@ Next menu_gridCursorScreenUpdate(void) {
 
 /* ── pet_menuFlushUpdatesAndExit_81288E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4;
+typedef struct { u32 object_state; } call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4;
 /* register form: generated wrapper: battleObjectAffineEnqueue_8128B4C has no typed C interface yet */
-static inline call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4 call_battleObjectAffineEnqueue_8128B4C_sub_81288E4(u32 r5) {
-    R5 = r5;
+static inline call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4 call_battleObjectAffineEnqueue_8128B4C_sub_81288E4(u32 object_state) {
+    R5 = object_state;
     GUEST_CALL(battleObjectAffineEnqueue_8128B4C);
     return (call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4){ R5 };
 }
 
-typedef struct { u32 r5; } call_battle_queueHpUpdate_8128C20_result_sub_81288E4;
+typedef struct { u32 object_state; } call_battle_queueHpUpdate_8128C20_result_sub_81288E4;
 /* register form: generated wrapper: battle_queueHpUpdate_8128C20 has no typed C interface yet */
-static inline call_battle_queueHpUpdate_8128C20_result_sub_81288E4 call_battle_queueHpUpdate_8128C20_sub_81288E4(u32 r5) {
-    R5 = r5;
+static inline call_battle_queueHpUpdate_8128C20_result_sub_81288E4 call_battle_queueHpUpdate_8128C20_sub_81288E4(u32 object_state) {
+    R5 = object_state;
     GUEST_CALL(battle_queueHpUpdate_8128C20);
     return (call_battle_queueHpUpdate_8128C20_result_sub_81288E4){ R5 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_81288E4;
+/* fade_active: the first fade slot's active flag; out_a and out_b are left by the
+ * callee and their meaning is not known yet */
+typedef struct { u32 fade_active, out_a, out_b; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_81288E4;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_sub_81288E4 call_IsScreenFadeActive_sub_81288E4(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result_sub_81288E4){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_pet_menuExitToMap_811F708_result;
+/* out_a, out_b and out_c are left by the exit call; their meaning is not known yet */
+typedef struct { u32 out_a, out_b, out_c, object_state; bool c, v; } call_pet_menuExitToMap_811F708_result;
 /* register form: generated wrapper: pet_menuExitToMap_811F708 has no typed C interface yet */
 static inline call_pet_menuExitToMap_811F708_result call_pet_menuExitToMap_811F708(void) {
     GUEST_CALL(pet_menuExitToMap_811F708);
@@ -5652,15 +5655,15 @@ static inline call_pet_menuExitToMap_811F708_result call_pet_menuExitToMap_811F7
 }
 
 /* Enqueue the battle object's affine update and the HP update, then exit to the
- * map if no screen fade is running. Returns r5 as the last call left it. */
-static u32 battle_flush_updates_and_exit_if_idle(u32 r5) {
-    r5 = call_battleObjectAffineEnqueue_8128B4C_sub_81288E4(r5).r5;
-    r5 = call_battle_queueHpUpdate_8128C20_sub_81288E4(r5).r5;
+ * map if no screen fade is running. Returns the object state as the last call left it. */
+static u32 battle_flush_updates_and_exit_if_idle(u32 object_state) {
+    object_state = call_battleObjectAffineEnqueue_8128B4C_sub_81288E4(object_state).object_state;
+    object_state = call_battle_queueHpUpdate_8128C20_sub_81288E4(object_state).object_state;
 
     /* IsScreenFadeActive: Z set means no fade is running, so skip the exit */
     if (call_IsScreenFadeActive_sub_81288E4().z)
-        return r5;
-    return call_pet_menuExitToMap_811F708().r5;
+        return object_state;
+    return call_pet_menuExitToMap_811F708().object_state;
 }
 
 /* pet_menuFlushUpdatesAndExit_81288E4(r5 = battle object state, r10 = battle context) -> r5 */

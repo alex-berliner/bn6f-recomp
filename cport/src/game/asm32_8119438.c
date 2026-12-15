@@ -1464,7 +1464,7 @@ Next sprite_applyComputedPaletteAndUpdate_8119BD0(void) {
 
 /* ── object_setSpritePosition_8119BE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_object_setSpritePosition_8119BE8;
+typedef struct { u32 sprite_struct, entry_aux; bool z, n; } call_getStructFrom2008450_result_object_setSpritePosition_8119BE8;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
 static inline call_getStructFrom2008450_result_object_setSpritePosition_8119BE8 call_getStructFrom2008450_object_setSpritePosition_8119BE8(u32 r0) {
     R0 = r0;
@@ -1472,7 +1472,7 @@ static inline call_getStructFrom2008450_result_object_setSpritePosition_8119BE8 
     return (call_getStructFrom2008450_result_object_setSpritePosition_8119BE8){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result_object_setSpritePosition_8119BE8;
+typedef struct { u32 coords_result; } call_sprite_setCoordinates_result_object_setSpritePosition_8119BE8;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline call_sprite_setCoordinates_result_object_setSpritePosition_8119BE8 call_sprite_setCoordinates_object_setSpritePosition_8119BE8(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -1483,15 +1483,15 @@ static inline call_sprite_setCoordinates_result_object_setSpritePosition_8119BE8
 }
 
 /* Move the sprite of the object slot `slot` to (x, y), if that slot has one.
- * Returns the caller's r5 unchanged: the original borrows r5 to hold the sprite
- * struct for sprite_setCoordinates, then restores it. */
-static u32 set_object_sprite_position(u32 x, u32 y, u32 slot, u32 caller_r5) {
+ * Returns current_value unchanged: the original reuses that value's register to
+ * hold the sprite struct for sprite_setCoordinates, then restores it. */
+static u32 set_object_sprite_position(u32 x, u32 y, u32 slot, u32 current_value) {
     call_getStructFrom2008450_result_object_setSpritePosition_8119BE8 sprite = call_getStructFrom2008450_object_setSpritePosition_8119BE8(slot);
 
     if (!sprite.z)
-        call_sprite_setCoordinates_object_setSpritePosition_8119BE8(x, y, sprite.r1);   /* r1 = sprite struct */
+        call_sprite_setCoordinates_object_setSpritePosition_8119BE8(x, y, sprite.sprite_struct);
 
-    return caller_r5;
+    return current_value;
 }
 
 /* object_setSpritePosition_8119BE8(r0 = x, r1 = y, r2 = slot); r5 is preserved */
@@ -4362,7 +4362,7 @@ Next sub_811BDEC(void) {
 
 /* ── sprite_setPositionByStructIndex_811BDFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC;
+typedef struct { u32 entry, entryStatus; bool z, n; } call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
 static inline call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC call_getStructFrom2008450_sprite_setPositionByStructIndex_811BDFC(u32 r0) {
     R0 = r0;
@@ -4370,7 +4370,7 @@ static inline call_getStructFrom2008450_result_sprite_setPositionByStructIndex_8
     return (call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result_sprite_setPositionByStructIndex_811BDFC;
+typedef struct { u32 result; } call_sprite_setCoordinates_result_sprite_setPositionByStructIndex_811BDFC;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline call_sprite_setCoordinates_result_sprite_setPositionByStructIndex_811BDFC call_sprite_setCoordinates_sprite_setPositionByStructIndex_811BDFC(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -4381,18 +4381,19 @@ static inline call_sprite_setCoordinates_result_sprite_setPositionByStructIndex_
 }
 
 /* Sets a sprite's coordinates from the struct at the given index, if that struct exists.
- * arg0, arg1: the two coordinate values, passed through to sprite_setCoordinates.
+ * x, y: the two coordinate values, passed through to sprite_setCoordinates.
  * structIndex: index looked up by getStructFrom2008450.
- * r5_entry: the caller's r5. The original's pop restores r5 on every path, so it is returned unchanged. */
-u32 set_position_by_struct_index(u32 arg0, u32 arg1, u32 structIndex, u32 r5_entry) {
+ * callerValue: the caller's value of this argument. The original's pop restores it on every path,
+ * so it is returned unchanged. */
+u32 set_position_by_struct_index(u32 x, u32 y, u32 structIndex, u32 callerValue) {
     call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC found = call_getStructFrom2008450_sprite_setPositionByStructIndex_811BDFC(structIndex);
     if (found.z)
-        return r5_entry;                 /* no struct at that index: nothing to do */
-    call_sprite_setCoordinates_sprite_setPositionByStructIndex_811BDFC(arg0, arg1, found.r1);
-    return r5_entry;
+        return callerValue;              /* no struct at that index: nothing to do */
+    call_sprite_setCoordinates_sprite_setPositionByStructIndex_811BDFC(x, y, found.entry);
+    return callerValue;
 }
 
-/* sprite_setPositionByStructIndex_811BDFC(r0 = arg0, r1 = arg1, r2 = struct index, r5 preserved) */
+/* sprite_setPositionByStructIndex_811BDFC(r0 = x, r1 = y, r2 = struct index, r5 preserved) */
 Next sprite_setPositionByStructIndex_811BDFC(void) {
     R5 = set_position_by_struct_index(R0, R1, R2, R5);
     RETURN_TO_CALLER();
@@ -5148,7 +5149,7 @@ Next sprite_updateAnimPassthrough_811C22C(void) {
 
 /* ── sprite_setPositionById_811C23C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_getStructFrom2008450_result_sprite_setPositionById_811C23C;
+typedef struct { u32 inUseFlag, spriteStruct, entryAux; bool z, n, c, v; } call_getStructFrom2008450_result_sprite_setPositionById_811C23C;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
 static inline call_getStructFrom2008450_result_sprite_setPositionById_811C23C call_getStructFrom2008450_sprite_setPositionById_811C23C(u32 r0) {
     R0 = r0;
@@ -5156,7 +5157,7 @@ static inline call_getStructFrom2008450_result_sprite_setPositionById_811C23C ca
     return (call_getStructFrom2008450_result_sprite_setPositionById_811C23C){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setCoordinates_result_sprite_setPositionById_811C23C;
+typedef struct { u32 result; bool z, n, c, v; } call_sprite_setCoordinates_result_sprite_setPositionById_811C23C;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline call_sprite_setCoordinates_result_sprite_setPositionById_811C23C call_sprite_setCoordinates_sprite_setPositionById_811C23C(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -5168,18 +5169,18 @@ static inline call_sprite_setCoordinates_result_sprite_setPositionById_811C23C c
 
 /* Move the sprite of the object with the given id to (x, y); do nothing if
  * there is no such object.
- * callerSprite is the caller's r5. sprite_setCoordinates takes its sprite in r5,
- * so the caller's value is returned to be put back afterwards. */
+ * callerSprite is the sprite value the caller had. sprite_setCoordinates takes
+ * its sprite in the same place, so the caller's value is returned to be put back afterwards. */
 static u32 set_sprite_position_by_id(u32 x, u32 y, u32 id, u32 callerSprite) {
     call_getStructFrom2008450_result_sprite_setPositionById_811C23C found = call_getStructFrom2008450_sprite_setPositionById_811C23C(id);
 
     if (!found.z)
-        call_sprite_setCoordinates_sprite_setPositionById_811C23C(x, y, found.r1);   /* r1 = the object's sprite struct */
+        call_sprite_setCoordinates_sprite_setPositionById_811C23C(x, y, found.spriteStruct);   /* spriteStruct = the object's sprite struct */
 
     return callerSprite;
 }
 
-/* sprite_setPositionById_811C23C(r0 = x, r1 = y, r2 = id); r5 is preserved */
+/* sprite_setPositionById_811C23C(x, y, id); the caller's sprite value is preserved */
 Next sprite_setPositionById_811C23C(void) {
     R5 = set_sprite_position_by_id(R0, R1, R2, R5);
     RETURN_TO_CALLER();

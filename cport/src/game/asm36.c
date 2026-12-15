@@ -8981,7 +8981,7 @@ Next navicust_drawLabelText_8135F34(void) {
 
 /* ── chatbox_runScript_803FD9C_on_eTextScript201D280 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on_eTextScript201D280;
+typedef struct { u32 firstResult, secondResult, thirdResult, fifthResult, sixthResult, seventhResult; bool carry, overflow; } call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on_eTextScript201D280;
 /* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
 static inline call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on_eTextScript201D280 call_chatbox_runScript_803FD9C_chatbox_runScript_803FD9C_on_eTextScript201D280(u32 r0, u32 r1, u32 r4, u32 r5) {
     R0 = r0;
@@ -8993,12 +8993,12 @@ static inline call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on
 }
 
 /* Run the text script at eTextScript201D280 for script index scriptIdx.
- * The callee's results (r2, r5, ...) are left in the guest registers by the wrapper. */
-static void run_eTextScript201D280(u32 scriptIdx, u32 r4, u32 r5) {
-    call_chatbox_runScript_803FD9C_chatbox_runScript_803FD9C_on_eTextScript201D280(A_eTextScript201D280, scriptIdx, r4, r5);
+ * The callee's results are left in the guest registers by the wrapper. */
+static void run_eTextScript201D280(u32 scriptIdx, u32 runnerArgA, u32 runnerArgB) {
+    call_chatbox_runScript_803FD9C_chatbox_runScript_803FD9C_on_eTextScript201D280(A_eTextScript201D280, scriptIdx, runnerArgA, runnerArgB);
 }
 
-/* chatbox_runScript_803FD9C_on_eTextScript201D280(r0 = script index, r4, r5) -> r2, r5 from the callee */
+/* Adapter: script index in R0, the two runner arguments in R4 and R5; the callee's results are left in place. */
 Next chatbox_runScript_803FD9C_on_eTextScript201D280(void) {
     run_eTextScript201D280(R0, R4, R5);
     RETURN_TO_CALLER();
