@@ -116,6 +116,7 @@ def callees(game: Path) -> dict[str, Callee]:
         if f.kind != "file":
             count[f.name] = count.get(f.name, 0) + 1
     typed = {f.name: f for f in fns if f.kind == "typed" and count[f.name] == 1}
+    by_name = {f.name: f for f in fns if f.kind != "file" and count[f.name] == 1}
     texts: dict[str, str] = {}
     out: dict[str, Callee] = {}
     for f in fns:
@@ -145,9 +146,82 @@ def callees(game: Path) -> dict[str, Callee]:
         if not all(PARAM.fullmatch(p) for p in params):
             continue
         sig = f"{m[2]}({', '.join(params) or 'void'})"
-        out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig,
-                             bool(GUEST_STATE.search(t.text)) or any(t.hits.get(c) for c in ("regs", "sp", "lr", "flags", "cpu")))
+        out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig, uses_guest(t, by_name))
     return out
+
+
+def uses_guest(t, by_name: dict) -> bool:
+    """Whether the typed function T, or a function it calls (transitively, any function of the tree with a unique
+    name), reads or writes guest registers or flags. Its own body alone is not enough: render_text_entry is
+    register-free but calls call_text_renderer_raw, which runs the text renderer through GUEST_CALL_ADDR with
+    the caller's r2..r7; a direct call to it dropped those registers (batch 197, saveMenuTextGfx_8132F4C, 26
+    routes failed)."""
+    if GUEST_STATE.search(t.text) or any(t.hits.get(c) for c in ("regs", "sp", "lr", "flags", "cpu")):
+        return True
+    seen, todo = {t.name}, []
+    def visit(f) -> None:
+        code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.text, flags=re.S)
+        for c in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", code)):
+            g = by_name.get(c)
+            if g is not None and g.name not in seen and g.kind not in ("adapter", "next"):
+                todo.append(g)
+    visit(t)
+    while todo:
+        f = todo.pop()
+        if f.name in seen:
+            continue
+        seen.add(f.name)
+        if leaks_guest(f.text):
+            return True
+        visit(f)
+    return False
+
+
+_INPUTS: dict[str, set[str]] = {}
+
+
+def contract_inputs() -> dict[str, set[str]]:
+    """Function -> the registers its lifted contract reads (`inputs:` of the cport/src/lifted headers)."""
+    if not _INPUTS:
+        for f in sorted((ROOT / "cport" / "src" / "lifted").glob("*.c")):
+            for m in re.finditer(r"\n/\* (\w+): [0-9A-F]{8}-[0-9A-F]{8} [^\n]*\n/\*   inputs:([^\n]*)\n",
+                                 f.read_text(errors="replace")):
+                _INPUTS[m[1]] = set(m[2].split())
+    return _INPUTS
+
+
+REG = r"(?:R(?:[0-9]|1[0-2])|SP|LR)"
+
+
+def leaks_guest(text: str) -> bool:
+    """Whether a function a typed function calls passes on guest state its caller left: it calls through a code
+    address (GUEST_CALL_ADDR: the inputs are unknown), it calls GUEST_CALL(X) without setting every input register
+    of X's lifted contract first, or it reads a register or flag the caller left (a save that is only restored to
+    the same register, and r10, the toolkit, do not count). A generated wrapper sets what its callee reads."""
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+    body = code[code.find("{") + 1:]
+    if "GUEST_CALL_ADDR" in body:
+        return True
+    ins = contract_inputs()
+    for m in re.finditer(r"\bGUEST_CALL\((\w+)\)", body):
+        need = {r.upper() for r in ins.get(m[1], {"r0", "r1", "r2", "r3"}) if re.fullmatch(r"r(?:[0-9]|1[12])", r)}
+        have = set(re.findall(rf"\b({REG})\s*=(?!=)", body[:m.start()]))
+        if need - have:
+            return True
+    first = body.find("GUEST_CALL(")
+    before = body if first < 0 else body[:first]
+    for m in re.finditer(rf"(?<![\w.>])({REG})\b(?!\s*=(?!=))", before):
+        reg = m[1]
+        if reg == "R10":
+            continue
+        saved = re.match(rf"\s*(\w+)\s*=\s*{reg}\s*;", before[before.rfind(";", 0, m.start()) + 1:m.end() + 2] + ";")
+        line = before[before.rfind("\n", 0, m.start()) + 1:before.find("\n", m.end())]
+        sv = re.search(rf"\b(\w+)\s*=\s*{reg}\s*;", line)
+        if sv and re.search(rf"\b{reg}\s*=\s*{sv[1]}\s*;", body) and \
+                len(re.findall(rf"\b{sv[1]}\b", body)) == 2:      # `s = R5; ... R5 = s;` and nothing else
+            continue
+        return True
+    return bool(re.search(r"\b(?:ZERO|CARRY|NEGATIVE|OVERFLOW)_FLAG\(", before))
 
 
 @dataclasses.dataclass
