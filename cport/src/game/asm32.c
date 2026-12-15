@@ -4185,67 +4185,71 @@ Next ai_attackGuardStrike(void) {
 
 /* ── ai_tryActionElsePickAdjacentPanel_8110F8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r5; } call_sub_8110FA2_result;
+typedef struct { u32 handled, detail, object; } call_sub_8110FA2_result;
 /* register form: generated wrapper: battle_checkPanelFlagsByState_8110FA2 has no typed C interface yet */
-static inline call_sub_8110FA2_result call_sub_8110FA2(u32 r5) {
-    R5 = r5;
+static inline call_sub_8110FA2_result call_sub_8110FA2(u32 object) {
+    R5 = object;
     GUEST_CALL(battle_checkPanelFlagsByState_8110FA2);
     return (call_sub_8110FA2_result){ R0, R1, R5 };
 }
 
-typedef struct { u32 r0, r1; } call_sub_8110FF4_result;
+typedef struct { u32 result, detail; } call_sub_8110FF4_result;
 /* register form: generated wrapper: ai_pickAdjacentNeighborPanel has no typed C interface yet */
-static inline call_sub_8110FF4_result call_sub_8110FF4(u32 r5) {
-    R5 = r5;
+static inline call_sub_8110FF4_result call_sub_8110FF4(u32 object) {
+    R5 = object;
     GUEST_CALL(ai_pickAdjacentNeighborPanel);
     return (call_sub_8110FF4_result){ R0, R1 };
 }
 
 /* ai_tryActionElsePickAdjacentPanel_8110F8C — update step that tries two subroutines in turn.
  *
- * battle_checkPanelFlagsByState_8110FA2 is run first; if it reports success (nonzero r0) we stop there.
- * Otherwise ai_pickAdjacentNeighborPanel runs as a fallback, using the r5 that battle_checkPanelFlagsByState_8110FA2
- * left behind (the callee updates the object pointer it was given).
- * Either way r4-r7 are preserved for the caller, and r0/r1 carry the result
- * of whichever subroutine ran last. */
+ * battle_checkPanelFlagsByState_8110FA2 runs first; if it reports success (nonzero handled flag)
+ * we stop there. Otherwise ai_pickAdjacentNeighborPanel runs as a fallback, using the object
+ * pointer that battle_checkPanelFlagsByState_8110FA2 left behind (the callee updates it).
+ * Either way the caller's kept registers are restored, and the result/detail pair carries
+ * the result of whichever subroutine ran last. */
 
 typedef struct {
-    u32 r0, r1;   /* result of the last subroutine that ran */
-    u32 r4, r5, r6, r7; /* caller's saved registers, unchanged */
-} UpdateResult;
+    u32 result;   /* result of the last subroutine that ran */
+    u32 detail;   /* detail of the last subroutine that ran */
+    u32 object;   /* the object pointer the caller passed in, unchanged */
+    u32 kept_a, kept_b, kept_c;   /* caller's kept values, unchanged */
+} PanelActionResult;
 
-static UpdateResult sub_8110F8C_body(u32 saved_r4, u32 saved_r5,
-                                     u32 saved_r6, u32 saved_r7) {
-    UpdateResult out;
+static PanelActionResult ai_tryActionElsePickAdjacentPanel_body(u32 object,
+                                                                u32 kept_a,
+                                                                u32 kept_b,
+                                                                u32 kept_c) {
+    PanelActionResult out;
 
-    call_sub_8110FA2_result first = call_sub_8110FA2(saved_r5);
-    if (first.r0 != 0) {
-        /* First subroutine handled it; report its result. */
-        out.r0 = first.r0;
-        out.r1 = first.r1;
+    call_sub_8110FA2_result flags = call_sub_8110FA2(object);
+    if (flags.handled != 0) {
+        /* The flag check handled the object; report its result. */
+        out.result = flags.handled;
+        out.detail = flags.detail;
     } else {
-        /* First subroutine did nothing; run the fallback with its r5. */
-        call_sub_8110FF4_result second = call_sub_8110FF4(first.r5);
-        out.r0 = second.r0;
-        out.r1 = second.r1;
+        /* The flag check did nothing; run the neighbor fallback on the object it left behind. */
+        call_sub_8110FF4_result neighbor = call_sub_8110FF4(flags.object);
+        out.result = neighbor.result;
+        out.detail = neighbor.detail;
     }
 
-    out.r4 = saved_r4;
-    out.r5 = saved_r5;
-    out.r6 = saved_r6;
-    out.r7 = saved_r7;
+    out.object = object;
+    out.kept_a = kept_a;
+    out.kept_b = kept_b;
+    out.kept_c = kept_c;
     return out;
 }
 
-/* ai_tryActionElsePickAdjacentPanel_8110F8C(r5) -> r0 r1 (last subroutine's result), r4-r7 preserved */
+/* ai_tryActionElsePickAdjacentPanel_8110F8C(object) -> result, detail (last subroutine's), kept values preserved */
 Next ai_tryActionElsePickAdjacentPanel_8110F8C(void) {
-    UpdateResult res = sub_8110F8C_body(R4, R5, R6, R7);
-    R0 = res.r0;
-    R1 = res.r1;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    PanelActionResult res = ai_tryActionElsePickAdjacentPanel_body(R5, R4, R6, R7);
+    R0 = res.result;
+    R1 = res.detail;
+    R4 = res.kept_a;
+    R5 = res.object;
+    R6 = res.kept_b;
+    R7 = res.kept_c;
     RETURN_TO_CALLER();
 }
 
@@ -14140,10 +14144,15 @@ Next battle_getFixedSoundAttrValue_8117764(void) {
 
 /* ── battle_clampEnemyCountByBattleStartProgress_8117768 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_CheckKeyItem_result;
+/* CheckKeyItem returns the owned flag byte in its first result; the other
+ * results are left behind by the callee and this part does not use them. */
+typedef struct {
+    u32 owned_flag;
+    u32 scratch_1, scratch_2, scratch_3, scratch_4, scratch_5, scratch_6, scratch_7;
+} call_CheckKeyItem_result;
 /* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
-static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
-    R0 = r0;
+static inline call_CheckKeyItem_result call_CheckKeyItem(u32 key_item_index) {
+    R0 = key_item_index;
     GUEST_CALL(CheckKeyItem);
     return (call_CheckKeyItem_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
@@ -14155,13 +14164,14 @@ static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
 /* Clamps the enemy count to [ENEMY_COUNT_MIN, ENEMY_COUNT_MAX] using the
  * battle-start progress key item. The original compares as signed values. */
 static u32 clamp_enemy_count_by_battle_start_progress(void) {
-    s32 progress = call_CheckKeyItem(KEY_ITEM_BATTLE_START_PROGRESS).r0;
+    s32 battle_start_progress =
+        (s32)call_CheckKeyItem(KEY_ITEM_BATTLE_START_PROGRESS).owned_flag;
 
-    if (progress < ENEMY_COUNT_MIN)
+    if (battle_start_progress < ENEMY_COUNT_MIN)
         return ENEMY_COUNT_MIN;
-    if (progress > ENEMY_COUNT_MAX)
+    if (battle_start_progress > ENEMY_COUNT_MAX)
         return ENEMY_COUNT_MAX;
-    return progress;
+    return battle_start_progress;
 }
 
 /* battle_clampEnemyCountByBattleStartProgress_8117768(): no arguments, r0 = clamped count */

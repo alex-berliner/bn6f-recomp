@@ -4915,32 +4915,32 @@ Next battleObject_initBeastOutOverworldGui_811C13C(void) {
 /* ── reqBBS_updateFrame_811C18C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: reqBBS_81406FC has no typed C interface yet */
-static inline void call_reqBBS_81406FC(u32 r5) {
-    R5 = r5;
+static inline void call_reqBBS_81406FC(u32 gui_object) {
+    R5 = gui_object;
     GUEST_CALL(reqBBS_81406FC);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_811C18C;
+typedef struct { u32 result0, result1, result2, result3, result4, result5; bool zero, negative, carry, overflow; } call_sprite_update_result_sub_811C18C;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sub_811C18C call_sprite_update_sub_811C18C(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_sub_811C18C call_sprite_update_sub_811C18C(u32 object_list) {
+    R5 = object_list;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_sub_811C18C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* reqBBS_updateFrame_811C18C — per-frame update of the request BBS screen.
  *
- * The original swaps r5 for eReqBBSGui around the reqBBS_81406FC call
- * (its one argument), then pops the caller's r5 back so sprite_update
- * still sees it; r2/r3/r5 are whatever sprite_update leaves behind.
+ * Refreshes the request BBS GUI object (eReqBBSGui), then advances the sprite
+ * update for the object list passed in by the caller. The result registers and
+ * flags left by sprite_update are not used here.
  */
-static void sub_811C18C_body(u32 r5)
+static void sub_811C18C_body(u32 object_list)
 {
     /* Refresh the request BBS GUI; it is driven through the eReqBBSGui object. */
     call_reqBBS_81406FC(A_eReqBBSGui);
 
-    /* Advance the sprite update with the caller's r5 (the GUI object list). */
-    call_sprite_update_sub_811C18C(r5);
+    /* Advance the sprite update with the caller's object list (the GUI object list). */
+    call_sprite_update_sub_811C18C(object_list);
 }
 
 Next reqBBS_updateFrame_811C18C(void)

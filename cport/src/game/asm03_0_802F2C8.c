@@ -1552,7 +1552,7 @@ Next npc_freeAllObjectsThenSpawnObjectsFromList(void) {
 
 /* ── npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5; } call_SpawnOverworldNPCObject_result;
+typedef struct { u32 position, movement; OverworldNPCObject *object; } call_SpawnOverworldNPCObject_result;
 /* register form: generated wrapper: SpawnOverworldNPCObject has no typed C interface yet */
 static inline call_SpawnOverworldNPCObject_result call_SpawnOverworldNPCObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -1561,37 +1561,40 @@ static inline call_SpawnOverworldNPCObject_result call_SpawnOverworldNPCObject(u
     R3 = r3;
     R4 = r4;
     GUEST_CALL(SpawnOverworldNPCObject);
-    return (call_SpawnOverworldNPCObject_result){ R3, R4, R5 };
+    return (call_SpawnOverworldNPCObject_result){ R3, R4, G(OverworldNPCObject, R5) };
 }
 
-/* Spawn an overworld NPC object, then record which NPC script it runs and
- * stash the animation script pointer in its UnkFlags_60 field (temp storage,
- * overwritten later by npc_init_809E590). Nothing is written if the spawn failed.
- * Returns the caller's r0, r1 and r2, which the original restores from the stack. */
+/* The caller's values that are handed back unchanged after the spawn. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-} npc_spawn_saved_regs;
+    u32 first_value;
+    u32 which_script;
+    u32 anim_script;
+} npc_spawn_caller_values;
 
-static npc_spawn_saved_regs spawn_npc_with_anim_script(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    npc_spawn_saved_regs saved = { r0, r1, r2 };
-    call_SpawnOverworldNPCObject_result spawn = call_SpawnOverworldNPCObject(0, r1, r2, r3, r4);
-    u32 object = spawn.r5;
+/* Spawn an overworld NPC object with index 0, then record which NPC script it
+ * runs and stash the animation script pointer in its UnkFlags_60 field (temp
+ * storage, overwritten later by npc_init_809E590). Nothing is written if the
+ * spawn failed. */
+static npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_script, u32 anim_script,
+                                                          u32 position, u32 movement) {
+    npc_spawn_caller_values caller_values = { first_value, which_script, anim_script };
+    call_SpawnOverworldNPCObject_result spawn =
+        call_SpawnOverworldNPCObject(0, which_script, anim_script, position, movement);
+    OverworldNPCObject *npc = spawn.object;
 
-    if (object != 0) {
-        ST8(object + oOverworldNPCObject_WhichNPCScript, (u8)r1);
-        ST32(object + oOverworldNPCObject_UnkFlags_60, r2);
+    if (npc != NULL) {
+        npc->WhichNPCScript = which_script;
+        npc->UnkFlags_60 = anim_script;
     }
-    return saved;
+    return caller_values;
 }
 
 /* sub_8030A8C(r1 = which script, r2 = animation script, r3, r4 passed through) */
 Next npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(void) {
-    npc_spawn_saved_regs saved = spawn_npc_with_anim_script(R0, R1, R2, R3, R4);
-    R0 = saved.r0;
-    R1 = saved.r1;
-    R2 = saved.r2;
+    npc_spawn_caller_values caller_values = spawn_npc_with_anim_script(R0, R1, R2, R3, R4);
+    R0 = caller_values.first_value;
+    R1 = caller_values.which_script;
+    R2 = caller_values.anim_script;
     RETURN_TO_CALLER();
 }
 
@@ -4286,7 +4289,7 @@ Next battle_aiActorCountForTargetSide(void) {
 
 /* ── battle_aiActorCountByTargetSide ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battle_aiActorCountByTargetSide;
+typedef struct { u32 rel_pos; } call_battle_calcRelPosToTarget_803172E_result_battle_aiActorCountByTargetSide;
 /* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
 static inline call_battle_calcRelPosToTarget_803172E_result_battle_aiActorCountByTargetSide call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(u32 r0, u32 r5) {
     R0 = r0;
@@ -4295,7 +4298,7 @@ static inline call_battle_calcRelPosToTarget_803172E_result_battle_aiActorCountB
     return (call_battle_calcRelPosToTarget_803172E_result_battle_aiActorCountByTargetSide){ R0 };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_battle_aiActorCountByTargetSide;
+typedef struct { u32 side_index, scratch_a, scratch_b, scratch_c, scratch_d, scratch_e; } call_math_pointCrossHalfPlaneTest_8031594_result_battle_aiActorCountByTargetSide;
 /* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
 static inline call_math_pointCrossHalfPlaneTest_8031594_result_battle_aiActorCountByTargetSide call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountByTargetSide(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -4307,7 +4310,7 @@ static inline call_math_pointCrossHalfPlaneTest_8031594_result_battle_aiActorCou
     return (call_math_pointCrossHalfPlaneTest_8031594_result_battle_aiActorCountByTargetSide){ R0, R2, R3, R4, R6, R7 };
 }
 
-typedef struct { u32 r0, r5; bool z, n, c, v; } call_battle_aiIndexToActorCount_8031980_result_battle_aiActorCountByTargetSide;
+typedef struct { u32 actor_count, leftover_arg; bool z, n, c, v; } call_battle_aiIndexToActorCount_8031980_result_battle_aiActorCountByTargetSide;
 /* register form: generated wrapper: battle_aiIndexToActorCount_8031980 has no typed C interface yet */
 static inline call_battle_aiIndexToActorCount_8031980_result_battle_aiActorCountByTargetSide call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByTargetSide(u32 r0) {
     R0 = r0;
@@ -4315,31 +4318,31 @@ static inline call_battle_aiIndexToActorCount_8031980_result_battle_aiActorCount
     return (call_battle_aiIndexToActorCount_8031980_result_battle_aiActorCountByTargetSide){ R0, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Rectangle-style limits passed to the half-plane test (r2, r3, r4, r5). */
+/* Rectangle-style limits passed to the half-plane test as its extra arguments. */
 enum {
-    HALF_PLANE_ARG_R2 = 0,
-    HALF_PLANE_ARG_R3 = 0x10,
-    HALF_PLANE_ARG_R4 = 0xC,
-    HALF_PLANE_ARG_R5 = 0xC
+    HALF_PLANE_ARG_X_MIN = 0,
+    HALF_PLANE_ARG_Y_MIN = 0x10,
+    HALF_PLANE_ARG_X_MAX = 0xC,
+    HALF_PLANE_ARG_Y_MAX = 0xC
 };
 
 /* AI query: work out where the target is relative to the acting object,
  * classify that offset with the half-plane test, and return the actor count
  * for the resulting index. */
 static u32 count_actors_by_target_side(u32 target, u32 actor) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(target, actor).r0;
+    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(target, actor).rel_pos;
 
     u32 side_index = call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountByTargetSide(
         rel_pos,
-        HALF_PLANE_ARG_R2,
-        HALF_PLANE_ARG_R3,
-        HALF_PLANE_ARG_R4,
-        HALF_PLANE_ARG_R5).r0;
+        HALF_PLANE_ARG_X_MIN,
+        HALF_PLANE_ARG_Y_MIN,
+        HALF_PLANE_ARG_X_MAX,
+        HALF_PLANE_ARG_Y_MAX).side_index;
 
-    return call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByTargetSide(side_index).r0;
+    return call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByTargetSide(side_index).actor_count;
 }
 
-/* battle_aiActorCountByTargetSide(r0 = target, r5 = acting object) -> r0 = actor count */
+/* battle_aiActorCountByTargetSide: target and acting object come in as the first two arguments, actor count goes out */
 Next battle_aiActorCountByTargetSide(void) {
     R0 = count_actors_by_target_side(R0, R5);
     RETURN_TO_CALLER();
@@ -4603,7 +4606,7 @@ Next chatbox_getCursorBlinkState_8031B7C(void) {
 
 /* ── battleObject_checkCollisionWithTarget_8031B9A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result;
+typedef struct { u32 relPos; } call_battle_calcRelPosToTarget_803172E_result;
 /* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
 static inline call_battle_calcRelPosToTarget_803172E_result call_battle_calcRelPosToTarget_803172E(u32 r0, u32 r5) {
     R0 = r0;
@@ -4612,7 +4615,15 @@ static inline call_battle_calcRelPosToTarget_803172E_result call_battle_calcRelP
     return (call_battle_calcRelPosToTarget_803172E_result){ R0 };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result;
+/* The first output is the half-plane side flag; the others are scratch values the caller ignores. */
+typedef struct {
+    u32 onNegativeSide;
+    u32 edgeScratchA;
+    u32 edgeScratchB;
+    u32 pointScratchA;
+    u32 pointScratchB;
+    u32 pointScratchC;
+} call_math_pointCrossHalfPlaneTest_8031594_result;
 /* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
 static inline call_math_pointCrossHalfPlaneTest_8031594_result call_math_pointCrossHalfPlaneTest_8031594(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -4624,7 +4635,8 @@ static inline call_math_pointCrossHalfPlaneTest_8031594_result call_math_pointCr
     return (call_math_pointCrossHalfPlaneTest_8031594_result){ R0, R2, R3, R4, R6, R7 };
 }
 
-typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result;
+/* The first output is the blink state; the second is an auxiliary value left by the callee. */
+typedef struct { u32 cursorBlinkState; u32 auxState; } call_chatbox_getCursorBlinkState_8031B7C_result;
 /* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
 static inline call_chatbox_getCursorBlinkState_8031B7C_result call_chatbox_getCursorBlinkState_8031B7C(u32 r0) {
     R0 = r0;
@@ -4640,34 +4652,34 @@ static inline call_chatbox_getCursorBlinkState_8031B7C_result call_chatbox_getCu
 #define COLLISION_HALF_PLANE_R5  0x10
 
 typedef struct {
-    u32 r0;
-    u32 r5;
+    u32 cursorBlinkState;
+    u32 auxState;
 } CollisionResult;
 
 /* Compute the target's relative position, test it against the half-plane,
  * then read the cursor blink state from the result. */
-static CollisionResult battleObject_checkCollisionWithTarget(u32 r0, u32 r5) {
-    u32 relPos = call_battle_calcRelPosToTarget_803172E(r0, r5).r0;
+static CollisionResult battleObject_checkCollisionWithTarget(u32 object, u32 target) {
+    u32 relPos = call_battle_calcRelPosToTarget_803172E(object, target).relPos;
     u32 halfPlaneResult = call_math_pointCrossHalfPlaneTest_8031594(
         relPos,
         COLLISION_HALF_PLANE_R2,
         COLLISION_HALF_PLANE_R3,
         COLLISION_HALF_PLANE_R4,
-        COLLISION_HALF_PLANE_R5).r0;
+        COLLISION_HALF_PLANE_R5).onNegativeSide;
     call_chatbox_getCursorBlinkState_8031B7C_result blink =
         call_chatbox_getCursorBlinkState_8031B7C(halfPlaneResult);
 
     CollisionResult result;
-    result.r0 = blink.r0;
-    result.r5 = blink.r5;
+    result.cursorBlinkState = blink.cursorBlinkState;
+    result.auxState = blink.auxState;
     return result;
 }
 
 /* battleObject_checkCollisionWithTarget_8031B9A: r0 r5 -> r0 r5 */
 Next battleObject_checkCollisionWithTarget_8031B9A(void) {
     CollisionResult result = battleObject_checkCollisionWithTarget(R0, R5);
-    R0 = result.r0;
-    R5 = result.r5;
+    R0 = result.cursorBlinkState;
+    R5 = result.auxState;
     RETURN_TO_CALLER();
 }
 
@@ -5203,7 +5215,7 @@ Next chatbox_renderBattleCursorStep_8031C7C(void) {
 
 /* ── battle_aiStorySub3_8031C94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battle_aiStorySub3_8031C94;
+typedef struct { u32 rel_pos; } call_battle_calcRelPosToTarget_803172E_result_battle_aiStorySub3_8031C94;
 /* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
 static inline call_battle_calcRelPosToTarget_803172E_result_battle_aiStorySub3_8031C94 call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(u32 r0, u32 r5) {
     R0 = r0;
@@ -5212,7 +5224,7 @@ static inline call_battle_calcRelPosToTarget_803172E_result_battle_aiStorySub3_8
     return (call_battle_calcRelPosToTarget_803172E_result_battle_aiStorySub3_8031C94){ R0 };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_aiStorySub3_8031C94;
+typedef struct { u32 advanced, cursor_scratch_a, cursor_scratch_b, cursor_scratch_c, cursor_scratch_d, cursor_scratch_e; } call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_aiStorySub3_8031C94;
 /* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
 static inline call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_aiStorySub3_8031C94 call_textbox_computeCursorBlinkAdvance_80315B8_battle_aiStorySub3_8031C94(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -5224,7 +5236,7 @@ static inline call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_aiSto
     return (call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_aiStorySub3_8031C94){ R0, R2, R3, R4, R6, R7 };
 }
 
-typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94;
+typedef struct { u32 blink_state, blink_flag; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94;
 /* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
 static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94 call_chatbox_getCursorBlinkState_8031B7C_battle_aiStorySub3_8031C94(u32 r0) {
     R0 = r0;
@@ -5234,14 +5246,14 @@ static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3
 
 /* battle_aiStorySub3_8031C94: runs the relative-position calculation, advances the
  * textbox cursor blink with fixed parameters (mode 0, step 0x10, rate 2, count 2),
- * then reads the chatbox cursor blink state. The result is the chatbox's r0 and r5. */
+ * then reads the chatbox cursor blink state. The result is the chatbox's state and flag. */
 typedef struct {
-    u32 r0;
-    u32 r5;
+    u32 blink_state;
+    u32 blink_flag;
 } StoryBlinkResult;
 
 static StoryBlinkResult ai_story_sub3_cursor_update(u32 target, u32 rel_arg) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(target, rel_arg).r0;
+    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(target, rel_arg).rel_pos;
 
     /* Fixed blink parameters passed to the textbox routine. */
     const u32 blink_mode = 0;
@@ -5249,22 +5261,19 @@ static StoryBlinkResult ai_story_sub3_cursor_update(u32 target, u32 rel_arg) {
     const u32 blink_rate = 2;
     const u32 blink_count = 2;
     u32 advanced = call_textbox_computeCursorBlinkAdvance_80315B8_battle_aiStorySub3_8031C94(
-        rel_pos, blink_mode, blink_step, blink_rate, blink_count).r0;
+        rel_pos, blink_mode, blink_step, blink_rate, blink_count).advanced;
 
-    struct_placeholder_unused:;
-    {
-        call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94 state =
-            call_chatbox_getCursorBlinkState_8031B7C_battle_aiStorySub3_8031C94(advanced);
-        StoryBlinkResult result = { state.r0, state.r5 };
-        return result;
-    }
+    call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94 state =
+        call_chatbox_getCursorBlinkState_8031B7C_battle_aiStorySub3_8031C94(advanced);
+    StoryBlinkResult result = { state.blink_state, state.blink_flag };
+    return result;
 }
 
 /* battle_aiStorySub3_8031C94(r0 = target, r5 = rel_arg) -> r0, r5 */
 Next battle_aiStorySub3_8031C94(void) {
     StoryBlinkResult result = ai_story_sub3_cursor_update(R0, R5);
-    R0 = result.r0;
-    R5 = result.r5;
+    R0 = result.blink_state;
+    R5 = result.blink_flag;
     RETURN_TO_CALLER();
 }
 

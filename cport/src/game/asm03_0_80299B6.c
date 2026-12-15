@@ -1882,7 +1882,7 @@ Next battle_getChipWordIfUsable(void) {
 
 /* ── getChipID_802A54E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; bool z, n; } call_tooManyGigasMegasAntiCheatHappensHere_800B022_result;
+typedef struct { u32 result; bool z, n; } call_tooManyGigasMegasAntiCheatHappensHere_800B022_result;
 /* register form: generated wrapper: tooManyGigasMegasAntiCheatHappensHere_800B022 has no typed C interface yet */
 static inline call_tooManyGigasMegasAntiCheatHappensHere_800B022_result call_tooManyGigasMegasAntiCheatHappensHere_800B022(u32 r0) {
     R0 = r0;
@@ -1891,18 +1891,19 @@ static inline call_tooManyGigasMegasAntiCheatHappensHere_800B022_result call_too
 }
 
 /* getChipID_802A54E: 0802A54E-0802A564 THUMB
- * Returns r0 unchanged when the anti-cheat check passes; otherwise returns the
- * fallback chip ID 0x3785. Callers only read r0, and r1-r7 are preserved. */
+ * Returns the chip ID unchanged when the anti-cheat check passes; otherwise returns the
+ * fallback chip ID 0x3785. Callers only read the returned chip ID, and all other registers are preserved. */
 #define CHIP_ID_FALLBACK 0x3785u
 
-static u32 get_chip_id(u32 r0) {
-    call_tooManyGigasMegasAntiCheatHappensHere_800B022_result check = call_tooManyGigasMegasAntiCheatHappensHere_800B022(r0);
+/* Called directly by other files, so it is not static. */
+u32 get_chip_id(u32 chip_id) {
+    call_tooManyGigasMegasAntiCheatHappensHere_800B022_result check = call_tooManyGigasMegasAntiCheatHappensHere_800B022(chip_id);
     if (!check.z)                 /* Z clear: the check failed, use the fallback ID */
         return CHIP_ID_FALLBACK;
-    return r0;
+    return chip_id;
 }
 
-/* getChipID_802A54E(r0 = ...) -> r0 */
+/* getChipID_802A54E: chip ID in, chip ID out */
 Next getChipID_802A54E(void) {
     R0 = get_chip_id(R0);
     RETURN_TO_CALLER();
@@ -9897,7 +9898,7 @@ Next battle_isAllianceActiveAndAiFlag0x4000_802DD2A(void) {
 
 /* ── ai_checkUnk48FlagSet_802DD4A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_sub_802DD4A;
+typedef struct { u32 ai_flags, ai_data_ptr; } call_GetAIDataUnk0x48Flag_result_sub_802DD4A;
 /* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
 static inline call_GetAIDataUnk0x48Flag_result_sub_802DD4A call_GetAIDataUnk0x48Flag_sub_802DD4A(u32 r5) {
     R5 = r5;
@@ -9909,25 +9910,25 @@ static inline call_GetAIDataUnk0x48Flag_result_sub_802DD4A call_GetAIDataUnk0x48
 #define AI_UNK48_FLAG_BIT 0x2000u
 
 typedef struct {
-    u32 r0;
-    u32 r2;
+    u32 flag;
+    u32 copy;
 } Unk48FlagResult;
 
 /* Returns 1 when the AI data's unk0x48 flag has AI_UNK48_FLAG_BIT set, else 0.
- * A zero index returns 0 and leaves r2 as it was on entry. */
-static Unk48FlagResult ai_unk48_flag_test(u32 ai_index, u32 entry_r2) {
+ * A zero index returns 0 and leaves the copy as it was on entry. */
+static Unk48FlagResult ai_unk48_flag_test(u32 ai_index, u32 copy_on_entry) {
     Unk48FlagResult out;
 
     if (ai_index == 0) {
-        out.r0 = 0;
-        out.r2 = entry_r2;
+        out.flag = 0;
+        out.copy = copy_on_entry;
         return out;
     }
 
     call_GetAIDataUnk0x48Flag_result_sub_802DD4A lookup = call_GetAIDataUnk0x48Flag_sub_802DD4A(ai_index);
-    u32 flag = (lookup.r0 & AI_UNK48_FLAG_BIT) != 0;
-    out.r0 = flag;
-    out.r2 = flag;
+    u32 flag = (lookup.ai_flags & AI_UNK48_FLAG_BIT) != 0;
+    out.flag = flag;
+    out.copy = flag;
     return out;
 }
 
@@ -9935,8 +9936,8 @@ static Unk48FlagResult ai_unk48_flag_test(u32 ai_index, u32 entry_r2) {
 Next ai_checkUnk48FlagSet_802DD4A(void) {
     u32 entry_r5 = R5;
     Unk48FlagResult res = ai_unk48_flag_test(R0, R2);
-    R0 = res.r0;
-    R2 = res.r2;
+    R0 = res.flag;
+    R2 = res.copy;
     R5 = entry_r5;
     RETURN_TO_CALLER();
 }
@@ -10515,14 +10516,14 @@ Next zeroFill_802E544(void) {
 
 /* ── battle_dispatchDestroyEvents_802EF5C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4; } call_battle_testFlag0x40_800A8F8_result;
+typedef struct { u32 flag_set; u32 aux1; u32 aux4; } call_battle_testFlag0x40_800A8F8_result;
 /* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
 static inline call_battle_testFlag0x40_800A8F8_result call_battle_testFlag0x40_800A8F8(void) {
     GUEST_CALL(battle_testFlag0x40_800A8F8);
     return (call_battle_testFlag0x40_800A8F8_result){ R0, R1, R4 };
 }
 
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sub_802EF74_result;
+typedef struct { u32 result; u32 aux1; u32 aux2; u32 aux4; u32 object_state; u32 aux6; u32 aux7; bool z, n, c, v; } call_sub_802EF74_result;
 /* register form: generated wrapper: sub_802EF74 has no typed C interface yet */
 static inline call_sub_802EF74_result call_sub_802EF74(u32 r0, u32 r5) {
     R0 = r0;
@@ -10533,36 +10534,36 @@ static inline call_sub_802EF74_result call_sub_802EF74(u32 r0, u32 r5) {
 
 /* battle_dispatchDestroyEvents_802EF5C: 0802EF5C-0802EF74 THUMB
  * If battle_testFlag0x40_800A8F8 reports the flag set, runs sub_802EF74 for
- * destroy event 0 and then event 1. The second call receives r5 as the first
- * call left it.
+ * destroy event 0 and then event 1. The second call receives the object state
+ * the first call left.
  *
- * Flag caveat: the zero path reproduces "cmp r0, #0" exactly. The non-zero path
- * should keep the flags left by the last sub_802EF74 call, but SET_FLAGS_CMP
- * always overwrites them. This needs review before the port is trusted. */
+ * Flag caveat: the zero path reproduces the compare of 0 with 0 exactly. The
+ * non-zero path should keep the flags left by the last sub_802EF74 call, but
+ * SET_FLAGS_CMP always overwrites them. This needs review before the port is trusted. */
 typedef struct {
-    u32 r0;
+    u32 result;
     u32 cmp_lhs;   /* SET_FLAGS_CMP operands for the final flags */
     u32 cmp_rhs;
 } DispatchDestroyResult;
 
-static DispatchDestroyResult dispatch_destroy_events(u32 r5_in) {
+static DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
     DispatchDestroyResult res;
     call_battle_testFlag0x40_800A8F8_result flag = call_battle_testFlag0x40_800A8F8();
 
-    if (flag.r0 == 0u) {
-        /* Nothing queued: r0 stays 0 and the flags come from "cmp r0, #0". */
-        res.r0 = flag.r0;
-        res.cmp_lhs = flag.r0;   /* equals 0 on this path */
+    if (flag.flag_set == 0u) {
+        /* Nothing queued: the result stays 0 and the flags come from a compare with 0. */
+        res.result = flag.flag_set;
+        res.cmp_lhs = flag.flag_set;   /* equals 0 on this path */
         res.cmp_rhs = 0u;
         return res;
     }
 
     /* Flag set: run destroy event 0, then destroy event 1. */
-    call_sub_802EF74_result first = call_sub_802EF74(0u, r5_in);
-    call_sub_802EF74_result second = call_sub_802EF74(1u, first.r5);
+    call_sub_802EF74_result first = call_sub_802EF74(0u, dispatch_state);
+    call_sub_802EF74_result second = call_sub_802EF74(1u, first.object_state);
 
-    res.r0 = second.r0;
-    res.cmp_lhs = second.r0;   /* placeholder: see flag caveat above */
+    res.result = second.result;
+    res.cmp_lhs = second.result;   /* placeholder: see flag caveat above */
     res.cmp_rhs = 0u;
     return res;
 }
@@ -10570,7 +10571,7 @@ static DispatchDestroyResult dispatch_destroy_events(u32 r5_in) {
 /* battle_dispatchDestroyEvents_802EF5C(r5, r10, lr) -> r0, nz, c, v */
 Next battle_dispatchDestroyEvents_802EF5C(void) {
     DispatchDestroyResult res = dispatch_destroy_events(R5);
-    R0 = res.r0;
+    R0 = res.result;
     SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }

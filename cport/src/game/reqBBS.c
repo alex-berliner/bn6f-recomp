@@ -3529,15 +3529,19 @@ Next reqBBS_8140984(void) {
 
 /* ── reqBBS_81409D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r7; } call_GetRNG_result;
+typedef struct {
+    u32 rng_value;  /* new 32-bit RNG seed returned by GetRNG */
+    u32 aux_a;      /* other values GetRNG leaves behind; unused here */
+    u32 aux_b;
+    u32 aux_c;
+} call_GetRNG_result;
 /* register form: generated wrapper: GetRNG has no typed C interface yet */
 static inline call_GetRNG_result call_GetRNG(void) {
     GUEST_CALL(GetRNG);
     return (call_GetRNG_result){ R0, R2, R3, R7 };
 }
 
-/* Result of the random byte divided by the divisor, as the original leaves it:
- * remainder goes to r0 and r1, abs(quotient) goes to r3. */
+/* Remainder of the random byte divided by the divisor, and the absolute value of the quotient. */
 typedef struct {
     u32 remainder;
     u32 abs_quotient;
@@ -3563,7 +3567,7 @@ static s32 bios_divide_remainder(s32 numerator, s32 divisor) {
 /* Random byte modulo the divisor, with the sign rules of the BIOS Divide. */
 static DivideResult random_byte_divide(u32 divisor_raw) {
     s32 divisor = divisor_raw;
-    s32 numerator = call_GetRNG().r0 & 0xFF;
+    s32 numerator = call_GetRNG().rng_value & 0xFF;
     s32 quotient = bios_divide_quotient(numerator, divisor);
     s32 remainder = bios_divide_remainder(numerator, divisor);
     DivideResult result;
@@ -3575,8 +3579,8 @@ static DivideResult random_byte_divide(u32 divisor_raw) {
     return result;
 }
 
-/* reqBBS_81409D0(r0 = divisor) -> r0 = r1 = remainder of (rng & 0xFF) / divisor
- * r3 = abs(quotient); r2 and r7 are left as the GetRNG call leaves them. r6 is preserved. */
+/* Entry point: the divisor arrives in R0. Returns a random value in 0..divisor-1 in R0 and R1,
+ * and the absolute quotient in R3. The GetRNG call leaves its other values as they are. */
 Next reqBBS_81409D0(void) {
     DivideResult division = random_byte_divide(R0);
     R0 = division.remainder;

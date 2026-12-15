@@ -9301,7 +9301,7 @@ Next battle_clearAIFlag4000_801596E(void) {
 
 /* ── battleObject_checkAIUnk0x48Flag0x80_801597C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_battleObject_checkAIUnk0x48Flag0x80_801597C;
+typedef struct { u32 ai_flags, ai_data; } call_GetAIDataUnk0x48Flag_result_battleObject_checkAIUnk0x48Flag0x80_801597C;
 /* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
 static inline call_GetAIDataUnk0x48Flag_result_battleObject_checkAIUnk0x48Flag0x80_801597C call_GetAIDataUnk0x48Flag_battleObject_checkAIUnk0x48Flag0x80_801597C(u32 r5) {
     R5 = r5;
@@ -9312,27 +9312,28 @@ static inline call_GetAIDataUnk0x48Flag_result_battleObject_checkAIUnk0x48Flag0x
 /* Flag bit tested on the AI data word returned by GetAIDataUnk0x48Flag. */
 #define AI_UNK0X48_FLAG_80 0x80
 
-/* Result for both r0 and r2: 1 if the flag bit is set, else 0.
- * For a null object, r0 is the null pointer and r2 is unchanged. */
+/* Result for both outputs: 1 if the flag bit is set, else 0.
+ * For a null object, primary is the null pointer and secondary is the entry value. */
 typedef struct {
-    u32 r0;
-    u32 r2;
+    u32 primary;
+    u32 secondary;
 } ai_flag_check_result;
 
-static ai_flag_check_result check_ai_unk0x48_flag0x80(u32 battle_object, u32 r2_before) {
+static ai_flag_check_result check_ai_unk0x48_flag0x80(u32 battle_object, u32 entry_value) {
     ai_flag_check_result out;
 
+    /* Null-safe: no object, so no flag, and the second value is left unchanged. */
     if (battle_object == 0) {
-        out.r0 = battle_object;
-        out.r2 = r2_before;
+        out.primary = battle_object;
+        out.secondary = entry_value;
         return out;
     }
 
     {
-        u32 ai_flags = call_GetAIDataUnk0x48Flag_battleObject_checkAIUnk0x48Flag0x80_801597C(battle_object).r0;
+        u32 ai_flags = call_GetAIDataUnk0x48Flag_battleObject_checkAIUnk0x48Flag0x80_801597C(battle_object).ai_flags;
         u32 has_flag = (ai_flags & AI_UNK0X48_FLAG_80) != 0;
-        out.r0 = has_flag;
-        out.r2 = has_flag;
+        out.primary = has_flag;
+        out.secondary = has_flag;
     }
     return out;
 }
@@ -9341,8 +9342,8 @@ static ai_flag_check_result check_ai_unk0x48_flag0x80(u32 battle_object, u32 r2_
 Next battleObject_checkAIUnk0x48Flag0x80_801597C(void) {
     u32 entry_r5 = R5;
     ai_flag_check_result res = check_ai_unk0x48_flag0x80(R0, R2);
-    R0 = res.r0;
-    R2 = res.r2;
+    R0 = res.primary;
+    R2 = res.secondary;
     R5 = entry_r5;
     RETURN_TO_CALLER();
 }

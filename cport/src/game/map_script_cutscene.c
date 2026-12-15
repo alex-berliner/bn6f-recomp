@@ -3496,31 +3496,32 @@ static inline u32 call_returnZero_809E228(void) {
 }
 
 /* CutsceneCmd_nop_80377d0: advance the script cursor unless the zero-check halts it.
- * Returns r0 = 1 and r7 + 1 when the check passes, or r0 = 0 and r7 unchanged when it
- * halts the script. The flags follow r0, as the original's final MOV sets them. */
+ * The continue flag is 1 and the cursor advances when the check passes. It is 0 and the
+ * cursor is unchanged when the check halts the script. The flags follow the continue flag,
+ * as the original's final MOV sets them. */
 typedef struct {
-    u32 r0;
-    u32 r7;
+    u32 continueScript;   /* 1 = keep running, 0 = halt */
+    u32 scriptCursor;
 } CutsceneNopResult;
 
-static CutsceneNopResult cutscene_nop(u32 r7) {
+static CutsceneNopResult cutscene_nop(u32 scriptCursor) {
     CutsceneNopResult result;
-    u32 check = call_returnZero_809E228();   /* always zero, so the script continues */
+    u32 zeroCheck = call_returnZero_809E228();   /* always zero, so the script continues */
 
-    if (check != 0) {                         /* .haltScript */
-        result.r0 = 0;
-        result.r7 = r7;
+    if (zeroCheck != 0) {                        /* halt the script */
+        result.continueScript = 0;
+        result.scriptCursor = scriptCursor;
         return result;
     }
-    result.r0 = 1;
-    result.r7 = r7 + 1;
+    result.continueScript = 1;
+    result.scriptCursor = scriptCursor + 1;
     return result;
 }
 
 Next CutsceneCmd_nop_80377d0(void) {
     CutsceneNopResult result = cutscene_nop(R7);
-    R0 = result.r0;
-    R7 = result.r7;
+    R0 = result.continueScript;
+    R7 = result.scriptCursor;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4397,14 +4398,14 @@ Next CutsceneCmd_set_or_clear_chatbox_flags(void) {
 
 /* ── CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result;
+typedef struct { u32 state, flags_word; } call_chatbox_GetState_8045F4C_result;
 /* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
 static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
     GUEST_CALL(chatbox_GetState_8045F4C);
     return (call_chatbox_GetState_8045F4C_result){ R0, R1 };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2;
+typedef struct { u32 word, cursor; } call_ReadMapScriptWord_result_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2 call_ReadMapScriptWord_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2(u32 r6, u32 r7) {
     R6 = r6;
@@ -4415,12 +4416,11 @@ static inline call_ReadMapScriptWord_result_CutsceneCmd_switch_case_from_chatbox
 
 /* CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2 (0x08037AA0):
  * Reads the chatbox state, builds a case index as (state << 2) + 1, and
- * looks up the map script word for it. Returns that word, which becomes r7.
- * r1 and r4 are left by the callees and are not written here. */
+ * looks up the map script word for it. Returns that word. */
 static u32 chatbox_flag_case_word(u32 script_arg) {
-    u32 chatbox_state = call_chatbox_GetState_8045F4C().r0;
+    u32 chatbox_state = call_chatbox_GetState_8045F4C().state;
     u32 case_index = (chatbox_state << 2) + 1;
-    return call_ReadMapScriptWord_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2(case_index, script_arg).r4;
+    return call_ReadMapScriptWord_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2(case_index, script_arg).word;
 }
 
 /* Thin adapter: r7 = lookup result; r0 = 1 and flags set from that 1. */

@@ -11839,7 +11839,7 @@ Next owMapObject_weatherTornado_caught_80A8FA0(void) {
 
 /* ── owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_sprite_getFrameParameters_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4;
+typedef struct { u32 frame_parameters; } call_sprite_getFrameParameters_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4 call_sprite_getFrameParameters_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4(u32 r5) {
     R5 = r5;
@@ -11847,7 +11847,7 @@ static inline call_sprite_getFrameParameters_result_owMapObject_weatherTornado_f
     return (call_sprite_getFrameParameters_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4){ R0 };
 }
 
-typedef struct { u32 r5; } call_FreeOverworldMapObject_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4;
+typedef struct { u32 object; } call_FreeOverworldMapObject_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4;
 /* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
 static inline call_FreeOverworldMapObject_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4 call_FreeOverworldMapObject_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4(u32 r5) {
     R5 = r5;
@@ -11855,7 +11855,7 @@ static inline call_FreeOverworldMapObject_result_owMapObject_weatherTornado_free
     return (call_FreeOverworldMapObject_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4;
+typedef struct { u32 out0, out1, out2, out3, out4, out5; bool zero, negative, carry, overflow; } call_sprite_update_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4 call_sprite_update_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4(u32 r5) {
     R5 = r5;
@@ -11869,8 +11869,9 @@ static inline call_sprite_update_result_owMapObject_weatherTornado_freeWhenAnimE
 /* Weather tornado map object: free it once its animation ends.
  * The sprite is still updated on the frame in which the object is freed. */
 static void free_weather_tornado_when_anim_ends(u32 object) {
-    if (call_sprite_getFrameParameters_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4(object).r0 & TORNADO_FRAME_ANIM_END)
-        object = call_FreeOverworldMapObject_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4(object).r5;
+    u32 frame_parameters = call_sprite_getFrameParameters_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4(object).frame_parameters;
+    if (frame_parameters & TORNADO_FRAME_ANIM_END)
+        object = call_FreeOverworldMapObject_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4(object).object;
     call_sprite_update_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4(object);
 }
 
@@ -15832,7 +15833,7 @@ Next object_revealOnFlag(void) {
 
 /* ── object_updateFreeOnFrameFlag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_sprite_getFrameParameters_result_object_updateFreeOnFrameFlag;
+typedef struct { u32 frame_params; } call_sprite_getFrameParameters_result_object_updateFreeOnFrameFlag;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_object_updateFreeOnFrameFlag call_sprite_getFrameParameters_object_updateFreeOnFrameFlag(u32 r5) {
     R5 = r5;
@@ -15840,7 +15841,7 @@ static inline call_sprite_getFrameParameters_result_object_updateFreeOnFrameFlag
     return (call_sprite_getFrameParameters_result_object_updateFreeOnFrameFlag){ R0 };
 }
 
-typedef struct { u32 r5; } call_FreeOverworldMapObject_result_object_updateFreeOnFrameFlag;
+typedef struct { u32 object; } call_FreeOverworldMapObject_result_object_updateFreeOnFrameFlag;
 /* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
 static inline call_FreeOverworldMapObject_result_object_updateFreeOnFrameFlag call_FreeOverworldMapObject_object_updateFreeOnFrameFlag(u32 r5) {
     R5 = r5;
@@ -15848,7 +15849,7 @@ static inline call_FreeOverworldMapObject_result_object_updateFreeOnFrameFlag ca
     return (call_FreeOverworldMapObject_result_object_updateFreeOnFrameFlag){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_object_updateFreeOnFrameFlag;
+typedef struct { u32 ret0, ret1, ret2, ret3; bool z, n, c, v; } call_sprite_update_result_object_updateFreeOnFrameFlag;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_object_updateFreeOnFrameFlag call_sprite_update_object_updateFreeOnFrameFlag(u32 r5) {
     R5 = r5;
@@ -15862,15 +15863,15 @@ static inline call_sprite_update_result_object_updateFreeOnFrameFlag call_sprite
 /* Free the overworld map object if its current animation frame carries the
  * free flag, then advance its sprite (this still happens on the freeing frame). */
 static void update_object_free_on_frame_flag(u32 object) {
-    u32 frame_params = call_sprite_getFrameParameters_object_updateFreeOnFrameFlag(object).r0;
+    u32 frame_params = call_sprite_getFrameParameters_object_updateFreeOnFrameFlag(object).frame_params;
 
     if (frame_params & FRAME_FLAG_FREE_OBJECT)
-        object = call_FreeOverworldMapObject_object_updateFreeOnFrameFlag(object).r5;
+        object = call_FreeOverworldMapObject_object_updateFreeOnFrameFlag(object).object;
 
     call_sprite_update_object_updateFreeOnFrameFlag(object);
 }
 
-/* object_updateFreeOnFrameFlag(r5 = object) -> r2 as left by sprite_update */
+/* object_updateFreeOnFrameFlag(object in the R5 register) -> R2 as left by sprite_update */
 Next object_updateFreeOnFrameFlag(void) {
     update_object_free_on_frame_flag(R5);
     RETURN_TO_CALLER();

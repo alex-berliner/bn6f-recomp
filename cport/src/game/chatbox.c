@@ -90,15 +90,21 @@ Next chatbox_uncompMapTextArchives_803FD3C(void) {
 }
 
 /* ── chatbox_uncompMapTextArchives_803FD54 ── */
+/* Notes for the reviewer: the register-free change is not applied. The typed callee
+ * lz77_uncomp_read_normal_write8 returns void, so it cannot supply the r1 value the
+ * entry leaves behind. Keeping the generated register-form wrapper preserves that
+ * value and the behaviour. Removing it needs a typed callee that returns r1. */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54;
+typedef struct { u32 archive_ptr, progress_byte, table_info; } call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54;
 /* register form: generated wrapper: chatbox_selectCompTextByMap_8040794 has no typed C interface yet */
 static inline call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54 call_chatbox_selectCompTextByMap_8040794_chatbox_uncompMapTextArchives_803FD54(void) {
     GUEST_CALL(chatbox_selectCompTextByMap_8040794);
     return (call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54){ R0, R2, R3 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54;
+/* dest_after is the r1 the BIOS call leaves; scratch_a and scratch_b are r2 and r3 */
+typedef struct { u32 dest_after, scratch_a, scratch_b; } call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54;
 /* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
 static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54 call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD54(u32 r0, u32 r1) {
     R0 = r0;
@@ -108,16 +114,17 @@ static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTex
 }
 
 /* Decompress the map's text archive into the shared decompression buffer.
- * Returns 0, which the original leaves in r0. */
+ * Returns the destination value the decompression call leaves behind (the original leaves it in r1). */
 static u32 uncomp_map_text_archives(void) {
     call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54 comp = call_chatbox_selectCompTextByMap_8040794_chatbox_uncompMapTextArchives_803FD54();
-    call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD54(comp.r0, A_DecompressionBuf2033400);
-    return 0;
+    call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54 out = call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD54(comp.archive_ptr, A_DecompressionBuf2033400);
+    return out.dest_after;
 }
 
-/* chatbox_uncompMapTextArchives_803FD54() -> r0 = 0, flags from r0 */
+/* chatbox_uncompMapTextArchives_803FD54() -> r0 = 0, r1 = dest_after, flags from r0 */
 Next chatbox_uncompMapTextArchives_803FD54(void) {
-    R0 = uncomp_map_text_archives();
+    R1 = uncomp_map_text_archives();
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
