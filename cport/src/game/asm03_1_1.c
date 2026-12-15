@@ -4051,10 +4051,10 @@ static inline call_link_stateMachineRunStep_8144250_result call_link_stateMachin
     return (call_link_stateMachineRunStep_8144250_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: timer_IsEnabled_8144CE0 has no typed C interface yet */
+u32 timer_is_enabled(void);
+/* generated wrapper: timer_IsEnabled_8144CE0 calls its typed function timer_is_enabled directly (C values, no guest registers) */
 static inline u32 call_timer_IsEnabled_8144CE0(void) {
-    GUEST_CALL(timer_IsEnabled_8144CE0);
-    return R0;
+    return timer_is_enabled();
 }
 
 typedef struct { u32 r3; bool z, n, v; } call_TestEventFlagFromImmediate_result;

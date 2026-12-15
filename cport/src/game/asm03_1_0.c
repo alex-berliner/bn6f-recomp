@@ -34,11 +34,10 @@ static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateF
     return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R0, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_gfxTransfer_8033978_result;
-/* register form: generated wrapper: gfxTransfer_8033978 has no typed C interface yet */
-static inline call_gfxTransfer_8033978_result call_gfxTransfer_8033978(void) {
-    GUEST_CALL(gfxTransfer_8033978);
-    return (call_gfxTransfer_8033978_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void load_map_gfx(void);
+/* generated wrapper: gfxTransfer_8033978 calls its typed function load_map_gfx directly (C values, no guest registers) */
+static inline void call_gfxTransfer_8033978(void) {
+    load_map_gfx();
 }
 
 /* Refresh the S2011E30 status block, then run the GFX transfer.
@@ -1706,9 +1705,10 @@ static inline void call_renderInfo_8001788(void) {
     GUEST_CALL(renderInfo_8001788);
 }
 
-/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+void clear_render_mosaic_size(u32 toolkit_addr);
+/* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0(void) {
-    GUEST_CALL(renderInfo_80017A0);
+    clear_render_mosaic_size(A_eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlayMusic_result;

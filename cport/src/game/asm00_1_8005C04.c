@@ -4730,9 +4730,10 @@ static inline call_battle_isTimeStop_result call_battle_isTimeStop(void) {
     return (call_battle_isTimeStop_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: wrapCountersAt203CFB0ToU16_802CDFE has no typed C interface yet */
+void wrap_counters_to_u16(void);
+/* generated wrapper: wrapCountersAt203CFB0ToU16_802CDFE calls its typed function wrap_counters_to_u16 directly (C values, no guest registers) */
 static inline void call_wrapCountersAt203CFB0ToU16_802CDFE(void) {
-    GUEST_CALL(wrapCountersAt203CFB0ToU16_802CDFE);
+    wrap_counters_to_u16();
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6; bool c, v; } call_handleCustHPBug_80102AC_result;

@@ -415,7 +415,7 @@ Next sio_linkStateUpdate(void) {
 /* ── timer_IsEnabled_8144CE0 ── */
 /* Returns the timer-enable byte: the byte at offset 1 of eTimerEnable200F460
  * (byte_200F461). Non-zero means timers are enabled. */
-static u32 timer_is_enabled(void) {
+u32 timer_is_enabled(void) {
     return LD8(A_eTimerEnable200F460 + 1);
 }
 

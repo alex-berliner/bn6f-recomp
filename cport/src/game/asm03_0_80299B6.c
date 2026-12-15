@@ -8325,7 +8325,7 @@ Next battleObject_DetachFromAllianceSlot_802CDE6(void) {
 /* ── wrapCountersAt203CFB0ToU16_802CDFE ── */
 /* Shift the two 32-bit counters at dword_203CFB0 and dword_203CFB0+0xC left by 16 bits,
  * keeping their low halves in the upper half-word. Returns nothing; r0/r1 are clobbered. */
-static void wrap_counters_to_u16(void) {
+void wrap_counters_to_u16(void) {
     u32 counter_a_addr = A_dword_203CFB0;
     u32 counter_a = LD32(counter_a_addr);
     ST32(counter_a_addr, counter_a << 16);
@@ -10042,11 +10042,10 @@ static inline call_ZeroFillByWord_result_battle_initWorkArea_802DFFC call_ZeroFi
     return (call_ZeroFillByWord_result_battle_initWorkArea_802DFFC){ R2, R3 };
 }
 
-typedef struct { u32 r2; } call_zeroFill_802E544_result;
-/* register form: generated wrapper: zeroFill_802E544 has no typed C interface yet */
-static inline call_zeroFill_802E544_result call_zeroFill_802E544(void) {
-    GUEST_CALL(zeroFill_802E544);
-    return (call_zeroFill_802E544_result){ R2 };
+void clear_work_buffer_20000A0(void);
+/* generated wrapper: zeroFill_802E544 calls its typed function clear_work_buffer_20000A0 directly (C values, no guest registers) */
+static inline void call_zeroFill_802E544(void) {
+    clear_work_buffer_20000A0();
 }
 
 /* battle_initWorkArea_802DFFC: clear the battle work area, then point the
@@ -10492,7 +10491,7 @@ static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
 
 /* Clear the 0x170-byte work buffer at unk_20000A0 (0x71 + 0xFF bytes).
  * Writes only guest memory, through ZeroFillByByte; no results are returned. */
-static void clear_work_buffer_20000A0(void) {
+void clear_work_buffer_20000A0(void) {
     call_ZeroFillByByte(A_unk_20000A0, 0x71 + 0xFF);
 }
 
