@@ -12111,20 +12111,30 @@ Next battleObject_stepMoveToFuturePanel_8016730(void) {
 }
 
 /* ── battle_getDirFromDelta ── */
+/* Direction codes returned by battle_dirFromDelta, named by the delta they describe. */
+enum {
+    DIR_POS_Y = 2,  /* dx == 0 and dy > 0 */
+    DIR_NEG_Y = 1,  /* dx == 0 and dy < 0 */
+    DIR_NONE = 5,   /* dx == 0 and dy == 0 */
+    DIR_NEG_X = 3,  /* dx < 0 */
+    DIR_POS_X = 4,  /* dx > 0 */
+};
+
 /* Direction index from a signed delta pair. dx (r0) is negated first when flip (r2) is nonzero.
- * Returns 4 if dx > 0, 3 if dx < 0, and when dx == 0: 5 if dy == 0, 1 if dy < 0, else 2. */
+ * Returns DIR_POS_X if dx > 0, DIR_NEG_X if dx < 0, and when dx == 0: DIR_NONE if dy == 0,
+ * DIR_NEG_Y if dy < 0, else DIR_POS_Y. */
 static u32 battle_dirFromDelta(s32 dx, s32 dy, bool flip) {
     if (flip)
         dx = 0u - dx;
     if (dx > 0)
-        return 4;
+        return DIR_POS_X;
     if (dx < 0)
-        return 3;
+        return DIR_NEG_X;
     if (dy == 0)
-        return 5;
+        return DIR_NONE;
     if (dy < 0)
-        return 1;
-    return 2;
+        return DIR_NEG_Y;
+    return DIR_POS_Y;
 }
 
 /* battle_getDirFromDelta(r0 = dx, r1 = dy, r2 = flip) -> r0, r3 = direction */

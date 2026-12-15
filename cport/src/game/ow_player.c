@@ -1834,25 +1834,26 @@ Next createOWPlayerInteractionArea_809DBC4(void) {
 
 /* Tick a player's countdown timer, or check whether the player may act.
  * While the 16-bit countdown is nonzero, decrement it and report "still waiting".
- * Otherwise report "free to act" unless the wait bits in the state word are set.
+ * Otherwise report "free to act" unless the wait bits in the status word are set.
  * Returns 1 while the caller should keep waiting, 0 when the wait bits block it. */
-static u32 owPlayer_TickCountdownOrWait(u32 player) {
-    u16 countdown = LD16(player + oOWPlayerObject_Unk_18);
+static u32 owPlayer_TickCountdownOrWait(OWPlayerObject *player) {
+    u16 countdown = player->Unk_18;
 
     if (countdown != 0) {
-        ST16(player + oOWPlayerObject_Unk_18, (u16)(countdown - 1));
+        player->Unk_18 = countdown - 1;
         return 1;
     }
 
-    u32 state = LD32(player + oOWPlayerObject_Unk_50);
-    if ((state & OW_PLAYER_WAIT_MASK) != 0)
+    u32 status_word = player->Unk_50;
+    if ((status_word & OW_PLAYER_WAIT_MASK) != 0)
         return 0;
     return 1;
 }
 
-/* owPlayer_TickCountdownOrWait_809DDCC(r5 = player) -> r0 */
+/* Adapter for the original entry point: the player object comes in the first
+ * argument register and the result goes back in the first result register. */
 Next owPlayer_TickCountdownOrWait_809DDCC(void) {
-    R0 = owPlayer_TickCountdownOrWait(R5);
+    R0 = owPlayer_TickCountdownOrWait(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 

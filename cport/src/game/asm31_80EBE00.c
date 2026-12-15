@@ -8362,34 +8362,37 @@ Next battleObject_aiDispatchAttack_80F17C4(void) {
 }
 
 /* ── battle_aiAttackWindupStepWood_80F17E4 ── */
-/* AI attack step handler (r5 = battle object, r7 = AI attack vars).
+/* AI attack step handler (obj = battle object, atk = AI attack vars).
  *
- * First invocation (AttackElement == 0): initialize the attack — pick element
+ * First invocation (AttackElement == 0): initialize the attack: pick element
  * 4, play animation 0xF on the object, and load the step timer from the
  * attack's boost byte.
  * Later invocations: count the step timer down; once it reaches 0, write
  * element 4 into HitElement to mark the attack's hit phase. */
-static void step_ai_attack(u32 obj_addr, u32 atk_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIAttackVars *atk = G(AIAttackVars, atk_addr);
+static void step_ai_attack(BattleObject *obj, AIAttackVars *atk) {
     if (atk->AttackElement == 0) {
         /* Wind-up not started yet: begin the attack. */
         atk->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
         obj->CurAnim = CUR_ANIM_WAIT_TIMER;
         atk->StepTimer = atk->AttackBoost2;
     } else {
-        /* Tick the step timer; on expiry, the attack connects. */
-        u32 timer = atk->StepTimer;
-        timer -= 1;
-        atk->StepTimer = timer;
-        if ((s32)timer <= 0)
-            ST16(atk_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
+        /* Tick the step timer. It is compared as a signed value, so a timer
+         * that is already 0 goes negative and counts as expired. */
+        s32 remaining = atk->StepTimer - 1;
+        atk->StepTimer = remaining;
+        if (remaining <= 0) {
+            /* The original stores AI_ATTACK_STEP_START as one halfword at
+             * HitElement, which also writes AttackElement (the high byte).
+             * Both bytes are written here so the result is the same. */
+            atk->HitElement = AI_ATTACK_STEP_START & 0xFF;
+            atk->AttackElement = AI_ATTACK_STEP_START >> 8;
+        }
     }
 }
 
 /* battle_aiAttackWindupStepWood_80F17E4(r5 = battle object, r7 = AI attack vars) -> nothing */
 Next battle_aiAttackWindupStepWood_80F17E4(void) {
-    step_ai_attack(R5, R7);
+    step_ai_attack(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -10853,6 +10856,12 @@ Next sub_80F5FD4(void) {
 /* Value written to the attack's first halfword (HitElement slot) once the wind-up ends. */
 #define WINDUP_DONE_VALUE 0x2C
 
+/* Bit patterns of a signed 32-bit number's sign bit and largest positive value. */
+#define S32_SIGN_BIT_U32 0x80000000u
+#define S32_MAX_U32 0x7FFFFFFFu
+/* All bits set: the unsigned bit pattern of -1. */
+#define U32_ALL_ONES 0xFFFFFFFFu
+
 enum {
     WINDUP_ANIM = 4,     /* user's animation during the wind-up */
     WINDUP_FRAMES = 3,
@@ -10860,19 +10869,19 @@ enum {
 };
 
 typedef struct {
-    u32 r0;
+    u32 value;           /* the function's result, which the N/Z flags follow */
     u32 cmpLhs;          /* operands of a compare that yields the final C and V flags */
     u32 cmpRhs;
 } WindupResult;
 
 /* Operands for a compare that reproduces the given C and V flags. */
-static WindupResult keep_carry_overflow_sub_80F602E(u32 r0, bool carry, bool overflow) {
+static WindupResult keep_carry_overflow_sub_80F602E(u32 value, bool carry, bool overflow) {
     WindupResult result;
 
-    result.r0 = r0;
+    result.value = value;
     if (overflow) {
-        result.cmpLhs = carry ? 0x80000000u : 0x7FFFFFFFu;
-        result.cmpRhs = carry ? 1u : 0xFFFFFFFFu;
+        result.cmpLhs = carry ? S32_SIGN_BIT_U32 : S32_MAX_U32;
+        result.cmpRhs = carry ? 1u : U32_ALL_ONES;
     } else {
         result.cmpLhs = 0;
         result.cmpRhs = carry ? 0u : 1u;
@@ -10882,11 +10891,9 @@ static WindupResult keep_carry_overflow_sub_80F602E(u32 r0, bool carry, bool ove
 
 /* Attack wind-up step: on the first frame, start the animation and a short timer.
  * Afterwards count the timer down and, when it runs out, write WINDUP_DONE_VALUE.
- * The N/Z flags always follow r0. C and V are untouched on the first frame,
+ * The N/Z flags always follow the result. C and V are untouched on the first frame,
  * and otherwise come from the timer decrement. */
-static WindupResult update_attack_windup(u32 object_addr, u32 attackVars_addr, bool carry, bool overflow) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static WindupResult update_attack_windup(BattleObject *object, AIAttackVars *attackVars, bool carry, bool overflow) {
     WindupResult result;
     u32 oldTimer;
     s32 timer;
@@ -10902,23 +10909,26 @@ static WindupResult update_attack_windup(u32 object_addr, u32 attackVars_addr, b
     timer = (s32)oldTimer - 1;
     attackVars->StepTimer = timer;
 
-    result.r0 = (u32)timer;
+    result.value = timer;
     result.cmpLhs = oldTimer;
     result.cmpRhs = 1;
 
     if (timer <= 0) {
-        ST16(attackVars_addr + oAIAttackVars_HitElement, WINDUP_DONE_VALUE);
-        result.r0 = WINDUP_DONE_VALUE;
+        /* The original stores the done value as one halfword over HitElement and
+         * AttackElement, which clears the AttackElement byte. Write both bytes in the same order. */
+        attackVars->HitElement = WINDUP_DONE_VALUE;
+        attackVars->AttackElement = 0;
+        result.value = WINDUP_DONE_VALUE;
     }
     return result;
 }
 
 /* sub_80F602E(r5 = battle object, r7 = attack vars) -> r0, flags */
 Next sub_80F602E(void) {
-    WindupResult result = update_attack_windup(R5, R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    WindupResult result = update_attack_windup(G(BattleObject, R5), G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.value;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.value);
     RETURN_TO_CALLER();
 }
 
@@ -17847,14 +17857,17 @@ static void update_attack_step(BattleObject *battleObject, AIAttackVars *attackV
         return;
     }
 
-    /* The timer is a zero-extended halfword; the original's signed "greater than" test
-     * after the decrement is equivalent to checking the new value as a signed number. */
+    /* The timer is a zero-extended halfword; the signed "greater than" test is made on
+     * the decremented value before it is stored back into the 16-bit field. */
     s32 timer = attackVars->StepTimer - 1;
     attackVars->StepTimer = timer;
     if (timer > 0)
         return;
 
-    ST16(attackVars + oAIAttackVars_HitElement, HIT_ELEMENT_ARMED);
+    /* Arming the hit element is one 16-bit store over HitElement and the byte after it,
+     * so the attack element is cleared as well. Written as the two byte stores it is. */
+    attackVars->HitElement = HIT_ELEMENT_ARMED;
+    attackVars->AttackElement = 0;
 }
 
 /* aiAttack_armHitAfterTimerStep_80FD682(r5 = battle object, r7 = AI attack vars); no register outputs. */
@@ -19945,26 +19958,38 @@ Next aiAttack_startAndTickTimer_80FE240(void) {
 }
 
 /* ── battle_aiAttackWindupTick_80FE284 ── */
+/* Frames the attack winds up before it fires. */
+/* Value of AttackElement while the attack is armed. */
+/* Value of HitElement when the attack fires. */
+enum {
+    ATTACK_WINDUP_FRAMES_battle_aiAttackWindupTick_80FE284 = 30,
+    ATTACK_ELEMENT_ARMED = 4,
+    HIT_ELEMENT_FIRE = 8,
+};
+
 /* Attack windup tick. While the attack element is unset, arm the attack:
  * element 4, animation 0, and a 30-frame step timer. Otherwise count the
- * timer down, and when it reaches zero or below, set the hit element to 8.
- * (The original stores the hit element at attackVars + oAIAttackVars_HitElement.) */
-static void attack_windup_tick_battle_aiAttackWindupTick_80FE284(u32 battleObject, u32 attackVars) {
-    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
-        ST8(attackVars + oAIAttackVars_AttackElement, 4);
-        ST8(battleObject + oBattleObject_CurAnim, 0);
-        ST16(attackVars + oAIAttackVars_StepTimer, 0x1E);
+ * timer down, and when it reaches zero or below, set the hit element to 8. */
+static void attack_windup_tick_battle_aiAttackWindupTick_80FE284(BattleObject *battle_object, AIAttackVars *attack_vars) {
+    if (attack_vars->AttackElement == 0) {
+        attack_vars->AttackElement = ATTACK_ELEMENT_ARMED;  /* element: attack armed */
+        battle_object->CurAnim = 0;
+        attack_vars->StepTimer = ATTACK_WINDUP_FRAMES_battle_aiAttackWindupTick_80FE284;
     } else {
-        s32 timer = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
-        ST16(attackVars + oAIAttackVars_StepTimer, (u16)timer);
-        if (timer <= 0)
-            ST16(attackVars + oAIAttackVars_HitElement, 8);
+        s32 timer = attack_vars->StepTimer - 1;
+        attack_vars->StepTimer = (u16)timer;
+        if (timer <= 0) {
+            attack_vars->HitElement = HIT_ELEMENT_FIRE;     /* element: attack hit */
+            /* The original stores HitElement as a halfword, so the byte after it
+             * (AttackElement) is written with 0 as well. */
+            attack_vars->AttackElement = 0;
+        }
     }
 }
 
 /* battle_aiAttackWindupTick_80FE284(r5 = battle object, r7 = attack vars) */
 Next battle_aiAttackWindupTick_80FE284(void) {
-    attack_windup_tick_battle_aiAttackWindupTick_80FE284(R5, R7);
+    attack_windup_tick_battle_aiAttackWindupTick_80FE284(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -21329,31 +21354,33 @@ Next aiAttack_stepTargetReady_80FEFA4(void) {
 }
 
 /* ── battle_aiAttackWindupTick_80FEFFA ── */
-/* AI attack wind-up tick for one battle object.
- * If no attack element has been chosen yet, start the attack: element 4,
- * animation 9, and a step timer of 0x17. Otherwise count the step timer
- * down; once it expires, record hit element 0x18. */
-static void ai_attack_windup_tick_sub_80FEFFA(u32 object_addr, u32 vars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
-    u32 attack_element = vars->AttackElement;
+/* Battle steps the attack wind-up lasts before the strike lands. */
+#define ATTACK_WINDUP_STEPS 0x17
 
-    if (attack_element == 0) {
+/* AI attack wind-up tick for one battle object.
+ * If no attack element has been chosen yet, start the attack: element,
+ * charge animation, and the step timer. Otherwise count the step timer
+ * down; once it runs out, record the hit element. */
+static void ai_attack_windup_tick_sub_80FEFFA(BattleObject *object, AIAttackVars *vars) {
+    if (vars->AttackElement == 0) {
         /* Begin the wind-up: choose element, play the charge animation, start the timer. */
         vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
         object->CurAnim = CUR_ANIM_WINDUP;
-        vars->StepTimer = 0x17;
+        vars->StepTimer = ATTACK_WINDUP_STEPS;
     } else {
-        u32 timer = (u32)vars->StepTimer - 1;
-        vars->StepTimer = timer;
-        if ((s32)timer <= 0)            /* timer expired (GT branch not taken) */
-            ST16(vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_HIT);
+        u16 steps_left = vars->StepTimer;
+        vars->StepTimer = steps_left - 1;
+        if (steps_left <= 1) {          /* timer expired: it was 1, or already 0 */
+            /* The 16-bit hit element spans HitElement (low byte) and AttackElement (high byte). */
+            vars->HitElement = AI_ATTACK_STEP_HIT & 0xFF;
+            vars->AttackElement = AI_ATTACK_STEP_HIT >> 8;
+        }
     }
 }
 
-/* battle_aiAttackWindupTick_80FEFFA(r5 = battle object, r7 = AI attack vars) -> nothing */
+/* battle_aiAttackWindupTick_80FEFFA(battle object, AI attack vars) -> nothing */
 Next battle_aiAttackWindupTick_80FEFFA(void) {
-    ai_attack_windup_tick_sub_80FEFFA(R5, R7);
+    ai_attack_windup_tick_sub_80FEFFA(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -22021,13 +22048,13 @@ enum {
 
 /* register form: callers read C and V, which the countdown sets (timer - 1) but the
  * first tick must leave as the caller had them, so they are set only on this path. */
-static void set_countdown_flags(u32 timer) {
+void set_countdown_flags(u32 timer) {
     SET_FLAGS_CMP(timer, 1);
 }
 
 /* One frame of an AI attack's wind-up. The first tick starts the wind-up animation
- * and its timer; later ticks count the timer down and, once it expires, write
- * HitElement. Returns the value the original leaves in r0. */
+ * and its timer; later ticks count the timer down and, once it expires, arm HitElement.
+ * Returns the value the original leaves in r0. */
 static u32 attack_windup_tick_ai_attackWindupTick(BattleObject *object, AIAttackVars *attack_vars) {
     if (attack_vars->AttackElement == 0) {
         attack_vars->AttackElement = ATTACK_WINDUP_STARTED;
@@ -22043,7 +22070,10 @@ static u32 attack_windup_tick_ai_attackWindupTick(BattleObject *object, AIAttack
     if ((s32)remaining > 0)
         return remaining;
 
-    ST16(attack_vars + oAIAttackVars_HitElement, ATTACK_WINDUP_DONE);
+    /* The original stores HitElement as one 16-bit write, so the byte after it
+     * (AttackElement) is cleared too. */
+    attack_vars->HitElement = ATTACK_WINDUP_DONE;
+    attack_vars->AttackElement = 0;
     return ATTACK_WINDUP_DONE;
 }
 
@@ -24630,28 +24660,44 @@ Next sub_8100DD6(void) {
 }
 
 /* ── sub_8100E54 ── */
+/* Timed-attack step tuning. */
+enum {
+    /* AttackElement value meaning "already started" */
+    ATTACK_STARTED_MARKER = 4,
+    /* frames before the attack step ends */
+    TIMED_ATTACK_FRAMES = 16,
+    /* animation played while the timed attack runs */
+    ATTACK_ANIM_FIXED = 7,
+    /* HitElement value written when the timer runs out */
+    TIMEOUT_HIT_ELEMENT = 0xC,
+};
+
 /* Two-phase attack step. The AttackElement byte of the attack vars serves here
  * as the "already started" marker.
  * - First call: mark as started, set animation 7 and start a 16-frame timer.
  * - Later calls: count the timer down; once it runs out, write 0xC to the
  *   halfword at oAIAttackVars_HitElement. */
-static void update_timed_attack_step(u32 object, u32 attack_vars) {
-    if (LD8(attack_vars + oAIAttackVars_AttackElement) == 0) {
-        ST8(attack_vars + oAIAttackVars_AttackElement, 4);
-        ST8(object + oBattleObject_CurAnim, 7);
-        ST16(attack_vars + oAIAttackVars_StepTimer, 0x10);
+static void update_timed_attack_step(BattleObject *object, AIAttackVars *attack_vars) {
+    if (attack_vars->AttackElement == 0) {
+        attack_vars->AttackElement = ATTACK_STARTED_MARKER;
+        object->CurAnim = ATTACK_ANIM_FIXED;
+        attack_vars->StepTimer = TIMED_ATTACK_FRAMES;
         return;
     }
 
-    s32 time_left = (s32)LD16(attack_vars + oAIAttackVars_StepTimer) - 1;
-    ST16(attack_vars + oAIAttackVars_StepTimer, time_left);
-    if (time_left <= 0)
-        ST16(attack_vars + oAIAttackVars_HitElement, 0xC);
+    s32 time_left = (s32)attack_vars->StepTimer - 1;
+    attack_vars->StepTimer = time_left;
+    if (time_left <= 0) {
+        /* The original is one 16-bit store at HitElement. Its high byte is
+         * AttackElement, so that byte is cleared as well. */
+        attack_vars->HitElement = TIMEOUT_HIT_ELEMENT;
+        attack_vars->AttackElement = 0;
+    }
 }
 
 /* sub_8100E54(r5 = battle object, r7 = AI attack vars) */
 Next sub_8100E54(void) {
-    update_timed_attack_step(R5, R7);
+    update_timed_attack_step(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -25488,51 +25534,56 @@ Next sub_810298C(void) {
 }
 
 /* ── sub_81029AA ── */
-/* Result of one step of the attack: the r0 left behind and the values behind the flags. */
+/* Result of one step of the attack: the value left in r0 and the values behind the flags. */
 typedef struct {
-    u32 r0;        /* the new step timer, or 8 once the delay has elapsed */
-    u32 timer;     /* the new step timer, compared against the delay (C/V flags) */
-    u32 nzResult;  /* result of the last flag-setting instruction (N/Z flags) */
+    u32 returnValue; /* the new step timer, or the hit element id once the delay has elapsed */
+    u32 timer;       /* the new step timer, compared against the delay (C/V flags) */
+    u32 nzResult;    /* result of the last flag-setting instruction (N/Z flags) */
 } AttackStepResult_sub_81029AA;
 
 enum {
     ATTACK_STEP_ANIM = 0xE,
     ATTACK_STEP_STARTED_sub_81029AA = 4,
-    ATTACK_STEP_DELAY = 7
+    ATTACK_STEP_DELAY = 7,
+    /* hit element id written when the windup delay has elapsed (no database name) */
+    ATTACK_HIT_ELEMENT_WINDUP_DONE = 8
 };
 
 /* On first entry, start the attack animation and reset the step timer.
- * Then count the timer up; from the 7th frame on, set the HitElement field to 8. */
-static AttackStepResult_sub_81029AA step_attack_windup(u32 object, u32 attackVars) {
+ * Then count the timer up; from the 7th frame on, set the HitElement field to the windup-done id. */
+static AttackStepResult_sub_81029AA step_attack_windup(BattleObject *object, AIAttackVars *attackVars) {
     AttackStepResult_sub_81029AA result;
     u32 timer;
 
     /* The AttackElement byte doubles as the "already started" marker here. */
-    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
-        ST8(object + oBattleObject_CurAnim, ATTACK_STEP_ANIM);
-        ST16(attackVars + oAIAttackVars_StepTimer, 0);
-        ST8(attackVars + oAIAttackVars_AttackElement, ATTACK_STEP_STARTED_sub_81029AA);
+    if (attackVars->AttackElement == 0) {
+        object->CurAnim = ATTACK_STEP_ANIM;
+        attackVars->StepTimer = 0;
+        attackVars->AttackElement = ATTACK_STEP_STARTED_sub_81029AA;
     }
 
-    timer = LD16(attackVars + oAIAttackVars_StepTimer) + 1;
-    ST16(attackVars + oAIAttackVars_StepTimer, timer);
+    timer = attackVars->StepTimer + 1;
+    attackVars->StepTimer = timer;
 
     result.timer = timer;
     if ((s32)timer < ATTACK_STEP_DELAY) {
-        result.r0 = timer;
+        result.returnValue = timer;
         result.nzResult = timer - ATTACK_STEP_DELAY;
     } else {
-        ST16(attackVars + oAIAttackVars_HitElement, 8);
-        result.r0 = 8;
-        result.nzResult = 8;
+        /* The original stores the id as a 16-bit write at HitElement, so the high byte
+         * (AttackElement) is cleared to 0 as well. */
+        attackVars->HitElement = ATTACK_HIT_ELEMENT_WINDUP_DONE;
+        attackVars->AttackElement = 0;
+        result.returnValue = ATTACK_HIT_ELEMENT_WINDUP_DONE;
+        result.nzResult = ATTACK_HIT_ELEMENT_WINDUP_DONE;
     }
     return result;
 }
 
 /* sub_81029AA(r5 = battle object, r7 = attack vars) -> r0, nz, c, v */
 Next sub_81029AA(void) {
-    AttackStepResult_sub_81029AA result = step_attack_windup(R5, R7);
-    R0 = result.r0;
+    AttackStepResult_sub_81029AA result = step_attack_windup(G(BattleObject, R5), G(AIAttackVars, R7));
+    R0 = result.returnValue;
     SET_FLAGS_CMP(result.timer, ATTACK_STEP_DELAY);
     SET_FLAGS_NZ(result.nzResult);
     RETURN_TO_CALLER();
@@ -25778,24 +25829,28 @@ enum {
  * timer from the attack duration. Later calls count the timer down and signal
  * through HitElement once it has expired. AttackElement doubles as the
  * "already started" marker. */
-static void update_timed_attack_step_sub_8103682(u32 battle_object, u32 attack_vars) {
-    if (LD8(attack_vars + oAIAttackVars_AttackElement) == 0) {
-        ST8(attack_vars + oAIAttackVars_AttackElement, SUB_8103682_STARTED);
-        ST8(battle_object + oBattleObject_CurAnim, SUB_8103682_ANIM);
-        ST16(attack_vars + oAIAttackVars_StepTimer,
-             LD16(attack_vars + oAIAttackVars_AttackDuration));
+static void update_timed_attack_step_sub_8103682(BattleObject *battle_object,
+                                                 AIAttackVars *attack_vars) {
+    if (attack_vars->AttackElement == 0) {
+        attack_vars->AttackElement = SUB_8103682_STARTED;
+        battle_object->CurAnim = SUB_8103682_ANIM;
+        attack_vars->StepTimer = attack_vars->AttackDuration;
         return;
     }
 
-    s32 time_left = (s32)LD16(attack_vars + oAIAttackVars_StepTimer) - 1;
-    ST16(attack_vars + oAIAttackVars_StepTimer, time_left);
-    if (time_left <= 0)
-        ST16(attack_vars + oAIAttackVars_HitElement, SUB_8103682_DONE);
+    s32 time_left = attack_vars->StepTimer - 1;
+    attack_vars->StepTimer = time_left;
+    if (time_left <= 0) {
+        /* The original stores DONE as a 16-bit value at HitElement, which also
+         * clears the byte after it (AttackElement), so the step can restart. */
+        attack_vars->HitElement = SUB_8103682_DONE;
+        attack_vars->AttackElement = 0;
+    }
 }
 
-/* sub_8103682(r5 = battle object, r7 = AI attack vars) */
+/* sub_8103682(battle object, AI attack vars) */
 Next sub_8103682(void) {
-    update_timed_attack_step_sub_8103682(R5, R7);
+    update_timed_attack_step_sub_8103682(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

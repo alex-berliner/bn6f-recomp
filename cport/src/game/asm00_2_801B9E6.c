@@ -1497,6 +1497,12 @@ Next AddRandomVarianceToTwoCoords(void) {
 }
 
 /* ── calc8DirBitmaskTowardsPoint_801BE04 ── */
+/* Direction bits of the 8-way mask: one bit per step along each axis. */
+static const u32 DIR_PLUS_X_BIT = 0x08;
+static const u32 DIR_MINUS_X_BIT = 0x04;
+static const u32 DIR_PLUS_Y_BIT = 0x02;
+static const u32 DIR_MINUS_Y_BIT = 0x01;
+
 /* Direction helper: compares one axis and returns the bit for "greater",
  * the bit for "less", or 0 when equal. Signed, like the original's bgt/blt. */
 static u32 axis_direction_bits(s32 from, s32 to, u32 greaterBit, u32 lessBit) {
@@ -1507,11 +1513,11 @@ static u32 axis_direction_bits(s32 from, s32 to, u32 greaterBit, u32 lessBit) {
     return 0;
 }
 
-/* Returns an 8-direction bitmask pointing from (fromX, fromY) toward (toX, toY):
- * 0x08 = +X, 0x04 = -X, 0x02 = +Y, 0x01 = -Y. Bits combine for diagonals. */
+/* Returns an 8-direction bitmask pointing from (fromX, fromY) toward (toX, toY).
+ * Bits combine for diagonals. */
 static u32 calc8DirBitmaskTowardsPoint(s32 fromX, s32 fromY, s32 toX, s32 toY) {
-    u32 horizontalBits = axis_direction_bits(fromX, toX, 0x08, 0x04);
-    u32 verticalBits = axis_direction_bits(fromY, toY, 0x02, 0x01);
+    u32 horizontalBits = axis_direction_bits(fromX, toX, DIR_PLUS_X_BIT, DIR_MINUS_X_BIT);
+    u32 verticalBits = axis_direction_bits(fromY, toY, DIR_PLUS_Y_BIT, DIR_MINUS_Y_BIT);
     return horizontalBits | verticalBits;
 }
 

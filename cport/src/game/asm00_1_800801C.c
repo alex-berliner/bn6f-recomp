@@ -1814,8 +1814,7 @@ Next battle_stateIntroEffectWait(void) {
 #define SUB_PHASE_COUNTING      4
 #define NEXT_STATE_INDEX        8
 
-static void phase_delay_to_state8(u32 state_addr) {
-    BattleState *state = G(BattleState, state_addr);
+static void phase_delay_to_state8(BattleState *state) {
     if (state->SubPhaseInitFlag == 0) {
         /* First call: arm the countdown and mark the sub-phase as counting. */
         state->CountdownTimer = DELAY_FRAMES_INITIAL;
@@ -1823,8 +1822,8 @@ static void phase_delay_to_state8(u32 state_addr) {
         return;
     }
 
-    /* Later calls: tick the countdown. The original tests the 32-bit result
-     * of (timer - 1) for sign, so the comparison must use a signed value. */
+    /* Later calls: tick the countdown. The check for expiry is a sign test on
+     * the decremented value, so it must be done on a signed value. */
     s32 remaining = state->CountdownTimer - 1;
     state->CountdownTimer = remaining;
     if (remaining >= 0)
@@ -1835,9 +1834,9 @@ static void phase_delay_to_state8(u32 state_addr) {
     state->StatePhaseAndInitFlag = 0;
 }
 
-/* battle_phaseDelayToState8: r5 = battle state pointer. No outputs. */
+/* battle_phaseDelayToState8: the battle state pointer is passed in. No outputs. */
 Next battle_phaseDelayToState8(void) {
-    phase_delay_to_state8(R5);
+    phase_delay_to_state8(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

@@ -7705,14 +7705,16 @@ Next battle_objPlayAnimAndEndAction(void) {
 }
 
 /* ── battle_objectPhase4DelayWait ── */
-/* Phase 4 of an object's action: hold for 30 frames, then switch to action 8
+/* Frames to hold in phase 4 before the object moves on. */
+enum { DELAY_WAIT_FRAMES = 30 };
+
+/* Phase 4 of an object's action: hold for DELAY_WAIT_FRAMES frames, then switch to action 8
  * (restarting its phase state). */
-static void phase4_delay_wait(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void phase4_delay_wait(BattleObject *obj) {
     /* First frame: mark the phase as started and arm the delay (clears Timer2). */
     if (obj->CurPhase == 0) {
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
-        obj->TimerAndTimer2 = 30;
+        obj->TimerAndTimer2 = DELAY_WAIT_FRAMES;
         return;
     }
 
@@ -7728,7 +7730,7 @@ static void phase4_delay_wait(u32 obj_addr) {
 
 /* battle_objectPhase4DelayWait(r5 = battle object) */
 Next battle_objectPhase4DelayWait(void) {
-    phase4_delay_wait(R5);
+    phase4_delay_wait(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11265,20 +11267,19 @@ enum {
 };
 
 typedef struct {
-    u32 r0;           /* value left in r0; N and Z always reflect it */
-    u32 r1;
+    u32 remaining;    /* frames left after this tick; 0 once the time is up */
+    u32 phase;        /* phase set on the first tick, otherwise the caller's value unchanged */
     u32 timerBefore;  /* timer value before this tick's decrement */
-    bool countedDown; /* the decrement ran, so it also set C and V */
+    bool countedDown; /* the decrement ran, so it also set the carry and overflow flags */
 } DelayResult_sub_80BA5D2;
 
 /* Wait 0x14 frames, then move the battle object on to action 0x20.
- * r1 is only changed on the first tick, so it is passed through otherwise. */
-static DelayResult_sub_80BA5D2 delay_then_next_action(u32 obj_addr, u32 r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * The phase is only changed on the first tick, so the caller's value is passed through otherwise. */
+static DelayResult_sub_80BA5D2 delay_then_next_action(BattleObject *obj, u32 caller_value) {
     DelayResult_sub_80BA5D2 result;
     u32 timer;
 
-    result.r1 = r1;
+    result.phase = caller_value;
     result.timerBefore = 0;
     result.countedDown = false;
 
@@ -11286,8 +11287,8 @@ static DelayResult_sub_80BA5D2 delay_then_next_action(u32 obj_addr, u32 r1) {
         /* First tick: start the countdown. */
         obj->CurPhase = DELAY_PHASE_RUNNING;
         obj->Timer = DELAY_FRAMES_sub_80BA5D2;
-        result.r0 = DELAY_FRAMES_sub_80BA5D2;
-        result.r1 = DELAY_PHASE_RUNNING;
+        result.remaining = DELAY_FRAMES_sub_80BA5D2;
+        result.phase = DELAY_PHASE_RUNNING;
         return result;
     }
 
@@ -11295,13 +11296,13 @@ static DelayResult_sub_80BA5D2 delay_then_next_action(u32 obj_addr, u32 r1) {
     obj->Timer = timer - 1;
     result.timerBefore = timer;
     result.countedDown = true;
-    result.r0 = timer - 1;
+    result.remaining = timer - 1;
 
     if (timer <= 1) {
         /* Time is up: switch action and reset its phase state. */
         obj->CurAction = DELAY_NEXT_ACTION;
         obj->CurPhaseAndPhaseInitialized = 0;
-        result.r0 = 0;
+        result.remaining = 0;
     }
     return result;
 }
@@ -11309,13 +11310,13 @@ static DelayResult_sub_80BA5D2 delay_then_next_action(u32 obj_addr, u32 r1) {
 /* register form: the first tick must leave the caller's C and V untouched while later ticks set
  * them from the timer decrement, so the flag update has to be conditional. */
 Next battleObject_delayThenNextAction_80BA5D2(void) {
-    DelayResult_sub_80BA5D2 result = delay_then_next_action(R5, R1);
+    DelayResult_sub_80BA5D2 result = delay_then_next_action(G(BattleObject, R5), R1);
 
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.remaining;
+    R1 = result.phase;
     if (result.countedDown)
         SET_FLAGS_CMP(result.timerBefore, 1);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.remaining);
     RETURN_TO_CALLER();
 }
 
@@ -37870,11 +37871,10 @@ Next battleObject_runIntroFlashPhase_80C088C(void) {
 
 /* ── battleObject_runFirstTurnPhase_80C08EE ── */
 /* battleObject_runFirstTurnPhase_80C08EE: advance the first-turn phase of a battle object.
- * r5 = object pointer. On the first call, set the phase timer to 15 and mark the phase
- * as initialized. On later calls, count the timer down. When it reaches zero, switch the
- * object's action to 4 and clear its current phase. */
-static void battleObject_runFirstTurnPhase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * On the first call, set the phase timer to 15 and mark the phase as initialized.
+ * On later calls, count the timer down. When it reaches zero, switch the object's
+ * action to wait-for-animation and clear its current phase. */
+static void battleObject_runFirstTurnPhase(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_FIFTEEN_FRAME_WAIT;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
@@ -37891,9 +37891,9 @@ static void battleObject_runFirstTurnPhase(u32 obj_addr) {
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-/* Entry point: no results or flags; r0 is a clobber. */
+/* Entry point: reads the object pointer from the input register, makes one call, returns no results or flags. */
 Next battleObject_runFirstTurnPhase_80C08EE(void) {
-    battleObject_runFirstTurnPhase(R5);
+    battleObject_runFirstTurnPhase(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -38247,16 +38247,19 @@ Next battleObject_dispatchPhaseHandler_80C0A4C(void) {
 }
 
 /* ── advancePhase3ToPhase4_80C0A6C ── */
-/* Phase 3 -> 4 transition for a battle object (r5 = object).
- * First call: set the animation to 3, load the timer with 9, and mark the phase as
- * initialized (4). Later calls: count the timer down, and once it has run out, move
- * the object to phase 4. Leaves r0, the flags and the callee-saved registers alone. */
+/* Frames a battle object spends in phase 3 (the wait animation) before it moves on. */
+enum { PHASE3_WAIT_FRAMES = 9 };
+
+/* Phase 3 -> 4 transition for a battle object.
+ * First call: set the animation to the wait animation, load the timer with the wait
+ * frame count, and mark the phase as initialized (4). Later calls: count the timer
+ * down, and once it has run out, move the object to phase 4. */
 static void advance_phase3_to_phase4(BattleObject *obj) {
     s32 timer;
 
     if (obj->PhaseInitialized == 0) {
         obj->CurAnim = CUR_ANIM_ANIM_WAIT;
-        obj->Timer = 9;
+        obj->Timer = PHASE3_WAIT_FRAMES;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
         return;
     }
@@ -38269,7 +38272,7 @@ static void advance_phase3_to_phase4(BattleObject *obj) {
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 }
 
-/* advancePhase3ToPhase4_80C0A6C: r5 = object, returns nothing. */
+/* advancePhase3ToPhase4_80C0A6C: the battle object comes in as an argument, returns nothing. */
 Next advancePhase3ToPhase4_80C0A6C(void) {
     advance_phase3_to_phase4(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -42794,8 +42797,13 @@ Next sub_80C1B2E(void) {
 #define WAIT_PHASE_STARTED_sub_80C1BC8 4
 /* CurAction the object switches to when the wait is over. */
 #define ACTION_AFTER_WAIT_sub_80C1BC8 0x10
+/* ADDS operands: a sum that carries and overflows, or only overflows (2's complement sign bit). */
+#define ADD_OPERAND_SIGN_BIT 0x80000000u
+#define ADD_OPERAND_ALL_BUT_SIGN_BIT 0x7FFFFFFFu
+/* ADDS operand that carries when added to 1 (all bits set). */
+#define ADD_OPERAND_ALL_ONES 0xFFFFFFFFu
 
-/* r0 result (N and Z follow it), plus two addends whose ADDS yields the final C and V. */
+/* Result value (N and Z follow it), plus two addends whose ADDS yields the final C and V. */
 typedef struct {
     u32 value;
     u32 flag_lhs;
@@ -42805,13 +42813,13 @@ typedef struct {
 /* Choose addends for which an ADDS produces exactly the wanted carry and overflow. */
 static void set_carry_overflow_sub_80C1BC8(WaitResult_sub_80C1BC8 *result, bool carry, bool overflow) {
     if (carry && overflow) {
-        result->flag_lhs = 0x80000000u;
-        result->flag_rhs = 0x80000000u;
+        result->flag_lhs = ADD_OPERAND_SIGN_BIT;
+        result->flag_rhs = ADD_OPERAND_SIGN_BIT;
     } else if (carry) {
-        result->flag_lhs = 0xFFFFFFFFu;
+        result->flag_lhs = ADD_OPERAND_ALL_ONES;
         result->flag_rhs = 1;
     } else if (overflow) {
-        result->flag_lhs = 0x7FFFFFFFu;
+        result->flag_lhs = ADD_OPERAND_ALL_BUT_SIGN_BIT;
         result->flag_rhs = 1;
     } else {
         result->flag_lhs = 0;
@@ -42821,8 +42829,7 @@ static void set_carry_overflow_sub_80C1BC8(WaitResult_sub_80C1BC8 *result, bool 
 
 /* Battle object action: wait 30 frames, then switch to the next action.
  * The first call only starts the timer, and leaves carry and overflow as they were. */
-static WaitResult_sub_80C1BC8 wait_then_change_action_sub_80C1BC8(u32 object_addr, bool carry, bool overflow) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitResult_sub_80C1BC8 wait_then_change_action_sub_80C1BC8(BattleObject *object, bool carry, bool overflow) {
     WaitResult_sub_80C1BC8 result;
 
     if (object->PhaseInitialized == 0) {
@@ -42852,9 +42859,9 @@ static WaitResult_sub_80C1BC8 wait_then_change_action_sub_80C1BC8(u32 object_add
     return result;
 }
 
-/* battleObject_waitFramesThenNextAction_80C1BC8(r5 = battle object) -> r0, nz, c, v */
+/* battleObject_waitFramesThenNextAction_80C1BC8(battle object argument) -> R0, N, Z, C, V */
 Next battleObject_waitFramesThenNextAction_80C1BC8(void) {
-    WaitResult_sub_80C1BC8 result = wait_then_change_action_sub_80C1BC8(R5, CARRY_FLAG(), OVERFLOW_FLAG());
+    WaitResult_sub_80C1BC8 result = wait_then_change_action_sub_80C1BC8(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.value;
     SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);
     SET_FLAGS_NZ(result.value);

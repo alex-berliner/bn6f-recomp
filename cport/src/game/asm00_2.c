@@ -8263,7 +8263,12 @@ static u32 init_ai_attack_vars_sub_8011EAC(AIAttackVars *attack_vars, u32 *ai_ti
     attack_vars->InitFlag = 1;
     attack_vars->Damage = DEFAULT_DAMAGE;
     attack_vars->AiDifficultyTier = DEFAULT_AI_DIFFICULTY_TIER;
-    ST32((uintptr_t)attack_vars + oAIAttackVars_AttackBoost2, DEFAULT_ATTACK_BOOST2);
+
+    /* The boost is one 32-bit word over AttackBoost2..AttackStepIndex (little-endian). */
+    attack_vars->AttackBoost2    = DEFAULT_ATTACK_BOOST2 & 0xFF;
+    attack_vars->TimerOrCycles   = (DEFAULT_ATTACK_BOOST2 >> 8) & 0xFF;
+    attack_vars->SubStepIndex    = (DEFAULT_ATTACK_BOOST2 >> 16) & 0xFF;
+    attack_vars->AttackStepIndex = (DEFAULT_ATTACK_BOOST2 >> 24) & 0xFF;
 
     *ai_tier = DEFAULT_AI_DIFFICULTY_TIER;
     return INIT_RESULT;
@@ -8567,23 +8572,37 @@ Next aiAttack_setupNextChargeShot_8011FCE(void) {
 /* ── aiAttack_resetAttackVarsTier3_801216E ── */
 /* Reset the attack variables of a battle AI: difficulty tier 3, all damage
  * values and the charge flag cleared, AttackBoost2 = 0x214 and a chip use
- * delay of 0x28. Always returns 0x2B. */
-static u32 init_ai_attack_vars_sub_801216E(AIAttackVars *attackVars) {
+ * delay of 0x28. Returns RESET_RESULT_CODE. */
+
+/* AttackBoost2 is the low byte of a 32-bit store at 0x0C, so the four
+ * bytes 0x0C..0x0F are AttackBoost2, TimerOrCycles, SubStepIndex and
+ * AttackStepIndex, written in that order. */
+enum {
+    AI_DIFFICULTY_TIER_3 = 3,
+    CHIP_USE_DELAY_RESET = 0x28,
+    ATTACK_BOOST2_INIT_aiAttack_resetAttackVarsTier3_801216E = 0x214,
+    RESET_RESULT_CODE = 0x2B,
+};
+
+static u32 reset_ai_attack_vars_tier3(AIAttackVars *attackVars) {
     attackVars->InitFlag = 0;
-    attackVars->AiDifficultyTier = 3;
+    attackVars->AiDifficultyTier = AI_DIFFICULTY_TIER_3;
     attackVars->ChargeReadyFlag = 0;
     attackVars->ChipUseDelay = 0;
     attackVars->AttackBoost = 0;
     attackVars->ExtraDamage = 0;
     attackVars->Damage = 0;
-    ST32((uintptr_t)attackVars + oAIAttackVars_AttackBoost2, 0x214);
-    attackVars->ChipUseDelay = 0x28;
-    return 0x2B;
+    attackVars->AttackBoost2 = ATTACK_BOOST2_INIT_aiAttack_resetAttackVarsTier3_801216E & 0xFF;
+    attackVars->TimerOrCycles = (ATTACK_BOOST2_INIT_aiAttack_resetAttackVarsTier3_801216E >> 8) & 0xFF;
+    attackVars->SubStepIndex = (ATTACK_BOOST2_INIT_aiAttack_resetAttackVarsTier3_801216E >> 16) & 0xFF;
+    attackVars->AttackStepIndex = (ATTACK_BOOST2_INIT_aiAttack_resetAttackVarsTier3_801216E >> 24) & 0xFF;
+    attackVars->ChipUseDelay = CHIP_USE_DELAY_RESET;
+    return RESET_RESULT_CODE; /* result code: tier 3 reset done */
 }
 
 /* aiAttack_resetAttackVarsTier3_801216E(r7 = AI attack vars) -> r0, nz */
 Next aiAttack_resetAttackVarsTier3_801216E(void) {
-    R0 = init_ai_attack_vars_sub_801216E(G(AIAttackVars, R7));
+    R0 = reset_ai_attack_vars_tier3(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -8809,25 +8828,41 @@ Next sub_801230C(void) {
 }
 
 /* ── battle_aiAttackVarsInitDefaults_8012586 ── */
-/* Initialise an AI actor's attack variables (struct at `vars`) to this enemy's
- * starting setup. Returns 0x2B, which the original leaves in r0 for the caller. */
-static u32 init_ai_attack_vars_sub_8012586(u32 vars_addr) {
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
+/* Starting values for an enemy's AI attack variables. */
+enum {
+    AI_DIFFICULTY_TIER_START = 4,
+    AI_ATTACK_DAMAGE_START = 50,
+    AI_CHIP_USE_DELAY_START = 40,
+    /* Stored into the AttackBoost2 byte. The original wrote the word 0x114 at that
+     * offset, so the following byte (TimerOrCycles) gets 1. */
+    AI_ATTACK_BOOST2_START_battle_aiAttackVarsInitDefaults_8012586 = 0x14,
+    /* Value returned to the caller. */
+    AI_ATTACK_VARS_INIT_RESULT = 0x2B,
+};
+
+/* Initialise an AI actor's attack variables to this enemy's starting setup.
+ * Returns AI_ATTACK_VARS_INIT_RESULT for the caller. */
+static u32 init_ai_attack_vars_battle_aiAttackVarsInitDefaults_8012586(AIAttackVars *vars) {
     vars->InitFlag = 0;
-    vars->AiDifficultyTier = 4;
+    vars->AiDifficultyTier = AI_DIFFICULTY_TIER_START;
     vars->ChargeReadyFlag = 0;
     vars->ChipUseDelay = 0;
     vars->AttackBoost = 0;
     vars->ExtraDamage = 0;
-    vars->Damage = 50;
-    ST32(vars_addr + oAIAttackVars_AttackBoost2, 0x114);
-    vars->ChipUseDelay = 40;
-    return 0x2B;
+    vars->Damage = AI_ATTACK_DAMAGE_START;
+    /* One 32-bit word store in the original, written here byte by byte in the same
+     * address order: AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex. */
+    vars->AttackBoost2 = AI_ATTACK_BOOST2_START_battle_aiAttackVarsInitDefaults_8012586;
+    vars->TimerOrCycles = 1;
+    vars->SubStepIndex = 0;
+    vars->AttackStepIndex = 0;
+    vars->ChipUseDelay = AI_CHIP_USE_DELAY_START;
+    return AI_ATTACK_VARS_INIT_RESULT;
 }
 
 /* battle_aiAttackVarsInitDefaults_8012586(r7 = AI attack vars) -> r0, N/Z */
 Next battle_aiAttackVarsInitDefaults_8012586(void) {
-    R0 = init_ai_attack_vars_sub_8012586(R7);
+    R0 = init_ai_attack_vars_battle_aiAttackVarsInitDefaults_8012586(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

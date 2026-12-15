@@ -1093,32 +1093,45 @@ Next NPCCommand_do_not_face_player_when_interacted(void) {
 
 /* ── NPCCommand_set_coords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
-/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_coords(u32 addr) {
-    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
+/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_coords(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ReadNPCScriptHalfword);
+    return R0;
 }
 
+/* Layout of the set_coords script command: opcode byte, then X, Y, Z halfwords. */
+enum {
+    SET_COORDS_X_OPERAND = 1,
+    SET_COORDS_Y_OPERAND = 3,
+    SET_COORDS_Z_OPERAND = 5,
+    SET_COORDS_COMMAND_SIZE = 7,
+};
+
 /* NPCCommand_set_coords: reads three script halfwords and stores each one, shifted
- * left 16 bits, as the X, Y and Z coordinates of the overworld NPC object.
- * Advances the script read position by 7 bytes.
- * Returns the advanced script position (the original leaves r6 as that value). */
-static u32 npc_set_coords(u32 npc, u32 script_pos) {
-    u32 x = call_ReadNPCScriptHalfword_NPCCommand_set_coords(script_pos + 1) << 16;
-    ST32(npc + oOverworldNPCObject_X, x);
+ * left 16 bits (a 32-bit fixed-point value), as the X, Y and Z coordinates of the
+ * overworld NPC object. Advances the script read position past the command.
+ * Returns the advanced script position.
+ *
+ * The header only exposes X/Y/Z as u16 members, but the original writes the
+ * full 32-bit coordinate word, so each store goes through the member's address
+ * as a 32-bit value. */
+static u32 npc_set_coords(OverworldNPCObject *npc, u32 script_pos) {
+    u32 x = call_ReadNPCScriptHalfword_NPCCommand_set_coords(script_pos + SET_COORDS_X_OPERAND) << 16;
+    *(u32 *)&npc->X = x;
 
-    u32 y = call_ReadNPCScriptHalfword_NPCCommand_set_coords(script_pos + 3) << 16;
-    ST32(npc + oOverworldNPCObject_Y, y);
+    u32 y = call_ReadNPCScriptHalfword_NPCCommand_set_coords(script_pos + SET_COORDS_Y_OPERAND) << 16;
+    *(u32 *)&npc->Y = y;
 
-    u32 z = call_ReadNPCScriptHalfword_NPCCommand_set_coords(script_pos + 5) << 16;
-    ST32(npc + oOverworldNPCObject_Z, z);
+    u32 z = call_ReadNPCScriptHalfword_NPCCommand_set_coords(script_pos + SET_COORDS_Z_OPERAND) << 16;
+    *(u32 *)&npc->Z = z;
 
-    return script_pos + 7;
+    return script_pos + SET_COORDS_COMMAND_SIZE;
 }
 
 /* NPCCommand_set_coords(r5 = NPC object, r6 = script position) -> r6 */
 Next NPCCommand_set_coords(void) {
-    R6 = npc_set_coords(R5, R6);
+    R6 = npc_set_coords(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
