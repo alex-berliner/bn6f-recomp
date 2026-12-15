@@ -11209,13 +11209,20 @@ Next ai_attackSetElement4AndWait60(void) {
 }
 
 /* ── ai_attackNoop ── */
+/* Result code the "do nothing" attack reports to its caller (callers see it in r0). */
+enum { NOOP_ATTACK_RESULT = 4 };
+
 /* Reset the attack variables for the "do nothing" attack.
- * Returns the value stored last (4), which callers see in r0 and the flags. */
+ * Returns NOOP_ATTACK_RESULT. */
 static u32 init_noop_attack_vars(AIAttackVars *attackVars) {
     attackVars->TimerOrCycles = 0;
-    ST32((uintptr_t)attackVars + oAIAttackVars_ScratchVar, 0);
-    ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
-    return 4;
+    /* The original stored a 32-bit zero over ScratchVar and Unk_32 (two u16 fields). */
+    attackVars->ScratchVar = 0;
+    attackVars->Unk_32 = 0;
+    /* The original stored AI_ATTACK_STEP_START as a 16-bit value over HitElement and AttackElement. */
+    attackVars->HitElement = AI_ATTACK_STEP_START & 0xFF;
+    attackVars->AttackElement = (AI_ATTACK_STEP_START >> 8) & 0xFF;
+    return NOOP_ATTACK_RESULT;
 }
 
 /* ai_attackNoop(r7 = AI attack vars) -> r0, nz */
@@ -16653,8 +16660,14 @@ static void wait_then_set_hit_element(AIAttackVars *attackVars) {
     s32 timeLeft = attackVars->StepTimer - 1;
 
     attackVars->StepTimer = timeLeft;
-    if (timeLeft <= 0)
-        ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+    if (timeLeft <= 0) {
+        /* The original writes AI_ATTACK_STEP_INTRO as one 16-bit store over HitElement (0x00)
+         * and AttackElement (0x01). The header has no u16 member at 0x00, so the two bytes are
+         * written separately (low byte first, as the halfword store did). This keeps the same
+         * final bytes but not the same access width. */
+        attackVars->HitElement = AI_ATTACK_STEP_INTRO & 0xFF;
+        attackVars->AttackElement = AI_ATTACK_STEP_INTRO >> 8;
+    }
 }
 
 /* ai_attackWaitSetHitElement(r7 = AI attack vars) */
@@ -21114,19 +21127,21 @@ Next battleObject_throwArcingMoveUpdate_80FEEB8(void) {
 
 /* ── battle_resetAIAttackStepState_80FEF50 ── */
 /* Reset an AI attack's per-step state: no sub-step, no panel param flags,
- * and the hit element back to its default (0xC). */
+ * and the hit element back to its default (no element, 0xC). */
 
-static void reset_attack_step_state(u32 vars_addr)
+static void reset_attack_step_state(AIAttackVars *vars)
 {
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
     vars->SubStepIndex = 0;
     vars->PanelParamFlags2 = 0;
-    ST16(vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+    /* The original stores this as a 16-bit value over HitElement and
+     * AttackElement (little-endian), so write both bytes in that order. */
+    vars->HitElement = AI_ATTACK_STEP_INTRO;
+    vars->AttackElement = AI_ATTACK_STEP_INTRO >> 8;
 }
 
 /* battle_resetAIAttackStepState_80FEF50(r7 = AIAttackVars pointer) */
 Next battle_resetAIAttackStepState_80FEF50(void) {
-    reset_attack_step_state(R7);
+    reset_attack_step_state(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

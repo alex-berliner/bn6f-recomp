@@ -2643,16 +2643,21 @@ Next battle_runScriptBatchAndWait_8027332(void) {
 }
 
 /* ── sub_8027394 ── */
-/* Sets the object's state byte at +1 to 4 and clears the halfword at +2.
- * Called by sub_8027394 with the object pointer in r5. */
-static void reset_object_state(u32 object) {
-    ST8(object + 1, 4);
-    ST16(object + 2, 0);
+/* Battle state index this routine switches to. */
+enum {
+    BATTLE_STATE_INDEX_RESET = 4
+};
+
+/* Puts the battle state into its reset state index and clears its phase/init-flag halfword.
+ * Called by sub_8027394 with the state pointer. */
+static void reset_object_state(BattleState *state) {
+    state->Index_01 = BATTLE_STATE_INDEX_RESET;
+    state->StatePhaseAndInitFlag = 0;
 }
 
-/* sub_8027394(r5 = object) */
+/* sub_8027394(r5 = battle state) */
 Next sub_8027394(void) {
-    reset_object_state(R5);
+    reset_object_state(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

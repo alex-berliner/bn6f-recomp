@@ -3401,8 +3401,7 @@ Next t4_0x1a_80E21D8(void) {
 /* Reset a battle object's timers and put it into the update state:
  * Timer = 1, Timer2 = Param2. The word store also clears the action,
  * phase and phase-initialized bytes. */
-static void reset_timers_to_update_state(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void reset_timers_to_update_state(BattleObject *object) {
     object->Timer = 1;
     object->Timer2 = object->Param2;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
@@ -3410,7 +3409,7 @@ static void reset_timers_to_update_state(u32 object_addr) {
 
 /* battle_objectResetTimersToUpdateState(r5 = battle object) */
 Next battle_objectResetTimersToUpdateState(void) {
-    reset_timers_to_update_state(R5);
+    reset_timers_to_update_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9362,13 +9361,9 @@ Next battle_scanPanelRunEnd(void) {
 /* ── battle_phaseWaitTimer2 ── */
 /* Tick down a battle object's phase-wait timer; when it reaches zero, reset the
  * object's current phase (clearing the "phase initialized" bit with it). */
-static void battle_phaseWaitTimer2_impl(u32 obj_addr)
+static void battle_phaseWaitTimer2_impl(BattleObject *obj)
 {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 timer = obj->Timer2 - 1;
-
-    obj->Timer2 = timer;
-    if (timer != 0)
+    if (--obj->Timer2 != 0)
         return;
 
     obj->CurPhaseAndPhaseInitialized = 0;
@@ -9376,7 +9371,7 @@ static void battle_phaseWaitTimer2_impl(u32 obj_addr)
 
 /* battle_phaseWaitTimer2(r5 = battle object) -> nothing */
 Next battle_phaseWaitTimer2(void) {
-    battle_phaseWaitTimer2_impl(R5);
+    battle_phaseWaitTimer2_impl(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11227,16 +11222,15 @@ Next t4_0x57_80E6E44(void) {
 /* ── battle_setStateEntryParams ── */
 /* Set a battle object's entry parameters and put it into the update state.
  * The word store also resets the action, phase and phase-initialized bytes. */
-static void set_state_entry_params(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_state_entry_params(BattleObject *object) {
     object->Param2 = 0;
     object->Param3 = 1;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 }
 
-/* battle_setStateEntryParams(r5 = battle object) */
+/* battle_setStateEntryParams(battle object pointer) */
 Next battle_setStateEntryParams(void) {
-    set_state_entry_params(R5);
+    set_state_entry_params(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

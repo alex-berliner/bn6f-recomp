@@ -1471,26 +1471,26 @@ Next sprite_getColorShader(void) {
 
 /* ── sprite_zeroColorShader ── */
 /* Clears the color shader of the sprite block that an object's header points to.
- * The header byte's low nibble is masked off, and the result is added to the
- * object pointer. The sum is kept so the adapter can set C and V from that add. */
+ * The sprite block sits at the object plus the header's sprite offset. The sum is
+ * kept so the adapter can set C and V from that add. */
 typedef struct {
-    u32 sum;   /* block address (r3) */
-    u32 lhs;   /* first addend, for C/V */
-    u32 rhs;   /* second addend, for C/V */
+    u32 sum;   /* sprite block address */
+    u32 lhs;   /* sprite offset, first addend for C/V */
+    u32 rhs;   /* object address, second addend for C/V */
 } ShaderSlot;
 
-static ShaderSlot zero_color_shader_slot(u32 object) {
+static ShaderSlot zero_color_shader_slot(ObjectHeader *header, u32 object_address) {
     ShaderSlot slot;
-    slot.lhs = (u32)LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0u;
-    slot.rhs = object;
+    slot.lhs = object_sprite_offset(header);
+    slot.rhs = object_address;
     slot.sum = slot.lhs + slot.rhs;
-    ST16(slot.sum + oObjectSprite_ColorShader, 0);
+    object_sprite(header)->ColorShader = 0;
     return slot;
 }
 
-/* sprite_zeroColorShader(r5 = object) -> r3 = block address; C/V from the add */
+/* Object's sprite block address is returned; C/V come from the add of offset and object address. */
 Next sprite_zeroColorShader(void) {
-    ShaderSlot slot = zero_color_shader_slot(R5);
+    ShaderSlot slot = zero_color_shader_slot(G(ObjectHeader, R5), R5);
     R3 = slot.sum;
     SET_FLAGS_ADD(slot.lhs, slot.rhs);
     RETURN_TO_CALLER();

@@ -25142,8 +25142,7 @@ Next battle_objectStepByPhase(void) {
 /* Count down the object's second timer; when it runs out, reset the current
  * phase (and its "initialized" byte) so the battle object leaves the wait.
  * Returns the timer value from before the tick. */
-static u32 tick_end_phase_wait(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 tick_end_phase_wait(BattleObject *obj) {
     u32 timer = obj->Timer2;
 
     obj->Timer2 = timer - 1;
@@ -25153,9 +25152,9 @@ static u32 tick_end_phase_wait(u32 obj_addr) {
     return timer;
 }
 
-/* battle_waitTimer2EndPhase(r5 = battle object) -> r0 = remaining time, flags of the countdown */
+/* battle_waitTimer2EndPhase(battle object) -> remaining time, flags of the countdown */
 Next battle_waitTimer2EndPhase(void) {
-    u32 timer = tick_end_phase_wait(R5);
+    u32 timer = tick_end_phase_wait(G(BattleObject, R5));
     R0 = timer - 1;
     SET_FLAGS_CMP(timer, 1);
     RETURN_TO_CALLER();
@@ -52018,9 +52017,8 @@ enum {
 /* Switch the battle object to animation 3, set its secondary timer to 30 frames
  * and advance it to phase 4. The halfword store also clears the
  * "phase initialized" byte, so the new phase runs its setup.
- * Returns the new phase value, which the original leaves in r0. */
-static u32 start_object_phase_4(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * Returns the new phase value, which the caller reads back. */
+static u32 start_object_phase_4(BattleObject *object) {
     object->CurAnim = SUB_80D41D8_ANIM;
     object->Timer2 = SUB_80D41D8_FRAMES;
     object->CurPhaseAndPhaseInitialized = SUB_80D41D8_NEXT_PHASE;
@@ -52029,7 +52027,7 @@ static u32 start_object_phase_4(u32 object_addr) {
 
 /* sub_80D41D8(r5 = battle object) -> r0, nz */
 Next sub_80D41D8(void) {
-    R0 = start_object_phase_4(R5);
+    R0 = start_object_phase_4(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -72090,22 +72088,21 @@ Next battle_panelAuraPhase(void) {
 /* Count the battle object's timer down by one frame; when it runs out, reset the
  * current phase (and its "initialized" byte) to 0.
  * Returns the timer value from before the decrement. */
-static u32 timer_wait_then_reset_phase(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 timer_wait_then_reset_phase(BattleObject *object) {
     u32 timer = object->Timer;
 
     object->Timer = timer - 1;
-    if (timer - 1 == 0)
+    if (timer == 1)
         object->CurPhaseAndPhaseInitialized = 0;
 
     return timer;
 }
 
-/* battle_timerWaitThenResetPhase(r5 = battle object) -> r0 = new timer value, flags of the decrement */
+/* battle_timerWaitThenResetPhase(battle object) -> new timer value, flags of the decrement */
 Next battle_timerWaitThenResetPhase(void) {
-    u32 oldTimer = timer_wait_then_reset_phase(R5);
-    R0 = oldTimer - 1;
-    SET_FLAGS_CMP(oldTimer, 1);
+    u32 old_timer = timer_wait_then_reset_phase(G(BattleObject, R5));
+    R0 = old_timer - 1;
+    SET_FLAGS_CMP(old_timer, 1);
     RETURN_TO_CALLER();
 }
 
@@ -91820,19 +91817,17 @@ Next battle_countdownObjectTimer(void) {
 
 /* Hide a battle object and move it to its destroy state. The word write also
  * resets the action, phase and phase-initialized bytes. Returns the state word. */
-static u32 hide_and_destroy_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u8 flags = object->Flags;
-    object->Flags = flags & ~HEADER_FLAG_VISIBLE;
+static u32 hide_and_destroy_object(BattleObject *object) {
+    object->Flags &= ~HEADER_FLAG_VISIBLE;
 
-    u32 state = CUR_STATE_DESTROY;
-    object->CurStateActionPhaseAndPhaseInitialized = state;
-    return state;
+    u32 destroy_state = CUR_STATE_DESTROY;
+    object->CurStateActionPhaseAndPhaseInitialized = destroy_state;
+    return destroy_state;
 }
 
 /* sub_80DEFC6(r5 = battle object) -> r0 = new state word, r1 = cleared flag mask */
 Next sub_80DEFC6(void) {
-    R0 = hide_and_destroy_object(R5);
+    R0 = hide_and_destroy_object(G(BattleObject, R5));
     R1 = HEADER_FLAG_VISIBLE;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

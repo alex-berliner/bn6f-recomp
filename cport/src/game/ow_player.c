@@ -2680,30 +2680,29 @@ typedef struct {
     u32 x;
     u32 y;
     u32 z;
-    u32 object;
+    OWPlayerObject *object;
 } OWPlayerCoords;
 
-/* Read the overworld player object through the toolkit's game state.
- * toolkit: pointer to the toolkit (r10 on entry). */
-static OWPlayerCoords read_ow_player_coords(u32 toolkit) {
+/* Read the overworld player object's position through the toolkit's game state. */
+static OWPlayerCoords read_ow_player_coords(void) {
     OWPlayerCoords coords;
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = eToolkit.GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
-    coords.x = LD32(object + oOWPlayerObject_X);
-    coords.y = LD32(object + oOWPlayerObject_Y);
-    coords.z = LD32(object + oOWPlayerObject_Z);
-    coords.object = object;
+    coords.x = player->X;
+    coords.y = player->Y;
+    coords.z = player->Z;
+    coords.object = player;
     return coords;
 }
 
-/* ReadOWPlayerObjectCoords: r10 = toolkit -> r0 = X, r1 = Y, r2 = Z, r3 = player object pointer */
+/* ReadOWPlayerObjectCoords: -> r0 = X, r1 = Y, r2 = Z, r3 = player object pointer (guest address) */
 Next ReadOWPlayerObjectCoords(void) {
-    OWPlayerCoords coords = read_ow_player_coords(R10);
+    OWPlayerCoords coords = read_ow_player_coords();
     R0 = coords.x;
     R1 = coords.y;
     R2 = coords.z;
-    R3 = coords.object;
+    R3 = (u32)(uintptr_t)coords.object;  /* adapter only: pointer back to the guest address */
     RETURN_TO_CALLER();
 }
 

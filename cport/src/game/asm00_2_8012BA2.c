@@ -1735,9 +1735,9 @@ Next GetBattleNaviStatsAddr(void) {
 
 /* ── GetBattleNaviStats2034A60Addr ── */
 /* Address of the NaviStats record with the given index in the battle table.
- * Returns eBattleNaviStats2034A60 + index * sizeof(record). */
+ * Returns eBattleNaviStats2034A60 + index * sizeof(NaviStats). */
 u32 battle_navi_stats_addr(u32 index) {
-    return A_eBattleNaviStats2034A60 + index * oNaviStats_Size;
+    return A_eBattleNaviStats2034A60 + index * sizeof(NaviStats);
 }
 
 /* GetBattleNaviStats2034A60Addr(r0 = record index) -> r0 (address of that record) */

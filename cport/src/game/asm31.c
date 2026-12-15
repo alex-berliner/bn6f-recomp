@@ -1953,22 +1953,24 @@ Next battle_initBackstepDash(void) {
 }
 
 /* ── object_transitionToState4 ── */
-/* Byte offsets within the object */
-#define OBJECT_STATE_OFFSET     0x9   /* u8 */
-#define OBJECT_SUBSTATE_OFFSET  0xA   /* u16: progress within the current state */
+/* Object states involved in this transition */
+enum {
+    OBJECT_STATE_RESTARTABLE = 8, /* state that gets moved back to state 4 */
+    OBJECT_STATE_RESTARTED = 4    /* state the object is moved into */
+};
 
 /* If the object is in state 8, move it to state 4 and restart that state from its beginning. */
-static void transition_object_to_state4(u32 object) {
-    if (LD8(object + OBJECT_STATE_OFFSET) != 8)
+static void transition_object_to_state4(BattleObject *object) {
+    if (object->CurAction != OBJECT_STATE_RESTARTABLE)
         return;
 
-    ST8(object + OBJECT_STATE_OFFSET, 4);
-    ST16(object + OBJECT_SUBSTATE_OFFSET, 0);
+    object->CurAction = OBJECT_STATE_RESTARTED;
+    object->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* object_transitionToState4(r0 = object) */
 Next object_transitionToState4(void) {
-    transition_object_to_state4(R0);
+    transition_object_to_state4(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 
@@ -37350,25 +37352,24 @@ Next object_spawnType28LinkedToParent(void) {
 }
 
 /* ── sub_80C02CA ── */
-/* Object state bytes (action number and the step within that action) */
-#define OBJECT_ACTION_OFFSET 0x9
-#define OBJECT_PHASE_OFFSET  0xA
-#define OBJECT_ACTION_4      4
+/* Object state bytes: the action number and the step (phase) within that action */
+/* action: switch to action 4 */
+#define OBJECT_ACTION_4 4
 
 /* Switch an object to action 4, starting at its first phase. A null object is ignored.
- * Returns what the original leaves in r1: 0 after the writes, else r1 unchanged. */
-static u32 set_object_action_4(u32 object, u32 r1_unchanged) {
-    if (object == 0)
-        return r1_unchanged;
+ * Returns 0 after the writes, or value_if_null when the object is null (the result is left unchanged). */
+static u32 set_object_action_4(BattleObject *object, u32 value_if_null) {
+    if (object == NULL)
+        return value_if_null;
 
-    ST8(object + OBJECT_ACTION_OFFSET, OBJECT_ACTION_4);
-    ST8(object + OBJECT_PHASE_OFFSET, 0);
+    object->CurAction = OBJECT_ACTION_4;
+    object->CurPhase = 0;   /* first phase of the action */
     return 0;
 }
 
 /* sub_80C02CA(r0 = object or null) -> r1; r5 is left untouched */
 Next sub_80C02CA(void) {
-    R1 = set_object_action_4(R0, R1);
+    R1 = set_object_action_4(G(BattleObject, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -50677,8 +50678,7 @@ Next aiAttack_tickTimerFireOwnPanel_80C3E46(void) {
  * (which also resets its action, phase and phase-initialized bytes).
  * Returns the new timer value, or CUR_STATE_DESTROY if it expired.
  * *old_timer receives the timer value before the decrement, which decides the carry flag. */
-static u32 decrement_timer_and_destroy_on_expire(u32 object_addr, u32 *old_timer) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 decrement_timer_and_destroy_on_expire(BattleObject *object, u32 *old_timer) {
     u32 timer = object->Timer;
     u32 remaining = timer - 1;
 
@@ -50695,7 +50695,7 @@ static u32 decrement_timer_and_destroy_on_expire(u32 object_addr, u32 *old_timer
 /* battle_decrementTimerAndDestroyOnExpire(r5 = battle object) -> r0, flags */
 Next battle_decrementTimerAndDestroyOnExpire(void) {
     u32 old_timer;
-    R0 = decrement_timer_and_destroy_on_expire(R5, &old_timer);
+    R0 = decrement_timer_and_destroy_on_expire(G(BattleObject, R5), &old_timer);
     SET_FLAGS_CMP(old_timer, 1);   /* C and V come from the timer decrement */
     SET_FLAGS_NZ(R0);              /* N and Z match the value left in r0 */
     RETURN_TO_CALLER();
