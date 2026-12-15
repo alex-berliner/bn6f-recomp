@@ -925,6 +925,11 @@ Next sprite_setAlpha(void) {
 }
 
 /* ── sprite_disableAlpha ── */
+/* Sprite-block offset is the high nibble of TypeAndSpriteOffset, in 16-byte steps. */
+#define OBJECT_SPRITE_OFFSET_MASK 0xF0u
+/* Sprite flag bits that select the alpha (transparency) mode. */
+#define SPRITE_FLAG_ALPHA_MASK 0x0Cu
+
 /* sprite_disableAlpha: clears the alpha bits (0x0C) in the sprite flags of an object's sprite.
  * The sprite block sits at the object base plus the high nibble of the header's
  * TypeAndSpriteOffset byte, in 16-byte steps.
@@ -936,26 +941,27 @@ typedef struct {
     u32 flags;    /* sprite flags with the alpha bits cleared */
 } SpriteAlphaResult;
 
-static SpriteAlphaResult disable_sprite_alpha(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static SpriteAlphaResult disable_sprite_alpha(ObjectHeader *object, u32 object_addr) {
     SpriteAlphaResult result;
-    u32 type_and_offset = object->TypeAndSpriteOffset;
+    u8 type_and_offset = object->TypeAndSpriteOffset;
 
-    /* Keep only the high nibble, scaled to bytes. */
-    result.offset = type_and_offset & 0xF0;
+    /* Keep only the high nibble; it is already a byte offset. */
+    result.offset = type_and_offset & OBJECT_SPRITE_OFFSET_MASK;
     result.sprite = object_addr + result.offset;
 
-    /* Clear the alpha bits (0x0C) in the sprite flags and write them back. */
-    result.flags = LD8(result.sprite + oObjectSprite_SpriteFlags) & ~0x0Cu;
-    ST8(result.sprite + oObjectSprite_SpriteFlags, result.flags);
+    /* Clear the alpha bits in the sprite flags and write them back. */
+    ObjectSprite *sprite = (ObjectSprite *)((u8 *)object + result.offset);
+    u8 flags = sprite->SpriteFlags & ~SPRITE_FLAG_ALPHA_MASK;
+    sprite->SpriteFlags = flags;
+    result.flags = flags;
 
     return result;
 }
 
-/* sprite_disableAlpha(r5 = object) -> r1 = new sprite flags, r3 = sprite address.
- * C and V come from the address calculation (ADDS offset, object), as in the original. */
+/* sprite_disableAlpha(object) -> new sprite flags and sprite address.
+ * C and V come from the address calculation (offset added to the object), as in the original. */
 Next sprite_disableAlpha(void) {
-    SpriteAlphaResult res = disable_sprite_alpha(R5);
+    SpriteAlphaResult res = disable_sprite_alpha(G(ObjectHeader, R5), R5);
     R1 = res.flags;
     R3 = res.sprite;
     SET_FLAGS_ADD(res.offset, R5);
@@ -1337,35 +1343,40 @@ Next checkSubEntryHiddenFlag_8002E04(void) {
  * The sprite lives at object + (TypeAndSpriteOffset & 0xF0).
  * Flags: N/Z come from the final flag value, C/V from the address add. */
 
+enum {
+    SPRITE_FLAGS2_SHADOW_BIT = 1,       /* bit 0: draw the shadow */
+    SPRITE_FLAGS2_NO_SHADOW_BIT = 4,    /* bit 2: no-shadow flag */
+};
+
 typedef struct {
     u32 flags;   /* new SpriteFlags2 value, the result of the final bit operation */
-    u32 mask;    /* r1 after the original runs: the last mask constant, 4 */
-    u32 sprite;  /* address of the sprite struct, left in r3 */
+    u32 mask;    /* last mask used, the no-shadow bit */
+    u32 sprite;  /* address of the sprite struct */
     u32 offset;  /* masked sprite offset that was added to the object address */
 } ShadowFlagResult;
 
-static ShadowFlagResult set_sprite_shadow_flags(u32 object) {
+static ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object) {
     ShadowFlagResult res;
 
     /* Upper nibble of TypeAndSpriteOffset, scaled to a byte offset (value & 0xF0). */
-    u32 offset = (LD8(object + oObjectHeader_TypeAndSpriteOffset) >> 4) << 4;
-    u32 sprite = object + offset;
+    u32 offset = (object->TypeAndSpriteOffset >> 4) << 4;
+    ObjectSprite *sprite = (ObjectSprite *)((u8 *)object + offset);
 
-    /* Set the shadow bit, clear bit 2, and store back as a byte. */
-    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags2);
-    flags = (flags | 1u) & ~4u;
-    ST8(sprite + oObjectSprite_SpriteFlags2, flags);
+    /* Set the shadow bit, clear the no-shadow bit, and store back as a byte. */
+    u32 flags = sprite->SpriteFlags2;
+    flags = (flags | SPRITE_FLAGS2_SHADOW_BIT) & ~SPRITE_FLAGS2_NO_SHADOW_BIT;
+    sprite->SpriteFlags2 = flags;
 
     res.flags = flags;
-    res.mask = 4;
-    res.sprite = sprite;
+    res.mask = SPRITE_FLAGS2_NO_SHADOW_BIT;
+    res.sprite = (u32)(uintptr_t)sprite;
     res.offset = offset;
     return res;
 }
 
 /* sprite_hasShadow(r5 = object) -> r0 = new flags, r1 = 4, r3 = sprite address */
 Next sprite_hasShadow(void) {
-    ShadowFlagResult res = set_sprite_shadow_flags(R5);
+    ShadowFlagResult res = set_sprite_shadow_flags(G(ObjectHeader, R5));
     R0 = res.flags;
     R1 = res.mask;
     R3 = res.sprite;

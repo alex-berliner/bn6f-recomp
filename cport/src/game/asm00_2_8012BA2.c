@@ -10080,10 +10080,14 @@ Next navi_DecreaseMood_8015C12(void) {
 }
 
 /* ── sub_8015C2C ── */
-/* sub_8015C2C: returns the constant 0x80 to its caller.
+/* Value the stub returns. Its meaning in the game is not known yet; the symbols database
+ * only records that the routine always returns 128. */
+#define STUB_RETURN_VALUE 0x80
+
+/* sub_8015C2C: returns a fixed value to its caller.
  * The original's push {lr} / pop {pc} is only the return mechanism, so it is not reproduced. */
 u32 get_constant_0x80(void) {
-    return 0x80;
+    return STUB_RETURN_VALUE;
 }
 
 /* sub_8015C2C(-> r0 = 0x80) */

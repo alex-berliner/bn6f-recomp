@@ -6592,27 +6592,27 @@ Next battle_countAliveNextEntries_800AA92(void) {
 }
 
 /* ── getNextEntryAddress_800AAAE ── */
-/* Each eNextTable entry is 0x20 bytes. Returns the entry's address in r0, and
- * leaves eNextTable's base address in r1 (the original loads it there). */
+/* Each eNextTable entry is 0x20 bytes. Returns the entry's address and the table's
+ * base address (the original loads the base as a second result). */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 entry_address;
+    u32 table_base;
 } NextEntryAddress;
 
 #define NEXT_ENTRY_SIZE 0x20
 
 static NextEntryAddress next_entry_address(u32 entry_index) {
     NextEntryAddress result;
-    result.r0 = entry_index * NEXT_ENTRY_SIZE + A_eNextTable;
-    result.r1 = A_eNextTable;
+    result.entry_address = entry_index * NEXT_ENTRY_SIZE + A_eNextTable;
+    result.table_base = A_eNextTable;
     return result;
 }
 
 /* getNextEntryAddress_800AAAE(r0 = entry index) -> r0 = entry address, r1 = eNextTable */
 Next getNextEntryAddress_800AAAE(void) {
     NextEntryAddress entry = next_entry_address(R0);
-    R0 = entry.r0;
-    R1 = entry.r1;
+    R0 = entry.entry_address;
+    R1 = entry.table_base;
     RETURN_TO_CALLER();
 }
 

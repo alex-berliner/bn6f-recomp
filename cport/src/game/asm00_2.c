@@ -573,38 +573,42 @@ Next nullsub_3(void) {
 
 /* ── object_setAnimation ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void nullsub_3_body(void);
-/* generated wrapper: nullsub_3 calls its typed function nullsub_3_body directly (C values, no guest registers) */
+/* register form: generated wrapper: nullsub_3 has no typed C interface yet */
 static inline void call_nullsub_3_object_setAnimation(void) {
-    nullsub_3_body();
+    GUEST_CALL(nullsub_3);
 }
 
-/* object_setAnimation: sets the object's current animation to r0 and marks the
- * animation copy as unset (0xFF). Returns r0 = 0xFF and r1 = the object's NameID,
- * which the original leaves in r1 after its call to nullsub_3. */
+/* Animation copy value meaning "no animation pending / not yet applied". */
+enum {
+    ANIM_COPY_UNSET = 0xFF
+};
+
+/* object_setAnimation: sets the object's current animation and marks the
+ * animation copy as unset. Returns the unset marker and the object's NameID,
+ * which the original leaves behind after its call to nullsub_3. */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 animCopyMarker;
+    u32 nameId;
 } SetAnimationResult;
 
-static SetAnimationResult set_object_animation(u32 object, u32 animation) {
-    SetAnimationResult res;
-    u32 name_id = LD16(object + oBattleObject_NameID);
+static SetAnimationResult set_object_animation(BattleObject *object, u32 animation) {
+    SetAnimationResult result;
+    u32 name_id = object->NameID;
 
     call_nullsub_3_object_setAnimation();
-    ST8(object + oBattleObject_CurAnim, animation);
-    ST8(object + oBattleObject_CurAnimCopy, 0xFF);
+    object->CurAnim = animation;
+    object->CurAnimCopy = ANIM_COPY_UNSET;
 
-    res.r0 = 0xFF;
-    res.r1 = name_id;
-    return res;
+    result.animCopyMarker = ANIM_COPY_UNSET;
+    result.nameId = name_id;
+    return result;
 }
 
-/* object_setAnimation(r0 = animation, r5 = object) -> r0 = 0xFF, r1 = NameID */
+/* object_setAnimation(animation, object) -> unset marker (0xFF), NameID */
 Next object_setAnimation(void) {
-    SetAnimationResult res = set_object_animation(R5, R0);
-    R0 = res.r0;
-    R1 = res.r1;
+    SetAnimationResult res = set_object_animation(G(BattleObject, R5), R0);
+    R0 = res.animCopyMarker;
+    R1 = res.nameId;
     RETURN_TO_CALLER();
 }
 

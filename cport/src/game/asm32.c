@@ -14098,15 +14098,17 @@ Next battle_getObjectPairOddByteClamped8_811774C(void) {
 }
 
 /* ── battle_getFixedSoundAttrValue_8117764 ── */
-/* battle_getFixedSoundAttrValue_8117764 (08117764-08117768, THUMB): returns the constant 9 in r0.
- * The original sets nothing else the caller reads (nz is clobbered). */
-static u32 get_constant_nine(void) {
-    return 9;
+/* Fixed sound attribute value returned by battle_getFixedSoundAttrValue_8117764.
+ * One of three fixed attribute getters used by battle_playObjectTripleSound_81176D0. */
+enum { FIXED_SOUND_ATTR_VALUE = 9 };
+
+static u32 get_fixed_sound_attr_value(void) {
+    return FIXED_SOUND_ATTR_VALUE;
 }
 
 /* battle_getFixedSoundAttrValue_8117764(lr = return address) -> r0 */
 Next battle_getFixedSoundAttrValue_8117764(void) {
-    R0 = get_constant_nine();
+    R0 = get_fixed_sound_attr_value();
     RETURN_TO_CALLER();
 }
 

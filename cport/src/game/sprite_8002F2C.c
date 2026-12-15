@@ -206,63 +206,72 @@ Next object_writeSubstructField30_8002FEC(void) {
 }
 
 /* ── sprite_setSubEntryPaletteBank_800304A ── */
-/* Result of sprite_setSubEntryPaletteBank_800304A: r2, r3, and the two
- * operands whose ADDS result reproduces the C and V flags. */
+/* Result of sprite_setSubEntryPaletteBank_800304A: the offset mask, the sub-entry
+ * address, and the two operands whose ADDS result reproduces the C and V flags. */
 typedef struct {
-    u32 r2;
+    u32 offset_mask;
     u32 flag_a;
     u32 flag_b;
-    u32 r3;
+    u32 sub_entry_addr;
 } PaletteBankResult;
+
+#define SIGN_BIT_MASK         0x80000000u
+#define SIGNED_MAX            0x7FFFFFFFu
+#define ALL_BITS_SET          0xFFFFFFFFu
+#define SUB_ENTRY_SELECT_MASK 0xF0
+#define PALETTE_BANK_MASK     0x0F
+#define PALETTE_BANK_SHIFT    4
+#define BANK_CARRY_SHIFT      28
 
 /* Pick operands a, b such that ADDS a, b leaves the wanted carry and overflow. */
 static void flag_operands_for(bool carry, bool overflow, u32 *a, u32 *b) {
     if (carry) {
         if (overflow) {
-            *a = 0x80000000u;  *b = 0x80000000u;  /* C=1, V=1 */
+            *a = SIGN_BIT_MASK;  *b = SIGN_BIT_MASK;  /* C=1, V=1 */
         } else {
-            *a = 0xFFFFFFFFu;  *b = 1;            /* C=1, V=0 */
+            *a = ALL_BITS_SET;   *b = 1;              /* C=1, V=0 */
         }
     } else {
         if (overflow) {
-            *a = 0x7FFFFFFFu;  *b = 1;            /* C=0, V=1 */
+            *a = SIGNED_MAX;     *b = 1;              /* C=0, V=1 */
         } else {
-            *a = 0;            *b = 0;            /* C=0, V=0 */
+            *a = 0;              *b = 0;              /* C=0, V=0 */
         }
     }
 }
 
-/* Set the palette bank nibble (high nibble of the byte at +0x15) of the
- * sub-entry selected by the byte at +2 of the base object.
- * The entry pointer is base + (byte at +2 & 0xF0), and the flags come from
- * the final ADDS that formed the entry pointer and from the LSL of the bank. */
-static PaletteBankResult set_sub_entry_palette_bank(u32 bank, u32 base) {
+/* Set the palette bank nibble (high nibble of the palette byte) of the
+ * sub-entry selected by the high nibble of the object's type byte.
+ * The flags come from the ADDS that formed the sub-entry address and from
+ * the LSL of the bank. object_addr is the numeric address of object. */
+static PaletteBankResult set_sub_entry_palette_bank(u32 bank, BattleObject *object, u32 object_addr) {
     PaletteBankResult res;
-    u32 offset = LD8(base + 2) & 0xF0;
-    u32 entry = offset + base;
+    u32 offset = object->Type & SUB_ENTRY_SELECT_MASK;
+    u32 sub_entry_addr = offset + object_addr;
+    BattleObject *sub_entry = (BattleObject *)((u8 *)object + offset);
 
-    /* Overflow of the ADDS that formed the entry pointer (signed add). */
-    bool overflow = ((((offset ^ entry) & (base ^ entry)) >> 31) & 1) != 0;
+    /* Overflow of the ADDS that formed the sub-entry address (signed add). */
+    bool overflow = ((((offset ^ sub_entry_addr) & (object_addr ^ sub_entry_addr)) >> 31) & 1) != 0;
 
-    /* Carry comes from bit 28 of the bank value shifted left by 4. */
-    bool carry = ((bank >> 28) & 1) != 0;
+    /* Carry comes from the bank value shifted left by 4. */
+    bool carry = ((bank >> BANK_CARRY_SHIFT) & 1) != 0;
 
     /* Replace the high nibble of the palette byte with the bank nibble. */
-    u32 old_byte = LD8(entry + 0x15);
-    u32 new_byte = (old_byte & 0x0F) | ((bank & 0x0F) << 4);
-    ST8(entry + 0x15, new_byte);
+    u32 old_byte = sub_entry->FuturePanelY;
+    u32 new_byte = (old_byte & PALETTE_BANK_MASK) | ((bank & PALETTE_BANK_MASK) << PALETTE_BANK_SHIFT);
+    sub_entry->FuturePanelY = new_byte;
 
-    res.r2 = 0xF0;
-    res.r3 = entry;
+    res.offset_mask = SUB_ENTRY_SELECT_MASK;
+    res.sub_entry_addr = sub_entry_addr;
     flag_operands_for(carry, overflow, &res.flag_a, &res.flag_b);
     return res;
 }
 
-/* sprite_setSubEntryPaletteBank_800304A(r0 = bank, r5 = base) -> r2, r3, flags C/V */
+/* sprite_setSubEntryPaletteBank_800304A(r0 = bank, r5 = object) -> r2, r3, flags C/V */
 Next sprite_setSubEntryPaletteBank_800304A(void) {
-    PaletteBankResult res = set_sub_entry_palette_bank(R0, R5);
-    R2 = res.r2;
-    R3 = res.r3;
+    PaletteBankResult res = set_sub_entry_palette_bank(R0, G(BattleObject, R5), R5);
+    R2 = res.offset_mask;
+    R3 = res.sub_entry_addr;
     SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }

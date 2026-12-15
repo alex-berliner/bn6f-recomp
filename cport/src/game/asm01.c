@@ -106,21 +106,21 @@ Next battle_startOrRestartEffectsOverlay_801FE24(void) {
 
 /* ── battle_getSubstateFinishedFlag_801FE5E ── */
 /* battle_getSubstateFinishedFlag_801FE5E: 0801FE5E-0801FE64 THUMB, bn6f asm01.s:66
- * Returns the substate-finished byte (r0) and the address of its struct (r3).
- * Neither flags nor other registers are touched. */
+ * Returns the substate-finished byte and the address of its struct.
+ * Flags and other registers are not touched. */
 typedef struct {
-    u32 struct_addr;   /* r3: address of eStruct203F7D8 */
-    u32 finished;      /* r0: zero-extended byte at that address */
+    u32 struct_addr;   /* address of eStruct203F7D8 */
+    u32 finished;      /* zero-extended byte at offset 0 of that struct */
 } SubstateFinishedRead;
 
 static SubstateFinishedRead read_substate_finished_flag(void) {
     SubstateFinishedRead read;
     read.struct_addr = A_eStruct203F7D8;
-    read.finished = LD8(read.struct_addr);
+    read.finished = eStruct203F7D8.Unk_00;
     return read;
 }
 
-/* battle_getSubstateFinishedFlag_801FE5E(lr) -> r0 = finished flag, r3 = struct address */
+/* battle_getSubstateFinishedFlag_801FE5E: returns the finished flag and the struct address */
 Next battle_getSubstateFinishedFlag_801FE5E(void) {
     SubstateFinishedRead read = read_substate_finished_flag();
     R0 = read.finished;
