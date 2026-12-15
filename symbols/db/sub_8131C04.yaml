@@ -2,9 +2,9 @@ name: sub_8131C04
 address: '0x08131C04'
 kind: function
 status: probable
-summary: 'Proposed name: e_linkDispatchSubStateTick_8131C04. Gets a record pointer from sub_81312EC, reads
-  the byte at offset 0xC as a sub-state index, and calls the matching handler from a three-entry function
-  pointer table (sub_8131C2C, sub_8131CAC, sub_8131D80).'
+summary: 'Proposed name: e_linkDispatchSubStateTick_8131C04. Gets a record pointer from sub_81312EC, reads the byte
+  at offset 0xC as a sub-state index, and calls the matching handler from a three-entry function pointer table (sub_8131C2C,
+  sub_8131CAC, sub_8131D80).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,22 +23,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function calls sub_81312EC and stores the returned pointer in r5, then loads the byte at
-    r5+0xC as the index.
+  detail: The function calls sub_81312EC and stores the returned pointer in r5, then loads the byte at r5+0xC as
+    the index.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131C04' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The index is shifted left by 2 and used to load a word from the table at off_8131C20, which
-    holds the three handler addresses, each with the Thumb bit set.
+  detail: The index is shifted left by 2 and used to load a word from the table at off_8131C20, which holds the
+    three handler addresses, each with the Thumb bit set.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The call is made with 'mov lr, pc' followed by 'bx r0', a standard indirect call to the selected
-    handler, so the dispatch is as described.
+  detail: The call is made with 'mov lr, pc' followed by 'bx r0', a standard indirect call to the selected handler,
+    so the dispatch is as described.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller e_linkMatchObjectUpdate is a probable per-frame state machine, which fits a sub-state
-    dispatch. The index is not bounds checked in this code.
+  detail: The caller e_linkMatchObjectUpdate is a probable per-frame state machine, which fits a sub-state dispatch.
+    The index is not bounds checked in this code.
 open_questions:
 - What sub_81312EC returns and what the three handlers do is not shown. sub_8131C2C is only described as a table
   shuffle, which does not confirm the handler's purpose.
@@ -54,3 +54,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

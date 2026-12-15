@@ -18,14 +18,14 @@ evidence:
     counter and makes the sprite unscalable.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly is the same push {lr}, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop
-    {pc} wrapper, with no other logic.
+  detail: The assembly is the same push {lr}, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop {pc} wrapper,
+    with no other logic.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116FD4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The confirmed stateDispatcher_3states_8116E10 reads a state index and tail-calls one of three
-    handlers, which fits this function being a state handler.
+  detail: The confirmed stateDispatcher_3states_8116E10 reads a state index and tail-calls one of three handlers,
+    which fits this function being a state handler.
 open_questions:
 - The owning object type is not shown. The battleObject prefix is a guess from the caller's name pattern and the
   state dispatch.
@@ -41,3 +41,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

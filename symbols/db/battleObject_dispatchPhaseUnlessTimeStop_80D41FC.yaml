@@ -1,0 +1,68 @@
+name: battleObject_dispatchPhaseUnlessTimeStop_80D41FC
+address: '0x080D41FC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchPhaseUnlessTimeStop_80D41FC. Runs the battle object''s phase
+  handler for its current phase each frame, but skips it while battle_isTimeStop reports a time stop.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectPerFrameTick calls this as part of its standard per-frame pipeline, so it is the
+    per-frame phase driver for the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D41FC|battleObject_dispatchPhaseUnlessTimeStop_80D41FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It first calls battle_isTimeStop and returns early if the result is nonzero, then indexes a
+    four-entry jump table by oBattleObject_CurPhase and calls the chosen handler.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table entries are sub_80D4228, sub_80D4242, sub_80D42B0 and battle_waitBattleOverThenAdvanceAction,
+    which form a phase sequence ending in a wait-for-battle-end phase.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls battle_isTimeStop first and branches to the return when r0 is nonzero, so
+    the handler is skipped during a time stop. The C matches this with the early return.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D41FC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'When the time stop is clear, it reads CurPhase as a byte, uses it as an offset into off_80D4218,
+    and calls the handler through blx. The table holds four handlers: sub_80D4228, sub_80D4242, sub_80D42B0,
+    and battle_waitBattleOverThenAdvanceAction.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_isTimeStop is confirmed and matches the time-stop test here. battle_objectPerFrameTick
+    is the caller that runs this function each frame, which fits the per-frame dispatch.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The game-level meaning of the individual phases 0 to 3 is only partly known, and sub_80D42B0 is not
+  read here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80D41FC -> battleObject_dispatchPhaseUnlessTimeStop_80D41FC
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D41FC

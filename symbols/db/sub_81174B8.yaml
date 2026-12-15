@@ -18,14 +18,14 @@ evidence:
     it zeros the scale counter and makes the sprite unscalable.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The body is push {lr}, a single call to sprite_clearScaleCounterAndMakeUnscalable_804668A, and
-    pop {pc}. Nothing else happens in this function.
+  detail: The body is push {lr}, a single call to sprite_clearScaleCounterAndMakeUnscalable_804668A, and pop {pc}.
+    Nothing else happens in this function.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81174B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sprite_dispatchVariantObjectState runs per-state handlers, so this is one of those
-    step routines. The clearing behaviour is confirmed through the callee.
+  detail: The caller sprite_dispatchVariantObjectState runs per-state handlers, so this is one of those step routines.
+    The clearing behaviour is confirmed through the callee.
 open_questions:
 - Which state index this handler is assigned to, and whether it is only used for init or teardown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -40,3 +40,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

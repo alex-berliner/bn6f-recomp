@@ -1,0 +1,72 @@
+name: dollThunderObject_markPanelRow_80D584E
+address: '0x080D584E'
+kind: function
+status: probable
+summary: 'Proposed name: dollThunderObject_markPanelRow_80D584E. When the object''s timer equals Param2,
+  it sweeps along its row from its own panel in its facing direction, calling sub_80D5874 on each column
+  until the column becomes 0 or passes 6.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dollThunderObject_update_80D5806 calls this function from its per-frame update, and that update
+    is described as marking up to five linked objects when its timer runs out. This loop is the likely
+    source of that marking.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D584E|dollThunderObject_markPanelRow_80D584E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It compares Timer with Param2, reads the front direction, then loops over up to 7 panel columns,
+    calling sub_80D5874 on each and stopping when the column result is zero or passes column 6.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly compares the Timer halfword with Param2 and returns early if they differ, so the
+    sweep runs only when the timer has reached Param2.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D584E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first call to sub_80D5874 uses the object's PanelX as the starting column, so the object's
+    own panel is handled first. After each call the loop adds the facing direction from object_getFrontDirection
+    to the column.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop ends when the column is 0 or greater than 6 (signed compare), which is the edge of
+    the field in the code's terms. The PanelY value is never changed, so the walk stays on one row.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The Python-free C sweep_columns_ahead matches the assembly step for step, including the slot
+    pointer that advances by 4 for each column.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The bounds check and the meaning of the 0x64 offset (an object list slot, judging by the stride of 4)
+  are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80D584E -> dollThunderObject_markPanelRow_80D584E
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D584E

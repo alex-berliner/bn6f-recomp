@@ -1,0 +1,75 @@
+name: battleObject_initSpriteAndCollision_80D538C
+address: '0x080D538C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80D538C. Initializes a new battle object.
+  It places the object on its panel, sets Z, loads its sprite and animation, sets palette and flip, and
+  creates its collision data. If collision data cannot be created it frees the object. Otherwise it sets
+  up collision, presents it and moves the object into the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0x80_80D535C is a per-frame state machine with working and destroy states. This
+    function is the setup step that ends by writing CUR_STATE_UPDATE, so it acts as the entry state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D538C|battleObject_initSpriteAndCollision_80D538C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_setCoordinatesFromPanels, sprite_load, sprite_setAnimation, sprite_setPalette
+    and sprite_setFlip in turn, which is typical object setup. If object_createCollisionData returns zero,
+    it calls object_freeMemory and exits. Otherwise it calls object_setupCollisionData and object_presentCollisionData.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly first calls object_setCoordinatesFromPanels, which places the object on its panel.
+    It then loads the sprite with sprite_load, sets no-shadow, sets animation 0, and calls sprite_loadAnimationData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D538C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After object_createCollisionData, tst r0 and bne check the result. A zero result branches to
+    object_freeMemory and returns. A nonzero result runs object_setupCollisionData, object_setCollisionHitEffect,
+    object_clearCollisionRegion and object_presentCollisionData, then stores CUR_STATE_UPDATE in the state
+    field.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C is only a single call to init_airborne_object, which does not appear in the assembly.
+    The meaning is therefore taken from the assembly, not the C. The C does not confirm the summary by
+    itself.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The neighbour statuses are confirmed for the sprite, collision and free calls, which supports
+    the reading of each step.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact meaning of the 0xa00000 Z value and the sprite load arguments (0x80, 0x10, 5) is not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80D538C -> battleObject_initSpriteAndCollision_80D538C
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D538C

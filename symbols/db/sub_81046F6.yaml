@@ -2,10 +2,9 @@ name: sub_81046F6
 address: '0x081046F6'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_chargeWindupStepTick_81046F6. Charge-up windup step for an AI attack:
-  on first run it sets the animation, spawns front-panel effects and starts a 120-frame step timer; afterwards
-  it replays a charge sound every 16 frames and sets the next attack step (HitElement 0x1C) when the step
-  timer runs out.'
+summary: 'Proposed name: aiAttack_chargeWindupStepTick_81046F6. Charge-up windup step for an AI attack: on first
+  run it sets the animation, spawns front-panel effects and starts a 120-frame step timer; afterwards it replays
+  a charge sound every 16 frames and sets the next attack step (HitElement 0x1C) when the step timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -25,23 +24,22 @@ evidence:
     a state change.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On the first call (AttackElement is 0) the code sets AttackElement to 4, writes animation 0x45
-    to CurAnim, calls object_setCounterTime and sub_81050F2, and plays two sound effects (0x92 and 0x9B
-    offset by 0xFF).
+  detail: On the first call (AttackElement is 0) the code sets AttackElement to 4, writes animation 0x45 to CurAnim,
+    calls object_setCounterTime and sub_81050F2, and plays two sound effects (0x92 and 0x9B offset by 0xFF).
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81046F6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first call loads StepTimer with 0x78 (120 frames) and ChargeCycles with 0x10 (16). It calls
-    objectSetTimerAttrs only when ScratchVar is nonzero.
+  detail: The first call loads StepTimer with 0x78 (120 frames) and ChargeCycles with 0x10 (16). It calls objectSetTimerAttrs
+    only when ScratchVar is nonzero.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Later calls decrement ChargeCycles. When it drops to zero or below, the second charge sound
-    plays again and ChargeCycles resets to 0x10, which gives the repeating charge cycle.
+  detail: Later calls decrement ChargeCycles. When it drops to zero or below, the second charge sound plays again
+    and ChargeCycles resets to 0x10, which gives the repeating charge cycle.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Later calls decrement StepTimer. When it reaches zero or below, HitElement is set to 0x1C, which
-    hands control to the next attack step through the HitElement dispatcher.
+  detail: Later calls decrement StepTimer. When it reaches zero or below, HitElement is set to 0x1C, which hands
+    control to the next attack step through the HitElement dispatcher.
 open_questions:
 - The meaning of sub_81050F2 and the exact attack that uses HitElement 0x1C are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -56,3 +54,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

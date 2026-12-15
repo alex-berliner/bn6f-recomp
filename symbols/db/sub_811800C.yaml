@@ -2,9 +2,9 @@ name: sub_811800C
 address: '0x0811800C'
 kind: function
 status: probable
-summary: 'Proposed name: battle_beastSpStepHalfwayToTarget_811800C. Each call moves the value at +0x14
-  halfway toward the target at +0x16 using calc_stepHalfwayToTarget_8118320. When the two values match,
-  it sets the state byte at +0x0A to 8 and the halfword at +0x12 to 2.'
+summary: 'Proposed name: battle_beastSpStepHalfwayToTarget_811800C. Each call moves the value at +0x14 halfway toward
+  the target at +0x16 using calc_stepHalfwayToTarget_8118320. When the two values match, it sets the state byte
+  at +0x0A to 8 and the halfword at +0x12 to 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,14 +32,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the store, it compares target and current. On equality it writes 8 to [r5,#0xa] and 2
-    to [r5,#0x12], which matches the C in ease_toward_target.
+  detail: After the store, it compares target and current. On equality it writes 8 to [r5,#0xa] and 2 to [r5,#0x12],
+    which matches the C in ease_toward_target.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee is confirmed to return the midpoint between current and target, so repeated calls
-    converge on the target.
+  detail: The callee is confirmed to return the midpoint between current and target, so repeated calls converge
+    on the target.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
@@ -62,3 +62,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

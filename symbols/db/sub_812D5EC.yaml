@@ -2,8 +2,8 @@ name: sub_812D5EC
 address: '0x0812D5EC'
 kind: function
 status: probable
-summary: 'Proposed name: battle_placeChipPackSpriteTriple_812D5EC. Moves the three consecutive sprite
-  entries starting at id 0xC6 to the fixed screen position (0x58, 0).'
+summary: 'Proposed name: battle_placeChipPackSpriteTriple_812D5EC. Moves the three consecutive sprite entries starting
+  at id 0xC6 to the fixed screen position (0x58, 0).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,22 +18,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm34.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function calls sprite_setPositionForIdRange3_8119854 with id 0xC6, x 0x58 and y 0, all fixed
-    constants, which matches moving a group of three sprites to a fixed position.
+  detail: The function calls sprite_setPositionForIdRange3_8119854 with id 0xC6, x 0x58 and y 0, all fixed constants,
+    which matches moving a group of three sprites to a fixed position.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D5EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm34.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee is confirmed to move ids firstId to firstId+2 to the given (x, y) position, so the
-    three-entry group is supported.
+  detail: The callee is confirmed to move ids firstId to firstId+2 to the given (x, y) position, so the three-entry
+    group is supported.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: submenu_getWork is called and its result is stored in r7, but r7 is not used afterwards in this
-    routine. This does not change the meaning.
+  detail: submenu_getWork is called and its result is stored in r7, but r7 is not used afterwards in this routine.
+    This does not change the meaning.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The chip-pack part of the name rests on the caller battle_renderChipPackScreenTilemap, which
-    is only probable. The function body itself does not show chip-pack content.
+  detail: The chip-pack part of the name rests on the caller battle_renderChipPackScreenTilemap, which is only probable.
+    The function body itself does not show chip-pack content.
 open_questions:
 - What the three sprite entries depict is not stated, and the saved submenu work pointer is not used in the shown
   code.
@@ -49,3 +49,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_8132664
 address: '0x08132664'
 kind: function
 status: probable
-summary: 'Proposed name: e_refreshPackScreenNaviId_8132664. Computes the pack screen navi id and stores
-  it in the current pack screen navi byte.'
+summary: 'Proposed name: e_refreshPackScreenNaviId_8132664. Computes the pack screen navi id and stores it in the
+  current pack screen navi byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -24,9 +24,9 @@ evidence:
   result: '7 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The callee descriptions match: the first builds the packed id from the screen table and the
-    navi choice, and the second stores it in the global byte. sub_812A168 is described as setting up the
-    packed screen ID during link screen setup, which fits.'
+  detail: 'The callee descriptions match: the first builds the packed id from the screen table and the navi choice,
+    and the second stores it in the global byte. sub_812A168 is described as setting up the packed screen ID during
+    link screen setup, which fits.'
 open_questions:
 - Whether the callers always refresh on entry or only on some events.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -41,3 +41,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

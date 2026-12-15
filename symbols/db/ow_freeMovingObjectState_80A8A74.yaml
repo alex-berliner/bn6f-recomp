@@ -1,0 +1,53 @@
+name: ow_freeMovingObjectState_80A8A74
+address: '0x080A8A74'
+kind: function
+status: probable
+summary: 'Proposed name: ow_freeMovingObjectState_80A8A74. Frees an overworld map object by calling FreeOverworldMapObject;
+  it is the free state handler of the moving-object update.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_dispatchMovingObjectState_80A89DC calls the init, move or free handler chosen by the state
+    byte at +8, and this function is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8A74|ow_freeMovingObjectState_80A8A74'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body only calls FreeOverworldMapObject and returns, so its sole effect is releasing the
+    object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The whole body is push, a single call to FreeOverworldMapObject, then pop. It does nothing else,
+    so it is a pure free wrapper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8A74' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The probable caller ow_dispatchMovingObjectState_80A89DC picks init, move or free by the state
+    byte, which places this function in the free slot. The word flying comes from that caller's description,
+    not from this code.
+open_questions:
+- Which state value selects this handler in the dispatcher is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80A8A74 -> ow_freeMovingObjectState_80A8A74
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A8A74

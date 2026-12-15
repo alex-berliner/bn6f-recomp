@@ -2,10 +2,9 @@ name: sub_8100B72
 address: '0x08100B72'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_hitTwoPanelsAheadStep_8100B72. Runs one attack step. On the first call
-  it sets AttackElement to 4, switches to animation 7, sets a counter time of 0x12, calls ai_attackTwoPanelsAheadOfTarget,
-  plays sound effect 0x99 and starts a 0x1e frame timer. When the timer runs out it sets HitElement to
-  0x14.'
+summary: 'Proposed name: aiAttack_hitTwoPanelsAheadStep_8100B72. Runs one attack step. On the first call it sets
+  AttackElement to 4, switches to animation 7, sets a counter time of 0x12, calls ai_attackTwoPanelsAheadOfTarget,
+  plays sound effect 0x99 and starts a 0x1e frame timer. When the timer runs out it sets HitElement to 0x14.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,20 +21,19 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The first call does the work: it sets AttackElement and CurAnim, calls object_setCounterTime
-    with 0x12, calls ai_attackTwoPanelsAheadOfTarget, plays sound 0x99 through PlaySoundEffect and loads
-    StepTimer with 0x1e.'
+  detail: 'The first call does the work: it sets AttackElement and CurAnim, calls object_setCounterTime with 0x12,
+    calls ai_attackTwoPanelsAheadOfTarget, plays sound 0x99 through PlaySoundEffect and loads StepTimer with 0x1e.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100B72' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The later branch counts StepTimer down and, when it expires, stores 0x14 in HitElement, so the
-    hit element is set after a short wait as the summary says.
+  detail: The later branch counts StepTimer down and, when it expires, stores 0x14 in HitElement, so the hit element
+    is set after a short wait as the summary says.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackTwoPanelsAheadOfTarget is described as hitting the panel in front of the target and
-    the one above it, which matches the strike part. PlaySoundEffect is confirmed as a sound starter,
-    which matches the sound part. Both neighbour descriptions support the meaning.
+  detail: ai_attackTwoPanelsAheadOfTarget is described as hitting the panel in front of the target and the one above
+    it, which matches the strike part. PlaySoundEffect is confirmed as a sound starter, which matches the sound
+    part. Both neighbour descriptions support the meaning.
 open_questions:
 - The exact role of the counter time 0x12 and the meaning of animation 7 are not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -50,3 +48,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

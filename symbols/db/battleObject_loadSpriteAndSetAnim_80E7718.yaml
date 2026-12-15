@@ -1,0 +1,64 @@
+name: battleObject_loadSpriteAndSetAnim_80E7718
+address: '0x080E7718'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_loadSpriteAndSetAnim_80E7718. Loads sprite 0x80 with its animation
+  data, sets animation 0x0B and palette 2, sets the update state, and then waits on a timer before freeing
+  the object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller t4_0x60_80E76F8 is a per-frame state handler that runs the routine for the current
+    state and then waits out a timer and frees the object. This function is one of those state routines,
+    so it is the setup step for the object's visual state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7718|battleObject_loadSpriteAndSetAnim_80E7718'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sprite_load with fixed arguments, then sprite_loadAnimationData, sprite_noShadow, sprite_setAnimation
+    with animation 0xB, sprite_update, and sprite_setPalette with palette 2. It sets the object's flag
+    bit 2 and writes CUR_STATE_UPDATE into the current state field, then tail-waits with object_waitTimerThenFree.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls sprite_load with 0x80, 0x14 and 5, then sprite_loadAnimationData and sprite_noShadow.
+    This is the sprite load step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7718' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The value 0x0B is stored to both CurAnim and CurAnimCopy, then passed to sprite_setAnimation.
+    This is the first animation.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sprite_setPalette is called with 2, and CurStateActionPhaseAndPhaseInitialized is set to CUR_STATE_UPDATE.
+    This is the palette and update state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function ends with a tail to object_waitTimerThenFree, which is probable. The caller t4_0x60_80E76F8
+    is also probable, so the wait-then-free step is only lightly supported.
+open_questions:
+- The meaning of sprite id 0x80, the 0x14 and 5 arguments, and what the object represents in game are
+  not visible in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E7718 -> battleObject_loadSpriteAndSetAnim_80E7718
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E7718

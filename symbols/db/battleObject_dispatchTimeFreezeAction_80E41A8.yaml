@@ -1,0 +1,59 @@
+name: battleObject_dispatchTimeFreezeAction_80E41A8
+address: '0x080E41A8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E41A8. Dispatches to the handler for
+  the current action stage of a time-freeze battle object, chosen by the CurAction byte: dim the screen,
+  draw the chip name, run the middle handler sub_80E41CC, or undim the screen.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function indexes a four-entry jump table by oBattleObject_CurAction and calls the handler
+    found there. The entries are object_dimScreen, object_drawChipName, sub_80E41CC and object_undimScreen,
+    which form a begin, middle and end sequence.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t4_0x34_80E4188 is described as a state dispatcher for a time-freeze type that uses the same
+    begin and end handlers as type 0x33. This function is the shared action dispatcher, and sub_80E41CC
+    is the middle handler it calls.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E41A8|battleObject_dispatchTimeFreezeAction_80E41A8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the CurAction byte from the object at r5 and uses it as a direct byte index
+    into a four-entry pointer table, then calls the selected handler with bx r1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E41A8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds object_dimScreen, object_drawChipName, sub_80E41CC and object_undimScreen in
+    that order, which matches the summary's four stages.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80E41CC is the same kind of table dispatcher, one level down, and it is listed as the middle-stage
+    handler here, so the stage structure is consistent.
+open_questions:
+- The meaning of CurAction values beyond the four table entries is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E41A8 -> battleObject_dispatchTimeFreezeAction_80E41A8
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E41A8

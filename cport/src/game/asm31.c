@@ -5871,7 +5871,7 @@ static inline call_object_getPanelRegion_result call_object_getPanelRegion(u32 r
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r7; } call_sub_80D0F0C_result;
-/* register form: generated wrapper: sub_80D0F0C has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnPanelHitChild_80D0F0C has no typed C interface yet */
 static inline call_sub_80D0F0C_result call_sub_80D0F0C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -5880,7 +5880,7 @@ static inline call_sub_80D0F0C_result call_sub_80D0F0C(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80D0F0C);
+    GUEST_CALL(battleObject_spawnPanelHitChild_80D0F0C);
     return (call_sub_80D0F0C_result){ R0, R1, R2, R3, R5, R7 };
 }
 
@@ -5900,7 +5900,7 @@ typedef struct {
 
 /* Apply the object's element to every panel of a region around it.
  * effectVariant selects the region shape (and, +1, the effect passed on to
- * sub_80D0F0C). */
+ * battleObject_spawnPanelHitChild_80D0F0C). */
 static panel_region_flags apply_element_to_panel_region(u32 effectVariant, u32 obj) {
     panel_region_flags flags;
 
@@ -5930,7 +5930,7 @@ static panel_region_flags apply_element_to_panel_region(u32 effectVariant, u32 o
         return flags;
     }
 
-    /* sub_80D0F0C receives whatever r3 the previous call left behind */
+    /* battleObject_spawnPanelHitChild_80D0F0C receives whatever r3 the previous call left behind */
     u32 carriedR3 = region.r3;
     s32 i = (s32)panelCount - 1;
     do {
@@ -12560,7 +12560,7 @@ Next object_collectOpenPanelOffsets(void) {
 /* ── sub_80BAA0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; } call_sub_80D7C7E_result;
-/* register form: generated wrapper: sub_80D7C7E has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnChildOnPanel_80D7C7E has no typed C interface yet */
 static inline call_sub_80D7C7E_result call_sub_80D7C7E(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -12570,7 +12570,7 @@ static inline call_sub_80D7C7E_result call_sub_80D7C7E(u32 r0, u32 r1, u32 r2, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80D7C7E);
+    GUEST_CALL(battleObject_spawnChildOnPanel_80D7C7E);
     return (call_sub_80D7C7E_result){ R1, R2, R3, R5 };
 }
 
@@ -12584,7 +12584,7 @@ typedef struct {
     s32 count;      /* entry count last read from the object */
 } PanelSpawnResult;
 
-/* Call sub_80D7C7E once for every panel in the object's panel list
+/* Call battleObject_spawnChildOnPanel_80D7C7E once for every panel in the object's panel list
  * (at least once; the count is re-read after each call). */
 static PanelSpawnResult spawn_on_listed_panels(u32 obj) {
     PanelSpawnResult result;
@@ -18834,14 +18834,14 @@ static inline call_PlaySoundEffect_result_battle_slideToOwnPanelPhase call_PlayS
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_sub_80E7896_result;
-/* register form: generated wrapper: sub_80E7896 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnLinkedChildObject_80E7896 has no typed C interface yet */
 static inline call_sub_80E7896_result call_sub_80E7896(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_80E7896);
+    GUEST_CALL(battleObject_spawnLinkedChildObject_80E7896);
     return (call_sub_80E7896_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -18920,7 +18920,7 @@ static SlidePhaseResult slide_to_own_panel(u32 obj_addr) {
         call_sub_80E7896_result effect = call_sub_80E7896(sound.r1, sound.r2, sound.r3, 1, obj_addr);
         ST32(obj_addr + oBattleObject_ExtraVars, effect.r0);
 
-        /* The flags are the ones sub_80E7896 left */
+        /* The flags are the ones battleObject_spawnLinkedChildObject_80E7896 left */
         u32 effect_flag_value = effect.z ? 0u : (effect.n ? 0x80000000u : 1u);
         return slide_result(effect.r0, effect_flag_value, effect.c, effect.v);
     }
@@ -18978,10 +18978,10 @@ Next battle_slideToOwnPanelPhase(void) {
 /* ── battle_objectTimedSelfDestructUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_sub_80E78AE_result;
-/* register form: generated wrapper: sub_80E78AE has no typed C interface yet */
+/* register form: generated wrapper: battleObject_requestDespawnIfValid_80E78AE has no typed C interface yet */
 static inline call_sub_80E78AE_result call_sub_80E78AE(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E78AE);
+    GUEST_CALL(battleObject_requestDespawnIfValid_80E78AE);
     return (call_sub_80E78AE_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -35628,7 +35628,7 @@ static inline call_object_getFrontDirection_result_sub_80BFD02 call_object_getFr
 }
 
 typedef struct { u32 r0, r3, r5, r7; } call_sub_80D07A0_result;
-/* register form: generated wrapper: sub_80D07A0 has no typed C interface yet */
+/* register form: generated wrapper: ai_spawnPanelAttackHit_80D07A0 has no typed C interface yet */
 static inline call_sub_80D07A0_result call_sub_80D07A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -35637,7 +35637,7 @@ static inline call_sub_80D07A0_result call_sub_80D07A0(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80D07A0);
+    GUEST_CALL(ai_spawnPanelAttackHit_80D07A0);
     return (call_sub_80D07A0_result){ R0, R3, R5, R7 };
 }
 
@@ -35653,7 +35653,7 @@ typedef struct {
     u32 r3;
 } PanelPatternResult;
 
-/* Spawn one object (sub_80D07A0) on each panel of the chosen pattern, measured
+/* Spawn one object (ai_spawnPanelAttackHit_80D07A0) on each panel of the chosen pattern, measured
  * from the user's panel and mirrored to face the user's front.
  * Returns the values the original leaves in r2 and r3. */
 static PanelPatternResult spawn_panel_pattern(u32 pattern, u32 variant, u32 user) {
@@ -54676,10 +54676,10 @@ static void update_collision_panels(u32 obj) {
     GUEST_CALL(object_updateCollisionPanels);
 }
 
-/* register form: calls sub_80C5050 outside this file, which has no typed C interface yet */
+/* register form: calls battleObject_spawnImpactEffectsAndShake_80C5050 outside this file, which has no typed C interface yet */
 static void sub_80c5050(u32 obj) {
     R5 = obj;
-    GUEST_CALL(sub_80C5050);
+    GUEST_CALL(battleObject_spawnImpactEffectsAndShake_80C5050);
 }
 
 /* register form: calls object_crackPanel outside this file, which has no typed C interface yet */

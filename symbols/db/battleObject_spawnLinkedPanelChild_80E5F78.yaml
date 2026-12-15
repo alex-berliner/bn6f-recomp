@@ -1,0 +1,69 @@
+name: battleObject_spawnLinkedPanelChild_80E5F78
+address: '0x080E5F78'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnLinkedPanelChild_80E5F78. Spawns a type 4 object with index
+  0x4B through object_spawnType4 and, if it succeeds, sets the child''s panel position, element, related
+  parent pointer, alliance and direction from the parent, damage counter field and chip ID. Returns the
+  child or 0 in r0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType4 with object type 0x4B, then stores the panel X, panel Y
+    and element from the caller's registers into the new object. It also writes the parent pointer (r5)
+    into RelatedObject1Ptr and copies the parent's AllianceAndDirectionFlip. It returns early if the spawn
+    failed.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_802CCAE, which has no description. The callee object_spawnType4
+    is described as a wrapper that spawns a type 4 object and runs its initializer, which matches the
+    spawn-and-link role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5F78|battleObject_spawnLinkedPanelChild_80E5F78'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly sets r0 to 0x4b and calls object_spawnType4, then moves the spawned object from
+    r5 into r0 and branches on zero, so the zero test is on the child. The C reads the child from spawned.r5
+    for the same reason.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5F78' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On success the code stores the panel X, panel Y and element from the restored arguments, stores
+    the parent pointer r5 at RelatedObject1Ptr, copies the parent's AllianceAndDirectionFlip with ldrh
+    and strh, and stores r6 and r7 to the damage field and ChipID. The C matches each store.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The returned r1 holds the copied alliance and flip value on success, which matches the C's result.r1
+    assignment.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions:
+- The exact game effect of the spawned type 4 object and what sub_802CCAE uses it for are not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E5F78 -> battleObject_spawnLinkedPanelChild_80E5F78
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E5F78

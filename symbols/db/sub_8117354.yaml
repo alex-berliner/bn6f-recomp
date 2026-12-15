@@ -18,18 +18,17 @@ evidence:
     to byte data blocks follows it in the same region, which suggests a sibling routine uses those blocks.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The body is only push {lr}, a call to sprite_clearScaleCounterAndMakeUnscalable_804668A, and
-    pop {pc}. It does nothing else, so its whole behaviour is that call.
+  detail: The body is only push {lr}, a call to sprite_clearScaleCounterAndMakeUnscalable_804668A, and pop {pc}.
+    It does nothing else, so its whole behaviour is that call.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117354' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The data tables that follow the function are not part of its code. The function itself has no
-    table logic.
+  detail: The data tables that follow the function are not part of its code. The function itself has no table logic.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sprite_dispatchStateHandler selects one of several handlers by a state byte, which
-    fits this being one state-specific handler. The callee is confirmed, so the behaviour is firm.
+  detail: The caller sprite_dispatchStateHandler selects one of several handlers by a state byte, which fits this
+    being one state-specific handler. The callee is confirmed, so the behaviour is firm.
 open_questions:
 - The table of six data blocks is not referenced inside this function, so its exact role and the meaning of the
   state it handles are unknown.
@@ -45,3 +44,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

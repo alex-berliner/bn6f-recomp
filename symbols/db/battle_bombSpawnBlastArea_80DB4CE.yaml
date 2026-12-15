@@ -1,0 +1,75 @@
+name: battle_bombSpawnBlastArea_80DB4CE
+address: '0x080DB4CE'
+kind: function
+status: probable
+summary: 'Proposed name: battle_bombSpawnBlastArea_80DB4CE. Shakes the screen, spawns two dimming collision
+  regions on the object''s panel (both dealing 100 damage while keeping the upper bits of the damage word),
+  then spawns a type-0 effect object on each of the 9 panels of a 3x3 area around it, with the x offsets
+  mirrored by facing direction.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_bombUpdate calls this function when a bomb timer expires and the object snaps to its
+    panel, which fits an explosion routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB4CE|battle_bombSpawnBlastArea_80DB4CE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls camera_initShakeEffect_80302a8 with a shake value, spawns two dimming collision
+    regions at the object's panel, and then loops nine times. Each loop step applies a signed offset from
+    byte_80DB540 scaled by object_getFrontDirection, converts the panel to coordinates with object_getCoordinatesForPanels,
+    and calls spawn_t1_0x0_EffectObject. The nine offsets form a 3x3 area including the centre.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls camera_initShakeEffect_80302a8 with 3 and 45, then calls object_spawnDimmingCollisionRegion
+    twice using the object's PanelX and PanelY, with the two different collision values 0x405FF0A and
+    0x405FF0C.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB4CE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table at byte_80DB540 holds 9 (dx, dy) pairs covering -1 to 1 on both axes, which is a 3x3
+    area. Each dx is multiplied by the result of object_getFrontDirection, which matches the mirroring
+    in the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop passes each panel's coordinates through object_getCoordinatesForPanels and then calls
+    spawn_t1_0x0_EffectObject with effect type 0, so the effect spawns on every panel of the area.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller, battle_bombUpdate, is a per-frame bomb update, which supports the bomb part
+    of the name.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact meaning of the two dimming regions and the timer-derived value passed to them is not confirmed.
+  It is also unclear whether the effect is damage-dealing or purely visual.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80DB4CE -> battle_bombSpawnBlastArea_80DB4CE
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DB4CE

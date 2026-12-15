@@ -1,0 +1,65 @@
+name: battleObject_initLobbedSprite_80DA620
+address: '0x080DA620'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initLobbedSprite_80DA620. Initializes a lobbed battle object: snaps
+  it to its panel, sets its height to 0x5A, loads and configures its sprite (no shadow, animation 0x55,
+  palette 0, flip from facing), and sets its state to update.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0xa8_80DA5FC is the state dispatcher for a lobbed battle object, so this function
+    is the setup that prepares that object before its per-state handler runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA620|battleObject_initLobbedSprite_80DA620'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It places the object on its panel, sets a Z height of 0x5A, loads sprite 0x80, disables the
+    shadow, sets animation 0x55 and palette 0, applies the facing flip, and sets the state to CUR_STATE_UPDATE.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls object_setCoordinatesFromPanels first, so the object's pixel position is taken from
+    its panel grid position before anything else.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA620' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores 0x5A into oBattleObject_Z16, which sets the starting height of the arc.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads a sprite with sprite_load, calls sprite_noShadow, sets bit 2 of the object flags, then
+    writes animation 0x55 to both the current animation and its copy. It then calls sprite_setAnimation
+    and sprite_loadAnimationData.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets palette 0 and sets the flip from object_getFlip, so the sprite faces the right way for
+    its side.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It finishes by writing CUR_STATE_UPDATE to the state field. The dispatcher t3_0xa8_80DA5FC handles
+    that state each frame, which fits a one-time setup routine.
+open_questions:
+- The meaning of sprite 0x80 and animation 0x55 is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80DA620 -> battleObject_initLobbedSprite_80DA620
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DA620

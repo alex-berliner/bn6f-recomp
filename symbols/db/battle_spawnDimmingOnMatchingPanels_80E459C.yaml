@@ -1,0 +1,65 @@
+name: battle_spawnDimmingOnMatchingPanels_80E459C
+address: '0x080E459C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnDimmingOnMatchingPanels_80E459C. Loops over a 6 by 3 panel grid,
+  tests each panel with object_checkPanelParameters against the mask pair chosen by the object''s alliance,
+  spawns a dimming collision region at each match, and returns the number of spawned regions.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateTimeredWaitAndPoll polls this function on each timer expiry, so it runs as a repeated
+    battle-object update step rather than a one-off setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E459C|battle_spawnDimmingOnMatchingPanels_80E459C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loops over 6 rows and 3 columns, calls object_checkPanelParameters for each panel, and on
+    a match calls object_spawnDimmingCollisionRegion with the object's element and damage data. It counts
+    the matches in r4 and returns that count.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The required flag masks come from a table indexed by the object's alliance byte, so the selection
+    depends on which side owns the object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The outer loop counts r0 from 6 and the inner loop counts r1 from 3, which gives the 6 by 3
+    grid. The masks at r2 and r3 come from byte_80E45E8, indexed by the alliance value shifted left by
+    3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E459C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On a match, the code calls object_spawnDimmingCollisionRegion with the object's element, damage
+    counter and a Z16 offset. It then increments r4, which is returned in r0 as the count.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battle_updateTimeredWaitAndPoll polls this routine on each timer expiry, which matches
+    a function that scans the grid on a repeat. The exact meaning of the panel coordinates passed in r0
+    and r1 is not shown in this context.
+open_questions:
+- The exact meaning of the flag masks in the table at byte_80E45E8 is not known, and the dimming effect's
+  gameplay purpose is only inferred from the callee's name.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E459C -> battle_spawnDimmingOnMatchingPanels_80E459C
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E459C

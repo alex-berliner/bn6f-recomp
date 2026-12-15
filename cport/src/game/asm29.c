@@ -2282,13 +2282,13 @@ static inline call_sub_80A58E0_result call_sub_80A58E0(u32 r4, u32 r5, u32 r6, u
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80A58AC_result;
-/* register form: generated wrapper: sub_80A58AC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_panCameraToBeastOutTarget_80A58AC has no typed C interface yet */
 static inline call_sub_80A58AC_result call_sub_80A58AC(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80A58AC);
+    GUEST_CALL(battleObject_panCameraToBeastOutTarget_80A58AC);
     return (call_sub_80A58AC_result){ R5, R8, R9, R10, R11, R12 };
 }
 
@@ -4442,7 +4442,7 @@ static void call_beast_sp_handler(u32 target, u32 offset) { /* register form: ca
 
 /* Looks up the handler for this object's SP type (byte at +8) in the table
  * at A_off_80A6EAC and calls it. The handler is one of:
- * battleObject_initBeastSpEnemy, battleObject_updateAnimation, sub_80A6F70. */
+ * battleObject_initBeastSpEnemy, battleObject_updateAnimation, battleObject_releaseMapObjectSlot_80A6F70. */
 static void battle_ai_dispatchBeastSp(u32 object) {
     u32 offset = LD8(object + 8);
     u32 target = LD32(A_off_80A6EAC + offset);
@@ -10129,7 +10129,7 @@ static void call_moving_object_handler(u32 handler, u32 state) {
 }
 
 /* Run the overworld moving object's current state:
- * 0 = ow_initFlyingObjectSpawn_80A89FC, 4 = step the object and free it at the end, 8 = sub_80A8A74. */
+ * 0 = ow_initFlyingObjectSpawn_80A89FC, 4 = step the object and free it at the end, 8 = ow_freeMovingObjectState_80A8A74. */
 static void dispatch_moving_object_state(u32 object) {
     u32 state = LD8(object + MOVING_OBJECT_STATE);
     u32 handler = LD32(A_off_80A89F0 + state);
@@ -11352,10 +11352,10 @@ static inline call_owMapObject_weatherTornado_isCaught_80A91D4_result call_owMap
 }
 
 typedef struct { u32 r2; } call_sub_80A8FFC_result;
-/* register form: generated wrapper: sub_80A8FFC has no typed C interface yet */
+/* register form: generated wrapper: owMapObject_weatherTornado_free_80A8FFC has no typed C interface yet */
 static inline call_sub_80A8FFC_result call_sub_80A8FFC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80A8FFC);
+    GUEST_CALL(owMapObject_weatherTornado_free_80A8FFC);
     return (call_sub_80A8FFC_result){ R2 };
 }
 
@@ -14343,7 +14343,7 @@ Next npc_isPlayerNearPos(void) {
 /* ── ow_dispatchSpriteObjectState_80A9D10 ── */
 /* Overworld sprite-object dispatcher. r5 points at an overworld object whose
  * state byte (offset 8) selects one of three routines from the jump table:
- * 0 = ow_initSpriteObject, 1 = ow_spriteObjectUpdate, 2 = sub_80A9DB8.
+ * 0 = ow_initSpriteObject, 1 = ow_spriteObjectUpdate, 2 = ow_stateFreeMapObject_80A9DB8.
  * r2 and r10 are passed through to the selected routine, which leaves its
  * results in r2/r3/r8-r12; r4-r7 survive the call (the original pushes and
  * pops them around the dispatch). */
@@ -15122,7 +15122,7 @@ static void call_state_handler_ow_runObjectStateHandler(u32 handler, u32 state) 
 }
 
 /* Run the overworld object's current state handler:
- * ow_initObjectSprite, ow_updateApproachObject or sub_80A9FFC. */
+ * ow_initObjectSprite, ow_updateApproachObject or ow_stateFreeMapObject_80A9FFC. */
 static void run_object_state_handler_ow_runObjectStateHandler(u32 object) {
     u32 state = LD8(object + OBJECT_STATE_OFFSET);
     u32 handler = LD32(A_off_80A9F6C + state);
@@ -15365,7 +15365,7 @@ static void call_step_handler(u32 handler, u32 step) { /* register form: calls t
 }
 
 /* Run the handler for the object's current step:
- * sprite initialisation, approaching the target, or sub_80AA0FC.
+ * sprite initialisation, approaching the target, or ow_stateFreeMapObject_80AA0FC.
  * The handlers work on the object that is still in r5. */
 static void dispatch_object_step(u32 object) {
     u32 step = LD8(object + OBJECT_STEP_OFFSET);

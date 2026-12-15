@@ -2,9 +2,9 @@ name: sub_8107994
 address: '0x08107994'
 kind: function
 status: probable
-summary: 'Proposed name: ai_checkClosestRowPanelValid_8107994. Finds the closest matching panel row behind
-  the enemy using a table-selected filter. It returns that row value only if the panel passes the flag
-  check, and clears the result to 0 when the panel fails the check or no row is found.'
+summary: 'Proposed name: ai_checkClosestRowPanelValid_8107994. Finds the closest matching panel row behind the enemy
+  using a table-selected filter. It returns that row value only if the panel passes the flag check, and clears the
+  result to 0 when the panel fails the check or no row is found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,13 +25,13 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The row result is saved, object_checkPanelParameters is called on the panel, and the saved
-    row is restored. A nonzero check result returns the row value in r0, while a zero check result sets
-    r0 to 0 (mov r0, #0), which matches the clear-on-fail behaviour.'
+  detail: 'The row result is saved, object_checkPanelParameters is called on the panel, and the saved row is restored.
+    A nonzero check result returns the row value in r0, while a zero check result sets r0 to 0 (mov r0, #0), which
+    matches the clear-on-fail behaviour.'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table byte_81079CC is indexed by the object field at offset 0x16, which selects the filter
-    arguments for the row search.
+  detail: The table byte_81079CC is indexed by the object field at offset 0x16, which selects the filter arguments
+    for the row search.
 open_questions:
 - The meaning of the returned value and the flag masks in the table at byte_81079CC are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -46,3 +46,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

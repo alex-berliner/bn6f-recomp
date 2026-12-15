@@ -1,0 +1,58 @@
+name: mysteryData_advanceSlideWhenClear_809A784
+address: '0x0809A784'
+kind: function
+status: probable
+summary: 'Proposed name: mysteryData_advanceSlideWhenClear_809A784. While the chatbox flag 0x80 is clear,
+  advances the slide offset at [r5+0x74] by 2 per call, clamps it at 0x20, and redraws. Returns 1 while
+  the slide is running and 0 once it has reached 0x20. When the flag is set, it only redraws and returns
+  1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: mysteryData_gatherForNavi refers to this function, the same caller as sub_809A75C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A784|mysteryData_advanceSlideWhenClear_809A784'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Adds 2 to the value at offset 0x74 each frame when the chatbox flag test 0x80 is clear, clamps
+    it at 0x20, and returns 0 when the limit is reached and 1 otherwise. This is a step-and-wait pattern.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: chatbox_mask_eFlags2009F38 is called with 0x80, and bne then branches on its nonzero result.
+    A set bit takes the branch to the redraw-and-return-1 path without moving the slide.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A784' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the clear-bit path, the code adds 2 to [r5+0x74] and stores it. If the result is below 0x20,
+    it jumps to the redraw path and returns 1.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the value reaches 0x20 or more, the code stores 0x20 back, calls sub_809A80C to redraw,
+    and returns 0. This matches the summary's cap and completion report.
+open_questions:
+- The meaning of the flag 0x80 and what the 0x74 value drives are not shown. The name rests on the cap
+  and the return value.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_809A784 -> mysteryData_advanceSlideWhenClear_809A784
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_809A784

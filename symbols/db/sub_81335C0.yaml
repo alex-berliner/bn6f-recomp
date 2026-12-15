@@ -2,8 +2,8 @@ name: sub_81335C0
 address: '0x081335C0'
 kind: function
 status: probable
-summary: 'Proposed name: battle_waitChatFlagThenReset_81335C0. Checks chatbox event flag 0x80. If it is
-  set, returns. If it is clear, runs text script 0x14 and sets the battle mode state at [r5+0x68] to zero.'
+summary: 'Proposed name: battle_waitChatFlagThenReset_81335C0. Checks chatbox event flag 0x80. If it is set, returns.
+  If it is clear, runs text script 0x14 and sets the battle mode state at [r5+0x68] to zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,22 +22,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls chatbox_mask_eFlags2009F38 with 0x80, then branches with bne to the return when the
-    result is nonzero, so the flag being set blocks progress.
+  detail: It calls chatbox_mask_eFlags2009F38 with 0x80, then branches with bne to the return when the result is
+    nonzero, so the flag being set blocks progress.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81335C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the flag is clear, it calls chatbox_runScript_803FD9C_on_eTextScript2028A20 with 0x14,
-    then stores 0 to [r5+0x68].
+  detail: When the flag is clear, it calls chatbox_runScript_803FD9C_on_eTextScript2028A20 with 0x14, then stores
+    0 to [r5+0x68].
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The dispatcher battle_dispatchModeHandler_8133540 selects its handler using [r5+0x68], so the
-    store resets the battle mode state, as the summary says.
+  detail: The dispatcher battle_dispatchModeHandler_8133540 selects its handler using [r5+0x68], so the store resets
+    the battle mode state, as the summary says.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The wait is a single check per call. It only waits because the dispatcher calls it again each
-    time until the flag clears.
+  detail: The wait is a single check per call. It only waits because the dispatcher calls it again each time until
+    the flag clears.
 open_questions:
 - What the 0x80 flag stands for and what text script 0x14 says are not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -52,3 +52,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

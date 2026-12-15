@@ -2,8 +2,8 @@ name: sub_811756C
 address: '0x0811756C'
 kind: function
 status: probable
-summary: 'Proposed name: sprite_variantApplyTableCoords_811756C. Moves the sprite to the x and y stored
-  in a table entry, then advances the sequencer by 6 bytes and reports done.'
+summary: 'Proposed name: sprite_variantApplyTableCoords_811756C. Moves the sprite to the x and y stored in a table
+  entry, then advances the sequencer by 6 bytes and reports done.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,20 +21,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function calls sub_81175C4 and then reads two halfwords from the value it returns, at offsets
-    +2 and +4. It passes them to sprite_setCoordinates as the position.
+  detail: The function calls sub_81175C4 and then reads two halfwords from the value it returns, at offsets +2 and
+    +4. It passes them to sprite_setCoordinates as the position.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811756C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls object_advanceSequencerOffset with 6, which matches a 6-byte entry of three halfwords
-    (x, y, duration). The callee's description mentions a coordinate and duration table, which supports
-    this.
+  detail: It calls object_advanceSequencerOffset with 6, which matches a 6-byte entry of three halfwords (x, y,
+    duration). The callee's description mentions a coordinate and duration table, which supports this.
 - method: caller-analysis
   date: '2026-12-15'
   detail: It returns 1, so it reports done in the same frame, as the state handler pattern in sprite_updateVariantObject
-    expects. sub_81175C4 is not described, so the claim that its return value is a table entry pointer
-    is an inference.
+    expects. sub_81175C4 is not described, so the claim that its return value is a table entry pointer is an inference.
 open_questions:
 - Whether the table is a shared coordinate list for variant objects and what the offset-by-6 step means for the
   sequence.
@@ -50,3 +48,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

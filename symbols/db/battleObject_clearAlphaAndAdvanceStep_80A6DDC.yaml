@@ -1,0 +1,61 @@
+name: battleObject_clearAlphaAndAdvanceStep_80A6DDC
+address: '0x080A6DDC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_clearAlphaAndAdvanceStep_80A6DDC. Turns off the sprite''s alpha
+  (transparency) so it is drawn opaque, advances the action step counter by 2, and returns 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls sprite_disableAlpha, which the context describes as turning off the alpha
+    bits of a battle object sprite so it is fully opaque.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It adds 2 to a word through addToWordAt_80A6E70 and returns 1, the same step-advance pattern
+    as sub_80A6DC6.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the sub-action handlers in battleObject_runActionSubroutineDispatch_80A6A62, next
+    to sub_80A6DC6, which sets alpha, so the pair likely covers transparency on and off.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6DDC|battleObject_clearAlphaAndAdvanceStep_80A6DDC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function calls sprite_disableAlpha with no arguments, which matches the callee's stated
+    purpose of clearing the alpha bits so the sprite is opaque.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6DDC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It then calls addToWordAt_80A6E70 with r0 set to 2, so the step counter goes up by 2. The summary
+    says 'advances the step counter' without the amount, which is a minor gap.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets r0 to 1 before returning, matching the 'returns 1' part of the summary. The dispatcher
+    uses the return value to decide whether to recompute the action.
+open_questions:
+- The game-level trigger for ending transparency is not shown, and the meaning of the step value 2 is
+  unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80A6DDC -> battleObject_clearAlphaAndAdvanceStep_80A6DDC
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A6DDC

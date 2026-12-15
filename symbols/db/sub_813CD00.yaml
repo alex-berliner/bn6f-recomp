@@ -2,8 +2,8 @@ name: sub_813CD00
 address: '0x0813CD00'
 kind: function
 status: probable
-summary: 'Proposed name: pet_setCurNaviStatsFlag24_813CD00. Sets byte 0x24 of the currently selected PET
-  navi''s stats record to 1, called from the PET bug dispatch.'
+summary: 'Proposed name: pet_setCurNaviStatsFlag24_813CD00. Sets byte 0x24 of the currently selected PET navi''s
+  stats record to 1, called from the PET bug dispatch.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,22 +18,22 @@ evidence:
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly sets r0 to 0, r1 to 0x24 and r2 to 1, then calls SetCurPETNaviStatsByte. The C
-    names these as the stats index, the offset and the value, which matches the call.
+  detail: The assembly sets r0 to 0, r1 to 0x24 and r2 to 1, then calls SetCurPETNaviStatsByte. The C names these
+    as the stats index, the offset and the value, which matches the call.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD00' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee SetCurPETNaviStatsByte is confirmed and writes one byte into the NaviStats record
-    of the navi currently selected in the PET, which is what the 'Cur' in the name refers to.
+  detail: The callee SetCurPETNaviStatsByte is confirmed and writes one byte into the NaviStats record of the navi
+    currently selected in the PET, which is what the 'Cur' in the name refers to.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller pet_processPETNaviStatSlots_813CBCC is confirmed and is the bug dispatch, so the
-    'PET bug dispatch' context is supported.
+  detail: The caller pet_processPETNaviStatSlots_813CBCC is confirmed and is the bug dispatch, so the 'PET bug dispatch'
+    context is supported.
   refs:
   - cport/src/game/asm37_0.c
 open_questions:
@@ -50,3 +50,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

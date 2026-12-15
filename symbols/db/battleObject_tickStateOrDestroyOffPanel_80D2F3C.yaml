@@ -1,0 +1,62 @@
+name: battleObject_tickStateOrDestroyOffPanel_80D2F3C
+address: '0x080D2F3C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickStateOrDestroyOffPanel_80D2F3C. Per-frame tick: if the object
+  stands on a valid panel, runs the state handler picked by the current action byte and then updates the
+  sprite. Otherwise it sets the object''s state to destroy.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_isCurrentPanelValid. If the panel is invalid, it writes CUR_STATE_DESTROY
+    to the state field. If valid, it indexes a jump table by oBattleObject_CurAction, calls the handler,
+    then calls object_updateSprite.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0x73_80D2EBC is described as a per-frame three-state machine, and this function
+    is one of its two handlers. object_dispatchStateStepHandler in the jump table is a shared state-step
+    dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2F3C|battleObject_tickStateOrDestroyOffPanel_80D2F3C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function calls object_isCurrentPanelValid first. If the result is zero, it branches to loc_80D2F56,
+    which stores CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized. This matches
+    the 'OffPanel' destroy branch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2F3C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the valid path, it loads CurAction and indexes the word table off_80D2F60 with it. The table
+    holds sub_80D2F70, sub_80D2FA0 and object_dispatchStateStepHandler, so the current state handler runs.
+    It then calls object_updateSprite.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The action values written by the neighbours (0, 4 and 8, written by sub_80D2F70 and sub_80D2FA0)
+    line up with the byte offsets used by the table, so the dispatch is consistent with the proposed meaning.
+open_questions:
+- The exact meaning of the two handlers in the jump table (sub_80D2F70 and sub_80D2FA0) is only partly
+  known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80D2F3C -> battleObject_tickStateOrDestroyOffPanel_80D2F3C
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D2F3C

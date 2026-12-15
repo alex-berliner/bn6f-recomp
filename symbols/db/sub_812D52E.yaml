@@ -18,19 +18,19 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm34.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls getStructFrom2008450 with index 0 and returns early if the result flags are nonzero
-    (bne to the return label). Only a free slot reaches the spawn call.
+  detail: It calls getStructFrom2008450 with index 0 and returns early if the result flags are nonzero (bne to the
+    return label). Only a free slot reaches the spawn call.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D52E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm34.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the slot is free, it calls battle_spawnEStructGroup with the table pointer byte_812C258.
-    The r2 value 0x30 is set before the check and kept through the push and pop, so it is also passed
-    to the spawn as a parameter. The summary does not mention this, but it does not contradict the meaning.
+  detail: When the slot is free, it calls battle_spawnEStructGroup with the table pointer byte_812C258. The r2 value
+    0x30 is set before the check and kept through the push and pop, so it is also passed to the spawn as a parameter.
+    The summary does not mention this, but it does not contradict the meaning.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller t4_restoreBgTilemapAfterBattle reinitializes the battle-overlay eStruct array, which
-    is consistent with this slot 0 spawn during setup.
+  detail: The caller t4_restoreBgTilemapAfterBattle reinitializes the battle-overlay eStruct array, which is consistent
+    with this slot 0 spawn during setup.
 open_questions:
 - The exact game role of the records in byte_812C258 is not known from this code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -45,3 +45,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

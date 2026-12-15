@@ -1,0 +1,79 @@
+name: battleObject_breakPanelAndDestroy_80D54C0
+address: '0x080D54C0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_breakPanelAndDestroy_80D54C0. Shatter action for a battle object.
+  If the object sits on a solid panel, it spawns a debris burst, and if Param3 is set it cracks the panel
+  at its panel coordinates (the panel may then break). It plays sound 0xD9 unless Param4 is set. It then
+  clears the collision region and sets the destroy state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D53F4 dispatches to this function through its action table at index 2, so it is one of
+    the object's working actions that ends in the destroy state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D54C0|battleObject_breakPanelAndDestroy_80D54C0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks object_isCurrentPanelSolid, calls battle_spawnDebrisBurst, and calls object_crackPanel
+    with the panel X and Y when Param3 is set. It plays sound 0xd9 unless Param4 is set, then clears the
+    collision region and sets CUR_STATE_DESTROY.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C and assembly both call object_isCurrentPanelSolid first. The branch to the debris step
+    is taken only when the panel is solid, so the debris and crack steps apply only on solid panels.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D54C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Param3 gates object_crackPanel at PanelX and PanelY. object_crackPanel's summary says a solid
+    panel first becomes cracked and a cracked, empty panel then breaks, which matches the summary's 'crack
+    or break' wording.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Param4 gates the PlaySoundEffect call with 0xD9. The summary says it plays a sound, but the
+    condition on Param4 is not stated.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function ends with object_clearCollisionRegion and a write of CUR_STATE_DESTROY, which matches
+    the 'clears the collision region and moves to destroy' part of the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80D53F4 calls this function from its jump table as one of its actions, so it is a working
+    action of the battle object rather than a standalone state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The role of Param3 and Param4 is inferred from how they gate the crack and sound, and their exact meaning
+  is not given.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80D54C0 -> battleObject_breakPanelAndDestroy_80D54C0
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D54C0

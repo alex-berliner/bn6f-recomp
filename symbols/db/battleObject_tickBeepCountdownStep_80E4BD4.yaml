@@ -1,0 +1,70 @@
+name: battleObject_tickBeepCountdownStep_80E4BD4
+address: '0x080E4BD4'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickBeepCountdownStep_80E4BD4. Advances one frame of a beeping countdown.
+  On each step it plays a beep and passes an opposing alive actor to sub_80D006E. It clears the object
+  when the battle is over, when the countdown ends, or when the step counter at +0x24 is zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Checks battle_isBattleOver first. If the battle is over, it clears the pointer at +0x60 and
+    goes to the cleanup path. Otherwise it counts the frame timer at +0x20 down, and when it reaches zero
+    it decrements the counter at +0x22. On a non-zero counter it calls battle_selectOpposingAliveActor,
+    runs sub_80D006E, plays SOUND_BEEP_64 through PlaySoundEffect, and resets the timer to 20.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the counter reaches zero, or no opposing actor is alive, it calls clearEntryOfBattleStateBattleObjectList_800F656
+    and sets the state word at +0x8 to 8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E4BC0 sets the initial timer and counter and then calls this routine, and battle_dispatchObjectSubHandler
+    reaches it through the same sub-type table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4BD4|battleObject_tickBeepCountdownStep_80E4BD4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It first calls battle_isBattleOver. If the battle is over, it jumps to loc_80E4C16, which clears
+    the pointer at [r0] from [r5+0x60]. It then calls clearEntryOfBattleStateBattleObjectList_800F656
+    and sets the state at [r5+8] to 8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4BD4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It decrements the frame timer at [r5+0x20]. Only when that timer reaches zero does it decrement
+    the beep count at [r5+0x22]. When the count reaches zero, the object is cleared.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On a non-zero count it calls battle_selectOpposingAliveActor. If the result is not 0xFF, r0
+    is kept and passed to sub_80D006E with the element from [r5+0xE] and the parent pointer from [r5+0x2C].
+    That matches the target-actor step in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It plays SOUND_BEEP_64 through PlaySoundEffect and resets the frame timer to 0x14, so the beep
+    repeats at a fixed interval as sub_80E4BC0 implies.
+open_questions:
+- What sub_80D006E does with the selected actor, and what the game-level effect of each beep is, are not
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E4BD4 -> battleObject_tickBeepCountdownStep_80E4BD4
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E4BD4

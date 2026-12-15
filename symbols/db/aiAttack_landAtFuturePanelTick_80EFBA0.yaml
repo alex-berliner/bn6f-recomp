@@ -1,0 +1,65 @@
+name: aiAttack_landAtFuturePanelTick_80EFBA0
+address: '0x080EFBA0'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_landAtFuturePanelTick_80EFBA0. Runs a timed landing: at timer 3 it spawns
+  an effect at the future panel''s position, and when the timer runs out it releases the panel reserve,
+  snaps the object onto that panel, restores collision and ends the attack state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads oAIAttackVars_StepTimer and oBattleObject_FuturePanelX/Y, spawns an effect
+    at the future panel when the timer equals 3, and on expiry calls object_removePanelReserve, object_setCoordinatesFromPanels
+    and object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80EFA56, which has no description, so the wider attack flow is
+    not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFBA0|aiAttack_landAtFuturePanelTick_80EFBA0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the halfword StepTimer equals 3, the function reads FuturePanelX and FuturePanelY, converts
+    them with object_getCoordinatesForPanels, and calls spawn_t1_0x0_EffectObject. This is the effect
+    on the target panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFBA0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer is decremented and stored each call. Only when the result goes negative (the bge is
+    not taken) does the landing finish, so the finish runs once, after the timer has run out.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The finish path calls object_removePanelReserve on the future panel, then object_setCoordinatesFromPanels
+    and object_updateCollisionPanels. This matches releasing the reserve, snapping to the panel and syncing
+    collision.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The finish path also clears Z, clears flags 0x400000 and 0x40, clears invulnerability, applies
+    self damage, sets the hit modifier, sets collision region 1 and calls object_exitAttackState. These
+    match restoring collision and ending the attack state.
+open_questions:
+- What sub_80EFA56 does before this step runs, and whether the future panel is a jump or move target.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80EFBA0 -> aiAttack_landAtFuturePanelTick_80EFBA0
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80EFBA0

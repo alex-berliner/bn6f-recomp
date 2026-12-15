@@ -18,14 +18,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The whole body is push {lr}, a single bl to sprite_clearScaleAndMakeUnscalable_80468E0, then
-    pop {pc}. It does nothing else, so its behaviour is exactly that callee's behaviour.
+  detail: The whole body is push {lr}, a single bl to sprite_clearScaleAndMakeUnscalable_80468E0, then pop {pc}.
+    It does nothing else, so its behaviour is exactly that callee's behaviour.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E1FA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The AI-state part of the name rests only on the caller battle_aiState_dispatchStateMachine_811E168,
-    which is a probable AI state-machine dispatcher. The function itself shows no AI-specific logic.
+  detail: The AI-state part of the name rests only on the caller battle_aiState_dispatchStateMachine_811E168, which
+    is a probable AI state-machine dispatcher. The function itself shows no AI-specific logic.
 open_questions:
 - Which specific AI state uses this handler, and why the sprite must lose its scale at that point.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -40,3 +40,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

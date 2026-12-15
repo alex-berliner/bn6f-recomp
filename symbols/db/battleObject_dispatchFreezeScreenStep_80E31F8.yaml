@@ -1,0 +1,63 @@
+name: battleObject_dispatchFreezeScreenStep_80E31F8
+address: '0x080E31F8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchFreezeScreenStep_80E31F8. Runs the current step of a freeze
+  effect by calling one of four routines from a table, chosen by the object''s CurAction byte (values
+  0, 4, 8 and 0xC).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads oBattleObject_CurAction, uses it as an index into a four-entry jump table,
+    and calls the selected routine, which is the usual state dispatcher pattern.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x27_80E31D8 is a per-frame dispatcher for a time freeze object, and the callees
+    include screen dim and undim routines, which fit a freeze screen effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E31F8|battleObject_dispatchFreezeScreenStep_80E31F8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine loads CurAction with ldrb and uses it as a byte offset into a four-word table, then
+    calls the selected entry with bx. The table holds object_dimScreen, object_drawChipName, sub_80E321C
+    and object_undimScreen.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E31F8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Because the index is the raw byte and not a word index, the valid CurAction values are 0, 4,
+    8 and 0xC, which select the four entries in order.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80E321C writes 0xC to CurAction when its timer ends, which selects object_undimScreen. This
+    fits the order dim, chip name banner, timed step, undim.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t4_0x27_80E31D8 is a per-frame dispatcher for the same time freeze object, which
+    supports the freeze effect part of the name.
+open_questions:
+- The caller describes three states while this table has four entries, so the exact state order and the
+  role of the third routine (sub_80E321C) are not fully settled.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E31F8 -> battleObject_dispatchFreezeScreenStep_80E31F8
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E31F8

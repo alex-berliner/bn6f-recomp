@@ -2,9 +2,9 @@ name: sub_80FAFB4
 address: '0x080FAFB4'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_initEnemyPanelChooseAttack_80FAFB4. Sets up an enemy AI attack in slot
-  0xA. It stores the AI difficulty tier, sets the init flag, loads duration and boost/cycle defaults,
-  sets a closest-panel-row callback, and targets the opposing player.'
+summary: 'Proposed name: aiAttack_initEnemyPanelChooseAttack_80FAFB4. Sets up an enemy AI attack in slot 0xA. It
+  stores the AI difficulty tier, sets the init flag, loads duration and boost/cycle defaults, sets a closest-panel-row
+  callback, and targets the opposing player.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -29,13 +29,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function loads PanelChooseCallback with sub_80FB76A+1, which the neighbour summary describes
-    as a closest valid panel row search. This supports the 'picks panels with a callback' part of the
-    meaning.
+  detail: The function loads PanelChooseCallback with sub_80FB76A+1, which the neighbour summary describes as a
+    closest valid panel row search. This supports the 'picks panels with a callback' part of the meaning.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It computes the opposing alliance with eor and calls battle_findPlayer, storing the result in
-    TargetObjectPtr. This matches 'targets the opposing player'.
+  detail: It computes the opposing alliance with eor and calls battle_findPlayer, storing the result in TargetObjectPtr.
+    This matches 'targets the opposing player'.
 - method: caller-analysis
   date: '2026-12-15'
   detail: It calls ai_getAttackBoostAndCycleDefaults and stores the two bytes into AttackBoost2 and TimerOrCycles,
@@ -54,3 +53,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

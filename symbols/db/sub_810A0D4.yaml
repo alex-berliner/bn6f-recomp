@@ -2,9 +2,9 @@ name: sub_810A0D4
 address: '0x0810A0D4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_aiMettaurBeginPanelChoose_810A0D4. Starts a Mettaur panel choice: sets
-  the panel choose callback to sub_810A254, sets the attack duration from a byte table indexed by the
-  AI version, sets attack 0xA via object_setAttack0, and moves the sub state to 4.'
+summary: 'Proposed name: battle_aiMettaurBeginPanelChoose_810A0D4. Starts a Mettaur panel choice: sets the panel
+  choose callback to sub_810A254, sets the attack duration from a byte table indexed by the AI version, sets attack
+  0xA via object_setAttack0, and moves the sub state to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,18 +23,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function stores sub_810A254+1 into the PanelChooseCallback attack var, which is the panel
-    choice routine the callee summary describes.
+  detail: The function stores sub_810A254+1 into the PanelChooseCallback attack var, which is the panel choice routine
+    the callee summary describes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A0D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The duration is read from byte_8109F46 indexed by oAIData_Version_16 and stored in AttackDuration.
-    The existing summary says only that the duration is set, which is accurate.
+  detail: The duration is read from byte_8109F46 indexed by oAIData_Version_16 and stored in AttackDuration. The
+    existing summary says only that the duration is set, which is accurate.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls object_setAttack0 with 0xA and then writes 4 to oAIState_SubState, matching the summary's
-    sub state transition.
+  detail: It calls object_setAttack0 with 0xA and then writes 4 to oAIState_SubState, matching the summary's sub
+    state transition.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_810A0BA dispatches on the sub state and is the caller, so writing sub state 4 fits a per-sub-state
@@ -53,3 +53,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

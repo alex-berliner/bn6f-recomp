@@ -1,0 +1,64 @@
+name: aiAttack_dispatchMeleeOrEndDelay_80EE192
+address: '0x080EE192'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_dispatchMeleeOrEndDelay_80EE192. Runs the current AI attack step for
+  the stored hit element: it reads HitElement and calls battle_aiRunMeleeAttack at offset 0 or ai_attackEndDelay
+  at offset 4 through a word table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads oAIAttackVars_HitElement and uses it as an index into a two-entry word table, then calls
+    the selected handler with bx. This is a per-element state dispatcher with no work of its own.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees are a melee attack driver and an attack wind-down step, which fit the two table
+    entries. The only listed caller is the no-op stub nullsub_105, which gives little extra support.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE192|aiAttack_dispatchMeleeOrEndDelay_80EE192'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the HitElement byte from the attack vars at r7, uses it as an index into
+    the word table at off_80EE1A4, and calls the handler with mov lr, pc and bx r1. The table holds battle_aiRunMeleeAttack+1
+    and ai_attackEndDelay+1, so the handler choice matches the summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE192' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C version says the byte is a ready-made offset (0 or 4) into the word table. That agrees
+    with the assembly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The sub_80EDF78 and sub_80EE060 steps set HitElement to 4 after their attack phase. This is
+    consistent with 4 selecting the end delay, though the context does not prove the hand-off.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- Which hit element value maps to the melee attack and which to the end delay.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80EE192 -> aiAttack_dispatchMeleeOrEndDelay_80EE192
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80EE192

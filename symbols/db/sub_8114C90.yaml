@@ -2,9 +2,8 @@ name: sub_8114C90
 address: '0x08114C90'
 kind: function
 status: probable
-summary: 'Proposed name: snakearm_pickRandomMatchingPanel_8114C90. Returns the column and row of a random
-  panel from the list produced by battle_collectMatchingPanels. If no panel matches, it returns the arm''s
-  own panel.'
+summary: 'Proposed name: snakearm_pickRandomMatchingPanel_8114C90. Returns the column and row of a random panel
+  from the list produced by battle_collectMatchingPanels. If no panel matches, it returns the arm''s own panel.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,18 +19,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls battle_collectMatchingPanels and returns the object's own PanelX/PanelY when the result
-    is zero, which is the no-match fallback.
+  detail: It calls battle_collectMatchingPanels and returns the object's own PanelX/PanelY when the result is zero,
+    which is the no-match fallback.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114C90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It takes a random seed from GetPositiveSignedRNG and divides it by the match count with svc
-    6 (BIOS Div). The remainder in r1 is used as the list index, so the pick is uniform over the matches.
+  detail: It takes a random seed from GetPositiveSignedRNG and divides it by the match count with svc 6 (BIOS Div).
+    The remainder in r1 is used as the list index, so the pick is uniform over the matches.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The selected packed byte is split into column (low 3 bits, returned in r0) and row (high nibble,
-    returned in r1).
+  detail: The selected packed byte is split into column (low 3 bits, returned in r0) and row (high nibble, returned
+    in r1).
 open_questions:
 - The caller's description talks about fetching a panel-effect parameter entry, which does not clearly match a random
   panel pick, so the caller relationship is unclear. The panel status mask used by battle_collectMatchingPanels
@@ -48,3 +47,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

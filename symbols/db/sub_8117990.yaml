@@ -18,15 +18,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The whole function is a push lr, a single bl to sprite_clearScaleCounterAndMakeUnscalable_804668A,
-    and a pop pc. It does nothing beyond that call, so its meaning is whatever that callee does.
+  detail: The whole function is a push lr, a single bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, and
+    a pop pc. It does nothing beyond that call, so its meaning is whatever that callee does.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117990' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee is confirmed as zeroing the scale counter and making the sprite unscalable. The caller
-    object_dispatchModeHandler_81178D8 is confirmed and is a mode dispatcher, which fits this being one
-    mode step.
+  detail: The callee is confirmed as zeroing the scale counter and making the sprite unscalable. The caller object_dispatchModeHandler_81178D8
+    is confirmed and is a mode dispatcher, which fits this being one mode step.
 open_questions:
 - Which mode of object_dispatchModeHandler_81178D8 selects this handler is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -41,3 +40,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

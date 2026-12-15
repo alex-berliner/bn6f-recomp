@@ -24,10 +24,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The scenario-effect framing comes from the caller battle_dispatchScenarioEffect_811E248, which
-    is probable and selects handlers by the byte at r5+8. This function shows no scenario-specific logic
-    itself. It is a duplicate of sub_811E1FA, so the two may be the same helper reached from two dispatch
-    tables.
+  detail: The scenario-effect framing comes from the caller battle_dispatchScenarioEffect_811E248, which is probable
+    and selects handlers by the byte at r5+8. This function shows no scenario-specific logic itself. It is a duplicate
+    of sub_811E1FA, so the two may be the same helper reached from two dispatch tables.
 open_questions:
 - Which scenario effect uses this step and what the effect is meant to show on screen.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -42,3 +41,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

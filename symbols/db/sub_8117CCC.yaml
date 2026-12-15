@@ -18,14 +18,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The body is a push of lr, one bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, and a
-    pop of pc. The function is a direct trampoline to that confirmed callee.
+  detail: The body is a push of lr, one bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, and a pop of pc.
+    The function is a direct trampoline to that confirmed callee.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117CCC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The confirmed caller object_dispatchStateHandlerByByte8_8117BC8 selects one of three handlers
-    by a byte at r5+8, which matches this function being one of those state handlers.
+  detail: The confirmed caller object_dispatchStateHandlerByByte8_8117BC8 selects one of three handlers by a byte
+    at r5+8, which matches this function being one of those state handlers.
 open_questions:
 - Which state value selects this handler. Its body is identical to sub_8117EC0, so the two may only differ by dispatch
   slot.
@@ -41,3 +41,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

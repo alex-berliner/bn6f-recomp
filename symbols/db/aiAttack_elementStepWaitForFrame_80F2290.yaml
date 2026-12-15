@@ -1,0 +1,60 @@
+name: aiAttack_elementStepWaitForFrame_80F2290
+address: '0x080F2290'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_elementStepWaitForFrame_80F2290. Runs one step of an element attack:
+  on the first pass it sets the attack element to 4, sets the animation to 0x20 and switches the sub-object
+  to action 4; on later passes it waits until the current frame has flag 0x80, then clears the animation
+  and sets the hit element to 4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_callHitElementHandler dispatches to one of two element-specific handlers based on the
+    AI attack hit element byte, and this function is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2290|aiAttack_elementStepWaitForFrame_80F2290'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the attack element byte is zero it sets it to 4, sets the animation to 0x20 and calls sub_80C02CA,
+    which switches the object to action 4. Otherwise it calls sub_80DFE28 and then polls sprite_getFrameParameters
+    for the 0x80 flag before clearing the animation and setting the hit element to 4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is 0, the code stores 4 into it, writes 0x20 to CurAnim and calls sub_80C02CA
+    on ExtraVars+0x18. That matches a first-pass switch to action 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2290' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later passes it calls sprite_getFrameParameters and tests bit 0x80. It returns early if the
+    bit is clear, so it waits for a frame flag. When the bit is set it clears CurAnim and stores 4 into
+    HitElement, which is the move-on step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_callHitElementHandler dispatches to this handler by the hit element byte, which fits
+    the element-attack reading. sub_80DFE28 has no entry, so the frame-related call it makes is not verified.
+open_questions:
+- The meaning of sub_80DFE28 and the exact element types are not described.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80F2290 -> aiAttack_elementStepWaitForFrame_80F2290
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F2290

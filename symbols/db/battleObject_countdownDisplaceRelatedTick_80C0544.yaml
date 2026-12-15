@@ -1,0 +1,68 @@
+name: battleObject_countdownDisplaceRelatedTick_80C0544
+address: '0x080C0544'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_countdownDisplaceRelatedTick_80C0544. Runs a countdown for a battle
+  object. On the first call it sets the timer to 0x16 and marks the phase as initialised. Each frame it
+  decrements the timer, calls battle_displaceRelatedObjectByAngle with an angle and magnitude derived
+  from the timer, and sets color shader 0x2108. When the timer goes negative it sets the object''s action
+  to 4 and clears the phase.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchAction calls this function through the action table, so it is an action handler
+    that runs each frame while the object has this action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0544|battleObject_countdownDisplaceRelatedTick_80C0544'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first run the timer is set to 0x16 and the phase flag is set. Each frame the timer decreases.
+    When it goes negative, the action is set to 4 and the phase is cleared. Otherwise the function calls
+    battle_displaceRelatedObjectByAngle with the timer value and sets color shader 0x2108 through sprite_setColorShader.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first block sets oBattleObject_Timer to 0x16 and oBattleObject_PhaseInitialized to 4 when
+    the init flag is zero, which is the countdown setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0544' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loc_80C0566 path computes the angle as timer shifted left by 2 and the magnitude as (timer
+    * 0x70) & 0xFF, then calls battle_displaceRelatedObjectByAngle. This is the per-frame shift by an
+    angle.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sprite_setColorShader is called with 0x2108, which matches the color shader step in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the decremented timer is negative, the code writes 4 to oBattleObject_CurAction and clears
+    oBattleObject_CurPhaseAndPhaseInitialized. This is the switch to the next action when the count ends.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchAction is the caller, which fits a per-action handler.
+open_questions:
+- The exact game effect of the displacement and shader (for example a shake or fade), and what action
+  4 does.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80C0544 -> battleObject_countdownDisplaceRelatedTick_80C0544
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80C0544

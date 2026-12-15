@@ -2,8 +2,8 @@ name: sub_8130D40
 address: '0x08130D40'
 kind: function
 status: probable
-summary: 'Proposed name: link_stateTickWaitFadeThenMessage_8130D40. Per-frame link state tick: it matches
-  a link record whose value is 0xDB, waits until the screen fade is no longer active, then calls chatbox_initMessageState
+summary: 'Proposed name: link_stateTickWaitFadeThenMessage_8130D40. Per-frame link state tick: it matches a link
+  record whose value is 0xDB, waits until the screen fade is no longer active, then calls chatbox_initMessageState
   and sets the state byte at [r5,#2] to 0x18.'
 evidence:
 - method: caller-analysis
@@ -23,23 +23,22 @@ evidence:
     a fade plays.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The scan loads the record value at +0xA and compares it with 0xDB (byte_8130EC4). Only a matching
-    record continues to the fade check, which matches the summary's value check.
+  detail: The scan loads the record value at +0xA and compares it with 0xDB (byte_8130EC4). Only a matching record
+    continues to the fade check, which matches the summary's value check.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130D40' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: IsScreenFadeActive is called, and the beq after it skips to the end when its zero flag is set.
-    The code therefore continues only when the fade is not active. This supports the summary's wait for
-    the fade to finish.
+  detail: IsScreenFadeActive is called, and the beq after it skips to the end when its zero flag is set. The code
+    therefore continues only when the fade is not active. This supports the summary's wait for the fade to finish.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the fade check the code calls chatbox_initMessageState and stores 0x18 at [r5,#2]. This
-    matches the summary's start message box and move to next state.
+  detail: After the fade check the code calls chatbox_initMessageState and stores 0x18 at [r5,#2]. This matches
+    the summary's start message box and move to next state.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function is called from battle_updateFrame. It has the same dispatch and record scan pattern
-    as sub_8130BC8 and sub_8130C98, so it fits a per-frame link tick.
+  detail: The function is called from battle_updateFrame. It has the same dispatch and record scan pattern as sub_8130BC8
+    and sub_8130C98, so it fits a per-frame link tick.
 open_questions:
 - The meaning of the 0xDB record value and the state 0x18 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -54,3 +53,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

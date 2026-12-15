@@ -1,0 +1,65 @@
+name: battleObject_tickTimer2AndSwitchAnim_80DA1C6
+address: '0x080DA1C6'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickTimer2AndSwitchAnim_80DA1C6. Counts down the object''s Timer2
+  each frame. When it reaches zero, it loads the animation from a table indexed by Param3, restarts Timer2
+  at 0xE, and sets the phase to 0xC.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Decrements oBattleObject_Timer2 and returns early while it is nonzero. On zero it loads CurAnim
+    from a byte table indexed by Param3, reloads Timer2 with 0x0E and sets CurPhaseAndPhaseInitialized
+    to 0x0C.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectPhaseDispatch runs this as one of five phase handlers and skips it during time-stop,
+    which fits a timed wait before a phase change.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA1C6|battleObject_tickTimer2AndSwitchAnim_80DA1C6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads Timer2, subtracts 1, stores it back, and returns early through bne when the
+    result is not zero. This is the per-frame countdown.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA1C6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer hits zero, the code reads Param3, indexes the table at dword_80DA1F4 to get CurAnim,
+    stores 0xE into Timer2, and stores 0xC into CurPhaseAndPhaseInitialized. The C comment matches these
+    steps.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The existing summary leaves out the timer restart to 0xE. That detail does not contradict the
+    name, so it is noted in the meaning line instead.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The meaning of the 0x0C phase value and of the Param3 animation table is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80DA1C6 -> battleObject_tickTimer2AndSwitchAnim_80DA1C6
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DA1C6

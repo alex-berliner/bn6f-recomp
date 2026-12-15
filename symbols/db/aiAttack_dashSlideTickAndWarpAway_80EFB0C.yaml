@@ -1,0 +1,64 @@
+name: aiAttack_dashSlideTickAndWarpAway_80EFB0C
+address: '0x080EFB0C'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_dashSlideTickAndWarpAway_80EFB0C. Slides the attacker along its dash
+  each tick, halves its X velocity while ScratchVar is zero, and when the dash ends spawns an effect,
+  warps it to a fixed X of 0xB40000 and moves it to its future panel, then sets StepTimer to 8 and HitElement
+  to 8 to hand off to the landing step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each tick it adds XVelocity to X and recomputes the panel. When ScratchVar is zero it halves
+    XVelocity and counts ChargeCycles down, and when that runs out it moves on to the end routine.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The end routine spawns an effect object, sets X to the fixed value 0xB40000, copies the future
+    panel into the current panel, clears the collision region, and sets StepTimer and HitElement to 8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the second handler in the table selected by sub_80EFA56 through oAIAttackVars_HitElement,
+    following the launch handler sub_80EFA74.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFB0C|aiAttack_dashSlideTickAndWarpAway_80EFB0C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When ScratchVar is zero the X velocity is arithmetically shifted right by one, which halves
+    it. Then X is increased by the velocity and the panel is recomputed from the coordinates.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFB0C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The end branch calls spawn_t1_0x0_EffectObject, stores 0xB40000 into X, copies FuturePanelX
+    and FuturePanelY into PanelX and PanelY, and clears the collision region. This is the warp to a fixed
+    X and the reset to the future panel.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The end branch sets StepTimer to 8 and HitElement to 8. This is the hand-off to sub_80EFBA0
+    through the dispatcher, a detail the existing summary leaves out.
+open_questions:
+- The meaning of the fixed X value 0xB40000 and of the ScratchVar branch is not known from the context,
+  so the warp direction and the attack phase are guesses.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80EFB0C -> aiAttack_dashSlideTickAndWarpAway_80EFB0C
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80EFB0C

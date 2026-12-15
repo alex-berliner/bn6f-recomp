@@ -26,14 +26,14 @@ evidence:
   result: '6 lines in 3 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The C calls SetEventFlagFromImmediate(7, 0), matching the movflag EVENT_700 in the assembly
-    and the confirmed callee. The assembly ends with mov r0, #0, and the C sets the return value to 0.'
+  detail: 'The C calls SetEventFlagFromImmediate(7, 0), matching the movflag EVENT_700 in the assembly and the confirmed
+    callee. The assembly ends with mov r0, #0, and the C sets the return value to 0.'
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_814189A calls sub_814187C as its first step, so the function is used as a setup step, which
-    fits its described role.
+  detail: sub_814189A calls sub_814187C as its first step, so the function is used as a setup step, which fits its
+    described role.
   refs:
   - cport/src/game/asm37_1.c
 open_questions:
@@ -50,3 +50,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

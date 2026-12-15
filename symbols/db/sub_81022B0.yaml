@@ -2,9 +2,9 @@ name: sub_81022B0
 address: '0x081022B0'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_claimTargetPanelAndStep_81022B0. Asks the panel chooser callback for
-  a target panel. If the object can move and a panel is found, it reserves that panel, runs the phase-out
-  and move step update. Otherwise it clears HasMoved and ends the attack state.'
+summary: 'Proposed name: aiAttack_claimTargetPanelAndStep_81022B0. Asks the panel chooser callback for a target
+  panel. If the object can move and a panel is found, it reserves that panel, runs the phase-out and move step update.
+  Otherwise it clears HasMoved and ends the attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,18 +23,17 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function first calls object_canMove and branches to the exit path (loc_81022DA) when it
-    returns 0.
+  detail: The function first calls object_canMove and branches to the exit path (loc_81022DA) when it returns 0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81022B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls the callback at oAIAttackVars_PanelChooseCallback with the target object pointer, and
-    branches to the exit path when the returned value r0 is zero.
+  detail: It calls the callback at oAIAttackVars_PanelChooseCallback with the target object pointer, and branches
+    to the exit path when the returned value r0 is zero.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On success it stores the panel coordinates to the object's future panel and to the attack vars,
-    then calls object_reservePanel, ai_attackPhaseOut and ai_attackMoveStepUpdate.
+  detail: On success it stores the panel coordinates to the object's future panel and to the attack vars, then calls
+    object_reservePanel, ai_attackPhaseOut and ai_attackMoveStepUpdate.
 - method: caller-analysis
   date: '2026-12-15'
   detail: The exit path zeroes oAIAttackVars_HitElement's neighbour HasMoved flag and calls object_exitAttackState,
@@ -53,3 +52,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

@@ -1,0 +1,73 @@
+name: battleObject_hitFrontPanelTargetsPhase_80DA290
+address: '0x080DA290'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_hitFrontPanelTargetsPhase_80DA290. Starts a front-panel attack phase:
+  sets the attack animation from Param3, hits each target found by walking the front panels in the facing
+  direction, sets a 0x78 frame timer, plays sound 0x19A, and moves the object to phase 4.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads CurAnim from a table by Param3, gets the front direction, then loops calling battle_hitNextTargetOnFrontPanel
+    on the panel cell from PanelX/PanelY while it returns nonzero, advancing a pointer at offset 0x64
+    by 4 each step.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Afterwards sets Timer to 0x78, plays sound 0x29A and sets the phase to 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_runPhaseStep dispatches to this handler for the object's current phase, so it is one
+    step of an attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA290|battleObject_hitFrontPanelTargetsPhase_80DA290'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly sets CurAnim from the table at dword_80DA2D4 indexed by Param3, then calls object_getFrontDirection
+    and stores its result in r4. This matches the facing-direction step in the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA290' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A loop calls battle_hitNextTargetOnFrontPanel and advances the hit-list slot from obj+0x64 by
+    4 each time, repeating while r0 is nonzero. This is the panel walk that hits each target.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code stores 0x78 into Timer, calls PlaySoundEffect with 0x9B+0xFF, and stores 4 into CurPhaseAndPhaseInitialized.
+    These match the timer, sound, and next-phase steps of the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_runPhaseStep dispatches to this handler for the object's current phase, which fits its
+    role as a phase handler.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The purpose of the array at offset 0x64 and the exact role of phase 4 are not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80DA290 -> battleObject_hitFrontPanelTargetsPhase_80DA290
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DA290

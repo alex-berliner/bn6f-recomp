@@ -1,0 +1,70 @@
+name: aiAttack_landOnFuturePanelAndExit_80F455C
+address: '0x080F455C'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_landOnFuturePanelAndExit_80F455C. On its first step, sets the animation,
+  moves the object onto its future panel, releases the panel reservation, updates coordinates and collision,
+  clears one movement flag, sets the currently-moving flag, and clears bit 0x16. It then starts a three-step
+  timer. On later steps it counts the timer down and ends the attack state when it reaches zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first step copies FuturePanelX and FuturePanelY into PanelX and PanelY, calls object_removePanelReserve,
+    recomputes pixel coordinates and collision panels, and sets the animation to 3.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later steps count StepTimer down to zero, set the animation to 0, and call object_exitAttackState,
+    which ends the attack.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the final step of the sequence started by sub_80F441C, which reserves the future panel.
+    The caller sub_80F4298 is unnamed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F455C|aiAttack_landOnFuturePanelAndExit_80F455C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first step copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve
+    and object_setCoordinatesFromPanels. This is the landing and reservation release that the summary
+    describes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F455C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It clears 0x40 with object_clearFlag and sets the currently-moving bit with object_setFlag1.
+    It also clears bit 0x16, which the other function had set. The summary's 'clears movement flags' is
+    roughly right, but it also sets a flag.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: StepTimer is set to 3. On later steps, StepTimer is decremented, and when it is no longer positive
+    the code sets CurAnim to 0 and calls object_exitAttackState. This matches the timer-to-end behaviour
+    in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When PanelParamFlags2 is non-zero, the first step also calls sub_80E3FC4. That callee is still
+    a hypothesis, so this detail is unverified.
+open_questions:
+- The optional sub_80E3FC4 call on PanelParamFlags2 is not identified, so the exact side effect of that
+  branch is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80F455C -> aiAttack_landOnFuturePanelAndExit_80F455C
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F455C

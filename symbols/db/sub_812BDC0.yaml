@@ -2,8 +2,8 @@ name: sub_812BDC0
 address: '0x0812BDC0'
 kind: function
 status: probable
-summary: 'Proposed name: battle_dispatchSubStateHandler_812BDC0. Battle-side sub-state dispatcher called
-  from the battle custom-screen frame function.'
+summary: 'Proposed name: battle_dispatchSubStateHandler_812BDC0. Battle-side sub-state dispatcher called from the
+  battle custom-screen frame function.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,9 +23,8 @@ evidence:
     alone.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The battle prefix rests on the caller battle_runCustomScreenFrame, which is only a probable
-    entry. The table also includes rfu_menuHandleCancelBtn, a link-related handler, so the battle label
-    is only weakly supported.
+  detail: The battle prefix rests on the caller battle_runCustomScreenFrame, which is only a probable entry. The
+    table also includes rfu_menuHandleCancelBtn, a link-related handler, so the battle label is only weakly supported.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BDC0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
@@ -42,3 +41,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

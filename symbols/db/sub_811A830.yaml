@@ -18,14 +18,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The body is only push {lr}, a bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, and pop
-    {pc}. It does no other work, so its behaviour is exactly that of the callee.
+  detail: The body is only push {lr}, a bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, and pop {pc}. It
+    does no other work, so its behaviour is exactly that of the callee.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A830' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The context does not name sub_811A830 in the three-entry table used by spriteDispatchState,
-    so its role as a state handler there is not shown. Only the callee's behaviour is confirmed.
+  detail: The context does not name sub_811A830 in the three-entry table used by spriteDispatchState, so its role
+    as a state handler there is not shown. Only the callee's behaviour is confirmed.
 open_questions:
 - Which state value selects this handler in spriteDispatchState.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -40,3 +40,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

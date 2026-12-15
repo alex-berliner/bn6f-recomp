@@ -17,15 +17,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly is only push lr, bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, then
-    pop pc, so its effect is that callee's.
+  detail: The assembly is only push lr, bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, then pop pc, so
+    its effect is that callee's.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C1A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The confirmed caller battle_dispatchBeastOutGuiState_811C11C dispatches to one of three per-state
-    handlers chosen by the byte at object+8. This function is one of those handlers, which supports the
-    BeastOut GUI context.
+  detail: The confirmed caller battle_dispatchBeastOutGuiState_811C11C dispatches to one of three per-state handlers
+    chosen by the byte at object+8. This function is one of those handlers, which supports the BeastOut GUI context.
 open_questions:
 - Which object state selects this handler, and whether the other two handlers do related sprite work.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -40,3 +39,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

@@ -1,0 +1,63 @@
+name: object_initFallingLaunch_80D96C8
+address: '0x080D96C8'
+kind: function
+status: probable
+summary: 'Proposed name: object_initFallingLaunch_80D96C8. Loads and sets up the object''s sprite and
+  position, derives Z, X and their velocities from the timer and facing, spawns an effect, sets the state
+  to UPDATE, and calls battle_fallingObjectLand once.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads and configures the sprite, places the object on its panel, sets Z and a Z
+    velocity, offsets X by the facing direction times a constant, and sets XVelocity from the timer. It
+    then spawns an effect object and writes the update state.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It ends by calling battle_fallingObjectLand, which is the per-frame airborne update that drifts
+    X and Z and counts down a timer, so the object is being thrown into the air.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from t3_0xa1_80D96A4, a per-frame state dispatcher for one object, which runs it
+    as one of its state handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D96C8|object_initFallingLaunch_80D96C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The sprite is loaded and set up with no shadow, its flip and palette are set, and its position
+    is set from Param3 through the panel coordinates, matching the sprite and position setup in the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D96C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Z is set from two constants and the Timer is taken from Param1. Two svc 6 calls produce ZVelocity
+    and XVelocity. X is offset by the front direction, which fits a launch arc.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It spawns an effect with r4 = 0x15 and stores CUR_STATE_UPDATE into the state word, then tail-calls
+    battle_fallingObjectLand, which is the falling motion.
+open_questions:
+- Whether the object is an attack projectile or a decorative falling item, and what the effect spawned
+  with type 0x15 represents.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80D96C8 -> object_initFallingLaunch_80D96C8
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D96C8

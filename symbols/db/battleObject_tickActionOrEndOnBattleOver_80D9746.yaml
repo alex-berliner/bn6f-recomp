@@ -1,0 +1,63 @@
+name: battleObject_tickActionOrEndOnBattleOver_80D9746
+address: '0x080D9746'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickActionOrEndOnBattleOver_80D9746. Per-frame tick. On battle over
+  it spawns an effect, clears the object''s bit 0x2 flag and sets the state to DESTROY. Otherwise it skips
+  the action during time stop, and if neither applies it runs the current action from a handler table
+  indexed by CurAction.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0xa1_80D96A4 calls this as one of its per-frame state handlers, and the dispatcher only selects
+    between this routine and the generic destructor, so this is the normal update path for the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9746|battleObject_tickActionOrEndOnBattleOver_80D9746'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If battle_isBattleOver returns zero, the routine spawns an effect object, clears flag bit 2
+    and sets CurState to DESTROY. Otherwise it returns early when battle_isTimeStop is set, and else indexes
+    a two-entry table by CurAction to call battle_fallingObjectLand or object_blinkAndDestroyByTimer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A nonzero result from battle_isBattleOver branches to loc_80D9762, which spawns an effect, clears
+    flag bit 0x2 and stores CUR_STATE_DESTROY. This is the battle-over teardown in the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9746' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The time-stop check branches out early when battle_isTimeStop is nonzero, so the action is skipped
+    during time stop. Otherwise the handler is loaded from a two-entry table at off_80D9780 and called
+    with the current action byte as the index. Entries are battle_fallingObjectLand and object_blinkAndDestroyByTimer,
+    which matches CurAction 0 and 4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee description of battle_isBattleOver says 0 means the battle-over conditions are met.
+    The branch in this function treats nonzero as battle over, so the polarity in that description looks
+    inconsistent with this code. The code here is what this meaning relies on.
+open_questions:
+- The exact game-side meaning of the two actions (falling and blinking) is only inferred from the callee
+  descriptions.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80D9746 -> battleObject_tickActionOrEndOnBattleOver_80D9746
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D9746

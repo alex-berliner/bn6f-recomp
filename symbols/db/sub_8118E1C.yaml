@@ -18,15 +18,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The body is only push {lr}, a bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, then
-    pop {pc}. It does nothing else, so the wrapper meaning matches the callee's confirmed meaning.
+  detail: The body is only push {lr}, a bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, then pop {pc}.
+    It does nothing else, so the wrapper meaning matches the callee's confirmed meaning.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E1C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller submenu_stepGuiSprite dispatches the submenu GUI-sprite state machine, which fits
-    this being one state's action. That caller is only probable, so this supports the name without confirming
-    the caller.
+  detail: The caller submenu_stepGuiSprite dispatches the submenu GUI-sprite state machine, which fits this being
+    one state's action. That caller is only probable, so this supports the name without confirming the caller.
 open_questions:
 - Which state of the submenu state machine calls this step is not shown, so the exact trigger is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -41,3 +40,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

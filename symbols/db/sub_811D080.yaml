@@ -2,9 +2,9 @@ name: sub_811D080
 address: '0x0811D080'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_tickTimerThenSwitchAnim_811D080. Decrements the halfword timer at
-  [r5+0xC]. When it reaches zero, sets the sprite animation to 5 plus the byte at [r5+0x10], reloads the
-  sprite data, removes the shadow, sets the state byte at [r5+9] to 0x14, and resets the timer to 0x32.'
+summary: 'Proposed name: battleObject_tickTimerThenSwitchAnim_811D080. Decrements the halfword timer at [r5+0xC].
+  When it reaches zero, sets the sprite animation to 5 plus the byte at [r5+0x10], reloads the sprite data, removes
+  the shadow, sets the state byte at [r5+9] to 0x14, and resets the timer to 0x32.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,18 +20,17 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code uses ldrh/sub/strh on [r5,#0xc] and returns if the result is nonzero, so it is a 16-bit
-    countdown.
+  detail: The code uses ldrh/sub/strh on [r5,#0xc] and returns if the result is nonzero, so it is a 16-bit countdown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D080' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On expiry, it computes r0 = 5 + [r5,#0x10] and calls sprite_setAnimation. The animation index
-    is therefore an offset from 5, which the summary does not mention.
+  detail: On expiry, it computes r0 = 5 + [r5,#0x10] and calls sprite_setAnimation. The animation index is therefore
+    an offset from 5, which the summary does not mention.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls sprite_loadAnimationData and sprite_noShadow, which match the summary's reload and
-    shadow removal. Both callees are confirmed.
+  detail: It calls sprite_loadAnimationData and sprite_noShadow, which match the summary's reload and shadow removal.
+    Both callees are confirmed.
 - method: caller-analysis
   date: '2026-12-15'
   detail: It stores 0x14 to [r5,#9] and 0x32 to [r5,#0xc], matching the state change and timer reset.
@@ -49,3 +48,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

@@ -1,0 +1,58 @@
+name: battleObject_highlightFacingPanels_80E4FE8
+address: '0x080E4FE8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_highlightFacingPanels_80E4FE8. Highlights the panels around the
+  object''s current panel position, using its alliance XOR direction flip as the facing side.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the object's PanelX, PanelY, Alliance and DirectionFlip. It XORs alliance with direction
+    flip, sets a range value of 4, and passes these to highlightPanelIfSomeCondition_8109660.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_hopUpdate, battle_updateSlideAttackObject and sub_80E4FB6 all call it during per-frame
+    updates. highlightPanelIfSomeCondition_8109660 highlights panels using a panel-offset list on the
+    6x3 grid, which matches the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FE8|battleObject_highlightFacingPanels_80E4FE8'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads PanelX and PanelY from the object, then computes r3 as Alliance XOR DirectionFlip.
+    This combined value is the facing or side term that the callee uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FE8' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It passes the panel coordinates, the side value and the constant 4 to highlightPanelIfSomeCondition_8109660.
+    That callee highlights panels at offsets from the base position, scaled by a side sign, which matches
+    the highlight-around-the-panel behaviour.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its callers include the timer function sub_80E4FB6 and two per-frame battle object updates,
+    which is consistent with it being a shared highlight helper.
+open_questions:
+- The value 4 and the exact meaning of the highlight condition are not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E4FE8 -> battleObject_highlightFacingPanels_80E4FE8
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E4FE8

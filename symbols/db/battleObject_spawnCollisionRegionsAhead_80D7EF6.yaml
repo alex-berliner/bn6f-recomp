@@ -1,0 +1,75 @@
+name: battleObject_spawnCollisionRegionsAhead_80D7EF6
+address: '0x080D7EF6'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnCollisionRegionsAhead_80D7EF6. Walks three panels from a start
+  panel in the object''s facing direction and spawns a collision region on each panel whose status flags
+  have the target bit for the object''s alliance (0x4000000 for alliance 0, otherwise 0x8000000).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loops three times. Each pass adds the front direction multiplier to the first panel coordinate,
+    so it walks along one row in the facing direction.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads panel parameters and tests bit 0x4000000 or 0x8000000 depending on alliance. When the
+    bit is set, it calls object_spawnCollisionRegion with a fixed template value 0x3205FF01.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_armAttachmentSpawnFlankEffects calls this function as part of a timed effect cycle, which
+    fits a spawn helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7EF6|battleObject_spawnCollisionRegionsAhead_80D7EF6'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop runs three times (r6 starts at 3 and is decremented to zero). Each step adds the facing
+    direction returned by object_getFrontDirection (kept in r4) to the panel X value stored on the stack.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7EF6' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The target mask is 0x4000000 when the Alliance byte is 0 and 0x8000000 otherwise. It is tested
+    against the flags returned by object_getPanelParameters for the current panel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the test passes, object_spawnCollisionRegion is called with r4 set to 0x3205FF01 and the
+    attacking object in r5. The readable C attack_panel_row matches this flow.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller in the context is battle_armAttachmentSpawnFlankEffects, and the three callees
+    it uses are confirmed or probable, which fits the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The caller description says the effects go above and below the object's panel, but this loop steps the
+  first coordinate, so the axis or the description may be off. The meaning of the panel flag bits is not
+  confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80D7EF6 -> battleObject_spawnCollisionRegionsAhead_80D7EF6
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D7EF6

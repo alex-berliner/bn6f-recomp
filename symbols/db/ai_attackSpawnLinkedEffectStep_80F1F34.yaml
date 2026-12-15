@@ -1,0 +1,62 @@
+name: ai_attackSpawnLinkedEffectStep_80F1F34
+address: '0x080F1F34'
+kind: function
+status: probable
+summary: 'Proposed name: ai_attackSpawnLinkedEffectStep_80F1F34. Attack effect step: on the first call
+  it sets the element and animation, spawns a linked effect copy at the object''s panel, plays sound 0xFF
+  and starts a 35-frame timer. When the timer expires it sets the hit element to 4.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first call it sets AttackElement and CurAnim 0x17, calls object_spawnLinkedCopy with the
+    actor panel X and Y, reads the facing from object_getFlip, then plays sound 0xFF at the actor position.
+    It sets StepTimer to 0x23 and, when the timer ends, writes 4 to HitElement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller ai_attackHitElementTickDispatch is described as dispatching attack tick handlers
+    by hit element, so this is one such handler. Its callees, the linked copy spawner, the facing query
+    and the sound call, match a spawned effect with a sound cue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1F34|ai_attackSpawnLinkedEffectStep_80F1F34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first call sets AttackElement to 4 and CurAnim to 0x17, then calls object_spawnLinkedCopy
+    with the object's panel X and Y. This matches spawning a linked effect object at the actor's panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1F34' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads 0xFF and calls PlaySoundEffect, which matches playing a sound.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: StepTimer is set to 0x23, which is 35 frames. Later calls count it down and set HitElement to
+    4 when it is no longer positive, which matches the timer step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFlip is called and its result is shifted into r4, but r4 is not used by any later
+    call here. This is a minor detail that does not change the meaning.
+open_questions:
+- Which attack uses this effect, and what sprite or effect kind 0x51 plus facing offset refers to.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80F1F34 -> ai_attackSpawnLinkedEffectStep_80F1F34
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F1F34

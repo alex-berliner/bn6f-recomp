@@ -2,9 +2,9 @@ name: sub_80F5FD4
 address: '0x080F5FD4'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_countdownThenSetHitElement_80F5FD4. On the first frame, sets the attack
-  element to 4 and starts a 0x14-frame timer. On later frames, counts the timer down, and once it reaches
-  zero or below, sets the hit element to 0x24.'
+summary: 'Proposed name: aiAttack_countdownThenSetHitElement_80F5FD4. On the first frame, sets the attack element
+  to 4 and starts a 0x14-frame timer. On later frames, counts the timer down, and once it reaches zero or below,
+  sets the hit element to 0x24.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,23 +20,23 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is zero, the C sets it to ELEMENT_TO_SET (4) and StepTimer to ELEMENT_DURATION
-    (0x14), then returns. This is the first-frame branch.
+  detail: When AttackElement is zero, the C sets it to ELEMENT_TO_SET (4) and StepTimer to ELEMENT_DURATION (0x14),
+    then returns. This is the first-frame branch.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5FD4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On later frames, the C decrements StepTimer and stores the result. When the signed remaining
-    value is 0 or below, it writes HIT_ELEMENT_ON_EXPIRY (0x24) to HitElement. This matches the assembly,
-    where the bgt branch skips the write while the timer is still positive.
+  detail: On later frames, the C decrements StepTimer and stores the result. When the signed remaining value is
+    0 or below, it writes HIT_ELEMENT_ON_EXPIRY (0x24) to HitElement. This matches the assembly, where the bgt branch
+    skips the write while the timer is still positive.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The readable C and the assembly agree on both branches, so the summary's countdown and fixed
-    hit element description is accurate.
+  detail: The readable C and the assembly agree on both branches, so the summary's countdown and fixed hit element
+    description is accurate.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -58,3 +58,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

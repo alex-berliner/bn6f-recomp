@@ -1922,10 +1922,10 @@ static inline call_battle_clearObjectTimer24_80CBAF2_result call_battle_clearObj
 }
 
 typedef struct { u32 r2, r3, r5; bool c, v; } call_sub_80E5B6E_result;
-/* register form: generated wrapper: sub_80E5B6E has no typed C interface yet */
+/* register form: generated wrapper: battleObject_freeSlotIfZeroFlag_80E5B6E has no typed C interface yet */
 static inline call_sub_80E5B6E_result call_sub_80E5B6E(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E5B6E);
+    GUEST_CALL(battleObject_freeSlotIfZeroFlag_80E5B6E);
     return (call_sub_80E5B6E_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 

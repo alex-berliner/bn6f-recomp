@@ -2,9 +2,9 @@ name: sub_811A998
 address: '0x0811A998'
 kind: function
 status: probable
-summary: 'Proposed name: entity_initSpriteAtSpawnPoint_811A998. Initialises an entity''s sprite on first
-  use: sets its type byte and sprite setup, animation, palette, priority and sub-record fields, places
-  it at a coordinate pair looked up by byte +5, sets the state to 4, and then calls the per-frame tick.'
+summary: 'Proposed name: entity_initSpriteAtSpawnPoint_811A998. Initialises an entity''s sprite on first use: sets
+  its type byte and sprite setup, animation, palette, priority and sub-record fields, places it at a coordinate
+  pair looked up by byte +5, sets the state to 4, and then calls the per-frame tick.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,16 +25,15 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly writes 0x23 to [r5] and calls sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow,
-    sprite_setPalette with 0, sprite_setPriority_8002E14 with 2, and sprite_setSubRecordFieldA_8003060
-    with 4. These are the setup steps the summary lists.
+    sprite_setPalette with 0, sprite_setPriority_8002E14 with 2, and sprite_setSubRecordFieldA_8003060 with 4. These
+    are the setup steps the summary lists.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A998' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Coordinates come from byte_811A9F8 indexed by the byte at [r5,#5] shifted left by 2, so each
-    entry is four bytes holding an x and a y halfword. That matches the spawn position from a table. The
-    function ends by storing 4 into the state byte and calling sub_811AA14, which matches moving into
-    the update state.
+  detail: Coordinates come from byte_811A9F8 indexed by the byte at [r5,#5] shifted left by 2, so each entry is
+    four bytes holding an x and a y halfword. That matches the spawn position from a table. The function ends by
+    storing 4 into the state byte and calling sub_811AA14, which matches moving into the update state.
 open_questions:
 - The exact meaning of the 0x23 state value and the loaded graphics block at unk_202488C is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -49,3 +48,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

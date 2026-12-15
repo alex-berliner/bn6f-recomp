@@ -18,18 +18,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function only saves lr, branches to sprite_clearScaleCounterAndMakeUnscalable_804668A, and
-    returns. It does no work of its own, so its behaviour is exactly the callee's.
+  detail: The function only saves lr, branches to sprite_clearScaleCounterAndMakeUnscalable_804668A, and returns.
+    It does no work of its own, so its behaviour is exactly the callee's.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A1EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee is confirmed and its known meaning is to zero the scale/cycle counter byte and rebuild
-    the sprite as unscalable, which matches the proposed name.
+  detail: The callee is confirmed and its known meaning is to zero the scale/cycle counter byte and rebuild the
+    sprite as unscalable, which matches the proposed name.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: entity_RunStateHandler_8119E40 is a confirmed state dispatcher that reaches this function as
-    one of its three state handlers, so it is a thin wrapper used as a state action.
+  detail: entity_RunStateHandler_8119E40 is a confirmed state dispatcher that reaches this function as one of its
+    three state handlers, so it is a thin wrapper used as a state action.
 open_questions:
 - Which state of the entity this runs in is not shown. The caller is only a trampoline, so the state it belongs
   to is unknown.
@@ -45,3 +45,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

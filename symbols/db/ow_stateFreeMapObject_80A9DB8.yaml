@@ -1,0 +1,53 @@
+name: ow_stateFreeMapObject_80A9DB8
+address: '0x080A9DB8'
+kind: function
+status: probable
+summary: 'Proposed name: ow_stateFreeMapObject_80A9DB8. State handler that does nothing but call FreeOverworldMapObject
+  to release the overworld map object when its state is reached.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only saves registers, calls FreeOverworldMapObject, and restores registers. It
+    does no other work.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_dispatchSpriteObjectState_80A9D10 selects it as one of the per-state routines (init, update,
+    or this one) using the object's state byte.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9DB8|ow_stateFreeMapObject_80A9DB8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is only push, bl FreeOverworldMapObject, pop. It does no other work, so its whole effect
+    is the free call. It does not alter r0, so the object pointer passed in reaches FreeOverworldMapObject
+    unchanged.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9DB8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The confirmed dispatcher ow_dispatchSpriteObjectState_80A9D10 selects this routine by the object's
+    state byte, which supports the state-handler role.
+open_questions:
+- Which state value selects this handler in the dispatch table.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80A9DB8 -> ow_stateFreeMapObject_80A9DB8
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A9DB8

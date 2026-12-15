@@ -1,0 +1,59 @@
+name: battleObject_dispatchPanelPatternDelay_80E6C1C
+address: '0x080E6C1C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchPanelPatternDelay_80E6C1C. Runs the current phase handler
+  of a battle object by indexing a one-entry table with CurPhase, which here is battle_panelPatternDelayUpdate.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads oBattleObject_CurPhase from the object in r5, indexes a one-entry jump table,
+    and calls it. The only target is battle_panelPatternDelayUpdate, so it is a thin dispatcher for that
+    phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller, object_dimStateUpdate, is a per-frame state handler, which fits a dispatcher
+    that calls one phase step per frame. Its dimming description does not match the panel pattern callee,
+    so the link is uncertain.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6C1C|battleObject_dispatchPanelPatternDelay_80E6C1C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads the byte at oBattleObject_CurPhase, uses it to index a pointer table, and calls
+    the result through bx r1. This is a phase dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6C1C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds one entry, battle_panelPatternDelayUpdate, so this code path only reaches that
+    handler. The assembly alone does not prove other phase values are never used.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller object_dimStateUpdate is a per-frame state handler, which fits this routine being
+    a phase step inside a larger state machine.
+open_questions:
+- Why object_dimStateUpdate calls a panel pattern phase when its own description is about dimming the
+  screen. The table may have more entries than the listed callee.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E6C1C -> battleObject_dispatchPanelPatternDelay_80E6C1C
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E6C1C

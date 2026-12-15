@@ -2,9 +2,9 @@ name: sub_8124FE0
 address: '0x08124FE0'
 kind: function
 status: probable
-summary: 'Proposed name: battle_chipSelectScrollOutTick_8124FE0. Per-frame chip-select scroll step: lowers
-  the scroll value at r5+0x74 by 2, floors it at 0x58, and on reaching that floor sets the phase byte
-  (r5+2) to 0x30. It also refreshes the transition, scroll column, slot strips and two sprite slots.'
+summary: 'Proposed name: battle_chipSelectScrollOutTick_8124FE0. Per-frame chip-select scroll step: lowers the scroll
+  value at r5+0x74 by 2, floors it at 0x58, and on reaching that floor sets the phase byte (r5+2) to 0x30. It also
+  refreshes the transition, scroll column, slot strips and two sprite slots.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -24,20 +24,20 @@ evidence:
     counterpart phase that scrolls the chip-select view away.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code does ldr r0,[r5,#0x74]; sub r0,#2; str back, then bgt keeps it above 0x58. Otherwise
-    it stores 0x58 and writes 0x30 with strb to [r5,#2]. That is a step down by 2 with a floor, and a
-    phase change at the end.
+  detail: The code does ldr r0,[r5,#0x74]; sub r0,#2; str back, then bgt keeps it above 0x58. Otherwise it stores
+    0x58 and writes 0x30 with strb to [r5,#2]. That is a step down by 2 with a floor, and a phase change at the
+    end.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124FE0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: After the step it sets r5+0x70 to 0xFF and calls battle_runTransition_8125444, battle_redrawChipSelectScrollColumn
-    and sub_8126114, then two calls to sprite_setStructHalfwordPairOnThree_8117084. These match the refresh
-    part of the summary.
+    and sub_8126114, then two calls to sprite_setStructHalfwordPairOnThree_8117084. These match the refresh part
+    of the summary.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_8124C30 is the phase dispatcher that reaches this routine, so the phase write to 0x30 is
-    a hand-off to the next state.
+  detail: sub_8124C30 is the phase dispatcher that reaches this routine, so the phase write to 0x30 is a hand-off
+    to the next state.
 open_questions:
 - The meaning of phase 0x30, the scroll position at +0x74, and the role of sub_8126114 are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -52,3 +52,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

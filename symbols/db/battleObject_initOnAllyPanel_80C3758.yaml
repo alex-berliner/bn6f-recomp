@@ -1,0 +1,65 @@
+name: battleObject_initOnAllyPanel_80C3758
+address: '0x080C3758'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initOnAllyPanel_80C3758. Init phase for a battle object: loads its
+  sprite and animation, sets no-shadow and facing, sets an extra flag bit, places it on the ally panel,
+  starts a 0x28 frame timer and a sound, then switches its state to update and runs the current phase
+  handler.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1_0x4d_80C3734 runs one of three handlers chosen by CurState, described as an init-style routine,
+    and this function is the one that sets CurState to the update state at its end, which fits an init
+    step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3758|battleObject_initOnAllyPanel_80C3758'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a sprite and animation, clears the animation indices, sets the object flags,
+    calls object_teleportToAllyPanel, sets a 0x28 timer, plays sound effect 0x117, and sets the state
+    to CUR_STATE_UPDATE before running the phase handler once.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads sprite 0x4c with sprite_decompressTemp and sprite_load, then calls sprite_loadAnimationData,
+    sprite_noShadow and sprite_setAnimation(0), matching the sprite setup in the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3758' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFlip feeds sprite_setFlip, and object_teleportToAllyPanel is called before the timer
+    is set to 0x28, so the facing and ally-panel placement in the summary are present in the code.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The sound ID is built as 0x17 plus 0xff, then passed to PlaySoundEffect, and the state field
+    is set to CUR_STATE_UPDATE before battle_objectRunCurPhaseHandler runs. This matches the timer, sound
+    and state steps in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t1_0x4d_80C3734 treats this as an init-style handler, which fits a routine that runs
+    once before the update state.
+open_questions:
+- The exact sprite (0x4c, from the sprite key) and the sound effect identity are not named in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80C3758 -> battleObject_initOnAllyPanel_80C3758
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80C3758

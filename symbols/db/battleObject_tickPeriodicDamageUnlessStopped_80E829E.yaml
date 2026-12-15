@@ -1,0 +1,63 @@
+name: battleObject_tickPeriodicDamageUnlessStopped_80E829E
+address: '0x080E829E'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickPeriodicDamageUnlessStopped_80E829E. Runs the current phase
+  handler of a periodic element damage object, but only when battle_isTimeStop returns zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_isTimeStop and returns early if it is nonzero. Otherwise it indexes
+    a table by the object's CurPhase and calls the handler found there.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The phase table holds battle_stateInitPeriodicElementDamage and battle_statePeriodicElementDamage.
+    Its caller sub_80E8288 sets the object to the update state and then calls it, so it is the per-frame
+    tick for periodic element damage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E829E|battleObject_tickPeriodicDamageUnlessStopped_80E829E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls battle_isTimeStop, tests r0, and branches to return when it is nonzero, so
+    the handler is skipped during time stop.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E829E' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Otherwise it reads CurPhase from the object in r5, uses it as an offset into the two-entry handler
+    table, and calls the selected handler through a register.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table entries are battle_stateInitPeriodicElementDamage (offset 0) and battle_statePeriodicElementDamage
+    (offset 4), which matches the phase comments in the C.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions:
+- The phase numbering of the table beyond the two listed handlers is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E829E -> battleObject_tickPeriodicDamageUnlessStopped_80E829E
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E829E

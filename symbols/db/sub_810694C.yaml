@@ -2,8 +2,8 @@ name: sub_810694C
 address: '0x0810694C'
 kind: function
 status: probable
-summary: 'Proposed name: ai_loadScriptIdByDifficulty_810694C. Reads the enemy''s AI difficulty tier, looks
-  up the matching script id in a per-tier byte table, and stores it in the object''s AI state script id.'
+summary: 'Proposed name: ai_loadScriptIdByDifficulty_810694C. Reads the enemy''s AI difficulty tier, looks up the
+  matching script id in a per-tier byte table, and stores it in the object''s AI state script id.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,22 +18,22 @@ evidence:
     and stores the byte into oAIState_ScriptId of the object in r6.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C and assembly both call battle_getAiDifficultyTier_800FE36 first, which maps the enemy's
-    AI data to a tier from 0 to 2.
+  detail: The C and assembly both call battle_getAiDifficultyTier_800FE36 first, which maps the enemy's AI data
+    to a tier from 0 to 2.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810694C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The tier indexes the byte table at off_8106960 (byte_8080404) with ldrb, and the result is stored
-    with strb to oAIState_ScriptId in r6.
+  detail: The tier indexes the byte table at off_8106960 (byte_8080404) with ldrb, and the result is stored with
+    strb to oAIState_ScriptId in r6.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller ai_dispatchScriptStep selects its per-enemy handler by oAIState_ScriptId, which is
-    the value this function writes.
+  detail: The caller ai_dispatchScriptStep selects its per-enemy handler by oAIState_ScriptId, which is the value
+    this function writes.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -50,3 +50,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

@@ -1,0 +1,71 @@
+name: battleObject_dispatchTimeFreezeAction_80E5E20
+address: '0x080E5E20'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E5E20. Runs the current step of a dimming
+  sequence by loading the object''s CurAction byte and calling the matching handler from a four-entry
+  table: dim screen, draw chip name, front panel wait, undim screen.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, t4_0x4a_80E5E00, is described as the time-freeze action state dispatcher that
+    picks a handler from the object's current state and calls it. This function is the picker.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5E20|battleObject_dispatchTimeFreezeAction_80E5E20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads oBattleObject_CurAction, indexes a four-entry pointer table with it, and calls the
+    entry through bx. The table holds dim, draw chip name, a front panel wait, and undim, which is a begin,
+    middle, end sequence.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees object_dimScreen and object_undimScreen are described as the start and end of a
+    screen fade, which matches a time-freeze effect bracketed by a dim and an undim.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the table address from off_80E5E34, reads the byte at oBattleObject_CurAction
+    from r5, loads the table entry at that offset into r1, and calls it with mov lr, pc and bx r1. The
+    C does the same with CurAction as a byte offset into the handler table.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5E20' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds object_dimScreen, object_drawChipName, ai_waitAndCheckFrontPanelPhase and object_undimScreen
+    in that order. This matches the dim, chip name, front panel wait, undim sequence in the summary and
+    the callee descriptions.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t4_0x4a_80E5E00 is described as a state dispatcher for the object's action, which
+    fits a dispatcher that picks a handler from the current action.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions:
+- The exact name of the time-freeze action (the 0x4a state) is not given in the context. The name is inferred
+  from the caller's description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E5E20 -> battleObject_dispatchTimeFreezeAction_80E5E20
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E5E20

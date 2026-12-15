@@ -2,9 +2,8 @@ name: sub_814227A
 address: '0x0814227A'
 kind: function
 status: probable
-summary: 'Proposed name: soulWeapons_setStateForCurrentMap_814227A. Looks up this map''s soul-weapon effect
-  value using GetSoulWeaponsMapIndex and stores it at 0x2000790, which is scenario effect state +0x10.
-  It returns 0.'
+summary: 'Proposed name: soulWeapons_setStateForCurrentMap_814227A. Looks up this map''s soul-weapon effect value
+  using GetSoulWeaponsMapIndex and stores it at 0x2000790, which is scenario effect state +0x10. It returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,29 +18,28 @@ evidence:
   result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine calls GetSoulWeaponsMapIndex, shifts the returned index left by 2, loads a word
-    from byte_8142294 at that offset, and stores it at r5+0x10 (dword_2000790).
+  detail: The routine calls GetSoulWeaponsMapIndex, shifts the returned index left by 2, loads a word from byte_8142294
+    at that offset, and stores it at r5+0x10 (dword_2000790).
   refs:
   - cport/src/game/asm37_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814227A' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: GetSoulWeaponsMapIndex returns the map's position in the soul weapons list, or 0xFF if the map
-    is not listed. The routine does not check for 0xFF, so it reads past the table in that case. This
-    is a detail worth noting, not a contradiction.
+  detail: GetSoulWeaponsMapIndex returns the map's position in the soul weapons list, or 0xFF if the map is not
+    listed. The routine does not check for 0xFF, so it reads past the table in that case. This is a detail worth
+    noting, not a contradiction.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table is declared with .byte entries but read with 32-bit loads at a stride of 4. The C
-    treats it as u32 entries, which matches the code.
+  detail: The table is declared with .byte entries but read with 32-bit loads at a stride of 4. The C treats it
+    as u32 entries, which matches the code.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: clearSoulWeaponsMapState conditionally calls sub_814227A, which fits a routine that sets the
-    per-map state.
+  detail: clearSoulWeaponsMapState conditionally calls sub_814227A, which fits a routine that sets the per-map state.
   refs:
   - cport/src/game/asm37_1.c
 open_questions:
@@ -58,3 +56,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py

@@ -1,0 +1,65 @@
+name: battleObject_runTimedFieldSpawnState_80E3470
+address: '0x080E3470'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runTimedFieldSpawnState_80E3470. Runs a timed state for the current
+  battle object: on first entry it sets a 0x78 timer and spawns a field object, then counts the timer
+  down and moves the object to action 0x0C when it runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call, when PhaseInitialized is zero, it sets the timer to 0x78, calls sub_80CDF60
+    with the object's alliance and damage data, and sets PhaseInitialized to 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On every call it decrements the Timer halfword, and when the result goes negative it sets CurAction
+    to 0x0C and resets the phase word to 0, which ends the state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_execCurAction dispatches the current action to handlers, and this function is one of
+    those handlers. The callee sub_80CDF60 is proposed as battleObject_spawnFieldObject4c, which matches
+    the spawn in the first-entry branch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3470|battleObject_runTimedFieldSpawnState_80E3470'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If PhaseInitialized is zero, the code stores 0x78 into the Timer, loads Alliance and a damage
+    value, calls battleObject_spawnFieldObject4c_80CDF60, and then sets PhaseInitialized to 4. This is
+    the one-time spawn on first entry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3470' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On every call the Timer is decremented. If the result is still non-negative (bge), the function
+    returns. Otherwise it writes 0x0C to CurAction and clears CurPhaseAndPhaseInitialized, which matches
+    the 'moves to action 0x0C when the timer runs out' part.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee spawnFieldObject4c is described as spawning a field object for an alliance, which
+    fits the alliance argument loaded before the call. object_execCurAction is listed as the dispatcher
+    that calls this handler.
+open_questions:
+- What the action 0x0C transitions to, and why the field object is spawned with a 120-frame timer.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 07ce601c
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: rename sub_80E3470 -> battleObject_runTimedFieldSpawnState_80E3470
+  where: bn6f ee08cfa7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E3470
