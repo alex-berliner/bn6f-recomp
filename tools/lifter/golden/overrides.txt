@@ -619,6 +619,7 @@ aiAttack_holdAnimForBoostTimer_80FB2EA
 aiAttack_holdForDurationThenExit_81061B2
 aiAttack_holdThenExitAttackStep_8100920
 aiAttack_holdTimerThenExitAttack_8105C72
+aiAttack_initAiSetupVars_8011F10
 aiAttack_initBeastPowerVars_8011ED0
 aiAttack_initElementAndHitState_80F4256
 aiAttack_initSubStepAndElement_80F6C10
@@ -930,12 +931,14 @@ ai_fire3RandomOffsetShots
 ai_fireLaserAttackAtOpponent_80F8540
 ai_followTargetObject_800F2F0
 ai_freeAttackObjects
+ai_freeBattleObjectExtraSlots
 ai_freeExtraSlot
 ai_frontPanelSlashAttack
 ai_getAIModeForChipForMapGroup_808D060
 ai_getAIModeForMapGroup_808D084
 ai_getAttackBoost2
 ai_getAttackDuration
+ai_getAttackDurationFrames_80F2CE4
 ai_getAttackInterval
 ai_getAttackTimingForDifficulty
 ai_getAttackVariant
@@ -978,9 +981,11 @@ ai_negateExtraVars
 ai_panelChargeStep
 ai_panelTargetAttackStep
 ai_performPanelEffect
+ai_pickAdjacentNeighborPanel
 ai_pickFilteredPanelOrRandom
 ai_pickRandomOffRowPanelForIndex_8111750
 ai_pickRandomPanelEffectCheck
+ai_pickRandomPanelNearEnemyPanel
 ai_pickRandomPanelNearEnemyPanelThunk
 ai_pickRandomPanelTarget
 ai_pickTargetObjectFromRow
@@ -1209,6 +1214,7 @@ battleObject_clearCollisionIfHitAction_801BADE
 battleObject_clearHitFlags_801A29A
 battleObject_clearLinkFlagAndFree_80B843C
 battleObject_clearLockoutSetSoulMapEntry_8089C78
+battleObject_clearObjectAndAiFlags_80FDF38
 battleObject_clearPwrAtkState_8012EA8
 battleObject_clearRelatedAndCommitState_81130FC
 battleObject_clearRelatedAndDestroy_80D6944
@@ -1285,6 +1291,8 @@ battleObject_dispatchCurPhaseHandler_80CC3B8
 battleObject_dispatchCurPhaseHandler_80CDAD8
 battleObject_dispatchCurStateAction_811E360
 battleObject_dispatchDimScreenSequence_80E682C
+battleObject_dispatchFreezeAction_80E2B08
+battleObject_dispatchFreezeScreenStep_80E31F8
 battleObject_dispatchFreezeStateAction_80E71E4
 battleObject_dispatchJumpStateAction_80DBDA0
 battleObject_dispatchModeHandler_80273A4
@@ -1492,6 +1500,7 @@ battleObject_lookupBeastOutRow_80A75A4
 battleObject_markAIDataUnk18AndMarkDirty_814E21C
 battleObject_markCrackedOrElementHit_810F090
 battleObject_markDestroyWhenBattleOver_80E1AFA
+battleObject_markMatchingPanelsWithTimer_80E2D98
 battleObject_markUsedAction_80143A6
 battleObject_mergeHitPointPairs_8009704
 battleObject_mergeHitPoints_8009720
@@ -1523,6 +1532,7 @@ battleObject_placeOnPanelAndSetupCollision_80C5E00
 battleObject_placeRelativeToParent_80DB684
 battleObject_placeType51FromCaller_80CE7EE
 battleObject_playActorTextScript_8128318
+battleObject_playSoundAndWaitThenAdvance_80D6FDC
 battleObject_playSoundThenWaitPhase_80C1630
 battleObject_playerAIUpdate_8012E74
 battleObject_playerCounterSpawnPinkRingIfReady_80139C4
@@ -1556,6 +1566,7 @@ battleObject_requestDespawnIfValid_80E78AE
 battleObject_requeueOamEntry_8136BE8
 battleObject_reserveAndReleasePanel_80E2528
 battleObject_resetActionIfBattleFlag_80BC268
+battleObject_resetActionStateForKind_80A6DAC
 battleObject_resetCollisionState_801A2B0
 battleObject_resetSlotFieldsAndFlags_8134FE0
 battleObject_resolveCollisionHit
@@ -1651,9 +1662,11 @@ battleObject_runTimeFreezeStep_80E4930
 battleObject_runTimedAppearAction_80D10B8
 battleObject_runTimedAttackAction_80B83C0
 battleObject_runTimedEffectDestroyStep_80B971E
+battleObject_runTimedFieldSpawnState_80E3470
 battleObject_runTimedWaitAction_80B8F30
 battleObject_runTimedWaitAnimation_80CC43A
 battleObject_runTripleSoundDispatch_81176C0
+battleObject_runTwoEntryPhaseHandler_80BF324
 battleObject_runUpdateActionsAndCollisions_80D2320
 battleObject_runUpdateHandlerByType_8123514
 battleObject_runUpdateJumpTable_80895A8
@@ -1678,9 +1691,11 @@ battleObject_setCustomGaugeBarAnimate_801DC06
 battleObject_setElement_8019F8C
 battleObject_setExtraElementDamage_80C518C
 battleObject_setExtraFlagIfPresent_80C4090
+battleObject_setField60IfNonNull_80C0136
 battleObject_setFlags6Bit_81171F4
 battleObject_setFlipFromXVelocity_80D7CB0
 battleObject_setFuturePanelAndFreeze_80F650A
+battleObject_setLinkedObjectsState_80C791E
 battleObject_setPaletteFromOffsetTable_81185E4
 battleObject_setPhaseInitStateAlt_80BB1BA
 battleObject_setPhaseToEight_80B87A6
@@ -1890,6 +1905,7 @@ battleObject_tickTimerAndAdvanceAction_80DD8D2
 battleObject_tickTimerThenDestroy_80C31B0
 battleObject_tickTimer_8017A38
 battleObject_tickWaitTimerPickAction_80CDB80
+battleObject_timedSpawnFrontPanelVariant_80E321C
 battleObject_timedTeardownState_80C0EE2
 battleObject_togglePlayerAllyLockout_808FF44
 battleObject_tossUpdate_80C56B4
@@ -1941,6 +1957,7 @@ battleObject_waitForFrameEndThenDestroy_80C5F0C
 battleObject_waitFramesThenNextAction_80B989C
 battleObject_waitFramesThenNextAction_80C1BC8
 battleObject_waitHalfSecondThenNextAction_80B98C4
+battleObject_waitOnRelatedThenDestroy_80E3F6C
 battleObject_waitPhaseTimerThenAdvance_80E93F2
 battleObject_waitThenAdvancePhase_80BE950
 battleObject_waitThenPickColumnAction_80B95AC
@@ -2314,6 +2331,7 @@ battle_checkSpawnCellCost
 battle_checkSubFlags_8128280
 battle_checkTimerWindowSubstate_802C97E
 battle_checkVersionBossSpawn
+battle_chipCheckPanelAhead
 battle_chipEffectDispatcher_80109A4
 battle_chipLockoutExpiredSetState
 battle_chipMatchesHpFullRestoreAiBranch_8012B4E
@@ -2485,6 +2503,7 @@ battle_dispatchBeastOutUpdateOrAnim_804CCBC
 battle_dispatchBusterAtkHandler
 battle_dispatchByClass_811C1AC
 battle_dispatchByIndex_80099A4
+battle_dispatchByParam1
 battle_dispatchCurActionHandler
 battle_dispatchCurPhase
 battle_dispatchCurPhaseByParam1
@@ -2649,6 +2668,7 @@ battle_getEmotionAdjustedBaseValue_801E660
 battle_getEnemyIconFlags_80AA824
 battle_getEnemyIndexFromMapGroup_8142080
 battle_getEnemySpriteBySlot
+battle_getFirstPanelInFrontByParam
 battle_getFixedSoundAttrValue_8117764
 battle_getFlags
 battle_getFrontPanelFlagsByAlliance_81124D4
@@ -2683,6 +2703,7 @@ battle_getPlayerHpMod100
 battle_getPrepStatus_80299B6
 battle_getRandomAttackDuration
 battle_getRandomFilteredPanel_80F8CF8
+battle_getRandomPanelNearEnemy
 battle_getRandomPanelNearEnemySafe
 battle_getRelatedObjectHp
 battle_getRewardTableRow_80AAE98
@@ -2778,6 +2799,7 @@ battle_initNaviSprite_80B8CF8
 battle_initObjAE
 battle_initObject3Passes_80D4674
 battle_initObjectCollisionAndLink_8014674
+battle_initObjectCombatState
 battle_initObjectDefault
 battle_initObjectDefaultSprite
 battle_initObjectDrift
@@ -3045,6 +3067,7 @@ battle_objectRunBehaviorStep_8116D6C
 battle_objectRunCurActionHandler
 battle_objectRunCurrentAction
 battle_objectRunPhaseHandler
+battle_objectRunState
 battle_objectSetExtraVar3_80E341E
 battle_objectSetStateActionPhase8
 battle_objectSetTimerFromParam1Table_80E19DC
@@ -3353,8 +3376,10 @@ battle_runObjects_80C8368
 battle_runPhaseStep
 battle_runPwrAtkRelated_8012EA0
 battle_runPwrAtkStep
+battle_runRepeatingPanelEffect
 battle_runScreenFlashEffect_804C144
 battle_runScriptBatchAndWait_8027332
+battle_runSetupAndClearFlag_801DE64
 battle_runSpriteAnimsAndQueueGfx_803BE30
 battle_runStartAnimFrame
 battle_runState4CountdownOrAdvance_80092C0
@@ -3370,10 +3395,12 @@ battle_runTutorialDialog_8026FC0
 battle_runUpdatesAndCheckFade_81250E0
 battle_runVictorySequence_80081A4
 battle_scanChipSeq_80295C8
+battle_scanFieldPanelsEffect
 battle_scanPanelColumnForMatch
 battle_scanPanelRunEnd
 battle_scanPanelsInFront_800D58C
 battle_scanPendingEventFlags_800B6F2
+battle_scanRowForFlaggedPanels
 battle_scanRowForLastMatchingPanel_800D120
 battle_scenarioEffectInputStep
 battle_sceneFrameSetup_801DA24
@@ -3503,6 +3530,7 @@ battle_spawnChildObjectAtPanel
 battle_spawnChildObjectType1_80C1400
 battle_spawnChipAttackObjectKind20
 battle_spawnChipEffectObject
+battle_spawnChipObject
 battle_spawnChipPanelObject
 battle_spawnChipSelectHeaderEntries_81340DC
 battle_spawnCollisionForObject_80CB0AE
@@ -3633,6 +3661,7 @@ battle_spawnOnRelatedDeath
 battle_spawnOwnPanelAttackRegion
 battle_spawnOwnedObject54
 battle_spawnOwnerHelperPair_8010FD8
+battle_spawnPairedVariantAtFrontPanel
 battle_spawnPairedVariantObject
 battle_spawnPanelAheadIfSolid_80BAEDC
 battle_spawnPanelAttackObject
@@ -3889,6 +3918,7 @@ battle_validateFacingPanelAlliance_80265FE
 battle_wait30FramesThenSetAction8
 battle_wait30FramesThenStartAction8
 battle_wait40FramesInit
+battle_wait60ThenEndPhase
 battle_waitBattleOverThenAdvanceAction
 battle_waitFlaggedFrameThenPlayAnim4
 battle_waitForFuturePanelPhase
@@ -4301,6 +4331,7 @@ chip_previewPlaySoundAfterDelay_802B8E0
 chip_previewShowSelectedChip
 chip_previewWaitForFadeEnd_802B9D4
 chip_queueFourDigitGlyphTransfers_801EA34
+chip_queueVariantGfxCopy_802B9E4
 chip_renderListEntry
 chooseCornfiestaPanelXY_80DABC4
 claimNextPendingRequest_8035756
@@ -4408,6 +4439,7 @@ custMenuPressOK_8028D3A
 custMenuUpdateWaitSelectionState_8026CCC
 custMenu_80298F4
 custMenu_confirmAndProcessSelectedChips_8029110
+custMenu_countUsedChipQueueEntries_8029328
 custMenu_dispatchState_802A2B0
 custMenu_formProgramAdvance_80292CC
 custMenu_handleInputQueuePop_802BED4
@@ -4767,6 +4799,7 @@ gfx_renderAnimTileSheet_8001C94
 ghostNaviCheck_8035274
 goldMysteryData_GetEntryDataIfIdMatches_809FE44
 groundmanMinigameGetPlayerGridIndex
+groundmanMinigamePosToGridIndex
 groundmanMinigame_getCountdownScaled40_8143F90
 groundmanMinigame_getCountdownStart_8143BFC
 groundmanMinigame_placeCountdownMarker_811E980
@@ -5041,6 +5074,7 @@ navicust_counterThenShowDialog
 navicust_delayedDialogTimer
 navicust_dialogDelayTick
 navicust_dialogStateHandler
+navicust_doNothingProgramHandler_813C808
 navicust_drawBoardTilemap
 navicust_drawLabelText_8135F34
 navicust_exitBoardScreen
@@ -5316,6 +5350,7 @@ object_dieOrUpdateCollision_80CC562
 object_dimScreen
 object_dispatchByStep
 object_dispatchByType_8003AFA
+object_dispatchChipNameAction
 object_dispatchCollisionPhase_80CC1A0
 object_dispatchCurAction
 object_dispatchFrameUpdate_811B3F4
@@ -5449,6 +5484,7 @@ object_leapAirborneStep
 object_lerpPoint
 object_lerpPos
 object_lingerDuringOwnerDeletion
+object_mirrorOwnerState
 object_moveByXVelocityAndCull
 object_moveLinearChargeAndReturn
 object_mrWeatherProximityTrigger_80A95A8
@@ -5481,6 +5517,7 @@ object_processCollisionHit
 object_projectileAdvanceXTick
 object_queueOamEntryFromBase
 object_queueOamEntryPacked
+object_readPaletteWorkByteShifted_80AA134
 object_readStateSetMarker_801E780
 object_refreshCollisionOnPanelXChange
 object_refreshSpriteAnim
@@ -5640,6 +5677,7 @@ object_syncToRelatedObject
 object_testFlagMask
 object_tick
 object_tick8SetState
+object_tickChipNameSequence
 object_tickFadeHoldThenSetState12_802777C
 object_tickHandleDamageAndDispatch
 object_tickIcePanelFreeze_801A36A
@@ -6113,6 +6151,7 @@ render_flushDisplayRegisters_800172C
 replaySpriteFrames_811F24C
 reqBBS_813E616
 reqBBS_813ED40
+reqBBS_813EE58
 reqBBS_813F5EC
 reqBBS_813F65C
 reqBBS_813F6F8
@@ -6381,6 +6420,7 @@ soundChannel_tickPanVolume_814F4A0
 soundStartChannel_814F44C
 sound_80006A2
 sound_8000808
+sound_applyBiasWithSpriteFade
 sound_dispatchCueHandler_800068A
 sound_dispatchSmashHandler_8000672
 sound_dispatchSoundRequest_8000642
@@ -6438,6 +6478,7 @@ spawn_effectAtObjectPanelWithRandomOffset
 spawn_facingPanelEffect
 spawn_initBattleEnemy
 spawn_initBattleObject
+spawn_initBattleObjectSprite
 spawn_initForwardObject
 spawn_initPanelObject
 spawn_panelObjectRowOffset
@@ -6662,6 +6703,7 @@ start_setEventsAndFade
 startscreen_render_802F544
 stateDispatcher_3states_8116E10
 stateMachine_alwaysTrueHandler_802B766
+stateMachine_setStateWordTo4_802B75C
 stateMachine_stepDispatch_801CE28
 stateMachine_updateAndDispatch_802B734
 stateObj_advanceToState0x10_811A148
@@ -6718,7 +6760,6 @@ sub_800FE28
 sub_8011312
 sub_8011326
 sub_8011420
-sub_8011F10
 sub_801230C
 sub_8012C34
 sub_8014536
@@ -6727,7 +6768,6 @@ sub_8015C2C
 sub_8015C94
 sub_801632C
 sub_801DDD8
-sub_801DE64
 sub_801E138
 sub_801E4B0
 sub_801E73C
@@ -6739,12 +6779,9 @@ sub_802721C
 sub_8027394
 sub_8027A84
 sub_8028938
-sub_8029328
 sub_8029D80
 sub_8029F70
 sub_802A034
-sub_802B75C
-sub_802B9E4
 sub_802BDB4
 sub_802C218
 sub_802D150
@@ -6801,7 +6838,6 @@ sub_8049F70
 sub_8049F8A
 sub_804A61C
 sub_804A9A0
-sub_804ADD0
 sub_804C844
 sub_804CC7E
 sub_804CD3C
@@ -6847,9 +6883,7 @@ sub_809E3AA
 sub_809F904
 sub_80A5350
 sub_80A5448
-sub_80A6DAC
 sub_80A6DFC
-sub_80AA134
 sub_80B8406
 sub_80B8870
 sub_80B909C
@@ -6872,11 +6906,9 @@ sub_80BD8BC
 sub_80BE174
 sub_80BEC68
 sub_80BF284
-sub_80BF324
 sub_80BF428
 sub_80BF800
 sub_80C00C2
-sub_80C0136
 sub_80C02CA
 sub_80C0DD8
 sub_80C1078
@@ -6891,7 +6923,6 @@ sub_80C493C
 sub_80C5176
 sub_80C5D84
 sub_80C7250
-sub_80C791E
 sub_80C7E24
 sub_80C8AC8
 sub_80C8DE0
@@ -6957,7 +6988,6 @@ sub_80D67A6
 sub_80D685A
 sub_80D69E2
 sub_80D6D3E
-sub_80D6FDC
 sub_80D71FE
 sub_80D75D4
 sub_80D7878
@@ -7022,8 +7052,17 @@ sub_80E2566
 sub_80E28C8
 sub_80E29E6
 sub_80E2ACA
+sub_80E2B2C
+sub_80E2CC4
+sub_80E2D08
+sub_80E2FE8
 sub_80E3242
 sub_80E359E
+sub_80E35E8
+sub_80E362C
+sub_80E3AFC
+sub_80E3B50
+sub_80E3D90
 sub_80E3FC4
 sub_80E4164
 sub_80E41CC
@@ -7058,7 +7097,6 @@ sub_80EED56
 sub_80EF62E
 sub_80F1FA0
 sub_80F2C82
-sub_80F2CE4
 sub_80F2D2C
 sub_80F2D88
 sub_80F2DAC
@@ -7099,7 +7137,6 @@ sub_80FD27A
 sub_80FD29C
 sub_80FD2C0
 sub_80FD2E4
-sub_80FDF38
 sub_80FDF4C
 sub_80FDF60
 sub_80FDF84
@@ -7249,7 +7286,6 @@ sub_8138758
 sub_81388EE
 sub_813BA48
 sub_813BAA8
-sub_813C808
 sub_813CD22
 sub_813CD66
 sub_813CD70
@@ -7315,6 +7351,7 @@ submenu_rebuildKeyItemList
 submenu_refreshRowState_8117F9C
 submenu_renderEntryText
 submenu_reset
+submenu_resetS2001c04Slots_804ADD0
 submenu_runModeHandler_811BD64
 submenu_stageEntry
 submenu_stepSlideToSelection
@@ -7583,7 +7620,10 @@ t4_0x2_80E0638
 t4_0x2b_80E35A4
 t4_0x2d_80E37F4
 t4_0x2e_80E39A0
+t4_0x2f_80E3AB8
 t4_0x30_80E3B70
+t4_0x31_80E3D68
+t4_0x32_80E3FD0
 t4_0x33_80E40EC
 t4_0x34_80E4188
 t4_0x35_80E4344
