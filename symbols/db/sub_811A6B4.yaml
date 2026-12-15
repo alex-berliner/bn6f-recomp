@@ -74,6 +74,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6B4|chapterBlurb_showEntryB_811A6B4' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 9790; null deterministic): return:0: vram_bg@9792
+    x118, vram_obj@9792 x118, display_io@9792 x24, sound_io@9792 x4, screen@66 x59; return:1: vram_bg@9792 x118,
+    vram_obj@9792 x118, display_io@9792 x24, sound_io@9792 x4, screen@66 x59; skip: vram_bg@9792 x118, vram_obj@9792
+    x118, display_io@9792 x984, sound_io@9792 x164, screen@66 x59. Screenshots: Baseline shows the NETWORK compare
+    menu with the CompLibr and CompRecr items; in the patched runs the menu item labels and positions differ (for
+    example CompBattl and Compare, or a shifted label), while the navigator text matches. Verdict hypothesis: The
+    changed items are Network menu labels, which a chapter-blurb entry lookup does not explain, and no tile animation
+    is visible in the screens.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_811A6B4 --intervention skip --route menus3 --frames 120
+  result: 'skip: vram_bg@9792 x118, vram_obj@9792 x118, display_io@9792 x984, sound_io@9792 x164, screen@66 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -99,6 +113,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-205827
 - recomp d77f7f1
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_811A6B4(bool r1)
   params:

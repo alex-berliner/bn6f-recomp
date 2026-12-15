@@ -66,6 +66,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A68C|emailLookupByIndex_811A68C' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8625; null deterministic): return:0: vram_bg@8627
+    x118, vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52 x65; return:1: vram_bg@8627 x118,
+    vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52 x65; skip: vram_bg@8627 x118, vram_obj@8627
+    x118, screen@52 x65. Screenshots: On the NETWORK menu (frames 52, 62, 82, 112), the patched run shows the NetBattle,
+    Compare and Trade labels turned into scrambled glyphs, while the baseline shows clean text; return:0, return:1
+    and skip are the same. Verdict hypothesis: The changed text is the battle menu labels and a save prompt, which
+    have no link to an e-mail or message slot lookup, so the effect contradicts the proposed meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_811A68C --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: vram_bg@8627 x118, vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52
+    x65'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -93,6 +107,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-205827
 - recomp d77f7f1
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_811A68C(u8 r1)
   params:

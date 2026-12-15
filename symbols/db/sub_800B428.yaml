@@ -1,7 +1,7 @@
 name: sub_800B428
 address: '0x0800B428'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_resetResultRecordForLinkSync_800B428. Reinitializes some global work structure,
   stamps a magic word next to it, and issues a mode-4 request to the state/screen manager at sub_80200A4.'
 interface: void sub_800B428(void); // r1-r3 out are whatever sub_80200A4 left in them (passed straight through);
@@ -71,6 +71,22 @@ evidence:
     calls battle_requestSetBattleMode_80200A4 with mode 4.
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story7 (first executed at game frame 6440; null deterministic): return:0: oam@6449 x111,
+    palette@6448 x112, vram_bg@6448 x112, vram_obj@6448 x112, display_io@6441 x888, sound_io@6441 x148, screen@22
+    x54; return:1: oam@6449 x111, palette@6448 x112, vram_bg@6448 x112, vram_obj@6448 x112, display_io@6441 x888,
+    sound_io@6441 x148, screen@22 x54; skip: oam@6449 x111, palette@6448 x112, vram_bg@6448 x112, vram_obj@6448
+    x112, display_io@6442 x960, sound_io@6442 x160, screen@22 x54. Screenshots: Baseline shows the RESULT window
+    (DeleteTime 0:49:50, Busting LV. 9, GET DATA panel) on the battle stage; in return:0, return:1 and skip the
+    window is gone and the stage is visible. Verdict probable: Removing the function removes the result window,
+    which fits a result-record function, but the screens say nothing about link sync, so the meaning is not singled
+    out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_800B428 --intervention skip --route story7 --frames 120
+  result: 'skip: oam@6449 x111, palette@6448 x112, vram_bg@6448 x112, vram_obj@6448 x112, display_io@6442 x960,
+    sound_io@6442 x160, screen@22 x54'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c
@@ -105,6 +121,7 @@ open_questions:
 - Why r1-r3 are deliberately passed through to this function's caller (rare ABI quirk worth confirming at call sites).
 sources:
 - tools/wf run convert-20261009-003921
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_800B428(void)
   params: []

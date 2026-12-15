@@ -34,12 +34,25 @@ evidence:
     for running code outside the cartridge.
   refs:
   - cport/src/game/libs.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on title_mash_a (first executed at game frame 232; null deterministic): return:0: display_io@238
+    x444, sound_io@238 x74, screen@20 x17; return:1: display_io@238 x444, sound_io@238 x74, screen@20 x17; skip:
+    display_io@233 x924, sound_io@233 x154, screen@20 x17. Screenshots: Baseline and patched runs show the same
+    title logo at the same content; only the fade-in timing differs (the diff shows logo edges at frame 30). Verdict
+    hypothesis: A fade timing difference does not show the RFU callback dispatch or the GamePak wait-state change
+    that the meaning describes, so the screens say nothing specific about it.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_814D8F0 --intervention skip --route title_mash_a --frames 120
+  result: 'skip: display_io@233 x924, sound_io@233 x154, screen@20 x17'
 readable_c: cport/src/game/libs.c
 open_questions:
 - The callee rfu_dispatchCallFromCallback is named for RFU, so it is unclear which operation the copied block performs.
   The exact save operation is not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition

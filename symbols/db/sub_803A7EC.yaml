@@ -1,7 +1,7 @@
 name: sub_803A7EC
 address: '0x0803A7EC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_initSceneAudioDisplayEnabled_803A7EC. A guest-library init/setup sequence that toggles
   a flag, configures two paletted sprite entries (0xA/0x26 and 0xB/0x27), zeroes a layer state, and calls a finalize
   routine.'
@@ -73,6 +73,21 @@ evidence:
     is active.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10802; null deterministic): return:0: vram_bg@10804
+    x118, vram_obj@10804 x118, display_io@10807 x816, sound_io@10807 x136, screen@52 x60; return:1: vram_bg@10804
+    x118, vram_obj@10804 x118, display_io@10807 x816, sound_io@10807 x136, screen@52 x60; skip: vram_bg@10804 x118,
+    vram_obj@10804 x118, display_io@10804 x876, sound_io@10804 x146, screen@52 x60. Screenshots: On the NAME EDIT
+    screen, the patched frames (52, 62, 82, 112) show only a small change at the top-left mode icon and the EMPTY
+    cursor box; baseline text and layout are otherwise the same. Verdict probable: The small sprite-level change
+    is consistent with configuring two paletted sprite entries, but return:0, return:1 and skip look identical,
+    and nothing in the screens points to the audio/display enable part of the meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_803A7EC --intervention skip --route menus3 --frames 120
+  result: 'skip: vram_bg@10804 x118, vram_obj@10804 x118, display_io@10804 x876, sound_io@10804 x146, screen@52
+    x60'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -99,6 +114,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-003240
 - recomp 9b76b4c
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_803A7EC(S200A290 *self)
   params:

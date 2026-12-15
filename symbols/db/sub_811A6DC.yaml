@@ -82,6 +82,20 @@ evidence:
     is then read from the four-byte table at 0x0811A700 and passed to sub_811A718.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8883; null deterministic): return:0: vram_bg@8885
+    x118, vram_obj@8885 x118, display_io@8884 x24, sound_io@8884 x4, screen@54 x59; return:1: vram_bg@8885 x118,
+    vram_obj@8885 x118, display_io@8884 x24, sound_io@8884 x4, screen@54 x59; skip: vram_bg@8885 x118, vram_obj@8885
+    x118, display_io@8886 x924, sound_io@8886 x154, screen@54 x59. Screenshots: The patched frames show the battle-type
+    menu labels changed: Practice Battle becomes SnglBatt and TrplBatt on the SINGLE BATTLE screen, and the NET
+    BATTLE labels are cut off or shifted (frames 54, 64, 84, 114); return:0, return:1 and skip match. Verdict hypothesis:
+    The visible change is battle-type menu text, not a custom gauge button (L/R/A/B) choice, so the screens do not
+    fit the proposed meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_811A6DC --intervention skip --route menus3 --frames 120
+  result: 'skip: vram_bg@8885 x118, vram_obj@8885 x118, display_io@8886 x924, sound_io@8886 x154, screen@54 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -109,6 +123,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_811A6DC(bool r1, SubMenu *r7)
   params:

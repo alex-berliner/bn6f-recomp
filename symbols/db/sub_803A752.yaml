@@ -1,7 +1,7 @@
 name: sub_803A752
 address: '0x0803A752'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_loadBackgroundTileBlocks_803A752. Calls sub_803B674 in a loop with r0 = 4..14 (inclusive),
   performing an 11-step setup or teardown across that index range.'
 interface: void sub_803A752(u32 ignored_r10, void *lr);  /* r5 out, clobbers r0-r3, lr, nzcv; preserves r4-r7 */
@@ -61,6 +61,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A752|battle_loadBackgroundTileBlocks_803A752'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10496; null deterministic): return:0: vram_bg@10498
+    x118, vram_obj@10498 x118, display_io@10497 x1164, sound_io@10497 x194, screen@68 x59; return:1: vram_bg@10498
+    x118, vram_obj@10498 x118, display_io@10497 x1164, sound_io@10497 x194, screen@68 x59; skip: vram_bg@10498 x118,
+    vram_obj@10498 x118, display_io@10497 x912, sound_io@10497 x152, screen@68 x59. Screenshots: Baseline name-entry
+    screen shows the alphabet grid (A-Z, a-z) and the navigator text; in every patched run the alphabet glyphs are
+    missing or drawn in the diff colour while the navigator text matches baseline. Verdict probable: A background
+    tile-block loader that is skipped would leave the glyph tiles of the grid undrawn, which fits; other tile loaders
+    would produce the same kind of gap, so it is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_803A752 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: vram_bg@10498 x118, vram_obj@10498 x118, display_io@10497 x1164, sound_io@10497 x194, screen@68
+    x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -95,6 +110,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_803A752(void)
   params: []

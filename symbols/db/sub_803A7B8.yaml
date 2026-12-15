@@ -1,7 +1,7 @@
 name: sub_803A7B8
 address: '0x0803A7B8'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_initSceneAudioDisplay_803A7B8. Bootstraps a battle scene by chaining subsystem initializers:
   two unspecified setups, a channel reset, two SFX loads/plays, and two display/object setups.'
 interface: 'void battleInitSceneAudioDisplay_803A7B8(void); /* inputs: r5, r10, lr; outputs: r5, r8, r9, r10, r11,
@@ -84,6 +84,21 @@ evidence:
     tail of the chain is display setup.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0: vram_bg@10595
+    x115, vram_obj@10595 x115, display_io@10594 x948, sound_io@10594 x158, screen@36 x57; return:1: vram_bg@10595
+    x115, vram_obj@10595 x115, display_io@10594 x948, sound_io@10594 x158, screen@36 x57; skip: vram_bg@10595 x115,
+    vram_obj@10595 x115, display_io@10594 x876, sound_io@10594 x146, screen@36 x57. Screenshots: Baseline shows
+    the name entry screen in all four shown frames (36, 46, 66, 96). Patched frames dim the screen and lose the
+    name cursor at frames 36 and 46, then go fully black at frames 66 and 96. Verdict probable: The patched screen
+    loses its display content, which fits a display and object setup step, but the screen is not a battle scene
+    and the blanking does not single out a battle bootstrap.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_803A7B8 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: vram_bg@10595 x115, vram_obj@10595 x115, display_io@10594 x948, sound_io@10594 x158, screen@36
+    x57'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -111,6 +126,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-003240
 - recomp 9b76b4c
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_803A7B8(S200A290 *self)
   params:

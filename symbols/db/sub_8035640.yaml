@@ -75,6 +75,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8035640|object_loadGfxAnimsIfEventFlagSet_8035640'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CyberAcademy/data.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story7 (first executed at game frame 7702; null deterministic): return:0: display_io@7704
+    x912, sound_io@7704 x152; return:1: display_io@7704 x912, sound_io@7704 x152; skip: display_io@7704 x1140, sound_io@7704
+    x190. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register anchors differ for
+    return:0, return:1 and skip, so nothing visible singles out a GFX+animation bundle load gated by an event flag.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_8035640 --intervention skip --route story7 --frames 120
+  result: 'skip: display_io@7704 x1140, sound_io@7704 x190'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_0.c
@@ -109,6 +119,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261012-121941
 - recomp efe7331
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8035640(void)
   params: []

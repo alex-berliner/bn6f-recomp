@@ -1,7 +1,7 @@
 name: sub_812365C
 address: '0x0812365C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_dispatchMenuFrameByState_812365C. Two-way tail dispatcher that reads a mode
   byte at [R5+3] and jumps to one of two handlers from a small table, passing the caller''s register state straight
   through.'
@@ -80,6 +80,22 @@ evidence:
     or petNaviMenuFrame_812368C. The callee names show the two menu-related targets.
   refs:
   - cport/src/game/asm33.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 2249; null deterministic): return:0: oam@2256 x97,
+    palette@2264 x105, vram_bg@2280 x89, vram_obj@2280 x89, display_io@2252 x780, sound_io@2252 x438, screen@16
+    x57; return:1: oam@2256 x97, palette@2264 x105, vram_bg@2280 x89, vram_obj@2280 x89, display_io@2252 x780, sound_io@2252
+    x438, screen@16 x57; skip: oam@2256 x97, palette@2264 x105, vram_bg@2280 x89, vram_obj@2280 x89, display_io@2254
+    x888, sound_io@2254 x456, screen@16 x57. Screenshots: Baseline shows the FOLDER EDIT window (Cannon to attack
+    1 enemy, 30/30) beside the CHIP FOLDER screen; in the patched runs the FOLDER EDIT window is not drawn and only
+    the CHIP FOLDER screen remains. Verdict probable: A dispatcher that picks which menu frame to draw would drop
+    one menu window when it is skipped, which fits, but the name refers to a battle object and the screens do not
+    single that out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_812365C --intervention skip --route menus3 --frames 120
+  result: 'skip: oam@2256 x97, palette@2264 x105, vram_bg@2280 x89, vram_obj@2280 x89, display_io@2254 x888, sound_io@2254
+    x456, screen@16 x57'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c
@@ -109,6 +125,7 @@ open_questions:
 - whether other dispatchers with the same r5+3 selector pattern exist nearby, which would identify the owning subsystem
 sources:
 - tools/wf run convert-20261009-003921
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_812365C(SubMenu *self, u16 vram_tile, u32 arg2, u32 arg7)
   params:

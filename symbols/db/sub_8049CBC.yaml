@@ -69,6 +69,18 @@ evidence:
     at offsets 0x30 and 0x90, then stores the sub_803C132 results at offsets 0x10 and 0x11.
   refs:
   - cport/src/game/asm03_2.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10495; null deterministic): return:0: display_io@10497
+    x24, sound_io@10497 x4, screen@68 x59 HUNG; return:1: display_io@10497 x24, sound_io@10497 x4, screen@68 x59
+    HUNG; skip: display_io@10496 x36, sound_io@10496 x6, screen@68 x59 HUNG. Screenshots: Baseline shows the name-entry
+    screen; in all patched runs the screen goes black (the diff is solid red) and the game hangs. Verdict hypothesis:
+    A hang gives no visible evidence for or against a block-copy into a struct, so the effect says nothing about
+    the meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_8049CBC --intervention skip --route menus3 --frames 120
+  result: 'skip: display_io@10496 x36, sound_io@10496 x6, screen@68 x59 HUNG'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -100,6 +112,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053933
 - recomp c87843c
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8049CBC(S200A290 *self)
   params:

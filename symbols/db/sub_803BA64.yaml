@@ -73,6 +73,18 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA64|chatbox_copyScriptStandardFrame_803BA64'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10497; null deterministic): return:0: display_io@10498
+    x12, sound_io@10498 x2, screen@68 x60 HUNG; return:1: display_io@10498 x12, sound_io@10498 x2, screen@68 x60
+    HUNG; skip: display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG. Screenshots: Baseline shows the name-entry
+    screen; in all patched runs the screen goes black (the diff is solid red) and the game hangs. Verdict hypothesis:
+    A hang gives no visible evidence for or against a thin constant-argument wrapper, so the effect says nothing
+    about the meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_803BA64 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -106,6 +118,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_803BA64(u8 *r5)
   params:

@@ -16,11 +16,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DADC|rfu_checkIdAndSetLinkStatus_813DADC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on title_mash_a (first executed at game frame 181; null deterministic): return:0: display_io@182
+    x792, sound_io@182 x132, screen@56 x48; return:1: display_io@182 x792, sound_io@182 x132, screen@56 x48; skip:
+    display_io@182 x888, sound_io@182 x148, screen@56 x48. Screenshots: On the title intro (frames 56, 66, 86, 116),
+    the patched run dims or fades the CAPCOM and MEGA MAN 6 logos at different frames; return:0, return:1 and skip
+    match. Verdict hypothesis: The only visible change is intro fade timing, which has nothing to do with checking
+    a link game ID, and the register-only effects for return:0 and return:1 do not single out the meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_813DADC --intervention skip --route title_mash_a --frames 120
+  result: 'skip: display_io@182 x888, sound_io@182 x148, screen@56 x48'
 open_questions:
 - The meaning of the status values 1 and 2 and of the value 8 written to [r5,#2] is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

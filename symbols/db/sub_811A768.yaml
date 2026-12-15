@@ -1,7 +1,7 @@
 name: sub_811A768
 address: '0x0811A768'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: sprite_stepLeftCheckOffscreen_811A768. Shifts a sprite left by a sprite-add-coordinate
   offset and flags var+8 when it crosses a leftward bound.'
 interface: void sub_811A768(void *sprite, void *var); // r0=sprite, r1=var; returns r0=1 normally, r0=0 if clamped
@@ -69,6 +69,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A768|sprite_stepLeftCheckOffscreen_811A768' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8808; null deterministic): return:0: oam@8810 x118,
+    vram_bg@8811 x38, vram_obj@8811 x38, display_io@8810 x828, sound_io@8810 x138, screen@42 x60; return:1: oam@8810
+    x118, vram_bg@8817 x111, vram_obj@8817 x111, display_io@8812 x780, sound_io@8812 x152, screen@42 x60; skip:
+    oam@8810 x118, vram_bg@8817 x111, vram_obj@8817 x111, display_io@8811 x816, sound_io@8811 x158, screen@42 x60.
+    Screenshots: Baseline shows the NET BATTLE submenu with a selection arrow (frames 52, 72, 102). With return:0
+    the arrow is missing at frames 72 and 102, and at frame 42 a red highlight appears on the NetBattle item. With
+    return:1 and skip the patched run jumps back to the NETWORK top menu at frames 72 and 102. Verdict probable:
+    The missing arrow fits a sprite that is clamped or moved off screen when the function returns 0, which is consistent
+    with the meaning, but the menu jump under return:1 and skip is not singled out by it.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_811A768 --intervention skip --route menus3 --frames 120
+  result: 'skip: oam@8810 x118, vram_bg@8817 x111, vram_obj@8817 x111, display_io@8811 x816, sound_io@8811 x158,
+    screen@42 x60'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -94,6 +110,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: bool sub_811A768(s16 r0, u8 *r1)
   params:

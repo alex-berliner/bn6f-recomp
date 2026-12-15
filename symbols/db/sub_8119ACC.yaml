@@ -1,7 +1,7 @@
 name: sub_8119ACC
 address: '0x08119ACC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: sprite_dispatchPetIconByState_8119ACC. Tail-dispatch helper that calls one of three per-object
   state handlers selected by a state byte, then returns the handler''s result straight to its own caller.'
 interface: void sub_8119ACC(Object* r5 /* object with u8 state at +8 */) — tail-calls the selected handler and returns
@@ -84,6 +84,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119ACC|sprite_dispatchPetIconByState_8119ACC' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 1857; null deterministic): return:0: oam@1859 x87,
+    palette@1859 x118, vram_bg@1859 x118, vram_obj@1859 x118, display_io@1858 x828, sound_io@1858 x229, screen@72
+    x59; return:1: oam@1859 x87, palette@1859 x118, vram_bg@1859 x118, vram_obj@1859 x118, display_io@1858 x828,
+    sound_io@1858 x229, screen@72 x59; skip: oam@1859 x87, palette@1859 x118, vram_bg@1859 x118, vram_obj@1859 x118,
+    display_io@1860 x828, sound_io@1860 x229, screen@72 x59. Screenshots: Baseline shows the status screen (frames
+    72, 82, 102, 132) with the buster menu and the navigator box. Patched frames lose the buster menu and show red
+    striped corruption over the screen. Verdict probable: Sprite and graphics output disappears, which fits a per-object
+    state handler dispatch, but the corruption is screen-wide and does not single out a pet icon.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_8119ACC --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: oam@1859 x87, palette@1859 x118, vram_bg@1859 x118, vram_obj@1859 x118, display_io@1858 x828,
+    sound_io@1858 x229, screen@72 x59'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -112,6 +127,7 @@ open_questions:
 - whether [r5+8] is a true state machine field or a mode/phase counter
 sources:
 - tools/wf run convert-20261009-003052
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8119ACC(u8 *r5)
   params:

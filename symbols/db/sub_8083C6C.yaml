@@ -56,6 +56,16 @@ evidence:
   note: 'Proposed name (pending rename): owMapObject_runBBSStory7Touch_8083C6C
 
     '
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story7 (first executed at game frame 363; null deterministic): return:0: display_io@365
+    x984, sound_io@365 x164; return:1: display_io@365 x984, sound_io@365 x164; skip: display_io@365 x864, sound_io@365
+    x144. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register anchors differ and
+    no screen change is recorded, so the effects say nothing about an on-touch event handler.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_8083C6C --intervention return:0 --route story7 --frames 120
+  result: 'return:0: display_io@365 x984, sound_io@365 x164'
 open_questions:
 - No assembly is available, so the exact flag IDs, whether flags are set before/after the BBS trigger, and whether
   the function tail-calls reqBBS_81409E4 or falls through, are unknown.
@@ -64,6 +74,7 @@ open_questions:
   all of the above.
 sources:
 - discovery session 2026-10-14 batch 44 (outside model minimax/MiniMax-M3)
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition

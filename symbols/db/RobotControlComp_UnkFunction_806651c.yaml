@@ -27,12 +27,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_UnkFunction_806651c' bn6f | grep -v
     '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/RobotControlComp/loader.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story7 (first executed at game frame 363; null deterministic): return:0: display_io@365
+    x468, sound_io@365 x78; return:1: display_io@365 x468, sound_io@365 x78; skip: display_io@365 x816, sound_io@365
+    x136. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register anchors differ for
+    return:0, return:1 and skip, with no picture change, so the effects say nothing about a per-map handler lookup.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function RobotControlComp_UnkFunction_806651c --intervention skip --route story7 --frames
+    120
+  result: 'skip: display_io@365 x816, sound_io@365 x136'
 readable_c: cport/src/game/loader.c
 open_questions:
 - Which map numbers the table is meant to cover beyond the two words shown, and whether any real handler is ever
   installed there. The index is taken from the map number with no bounds check.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition

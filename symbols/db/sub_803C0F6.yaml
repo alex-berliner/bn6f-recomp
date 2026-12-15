@@ -1,7 +1,7 @@
 name: sub_803C0F6
 address: '0x0803C0F6'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: chatbox_copyTextAndBlankTail_803C0F6. Copies a chat/text region with an offset and rewrites
   trailing 0x00/0xE5 two-byte units to 0xE5 0xE5 until the previous 0xE6 marker.'
 interface: void sub_803C0F6(u8 *src, u8 *dest, int count, int offset)
@@ -83,6 +83,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C0F6|chatbox_copyTextAndBlankTail_803C0F6' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10698; null deterministic): return:0: oam@10712
+    x10, vram_bg@10712 x42, vram_obj@10712 x42, display_io@10702 x996, sound_io@10702 x166, screen@24 x21; return:1:
+    oam@10712 x10, vram_bg@10712 x42, vram_obj@10712 x42, display_io@10702 x996, sound_io@10702 x166, screen@24
+    x21; skip: oam@10712 x10, vram_bg@10712 x42, vram_obj@10712 x42, display_io@10712 x936, sound_io@10712 x156,
+    screen@24 x21. Screenshots: Baseline navigator shows the quoted name text (for example the ABC string followed
+    by O or OK?); in patched runs only the closing quote or a blank remains where the name text was. Verdict probable:
+    A text copy that stops working drops the copied name text, which fits a copy-text function, but the screen is
+    the name-entry navigator rather than a chat box, so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_803C0F6 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: oam@10712 x10, vram_bg@10712 x42, vram_obj@10712 x42, display_io@10702 x996, sound_io@10702
+    x166, screen@24 x21'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -112,6 +127,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-223927
 - recomp 963ede1
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_803C0F6(u32 srcOffset, u32 dstOffset, int byteCount, S200A290 *obj)
   params:

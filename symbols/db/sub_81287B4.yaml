@@ -1,7 +1,7 @@
 name: sub_81287B4
 address: '0x081287B4'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_menuSceneRunStepHandler_81287B4. Dispatches the battle menu/scene step handler chosen
   by a state byte in the r5 struct, then runs the common HP-update queueing and a per-frame fixup.'
 interface: "/* full-register dispatch: caller passes R0..R12 (R5 points to a struct\n * whose byte at offset 2 selects\
@@ -67,6 +67,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81287B4|battle_menuSceneRunStepHandler_81287B4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 1394; null deterministic): return:0: oam@1396 x118,
+    palette@1396 x118, vram_bg@1396 x118, vram_obj@1396 x118, display_io@1395 x696, sound_io@1395 x144, screen@56
+    x59; return:1: oam@1396 x118, palette@1396 x118, vram_bg@1396 x118, vram_obj@1396 x118, display_io@1395 x696,
+    sound_io@1395 x144, screen@56 x59; skip: oam@1396 x118, palette@1396 x118, vram_bg@1396 x118, vram_obj@1396
+    x118, display_io@1395 x780, sound_io@1395 x158, screen@56 x59. Screenshots: Baseline shows the KEYITEM (PET)
+    menu with the orange cursor and the information text (frames 56, 66, 86, 116). Patched frames lose the cursor
+    and the information text in every shown frame. Verdict probable: Menu cursor and text drawing stop, which fits
+    a menu step handler dispatch, but the screen is not battle and the effect does not show the HP update queueing
+    the meaning describes.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_81287B4 --intervention skip --route menus3 --frames 120
+  result: 'skip: oam@1396 x118, palette@1396 x118, vram_bg@1396 x118, vram_obj@1396 x118, display_io@1395 x780,
+    sound_io@1395 x158, screen@56 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -91,6 +107,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-223115
 - recomp dc5ab43
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_81287B4(SubMenu *r5)
   params:

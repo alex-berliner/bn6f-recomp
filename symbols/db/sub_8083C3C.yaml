@@ -1,7 +1,7 @@
 name: sub_8083C3C
 address: '0x08083C3C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: ow_spawnMapObjectBatch_8083C3C. Code label at the start of a routine; no meaning recorded
   yet.'
 evidence:
@@ -34,10 +34,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083C3C|ow_spawnMapObjectBatch_8083C3C' bn6f | grep
     -v '// symdb:'
   result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story7 (first executed at game frame 363; null deterministic): return:0: oam@365 x118,
+    palette@365 x118, vram_bg@365 x118, vram_obj@365 x118, display_io@364 x912, sound_io@364 x152, screen@30 x40;
+    return:1: oam@365 x118, palette@365 x118, vram_bg@365 x118, vram_obj@365 x118, display_io@364 x912, sound_io@364
+    x152, screen@30 x40; skip: oam@365 x118, palette@365 x118, vram_bg@365 x118, vram_obj@365 x118, display_io@364
+    x828, sound_io@364 x138, screen@30 x40. Screenshots: On the RobCtrlComp overworld, the patched frames (30, 40,
+    60, 90) show some map object sprites (red hexagon shapes at the right and bottom-left) missing or changed compared
+    with the baseline; return:0, return:1 and skip are the same. Verdict probable: A visible change in map object
+    sprites is what a spawn routine for map objects would predict, but the same result for every return value does
+    not single out a spawn batch.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_8083C3C --intervention return:0 --route story7 --frames 120
+  result: 'return:0: oam@365 x118, palette@365 x118, vram_bg@365 x118, vram_obj@365 x118, display_io@364 x912, sound_io@364
+    x152, screen@30 x40'
 open_questions:
 - What sub_8083C3C does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085226 (mechanical facts only; no model, no name proposed)
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

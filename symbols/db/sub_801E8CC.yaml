@@ -64,6 +64,18 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E8CC|chip_renderEntryAndDecrementCounter_801E8CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 5861; null deterministic): return:0: display_io@5862
+    x12, sound_io@5862 x2, screen@40 x59 HUNG; return:1: display_io@5862 x12, sound_io@5862 x2, screen@40 x59 HUNG;
+    skip: display_io@5862 x12, sound_io@5862 x2, screen@40 x59 HUNG. Screenshots: Baseline shows the battle screen
+    with the custom gauge in all four shown frames (40, 50, 70, 100). Patched frames show the same screen with a
+    strong red whole-screen colour shift, and the game hangs. Verdict hypothesis: The only visible effect is a whole-screen
+    colour change plus a freeze, which says nothing about decrementing a counter for chip rendering.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_801E8CC --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: display_io@5862 x12, sound_io@5862 x2, screen@40 x59 HUNG'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -95,6 +107,7 @@ open_questions:
   it.
 sources:
 - tools/wf run convert-20261009-003052
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_801E8CC(u32 value, u32 arg2, u32 arg3, u8 *state)
   params:

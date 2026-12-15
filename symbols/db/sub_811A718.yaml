@@ -1,7 +1,7 @@
 name: sub_811A718
 address: '0x0811A718'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: text_renderChapterBlurbToBank_811A718. Picks the destination VRAM buffer and layout flags
   for a chapter blurb (0..3) and dispatches renderTextGfx_8045F8C against the script template eTextScript201BA20.'
 interface: 'void sub_811A718(u32 text_ptr /*r0*/, u32 chapter /*r1*/);
@@ -87,6 +87,20 @@ evidence:
     both indexed by r1. It then calls renderTextGfx_8045F8C with fixed size and flag values.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8625; null deterministic): return:0: vram_bg@8627
+    x118, vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52 x65; return:1: vram_bg@8627 x118,
+    vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52 x65; skip: vram_bg@8627 x118, vram_obj@8627
+    x118, screen@52 x65. Screenshots: Baseline shows the NETWORK menu with the NetBattl, Compare and Trade labels
+    and clean tiles; in the patched runs the menu label tiles are garbled into scrambled blocks while the navigator
+    text matches. Verdict probable: A text renderer that writes into a VRAM bank would leave the label tiles corrupted
+    when skipped, which fits, but any text renderer would do the same, so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_811A718 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: vram_bg@8627 x118, vram_obj@8627 x118, display_io@8626 x1284, sound_io@8626 x214, screen@52
+    x65'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -115,6 +129,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_811A718(u8 r0, u8 r1)
   params:

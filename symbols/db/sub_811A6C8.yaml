@@ -68,6 +68,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6C8|chapterBlurb_showEntryC_811A6C8' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 9983; null deterministic): return:0: vram_bg@9985
+    x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66 x50; return:1: vram_bg@9985 x103,
+    vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66 x50; skip: vram_bg@9985 x103, vram_obj@9985
+    x103, display_io@9984 x852, sound_io@9984 x142, screen@66 x50. Screenshots: Baseline shows the NETWORK trade
+    menu (frames 66, 76, 96, 126) with the same navigator text as the patched run. Patched frames show different
+    menu labels (for example NetBattle, Compare, Trade instead of BattleChip, Program, Folder) while the navigator
+    text is unchanged. Verdict hypothesis: The chapter blurb text in the navigator box does not change, and the
+    visible change is in menu labels, which the meaning does not predict.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_811A6C8 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66
+    x50'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -95,6 +110,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-205827
 - recomp d77f7f1
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_811A6C8(u8 r1)
   params:

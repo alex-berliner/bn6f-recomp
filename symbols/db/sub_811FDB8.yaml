@@ -1,7 +1,7 @@
 name: sub_811FDB8
 address: '0x0811FDB8'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_takeFolderChipsMatchingCodes_811FDB8. Walks the chip folder slots of the toolkit,
   looks up each chip''s code bytes, and takes matching chip copies from the pack, returning 1 when a slot fails
   the check.'
@@ -17,12 +17,28 @@ evidence:
   date: '2026-12-11'
   detail: For each 9-bit chip ID taken from the folder slots, it searches the chip's code bytes for the slot code,
     then calls TakeChips with a count of 1. The return value is 1 on a failed search and 0 otherwise.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 2280; null deterministic): return:0: display_io@2281
+    x876, sound_io@2281 x146; return:1: oam@2282 x118, palette@2282 x118, vram_bg@2281 x119, vram_obj@2281 x119,
+    display_io@2281 x864, sound_io@2281 x481, screen@46 x60; skip: display_io@2281 x1140, sound_io@2281 x190. Screenshots:
+    With return:1 the patched FOLDER EDIT screen goes black at frame 46, shows a different chip list (extra chips
+    such as MachGun, Rflectr, Recov, FireBrn appear) at frame 106, and drops the ''You found damaged Chip Data!''
+    navigator text at frame 76; return:0 and skip show register changes only. Verdict probable: Changes to the folder
+    chip list fit a routine that takes matching chips from the pack, but the navigator message going away under
+    return:1 cuts against the failed-check meaning, so the fit is loose.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_811FDB8 --intervention return:1 --route menus3 --frames 120
+  result: 'return:1: oam@2282 x118, palette@2282 x118, vram_bg@2281 x119, vram_obj@2281 x119, display_io@2281 x864,
+    sound_io@2281 x481, screen@46 x60'
 open_questions:
 - Whether this is a folder validation step or a deliberate removal, and what the caller does with the return value,
   is not visible in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

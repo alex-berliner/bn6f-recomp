@@ -1,7 +1,7 @@
 name: sub_81296A0
 address: '0x081296A0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: chatbox_tickPhase4_81296A0. Chatbox phase-4 tick handler that advances the chatbox state
   on flag 0x8, otherwise triggers a screen fade when both flags 0x20 and 0x110 are set.'
 interface: void chatbox_tickPhase4_81296A0(void);  /* r4/r5/r10 in; r4/r5/r6 out; clobbers r0-r3, lr, flags; preserves
@@ -75,6 +75,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81296A0|chatbox_tickPhase4_81296A0' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8642; null deterministic): return:0: vram_bg@8749
+    x13, vram_obj@8749 x13, display_io@8643 x852, sound_io@8643 x142, screen@186 x7; return:1: vram_bg@8749 x13,
+    vram_obj@8749 x13, display_io@8643 x852, sound_io@8643 x142, screen@186 x7; skip: vram_bg@8749 x13, vram_obj@8749
+    x13, display_io@8685 x624, sound_io@8685 x104, screen@186 x7. Screenshots: The navigator chatbox reads Let''s
+    NetBattle! in the baseline and Okay! I made the save! in the patched run (frames 186 and 196); return:0, return:1
+    and skip show the same text. Verdict probable: The chatbox showing a different message is consistent with a
+    chatbox phase tick advancing state, but return:0 and return:1 give identical screens and the text change does
+    not single out the flag 0x8 behaviour.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_81296A0 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: vram_bg@8749 x13, vram_obj@8749 x13, display_io@8643 x852, sound_io@8643 x142, screen@186 x7'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -100,6 +114,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_81296A0(SubMenu *self)
   params:

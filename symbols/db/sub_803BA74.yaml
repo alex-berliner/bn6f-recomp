@@ -64,6 +64,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA74|chatbox_copyScriptEndMarkersAlt_803BA74'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10497; null deterministic): return:0: display_io@10498
+    x12, sound_io@10498 x2, screen@68 x60 HUNG; return:1: display_io@10498 x12, sound_io@10498 x2, screen@68 x60
+    HUNG; skip: display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG. Screenshots: Baseline shows the name
+    entry screen (frames 68, 78, 98, 128). Patched frames are fully black in every shown frame, and the game hangs.
+    Verdict hypothesis: A black screen and a freeze say nothing about a war-table visual effect.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_803BA74 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -90,6 +101,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_803BA74(u8 *r5)
   params:

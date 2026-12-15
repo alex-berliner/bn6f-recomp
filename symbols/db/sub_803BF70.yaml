@@ -1,7 +1,7 @@
 name: sub_803BF70
 address: '0x0803BF70'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: menu_appendScriptHalfwordEntry_803BF70. Appends one 16-bit script entry to an object''s
   animation/frame queue, looking up the entry from a double-indexed pointer table at off_803C208.'
 interface: "void sub_803BF70(u8 indexOffset, u32 baseOffset, struct* obj);\n  // r0 = byte offset within obj of\
@@ -70,6 +70,22 @@ evidence:
     counter, then increments that counter.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0: oam@10710
+    x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x864, sound_io@10594 x168, screen@36 x59; return:1:
+    oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x864, sound_io@10594 x168, screen@36
+    x59; skip: oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x984, sound_io@10594 x188,
+    screen@36 x59. Screenshots: On the NAME EDIT screen, the patched frames (46, 66, 96) lose the letter drawn in
+    the name field (for example ABC becomes blank), while the baseline keeps it; return:0, return:1 and skip look
+    the same. Verdict probable: Letters vanishing from an animated name field fits a script entry in an object''s
+    animation queue not being appended, but the identical result for return:0 and return:1 does not single out this
+    meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_803BF70 --intervention skip --route menus3 --frames 120
+  result: 'skip: oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x984, sound_io@10594 x188,
+    screen@36 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -103,6 +119,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-003240
 - recomp 9b76b4c
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_803BF70(u8 r0, u8 r1, u8 *r5)
   params:

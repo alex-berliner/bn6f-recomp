@@ -1,7 +1,7 @@
 name: sub_8132F78
 address: '0x08132F78'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: saveMenu_readPlayTimeBcdFields_8132F78. Reads a BCD-coded 4-digit counter (most plausibly
   the in-game clock, HHMM) and stores its two digit-pairs as binary numbers in the Unk200a220 work structure.'
 interface: void sub_8132F78(void); /* r10 = toolkit; no register return value, flags clobbered */
@@ -69,6 +69,21 @@ evidence:
     + ones, and stores the two pairs as words in the Unk200a220 structure.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story1 (first executed at game frame 9010; null deterministic): return:0: vram_bg@9011
+    x115, vram_obj@9011 x115, display_io@9012 x876, sound_io@9012 x146, screen@24 x62; return:1: vram_bg@9011 x115,
+    vram_obj@9011 x115, display_io@9012 x876, sound_io@9012 x146, screen@24 x62; skip: vram_bg@9011 x115, vram_obj@9011
+    x115, display_io@9011 x876, sound_io@9011 x146, screen@24 x62. Screenshots: Baseline shows the SAVE screen with
+    play time 00:08 (frames 24, 34, 54, 84). Patched frames show play time as 00: with the minute digits missing,
+    and the diff also marks the other stat rows. Verdict probable: The play time readout loses its minute digits,
+    which fits a BCD clock reader feeding that field, but the other rows also differ in the diff, so the effect
+    does not single out the meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_8132F78 --intervention return:0 --route story1 --frames 120
+  result: 'return:0: vram_bg@9011 x115, vram_obj@9011 x115, display_io@9012 x876, sound_io@9012 x146, screen@24
+    x62'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_29.c
@@ -105,6 +120,7 @@ open_questions:
   — the helper's exact semantics
 sources:
 - tools/wf run convert-20261009-043158
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8132F78(void)
   params: []
