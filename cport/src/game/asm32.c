@@ -797,22 +797,22 @@ Next ai_resetAttackElementAndTimer(void) {
 }
 
 /* ── sub_810E6E2 ── */
-/* Count down the attack's step timer; on the frame it reaches zero,
- * set the hit element to 0x18 and clear the attack element. */
-static void tick_step_timer_then_set_elements(u32 attackVars) {
-    u16 timer = LD16(attackVars + oAIAttackVars_StepTimer) - 1;
+/* Hit element value written when the step timer runs out. */
+#define HIT_ELEMENT_ARMED 0x18
 
-    ST16(attackVars + oAIAttackVars_StepTimer, timer);
-    if (timer != 0)
+/* Count down the attack's step timer; on the frame it reaches zero,
+ * arm the hit element and clear the attack element. */
+static void tick_step_timer_then_set_elements(AIAttackVars *attackVars) {
+    if (--attackVars->StepTimer != 0)
         return;
 
-    ST8(attackVars + oAIAttackVars_HitElement, 0x18);
-    ST8(attackVars + oAIAttackVars_AttackElement, 0);
+    attackVars->HitElement = HIT_ELEMENT_ARMED;
+    attackVars->AttackElement = 0;
 }
 
 /* sub_810E6E2(r7 = AI attack vars) */
 Next sub_810E6E2(void) {
-    tick_step_timer_then_set_elements(R7);
+    tick_step_timer_then_set_elements(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

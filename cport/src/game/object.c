@@ -4815,24 +4815,24 @@ typedef struct {
 /* Subtract damage from an object's HP, clamping at zero.
  * The subtraction is done in 32 bits, and the clamp applies when the
  * signed result would be negative. */
-static HPSubtractResult subtract_object_hp(u32 object, u32 damage) {
+static HPSubtractResult subtract_object_hp(BattleObject *object, u32 damage) {
     HPSubtractResult res;
     u32 difference;
     bool still_alive;
 
-    res.old_hp = LD16(object + oBattleObject_HP);
+    res.old_hp = object->HP;
     difference = res.old_hp - damage;
     still_alive = (s32)res.old_hp >= (s32)damage;
 
     /* Clamp HP at zero instead of going negative */
     res.new_hp = still_alive ? difference : 0;
-    ST16(object + oBattleObject_HP, res.new_hp);
+    object->HP = res.new_hp;
     return res;
 }
 
 /* object_subtractHP(r0 = damage, r5 = object) -> r1 = new HP; flags from old HP - damage */
 Next object_subtractHP(void) {
-    HPSubtractResult res = subtract_object_hp(R5, R0);
+    HPSubtractResult res = subtract_object_hp(G(BattleObject, R5), R0);
     SET_FLAGS_CMP(res.old_hp, R0);
     R1 = res.new_hp;
     RETURN_TO_CALLER();

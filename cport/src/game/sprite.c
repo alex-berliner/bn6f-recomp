@@ -1411,20 +1411,22 @@ Next sprite_removeShadow(void) {
 }
 
 /* ── sub_8002EAC ── */
-/* Set bit 1 (0x02) in the CurFrame byte of an object's sprite.
- * The high nibble of the header's TypeAndSpriteOffset byte, in units of 16 bytes,
- * is the offset from the object to its sprite data. */
-static void set_sprite_cur_frame_bit1(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
-    ObjectSprite *sprite = object_sprite(object);
-    u8 cur_frame = LD8((uintptr_t)sprite + oObjectSprite_CurFrame);
+/* Flag bit set in an object sprite's CurFrame value. */
+enum { SPRITE_CUR_FRAME_FLAG = 0x02 };
 
-    ST8((uintptr_t)sprite + oObjectSprite_CurFrame, cur_frame | 2);
+/* Set SPRITE_CUR_FRAME_FLAG in the CurFrame of an object's sprite.
+ * The sprite is found from the object header's sprite offset.
+ * The header types CurFrame as u16, so the store writes the high byte back
+ * with its own value; the original stored only the low byte. */
+static void set_sprite_cur_frame_flag(ObjectHeader *object) {
+    ObjectSprite *sprite = object_sprite(object);
+
+    sprite->CurFrame |= SPRITE_CUR_FRAME_FLAG;
 }
 
 /* sub_8002EAC(r5 = object) */
 Next sub_8002EAC(void) {
-    set_sprite_cur_frame_bit1(R5);
+    set_sprite_cur_frame_flag(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 

@@ -12032,35 +12032,34 @@ enum { ACTION_AFTER_TIMEOUT = 0xC };
 
 struct TimerTick_sub_80E7450 {
     u32 old_timer;  /* timer before the decrement (determines C and V) */
-    u32 r0;         /* new timer value, or 0 once the object has changed action */
+    u32 new_timer;  /* new timer value, or 0 once the object has changed action */
 };
 
 /* Count down the battle object's timer. When it runs out, switch the object to
  * action 0xC and restart that action from its first phase. */
-static struct TimerTick_sub_80E7450 tick_action_timer(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static struct TimerTick_sub_80E7450 tick_action_timer(BattleObject *object) {
     struct TimerTick_sub_80E7450 tick;
     s32 time_left;
 
     tick.old_timer = object->Timer;
     time_left = tick.old_timer - 1;
     object->Timer = time_left;
-    tick.r0 = time_left;
+    tick.new_timer = time_left;
 
     if (time_left < 0) {
         object->CurAction = ACTION_AFTER_TIMEOUT;
         object->CurPhaseAndPhaseInitialized = 0;
-        tick.r0 = 0;
+        tick.new_timer = 0;
     }
     return tick;
 }
 
 /* sub_80E7450(r5 = battle object) -> r0, flags */
 Next sub_80E7450(void) {
-    struct TimerTick_sub_80E7450 tick = tick_action_timer(R5);
-    R0 = tick.r0;
+    struct TimerTick_sub_80E7450 tick = tick_action_timer(G(BattleObject, R5));
+    R0 = tick.new_timer;
     SET_FLAGS_CMP(tick.old_timer, 1);   /* C and V from the decrement */
-    SET_FLAGS_NZ(tick.r0);              /* N and Z from the final r0 */
+    SET_FLAGS_NZ(tick.new_timer);       /* N and Z from the final timer value */
     RETURN_TO_CALLER();
 }
 

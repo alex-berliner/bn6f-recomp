@@ -4556,15 +4556,20 @@ Next runPendingWorkIfFlagged_803EA1C(void) {
 }
 
 /* ── net_isLinkConnected_803EA2C ── */
-/* eLinkState == 0x0C means the link is up. Returns 1 if connected, else 0. */
+/* eLinkState.Unk_00 holds the link state; this value means the link is fully up. */
+enum {
+    LINK_STATE_CONNECTED = 0x0C,
+};
+
+/* Returns 1 if the link is fully connected, else 0. */
 u32 link_is_connected(void) {
-    u8 link_state = LD8(A_eLinkState);
-    if (link_state == 0x0C)
+    u8 link_state = eLinkState.Unk_00;
+    if (link_state == LINK_STATE_CONNECTED)
         return 1;
     return 0;
 }
 
-/* net_isLinkConnected_803EA2C(-> r0 = 1 if link connected, else 0) */
+/* net_isLinkConnected_803EA2C(-> return value = 1 if link connected, else 0) */
 Next net_isLinkConnected_803EA2C(void) {
     R0 = link_is_connected();
     RETURN_TO_CALLER();

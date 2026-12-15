@@ -3571,33 +3571,34 @@ Next CutsceneCmd_wait_screen_fade(void) {
 }
 
 /* ── CutsceneCmd_wait_camera_script ── */
-/* Result of the camera-script wait check: the updated wait counter (r7), and the
- * value the original leaves in r0 (1 = still waiting, 0 = script finished). */
+/* Result of the camera-script wait check: the updated wait counter, and a flag
+ * that is 1 once the camera script has finished and 0 while it is still running. */
 typedef struct {
     u32 wait_counter;
-    u32 flag_value;
+    u32 script_finished;
 } CameraScriptWaitResult;
 
 /* While the camera script runs, the cutscene does not advance and the wait
  * counter is left alone. Once it has finished, the counter is incremented. */
-static CameraScriptWaitResult wait_for_camera_script(u32 cutscene, u32 wait_counter) {
+static CameraScriptWaitResult wait_for_camera_script(CutsceneState *cutscene, u32 wait_counter) {
     CameraScriptWaitResult result;
-    if (LD8(cutscene + oCutsceneState_CutsceneCameraScriptActive) != 0) {
+    if (cutscene->CutsceneCameraScriptActive != 0) {
         result.wait_counter = wait_counter;
-        result.flag_value = 0;
+        result.script_finished = 0;
         return result;
     }
     result.wait_counter = wait_counter + 1;
-    result.flag_value = 1;
+    result.script_finished = 1;
     return result;
 }
 
-/* CutsceneCmd_wait_camera_script (0x080377F6): r5 = cutscene state, r7 = wait counter.
- * Outputs: r7 = updated counter, N/Z from the value left in r0 (r0 itself is clobbered). */
+/* CutsceneCmd_wait_camera_script (0x080377F6): the cutscene state and the wait
+ * counter come in; the updated counter is returned to the caller, and the flags
+ * are set from the script-finished value. */
 Next CutsceneCmd_wait_camera_script(void) {
-    CameraScriptWaitResult result = wait_for_camera_script(R5, R7);
+    CameraScriptWaitResult result = wait_for_camera_script(G(CutsceneState, R5), R7);
     R7 = result.wait_counter;
-    SET_FLAGS_NZ(result.flag_value);
+    SET_FLAGS_NZ(result.script_finished);
     RETURN_TO_CALLER();
 }
 

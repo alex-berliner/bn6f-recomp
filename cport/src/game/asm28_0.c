@@ -3321,22 +3321,20 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
 /* ow_storeFacingDir4to7: 0809B7EC-0809B800 THUMB, bn6f asm28_0.s:3472
  *
  * Reads the overworld player's facing direction, rotates it by 4 steps
- * (mod 8), and stores the result as a byte at offset 5 of the object
- * whose base address is in r5. Returns 0 (r0), with r1 left as 7.
+ * (mod 8), and stores the result as a byte in the overworld object.
  */
-#define OW_FACING_STORE_OFFSET 5
 #define OW_FACING_MASK         7
 #define OW_FACING_ROTATE       4
 
-static void store_facing_dir_4to7(u32 object) {
+static void store_facing_dir_4to7(OverworldNPCObject *object) {
     u32 facing = call_GetOWPlayerFacingDirection();
     u32 rotated = (facing + OW_FACING_ROTATE) & OW_FACING_MASK;
-    ST8(object + OW_FACING_STORE_OFFSET, rotated);
+    object->MovementDistance = rotated;
 }
 
 /* ow_storeFacingDir4to7(r5 = object base) -> r0 = 0, r1 = 7, Z set */
 Next ow_storeFacingDir4to7(void) {
-    store_facing_dir_4to7(R5);
+    store_facing_dir_4to7(G(OverworldNPCObject, R5));
     R1 = OW_FACING_MASK;
     R0 = 0;
     SET_FLAGS_NZ(R0);

@@ -10751,9 +10751,7 @@ typedef struct {
 
 /* Count down the attack's step timer. When it runs out, reset the object's
  * animation and set the attack's HitElement field. */
-static StepTimerTick tick_attack_step_timer_sub_80F5FC0(u32 object_addr, u32 attackVars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static StepTimerTick tick_attack_step_timer_sub_80F5FC0(BattleObject *object, AIAttackVars *attackVars) {
     StepTimerTick tick;
 
     tick.previousTimer = attackVars->StepTimer;
@@ -10763,14 +10761,18 @@ static StepTimerTick tick_attack_step_timer_sub_80F5FC0(u32 object_addr, u32 att
     if ((s32)tick.value <= 0) {
         object->CurAnim = EXPIRED_ANIM;
         tick.value = EXPIRED_HIT_ELEMENT;
-        ST16(attackVars_addr + oAIAttackVars_HitElement, tick.value);
+        /* The original stores this as one 16-bit write. The header types the
+         * field at 0x00 as a byte, so write the low byte to HitElement and the
+         * high byte (0 for this value) to the next byte, AttackElement. */
+        attackVars->HitElement = tick.value;
+        attackVars->AttackElement = tick.value >> 8;
     }
     return tick;
 }
 
 /* sub_80F5FC0(r5 = battle object, r7 = AI attack vars) -> r0, flags */
 Next sub_80F5FC0(void) {
-    StepTimerTick tick = tick_attack_step_timer_sub_80F5FC0(R5, R7);
+    StepTimerTick tick = tick_attack_step_timer_sub_80F5FC0(G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = tick.value;
     SET_FLAGS_CMP(tick.previousTimer, 1);
     SET_FLAGS_NZ(tick.value);
@@ -11324,24 +11326,31 @@ Next ai_attackTeleportToTargetPanel(void) {
 }
 
 /* ── sub_80F6E0C ── */
+/* Hit element to set when an AI attack resets for its next stage. */
+enum { AI_HIT_ELEMENT_NEXT_STAGE = 4 };
+
 /* Reset an AI attack's working variables before the attack starts:
  * clear the secondary attack boost, the timer/cycle count and the scratch word,
- * and set the hit element field to 4.
- * Returns the last value stored (4), which the original leaves in r0. */
-static u32 init_attack_vars_sub_80F6E0C(u32 attackVars_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    u32 hitElement = 4;
+ * and set the hit element field.
+ * The original stores the hit element as one 16-bit value that covers HitElement
+ * and the byte after it (AttackElement), so that byte is cleared as well.
+ * Returns the hit element it stored, which the original leaves in r0. */
+static u32 init_attack_vars_sub_80F6E0C(AIAttackVars *attackVars) {
+    u8 hitElement = AI_HIT_ELEMENT_NEXT_STAGE;
 
     attackVars->AttackBoost2 = 0;
     attackVars->TimerOrCycles = 0;
-    ST32(attackVars_addr + oAIAttackVars_ScratchVar, 0);
-    ST16(attackVars_addr + oAIAttackVars_HitElement, hitElement);
+    /* 32-bit clear of the scratch word covers ScratchVar and the halfword after it */
+    attackVars->ScratchVar = 0;
+    attackVars->Unk_32 = 0;
+    attackVars->HitElement = hitElement;
+    attackVars->AttackElement = 0;
     return hitElement;
 }
 
 /* sub_80F6E0C(r7 = AI attack vars) -> r0, N/Z */
 Next sub_80F6E0C(void) {
-    R0 = init_attack_vars_sub_80F6E0C(R7);
+    R0 = init_attack_vars_sub_80F6E0C(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -26461,7 +26470,7 @@ Next ai_dispatchAttackOnHitEffect(void) {
 }
 
 /* ── ai_attackSweepTick ── */
-/* Value left in r0 when the sweep ends (also stored as the next HitElement halfword). */
+/* Value left in the result register when the sweep ends (also the next HitElement value). */
 #define SWEEP_END_VALUE 0xC
 
 /* Count down the sweep attack's step timer. When it runs out, put the attacker back on
@@ -26478,7 +26487,9 @@ static u32 tick_attack_sweep(BattleObject *object, AIAttackVars *attackVars, u32
         return remaining;
 
     object->CurAnim = 0;
-    ST16(attackVars + oAIAttackVars_HitElement, SWEEP_END_VALUE);
+    /* the original writes one halfword: low byte HitElement, high byte AttackElement */
+    attackVars->HitElement = SWEEP_END_VALUE;
+    attackVars->AttackElement = 0;
     return SWEEP_END_VALUE;
 }
 
@@ -26602,14 +26613,16 @@ Next ai_tickChargedAttack(void) {
 }
 
 /* ── ai_attackStepTimerClearHitElement ── */
+/* Hit element written when an attack step's timer runs out. */
+#define HIT_ELEMENT_CLEARED 0xC
+
 /* Count down the current attack step. When the timer runs out, put the user back
- * into animation 0 and set the attack's hit element to 0xC.
+ * into animation 0 and set the attack's hit element to HIT_ELEMENT_CLEARED.
  * *oldTimer receives the timer value from before the decrement (for the flags).
  * Returns the new timer while it is still running, else the hit element written. */
 static u32 step_timer_clear_hit_element(BattleObject *object, AIAttackVars *attackVars, u32 *oldTimer) {
     u32 timer = attackVars->StepTimer;
     u32 remaining = timer - 1;
-    u32 hitElement = 0xC;
 
     *oldTimer = timer;
     attackVars->StepTimer = remaining;
@@ -26617,8 +26630,11 @@ static u32 step_timer_clear_hit_element(BattleObject *object, AIAttackVars *atta
         return remaining;
 
     object->CurAnim = 0;
-    ST16(attackVars + oAIAttackVars_HitElement, hitElement);
-    return hitElement;
+    /* The original stored the hit element as a halfword, so the byte after it
+     * (AttackElement) is cleared as well. */
+    attackVars->HitElement = HIT_ELEMENT_CLEARED;
+    attackVars->AttackElement = 0;
+    return HIT_ELEMENT_CLEARED;
 }
 
 /* ai_attackStepTimerClearHitElement(r5 = battle object, r7 = AI attack vars) -> r0, flags */
@@ -26638,27 +26654,31 @@ Next ai_attackStepTimerClearHitElement(void) {
  * back to animation 0 and set HitElement to 0x20.
  * Returns the remaining time while still counting, else the value written to HitElement.
  * oldTimer receives the timer value from before the decrement. */
-static u32 tick_attack_step_timer_sub_8107610(u32 obj, u32 attackVars, u32 *oldTimer) {
-    u32 timer = LD16(attackVars + oAIAttackVars_StepTimer);
+static u32 tick_attack_step_timer_sub_8107610(BattleObject *obj, AIAttackVars *attackVars, u32 *oldTimer) {
+    u32 timer = attackVars->StepTimer;
     u32 remaining = timer - 1;
 
     *oldTimer = timer;
-    ST16(attackVars + oAIAttackVars_StepTimer, remaining);
+    attackVars->StepTimer = remaining;
     if ((s32)remaining > 0)
         return remaining;
 
-    ST8(obj + oBattleObject_CurAnim, 0);
-    ST16(attackVars + oAIAttackVars_HitElement, STEP_DONE_HIT_ELEMENT);
+    obj->CurAnim = 0;
+    /* The original stored 0x20 as a 16-bit value at the start of the attack vars:
+     * the low byte is HitElement and the high byte is AttackElement, so the same
+     * bytes are written as two byte stores, low byte first. */
+    attackVars->HitElement = STEP_DONE_HIT_ELEMENT;
+    attackVars->AttackElement = 0;
     return STEP_DONE_HIT_ELEMENT;
 }
 
-/* sub_8107610(r5 = battle object, r7 = AI attack vars) -> r0, flags */
+/* Adapter: battle object and AI attack vars come in as pointers; flags follow the result. */
 Next sub_8107610(void) {
     u32 oldTimer;
 
-    R0 = tick_attack_step_timer_sub_8107610(R5, R7, &oldTimer);
+    R0 = tick_attack_step_timer_sub_8107610(G(BattleObject, R5), G(AIAttackVars, R7), &oldTimer);
     SET_FLAGS_CMP(oldTimer, 1);   /* C and V come from the timer decrement */
-    SET_FLAGS_NZ(R0);             /* N and Z match r0 on both paths */
+    SET_FLAGS_NZ(R0);             /* N and Z follow the returned value on both paths */
     RETURN_TO_CALLER();
 }
 
@@ -32257,31 +32277,32 @@ Next battle_aiAttackDispatch_810BFB8(void) {
 }
 
 /* ── battle_aiAttackCountdownTick_810C05C ── */
-/* Tick the AI attack countdown for one battle object.
- * The half-word at Unk_10 counts down each tick. While it stays non-negative
- * after the decrement nothing else happens; once it goes negative the timer is
- * reloaded from Unk_0c (the attack's repeat interval) and Unk_00 is set to 8,
- * marking the attack as ready to fire.
- * Note the original loads the half-word with ldrh (unsigned): a stored 0xFFFF
- * decrements to a large positive value and keeps the branch taken, so the load
- * must be zero-extending, not sign-extending. The bge tests the result signed. */
-static void ai_attack_tick_sub_810C05C(u32 vars_addr) {
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
-    u32 countdown = vars->StepTimer;
+/* Tick the AI attack countdown for one attack-vars struct.
+ * StepTimer counts down each tick. While it stays non-negative after the
+ * decrement nothing else happens. Once it goes negative, the timer is reloaded
+ * from AttackBoost2 (the attack's repeat interval) and the step is stored as a
+ * half-word over HitElement (low byte) and AttackElement (high byte), marking
+ * the attack as ready to fire.
+ * The test is signed on the full-width result: a stored 0 decrements below
+ * zero and fires, while a stored 0xFFFF decrements to a positive value and
+ * does not. */
+static void ai_attack_tick_sub_810C05C(AIAttackVars *vars) {
+    s32 countdown = vars->StepTimer - 1;
 
-    countdown -= 1;
     vars->StepTimer = countdown;
-
-    if ((s32)countdown >= 0)
+    if (countdown >= 0)
         return;
 
     vars->StepTimer = vars->AttackBoost2;
-    ST16(vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
+    /* Same bytes, same order, as the original half-word store */
+    vars->HitElement = AI_ATTACK_STEP_NEXT_STEP & 0xFF;
+    vars->AttackElement = AI_ATTACK_STEP_NEXT_STEP >> 8;
 }
 
-/* battle_aiAttackCountdownTick_810C05C(r7 = AI attack vars) -> nothing (r0 and flags are clobbered) */
+/* battle_aiAttackCountdownTick_810C05C: the register holding the AI attack vars
+ * is passed in. Nothing is returned; the result register and flags are clobbered. */
 Next battle_aiAttackCountdownTick_810C05C(void) {
-    ai_attack_tick_sub_810C05C(R7);
+    ai_attack_tick_sub_810C05C(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

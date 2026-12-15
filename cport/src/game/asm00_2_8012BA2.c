@@ -9,14 +9,22 @@
 #include "runtime.h"
 
 /* ── sub_8012C34 ── */
+/* Selector bits and the control-value bits they set. */
+enum {
+    LAYER_SELECT_FIRST_BIT = 0x2,    /* selector bit 1 */
+    LAYER_SELECT_SECOND_BIT = 0x4,   /* selector bit 2 */
+    LAYER_ENABLE_FIRST_FLAG = 0x4000,
+    LAYER_ENABLE_SECOND_FLAG = 0x2000,
+};
+
 /* Set BG layer enable bits in the control value from the selector:
  * bit 1 of selector sets 0x4000, bit 2 of selector sets 0x2000.
  * Returns the updated value. */
 static u32 apply_layer_enable_bits(u32 value, u32 selector) {
-    if (selector & 2)
-        value |= 0x4000;
-    if (selector & 4)
-        value |= 0x2000;
+    if (selector & LAYER_SELECT_FIRST_BIT)
+        value |= LAYER_ENABLE_FIRST_FLAG;
+    if (selector & LAYER_SELECT_SECOND_BIT)
+        value |= LAYER_ENABLE_SECOND_FLAG;
     return value;
 }
 

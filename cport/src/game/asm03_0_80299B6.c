@@ -7093,20 +7093,20 @@ Next battle_fillChipSelectRow_802C588(void) {
 }
 
 /* ── chipFolder_ClearTilemapArea_802C59C ── */
-/* Fill 42 halfwords (84 bytes) of tilemap memory at dest with the blank-tile value 0x90C6.
- * The original leaves r0 advanced past the area, but r0 is clobbered by contract, so the
- * result is not returned. */
+/* Fill 42 halfwords (84 bytes) of tilemap memory at the destination with the blank-tile value 0x90C6.
+ * The original leaves the destination register advanced past the area, but that register is
+ * clobbered by contract, so the result is not returned. */
 #define CHIP_FOLDER_BLANK_TILE   0x90C6
 #define CHIP_FOLDER_CLEAR_COUNT  42
 
-static void chipFolder_clear_tilemap_area(u32 dest) {
+static void chipFolder_clear_tilemap_area(u16 *tilemap) {
     for (u32 i = 0; i < CHIP_FOLDER_CLEAR_COUNT; i++)
-        ST16(dest + i * 2, CHIP_FOLDER_BLANK_TILE);
+        tilemap[i] = CHIP_FOLDER_BLANK_TILE;
 }
 
 /* chipFolder_ClearTilemapArea_802C59C(r0 = tilemap destination) */
 Next chipFolder_ClearTilemapArea_802C59C(void) {
-    chipFolder_clear_tilemap_area(R0);
+    chipFolder_clear_tilemap_area(G(u16, R0));
     RETURN_TO_CALLER();
 }
 

@@ -348,20 +348,23 @@ Next battleObject_beginDestructionSequence_801746E(void) {
 }
 
 /* ── battle_objectTickTimerAndSetPhaseC_80174AA ── */
+/* Battle object phase that a timer expiry moves the object into. The phase's
+ * game meaning is not named yet, so the name only says what the code does. */
+enum { BATTLE_PHASE_ON_TIMER_EXPIRY = 0xC };
+
 /* Count down an object's timer by one. When it reaches zero, clear the timer
- * and move the object to phase 0xC. */
-static void tick_object_timer_and_set_phase_c(u32 obj) {
-    u16 timer = (u16)(LD16(obj + oBattleObject_Timer) - 1);
-    ST16(obj + oBattleObject_Timer, timer);
-    if (timer != 0)
+ * and move the object to the timer-expiry phase. */
+static void tick_object_timer_and_set_phase_c(BattleObject *obj) {
+    u16 remaining_frames = --obj->Timer;
+    if (remaining_frames != 0)
         return;
-    ST16(obj + oBattleObject_Timer, 0);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0xC);
+    obj->Timer = 0;
+    obj->CurPhaseAndPhaseInitialized = BATTLE_PHASE_ON_TIMER_EXPIRY;
 }
 
 /* battle_objectTickTimerAndSetPhaseC_80174AA: r5 = object pointer */
 Next battle_objectTickTimerAndSetPhaseC_80174AA(void) {
-    tick_object_timer_and_set_phase_c(R5);
+    tick_object_timer_and_set_phase_c(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -10,35 +10,35 @@
 
 /* ── sprite_clearMosaic ── */
 /* Clears the mosaic bit of a sprite sub-object. The sprite sub-object sits at
- * the object address plus the high nibble of the header's TypeAndSpriteOffset
- * byte, scaled by 16. */
+ * the object address plus the offset in the header's TypeAndSpriteOffset byte. */
 #define SPRITE_MOSAIC_BIT 0x10
 
 typedef struct {
-    u32 r0;     /* always the mosaic bit value (the original leaves r0 = 0x10) */
-    u32 r1;     /* sprite flags after the mosaic bit is cleared */
-    u32 r3;     /* address of the sprite sub-object */
+    u32 mosaic_bit;         /* always the mosaic bit value */
+    u32 flags;              /* sprite flags after the mosaic bit is cleared */
+    u32 sprite_address;     /* address of the sprite sub-object */
 } ClearMosaicResult;
 
-static ClearMosaicResult clear_sprite_mosaic(u32 object) {
+static ClearMosaicResult clear_sprite_mosaic(ObjectHeader *header, u32 object_address) {
     ClearMosaicResult result;
-    u32 sprite = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
-    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags) & ~SPRITE_MOSAIC_BIT;
+    u32 sprite_address = object_address + object_sprite_offset(header);
+    ObjectSprite *sprite = object_sprite(header);
+    u8 flags = sprite->SpriteFlags & ~SPRITE_MOSAIC_BIT;
 
-    ST8(sprite + oObjectSprite_SpriteFlags, flags);
+    sprite->SpriteFlags = flags;
 
-    result.r0 = SPRITE_MOSAIC_BIT;
-    result.r1 = flags;
-    result.r3 = sprite;
+    result.mosaic_bit = SPRITE_MOSAIC_BIT;
+    result.flags = flags;
+    result.sprite_address = sprite_address;
     return result;
 }
 
-/* sprite_clearMosaic(r5 = object) -> r0, r1, r3 */
+/* sprite_clearMosaic(object) -> mosaic bit, sprite flags, sprite address */
 Next sprite_clearMosaic(void) {
-    ClearMosaicResult result = clear_sprite_mosaic(R5);
-    R0 = result.r0;
-    R1 = result.r1;
-    R3 = result.r3;
+    ClearMosaicResult result = clear_sprite_mosaic(G(ObjectHeader, R5), R5);
+    R0 = result.mosaic_bit;
+    R1 = result.flags;
+    R3 = result.sprite_address;
     RETURN_TO_CALLER();
 }
 

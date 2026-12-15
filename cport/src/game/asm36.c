@@ -8063,19 +8063,20 @@ Next ow_objectStepSavePos(void) {
 }
 
 /* ── sub_8135A10 ── */
-/* If the object's byte at +0x0D is non-zero, copy its byte at +0x11 into +0x02.
- * The byte at +0x13 is cleared in either case. */
-static void sub_8135A10_update_object(u32 object) {
-    if (LD8(object + 0xD) != 0) {
-        u8 pending_value = LD8(object + 0x11);
-        ST8(object + 2, pending_value);
+/* If the object's mode byte (MoveSubState) is non-zero, copy its pending saved value
+ * (CurAnimCopy) into its state byte (Type). The flag byte (PanelY) is cleared in either case.
+ * The struct is inferred from the parameter name and the summary; the field names
+ * come from the offsets. */
+static void sub_8135A10_update_object(BattleObject *object) {
+    if (object->MoveSubState != 0) {
+        object->Type = object->CurAnimCopy;
     }
-    ST8(object + 0x13, 0);
+    object->PanelY = 0;
 }
 
 /* sub_8135A10(r5 = object) */
 Next sub_8135A10(void) {
-    sub_8135A10_update_object(R5);
+    sub_8135A10_update_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

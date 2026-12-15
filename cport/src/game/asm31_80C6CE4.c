@@ -52039,8 +52039,7 @@ Next sub_80D41D8(void) {
 /* Count down the object's Timer2; when it reaches zero, move on to action 9
  * and restart that action's phase state.
  * Returns the timer value from before the countdown. */
-static u32 wait_timer2_then_set_action9(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 wait_timer2_then_set_action9(BattleObject *object) {
     u32 timer = object->Timer2;
 
     object->Timer2 = timer - 1;
@@ -52052,9 +52051,9 @@ static u32 wait_timer2_then_set_action9(u32 object_addr) {
     return timer;
 }
 
-/* object_waitTimer2ThenSetAction9(r5 = battle object) -> r0 = new timer, flags of timer - 1 */
+/* object_waitTimer2ThenSetAction9(battle object) -> new timer, flags of timer - 1 */
 Next object_waitTimer2ThenSetAction9(void) {
-    u32 old_timer = wait_timer2_then_set_action9(R5);
+    u32 old_timer = wait_timer2_then_set_action9(G(BattleObject, R5));
     R0 = old_timer - 1;
     SET_FLAGS_CMP(old_timer, 1);
     RETURN_TO_CALLER();
@@ -94242,9 +94241,12 @@ Next t4_0x2_80E0638(void) {
 }
 
 /* ── battleObject_setUpdateStateAndDispatch_80E0654 ── */
+/* Flag bit set while a battle object is in its update pass (the original ORs in 8). */
+enum { BATTLE_OBJECT_FLAG_UPDATING = 8 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80E0668_result;
-void dispatch_phase(u32 object, u32 r10_pass_through);
+typedef struct { u32 object, out_a, out_b, toolkit, out_c, out_d; } call_sub_80E0668_result;
+void dispatch_phase(u32 object, u32 toolkit);
 /* register form: generated wrapper: sub_80E0668 runs its typed function dispatch_phase directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_80E0668_result call_sub_80E0668(u32 r5) {
     R5 = r5;
@@ -94252,25 +94254,24 @@ static inline call_sub_80E0668_result call_sub_80E0668(u32 r5) {
     return (call_sub_80E0668_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-/* battleObject_setUpdateStateAndDispatch_80E0654: mark the object as updating, set its state to CUR_STATE_UPDATE,
- * then hand off to sub_80E0668. Returns sub_80E0668's register results. */
-static call_sub_80E0668_result begin_object_update(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u8 flags = object->Flags;
-    object->Flags = flags | 8;
+/* Marks the object as updating, sets its state to CUR_STATE_UPDATE, then hands off to sub_80E0668.
+ * object_addr is the object's guest address, which sub_80E0668 takes as a number.
+ * Returns sub_80E0668's results. */
+static call_sub_80E0668_result begin_object_update(BattleObject *object, u32 object_addr) {
+    object->Flags |= BATTLE_OBJECT_FLAG_UPDATING;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
     return call_sub_80E0668(object_addr);
 }
 
 /* battleObject_setUpdateStateAndDispatch_80E0654(r5 = object, r10 = pass-through) -> r5 r8 r9 r10 r11 r12 */
 Next battleObject_setUpdateStateAndDispatch_80E0654(void) {
-    call_sub_80E0668_result r = begin_object_update(R5);
-    R5 = r.r5;
-    R8 = r.r8;
-    R9 = r.r9;
-    R10 = r.r10;
-    R11 = r.r11;
-    R12 = r.r12;
+    call_sub_80E0668_result result = begin_object_update(G(BattleObject, R5), R5);
+    R5 = result.object;
+    R8 = result.out_a;
+    R9 = result.out_b;
+    R10 = result.toolkit;
+    R11 = result.out_c;
+    R12 = result.out_d;
     RETURN_TO_CALLER();
 }
 

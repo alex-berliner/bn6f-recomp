@@ -2778,29 +2778,29 @@ Next npc_resetToStandardState_809F612(void) {
 #define INTERACTION_STATE_MASK_50000 0x50000u
 
 /* Result of the state-flag test: result is 1 if any masked bit is set, else 0.
- * mask is the bit mask that was tested, returned because the original leaves r2 holding it. */
+ * mask is the bit mask that was tested, returned because the original leaves it in the output. */
 typedef struct {
     u32 result;
     u32 mask;
 } StateFlagCheck;
 
-/* Returns 1 if the NPC's interaction-area pointer has any state bit from 0x50000 set, else 0. */
-static StateFlagCheck npc_check_interaction_state_50000(u32 npc) {
+/* Returns 1 if the NPC's interaction-area state word has any bit from 0x50000 set, else 0. */
+static StateFlagCheck npc_check_interaction_state_50000(OverworldNPCObject *npc) {
     StateFlagCheck check;
-    u32 interaction_area_ptr = LD32(npc + oOverworldNPCObject_InteractionAreaPtr);
+    u32 interaction_area_state = npc->InteractionAreaPtr;
 
     check.mask = INTERACTION_STATE_MASK_50000;
-    if ((interaction_area_ptr & check.mask) != 0)
+    if ((interaction_area_state & check.mask) != 0)
         check.result = 1;
     else
         check.result = 0;
     return check;
 }
 
-/* Entry point. Inputs: r5 = NPC object. Outputs: r0 = 0 or 1, r2 = 0x50000.
- * The original's tst sets flags, but callers don't read them (nz is clobbered), so no flags are set. */
+/* Entry point. Takes the NPC object, returns 0 or 1 and the tested mask.
+ * The original's tst sets flags, but callers don't read them, so no flags are set. */
 Next npc_overworld_CheckStateFlags50000_809F638(void) {
-    StateFlagCheck check = npc_check_interaction_state_50000(R5);
+    StateFlagCheck check = npc_check_interaction_state_50000(G(OverworldNPCObject, R5));
     R0 = check.result;
     R2 = check.mask;
     RETURN_TO_CALLER();
