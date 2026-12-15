@@ -9973,7 +9973,7 @@ Next loadDecompressedAsset_812AF78(void) {
 
 /* ── textScript_loadAndRunEmbeddedArchive_812AF84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive_812AF84;
+typedef struct { u32 init_first, init_second, init_third, init_fourth; bool c, v; } call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive_812AF84;
 /* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
 static inline call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive_812AF84 call_decompAndCopyData_textScript_loadAndRunEmbeddedArchive_812AF84(u32 r0) {
     R0 = r0;
@@ -9981,7 +9981,7 @@ static inline call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive
     return (call_decompAndCopyData_result_textScript_loadAndRunEmbeddedArchive_812AF84){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r7; } call_battle_loadTileGridByNavi_8123300_result;
+typedef struct { u32 grid_first, grid_second; } call_battle_loadTileGridByNavi_8123300_result;
 /* register form: generated wrapper: battle_loadTileGridByNavi_8123300 has no typed C interface yet */
 static inline call_battle_loadTileGridByNavi_8123300_result call_battle_loadTileGridByNavi_8123300(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -9991,13 +9991,13 @@ static inline call_battle_loadTileGridByNavi_8123300_result call_battle_loadTile
     return (call_battle_loadTileGridByNavi_8123300_result){ R4, R7 };
 }
 
-/* Results of loading the embedded text-script archive: r4 and r7 come from the
- * tile-grid loader, r5 and r6 from the decompression step. */
+/* Results of loading the embedded text-script archive: the grid fields come from the
+ * tile-grid loader, the init fields from the decompression step. */
 typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
-    u32 r7;
+    u32 grid_first;
+    u32 init_second;
+    u32 init_third;
+    u32 grid_second;
 } TextScriptLoadResult;
 
 /* Decompress the script's init-reference table, then load the tile grid for the
@@ -10010,21 +10010,21 @@ static TextScriptLoadResult load_and_run_embedded_archive(void) {
         call_battle_loadTileGridByNavi_8123300(A_off_812AFE4,
                                                A_eTextScript201BA20,
                                                A_eDecompBuffer2013A00);
-    out.r4 = grid.r4;
-    out.r5 = init.r5;
-    out.r6 = init.r6;
-    out.r7 = grid.r7;
+    out.grid_first = grid.grid_first;
+    out.init_second = init.init_second;
+    out.init_third = init.init_third;
+    out.grid_second = grid.grid_second;
     return out;
 }
 
 /* textScript_loadAndRunEmbeddedArchive_812AF84 (0812AF84): no arguments,
- * returns r4-r7 as described above. */
+ * returns the four result values as described above. */
 Next textScript_loadAndRunEmbeddedArchive_812AF84(void) {
     TextScriptLoadResult res = load_and_run_embedded_archive();
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    R4 = res.grid_first;
+    R5 = res.init_second;
+    R6 = res.init_third;
+    R7 = res.grid_second;
     RETURN_TO_CALLER();
 }
 

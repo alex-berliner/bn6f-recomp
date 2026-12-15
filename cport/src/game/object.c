@@ -3455,7 +3455,7 @@ Next object_getPanelsIgnoreColumnFiltered(void) {
 
 /* ── object_getPanelsInColumnFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered;
+typedef struct { u32 matches, row_echo, param2_out, param3_out, scratch4, scratch5; } call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered call_object_checkPanelParameters_object_getPanelsInColumnFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -3466,26 +3466,31 @@ static inline call_object_checkPanelParameters_result_object_getPanelsInColumnFi
     return (call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered){ R0, R1, R2, R3, R4, R5 };
 }
 
+enum {
+    PANEL_COLUMN_FIRST_ROW = 1,
+    PANEL_COLUMN_LAST_ROW = 3
+};
+
 /* Result of a column scan: the number of panel entries written, and the
- * value the original leaves in r1. That is the last checked row's r1 from the
- * callee, or row << 4 when that row's entry was written. */
+ * secondary value the original leaves behind. That is the last checked row's
+ * second result from the callee, or row << 4 when that row's entry was written. */
 typedef struct {
     u32 count;
-    u32 last_r1;
+    u32 last_row_value;
 } PanelColumnScan;
 
-/* Checks rows 1..3 of the column for this object. Each row that passes the
- * check appends one byte, (object | row << 4), at out + count. */
-static PanelColumnScan scan_panel_column(u32 object, u32 out, u32 param2, u32 param3) {
+/* Checks the rows of the column for this object. Each row that passes the
+ * check appends one byte, (object | row << 4), to the panel ID list. */
+static PanelColumnScan scan_panel_column(u32 object, u8 *panel_id_list, u32 param2, u32 param3) {
     PanelColumnScan scan = {0, 0};
-    for (s32 row = 1; row <= 3; row++) {
+    for (s32 row = PANEL_COLUMN_FIRST_ROW; row <= PANEL_COLUMN_LAST_ROW; row++) {
         call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered check =
             call_object_checkPanelParameters_object_getPanelsInColumnFiltered(object, row, param2, param3);
-        scan.last_r1 = check.r1;
-        if (check.r0 != 0) {
-            ST8(out + scan.count, object | (row << 4));
+        scan.last_row_value = check.row_echo;
+        if (check.matches != 0) {
+            panel_id_list[scan.count] = object | (row << 4);
             scan.count++;
-            scan.last_r1 = row << 4;
+            scan.last_row_value = row << 4;
         }
     }
     return scan;
@@ -3493,9 +3498,9 @@ static PanelColumnScan scan_panel_column(u32 object, u32 out, u32 param2, u32 pa
 
 /* object_getPanelsInColumnFiltered(r0 = object, r2, r3, r7 = out list) -> r0 = count */
 Next object_getPanelsInColumnFiltered(void) {
-    PanelColumnScan scan = scan_panel_column(R0, R7, R2, R3);
+    PanelColumnScan scan = scan_panel_column(R0, G(u8, R7), R2, R3);
     R0 = scan.count;
-    R1 = scan.last_r1;
+    R1 = scan.last_row_value;
     RETURN_TO_CALLER();
 }
 

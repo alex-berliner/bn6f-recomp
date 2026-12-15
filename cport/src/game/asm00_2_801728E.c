@@ -2376,7 +2376,7 @@ Next object_updateCollisionPanels(void) {
 /* ── object_setCollisionPanelsToCurrent ── */
 /* Copy the object's current panel position into its collision data.
  * Returns the panel Y value, which the original leaves in r1. */
-static u32 set_collision_panels_to_current(u32 object) {
+u32 set_collision_panels_to_current(u32 object) {
     u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
     u8 panel_x = LD8(object + oBattleObject_PanelX);
     ST8(collision + oCollisionData_PanelX, panel_x);

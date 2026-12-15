@@ -6786,7 +6786,15 @@ Next battle_loadGfxChunkBySelectorWithRows_802868C(void) {
 
 /* ── beastout_LoadSelectionScreenSpriteSheets_802869E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_loadGfxChunkBySelectorWithRows_802868C_result_beastout_LoadSelectionScreenSpriteSheets_802869E;
+typedef struct {
+    u32 dest_end;        /* destination after the last chunk: advanced by 0x40 per chunk */
+    u32 loop_count_left; /* r2: loop counter left over after the copy */
+    u32 rom_src_end;     /* r3: ROM source position after the copy */
+    u32 scratch_a;       /* r4: callee scratch, the caller does not use it */
+    u32 scratch_b;       /* r5: callee scratch, the caller does not use it */
+    u32 scratch_c;       /* r6: callee scratch, the caller does not use it */
+    u32 scratch_d;       /* r7: callee scratch, the caller does not use it */
+} call_battle_loadGfxChunkBySelectorWithRows_802868C_result_beastout_LoadSelectionScreenSpriteSheets_802869E;
 /* register form: generated wrapper: battle_loadGfxChunkBySelectorWithRows_802868C has no typed C interface yet */
 static inline call_battle_loadGfxChunkBySelectorWithRows_802868C_result_beastout_LoadSelectionScreenSpriteSheets_802869E call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(u32 r0, u32 r1, u32 r3) {
     R0 = r0;
@@ -6801,12 +6809,19 @@ static inline call_battle_loadGfxChunkBySelectorWithRows_802868C_result_beastout
 #define SELECTION_SHEET_VRAM_2 0x6009AE0
 #define SELECTION_SHEET_VRAM_3 0x6009B60
 
+/* Selector row count for each selection-screen sprite sheet. */
+enum {
+    SELECTION_SHEET_1_SELECTOR_ROWS = 1,
+    SELECTION_SHEET_2_SELECTOR_ROWS = 2,
+    SELECTION_SHEET_3_SELECTOR_ROWS = 3,
+};
+
 /* Load the three selection-screen sprite sheets, each with its own selector row count.
  * The wrapper leaves the callee's final r2..r7 in the guest registers, so nothing is returned. */
 void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void) {
-    (void)call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A6C0, SELECTION_SHEET_VRAM_1, 1);
-    (void)call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A680, SELECTION_SHEET_VRAM_2, 2);
-    (void)call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A6C0, SELECTION_SHEET_VRAM_3, 3);
+    call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A6C0, SELECTION_SHEET_VRAM_1, SELECTION_SHEET_1_SELECTOR_ROWS);
+    call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A680, SELECTION_SHEET_VRAM_2, SELECTION_SHEET_2_SELECTOR_ROWS);
+    call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A6C0, SELECTION_SHEET_VRAM_3, SELECTION_SHEET_3_SELECTOR_ROWS);
 }
 
 /* beastout_LoadSelectionScreenSpriteSheets_802869E: 0802869E-080286D4 THUMB, bn6f asm03_0.s:5059

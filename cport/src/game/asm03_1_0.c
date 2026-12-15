@@ -1065,7 +1065,7 @@ Next internet_drawHpDigits_8033E0C(void) {
 
 /* ── RenderMapName_8033EE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8;
+typedef struct { u32 flag_byte, flag_mask; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8 call_TestEventFlagFromImmediate_RenderMapName_8033EE8(u32 r0, u32 r1) {
     R0 = r0;
@@ -1074,7 +1074,7 @@ static inline call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8 call_
     return (call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; } call_IsCutsceneScriptNonNull_result;
+typedef struct { u32 script_position; } call_IsCutsceneScriptNonNull_result;
 /* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
 static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull(void) {
     GUEST_CALL(IsCutsceneScriptNonNull);
@@ -1087,7 +1087,7 @@ static inline u32 call_getCurrentMapBgm_811F290(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
+typedef struct { u32 text_rows, out_a, out_b, out_c, out_d, out_e, out_f, out_g, out_h, out_i; } call_renderTextGfx_8045F8C_result;
 /* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
 static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -1110,7 +1110,7 @@ static inline void call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
     GUEST_CALL(CopyByEightWords);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
+typedef struct { u32 first_out, second_out, third_out, fourth_out; bool z, n, c, v; } call_CopyBackgroundTiles_result;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -1126,42 +1126,71 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
 /* Map-name banner: draw the current map's name into the text layer unless
  * a cutscene script is running. */
 
-/* Draws the map name and its tile border. */
-static void draw_map_name(void) {
+enum {
+    MAP_NAME_FLAG_BYTE = 0x17,          /* event flag id, first byte */
+    MAP_NAME_FLAG_MASK = 0x31,          /* event flag id, second byte */
+    MAP_NAME_TILE_VRAM = 0x600D000,     /* where the name glyph tiles go */
+    MAP_NAME_TEXT_TILES = 0xB,          /* glyph tile count for the name */
+    MAP_NAME_PALETTE_BYTES = 0x20,      /* one 16-colour palette */
+    BG_TILE_ROWS = 0x1E,                /* rows in the text layer */
+    MAP_NAME_BORDER_COLUMN = 0x12,
+    MAP_NAME_BORDER_WIDTH = 0xC,
+    MAP_NAME_BORDER_HEIGHT = 2
+};
+
+/* Draws the map name and its tile border.
+ * Returns the first output of the border copy, which the original leaves behind. */
+static u32 draw_map_name(void) {
     u32 bgm = call_getCurrentMapBgm_811F290();
     /* renderTextGfx returns the number of text rows it used */
     u32 text_rows = call_renderTextGfx_8045F8C(A_TextScriptMapNames, bgm, A_unk_2027400,
-                                               0x600D000, 0xB, 1, A_dword_86B7AE0, 0).r0;
-    call_CopyByEightWords(A_mapNamePalette, A_unk_3001B20, 0x20);
-    /* Border tiles start below the rows of text, 0x1E rows high in total */
-    call_CopyBackgroundTiles(0x1E - text_rows, 0x12, 0, A_byte_8033F50, 0xC, 2);
+                                               MAP_NAME_TILE_VRAM, MAP_NAME_TEXT_TILES, 1,
+                                               A_dword_86B7AE0, 0).text_rows;
+    call_CopyByEightWords(A_mapNamePalette, A_unk_3001B20, MAP_NAME_PALETTE_BYTES);
+    /* Border tiles start below the rows of text, BG_TILE_ROWS rows high in total */
+    return call_CopyBackgroundTiles(BG_TILE_ROWS - text_rows, MAP_NAME_BORDER_COLUMN, 0,
+                                    A_byte_8033F50, MAP_NAME_BORDER_WIDTH,
+                                    MAP_NAME_BORDER_HEIGHT).first_out;
 }
 
 /* Returns true when the name should be drawn: the map-name event flag is set,
  * or the cutscene script value is 1 or less. When the flag is clear, the
- * script value is stored in *cutscene_state so the caller can compare it. */
-static bool should_draw_map_name(u32 *cutscene_state) {
+ * script value is stored in *script_position so the caller can compare it. */
+static bool should_draw_map_name(u32 *script_position) {
     /* TestEventFlag: Z clear when the flag is set */
-    if (!call_TestEventFlagFromImmediate_RenderMapName_8033EE8(0x17, 0x31).z)
+    if (!call_TestEventFlagFromImmediate_RenderMapName_8033EE8(MAP_NAME_FLAG_BYTE, MAP_NAME_FLAG_MASK).z)
         return true;
-    *cutscene_state = call_IsCutsceneScriptNonNull().r0;
+    *script_position = call_IsCutsceneScriptNonNull().script_position;
     /* Signed compare, as the original's bgt: skip drawing only when value > 1 */
-    return (s32)*cutscene_state <= 1;
+    return (s32)*script_position <= 1;
 }
 
-/* register form: the early-exit path ends on `cmp r0, #1`, while the drawing
+/* Runs the whole banner routine; returns the value the original leaves in
+ * its first output: the script position on the early exit, else the border copy's output. */
+static u32 render_map_name(bool *drew) {
+    u32 script_position = 0;
+    u32 result;
+    *drew = should_draw_map_name(&script_position);
+    if (*drew)
+        result = draw_map_name();
+    else
+        result = script_position;
+    return result;
+}
+
+/* register form: the early-exit path ends on `cmp value, #1`, while the drawing
  * path ends with the flags left by CopyBackgroundTiles. The flags are set only
  * on the early-exit path, so the choice cannot be made without a branch here. */
 Next RenderMapName_8033EE8(void) {
     /* The original pops r4-r7 on every path, so they must end as they started */
-    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    u32 cutscene = 0;
-    if (should_draw_map_name(&cutscene)) {
-        draw_map_name();
-    } else {
-        SET_FLAGS_CMP(cutscene, 1);
+    u32 saved_a = R4, saved_b = R5, saved_c = R6, saved_d = R7;
+    bool drew = false;
+    u32 result = render_map_name(&drew);
+    R0 = result;
+    if (!drew) {
+        SET_FLAGS_CMP(result, 1);
     }
-    R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7;
+    R4 = saved_a, R5 = saved_b, R6 = saved_c, R7 = saved_d;
     RETURN_TO_CALLER();
 }
 
@@ -1223,7 +1252,7 @@ Next battle_drawBattleStartOverlay_8033F80(void) {
 
 /* ── doPETEffect_8033fc0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_doPETEffect_8033fc0;
+typedef struct { u32 ret_status, ret_voice, ret_track, ret_param, ret_mix, ret_aux, ret_toolkit; bool z, n, c, v; } call_PlaySoundEffect_result_doPETEffect_8033fc0;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_doPETEffect_8033fc0 call_PlaySoundEffect_doPETEffect_8033fc0(u32 r0, u32 r2) {
     R0 = r0;
@@ -1235,29 +1264,32 @@ static inline call_PlaySoundEffect_result_doPETEffect_8033fc0 call_PlaySoundEffe
 /* doPETEffect_8033fc0: 08033FC0-08033FDC THUMB, bn6f asm03_1_0.s:1080 */
 
 #define SOUND_PET_EFFECT 0x9B
+/* effect index whose request also plays SOUND_PET_EFFECT */
+#define PET_EFFECT_PLAY_SOUND 3
 
-/* Records the requested PET effect. For effect 3, also plays SOUND_PET_EFFECT.
- * Returns the value that the original leaves in r0. */
-static u32 do_pet_effect(u32 effect_index, u32 sound_arg2) {
-    ST8(A_eS2011E30 + oS2011E30_EffectPending, 0);
-    ST8(A_eS2011E30 + oS2011E30_Idx_04, effect_index);
+/* Records the requested PET effect and clears the pending flag. For the
+ * effect that plays a sound, also plays SOUND_PET_EFFECT. Returns
+ * SOUND_PET_EFFECT when the sound was played, otherwise the effect index. */
+static u32 do_pet_effect(u32 effect_index, u32 sound_arg) {
+    eS2011E30.EffectPending = 0;
+    eS2011E30.Idx_04 = effect_index;
 
-    if (effect_index != 3)
+    if (effect_index != PET_EFFECT_PLAY_SOUND)
         return effect_index;
 
-    /* The callee's flags and r1-r4/r6/r7/r10 are left by the wrapper call. */
-    call_PlaySoundEffect_doPETEffect_8033fc0(SOUND_PET_EFFECT, sound_arg2);
+    /* The sound call's results and flags are not needed here. */
+    call_PlaySoundEffect_doPETEffect_8033fc0(SOUND_PET_EFFECT, sound_arg);
     return SOUND_PET_EFFECT;
 }
 
-/* doPETEffect_8033fc0(r0 = effect index, r2 = sound argument) -> r0 */
+/* doPETEffect_8033fc0(effect index, sound argument) -> result */
 Next doPETEffect_8033fc0(void) {
     u32 effect_index = R0;
 
-    /* Flags from cmp r0, #3 apply when PlaySoundEffect is not called.
-     * The callee overwrites them otherwise. */
-    SET_FLAGS_CMP(effect_index, 3);
-    /* mov r1, #0 applies on the no-call path. The callee overwrites r1 otherwise. */
+    /* Flags from the compare with the sound effect index apply when the sound is not played.
+     * The sound call overwrites them otherwise. */
+    SET_FLAGS_CMP(effect_index, PET_EFFECT_PLAY_SOUND);
+    /* Result register is cleared on the no-call path. The sound call overwrites it otherwise. */
     R1 = 0;
 
     R0 = do_pet_effect(effect_index, R2);

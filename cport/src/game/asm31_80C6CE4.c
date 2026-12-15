@@ -76523,7 +76523,7 @@ Next chooseCornfiestaPanelXY_80DABC4(void) {
 
 /* ── battle_panelFlagCheckByAlliance ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result;
+typedef struct { u32 paramWord, argsPtr; } call_GetAllianceDependentPanelParamArgs_result;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 r3, u32 r5) {
     R3 = r3;
@@ -76532,7 +76532,10 @@ static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDep
     return (call_GetAllianceDependentPanelParamArgs_result){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; bool c, v; } call_panelFlagCheck_8015D80_result;
+typedef struct {
+    u32 result, panelX, panelY, paramWord, argsPtr, byteTableArg, battleObject, auxValue;
+    bool c, v;
+} call_panelFlagCheck_8015D80_result;
 /* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
 static inline call_panelFlagCheck_8015D80_result call_panelFlagCheck_8015D80(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -76546,18 +76549,18 @@ static inline call_panelFlagCheck_8015D80_result call_panelFlagCheck_8015D80(u32
 }
 
 /* Run the panel check on panel (panelX, panelY), using the flag arguments that match the
- * alliance of the battle object in r5. The table at off_80DABFC holds one argument pair per
- * alliance. Returns panelFlagCheck_8015D80's r0; its other registers and the C/V flags are
- * left as that call set them. */
+ * alliance of the battle object. The table at off_80DABFC holds one argument pair per
+ * alliance. Returns the result of panelFlagCheck_8015D80; its other registers and the C/V
+ * flags are left as that call set them. */
 static u32 panel_flag_check_by_alliance(u32 panelX, u32 panelY, u32 battleObject) {
     call_GetAllianceDependentPanelParamArgs_result flagArgs =
         call_GetAllianceDependentPanelParamArgs(A_off_80DABFC, battleObject);
 
-    return call_panelFlagCheck_8015D80(panelX, panelY, flagArgs.r2, flagArgs.r3,
-                                       A_byte_80DACC0, battleObject).r0;
+    return call_panelFlagCheck_8015D80(panelX, panelY, flagArgs.paramWord, flagArgs.argsPtr,
+                                       A_byte_80DACC0, battleObject).result;
 }
 
-/* battle_panelFlagCheckByAlliance(r0 = panel X, r1 = panel Y, r5 = battle object) -> r0 */
+/* battle_panelFlagCheckByAlliance(panel X, panel Y, battle object) -> result */
 Next battle_panelFlagCheckByAlliance(void) {
     R0 = panel_flag_check_by_alliance(R0, R1, R5);
     RETURN_TO_CALLER();

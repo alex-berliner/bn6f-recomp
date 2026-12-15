@@ -4778,7 +4778,7 @@ Next battle_attackUpdateOnHitFrame_8111A72(void) {
 
 /* ── battleObject_performMovementStep_8111A8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_battleObject_performMovementStep_8111A8C;
+typedef struct { u32 object, panelScratch; } call_object_setPanelsFromCoordinates_result_battleObject_performMovementStep_8111A8C;
 /* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
 static inline call_object_setPanelsFromCoordinates_result_battleObject_performMovementStep_8111A8C call_object_setPanelsFromCoordinates_battleObject_performMovementStep_8111A8C(u32 r5) {
     R5 = r5;
@@ -4786,7 +4786,7 @@ static inline call_object_setPanelsFromCoordinates_result_battleObject_performMo
     return (call_object_setPanelsFromCoordinates_result_battleObject_performMovementStep_8111A8C){ R5, R6 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_battleObject_performMovementStep_8111A8C;
+typedef struct { u32 collisionResult, facingScratch, collisionData, collisionPanelsScratch, panelScratch; } call_object_updateCollisionPanels_result_battleObject_performMovementStep_8111A8C;
 /* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
 static inline call_object_updateCollisionPanels_result_battleObject_performMovementStep_8111A8C call_object_updateCollisionPanels_battleObject_performMovementStep_8111A8C(u32 r5) {
     R5 = r5;
@@ -4794,7 +4794,7 @@ static inline call_object_updateCollisionPanels_result_battleObject_performMovem
     return (call_object_updateCollisionPanels_result_battleObject_performMovementStep_8111A8C){ R1, R2, R3, R4, R6 };
 }
 
-typedef struct { u32 r3; } call_object_removePanelReserve_result_battleObject_performMovementStep_8111A8C;
+typedef struct { u32 reserveScratch; } call_object_removePanelReserve_result_battleObject_performMovementStep_8111A8C;
 /* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
 static inline call_object_removePanelReserve_result_battleObject_performMovementStep_8111A8C call_object_removePanelReserve_battleObject_performMovementStep_8111A8C(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -4804,20 +4804,16 @@ static inline call_object_removePanelReserve_result_battleObject_performMovement
     return (call_object_removePanelReserve_result_battleObject_performMovementStep_8111A8C){ R3 };
 }
 
-typedef struct { bool z, n, c, v; } call_object_setCoordinatesFromPanels_result_battleObject_performMovementStep_8111A8C;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_battleObject_performMovementStep_8111A8C call_object_setCoordinatesFromPanels_battleObject_performMovementStep_8111A8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_battleObject_performMovementStep_8111A8C){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battleObject_performMovementStep_8111A8C(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
-typedef struct { u32 r4; } call_object_setCollisionPanelsToCurrent_result_battleObject_performMovementStep_8111A8C;
-/* register form: generated wrapper: object_setCollisionPanelsToCurrent has no typed C interface yet */
-static inline call_object_setCollisionPanelsToCurrent_result_battleObject_performMovementStep_8111A8C call_object_setCollisionPanelsToCurrent_battleObject_performMovementStep_8111A8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCollisionPanelsToCurrent);
-    return (call_object_setCollisionPanelsToCurrent_result_battleObject_performMovementStep_8111A8C){ R4 };
+u32 set_collision_panels_to_current(u32 object);
+/* generated wrapper: object_setCollisionPanelsToCurrent calls its typed function set_collision_panels_to_current directly (C values, no guest registers) */
+static inline void call_object_setCollisionPanelsToCurrent_battleObject_performMovementStep_8111A8C(u32 object) {
+    set_collision_panels_to_current(object);
 }
 
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
@@ -4827,7 +4823,7 @@ static inline void call_object_clearFlag_battleObject_performMovementStep_8111A8
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_battleObject_performMovementStep_8111A8C;
+typedef struct { u32 flagsResult, collisionData; } call_object_setFlag1_result_battleObject_performMovementStep_8111A8C;
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_battleObject_performMovementStep_8111A8C call_object_setFlag1_battleObject_performMovementStep_8111A8C(u32 r0, u32 r5) {
     R0 = r0;
@@ -4836,72 +4832,83 @@ static inline call_object_setFlag1_result_battleObject_performMovementStep_8111A
     return (call_object_setFlag1_result_battleObject_performMovementStep_8111A8C){ R1, R2 };
 }
 
-/* Advance a battle object by one movement step:
- *   – apply velocity to X/Y,
- *   – sync panel data at the charge-cycle milestone,
- *   – set the walk animation at step 4,
- *   – decrement the step timer; if it reaches −1, commit the move,
- *     clear the old flag, set the "currently moving" flag, and mark
- *     the attack as having landed.
- * Returns the value left in r1 (collision or flag-update result). */
-static u32 battleObject_performMovementStep(u32 object_addr, u32 aiVars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
-    /* Move by velocity */
-    u32 xVel = object->XVelocity;
-    u32 x = LD32(object_addr + oBattleObject_X);
-    ST32(object_addr + oBattleObject_X, x + xVel);
+enum {
+    WALK_ANIM_STEP_TIMER = 4,   /* step timer value at which the walk animation starts */
+    OBJECT_FLAG_MOVE_PENDING = 0x40  /* flag cleared once the move is committed */
+};
 
-    u32 yVel = object->YVelocity;
-    u32 y = LD32(object_addr + oBattleObject_Y);
-    ST32(object_addr + oBattleObject_Y, y + yVel);
+typedef struct {
+    u32 result;   /* collision / flag-update result left for the caller */
+    u32 object;   /* the object address as the callees leave it */
+} MovementStepResult;
+
+/* Advance a battle object by one movement step:
+ *   - apply velocity to X/Y,
+ *   - sync panel data at the charge-cycle milestone,
+ *   - set the walk animation at step 4,
+ *   - decrement the step timer; if it expires, commit the move,
+ *     clear the pending-move flag, set the "currently moving" flag, and mark
+ *     the attack as having moved. */
+static MovementStepResult battleObject_performMovementStep(BattleObject *object, AIAttackVars *aiVars) {
+    u32 objectAddr = (u32)(uintptr_t)object;
+    MovementStepResult out;
+    out.object = objectAddr;
+
+    /* Move by velocity (full 32-bit coordinates, the member is only the low half) */
+    u32 *xCoord = (u32 *)&object->X;
+    *xCoord += object->XVelocity;
+    u32 *yCoord = (u32 *)&object->Y;
+    *yCoord += object->YVelocity;
 
     /* At the charge-cycle boundary, recalculate which panels the object occupies */
-    u32 result;
     u16 stepTimer = aiVars->StepTimer;
     u16 chargeCycles = aiVars->ChargeCycles;
     if (stepTimer == chargeCycles) {
-        call_object_setPanelsFromCoordinates_battleObject_performMovementStep_8111A8C(object_addr);
-        result = call_object_updateCollisionPanels_battleObject_performMovementStep_8111A8C(object_addr).r1;
+        out.object = call_object_setPanelsFromCoordinates_battleObject_performMovementStep_8111A8C(objectAddr).object;
+        out.result = call_object_updateCollisionPanels_battleObject_performMovementStep_8111A8C(objectAddr).collisionResult;
     } else {
-        result = chargeCycles;   /* r1 still holds the value loaded above */
+        out.result = chargeCycles;
     }
 
-    /* Switch to the walking animation on step 4 */
+    /* Switch to the walking animation at the right step */
     stepTimer = aiVars->StepTimer;
-    if (stepTimer == 4) {
+    if (stepTimer == WALK_ANIM_STEP_TIMER) {
         object->CurAnim = CUR_ANIM_ANIM_WAIT;
     }
 
-    /* Decrement the step timer; positive means the move is still in progress */
+    /* Decrement the step timer; non-negative means the move is still in progress */
     s32 decremented = stepTimer - 1;
-    aiVars->StepTimer = decremented & 0xFFFF;
+    aiVars->StepTimer = decremented;
     if (decremented >= 0) {
-        return result;
+        return out;
     }
 
-    /* Timer expired – finalize the step: commit panel position, update collision,
-     * clear the "pending move" flag, set "currently moving", and mark the hit. */
+    /* Timer expired: commit the future panel as the current one */
     u32 panelX = object->FuturePanelX;
     object->PanelX = panelX;
     u32 panelY = object->FuturePanelY;
     object->PanelY = panelY;
 
-    call_object_removePanelReserve_battleObject_performMovementStep_8111A8C(panelX, panelY, object_addr);
-    call_object_setCoordinatesFromPanels_battleObject_performMovementStep_8111A8C(object_addr);
-    call_object_setCollisionPanelsToCurrent_battleObject_performMovementStep_8111A8C(object_addr);
-    call_object_clearFlag_battleObject_performMovementStep_8111A8C(0x40, object_addr);
-    result = call_object_setFlag1_battleObject_performMovementStep_8111A8C(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object_addr).r1;
+    out.object = objectAddr;
+    call_object_removePanelReserve_battleObject_performMovementStep_8111A8C(panelX, panelY, objectAddr);
+    call_object_setCoordinatesFromPanels_battleObject_performMovementStep_8111A8C(objectAddr);
+    call_object_setCollisionPanelsToCurrent_battleObject_performMovementStep_8111A8C(objectAddr);
+    call_object_clearFlag_battleObject_performMovementStep_8111A8C(OBJECT_FLAG_MOVE_PENDING, objectAddr);
+    out.result = call_object_setFlag1_battleObject_performMovementStep_8111A8C(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, objectAddr).flagsResult;
 
     aiVars->HasMoved = 1;
-    ST16(aiVars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+    /* original stores a halfword over HitElement/AttackElement */
+    aiVars->HitElement = AI_ATTACK_STEP_INTRO;
+    aiVars->AttackElement = 0;
 
-    return result;
+    return out;
 }
 
 /* battleObject_performMovementStep_8111A8C(r5 = object, r7 = aiVars) -> r1, r5 */
 Next battleObject_performMovementStep_8111A8C(void) {
-    R1 = battleObject_performMovementStep(R5, R7);
+    MovementStepResult res = battleObject_performMovementStep(G(BattleObject, R5), G(AIAttackVars, R7));
+    R1 = res.result;
+    R5 = res.object;
     RETURN_TO_CALLER();
 }
 

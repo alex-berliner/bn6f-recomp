@@ -414,7 +414,7 @@ Next object_transferPanelReserve(void) {
 
 /* ── battle_pickRandomAlliancePanel_8012DB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result;
+typedef struct { u32 param_word, args_ptr; } call_GetAllianceDependentPanelParamArgs_result;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 r3, u32 r5) {
     R3 = r3;
@@ -423,7 +423,9 @@ static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDep
     return (call_GetAllianceDependentPanelParamArgs_result){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r4, r6, r7; } call_sub_8015C94_result;
+/* panel_x and panel_y are the packed panel coordinates; extra_a..extra_c are
+ * values sub_8015C94 leaves in registers that this part does not use. */
+typedef struct { u32 panel_x, panel_y, extra_a, extra_b, extra_c; } call_sub_8015C94_result;
 /* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
 static inline call_sub_8015C94_result call_sub_8015C94(u32 r2, u32 r3, u32 r5) {
     R2 = r2;
@@ -433,18 +435,19 @@ static inline call_sub_8015C94_result call_sub_8015C94(u32 r2, u32 r3, u32 r5) {
     return (call_sub_8015C94_result){ R0, R1, R4, R6, R7 };
 }
 
-/* Run sub_8015C94 with the panel parameters that suit this object's alliance
- * (taken from the table at byte_8012DD4).
- * Returns 0 if its first result is 0, otherwise that result combined with its
- * second result shifted up by 4 bits. `object` is the battle object (r5). */
+/* Run the random panel picker with the panel parameters that suit this object's
+ * alliance (taken from the table at byte_8012DD4).
+ * Returns 0 if no panel was picked (panel_x is 0), otherwise panel_x combined with
+ * panel_y shifted up by 4 bits. `object` is the battle object. */
 static u32 query_alliance_panels(u32 object) {
     call_GetAllianceDependentPanelParamArgs_result params =
         call_GetAllianceDependentPanelParamArgs(A_byte_8012DD4, object);
-    call_sub_8015C94_result found = call_sub_8015C94(params.r2, params.r3, object);
+    call_sub_8015C94_result picked =
+        call_sub_8015C94(params.param_word, params.args_ptr, object);
 
-    if (found.r0 == 0)
+    if (picked.panel_x == 0)
         return 0;
-    return found.r0 | (found.r1 << 4);
+    return picked.panel_x | (picked.panel_y << 4);
 }
 
 /* battle_pickRandomAlliancePanel_8012DB8(r5 = object) -> r0 (r4, r6, r7 as left by sub_8015C94) */

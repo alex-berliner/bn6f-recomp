@@ -9,8 +9,15 @@
 #include "runtime.h"
 
 /* ── sub_814187C ── */
+/* Event-block constants (story progress flag lives in group 7, index 0) */
+enum {
+    EVENT_BLOCK_FILL_BYTES = 0x10,  /* bytes cleared at eStruct2001010.Unk_08 */
+    EVENT_BLOCK_MARKER = 0x50,      /* byte stored at eStruct2001010.Unk_10 (meaning not yet known) */
+    STORY_FLAG_GROUP = 7,           /* event flag group for story progress */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByWord_result_sub_814187C;
+typedef struct { u32 fill_end; } call_ZeroFillByWord_result_sub_814187C;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_sub_814187C call_ZeroFillByWord_sub_814187C(u32 r0, u32 r1) {
     R0 = r0;
@@ -19,7 +26,7 @@ static inline call_ZeroFillByWord_result_sub_814187C call_ZeroFillByWord_sub_814
     return (call_ZeroFillByWord_result_sub_814187C){ R2 };
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result;
+typedef struct { u32 out_first, out_second; bool c, v; } call_SetEventFlagFromImmediate_result;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
@@ -28,17 +35,20 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
     return (call_SetEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear the 16-byte block at eStruct2001010+8, store 0x50 at +0x10,
- * then set event flag 0x700 (movflag EVENT_700: group 7, index 0).
- * Returns 0, which the original leaves in r0. */
+/* Clear the event block at eStruct2001010.Unk_08, store the marker byte at Unk_10,
+ * then set the story event flag (group 7, index 0).
+ * Returns 0, which the original leaves in r0.
+ * Unk_10 is declared u32 but the original writes one byte there (ST8), so the
+ * store goes through a u8 pointer to the member to keep the access width.
+ * The guest address of the block is the member's address in the global struct. */
 static u32 reset_event_block_and_set_flag(void) {
-    call_ZeroFillByWord_sub_814187C(A_eStruct2001010 + 8, 0x10);
-    ST8(A_eStruct2001010 + 0x10, 0x50);
-    call_SetEventFlagFromImmediate(7, 0);
+    call_ZeroFillByWord_sub_814187C((u32)(uintptr_t)&eStruct2001010.Unk_08, EVENT_BLOCK_FILL_BYTES);
+    *(u8 *)&eStruct2001010.Unk_10 = EVENT_BLOCK_MARKER;
+    call_SetEventFlagFromImmediate(STORY_FLAG_GROUP, 0);
     return 0;
 }
 
-/* sub_814187C: r10 = context, no other inputs.
+/* sub_814187C: no inputs.
  * Returns r0 = 0 and sets flags as "MOV r0, #0" does (Z set). */
 Next sub_814187C(void) {
     R0 = reset_event_block_and_set_flag();
