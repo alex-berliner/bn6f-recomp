@@ -539,7 +539,26 @@ def shared_constants() -> dict[str, list[tuple[str, str, str]]]:
         if m and fields:
             for f in fields:
                 out.setdefault(f, []).append((m[1], hex(int(m[2], 0)), (m[3] or "").strip()[:90]))
+    # bn6f's own names come first: the struct_const lists of bn6f/include/structs (OBJECT_FLAG_VISIBLE for
+    # ObjectHeader.Flags, which BattleObject includes), exported to C by tools/abi/gen_structs.py
+    for f in sorted((ROOT / "bn6f" / "include" / "structs").glob("*.inc")):
+        field = None
+        for line in f.read_text(errors="replace").splitlines():
+            m = re.match(r"\s*(?:flags\d+|enum\w*|u\d+|s\d+)\s+(\w+)\b", line)
+            if m:
+                field = m[1]
+            m = re.match(r"\s*struct_const\s+(\w+),\s*(0[xX][0-9A-Fa-f]+|\d+)", line)
+            if m and field:
+                out.setdefault(f"{f.stem}.{field}", []).insert(0, (m[1], hex(int(m[2], 0)), "bn6f's name"))
     return out
+
+
+def bit_names(key: str) -> dict[int, str]:
+    """bit -> bn6f name for a field whose named values are all single bits, each with one name."""
+    cs = [(n, int(v, 16)) for n, v, s in shared_constants().get(key, []) if s == "bn6f's name"]
+    if not cs or any(v & (v - 1) for _, v in cs) or len({v for _, v in cs}) != len(cs):
+        return {}
+    return {v: n for n, v in cs}
 
 
 def constants_hint(text: str) -> str:
@@ -549,16 +568,25 @@ def constants_hint(text: str) -> str:
     code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
     lit = r"(0[xX][0-9A-Fa-f]+|\d+)[uUlL]*(?![\w.])"
     used: set[tuple[str, str]] = set()     # (field, value) the part assigns or compares: `->F = 4`, `.F != 4`, ST8(x + oS_F, 4)
-    for m in re.finditer(r"(?:->|\.)\s*([A-Z]\w*)\s*(?:[!=]=|=|&=|\|=)\s*" + lit, code):
+    for m in re.finditer(r"(?:->|\.)\s*([A-Z]\w*)\s*(?:[!=]=|=|&=|\|=|[&|])\s*" + lit, code):
         used.add((m[1], hex(int(m[2], 0))))
     for m in re.finditer(r"\bo[A-Z][A-Za-z0-9]*_(\w+)\s*\)?\s*,\s*" + lit, code):
         used.add((m[1], hex(int(m[2], 0))))
     lines = [f"- {n} = {v} ({key}){': ' + s if s else ''}" for key, cs in sorted(shared_constants().items())
              for n, v, s in cs if (key.split(".")[1], v) in used]
+    for key in sorted(shared_constants()):              # a value made of several named bits: their OR
+        bits = bit_names(key)
+        for field, v in sorted(used):
+            value = int(v, 16)
+            if bits and field == key.split(".")[1] and value & (value - 1) \
+                    and all(1 << i in bits for i in range(value.bit_length()) if value >> i & 1):
+                expr = " | ".join(bits[1 << i] for i in range(value.bit_length()) if value >> i & 1)
+                lines.append(f"- ({expr}) = {v} ({key}): bn6f's bit names")
     if not lines:
         return ""
-    return ("Named constants that already exist for the struct fields this part uses (cport/include/bn6f_constants.h, "
-            "which game.h includes). Where the meaning given here fits what this code does with the value, write the shared "
+    return ("Named constants that already exist for the struct fields this part uses (bn6f's struct constants and "
+            "cport/include/bn6f_constants.h, which game.h includes). Write bn6f's names (and their OR for several bits) "
+            "as they are. For the others: where the meaning given here fits what this code does with the value, write the shared "
             "name instead of defining a new one. A state or parameter field can mean different things per object, so where "
             "it does not fit, define your own name and say in a comment why the shared one does not apply:\n"
             + "\n".join(dict.fromkeys(lines[:40])) + "\n")
