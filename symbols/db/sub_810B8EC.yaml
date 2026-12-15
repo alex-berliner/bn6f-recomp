@@ -20,11 +20,29 @@ evidence:
   date: '2026-12-11'
   detail: In the second state it either counts down and then calls object_exitAttackState_801171C to end the attack,
     or, when a target is still active, resets the animation and sets the hit element to 4.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4954; null deterministic): return:0:
+    oam@4965 x97, palette@4965 x109, vram_bg@4965 x93, vram_obj@4965 x93, display_io@4955 x972, sound_io@4955 x252,
+    screen@38 x49; return:1: oam@4965 x97, palette@4965 x109, vram_bg@4965 x93, vram_obj@4965 x93, display_io@4955
+    x972, sound_io@4955 x252, screen@38 x49; skip: oam@4965 x97, palette@4965 x109, vram_bg@4965 x93, vram_obj@4965
+    x93, display_io@4956 x756, sound_io@4956 x216, screen@38 x49. Screenshots: Baseline and patched differ only
+    by a small green marker dot on one blue panel (52 pixels, at about x 136-144, y 128-136), which disappears in
+    every variant; no strike or attack change is visible. Verdict hypothesis: The only change is one marker that
+    is identical under return:0, return:1 and skip, so the screens say nothing specific about striking the front
+    panel or ending the attack.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152641 (spare)
+  reproduce: ./wf intervene --function sub_810B8EC --intervention return:0 --route scn_battles1_virus2 --frames
+    120
+  result: 'return:0: oam@4965 x97, palette@4965 x109, vram_bg@4965 x93, vram_obj@4965 x93, display_io@4955 x972,
+    sound_io@4955 x252, screen@38 x49'
 open_questions:
 - The exact attack name (which enemy or attack id uses this routine) is not visible in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-152641; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

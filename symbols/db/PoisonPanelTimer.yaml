@@ -1,9 +1,8 @@
 name: PoisonPanelTimer
 address: '0x8'
 kind: struct-field
-status: hypothesis
-summary: Countdown for the poison panel effect on a battle object. It drops by one each tick and the effect
-  ends when it goes negative.
+status: probable
+summary: Countdown of remaining poison-panel ticks on a battle object. Each tick lowers it by one.
 struct: CollisionData
 offset: '0x8'
 size: 1
@@ -33,9 +32,37 @@ evidence:
   date: '2026-12-10'
   detail: The description of object_updatePoisonPanelStatus_801A186 says the object gains 1 HP per tick
     while on a Holy Panel. This ties the timer to the poison effect that the panel applies.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 4 assembly lines use oCollisionData_PoisonPanelTimer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PoisonPanelTimer' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 4 lines of readable C name the field (PoisonPanelTimer of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PoisonPanelTimer\b|\boCollisionData_PoisonPanelTimer\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/asm00_2_801728E.c:2792:            timer_after = (u32)G(CollisionData,
+    collision)->PoisonPanelT'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_poison_panel reads PoisonPanelTimer for a poison panel without the protection flag, subtracts
+    1, and writes the result back. It then checks whether the new value is still at or above zero.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_updatePoisonPanelStatus_801A186 loads the same byte, subtracts 1, stores it back, and
+    branches on the result (bge). On a Holy Panel it also heals 1 HP per tick.
 open_questions:
-- Where the timer is set to its starting value, and whether each decrement is one frame or one longer
-  tick.
+- The C check (timer_after >= 0) runs on a u32 value, so it is always true there. The exact expiry condition
+  is therefore only clear from the assembly branch.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PoisonPanelTimer in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

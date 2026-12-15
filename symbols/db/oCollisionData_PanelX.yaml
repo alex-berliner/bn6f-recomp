@@ -1,9 +1,9 @@
 name: oCollisionData_PanelX
 address: '0xa'
 kind: struct-field
-status: hypothesis
-summary: The column of the battle-grid panel the object stands on or is moving to, copied from the battle
-  object's panel X.
+status: probable
+summary: Column of the battle panel the object currently stands on. The collision record holds a copy
+  of the BattleObject's PanelX.
 struct: CollisionData
 offset: '0xa'
 size: 1
@@ -35,8 +35,34 @@ evidence:
   date: '2026-12-11'
   detail: compute_move_target_panel uses object->PanelX as the panel column and packs it into the target
     value. object_getPanelDataOffset receives the collision PanelX and PanelY as the panel coordinates.
-open_questions:
-- 'Kept hypothesis: a cited function does not use it.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 43 assembly lines use oCollisionData_PanelX.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelX' bn6f | grep -v '// symdb:'
+  result: '43 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 892 lines of readable C name the field (PanelX of struct CollisionData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelX\b|\boCollisionData_PanelX\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:1693:        u32 panelX = object->PanelX;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: find_battle_entry compares the stored PanelX and PanelY with a target panel to find the entry
+    on that square. face_target and try_get_next_panel_in_facing_direction use the column to compute neighbouring
+    panels for facing and movement.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_updateCollisionPanels and object_setCollisionPanelsToCurrent copy BattleObject PanelX
+    into this field. The poison and ice-freeze routines pass it to object_getPanelDataOffset to look up
+    the panel under the object.
 sources:
 - tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
   uses of oCollisionData_PanelX)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

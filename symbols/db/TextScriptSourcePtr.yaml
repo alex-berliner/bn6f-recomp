@@ -1,9 +1,9 @@
 name: TextScriptSourcePtr
 address: '0x38'
 kind: struct-field
-status: hypothesis
-summary: Pointer to the text script source data that the chatbox is currently running, set when a script
-  starts.
+status: probable
+summary: A 4-byte pointer to the text script data that the chatbox prints. Game code points it at a fixed
+  default script source when a script or BBS message starts.
 struct: Chatbox
 offset: '0x38'
 size: 4
@@ -29,9 +29,37 @@ evidence:
   date: '2026-12-10'
   detail: chatbox_runScript_impl stores the same address, unk_200B2B0, into this field at the same point
     in the script start.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oChatbox_TextScriptSourcePtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextScriptSourcePtr' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (TextScriptSourcePtr of struct Chatbox); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TextScriptSourcePtr\b|\boChatbox_TextScriptSourcePtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/chatbox.c:710:    chatbox->TextScriptSourcePtr = A_unk_200B2B0;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: chatbox_runScript_impl and chatbox_request_bbs both store the address A_unk_200B2B0 into this
+    field right after resetting the print speed, so both treat it as the script source pointer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: chatbox_runScript stores the literal pointer unk_200B2B0 into the same offset, and its comment
+    labels the field as ChatBoxPropreties.unk_38, which matches a pointer to script data.
 open_questions:
-- The context does not show what reads the data at unk_200B2B0 after it is stored, or whether any other
-  function reads this field.
+- No using function reads this field in the context, so it is not shown whether the chatbox follows this
+  pointer to fetch script bytes at runtime. The asm comment uses a different placeholder name, which may
+  hint at an older naming.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oChatbox_TextScriptSourcePtr in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

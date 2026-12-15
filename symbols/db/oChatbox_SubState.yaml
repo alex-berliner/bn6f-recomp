@@ -1,8 +1,9 @@
 name: oChatbox_SubState
 address: '0x3'
 kind: struct-field
-status: hypothesis
-summary: '"Substate (u8)."'
+status: probable
+summary: The current internal step of the chatbox state machine, such as normal display, cancel, next
+  page, or waiting on a button press.
 details: ''
 evidence:
 - method: assembly-reading
@@ -22,6 +23,27 @@ evidence:
   - bn6f/asm/chatbox.s:1663
   reproduce: grep -n 'oChatbox_SubState' bn6f/asm/chatbox.s | head
   result: '"strb r0, [r5,#oChatbox_SubState]"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 assembly lines use oChatbox_SubState.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_SubState' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 7 lines of readable C name the field (SubState of struct Chatbox); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SubState\b|\boChatbox_SubState\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm33_81263D0.c:7438:        chatbox->SubState = CHATBOX_FLAG_MODE_A;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_chatbox_mode and beastsp_handleInputAndScripts_impl write named sub-state values (a mode
+    flag, CANCEL, NEXT_PAGE), which select which step runs next.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: chatbox_804082C_body and chatbox_804082C read the field and use it as an index into a frame
+    table, so the mugshot animation follows the current sub-state. chatbox_buttonhalt and chatbox_E7_buttonhalt
+    reset it to 0 when a button wait ends.
 previous_names:
 - oChatbox_Unk_03
 changes:
@@ -29,3 +51,12 @@ changes:
   what: rename oChatbox_Unk_03 -> oChatbox_SubState
   where: bn6f fdae3ce0
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+open_questions:
+- copy_record_bytes reads a SubState byte at offset 3 of a different record struct and copies it into
+  a collision field. That use is not chatbox state, so the same offset may be shared by unrelated structs.
+  The context does not show the record type or the full list of sub-state values.

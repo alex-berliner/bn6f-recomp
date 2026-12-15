@@ -1,8 +1,9 @@
 name: oCollisionData_ExtraElementDamage
 address: '0x64'
 kind: struct-field
-status: hypothesis
-summary: '"Extra element damage (u32)."'
+status: probable
+summary: An extra damage value for a battle object's collision record. It is taken from a small table
+  by element or parameter and then added to damage when a hit is processed.
 details: ''
 evidence:
 - method: assembly-reading
@@ -21,6 +22,28 @@ evidence:
   - bn6f/asm/asm38.s:3567
   reproduce: grep -n 'oCollisionData_ExtraElementDamage' bn6f/asm/asm38.s | head
   result: '"ldr r1, [r7,#oCollisionData_ExtraElementDamage]"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 assembly lines use oCollisionData_ExtraElementDamage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ExtraElementDamage' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 lines of readable C name the field (ExtraElementDamage of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ExtraElementDamage\b|\boCollisionData_ExtraElementDamage\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm31.c:55266:    collision->ExtraElementDamage = LD32(A_byte_80C50AC
+    + table_offset);'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: set_extra_element_damage_from_param and battleObject_setExtraElementDamage_80C518C both load
+    a value from a table and store it into ExtraElementDamage. This sets the extra damage.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_processCollisionHit reads ExtraElementDamage and combines it with ExtraElementDamageAccumulator.
+    This applies the extra damage when a collision hit lands.
 previous_names:
 - oCollisionData_Unk_64
 changes:
@@ -28,3 +51,10 @@ changes:
   what: rename oCollisionData_Unk_64 -> oCollisionData_ExtraElementDamage
   where: bn6f c8e36299
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact table entries and which elements or parameters they map to are not in the context.

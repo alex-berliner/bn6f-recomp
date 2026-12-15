@@ -1,8 +1,9 @@
 name: oBattleState_PendingFieldChange
 address: '0x15'
 kind: struct-field
-status: hypothesis
-summary: hypothesis TBD
+status: probable
+summary: A flag byte set from the link partner's packet. Nonzero means a field change is waiting to be
+  applied.
 details: ''
 evidence:
 - method: assembly-reading
@@ -30,6 +31,32 @@ evidence:
   - bn6f/asm/asm01.s:245
   reproduce: grep -n 'oBattleState_PendingFieldChange' bn6f/asm/asm01.s | head
   result: '"ldrb r0, [r5,#oBattleState_PendingFieldChange] / cmp r0, #0 / beq locret_802A21E"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 assembly lines use oBattleState_PendingFieldChange.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PendingFieldChange' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm01.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (PendingFieldChange of struct BattleState); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PendingFieldChange\b|\boBattleState_PendingFieldChange\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/asm03_0_80299B6.c:1297:    if (LD8(battleState + oBattleState_PendingFieldChange)
+    == 0)'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: flag_field_change_if_pending returns early when the field is zero, so it acts only when the
+    flag is set, which matches a pending flag.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_setUnk20349A5Flag_802A210 checks the field for nonzero before it writes 0xFF to byte_20349A5,
+    which again treats it as a boolean gate.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_link_exchange and battle_exchangeLinkPackets_801FF18 copy the flag in from the received
+    link record.
 previous_names:
 - oBattleState_Unk_15
 changes:
@@ -37,3 +64,11 @@ changes:
   what: rename oBattleState_Unk_15 -> oBattleState_PendingFieldChange
   where: bn6f e29a50de
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The body of flag_field_change_if_pending after the early return is not in the context, so the exact
+  field change it triggers is unknown.

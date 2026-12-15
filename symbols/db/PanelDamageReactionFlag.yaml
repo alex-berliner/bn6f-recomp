@@ -1,9 +1,9 @@
 name: PanelDamageReactionFlag
 address: '0x1c'
 kind: struct-field
-status: hypothesis
-summary: Latch that records whether the AI has dealt panel damage. It is set when a hit deals panel damage
-  and cleared when a hit deals none.
+status: probable
+summary: A gate that records whether a panel-damage reaction is already running, so the same reaction
+  is not started twice.
 struct: AIData
 offset: '0x1c'
 size: 1
@@ -29,9 +29,37 @@ evidence:
   date: '2026-12-10'
   detail: handle_panel_damage clears the flag to 0 first, then checks whether it is nonzero before running
     the reaction branch.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 assembly lines use oAIData_PanelDamageReactionFlag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_PanelDamageReactionFlag' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 lines of readable C name the field (PanelDamageReactionFlag of struct AIData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelDamageReactionFlag\b|\boAIData_PanelDamageReactionFlag\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_2_8012BA2.c:3205:        ai->PanelDamageReactionFlag
+    = 0;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: handle_panel_damage clears the flag when prevent_anim is 0, and returns early when the flag
+    is already nonzero.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: handlePanelDamage_8013F1E stores zero when no panel damage was summed, and branches out when
+    the flag is already nonzero after damage was dealt.
 open_questions:
-- The asm and C listings may describe the same routine under two names. The context does not show what
-  the AI does with the latch once it is set, or which nonzero value is stored.
+- The code that writes a nonzero value into the flag is not in the context, so the exact set value and
+  timing are unconfirmed.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oAIData_PanelDamageReactionFlag in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

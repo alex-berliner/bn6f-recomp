@@ -1,8 +1,9 @@
 name: oChatbox_TextScriptSourcePtr
 address: '0x38'
 kind: struct-field
-status: hypothesis
-summary: '"Text-script source pointer (u32)."'
+status: probable
+summary: A 4-byte pointer to the text script data that the chatbox prints. Game code points it at a fixed
+  default script source when a script or BBS message starts.
 details: ''
 evidence:
 - method: assembly-reading
@@ -13,7 +14,29 @@ evidence:
   refs:
   - bn6f/asm/chatbox.s:1022
   reproduce: grep -n 'oChatbox_TextScriptSourcePtr' bn6f/asm/chatbox.s | head
-  result: "\"ldr r0, off_804048C // =unk_200B2B0\"\n    pattern: \"str r0, [r5,#oChatbox_TextScriptSourcePtr] // ChatBoxPropreti"
+  result: "\"ldr r0, off_804048C // =unk_200B2B0\"\n    pattern: \"str r0, [r5,#oChatbox_TextScriptSourcePtr]\
+    \ // ChatBoxPropreti"
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oChatbox_TextScriptSourcePtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextScriptSourcePtr' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (TextScriptSourcePtr of struct Chatbox); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TextScriptSourcePtr\b|\boChatbox_TextScriptSourcePtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/chatbox.c:710:    chatbox->TextScriptSourcePtr = A_unk_200B2B0;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: chatbox_runScript_impl and chatbox_request_bbs both store the address A_unk_200B2B0 into this
+    field right after resetting the print speed, so both treat it as the script source pointer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: chatbox_runScript stores the literal pointer unk_200B2B0 into the same offset, and its comment
+    labels the field as ChatBoxPropreties.unk_38, which matches a pointer to script data.
 previous_names:
 - oChatbox_Unk_38
 changes:
@@ -21,3 +44,12 @@ changes:
   what: rename oChatbox_Unk_38 -> oChatbox_TextScriptSourcePtr
   where: bn6f 5995013d
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+open_questions:
+- No using function reads this field in the context, so it is not shown whether the chatbox follows this
+  pointer to fetch script bytes at runtime. The asm comment uses a different placeholder name, which may
+  hint at an older naming.

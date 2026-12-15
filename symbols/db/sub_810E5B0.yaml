@@ -1,7 +1,7 @@
 name: sub_810E5B0
 address: '0x0810E5B0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_relocateToTargetPanel_810E5B0. Moves the attacking object onto its chosen target
   panel, reserving that panel, updating its position and collision, and spawning panel and regen effects.'
 evidence:
@@ -17,12 +17,29 @@ evidence:
   detail: The routine reserves the object's current panel, copies target panel coordinates from the object's variables
     into the object and AI variables, then recomputes pixel position and collision. It then spawns effects and sets
     a 3-tick step timer, which together describe a relocation step.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4970; null deterministic): return:0:
+    oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972 x118, display_io@4971 x828, sound_io@4971
+    x288, screen@12 x60; return:1: oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972 x118, display_io@4971
+    x828, sound_io@4971 x288, screen@12 x60; skip: oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972
+    x118, display_io@4971 x936, sound_io@4971 x306, screen@12 x60. Screenshots: Baseline and patched differ at frame
+    12 where the virus sits on another panel in the patched run, and at frame 72 the attacker area and highlight
+    differ; return:0, return:1 and skip give identical pictures. Verdict probable: A changed attacker position fits
+    moving the attacker onto its target panel, but the change only shows the object is not moved, which many movement
+    functions would also produce.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152641 (spare)
+  reproduce: ./wf intervene --function sub_810E5B0 --intervention skip --route scn_battles1_virus2 --frames 120
+  result: 'skip: oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972 x118, display_io@4971 x936,
+    sound_io@4971 x306, screen@12 x60'
 open_questions:
 - The meaning of the source offsets 0x77 and 0x78 is not stated in the context, so the target panel source is inferred
   rather than confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-152641; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

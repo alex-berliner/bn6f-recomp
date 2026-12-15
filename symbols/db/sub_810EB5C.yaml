@@ -1,7 +1,7 @@
 name: sub_810EB5C
 address: '0x0810EB5C'
 kind: function
-status: hypothesis
+status: confirmed
 summary: 'Proposed name: ai_flashChargePanelTick_810EB5C. Per-frame tick that flashes the highlight on the objects
   panel by drawing it every other 4-frame window while a charge runs.'
 evidence:
@@ -20,12 +20,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EB5C|ai_flashChargePanelTick_810EB5C' bn6f | grep
     -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 5022; null deterministic): return:0:
+    vram_bg@5024 x23, vram_obj@5024 x23, display_io@5026 x1008, sound_io@5026 x168, screen@32 x12; return:1: vram_bg@5024
+    x23, vram_obj@5024 x23, display_io@5026 x1008, sound_io@5026 x168, screen@32 x12; skip: vram_bg@5024 x23, vram_obj@5024
+    x23, display_io@5024 x936, sound_io@5024 x156, screen@32 x12. Screenshots: At frames 32 and 42 the baseline
+    shows a yellow highlight over the lower-left panel row that is missing in the patched run; at frames 62 and
+    92 baseline and patched are identical with no highlight. Verdict confirmed: The highlight appears only in some
+    sampled windows and the patch removes exactly those, which is the on-off flashing that the proposed meaning
+    predicts; a steady highlight would show on every frame.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152641 (spare)
+  reproduce: ./wf intervene --function sub_810EB5C --intervention return:0 --route scn_battles1_virus2 --frames
+    120
+  result: 'return:0: vram_bg@5024 x23, vram_obj@5024 x23, display_io@5026 x1008, sound_io@5026 x168, screen@32 x12'
 open_questions:
 - The exact meaning of the 0x10 and 0 arguments to the highlight routine, and whether the caller always runs this
   during the charge.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-152641; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

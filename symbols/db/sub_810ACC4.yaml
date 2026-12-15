@@ -1,7 +1,7 @@
 name: sub_810ACC4
 address: '0x0810ACC4'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_pickTargetPanelCoords_810ACC4. Chooses a target panel for an attack and returns
   its X and Y panel coordinates, falling back to a safe random panel when no choice is valid.'
 evidence:
@@ -17,12 +17,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810ACC4|aiAttack_pickTargetPanelCoords_810ACC4' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4834; null deterministic): return:0:
+    oam@4837 x117, palette@4837 x45, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835 x876, sound_io@4835
+    x263, screen@38 x59; return:1: oam@4837 x117, palette@4837 x117, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835
+    x900, sound_io@4835 x207, screen@38 x59; skip: oam@4837 x117, palette@4837 x117, vram_bg@4837 x117, vram_obj@4837
+    x117, display_io@4835 x912, sound_io@4835 x209, screen@38 x59. Screenshots: Baseline and patched match at frame
+    38; by frame 98 the virus sits on a different panel in the return:0 and return:1 runs than in the baseline,
+    and the diff panels show the enemy and panel area changed. Verdict probable: A different enemy panel after the
+    function is replaced fits choosing a target panel, but any movement or target logic would produce the same kind
+    of change, so the screens do not single out this meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152641 (spare)
+  reproduce: ./wf intervene --function sub_810ACC4 --intervention skip --route scn_battles1_virus2 --frames 120
+  result: 'skip: oam@4837 x117, palette@4837 x117, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835 x912,
+    sound_io@4835 x209, screen@38 x59'
 open_questions:
 - The exact flag meaning of 0xa000 and the role of sub_810AB40 are unknown. It is unclear whether the function picks
   an attack target or a movement destination.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-152641; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

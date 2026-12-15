@@ -1,7 +1,7 @@
 name: sub_810E6F6
 address: '0x0810E6F6'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_moveObjectToTargetPanel_810E6F6. Moves the attacking object from its current panel
   to the stored target panel, updates its position and collision, spawns panel effects, releases old panel reservations,
   and advances the attack phase.'
@@ -23,12 +23,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E6F6|aiAttack_moveObjectToTargetPanel_810E6F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 5117; null deterministic): return:0:
+    oam@5119 x118, palette@5119 x118, vram_bg@5119 x118, vram_obj@5119 x118, display_io@5122 x852, sound_io@5122
+    x142, screen@32 x59; return:1: oam@5119 x118, palette@5119 x118, vram_bg@5119 x118, vram_obj@5119 x118, display_io@5122
+    x852, sound_io@5122 x142, screen@32 x59; skip: oam@5119 x118, palette@5119 x118, vram_bg@5119 x118, vram_obj@5119
+    x118, display_io@5118 x852, sound_io@5118 x142, screen@32 x59. Screenshots: Baseline and patched differ at frame
+    32 and at frame 92, where the attacker object sits on a different panel in the patched run and the screen text
+    differs; return:0, return:1 and skip are identical. Verdict probable: A moved attacker object fits moving it
+    to the stored target panel, but any attack movement would move the object the same way, so the screens do not
+    single out this meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152641 (spare)
+  reproduce: ./wf intervene --function sub_810E6F6 --intervention return:0 --route scn_battles1_virus2 --frames
+    120
+  result: 'return:0: oam@5119 x118, palette@5119 x118, vram_bg@5119 x118, vram_obj@5119 x118, display_io@5122 x852,
+    sound_io@5122 x142, screen@32 x59'
 open_questions:
 - It is not clear whether the attack is a jump or a teleport, and the meaning of the 0x1c phase value is not in
   the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-152641; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

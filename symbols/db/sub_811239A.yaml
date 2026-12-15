@@ -1,7 +1,7 @@
 name: sub_811239A
 address: '0x0811239A'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_loadVersionParamsAndStart_811239A. If the attacker has moved, loads the attack
   timing, damage and sub-step values for its version, aims at the closest enemy and starts attack 10; otherwise
   clears the extra variable and ends the state.'
@@ -23,11 +23,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811239A|aiAttack_loadVersionParamsAndStart_811239A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus4 (first executed at game frame 9136; null deterministic): return:0:
+    oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139 x103, display_io@9137 x873, sound_io@9137
+    x385, screen@20 x59; return:1: oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139 x103, display_io@9137
+    x873, sound_io@9137 x385, screen@20 x59; skip: oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139
+    x103, display_io@9137 x945, sound_io@9137 x397, screen@20 x59. Screenshots: At frame 20 the attacker sits in
+    a different place in the patched run; at frame 80 the baseline shows a sword slash and the top-left HP reads
+    58 while the patched run shows a different panel highlight and HP reads 100. Verdict probable: The missing slash
+    and the unchanged player HP in the patched run fit loading attack damage and starting an attack, but any attack
+    starter would stop the damage and slash, so this does not single out the version-parameter load.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-152641 (spare)
+  reproduce: ./wf intervene --function sub_811239A --intervention skip --route scn_battles1_virus4 --frames 120
+  result: 'skip: oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139 x103, display_io@9137 x945, sound_io@9137
+    x397, screen@20 x59'
 open_questions:
 - The meaning of the table contents and the exact attack 10 behaviour are not known from this context alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-152641; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

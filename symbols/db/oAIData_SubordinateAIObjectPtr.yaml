@@ -1,8 +1,9 @@
 name: oAIData_SubordinateAIObjectPtr
 address: '0x58'
 kind: struct-field
-status: hypothesis
-summary: hypothesis TBD
+status: probable
+summary: Pointer to the subordinate AI object owned by a battle object. It is torn down when the owning
+  object is cleaned up or destroyed.
 details: ''
 evidence:
 - method: assembly-reading
@@ -12,7 +13,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:88156
   reproduce: grep -n 'oAIData_SubordinateAIObjectPtr' bn6f/asm/asm31.s | head
-  result: '"ldr r1, [r2,#oAIData_SubordinateAIObjectPtr] / tst r1, r1 / beq loc_801745A / mov r1, #0 / str r1, [r2,#oAIData_Unk'
+  result: '"ldr r1, [r2,#oAIData_SubordinateAIObjectPtr] / tst r1, r1 / beq loc_801745A / mov r1, #0 /
+    str r1, [r2,#oAIData_Unk'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Inside a per-bit dispatch loop on r6, the pointer is tested and sub_80E0F22 is called when non-null
@@ -29,6 +31,32 @@ evidence:
   - bn6f/asm/asm31.s:88156
   reproduce: grep -n 'oAIData_SubordinateAIObjectPtr' bn6f/asm/asm31.s | head
   result: '"ldr r0, [r0,#oAIData_SubordinateAIObjectPtr] / tst r0, r0 / beq loc_80E145E / bl sub_80E0F28"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 4 assembly lines use oAIData_SubordinateAIObjectPtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_SubordinateAIObjectPtr' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 4 lines of readable C name the field (SubordinateAIObjectPtr of struct AIData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SubordinateAIObjectPtr\b|\boAIData_SubordinateAIObjectPtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/asm31_80E0F02.c:938:        u32 subordinate = G(AIData,
+    aiData)->SubordinateAIObjectPtr;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: destroy_battle_object and battle_destroyBattleObject_801741C test the field for nonzero and
+    then set it to 0 after the subordinate is released.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: cleanup_battle_object and kill_object_with_dependents load the field as a pointer, test it for
+    nonzero, and tear down the subordinate AI object if present.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_objectCleanup and battle_killObjectWithDependents test the field for nonzero before their
+    teardown step, so they treat it as an optional linked object.
 previous_names:
 - oAIData_Unk_58
 changes:
@@ -36,3 +64,11 @@ changes:
   what: rename oAIData_Unk_58 -> oAIData_SubordinateAIObjectPtr
   where: bn6f bcccece9
   tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The type of the subordinate object and what kind of object it is (for example, an attack or a companion)
+  is not shown in the context.

@@ -1,8 +1,9 @@
 name: StatePhaseAndInitFlag
 address: '0x2'
 kind: struct-field
-status: hypothesis
-summary: Field StatePhaseAndInitFlag of struct BattleState (2 byte(s) at 0x2); meaning not yet established.
+status: probable
+summary: The phase step inside the current battle state. It is set to a named phase value during a state
+  and cleared to 0 when the battle moves to a new state.
 struct: BattleState
 offset: '0x2'
 size: 2
@@ -22,8 +23,44 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_StatePhaseAndInitFlag' bn6f |
     grep -v '// symdb:'
   result: '51 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 51 assembly lines use oBattleState_StatePhaseAndInitFlag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_StatePhaseAndInitFlag' bn6f |
+    grep -v '// symdb:'
+  result: '51 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 34 lines of readable C name the field (StatePhaseAndInitFlag of struct BattleState); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StatePhaseAndInitFlag\b|\boBattleState_StatePhaseAndInitFlag\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_1_800801C.c:1580:        G(BattleState, battle)->StatePhaseAndInitFlag
+    = 0;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: begin_finish_transition, enter_state4, battle_intro_spawn_body, and battle_countdownOrAdvance
+    set Index_01 to a new state and then write 0 to StatePhaseAndInitFlag, which resets it to a fresh
+    start value on entry to a state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_countdown_tick_frame and battle_countdownOrAdvance write named phase constants (PHASE_AFTER_COUNTDOWN
+    and BATTLE_PHASE_STATE4_COUNTDOWN_DONE) into the field, so it holds a phase value within a state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_stateCountdownTick_8007BD0 writes 4 into the field when its 10-frame timer expires, and
+    battle_stepSubstateToState4_8007C14 writes 0 when it advances to state 4, which matches a phase counter
+    reset on each transition.
 open_questions:
-- The model gave no usable description; the using functions would settle it.
+- The numeric values of PHASE_AFTER_COUNTDOWN and BATTLE_PHASE_STATE4_COUNTDOWN_DONE are not in the context.
+  No using function in the context reads the field as a first-time init check, so the init-flag part of
+  the name is inferred from the reset to 0 only.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleState_StatePhaseAndInitFlag in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

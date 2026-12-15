@@ -1,9 +1,9 @@
 name: oCollisionData_Size
 address: '0xa8'
 kind: struct-field
-status: hypothesis
-summary: Byte size of one collision data entry, used as the stride between entries and as the length cleared
-  per entry.
+status: probable
+summary: The byte size of one CollisionData slot. It is used as the stride between slots and as the length
+  cleared when a slot is reset.
 struct: CollisionData
 offset: '0xa8'
 size: 0
@@ -38,10 +38,35 @@ evidence:
   date: '2026-12-11'
   detail: battle_getCollidingObjects adds oCollisionData_Size to r2 on each loop pass, which steps through
     the same entry array.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 assembly lines use oCollisionData_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_Size' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (Size of struct CollisionData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boCollisionData_Size\b' cport/src/game --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_2_801728E.c:1838:        call_ZeroFillByWord_collision_resetAllHitData_801986C(slot,
+    oCol'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: collision_reset_all_hit_data and collision_resetAllHitData_801986C pass oCollisionData_Size
+    as the byte count to ZeroFillByWord, clearing one slot at a time.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: collision_reset_all_hit_data advances the slot pointer by oCollisionData_Size on each loop pass,
+    and battle_getCollidingObjects adds it to step to the next slot.
 open_questions:
-- 'Kept hypothesis: model says partly.'
-- The field has size 0 and sits at offset 0xa8, so it is a struct size constant rather than stored data.
-  The context does not give its numeric value, so the actual byte size of one entry is unconfirmed.
+- The field has size 0 and sits at offset 0xa8. The numeric value of the constant is not given in the
+  context, so the 0xa8 placement is only assumed to be the struct's total size.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oCollisionData_Size)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

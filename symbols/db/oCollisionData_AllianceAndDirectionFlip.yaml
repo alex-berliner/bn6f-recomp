@@ -1,9 +1,9 @@
 name: oCollisionData_AllianceAndDirectionFlip
 address: '0x4'
 kind: struct-field
-status: hypothesis
-summary: A 16-bit copy of the owner's alliance and direction-flip value, taken from the battle object
-  so its collision record matches it.
+status: probable
+summary: A 16-bit value that packs the Alliance byte and the Flip byte, copied from the parent battle
+  object when collision data is set up.
 struct: CollisionData
 offset: '0x4'
 size: 2
@@ -37,9 +37,36 @@ evidence:
   date: '2026-12-11'
   detail: The uses only move the value between structs. None of them tests individual bits or compares
     the value to a team, so the alliance and flip meanings are not confirmed here.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oCollisionData_AllianceAndDirectionFlip.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_AllianceAndDirectionFlip' bn6f
+    | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (AllianceAndDirectionFlip of struct CollisionData); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)AllianceAndDirectionFlip\b|\boCollisionData_AllianceAndDirectionFlip\b'
+    cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:1510:    r1 = r5->AllianceAndDirectionFlip;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: setup_collision_data and the asm object_setupCollisionData both copy the whole halfword from
+    the parent BattleObject field AllianceAndDirectionFlip to the collision block.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_colliding_effect reads the whole halfword as allianceAndFlip and passes it to call_object_highlightPanelRegion.
+    The parameter name matches the packed value.
 open_questions:
-- 'Kept hypothesis: model says partly.'
-- Which bits hold the alliance and which hold the direction flip, and which code reads them as such?
+- The split between the Alliance byte at 0x4 and the Flip byte at 0x5 is inferred from the overlapping
+  offsets and the halfword copy. The context does not confirm the byte order directly.
 sources:
 - tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
   uses of oCollisionData_AllianceAndDirectionFlip)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge

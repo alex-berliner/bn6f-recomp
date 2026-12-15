@@ -1,9 +1,8 @@
 name: BattleOverSecondaryFlag
 address: '0x13'
 kind: struct-field
-status: hypothesis
-summary: A flag checked by the battle-over test, where a zero value sends the check to the same early
-  exit as a zero alive count.
+status: probable
+summary: A flag that, when zero, marks the battle-over conditions as met and the battle should end.
 struct: BattleState
 offset: '0x13'
 size: 1
@@ -25,9 +24,37 @@ evidence:
   date: '2026-12-10'
   detail: battle_isBattleOver loads this byte after the alive count check and branches to the same return
     label when the byte is zero.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oBattleState_BattleOverSecondaryFlag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattleOverSecondaryFlag' bn6f
+    | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 lines of readable C name the field (BattleOverSecondaryFlag of struct BattleState); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BattleOverSecondaryFlag\b|\boBattleState_BattleOverSecondaryFlag\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_1_800801C.c:4823:    out.lastByte = LD8(out.battleState
+    + oBattleState_BattleOverSecondar'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: check_battle_over reads the flag and treats a zero value as the trigger for the battle-over
+    check.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_isBattleOver reads the flag after its first test and returns early on zero, which matches
+    the note that zero means the battle should end.
 open_questions:
-- The context shows no writer for this byte and no other reader. It is unclear what the flag represents
-  in game terms and what value the early exit returns.
+- What the word secondary refers to, and what the primary battle-over flag is. The context does not show
+  the other flag.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattleOverSecondaryFlag in bn6f and
   cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
