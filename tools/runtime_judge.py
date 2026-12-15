@@ -69,14 +69,17 @@ def pick(count: int) -> list[tuple[str, str]]:
     units = funcindex.unit_ranges(funcindex.LIFTED_DIR)
     find = funcindex.unit_finder(units)
     maps = coverage.load_maps(str(ROOT / "build" / "intervene" / "exec-maps-spare"))
+    known = {l.split("\t")[0] for l in (ROOT / "tools" / "traces" / "routes.tsv").read_text().splitlines()
+             if l.strip() and not l.startswith(("#", "name\t"))}   # the routes wf can replay (beastsp_r6 is r6a/b/c now)
+    maps = {r: pcs for r, pcs in maps.items() if r in known}
+    size = {r: (ROOT / "tools" / "traces" / f"{r}.trace").stat().st_size
+            if (ROOT / "tools" / "traces" / f"{r}.trace").exists() else 1 << 40 for r in maps}
     routes: dict[str, set[str]] = collections.defaultdict(set)
     for r, pcs in maps.items():
         for pc in pcs:
             f = find(pc)
             if f and st.get(f) == "hypothesis":
                 routes[f].add(r)
-    size = {r: (ROOT / "tools" / "traces" / f"{r}.trace").stat().st_size
-            if (ROOT / "tools" / "traces" / f"{r}.trace").exists() else 1 << 40 for r in maps}
     done = tried()
     out = []
     for f in sorted(routes):
@@ -104,6 +107,8 @@ def run(count: int) -> str:
            f"--exclude='*' {SPARE}:recomp/build-wf-runs/{run_id}/ {d}/", 1800)
     if f.returncode:
         sys.exit("rsync failed: " + f.stderr[-300:])
+    if not (d / "pilot.tsv").exists():
+        sys.exit(f"{run_id} wrote no pilot.tsv (the pilot failed); see {SPARE}:{log}")
     with open(OUT / "tried.tsv", "a") as t:
         for n, rt in picks:
             t.write(f"{n}\t{rt}\t{run_id}\n")
