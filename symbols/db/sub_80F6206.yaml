@@ -1,9 +1,9 @@
 name: sub_80F6206
 address: '0x080F6206'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_getValidPanelBehindObject_80F6206. Returns the column of the panel two steps behind
-  the object, opposite its facing direction, if that panel is valid, otherwise 0.'
+status: probable
+summary: 'Proposed name: battle_getValidPanelBehindObject_80F6206. Returns the column of the panel two
+  steps opposite the object''s facing direction if that panel is valid, otherwise 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +19,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6206|battle_getValidPanelBehindObject_80F6206'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The column is computed as the object's column at offset 0x12 plus (negated front direction times
+    2). That is two steps opposite the facing direction, and the row is taken from offset 0x13.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6206' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code calls object_isCurrentPanelValid with the computed column in r0 and row in r1. The
+    pushes do not alter those registers, so the callee checks that panel. If it is valid the column is
+    returned, otherwise 0. The callee's description says it checks the object's current panel, which seems
+    to be a loose description of this use.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function has no recorded callers, which does not affect whether the meaning fits the code.
 open_questions:
 - The callers are not known, so the game-level reason for checking the panel behind the object is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_81087F0
 address: '0x081087F0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_tickThenWarpToTargetPanel_81087F0. Counts down a step timer, then moves the attacker
-  straight to its target panel and sets the next hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_tickThenWarpToTargetPanel_81087F0. Counts down a step timer, then moves
+  the attacker straight to its target panel by copying the target panel coordinates, refreshes its position
+  and collision, and sets the next HitElement to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81087F0|aiAttack_tickThenWarpToTargetPanel_81087F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The halfword StepTimer is decremented and the routine returns while the result is still greater
+    than zero (bgt locret). Only when the timer runs out does the code continue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81087F0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On expiry the code sets CurAnim to 3, copies TargetPanelX and TargetPanelY into the object's
+    PanelX and PanelY, then calls object_setCoordinatesFromPanels and object_updateCollisionPanels. This
+    is a direct jump to the panel with no path movement, which matches 'warp'.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It reloads StepTimer to 3 and sets HitElement to 8. Offset 8 in the dispatch table is ai_attackStepTickFinish,
+    so the next step is the countdown routine.
 open_questions:
 - The exact game-level move (teleport-style jump versus a short hop) and the meaning of hit element 8 are not shown
   in this context.
@@ -28,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80FAFB4
 address: '0x080FAFB4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_initEnemyPanelChooseAttack_80FAFB4. Sets up an enemy AI attack that picks panels
-  with a callback, targets the opposing player, and loads default boost and cycle values.'
+status: probable
+summary: 'Proposed name: aiAttack_initEnemyPanelChooseAttack_80FAFB4. Sets up an enemy AI attack in slot
+  0xA. It stores the AI difficulty tier, sets the init flag, loads duration and boost/cycle defaults,
+  sets a closest-panel-row callback, and targets the opposing player.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -20,6 +21,25 @@ evidence:
   date: '2026-12-11'
   detail: It finds the opposing player with battle_findPlayer using the inverted alliance, stores that pointer as
     the target, and then calls object_setAttack0 with attack id 0xA.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls battle_getAiDifficultyTier_800FE36 and stores its result into oAIAttackVars_AiDifficultyTier,
+    then writes InitFlag 0x10.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAFB4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads PanelChooseCallback with sub_80FB76A+1, which the neighbour summary describes
+    as a closest valid panel row search. This supports the 'picks panels with a callback' part of the
+    meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It computes the opposing alliance with eor and calls battle_findPlayer, storing the result in
+    TargetObjectPtr. This matches 'targets the opposing player'.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls ai_getAttackBoostAndCycleDefaults and stores the two bytes into AttackBoost2 and TimerOrCycles,
+    then calls object_setAttack0 with 0xA to start the attack.
 open_questions:
 - The exact meaning of attack id 0xA and of the argument 0 passed to sub_80FB062 is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

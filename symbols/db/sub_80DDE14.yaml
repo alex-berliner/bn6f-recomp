@@ -1,9 +1,11 @@
 name: sub_80DDE14
 address: '0x080DDE14'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initPanelSpriteCollision_80DDE14. Initializes a newly placed battle object
-  on its panel with a sprite, an animation picked from a table, a flip and a collision box that shows a hit effect.'
+status: probable
+summary: 'Proposed name: battleObject_initPanelSpriteCollision_80DDE14. Initializes a newly placed battle
+  object on its panel: sets its position from the panel grid, loads a sprite, picks an animation from
+  a table indexed by Param1, sets flip, and creates collision data with a hit effect. If no collision
+  slot is free, it frees the object instead.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +19,29 @@ evidence:
   detail: It positions the object, loads a sprite, sets the animation from a byte table indexed by Param1, sets
     flip and shadow, creates and sets up collision data with a hit effect, then sets the state to CUR_STATE_UPDATE.
     If collision allocation fails it frees the object instead.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine starts by calling object_setCoordinatesFromPanels, then sets Z to 0x14 and calls
+    sprite_load with 0x80, 8 and 9.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDE14' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The animation index is read from oBattleObject_Param1 and used to index the byte table at byte_80DDE80,
+    then written to CurAnim and CurAnimCopy before sprite_setAnimation.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFlip result is passed to sprite_setFlip, which matches the flip step in the proposed
+    meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_createCollisionData is followed by object_setupCollisionData and object_setCollisionHitEffect
+    with 0xA, which matches the hit effect in the summary. The failure branch calls object_freeMemory,
+    a detail the summary leaves out but does not contradict.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The final state write sets the update state, so the routine is an init step that hands off to
+    per-frame updates.
 open_questions:
 - Whether this is only used for object type 0xC6 and the meaning of the animation table values 0x15 and 0x17 are
   unknown.
@@ -28,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

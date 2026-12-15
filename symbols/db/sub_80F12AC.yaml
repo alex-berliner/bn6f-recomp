@@ -1,9 +1,11 @@
 name: sub_80F12AC
 address: '0x080F12AC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_moveToFuturePanelThenHit_80F12AC. On first entry moves the object onto its future
-  panel and resets its collision and damage data, then counts a short timer and sets the hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenHit_80F12AC. On first entry it moves the object
+  onto its future panel, releases the panel reserve, updates coordinates and collision, clears flags and
+  invulnerability, copies the damage disabler into the collision record, sets the animation to 3 and starts
+  a timer of 3. On later calls it counts the timer down and sets the hit element to 0xC when it runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +19,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F12AC|aiAttack_moveToFuturePanelThenHit_80F12AC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-entry path copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls
+    object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels. Together
+    these move the object onto the future panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F12AC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls object_clearFlag twice (bit 0x40 and bit 22) and object_clearInvulnerableTime. These
+    are the confirmed callees that clear the post-hit and flag state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads DamageAndStaminaDamageCounterDisabler and stores its halves into the collision data
+    record. The summary's word 'resets' is loose, since the code copies values rather than zeroing them,
+    but the meaning holds.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer path decrements StepTimer and stores 0xC into HitElement when the timer expires, matching
+    the summary.
 open_questions:
 - Which attack this belongs to, since the caller sub_80F1198 has no description.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

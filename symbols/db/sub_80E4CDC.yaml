@@ -1,9 +1,10 @@
 name: sub_80E4CDC
 address: '0x080E4CDC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initCloneSpriteState_80E4CDC. Sets up a clone battle object''s sprite, shadow
-  and animation, then moves it into the update state and runs its first clone update'
+status: probable
+summary: 'Proposed name: battleObject_initCloneSpriteState_80E4CDC. Sets up a clone battle object. It
+  sets the object''s flag bit 0x2, loads its sprite and animation data, turns on the shadow, sets the
+  animation to 0, moves the object into the update state, and runs battle_cloneUpdate once.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +23,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4CDC|battleObject_initCloneSpriteState_80E4CDC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function starts by setting bit 0x2 in the flags byte at oObjectHeader_Flags. This is a detail
+    the summary does not mention.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4CDC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls sprite_load, sprite_loadAnimationData, sprite_hasShadow and sprite_setField0x3Bit5,
+    then sub_800302A with 1. This covers the sprite, shadow and display setup in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It writes 0 to oBattleObject_CurAnim and oBattleObject_CurAnimCopy, calls sprite_setAnimation,
+    reloads the animation data, and calls sprite_update.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores CUR_STATE_UPDATE into the state field and then tail-calls battle_cloneUpdate. This
+    matches the summary's move into the update state followed by the first clone update.
 open_questions:
 - The caller's listing says only that it refers to this routine, so the exact state or event that triggers this
   setup is not confirmed. The bit flag set at the start (flag 0x2) is not identified.
@@ -33,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

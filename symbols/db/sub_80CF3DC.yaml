@@ -1,10 +1,11 @@
 name: sub_80CF3DC
 address: '0x080CF3DC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initSpawnAndLaunch_80CF3DC. Initializes a newly spawned battle object: loads
-  its sprite and animation, places it on its panel, sets forward velocity, and creates its collision data before
-  switching it to the update state.'
+status: probable
+summary: 'Proposed name: battleObject_initSpawnAndLaunch_80CF3DC. Initializes a newly spawned battle object.
+  It sets the object''s header flag, loads its sprite and animation from a table entry chosen by Param1,
+  places it on its panel, and sets forward and upward velocity from the front direction. It then creates
+  collision data, sets a 30-tick timer, and switches the object to the update state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,6 +19,28 @@ evidence:
   detail: The function sets the object's X velocity from its front direction at 0x10 units per frame, sets a Z velocity,
     sets a 30-frame timer, and loads sprite data. If collision allocation fails it frees the object. Otherwise it
     presents collision data and sets CurState to UPDATE.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The sprite load, animation, flip, panel placement and velocity code (XVelocity from object_getFrontDirection
+    times 0x10 in 16.16, ZVelocity set to 0x10 in 16.16) match the summary's 'sprite and animation, places
+    it on its panel, sets forward velocity'.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF3DC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If object_createCollisionData returns 0, the code calls object_freeMemory and returns. Otherwise
+    it sets up, presents and clears the collision data, then sets CurState to CUR_STATE_UPDATE. The summary
+    leaves out the failure path, which is a minor gap.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t3_0x56_80CF3BE runs this in state 0 of its dispatcher, which fits an init step before
+    the update state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact attack or object kind is not shown, so the name stays general about the spawn-and-launch role.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

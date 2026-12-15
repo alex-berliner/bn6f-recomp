@@ -1,9 +1,10 @@
 name: sub_80E862E
 address: '0x080E862E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 child object that copies
-  this object''s element, Z position, params and damage disabler.'
+status: probable
+summary: 'Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 battle object
+  at the given panel, copying the calling object''s element, Z position, params and damage disabler into
+  the spawn call, and preserves r4 and r6 across the call.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +19,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E862E|battleObject_spawnType52CopyParams_80E862E'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads Element into r2, Z into r3, Params into r4 and DamageAndStaminaDamageCounterDisabler
+    into r6 from the object in r5, then calls battle_spawnType52. The C wrapper spawn_type52_from_object
+    does the same loads and passes them through in the same order.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E862E' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C function saves R4 and R6 before the call and restores them after, which matches the push
+    and pop of r4 and r6 in the assembly. It passes R0, R1 and R7 through unchanged, which fits a panel
+    coordinate pair plus an extra argument.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller, sub_80E85A8, calls it three times to spawn the panel children, which fits the
+    'spawn type 0x52 child' meaning.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - Which attack or effect uses this spawn, and why these four fields are passed along, is not visible from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

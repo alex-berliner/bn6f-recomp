@@ -1,9 +1,9 @@
 name: sub_811C298
 address: '0x0811C298'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_updateCurrentObject_811C298. Runs the sprite update for the current object by forwarding
-  to the shared sprite update routine.'
+status: probable
+summary: 'Proposed name: sprite_updateCurrentObject_811C298. Advances the sprite of the given object (passed
+  in r5) by one step by calling the shared sprite update routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C298|sprite_updateCurrentObject_811C298' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly is a bare push lr, bl sprite_update, pop pc. The object in r5 is passed straight
+    through, so the function only forwards the update for that object's sprite.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C298' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee sprite_update is confirmed and runs on the object's sprite struct, which matches
+    the 'advance the object's sprite one step' meaning. The name's 'current object' wording fits the object
+    the caller supplies.
+  refs:
+  - cport/src/game/asm32_8119438.c
 open_questions:
 - The exact game-level event that triggers this update is not visible in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

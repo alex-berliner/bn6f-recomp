@@ -1,9 +1,10 @@
 name: sub_8103682
 address: '0x08103682'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_attackStepHoldForDuration_8103682. Plays an attack animation and holds for the attack
-  duration, then fires the hit element when the timer runs out.'
+status: probable
+summary: 'Proposed name: ai_attackStepHoldForDuration_8103682. One step of a timed attack: on first call
+  it sets AttackElement to 4, sets CurAnim to 0xA and loads StepTimer from AttackDuration. Later calls
+  count StepTimer down, and when it reaches zero or below it writes 0x10 to HitElement and clears AttackElement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103682|ai_attackStepHoldForDuration_8103682' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C first-call branch sets AttackElement to 4, sets battle_object->CurAnim to 0xA and copies
+    AttackDuration into StepTimer. The assembly does the same with mov/strb/strh to the same offsets.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103682' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The later-call branch decrements StepTimer and compares the result with zero using bgt, which
+    matches the C check time_left <= 0. When the timer has run out, the assembly stores 0x10 to HitElement,
+    matching the C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller, sub_810359E, is described as dispatching the ten attack step handlers by hit
+    element each frame, which fits a step that runs once per frame until its timer ends.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Whether AttackDuration is always the timer source and what attack type this animation represents.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

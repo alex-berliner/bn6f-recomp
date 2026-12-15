@@ -1,10 +1,10 @@
 name: sub_80F97C0
 address: '0x080F97C0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_launchAndMoveTick_80F97C0. On its first tick, launches the attack object with
-  a difficulty-scaled velocity and collision setup; on later ticks, moves it across the panels until its step timer
-  runs out.'
+status: probable
+summary: 'Proposed name: aiAttack_launchAndMoveTick_80F97C0. On its first tick, sets up and launches the
+  attack object with a difficulty-scaled velocity and collision data; on later ticks, moves it across
+  the panels each step and ends it when the step timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -22,6 +22,31 @@ evidence:
   date: '2026-12-11'
   detail: On later calls, it adds velocity to X and Y, refreshes the panel position, spawns an illusion object when
     the panel changes, and decrements StepTimer. When the timer expires, it sets HitElement to 0x10.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is 0, the first branch sets it to 4, configures collision (object_updateCollisionData,
+    object_setCollisionRegion), copies Damage into the collision record, and plays a sound. This is the
+    launch setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F97C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The X velocity is object_getFrontDirection times a value from a table indexed by AiDifficultyTier,
+    and the Y velocity comes from a table indexed by AttackBoost2. That matches the difficulty-scaled
+    velocity in the name and summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: StepTimer is set by an SWI 6 division of a constant by the X velocity, so the step count depends
+    on the launch speed.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later ticks, the function adds the velocity to X and Y, refreshes the panel position and
+    collision panels, and spawns an illusion object when the panel changes. This is the per-step movement
+    across panels.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the step timer goes to zero or below, HitElement is set to 0x10, which ends the attack's
+    active phase.
 open_questions:
 - The exact attack it belongs to is not known, and the meaning of the velocity tables and the 0x10 hit element value
   is not confirmed.
@@ -33,3 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

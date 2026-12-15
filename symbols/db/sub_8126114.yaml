@@ -1,9 +1,10 @@
 name: sub_8126114
 address: '0x08126114'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_drawChipSlotStripsTick_8126114. Per-frame redraw of the chip slot tile strips, with
-  the BCD row numbers drawn only in one state (0x1d).'
+status: probable
+summary: 'Proposed name: battle_drawChipSlotStripsTick_8126114. Per-frame redraw of the chip slot tile
+  strips. It does nothing when r5+0x68 is zero. When that state is 0x1d it also draws the BCD row numbers
+  from the halfword at r5+0x40.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,21 @@ evidence:
   date: '2026-12-11'
   detail: When the state at +0x68 equals 0x1d it draws BCD row numbers and two strips, otherwise it only draws chip
     name tiles and one strip. It calls submenu_drawChipNameTiles and bg_drawTileStrip3Wide to write the BG tilemap.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine starts with ldr r0,[r7,#0x68]; tst; beq to the return, so a zero state draws nothing.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126114' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Only the 0x1d branch calls battle_drawBcdRowNumbers_81261FC. The other branch goes straight
+    to submenu_drawChipNameTiles and a strip draw, which matches the claim that BCD numbers appear in
+    only one state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both branches draw strips at offsets computed from r5+0x74 (sub 0x4d or 0x4c, then add), so
+    the routine positions the strips from the scroll value. sub_8124FE0 calls it each frame, which matches
+    the per-frame description.
 open_questions:
 - The exact meaning of state 0x1d and the value of the chip slot table at dword_201FC20 are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

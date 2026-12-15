@@ -1,9 +1,10 @@
 name: sub_8104500
 address: '0x08104500'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_timedWaitStepTick_8104500. Runs a timed wait step of an attack: on entry it sets
-  the element, animation and collision region and loads the duration, then ends the attack when the timer runs out.'
+status: probable
+summary: 'Proposed name: aiAttack_timedWaitStepTick_8104500. Timed wait step of an attack: on the first
+  tick it sets the attack element, animation and collision region and loads the duration into the step
+  timer; on later ticks it counts the timer down and ends the attack when it runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104500|aiAttack_timedWaitStepTick_8104500' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first tick (AttackElement == 0) the code sets AttackElement to 4, writes animation 0x40,
+    calls object_setCollisionRegion with 2, and copies AttackDuration into StepTimer before returning.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104500' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later ticks the code decrements StepTimer and only calls object_exitAttackState_801171C once
+    the result is no longer greater than zero, so the attack ends when the timer runs out.
 open_questions:
 - Which attack uses this step, and what sub_810430E does to select it.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

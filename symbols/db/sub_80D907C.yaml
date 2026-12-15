@@ -1,9 +1,11 @@
 name: sub_80D907C
 address: '0x080D907C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_moveByVelocityDestroyOffPanel_80D907C. Moves the object by its X velocity
-  along the panel row, updates its screen position, and destroys it if it has moved onto an invalid panel.'
+status: probable
+summary: 'Proposed name: battleObject_moveByVelocityDestroyOffPanel_80D907C. Adds the object''s X velocity
+  to its panel X, writes the new panel X to the collision data, and recomputes its screen X and Y from
+  the panel position. If the panel it now occupies is invalid, it clears the collision region, clears
+  header flag 0x02 and sets the state to destroy.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +21,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D907C|battleObject_moveByVelocityDestroyOffPanel_80D907C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads XVelocity, adds it to the byte at PanelX, stores the result to the object
+    and to the collision data's PanelX, and calls object_getCoordinatesForPanels to write X and Y. This
+    matches the 'moves by X velocity along the panel row and updates screen position' part of the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D907C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After object_isCurrentPanelValid, a non-zero result returns immediately. Otherwise the code
+    calls object_clearCollisionRegion, clears flag 0x02, and writes CUR_STATE_DESTROY. This matches the
+    'destroys it if it has moved onto an invalid panel' part of the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller is sub_80D9024, which runs this as its action handler from the jump table. That
+    fits the object being a moving battle object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The name of flag bit 2 and whether the object is always a moving projectile type is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

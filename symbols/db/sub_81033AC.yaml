@@ -1,9 +1,10 @@
 name: sub_81033AC
 address: '0x081033AC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_attackStepTimerExpireResumeMove_81033AC. Counts down the attack step timer, and when
-  it expires resets the animation, clears a flag, sets the object back to moving and sets its hit element to 12.'
+status: probable
+summary: 'Proposed name: ai_attackStepTimerExpireResumeMove_81033AC. Decrements the attack step timer.
+  When it reaches zero or below, it sets the object''s animation to 0, clears flag 0x40, sets the currently-moving
+  flag bit on the object, and writes hit element 0xC into the attack vars.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81033AC|ai_attackStepTimerExpireResumeMove_81033AC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly does ldrh, sub 1, strh on oAIAttackVars_StepTimer, then bgt to return. The bgt
+    uses the flags set by sub, so the branch is taken only while the timer is still above 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81033AC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On expiry it stores 0 to oBattleObject_CurAnim, calls object_clearFlag with 0x40, calls object_setFlag1
+    with 1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, and stores 0xC to oAIAttackVars_HitElement. This is
+    the sequence the summary describes.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The stored 0xC is a valid offset for the six-entry dispatcher in ai_dispatchAttackHandler, which
+    fits the caller relationship. The meaning of flag 0x40 is not shown in this context, so the summary
+    does not claim it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of flag 0x40 and of hit element 12 is not given in the context, so the purpose is only partly clear.
   It is also unclear whether this is a separate step from ai_attackStepTimerTick or a variant of it.
@@ -27,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

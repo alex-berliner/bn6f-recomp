@@ -1,9 +1,10 @@
 name: sub_80D7A96
 address: '0x080D7A96'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnAttackThreePanelsForward_80D7A96. Spawns a type 0x93 battle object three panels
-  ahead of the caller in its facing direction.'
+status: probable
+summary: 'Proposed name: battle_spawnAttackThreePanelsForward_80D7A96. Spawns a type 0x93 battle object
+  three panels ahead of the caller in its facing direction, passing the caller''s spawn parameters in
+  the low halfword.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7A96|battle_spawnAttackThreePanelsForward_80D7A96'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly calls object_getFrontDirection, multiplies the result by 3 (mov r1, #3; mul),
+    and adds it to the object''s PanelXY halfword (ldrh r4, [r5,#oBattleObject_PanelXY]). This matches
+    the C''s SPAWN_PANELS_AHEAD step.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7A96' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The target panel is shifted into the upper halfword (lsl r4, r4, #0x10) and ORed with the saved
+    caller r4 before calling battle_spawnObjectType93. This matches the C''s (target_panel << 16) | params.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFrontDirection (confirmed) returns a +1/-1 facing multiplier, which fits the C's use
+    of it as the X step. battle_spawnObjectType93 (probable) passes r1-r4 through, as the C assumes.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller, ai_tieredAttackStep (probable), is an enemy attack step, which supports the
+    word 'Attack' in the name, though this function does not show that by itself.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of the fixed constants (0x8000, 0x300000, 0x10D04, 0x405FF10, 0x7000) and whether the spawned object
   is always an attack are not shown.
@@ -27,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

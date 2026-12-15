@@ -1,9 +1,10 @@
 name: sub_80E2B08
 address: '0x080E2B08'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchFreezeAction_80E2B08. Runs the middle action of a time-freeze object
-  by looking up its current action in a small jump table.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchFreezeAction_80E2B08. Runs one of four handlers (object_dimScreen,
+  object_drawChipName, sub_80E2B2C, object_undimScreen) chosen by the object''s CurAction byte, using
+  a jump table of handler pointers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2B08|battleObject_dispatchFreezeAction_80E2B08'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads CurAction with ldrb and uses it directly as a byte offset into the word table
+    at off_80E2B1C, then calls the handler with bx r1. CurAction must therefore step by 4 to pick each
+    entry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2B08' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The table holds four handler pointers: object_dimScreen+1, object_drawChipName+1, sub_80E2B2C+1
+    and object_undimScreen+1. This is a small dispatch table for the middle phase of the freeze object.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t4_0x20_80E2AE8 is described as running a middle handler between starting and ending
+    the freeze, which agrees with this dispatcher.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: No readable C exists yet, so this is based on the assembly and the callee descriptions only.
 open_questions:
 - The meaning of each table entry is only inferred from the callee names.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

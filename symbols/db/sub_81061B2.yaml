@@ -1,10 +1,10 @@
 name: sub_81061B2
 address: '0x081061B2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_holdForDurationThenExit_81061B2. On its first tick, loads the attack duration
-  into the step timer. Later ticks count it down, and when it expires the function sets the animation and ends the
-  attack.'
+status: probable
+summary: 'Proposed name: aiAttack_holdForDurationThenExit_81061B2. On its first tick, it loads AttackDuration
+  into the step timer. Later ticks count it down, and when it expires it sets the animation to 0x14 and
+  calls object_exitAttackState_801171C to end the attack.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +17,26 @@ evidence:
   date: '2026-12-11'
   detail: The first tick copies AttackDuration into StepTimer. Later ticks decrement it and, once it expires, set
     animation 0x14 and call object_exitAttackState_801171C, which tears down the current attack.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C and the assembly both set AttackElement to 4 and copy AttackDuration into StepTimer
+    on the first tick.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81061B2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later ticks decrement StepTimer and return while it stays positive. When it is not positive,
+    the code stores 0x14 to CurAnim and calls object_exitAttackState_801171C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C comment says the AttackElement byte is reused as a timer-started flag, which matches the
+    first-tick branch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - What the attack does during the hold is not in this function. The context does not say which attack uses this
   step.
@@ -28,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

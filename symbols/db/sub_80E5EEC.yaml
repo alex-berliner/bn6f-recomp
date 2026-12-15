@@ -1,10 +1,10 @@
 name: sub_80E5EEC
 address: '0x080E5EEC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeAltAction_80E5EEC. Runs the current step of a second time-freeze
-  style action by calling the handler for the object''s current action. It uses the same dim, chip name, front panel
-  wait, undim sequence as the other time-freeze dispatcher, but with a different middle handler.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAltAction_80E5EEC. Runs the current step of a
+  second dimming sequence by calling the handler for the object''s CurAction from a four-entry table:
+  dim screen, draw chip name, front panel wait check, undim screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +21,27 @@ evidence:
   date: '2026-12-11'
   detail: The shared callees object_dimScreen, object_drawChipName and object_undimScreen match the time-freeze
     begin and end steps described for the 0x4a dispatcher.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly is the same table dispatch as sub_80E5E20: it reads CurAction from r5, indexes
+    the table at off_80E5F00, and calls the entry through bx r1 with lr set to the return address.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5EEC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only difference from sub_80E5E20 is the third table entry, battle_phaseCheckFrontPanelWait60
+    instead of ai_waitAndCheckFrontPanelPhase. The summary's note about a different middle handler is
+    correct, and the front panel wait is the same kind of step.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t4_0x4b_80E5ECC is described as a state dispatcher using the same begin, middle and
+    end pattern as the 0x4a variant, which supports the dispatcher role.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The exact purpose of the difference in the middle handler is not known. It may select a different wait condition
   for this variant.
@@ -32,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

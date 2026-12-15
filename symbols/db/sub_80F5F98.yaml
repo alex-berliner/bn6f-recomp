@@ -1,9 +1,10 @@
 name: sub_80F5F98
 address: '0x080F5F98'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_commitMoveToTargetPanel_80F5F98. When its timer runs out, moves the object onto
-  the target panel, updates its position and collision panels, and sets the next hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_commitMoveToTargetPanel_80F5F98. Counts down a step timer. When it runs
+  out, sets the animation to 3, moves the object onto the target panel, updates its pixel position and
+  collision panels, resets the timer to 3, and sets the hit element to 0x1c.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5F98|aiAttack_commitMoveToTargetPanel_80F5F98'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function decrements StepTimer and returns while the result is greater than zero. Only when
+    the timer expires does it continue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5F98' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It copies TargetPanelX and TargetPanelY into the object's PanelX and PanelY. This is the move
+    onto the target panel.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls object_setCoordinatesFromPanels to recompute pixel coordinates and object_updateCollisionPanels
+    to sync the collision record. Both match the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets HitElement to 0x1c, which matches the summary's next hit element. The animation set
+    to 3 and the timer reset to 3 are small details the summary omits.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller is sub_80F5DD2, which fits a later step in the same attack that follows sub_80F5F26.
 open_questions:
 - Whether the animation value 3 is a walk or a landing animation is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_81372E4
 address: '0x081372E4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_beastSpDialogAwaitChatboxClearB_81372E4. Waits for the chatbox event flag 0x80 to
-  clear, then moves the Beast SP dialog state to 0x50.'
+status: probable
+summary: 'Proposed name: battle_beastSpDialogAwaitChatboxClearB_81372E4. Checks the chatbox event flag
+  0x80. While it is set, returns without change. Once it is clear, sets the Beast SP dialog state byte
+  to 0x50.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81372E4|battle_beastSpDialogAwaitChatboxClearB_81372E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly is the same as sub_8137234 except the stored value is 0x50 instead of 0x40. It
+    loads mask 0x80, calls chatbox_mask_eFlags2009F38, and returns on a nonzero result.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81372E4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Only the caller and callee are listed, and both match the wait-for-clear pattern. The state
+    value written is the only difference from the sibling function.
 open_questions:
 - The meaning of state 0x50 and why it is paired with the same 0x80 flag check are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

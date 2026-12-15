@@ -1,9 +1,10 @@
 name: sub_80EF1EC
 address: '0x080EF1EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the handler for the current attack hit
-  element state by indexing a two-entry jump table with the attack''s HitElement value.'
+status: probable
+summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the attack handler for the current
+  hit element state by reading the HitElement byte, using it as an offset into a two-entry handler table,
+  and calling the handler found there.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,22 @@ evidence:
   date: '2026-12-11'
   detail: nullsub_105 is listed as a stub at the start of the AI attack jump table region, which fits this function
     being part of that AI attack dispatch structure.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads HitElement from oAIAttackVars with ldrb, loads a code address from off_80EF200
+    indexed by that byte, then calls it with mov lr, pc and bx r1. This is a jump-table dispatch, as the
+    summary says.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF1EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds sub_80EF208 at offset 0 and sub_80EF248 at offset 4. The C comment notes that
+    HitElement is already a byte offset (0 or 4) rather than a plain index, which is a small detail the
+    summary does not spell out but does not contradict.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of each HitElement index (0 and 4 in the code) is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

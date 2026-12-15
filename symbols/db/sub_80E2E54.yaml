@@ -1,10 +1,10 @@
 name: sub_80E2E54
 address: '0x080E2E54'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E2E54. Calls the handler for the current action
-  of a time freeze battle object: dim the screen, draw the chip name banner, run the white flash phase, or undim
-  the screen.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E2E54. Dispatches the handler for the
+  object''s current action (oBattleObject_CurAction) through a 4-entry table: dim the screen, draw the
+  chip name banner, run the white flash phase, or undim the screen.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +21,27 @@ evidence:
   date: '2026-12-11'
   detail: The handlers are screen dim, chip name banner, white flash, and screen undim. Together these fit a time
     stop cut in sequence.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads the address of the table at off_80E2E68, reads CurAction as a byte, and loads
+    the handler with ldr r1, [r1,r0]. It then calls it with blx-style via mov lr, pc and bx r1. This is
+    a plain indexed dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2E54' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table entries are, in order, object_dimScreen+1, object_drawChipName+1, battle_whiteFlashExecPhase+1
+    and object_undimScreen+1. The order matches the four actions in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Because the byte is used directly as the offset, CurAction must take the values 0, 4, 8 or 12
+    to select the four entries. This is consistent with a word table but worth remembering when naming
+    the action values.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The callee descriptions match the actions: object_dimScreen fades the screen to dark, object_drawChipName
+    draws the chip-name banner, battle_whiteFlashExecPhase runs the white-flash phase, and object_undimScreen
+    runs the end of a fade.'
 open_questions:
 - The table entries are only known from their callee names. The exact order of actions for the time freeze is not
   fully confirmed.
@@ -32,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

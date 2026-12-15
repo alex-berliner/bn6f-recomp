@@ -1,9 +1,9 @@
 name: sub_80F2D50
 address: '0x080F2D50'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_readAltDifficultyTierByte_80F2D50. Reads one byte from a second difficulty tier table
-  using the caller''s index'
+status: probable
+summary: 'Proposed name: ai_readAltDifficultyTierByte_80F2D50. Reads one byte from a second 4-entry table
+  (bytes 0x30, 0x24, 0x18, 0x18) using the object passed in r5, by tail-calling sub_800FE28.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D50|ai_readAltDifficultyTierByte_80F2D50' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the address of dword_80F2D60 into r0, calls sub_800FE28 with r5 unchanged,
+    and returns its result through pop {pc}. The function is a thin wrapper around that lookup.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table word 0x18182430 gives bytes 0x30, 0x24, 0x18, 0x18 in little-endian order, matching
+    the C comment. The byte selection itself depends on sub_800FE28, which is still a hypothesis.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The reason for a second table and what its values control are not visible in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

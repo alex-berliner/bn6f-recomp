@@ -1,9 +1,10 @@
 name: sub_80D27E2
 address: '0x080D27E2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickPhaseWithDamage_80D27E2. Per-frame tick that applies collision damage
-  and HP loss, runs the current attack phase handler from a table, and destroys the object when HP runs out.'
+status: probable
+summary: 'Proposed name: battleObject_tickPhaseWithDamage_80D27E2. Per-frame attack-state tick of a battle
+  object: applies one HP of collision damage when hit, destroys the object when HP reaches zero, otherwise
+  runs the current phase handler from a table and switches to action 4 once Param2 is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D27E2|battleObject_tickPhaseWithDamage_80D27E2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The C calls basicHandleBattleObjectDamage_801156A and, when its result is nonzero, decrements
+    HP at oBattleObject_HP by 1, matching the ldrh, sub #1, strh sequence in the assembly.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D27E2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the decremented HP is zero or less, the code calls sub_80D2A68 and sets CurStateActionPhaseAndPhaseInitialized
+    to CUR_STATE_DESTROY, matching the ble branch to loc_80D2812.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Otherwise the phase byte at CurPhase indexes the table at off_80D2820, which holds battle_updateChargePhase,
+    sub_80D289E and battle_crackPanelAttackPhase, so the handler dispatch matches the summary's 'runs
+    the current attack phase handler from a table'.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If Param2 is nonzero, the code sets CurAction to 4 and clears PhaseInitialized, matching the
+    final branch in the assembly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What sub_80D2A68 does on death is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

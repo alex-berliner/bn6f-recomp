@@ -1,9 +1,10 @@
 name: sub_80E43F6
 address: '0x080E43F6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnTypeAndCopyAlliance_80E43F6. Spawns a type 0x35 battle object and gives
-  it the same alliance as the calling object.'
+status: probable
+summary: 'Proposed name: battleObject_spawnTypeAndCopyAlliance_80E43F6. Spawns a type 0x35 battle object
+  through object_spawnType4 and copies the calling object''s alliance (the object in r5) onto the new
+  object. If the spawn fails, it returns without copying.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E43F6|battleObject_spawnTypeAndCopyAlliance_80E43F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads 0x35 into r0 and calls object_spawnType4, then restores r5 from the stack.
+    The BEQ skips the copy when the spawn returns no object, which matches the C check for a zero child
+    slot.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E43F6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the call, r0 holds the new object and r5 holds the restored parent. The LDRB from [r5,
+    oBattleObject_Alliance] followed by the STRB to [r0, oBattleObject_Alliance] copies the alliance from
+    the parent to the child, as the C and the summary say.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee object_spawnType4 is confirmed and does the spawning, so this routine is a thin wrapper
+    around it. The caller sub_80CF3DC initializes a newly spawned object, which fits a routine that spawns
+    and sets up a child.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - What object type 0x35 represents in game terms, and what sub_80CF3DC uses the spawned object for.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

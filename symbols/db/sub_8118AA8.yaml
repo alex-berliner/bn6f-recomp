@@ -1,9 +1,9 @@
 name: sub_8118AA8
 address: '0x08118AA8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_clearSpriteScaleHandler_8118AA8. Resets a sprite''s scale counter and makes it
-  unscalable, as one entry of the submenu handler table'
+status: probable
+summary: 'Proposed name: submenu_clearSpriteScaleHandler_8118AA8. Clears a sprite''s scale counter and
+  makes it unscalable by tail-forwarding to sprite_clearScaleCounterAndMakeUnscalable_804668A.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118AA8|submenu_clearSpriteScaleHandler_8118AA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly does nothing except call sprite_clearScaleCounterAndMakeUnscalable_804668A and
+    return. The actual scale reset and unscalable behaviour come from that confirmed callee.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118AA8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The phrase as one entry of the submenu handler table is supported only in part. submenu_dispatchByIndex_81187E8
+    is a probable jump-table dispatcher with three handlers, but the context does not explicitly show
+    that sub_8118AA8 is one of those table entries.
 open_questions:
 - Which submenu screen uses this index, and why it needs the sprite made unscalable.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

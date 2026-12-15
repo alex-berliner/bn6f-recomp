@@ -1,9 +1,9 @@
 name: sub_80E93F2
 address: '0x080E93F2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_waitPhaseTimerThenAdvance_80E93F2. Counts down a 30-frame wait timer on a
-  battle object, then moves it to the next phase.'
+status: probable
+summary: 'Proposed name: battleObject_waitPhaseTimerThenAdvance_80E93F2. Counts down a 30-frame wait timer
+  on a battle object, then writes 0xC to its phase field and leaves the phase uninitialized.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E93F2|battleObject_waitPhaseTimerThenAdvance_80E93F2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call the C and assembly set PhaseInitialized to 4, store 0x1E in the timer and
+    return 0x1E. The timer field is the only counter in this function.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E93F2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'On later calls the timer is decremented with sub #1 and strh. While the result is greater than
+    zero the function returns the remaining count. Once it reaches zero, 0xC is stored to CurPhaseAndPhaseInitialized,
+    which matches the next-phase handoff in the name.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_objDispatchPhaseUpdate dispatches on the current phase through a jump table, so this
+    handler is one of the per-phase handlers. The name fits the wait-then-advance behaviour.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The meaning of phase value 0xC and the exact game event that the 30-frame pause represents are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

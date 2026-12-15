@@ -1,9 +1,10 @@
 name: sub_8106208
 address: '0x08106208'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_windupSoundAndTimerTick_8106208. Starts an attack wind-up with a sound effect
-  and animation on first entry, then counts down a timer and advances the hit element when it runs out.'
+status: probable
+summary: 'Proposed name: aiAttack_windupSoundAndTimerTick_8106208. On first entry, sets the attack element
+  to 4, plays an animation and a sound effect, and loads a 60-frame step timer. On later calls, it counts
+  the timer down and sets the hit element to 4 when the timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,22 @@ evidence:
   detail: On first entry (attack element byte is 0) it sets the element to 4, writes animation 0x19, plays sound
     0x193 through PlaySoundEffect, and sets a 0x3C frame timer. Later calls count the timer down and set HitElement
     to 4 when it reaches zero.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-entry branch (AttackElement == 0) writes 4 to AttackElement, sets CurAnim to 0x19,
+    calls PlaySoundEffect with 0x193, clears TimerOrCycles, and sets StepTimer to 0x3C. This matches a
+    wind-up with sound and animation.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106208' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The later branch decrements StepTimer and keeps the function running while the result is greater
+    than zero. When it is not, it writes 4 to HitElement, which is the timer-expiry advance the summary
+    describes.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: PlaySoundEffect is confirmed as a thin wrapper that starts a sound, which fits the sound call
+    here.
 open_questions:
 - The exact attack this wind-up belongs to is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

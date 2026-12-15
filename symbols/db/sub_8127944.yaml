@@ -1,9 +1,10 @@
 name: sub_8127944
 address: '0x08127944'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnPairedSpriteChild_8127944. Spawns a child battle object for a paired
-  sprite, using a variant index taken from the object''s byte at offset 0xD.'
+status: probable
+summary: 'Proposed name: battleObject_spawnPairedSpriteChild_8127944. Spawns a paired-sprite child battle
+  object. The variant index is the signed byte at [r5 + 0xD] times 8, plus 0x22A. It passes that index
+  with fixed parameters to battleObject_dispatchCmdSpawnChild_812730C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,20 @@ evidence:
   date: '2026-12-11'
   detail: It computes a value from the signed byte at +0xD times 8 plus 0x22A, loads two lookup tables, and passes
     them to battleObject_dispatchCmdSpawnChild_812730C, which spawns a queued child object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads the signed byte at offset 0xD, shifts it left by 3, and adds 0x22A to get the variant
+    index in r0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127944' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It then calls battleObject_dispatchCmdSpawnChild_812730C with r1 = 0x6E, r2 = 0, r3 = 0x48,
+    and pointers to two byte tables (byte_812690C and byte_8126912) in r4 and r7, with 0x40000000 in r6.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battleObject_queuePairedSprites picks a variant from adjacent tables using the same
+    offset 0xD, which fits the paired-sprite naming.
 open_questions:
 - The meaning of the 0x22A and 0x6E constants and of the two lookup tables is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

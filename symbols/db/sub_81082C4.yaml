@@ -1,9 +1,11 @@
 name: sub_81082C4
 address: '0x081082C4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_tickTimerAdvanceOrExit_81082C4. Counts down the attack step timer. When the wind-up
-  phase ends it starts the move phase, and in the later phase it ends the attack.'
+status: probable
+summary: 'Proposed name: aiAttack_tickTimerAdvanceOrExit_81082C4. Ticks the attack step timer. When the
+  first phase (AttackElement 0) ends, it clears the animation and the 0x40 flag, sets the currently-moving
+  flag, reloads the timer from AttackDuration and moves AttackElement to 4. In the later phase it ends
+  the attack with object_exitAttackState.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +22,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81082C4|aiAttack_tickTimerAdvanceOrExit_81082C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is 0, StepTimer is decremented and the code returns while it stays positive.
+    At zero it clears CurAnim, calls object_clearFlag with 0x40, calls object_setFlag1 with the currently-moving
+    bit, reloads StepTimer from AttackDuration and sets AttackElement to 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81082C4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is nonzero, StepTimer is decremented in the same way, and at zero the code
+    calls object_exitAttackState. This is the end of the attack.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_810821C calls this function through its table, which fits it being one of the attack step
+    handlers.
 open_questions:
 - The meaning of attack element value 4 and of flag 0x40 is not stated in the context. The move phase reading depends
   on the flag name.
@@ -31,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

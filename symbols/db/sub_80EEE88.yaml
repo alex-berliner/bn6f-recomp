@@ -1,9 +1,11 @@
 name: sub_80EEE88
 address: '0x080EEE88'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_beastJumpMoveToTargetPanel_80EEE88. Starts the jump by reserving the start panel,
-  then after a short wait picks the lock-on target panel and moves the object there.'
+status: probable
+summary: 'Proposed name: aiAttack_beastJumpMoveToTargetPanel_80EEE88. Beast Jump start step: on first
+  entry it reserves the start panel and starts animation 3 with a timer of 3. When the timer runs out
+  it picks the lock-on target panel, moves the object there, updates its collision panels, and sets HitElement
+  to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +19,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEE88|aiAttack_beastJumpMoveToTargetPanel_80EEE88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first call is guarded by AttackElement. When it is zero, the code sets it to 1, clears flag
+    0x40, sets StepTimer to 3, plays animation 4, and calls object_reservePanel on the current panel X
+    and Y. This is the reservation of the start panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEE88' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later calls the StepTimer is decremented. Once it is no longer positive, battle_beastJumpPickLockOnParams
+    returns the target panel, which is stored into PanelX and PanelY. Then object_setCoordinatesFromPanels
+    and object_updateCollisionPanels move the object to that panel.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the move, the code sets StepTimer to 0xB, plays animation 3, and writes 4 to HitElement,
+    which advances the state that sub_80EEE60 dispatches on.
 open_questions:
 - The meaning of the cleared flag bit 0x40 and of animations 3 and 4 is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

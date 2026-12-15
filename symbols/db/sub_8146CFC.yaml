@@ -1,9 +1,9 @@
 name: sub_8146CFC
 address: '0x08146CFC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: mem_fillZeroSharedStateBlock_8146CFC. Clears a shared 24-byte state block at 0x0200AF80
-  to zero using a BIOS fill call.'
+status: probable
+summary: 'Proposed name: mem_fillZeroSharedStateBlock_8146CFC. Clears a shared 24-byte state block at
+  0x0200AF80 to zero using a BIOS fill call.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146CFC|mem_fillZeroSharedStateBlock_8146CFC' bn6f
     | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A zero halfword is stored at the stack location, and that stack address is the source for CpuSet.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146CFC' bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The mode word 0x0100000C sets bit 24, which selects fill mode. Bit 26 is clear, so the unit
+    is 16 bits. The count is 12, which gives 12 halfwords, or 24 bytes, of zeros at byte_200AF80.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Several callers are link functions, including rfu_maintainLink, sub_8039F78 and sub_8147350.
+    sub_8147350 is described as resetting the wireless link state buffers, which fits a shared link-state
+    clear.
 open_questions:
 - What the fields inside the 24-byte block at 0x0200AF80 represent.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

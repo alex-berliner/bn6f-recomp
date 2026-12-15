@@ -1,9 +1,10 @@
 name: sub_8147350
 address: '0x08147350'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_initWirelessLinkState_8147350. Resets the wireless link state buffers, clears the link
-  flags, and sets up the RFU request handling and timer for a new link session'
+status: probable
+summary: 'Proposed name: rfu_initWirelessLinkState_8147350. Resets the wireless link state: clears the
+  link state bytes and flags, zero-fills the work area, initializes the link record and REQ handling with
+  the dispatch callbacks, starts Timer2, and sets the session state for a new link.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +22,25 @@ evidence:
   date: '2026-12-11'
   detail: It registers the REQ callbacks through rfu_initREQ, configures Timer2 and the eS200BC50 session word,
     and finishes by calling sub_8146CFC.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls eLinkState_ResetForNewUse_803DE88 with 4, then stores 0 into six link state bytes and
+    rfuLinkStateChangeFlag, which matches the reset of buffers and link flags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147350' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It clears the 0x40-byte buffer at byte_2010290 with SWI_CpuSet, then calls sub_81465FC on unk_2010350
+    to fill the link record defaults.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It passes rfu_dispatchLinkEvent+1 and sub_81475B8+1 to rfu_initREQ, so it sets up the RFU request
+    handling and its callbacks.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It writes 0 to Timer2Counter_Reload and 0x83 to Timer2Control, which sets up and starts the
+    timer. It also sets eS200BC50+8 to 1 and eS200BC50+5 to 1, which matches the session state that rfu_dispatchLinkEvent
+    updates.
 open_questions:
 - The exact role of sub_81465FC and sub_8146CFC is not described, so the timer and session setup is only partly
   confirmed.
@@ -32,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

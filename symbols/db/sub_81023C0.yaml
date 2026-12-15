@@ -1,9 +1,10 @@
 name: sub_81023C0
 address: '0x081023C0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_windupAndCollectTargetPanels_81023C0. Starts the attack with a wind-up animation,
-  counts the timer down, then collects target panels for the sweep and moves to the next step.'
+status: probable
+summary: 'Proposed name: aiAttack_windupAndCollectTargetPanels_81023C0. First attack step: sets a wind-up
+  animation and the step timer on entry, counts the timer down, then collects target panels with object_collectFilteredPanels,
+  sets the counter time, and moves HitElement to 4 for the next step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +20,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81023C0|aiAttack_windupAndCollectTargetPanels_81023C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On first entry (AttackElement zero) the code writes animation 0xa, loads StepTimer from AttackDuration,
+    and sets AttackElement to 4. Animation 0xb is set when AttackDuration minus 9 reaches zero, which
+    is the wind-up stage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81023C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When StepTimer drops to zero or below, the code sets animation 0xc, clears the scratch and panel
+    fields, calls object_collectFilteredPanels on the target panel list, calls object_setCounterTime with
+    8, and then writes 4 to HitElement. This is the panel collection and hand-off to the next step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The neighbour sub_81023A0 dispatches on HitElement and is listed as the referrer, which fits
+    this function being one of the dispatched steps.
 open_questions:
 - Whether the wind-up is a visual telegraph only or also sets panel state for the hit is not clear from this function
   alone.
@@ -30,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

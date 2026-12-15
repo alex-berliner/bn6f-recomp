@@ -1,9 +1,10 @@
 name: sub_8106C34
 address: '0x08106C34'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_initPanelTargetAttack_8106C34. Sets up an AI attack that picks a panel with a
-  callback and locks onto the opposing side''s player as its target, then starts attack state 0xc.'
+status: probable
+summary: 'Proposed name: aiAttack_initPanelTargetAttack_8106C34. Sets up an AI attack that uses a panel
+  choose callback (object_getRearPanelIfFlagsMatch) and locks onto the opposing side''s player as its
+  target, then starts attack state 0xc.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +19,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106C34|aiAttack_initPanelTargetAttack_8106C34' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads the address of object_getRearPanelIfFlagsMatch+1 and stores it in the PanelChooseCallback
+    field. This is the panel callback the name refers to.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106C34' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It flips the caller's Alliance byte with eor 1, passes the result to battle_findPlayer, and
+    stores the returned pointer in TargetObjectPtr. That locks the opposing player as target, matching
+    the name.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The r1 value returned by sub_8106B20 is stored into TimerOrCycles, and the function ends with
+    object_setAttack0(0xc). The attack state and the tier and boost setup are consistent with the summary.
 open_questions:
 - The panel rule behind the callback at off_8106DE0 and the meaning of the sub_8106B0C and sub_8106B20 results are
   not shown.
@@ -29,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,10 +1,11 @@
 name: sub_80E2D98
 address: '0x080E2D98'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_markMatchingPanelsWithTimer_80E2D98. Scans the 3 by 6 battle field panels
-  and, for each panel whose type matches the object''s alliance, spawns an effect there, sets a short alliance timer
-  on it, and stores the count of such panels in the object''s extra variables.'
+status: probable
+summary: 'Proposed name: battleObject_markMatchingPanelsWithTimer_80E2D98. Loops over the battle field
+  panels (outer loop 1 to 6, inner loop 1 to 3). For each panel whose type matches the object''s alliance,
+  it spawns an effect there, sets a short alliance timer on that panel, and counts it. It stores the count
+  in the object''s extra variables and returns it in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +23,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2D98|battleObject_markMatchingPanelsWithTimer_80E2D98'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The nested loops visit r6 from 1 to 6 and r7 from 1 to 3, so 18 panels are checked. The summary's
+    '3 by 6' is the same grid, just described in the other order.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2D98' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each panel is tested with object_checkPanelTypeMatchesValue_800D618, passing the object's alliance
+    byte (ldrb r2, [r5,#oBattleObject_Alliance]) as the value. Only a non-zero result leads to the spawn
+    and timer branch.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On a match, the function gets the panel's pixel coordinates, spawns an effect with object_getCoordinatesForPanels
+    and spawn_t1_0x0_EffectObject, calls object_setPanelAllianceTimerShort on panel r6, and increments
+    the counter in r4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: At the end, r4 is stored to [r5,#oBattleObject_ExtraVars] and also returned in r0. The return
+    value is not mentioned in the summary but does not contradict it.
 open_questions:
 - The caller sub_80E2D08 is unnamed, so the exact game event that triggers this panel sweep is not confirmed. The
   effect type 0x3b is not identified.
@@ -33,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

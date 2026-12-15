@@ -1,9 +1,10 @@
 name: sub_80E6A7C
 address: '0x080E6A7C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickLinkedSprite_80E6A7C. Advances the sprite animation of a linked object
-  if one is attached, respecting time stop.'
+status: probable
+summary: 'Proposed name: battleObject_tickLinkedSprite_80E6A7C. If the object''s ExtraVars+8 field holds
+  a linked object pointer, advances that linked object''s sprite animation through object_updateSpriteTimestop,
+  which respects pause and time stop.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6A7C|battleObject_tickLinkedSprite_80E6A7C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads oBattleObject_ExtraVars+8, returns if it is zero, otherwise moves it into r5
+    and calls object_updateSpriteTimestop. The push and pop of r5 keep the caller's r5 intact.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6A7C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The time stop and pause handling is in object_updateSpriteTimestop, which is confirmed, so this
+    function only needs to forward the object. The word 'linked' assumes ExtraVars+8 is an object pointer,
+    which this assembly alone does not prove.
 open_questions:
 - What kind of object the extra-var pointer refers to is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

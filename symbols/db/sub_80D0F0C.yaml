@@ -1,9 +1,10 @@
 name: sub_80D0F0C
 address: '0x080D0F0C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnPanelHitChild_80D0F0C. Spawns a type 3 child battle object on a panel
-  and copies the parent''s panel position, element, damage source, and alliance into it.'
+status: probable
+summary: 'Proposed name: battleObject_spawnPanelHitChild_80D0F0C. Spawns type-3 battle object 0x64 at
+  the given panel and element, then copies the panel position, element, damage word from r6, and the parent''s
+  alliance and facing flip into the new object, and sets flag 0x10 on it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +19,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0F0C|battleObject_spawnPanelHitChild_80D0F0C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly pushes r0-r2 and r5, loads 0x64 into r0, and calls object_spawnType3. The C wrapper
+    confirms the spawned object is returned in r5, so the new object is the one written to.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0F0C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On success the assembly stores r1, r2, r3 into PanelX, PanelY and Element, stores r6 into DamageAndStaminaDamageCounterDisabler,
+    and copies the parent's AllianceAndDirectionFlip (loaded from r5) into the new object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly ORs 0x10 into the new object's Flags byte, matching the SPAWNED_FLAG logic in the
+    C.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_spawnType3 is confirmed as spawning a type-3 battle object from five arguments. Both
+    callers are marked as calling this function, so the spawn-on-panel role fits the callers' uses.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of flag 0x10 and of the type 3 spawn is not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

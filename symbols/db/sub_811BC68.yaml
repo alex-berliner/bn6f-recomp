@@ -1,9 +1,10 @@
 name: sub_811BC68
 address: '0x0811BC68'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_initWindowGuiSprite_811BC68. Sets up a GUI sprite for a window object, with its
-  animation, palette, priority and sub-record fields, then advances the object to the next state.'
+status: probable
+summary: 'Proposed name: battle_initWindowGuiSprite_811BC68. Sets up a GUI sprite for a window object
+  (type byte 0x23, sprite 0x29, animation 3, palette 0, priority 2, sub-record fields), sets the state
+  byte to 4, then runs one sprite update step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BC68|battle_initWindowGuiSprite_811BC68' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function starts by writing 0x23 to the object's first byte, then calls initGuiSprite_8002770
+    with 0x29 and a sprite data pointer picked from a table indexed by the byte at +4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BC68' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It then calls sprite_setAnimation(3), sprite_loadAnimationData, sprite_noShadow, sprite_setPalette(0),
+    sprite_setPriority_8002E14(2), a halfword store through slotList_storeHalfwordAndClearField_800306C,
+    sprite_setSubEntryPaletteBank_800304A(8) and sprite_setSubRecordFieldA_8003060(3). This matches the
+    setup described in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores 4 into [r5,#8] and tail-calls sub_811BD34, so the advance to the next state is followed
+    by one update step. The summary omits that update step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_811BC44 is the dispatcher that calls this function for state 0, which places it in the entity
+    state machine.
 open_questions:
 - The specific window or text object type and the meaning of the sprite ID 0x29 are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

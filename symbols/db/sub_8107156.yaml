@@ -1,9 +1,11 @@
 name: sub_8107156
 address: '0x08107156'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_attackArmThenExitStep_8107156. AI attack step that arms an attack timer from its duration,
-  resets the phase counter if a scratch object exists, then ends the attack state when the timer runs out.'
+status: probable
+summary: 'Proposed name: ai_attackArmThenExitStep_8107156. AI attack step: on its first call it sets the
+  attack element to 4, clears the animation, and loads the step timer from the attack duration. It resets
+  the phase counter if the scratch variable is set. On later calls it counts the timer down and ends the
+  attack state when it reaches zero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +19,24 @@ evidence:
   detail: On the first call it sets AttackElement to 4, clears the animation, and loads StepTimer from AttackDuration.
     If the scratch variable is set it calls battle_resetObjectPhaseCounter_80B8E58. On later calls it counts the
     timer down and calls object_exitAttackState when it reaches zero.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first branch runs when AttackElement is zero. It stores 4 to AttackElement, stores 0 to
+    CurAnim, and copies AttackDuration into StepTimer, so this is the arming pass.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107156' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The phase counter reset is only reached when ScratchVar is nonzero, and it happens only on the
+    arming pass. This matches the summary's conditional reset.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The second branch decrements StepTimer and returns while it stays positive. Otherwise it calls
+    object_exitAttackState, which the neighbour entry describes as ending the attack.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_resetObjectPhaseCounter_80B8E58 is confirmed, and its meaning matches the call. The exit
+    callee is only probable, so the end-of-attack behaviour rests on that neighbour's description.
 open_questions:
 - Which attack uses this routine and what the phase counter reset is for is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

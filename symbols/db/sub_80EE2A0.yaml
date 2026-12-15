@@ -1,9 +1,10 @@
 name: sub_80EE2A0
 address: '0x080EE2A0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchChargeShotPhase_80EE2A0. Runs the current phase of a charge shot AI attack
-  for the stored hit element: setup, charge update, or teardown.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchChargeShotPhase_80EE2A0. Runs one phase of a charge shot attack,
+  chosen by the HitElement byte: 0 is setup (initAiAttackVars), 4 is the charge update (ai_chargeShotUpdate),
+  and 8 is teardown (battle_clearTempAttackObject).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE2A0|aiAttack_dispatchChargeShotPhase_80EE2A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads HitElement from the AI attack vars with ldrb, then reads a handler address
+    from the three-word table at off_80EE2B4 indexed by that byte, and calls it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE2A0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds initAiAttackVars at offset 0, ai_chargeShotUpdate at offset 4 and battle_clearTempAttackObject
+    at offset 8, which matches the setup, charge update and teardown phases in the proposed summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C gives the same steps in its comment and passes the table offset and handler address
+    through to the call, so the dispatch logic is confirmed by both forms.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: nullsub_105 is the only caller and sits in the same attack jumptable region, which fits this
+    being one of the attack state handlers.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Confirm that the first entry is always the init step and that the table is only used for charge shots.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

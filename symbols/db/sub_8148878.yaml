@@ -1,9 +1,9 @@
 name: sub_8148878
 address: '0x08148878'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_startDataReceive_8148878. Arms a wireless data receive by passing the call on to the
-  receive request routine'
+status: probable
+summary: 'Proposed name: rfu_startDataReceive_8148878. Arms a wireless data receive by tail-passing the
+  call to rfu_REQ_recvData and returning its result.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +16,16 @@ evidence:
   date: '2026-12-11'
   detail: The body is a single tail-style call to rfu_REQ_recvData with no other logic, and rfu_REQ_recvData arms
     a data receive and registers the receive callback.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is only push lr, a call to rfu_REQ_recvData, pop into r0 and bx r0. It does no other
+    work, so it is a pure pass-through wrapper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148878' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee rfu_REQ_recvData is described as arming a wireless data receive, which matches the
+    meaning of this wrapper.
 open_questions:
 - Whether this wrapper has any other callers besides rfu_startLinkTransfer.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

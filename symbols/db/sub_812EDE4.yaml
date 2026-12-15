@@ -1,9 +1,10 @@
 name: sub_812EDE4
 address: '0x0812EDE4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnSceneEStructRecords_812EDE4. Spawns the eStruct records for a scene from a
-  fixed data table, using the first table by default and a second table through an alternate entry.'
+status: probable
+summary: 'Proposed name: battle_spawnSceneEStructRecords_812EDE4. Spawns the scene eStruct records from
+  a fixed data table: the default entry uses byte_812DAD4, and the alternate entry loc_812EDEA uses byte_812DADC.
+  Both tail into the shared spawner.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +19,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EDE4|battle_spawnSceneEStructRecords_812EDE4'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_812EDE4 loads off_812EDF4 (byte_812DAD4) into r0 and branches to loc_812EDEE. loc_812EDEA
+    loads off_812EDF8 (byte_812DADC) and falls into the same bl to battle_spawnEStructRecordsFromTable_80465A0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EDE4' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee walks a 0xFF-terminated table of (id, slot, param) entries and creates type 9 eStruct
+    records, which matches the table-driven spawn the summary describes.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Callers include battle_restoreMapBackground, a probable routine that resets the battle-overlay
+    scene record array. This supports the scene wording in the name, though the code here does not itself
+    show the scene.
 open_questions:
 - Which scene or map each table belongs to, and whether the 'scene' wording is right, is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,10 +1,10 @@
 name: sub_8104CC6
 address: '0x08104CC6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_slideAcrossPanelsTick_8104CC6. Per-frame step of an attack that slides the attacker
-  along its X velocity across panels, updating panel and collision state until a step timer runs out, then snapping
-  it to its panel.'
+status: probable
+summary: 'Proposed name: aiAttack_slideAcrossPanelsTick_8104CC6. Per-frame attack step that, after a first-tick
+  setup, advances the attacker by its X velocity, updates its panel and collision region each frame, and
+  snaps it to its panel when the step timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +22,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104CC6|aiAttack_slideAcrossPanelsTick_8104CC6' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop at loc_8104D1E adds XVelocity to the object's X each frame, then calls object_setPanelsFromCoordinates
+    and object_updateCollisionPanels, which matches sliding across panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104CC6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the step timer decrements below zero, the code calls object_setCoordinatesFromPanels and
+    sets the animation to 0x4e, which matches the snap to the panel at the end.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The region is cleared and set again only when PanelX changes, so collision state is updated
+    as the attacker crosses panels.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-tick branch sets AttackElement to 4, plays a sound, spawns a linked hit object via
+    sub_80D4C0A, and sets CANNOT_SLIDE. The summary does not mention this setup, but it does not contradict
+    the summary.
 open_questions:
 - The exact move name and the attack it belongs to are not known from this context, and sub_8104BEA is not described.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -32,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

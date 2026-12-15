@@ -1,9 +1,10 @@
 name: sub_8108688
 address: '0x08108688'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_attackWindupSpawnHitRegion_8108688. Attack step that runs a windup animation and sound
-  on first call, then after a countdown spawns the damage region in front of the attacker and marks the hit element.'
+status: probable
+summary: 'Proposed name: ai_attackWindupSpawnHitRegion_8108688. Attack step that starts a windup on its
+  first call (animation, sound and a front-panel effect, with a 20-tick timer). At timer 17 it spawns
+  the hit region in front of the attacker, and at zero it sets the hit element to 0x20.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108688|ai_attackWindupSpawnHitRegion_8108688' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call (AttackElement is zero) it sets AttackElement to 4, plays animation 0xC, invalidates
+    the animation copy, sets the counter time to 8, plays sound 0x1C6, spawns the front-panel effect with
+    argument 1, and sets StepTimer to 0x14. It also invalidates the animation copy if RelatedObject2Ptr
+    is set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108688' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later calls it decrements StepTimer. When the result is 0x11 it calls ai_attackSpawnHitRegion
+    with argument 1, so the damage region appears before the timer reaches zero. When the result is zero
+    or less it stores 0x20 into HitElement and returns.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The callees match these steps: PlaySoundEffect plays the windup sound, battle_spawnEffectAtFrontPanel
+    makes the front-panel effect, and ai_attackSpawnHitRegion makes the damage region. The caller sub_81084C0
+    dispatches it by hit element, which fits its role as one step in a chain.'
 open_questions:
 - The meaning of HitElement 0x20 and the exact attack it belongs to are not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_8119D74
 address: '0x08119D74'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_initEventObjectSprite_8119D74. Sets up the sprite and display state for an overworld
-  event object, then refreshes it.'
+status: probable
+summary: 'Proposed name: ow_initEventObjectSprite_8119D74. Initialises the sprite and display state of
+  an overworld event object, sets its state to 4, then calls the per-frame update once.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +21,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119D74|ow_initEventObjectSprite_8119D74' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It writes 0xA3 to the object's first byte, picks a sprite data source from [r5,#4] (unk_201D774
+    when zero, otherwise unk_2024A00), and calls initGuiSprite_8002770 with that source.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119D74' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It then sets the animation to 0, loads animation data, turns off the shadow, sets OAM priority
+    2, stores halfword 0x20 into a slot list, and sets sub-record field A to 3. These are the display
+    setup steps the name describes.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores 4 into [r5,#8], which is the state value that sub_8119D54 uses to select ow_updateEventObjectSprite,
+    and then calls ow_updateEventObjectSprite to refresh the sprite.
 open_questions:
 - The exact meaning of the two graphics pointers and of the state value 4 is not known. The caller sub_8119D54 is
   still unnamed.
@@ -32,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

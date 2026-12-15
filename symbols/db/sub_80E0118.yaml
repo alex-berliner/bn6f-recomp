@@ -1,9 +1,11 @@
 name: sub_80E0118
 address: '0x080E0118'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_slideToNextPanel_80E0118. Moves a battle object step by step across the field
-  toward a target panel, interpolating its position over six frames and updating its collision panels.'
+status: probable
+summary: 'Proposed name: battleObject_slideToNextPanel_80E0118. Slides a battle object one panel at a
+  time toward a target panel, lerping its position over six frames and keeping its collision panels in
+  sync. It ends when the target is reached, or aborts when the current panel is solid or the new position
+  is invalid.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +22,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0118|battleObject_slideToNextPanel_80E0118' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function first tests the panel under the object with object_isPanelSolid and branches to
+    a cleanup path (object_clearCollisionRegion, CurAction 0xC) if it is solid.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0118' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On first entry it stores the next step's start and end offsets from object_getPanelInFrontOffset
+    (or sub_80E0376) and calls object_updateCollisionPanels, then sets the phase to 4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The timer counts up and compares against 6 (mov r7, #6). At the halfway point (r1 = 6 >> 1
+    = 3) it converts the offset to panel coordinates with convertXYToPanelXY_800E258 and writes them into
+    the collision data.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: At timer 6 it either sets CurAction to 8 and snaps to the panels when sub_80E02AC reports the
+    target reached, or it interpolates the coordinates with object_lerpCoordinates and calls object_setPanelsFromCoordinates
+    each frame.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_updateObjectState, the caller, dispatches this handler for the current action, which
+    fits a per-action movement state.
 open_questions:
 - The meanings of actions 8 and 0xC and of the helper sub_80E02AC are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

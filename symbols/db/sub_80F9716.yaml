@@ -1,9 +1,11 @@
 name: sub_80F9716
 address: '0x080F9716'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_reserveTargetPanelStep_80F9716. Starts an AI attack step that reserves the target
-  panel for the attacker, computes the target panel from the target object, and locks the object so it cannot slide.'
+status: probable
+summary: 'Proposed name: aiAttack_reserveTargetPanelStep_80F9716. Starts an AI attack step that sets the
+  attack phase, copies the attacker''s current panel into its future panel, reserves the target panel
+  for the attacker, looks up the target panel from the target object and difficulty tier, and sets the
+  cannot-slide flag; when its timer expires it sets the hit element to 8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +19,22 @@ evidence:
   detail: On first entry it copies the object's panel into its future panel, calls object_reservePanel, stores target
     panel X and Y from sub_80F9B4C, and sets the OBJECT_FLAGS_CANNOT_SLIDE flag. Later it counts down StepTimer
     and sets HitElement 8 when done.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On first entry it sets AttackElement to 4, animation 4, and copies PanelX and PanelY into FuturePanelX
+    and FuturePanelY, then calls object_reservePanel. The reservation is the core of the step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9716' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls sub_80F9B4C with the target object pointer and the difficulty tier, and stores the
+    returned values into TargetPanelX, TargetPanelY and AttackBoost2. This matches 'computes the target
+    panel from the target object'.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It ORs OBJECT_FLAGS_CANNOT_SLIDE into the object flags through object_setFlag1, which is the
+    'locks the object so it cannot slide' part of the summary. It then sets StepTimer to 3, and on later
+    ticks it sets HitElement to 8 when the timer ends.
 open_questions:
 - What sub_80F9B4C computes beyond returning a panel position and an extra value is not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

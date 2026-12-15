@@ -1,9 +1,10 @@
 name: sub_80F650A
 address: '0x080F650A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setFuturePanelAndFreeze_80F650A. Copies the two extra variables into the battle
-  object''s future panel X and Y, then sets the AI collision freeze timer to 1.'
+status: probable
+summary: 'Proposed name: battleObject_setFuturePanelAndFreeze_80F650A. Stores the first two words of the
+  object''s extra variables into its FuturePanelX and FuturePanelY fields, sets the AI data CollisionFreezeTimer
+  to 1, and returns the AI data pointer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F650A|battleObject_setFuturePanelAndFreeze_80F650A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads ExtraVars and ExtraVars+4 and stores them with strb into FuturePanelX and
+    FuturePanelY, so only the low byte of each word is kept.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F650A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads AIDataPtr and writes the halfword 1 to AIData CollisionFreezeTimer. The C returns the
+    AIData pointer in r1 and sets r0 to 1 with NZ flags.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battleObject_runTableDrivenAiTick_80F2354 is the navi battle object dispatch that
+    refers to this routine, which fits a state step that reserves a saved panel and freezes collision.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of the freeze timer value 1 and whether the extra variables are always panel coordinates is
   not confirmed by the context.
@@ -27,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_80D42B0
 address: '0x080D42B0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setTimerFromParamTable_80D42B0. Resets the object''s animation index and sets
-  its phase, loading a timer value from a byte table indexed by the object''s Param1.'
+status: probable
+summary: 'Proposed name: battleObject_setTimerFromParamTable_80D42B0. Sets the battle object to animation
+  0, loads its wait timer from a byte table indexed by Param1, and switches its phase to 0x0C (timed wait).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D42B0|battleObject_setTimerFromParamTable_80D42B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly stores 0 to CurAnim, reads Param1, loads a byte from dword_80D42C8 at that index,
+    and stores it to Timer2. It then stores 0x0C to CurPhaseAndPhaseInitialized. The C does the same steps.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D42B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function makes no calls. It is reached only through the phase table in sub_80D41FC, which
+    is the sole caller in the context.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The phase store is a halfword write, so it also clears the phase-initialized byte. The summary
+    does not mention this, but it does not contradict the code.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What the Param1 table values control in game (for example a fuse, blink or hold duration) and which object types
   use this setup.
@@ -28,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

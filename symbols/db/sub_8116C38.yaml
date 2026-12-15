@@ -1,9 +1,9 @@
 name: sub_8116C38
 address: '0x08116C38'
 kind: function
-status: hypothesis
-summary: 'Proposed name: epetMenu_resetSpriteUnscalable_8116C38. Resets a menu sprite to unscalable by clearing
-  its scale counter, used by the ePET menu variant dispatch.'
+status: probable
+summary: 'Proposed name: epetMenu_resetSpriteUnscalable_8116C38. Thin wrapper that calls sprite_clearScaleCounterAndMakeUnscalable_804668A
+  to clear a sprite''s scale counter and make it unscalable.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116C38|epetMenu_resetSpriteUnscalable_8116C38' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly is only push {lr}, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop {pc},
+    so it does nothing except forward to the confirmed sprite routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116C38' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The confirmed caller epetMenuVariantDispatch_8116ADC is the only referrer, which supports the
+    ePET menu attribution in the name.
 open_questions:
 - Which ePET menu variant triggers this reset is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

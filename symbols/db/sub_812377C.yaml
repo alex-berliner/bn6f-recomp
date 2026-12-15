@@ -1,9 +1,9 @@
 name: sub_812377C
 address: '0x0812377C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_hideWhenEventFlag8Set_812377C. Hides the chatbox and sets the object state byte
-  to 4 when event flag bit 8 is set.'
+status: probable
+summary: 'Proposed name: chatbox_hideWhenEventFlag8Set_812377C. Tests event flag bit 8 and, when it is
+  set, sets the object state byte to 4 and hides the chatbox.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812377C|chatbox_hideWhenEventFlag8Set_812377C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code sets r0 to 8 and calls chatbox_mask_eFlags2009F38, then branches with beq to the return
+    when the result is zero. The chatbox_mask_eFlags2009F38 neighbour is confirmed and returns NZ set,
+    so the code after beq runs only when bit 8 is set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812377C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the bit is set, the code writes 4 to [r5,#2] and calls chatbox_8040818. That callee is
+    described as hiding the chatbox, which matches the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The byte at [r5,#2] is treated as the object state because r5 is assumed to be the battle object
+    pointer. The caller battleObject_runUpdateHandlerByType_8123514 dispatches per-object updates, which
+    supports this, but the assembly alone does not prove r5 is the object.
 open_questions:
 - The exact meaning of event flag bit 8 and of the value 4 written to the object state byte is not shown in the
   context.
@@ -27,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

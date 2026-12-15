@@ -1,10 +1,10 @@
 name: sub_80DAEC4
 address: '0x080DAEC4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object before it emerges: snaps
-  it to its panel, sinks it below the floor, loads its sprite and palette, and sets its state to update with an
-  animation or paused depending on Param1.'
+status: probable
+summary: 'Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object before it emerges:
+  snaps it to its panel, sinks it below the floor, loads its sprite and palette, then sets it to update
+  either paused on the panel (Param1 is 0) or animating (Param1 is nonzero).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -22,6 +22,33 @@ evidence:
   date: '2026-12-11'
   detail: It branches on Param1 to set CurAction to 4 or 0 and sets CurState to update, which fits a choice between
     a normal emerge and a paused one.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls object_setCoordinatesFromPanels first, which places the object on its panel,
+    then zeroes its Z16 field before calling battle_sinkObjectByParam2, which lowers it below the floor.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAEC4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sprite_load is called with 0x80, 0x10 and 0x54, followed by sprite_noShadow, sprite_setAnimation,
+    sprite_loadAnimationData, sprite_setPalette and sprite_setFlip, so the sprite and palette are loaded
+    as the summary says.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If Param1 is 0, the code sets CurAction to 4 (paused). Otherwise it sets CurAction to 0 (animate).
+    Both paths set CurState to UPDATE, which matches the Param1 split in the meaning.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C enum names EMERGE_ACTION_PAUSED = 4 and EMERGE_ACTION_ANIMATE = 0, which agrees
+    with the assembly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact emerge animation and what Param1 selects are not fully confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -32,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

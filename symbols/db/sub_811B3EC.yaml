@@ -1,9 +1,9 @@
 name: sub_811B3EC
 address: '0x0811B3EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_resetSpriteScale_811B3EC. Clears the scale state of a submenu object''s sprite
-  so it is drawn unscaled'
+status: probable
+summary: 'Proposed name: submenu_resetSpriteScale_811B3EC. Clears the scale counter of a submenu object''s
+  sprite and makes it unscalable, so it is drawn unscaled.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,6 +15,18 @@ evidence:
   date: '2026-12-11'
   detail: The body is the same single call to sprite_clearScaleCounterAndMakeUnscalable_804668A as sub_811B290,
     so it has the same effect.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The body is a bare tail-style wrapper: it saves lr, calls sprite_clearScaleCounterAndMakeUnscalable_804668A,
+    and returns. It does nothing else, so its effect is exactly that callee''s effect, which is confirmed
+    to zero the scale counter and rebuild the sprite as unscalable.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B3EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller, submenuDispatchTypeUpdate, is probable and is said to dispatch to per-type
+    submenu handlers. That supports the 'submenu' part of the name, but the assembly alone does not show
+    the object is a submenu.
 open_questions:
 - Which submenu type uses this handler is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

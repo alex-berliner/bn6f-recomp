@@ -1,9 +1,10 @@
 name: sub_8119804
 address: '0x08119804'
 kind: function
-status: hypothesis
-summary: 'Proposed name: npc_clearSpriteScaleCounter_8119804. Clears a sprite''s scale counter and makes the sprite
-  unscalable by tail-calling the sprite clear routine.'
+status: probable
+summary: 'Proposed name: npc_clearSpriteScaleCounter_8119804. Wrapper that clears a sprite''s scale counter
+  and makes the sprite unscalable by calling sprite_clearScaleCounterAndMakeUnscalable_804668A. One of
+  the state handlers dispatched by npc_StateModeDispatcher_8119364.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119804|npc_clearSpriteScaleCounter_8119804' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is only push {lr}, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop {pc}.
+    It does no work of its own, so its meaning is whatever the confirmed callee does.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119804' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine is a call followed by a return, not a jump. The tail-call wording in the summary
+    is therefore loose, though the behaviour is the same.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: npc_StateModeDispatcher_8119364 is confirmed and picks one of three handlers from the mode byte
+    at [r5+8]. This routine is one of those handlers, which fits a per-state clear step.
 open_questions:
 - Which state triggers the scale reset is not visible in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

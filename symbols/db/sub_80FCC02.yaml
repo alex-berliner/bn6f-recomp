@@ -1,9 +1,9 @@
 name: sub_80FCC02
 address: '0x080FCC02'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_waitAttackDurationStep_80FCC02. Holds an attack phase for its configured duration,
-  then moves the attack on to its next hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_waitAttackDurationStep_80FCC02. Holds an attack phase for its configured
+  duration, then sets HitElement to 0x14 to move the attack on to its next hit element.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +20,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCC02|aiAttack_waitAttackDurationStep_80FCC02'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call it sets AttackElement to 4 and loads StepTimer from AttackDuration. This starts
+    the hold.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCC02' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later calls it decrements StepTimer and branches out while it stays above zero. This is the
+    hold.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer reaches zero it stores 0x14 into HitElement. This is the move to the next hit
+    element. The C version also clears AttackElement on that path, but the assembly only shows the 16-bit
+    store, so that detail is not confirmed here.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - What the attack does during this wait, and which stage HitElement 0x14 leads to, is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80D4BF6
 address: '0x080D4BF6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_hitEffectAndDestroy_80D4BF6. Ends a projectile after a hit by removing its
-  collision, showing the hit effect, clearing its region and destroying it.'
+status: probable
+summary: 'Proposed name: battleObject_hitEffectAndDestroy_80D4BF6. Tears down a battle object after a
+  hit: removes its collision data, spawns the collision effect, clears its collision region, then destroys
+  the object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4BF6|battleObject_hitEffectAndDestroy_80D4BF6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The C calls the four callees in order: removeCollisionData, spawnCollisionEffect, clearCollisionRegion,
+    genericDestroy. The assembly makes the same four calls in the same order with no other logic.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4BF6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee summaries match the steps. object_spawnCollisionEffect spawns the hit-effect object
+    at the collision point, and object_genericDestroy releases the object's tiles, collision data and
+    memory.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t3_0x7c_80D4B68 is the state dispatcher for a spawned object that moves as a projectile
+    and checks collisions, and it hands its third state to this function. That supports the projectile
+    and after-hit reading. Its status is only probable.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - Whether this path is only reached on a hit, or also on a timeout, is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

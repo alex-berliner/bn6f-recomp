@@ -1,9 +1,9 @@
 name: sub_8143F58
 address: '0x08143F58'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_groundmanStoreStateWord_8143F58. Stores a word value into the shared state struct for
-  the groundman minigame.'
+status: probable
+summary: 'Proposed name: ow_groundmanStoreStateWord_8143F58. Stores the word passed in r0 into the shared
+  eStruct2001010 block at offset 0x10 (Unk_10), which holds the GroundMan minigame state word.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F58|ow_groundmanStoreStateWord_8143F58' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C function store_groundman_state_word assigns its argument to eStruct2001010.Unk_10, and
+    the assembly does str r0, [r5,#0x10] with r5 loaded from eStruct2001010. The two match.
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F58' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Nothing else happens in the function apart from register saving and restoring, so it is a plain
+    store with no other side effects.
+  refs:
+  - cport/src/game/asm37_1.c
 open_questions:
 - What the stored dword represents, and whether it is the coordinate state the caller updates.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

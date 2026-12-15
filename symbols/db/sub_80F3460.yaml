@@ -1,9 +1,10 @@
 name: sub_80F3460
 address: '0x080F3460'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_resetAttackVars_80F3460. Resets the attack state variables: sub-step index, target
-  panel X and Y, and hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_resetAttackVars_80F3460. Resets an AI attack''s working variables before
+  the attack starts: sets the sub-step index and target panel X and Y to 0 and sets the hit element to
+  4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +16,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3460|aiAttack_resetAttackVars_80F3460' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly stores 0 to SubStepIndex, 0 to TargetPanelX and TargetPanelY, and 4 to HitElement
+    through r7, which matches the readable C exactly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3460' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80F3428 refers to this function, which fits a reset step run before the attack dispatch
+    begins.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of hit element value 4 and whether this runs at attack start or at attack end is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,11 @@
 name: sub_8126184
 address: '0x08126184'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_drawChipSlotStripsAltTick_8126184. Per-frame redraw of a second set of chip slot
-  tile strips, the same routine as the sibling with different screen offsets.'
+status: probable
+summary: 'Proposed name: battle_drawChipSlotStripsAltTick_8126184. Per-frame redraw of a second set of
+  chip slot tile strips, the same routine as sub_8126114 with the strip offsets shifted (0x5f and 0x5e
+  instead of 0x4d and 0x4c). It draws BCD row numbers only in state 0x1d and does nothing when r5+0x68
+  is zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +17,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126184|battle_drawChipSlotStripsAltTick_8126184'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The control flow matches sub_8126114 step for step: the zero check on r5+0x68, the 0x1d branch
+    that draws BCD numbers, and the non-0x1d branch with only chip name tiles and one strip.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126184' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The only real difference is the constants used for the strip offsets: sub 0x5f and sub 0x5e
+    here, versus sub 0x4d and sub 0x4c in sub_8126114. This supports the summary''s claim of different
+    screen offsets.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its callers include battle_tickObjectFrameRefreshSprites_8125198 and battle_runIntroFrame, which
+    fits a second per-frame redraw alongside the first.
 open_questions:
 - Which screen half or panel the second offset set targets is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

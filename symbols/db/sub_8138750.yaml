@@ -1,9 +1,9 @@
 name: sub_8138750
 address: '0x08138750'
 kind: function
-status: hypothesis
-summary: 'Proposed name: scene_getStateBlockPtr_8138750. Returns the address of a fixed RAM block used for scene
-  state.'
+status: probable
+summary: 'Proposed name: scene_getStateBlockPtr_8138750. Returns the guest address of the fixed work-RAM
+  block at unk_2011CE0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138750|scene_getStateBlockPtr_8138750' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the literal address of unk_2011CE0 into r0 and returns with mov pc, lr, with
+    no other work.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138750' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C wrapper returns A_unk_2011CE0 as the function result, matching the assembly.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The scene state meaning depends on the hypothesis callers: sub_8138294 is said to clear the
+    scene state block, and cb_81382AC uses the block. This function alone does not show what the block
+    holds.'
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
 - The contents of unk_2011CE0 and what the callers do with the pointer are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

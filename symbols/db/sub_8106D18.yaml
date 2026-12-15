@@ -1,9 +1,10 @@
 name: sub_8106D18
 address: '0x08106D18'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_getPackedDamageForVersion_8106D18. Returns the packed two-halfword attack value
-  for the object''s AI version without storing it.'
+status: probable
+summary: 'Proposed name: aiAttack_getPackedDamageForVersion_8106D18. Returns the same packed two-halfword
+  value as sub_8106CEA in r0 without storing it, using the same two versioned table lookups for the attack
+  index.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,23 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106D18|aiAttack_getPackedDamageForVersion_8106D18'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body matches sub_8106CEA up to the orr step, which uses r0 instead of r6 as the destination.
+    It then returns with pop {r4,r6,pc} and no store to the AI attack vars, so the value is returned rather
+    than stored.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106D18' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each lookup calls battle_aiGetVersionedTableEntry_800FE12 with the row address for the attack
+    index. The version-based choice happens in that callee, so the getter name and the version behaviour
+    are both consistent with the code.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The data pools after the function hold the two tables used here (byte_8106D58 to byte_8106D80
+    and byte_8106DA0 to byte_8106DC8) plus callback pointers that belong to other routines. They do not
+    change the reading of this function.
 open_questions:
 - The caller's use of the returned packed value is not visible, so the exact role of the value is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

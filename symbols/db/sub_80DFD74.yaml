@@ -1,9 +1,10 @@
 name: sub_80DFD74
 address: '0x080DFD74'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnRelatedChildObject_80DFD74. Spawns a type 3 battle object tied to the
-  current object, copying its alliance and direction flags and marking it with a flag bit.'
+status: probable
+summary: 'Proposed name: battleObject_spawnRelatedChildObject_80DFD74. Spawns type-3 object 0xD2 through
+  object_spawnType3, links it back to the parent object, copies the parent''s alliance and direction flags,
+  clears its element, and sets header flag 0x10 on the new object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,27 @@ evidence:
   detail: It calls object_spawnType3 with fixed arguments, then stores the caller object pointer in the related
     object field, copies the alliance and direction word, sets element to 0 and sets header flag 0x10 on the new
     object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls object_spawnType3 with r0 = 0xD2 and r1 to r3 = 0. If the result is non-null,
+    it stores the parent pointer at oBattleObject_RelatedObject1Ptr on the new object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFD74' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly copies the parent's AllianceAndDirectionFlip halfword to the new object and stores
+    0 to oBattleObject_Element. The C wrapper shows the same steps and names the flag as SPAWNED_HEADER_FLAG_10
+    (0x10), which is ORed into oObjectHeader_Flags.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C wrapper returns r5 unchanged so the caller still has the parent. The only listed caller,
+    battle_storeMode9Extras, is probable and is not enough to confirm the usage beyond this.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The game role of object type 0xd2 and of the child object is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

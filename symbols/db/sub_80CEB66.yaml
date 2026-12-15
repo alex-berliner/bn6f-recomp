@@ -1,10 +1,10 @@
 name: sub_80CEB66
 address: '0x080CEB66'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickActionOrDestroyOnBattleEnd_80CEB66. Per-frame tick for a battle object:
-  destroys it when the battle is over, skips the action while time is stopped, and otherwise runs the handler for
-  its current action.'
+status: probable
+summary: 'Proposed name: battleObject_tickActionOrDestroyOnBattleEnd_80CEB66. Per-frame tick for a battle
+  object: if the battle is over, it sets the object''s state to destroy. Otherwise, if time stop is not
+  active, it runs the handler selected by CurAction from the handler table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +19,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB66|battleObject_tickActionOrDestroyOnBattleEnd_80CEB66'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls battle_isBattleOver first. If r0 is nonzero, it stores CUR_STATE_DESTROY
+    into the state word and returns. This matches the battle-over branch in the C and the name's 'DestroyOnBattleEnd'
+    part.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB66' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After battle_isTimeStop, the assembly uses bne to return when the result is nonzero (Z clear).
+    This means time stop skips the action, which matches the C check and the 'skips the action while time
+    is stopped' part of the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The handler is loaded from off_80CEB8C plus the byte CurAction and called with mov lr, pc /
+    bx r1. The table entries are sub_80CEB9C, battle_swoopAcrossFieldUpdate, sub_80CEC1A and battle_bombFlightPhase,
+    so this is the 'run the handler for the current action' step.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The four action indices and the handler at index 0 (sub_80CEB9C) are only partly named, so the full action list
   is unknown.
@@ -30,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

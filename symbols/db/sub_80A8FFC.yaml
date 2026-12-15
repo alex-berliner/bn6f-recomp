@@ -1,8 +1,9 @@
 name: sub_80A8FFC
 address: '0x080A8FFC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: owMapObject_weatherTornado_free_80A8FFC. Frees the weather tornado overworld map object.'
+status: probable
+summary: 'Proposed name: owMapObject_weatherTornado_free_80A8FFC. Frees the weather tornado overworld
+  map object by tail-calling FreeOverworldMapObject.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +16,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8FFC|owMapObject_weatherTornado_free_80A8FFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is only push lr, bl FreeOverworldMapObject, pop pc. It adds no logic and passes r0
+    through unchanged, so the object slot must already be in r0 from the caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8FFC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller owMapObject_weatherTornado_init_80A8E9C is confirmed and is the weather tornado init
+    routine, which fits a matching free wrapper for that object type.
 open_questions:
 - Which code path calls this teardown (the init routine or a later despawn step) is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

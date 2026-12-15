@@ -1,9 +1,11 @@
 name: sub_80E23C4
 address: '0x080E23C4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E23C4. Runs the current step of a time freeze effect
-  for a battle object, picking dim, chip name, haze or undim by its state byte.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E23C4. Runs the current step of a time
+  freeze screen effect. It reads CurAction as a byte offset into a four-entry handler table and calls
+  the matching handler with r5 unchanged: dim screen, draw chip name, set haze cover graphics, or undim
+  screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -20,6 +22,28 @@ evidence:
   date: '2026-12-11'
   detail: The callees object_dimScreen and object_undimScreen fade the screen dark and back, which fits the start
     and end of a freeze effect.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly loads the table base, reads CurAction with ''ldrb r0, [r5, #oBattleObject_CurAction]'',
+    fetches the handler with ''ldr r1, [r1, r0]'', and calls it with ''mov lr, pc'' / ''bx r1''. r5 is
+    left untouched.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E23C4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table at off_80E23D8 holds object_dimScreen, object_drawChipName, object_setHazeCoverGfx
+    and object_undimScreen in that order, which matches the four steps described in the summary.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t4_0x1c_80E23A4 is described as a three-state time freeze dispatcher that starts,
+    runs and ends the freeze. The callee names (dim, haze, undim) fit that sequence, though the time freeze
+    link rests on that caller's summary.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The haze/cover callee does not clearly fit a time freeze, so the exact meaning of the middle steps is not settled.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

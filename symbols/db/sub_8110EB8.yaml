@@ -1,9 +1,10 @@
 name: sub_8110EB8
 address: '0x08110EB8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_guardStateDispatchSubState_8110EB8. Enters the guard state by clearing a counter and
-  setting the guard flag, then runs the handler for the current AI sub-state.'
+status: probable
+summary: 'Proposed name: ai_guardStateDispatchSubState_8110EB8. Enters the guard state: clears a counter
+  in ExtraVars, sets the guard flag on the object, then calls the handler selected by the AI sub-state
+  byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +20,17 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The only handler in its table is ai_chooseSpecialOrAttack9, which runs a special action or queues an attack.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code stores 0 at ExtraVars plus 0xc, then calls object_setFlag1 with OBJECT_FLAGS_GUARD.
+    This matches the counter reset and guard flag in the meaning.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110EB8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The handler is picked with ldrb of oAIState_SubState used as an index into a pointer table,
+    then called via mov lr, pc and bx r1. Only one table entry is visible (ai_chooseSpecialOrAttack9),
+    so index 0 is the only case shown in the context.
 open_questions:
 - The table has only one entry, so the other sub-states that could use it are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

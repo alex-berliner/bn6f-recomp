@@ -1,9 +1,10 @@
 name: sub_80E7DE4
 address: '0x080E7DE4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E7DE4. Runs the handler for the current action state
-  of a time-freeze object by indexing a jump table.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E7DE4. Calls one of four handlers (object_dimScreen,
+  object_drawChipName, battle_objCheckFrontPanelSpawnObj3E, object_undimScreen) chosen by the object''s
+  CurAction byte through a jump table, as used by a time-freeze object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,22 @@ evidence:
   date: '2026-12-11'
   detail: The function loads oBattleObject_CurAction, uses it as an index into a four-entry pointer table, and calls
     the selected handler through a blx-style jump.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads CurAction as a byte, reads a word from the table at off_80E7DF8 indexed by that
+    byte, and calls it with bx. The table holds four handler pointers, so the byte values used are 0,
+    4, 8 and 12.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7DE4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The time-freeze link comes only from the caller t4_0x67_80E7DC4, which is probable. That caller
+    describes states 0, 1 and 2, which does not line up cleanly with four byte-offset entries, so the
+    state mapping is unclear.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code is nearly the same as sub_80E7EBC, differing only in the third table entry, so the
+    dispatch itself is clear even though the time-freeze label depends on the caller.
 open_questions:
 - The callees' names suggest screen dimming and undimming, which fits a freeze effect, but the table entries are
   only named by their callees, so the exact effect is not confirmed.
@@ -27,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

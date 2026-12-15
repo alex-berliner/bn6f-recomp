@@ -1,9 +1,9 @@
 name: sub_811A8D0
 address: '0x0811A8D0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: gui_syncFlagBitFromEvent_811A8D0. Sets or clears a bit in the sprite flag byte depending
-  on a chatbox event flag, then refreshes the sprite'
+status: probable
+summary: 'Proposed name: gui_syncFlagBitFromEvent_811A8D0. Sets bit 0x02 of the sprite flag byte at [r5]
+  when chatbox event flag 0x80 is clear, clears that bit when the flag is set, then calls sprite_update.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,18 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A8D0|gui_syncFlagBitFromEvent_811A8D0' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads the flag byte from [r5], sets r7 to 2, and calls chatbox_mask_eFlags2009F38 with
+    0x80. The beq branch sends a zero result to orr, so the bit is set when the event flag is clear and
+    cleared when it is set. The summary does not state this polarity, but it does not contradict it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A8D0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function ends by storing the byte back and calling sprite_update, which matches the summary's
+    refresh step. The callee description says chatbox_mask_eFlags2009F38 returns with NZ set, which is
+    consistent with the beq test.
 open_questions:
 - The exact meaning of bit 2 in the sprite flag byte and of event flag 0x80 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

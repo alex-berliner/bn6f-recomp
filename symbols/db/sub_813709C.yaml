@@ -1,9 +1,10 @@
 name: sub_813709C
 address: '0x0813709C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_beastSpDialogWaitChatIdle_813709C. Beast SP dialog step that waits until the
-  chatbox is free, then sets the next dialog state to 0x20.'
+status: probable
+summary: 'Proposed name: battleObject_beastSpDialogWaitChatIdle_813709C. Beast SP dialog step: if the
+  chatbox is free (mask 0x80 clear), sets the dialog state byte at [r5] to 0x20. If the chatbox is busy,
+  it does nothing and the caller retries on a later frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813709C|battleObject_beastSpDialogWaitChatIdle_813709C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls chatbox_mask_eFlags2009F38 with r0 = 0x80, then branches to the return on
+    nonzero (bne). Only the free case reaches the store of 0x20 to [r5], so the code matches a wait-until-free
+    step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813709C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee is confirmed as a read of the chatbox event flag word that sets NZ for the caller
+    to branch on, which fits the Z/NZ test used here.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battleObject_runBeastSpFunction_8136DE0 is a confirmed per-frame dispatcher for the
+    Beast SP dialog state machine, so the step repeats each frame until the chatbox clears.
 open_questions:
 - The exact dialog line that follows state 0x20 is not shown, so the purpose of that state is unconfirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

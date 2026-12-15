@@ -1,9 +1,11 @@
 name: sub_80FC51C
 address: '0x080FC51C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_windupAndStrikeFrontPanel_80FC51C. Runs an attack that winds up, plays a sound,
-  and spawns a hit area and effect on the panel in front of the object'
+status: probable
+summary: 'Proposed name: aiAttack_windupAndStrikeFrontPanel_80FC51C. Runs a wind-up attack. On the first
+  call it sets the attack element and animation, spawns a temp attack, plays a sound, and sets a 30-frame
+  step timer. At 20 frames left it spawns a hit collision and an effect on the panel in front of the object.
+  At zero it sets the hit element to 0x1C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,6 +25,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC51C|aiAttack_windupAndStrikeFrontPanel_80FC51C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-call branch (AttackElement zero) sets AttackElement to 4, anim to 5, calls battle_spawnTempAttackB11,
+    plays sound 0xB0, calls object_setCounterTime with 0xC, and sets StepTimer to 0x1E.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC51C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: loc_80FC558 runs when the timer equals 0x14. It spawns a collision at PanelX plus front direction
+    and PanelY (ai_spawnAttackCollision with r2 = 1), then spawns an effect at the same panel's screen
+    coordinates via spawn_t1_0x0_EffectObject.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer passes zero it writes 0x1C to HitElement. The dispatch table in sub_80FC5FA ends
+    at 0x18, so 0x1C is not visible there. This may be a longer table or a value handled elsewhere, which
+    the context does not show.
 open_questions:
 - The attack's game-level identity (which chip or move it represents) is not shown, and the meaning of the timer
   values 0x14 and 0x1E is inferred only from the code.
@@ -34,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

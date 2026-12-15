@@ -1,9 +1,10 @@
 name: sub_80FA5B4
 address: '0x080FA5B4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_slideAcrossPanelsStep_80FA5B4. Moves the attacking object across panels using
-  its X velocity, updates its panel and collision data each frame, and ends the slide after a timer or a stop condition.'
+status: probable
+summary: 'Proposed name: aiAttack_slideAcrossPanelsStep_80FA5B4. Slides the attacking object across panels
+  by adding its X velocity each frame, updating its panel and collision data. The slide ends when AiAttackParam
+  is set or the timer runs out, then it calls sub_80FABEC and sets HitElement to 0x14.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,6 +26,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA5B4|aiAttack_slideAcrossPanelsStep_80FA5B4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each later frame adds XVelocity to X, then calls object_setPanelsFromCoordinates and object_updateCollisionPanels.
+    This matches moving across panels while keeping panel data current.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA5B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If PanelX differs from the value saved at the start of the frame, it calls object_setCollisionRegion
+    with 1. Before that it clears the collision region when the flags match. Both callees are confirmed,
+    so the per-frame collision update is supported.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The slide ends when AiAttackParam is nonzero. Otherwise it ends when StepTimer counts down past
+    zero. Then it calls sub_80FABEC and sets HitElement to 0x14.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first call sets AttackElement to 4, sets CurAnim to 0x16, plays sound 0xF0, calls sub_80D4C0A
+    to spawn a linked child, and computes StepTimer by dividing a scaled value with svc 6. The summary
+    does not mention this setup, but it does not contradict it.
 open_questions:
 - Whether this is a charge, a dash or a slide attack is not stated. The meaning of sub_80FABEC and the per-alliance
   mask table at byte_80FA63C is unknown.
@@ -36,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_812BDC0
 address: '0x0812BDC0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_dispatchSubStateHandler_812BDC0. Calls one of four state handlers picked from a
-  table by the byte at r5+0xc, one step per frame.'
+status: probable
+summary: 'Proposed name: battle_dispatchSubStateHandler_812BDC0. Battle-side sub-state dispatcher called
+  from the battle custom-screen frame function.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +21,13 @@ evidence:
   detail: The four targets (a counter check, a timer-then-chatbox script, and an RFU menu cancel handler) come from
     different subsystems, so the table is only a generic dispatcher and its purpose is not clear from the targets
     alone.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The battle prefix rests on the caller battle_runCustomScreenFrame, which is only a probable
+    entry. The table also includes rfu_menuHandleCancelBtn, a link-related handler, so the battle label
+    is only weakly supported.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BDC0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
 - Which object or screen owns the state byte at r5+0xc, and what the four states represent in game terms.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

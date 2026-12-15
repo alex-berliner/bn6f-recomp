@@ -1,9 +1,9 @@
 name: sub_80DEE84
 address: '0x080DEE84'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_destroyInstance_80DEE84. Destroys the battle object by calling the generic
-  destructor, which frees its panel reserves, collision data, and memory.'
+status: probable
+summary: 'Proposed name: battleObject_destroyInstance_80DEE84. Destroys a battle object by calling the
+  generic battle-object destructor object_genericDestroy with the object in r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +15,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DEE84|battleObject_destroyInstance_80DEE84' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly is a bare push, a bl to object_genericDestroy, and a pop. The function does nothing
+    beyond forwarding the object pointer.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DEE84' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C comment and destroy_object_sub_80DEE84 state that this is the standard teardown with nothing
+    type-specific. The C passes R5 straight to call_object_genericDestroy_sub_80DEE84.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_genericDestroy is confirmed and releases the panel tile reserves, collision data, and
+    memory, so the destruction described in the summary is carried out by that callee.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The context does not show which state or event triggers this destroy path.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

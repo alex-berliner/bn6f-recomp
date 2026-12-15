@@ -1,9 +1,10 @@
 name: sub_80EE748
 address: '0x080EE748'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_tickChargeAndFireShot_80EE748. Counts down the charge phase, then spawns the shot
-  object at the front panel with a sound effect and arms the hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_tickChargeAndFireShot_80EE748. First attack phase: when the step timer
+  runs out, it spawns the shot at the front panel and plays sound 0xF3, then counts ChargeCycles down
+  and sets HitElement to 8 when that reaches zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE748|aiAttack_tickChargeAndFireShot_80EE748' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: With AttackElement at 0, the step timer is decremented and the function returns while it stays
+    above 0. At zero it sets ChargeCycles to 10 and AttackElement to 4, then calls battle_spawnLinkedType3
+    using the front direction and PanelX and PanelY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE748' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Sound effect 0xF3 is played right after the spawn through PlaySoundEffect.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The shared tail at loc_80EE792 counts ChargeCycles down and writes 8 to HitElement when it reaches
+    zero. This is the arming step the summary describes.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller, sub_80EE6FC, dispatches later phases of the same attack, which fits a charge-and-fire
+    phase.
 open_questions:
 - The exact attack name and the identity of the spawned object type 0x95 are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

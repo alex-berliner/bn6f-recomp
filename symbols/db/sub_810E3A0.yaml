@@ -1,9 +1,9 @@
 name: sub_810E3A0
 address: '0x0810E3A0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_pickRandomAlliancePanel_810E3A0. Looks up an alliance-dependent panel effect entry
-  and then picks a random panel for it.'
+status: probable
+summary: 'Proposed name: aiAttack_pickRandomAlliancePanel_810E3A0. Looks up an alliance-dependent panel
+  effect entry from a fixed table, then calls the random panel picker.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E3A0|aiAttack_pickRandomAlliancePanel_810E3A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads r3 with the address of byte_810E3B0, calls GetAllianceDependentPanelParamArgs,
+    then calls sub_8015C94 and returns. The lookup's result is not stored or passed explicitly, so the
+    picker presumably reads it from shared state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E3A0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: byte_810E3B0 is a 16-byte table whose two 8-byte entries differ in their non-zero byte (0x20
+    at offset 0 and at offset 12), which fits a per-alliance parameter lookup.
 open_questions:
 - The meaning of the byte_810E3B0 table values and the exact filter for the panel choice are not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80E619E
 address: '0x080E619E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_panelMarkerEffectSpawnDimming_80E619E. Spawns dimming regions on the marked panels,
-  waits about half a second, then ends the effect action.'
+status: probable
+summary: 'Proposed name: battle_panelMarkerEffectSpawnDimming_80E619E. Spawns a dimming region on each
+  of the marked panels (count in Param3, list at object offset 0x60), waits 30 frames, then sets the current
+  action to 0xC and clears the phase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +22,24 @@ evidence:
   date: '2026-12-11'
   detail: The callee name battle_spawnDimmingRegionAndLinkPanelActor describes a dimming region placed on a panel,
     which matches the loop.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first pass runs only when PhaseInitialized is 0. It loops Param3 times, loading a panel
+    byte from the list at offset 0x60 and calling battle_spawnDimmingRegionAndLinkPanelActor on each one.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E619E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer is set to 0x1E (30 frames, about half a second at 60 fps), and PhaseInitialized is
+    set to 4 to mark the setup as done.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later calls decrement the timer. When it is no longer positive, CurAction is set to 0xC and
+    CurPhaseAndPhaseInitialized is cleared, which ends the effect action.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The phase dispatcher calls this handler for the current phase, which fits its role as one phase
+    of the panel marker effect.
 open_questions:
 - The meaning of the 0xC action it jumps to is not shown here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

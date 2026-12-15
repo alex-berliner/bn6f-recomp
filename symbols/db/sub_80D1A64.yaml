@@ -1,10 +1,11 @@
 name: sub_80D1A64
 address: '0x080D1A64'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchPanelHitAction_80D1A64. Per-frame update for a panel-placed battle
-  object: removes its collision, spawns a panel hit effect, runs the action for its current state from a jump table
-  unless time is stopped, and destroys it when the battle is over.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchPanelHitAction_80D1A64. Per-frame update for a panel-placed
+  hit object. It removes collision and spawns a panel hit effect. When the battle is over it clears collision
+  and destroys the object. Otherwise, unless time is stopped, it runs the handler for CurAction from a
+  two-entry table (action 0 waits a timer, action 4 breaks the panel), then presents collision.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,33 @@ evidence:
   date: '2026-12-11'
   detail: It indexes a jump table by CurAction and calls either object_waitTimerThenSetAction4 or battle_stateBreakPanelHit,
     and it spawns a panel hit effect at the start of each frame.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first calls are object_removeCollisionData and battleObject_spawnHitEffectAtPanel_801A100,
+    matching the summary's collision removal and panel hit effect.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1A64' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A nonzero battle_isBattleOver result jumps to loc_80D1A98, which clears the collision region
+    and sets the state to DESTROY. This matches the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When battle_isTimeStop is clear, the code loads CurAction as a byte, indexes the table at off_80D1AA8,
+    and calls the handler through mov lr, pc and bx r1. The table holds object_waitTimerThenSetAction4
+    and battle_stateBreakPanelHit.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When time is stopped, the code branches to loc_80D1A92 and only calls object_presentCollisionData,
+    so the action is skipped. This matches the summary's frozen-during-time-stop behaviour.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - Which CurAction values map to which table entries beyond the two listed, and whether the table has more entries.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

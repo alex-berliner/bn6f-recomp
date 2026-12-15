@@ -1,9 +1,12 @@
 name: sub_811581C
 address: '0x0811581C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chargeTargetPanelTick_811581C. Runs one frame of an attack charge: picks or locks
-  the target panel, counts the charge timer down, and sets the hit element when the charge completes.'
+status: probable
+summary: 'Proposed name: aiAttack_chargeTargetPanelTick_811581C. On its first frame, picks or locks the
+  target panel (a random other panel if flag 0x2000 is set, otherwise the target object''s panel). Each
+  frame it counts the charge timer down. When the timer reaches zero it sets the animation to 2, starts
+  a counter of 0x3c, reloads the timer from ChargeCycles, plays a sound, and sets HitElement to 4. It
+  always highlights the target panel at the end.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,6 +26,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811581C|aiAttack_chargeTargetPanelTick_811581C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is zero, the function sets it to 1 and sets the animation to 1. It then picks
+    the target panel, either from battle_pickRandomOtherPanel when object_getFlag returns bit 0x2000,
+    or from the target object's stored panel coordinates. This matches the panel pick or lock in the proposed
+    meaning.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811581C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The StepTimer is decremented every frame. When it hits zero, the function sets the animation
+    to 2, calls object_setCounterTime with 0x3c, reloads the timer from ChargeCycles, plays a sound, and
+    sets HitElement to 4. This matches the charge completion in the proposed meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The random-pick branch stores r1 as the Y panel. r1 still holds 0x2000 at that point unless
+    the callee changes it, so this looks odd. It does not change the overall meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_sweepHighlightTargetPanel is called on every frame at the end. The caller ai_attackDispatchByHitElement6
+    dispatches to this handler by hit element, which fits its role as an attack step.
 open_questions:
 - The exact meaning of HitElement 4 and of the sound ID 0x88 is not given in the context. The name is based on the
   charge timer and target selection, not on confirmed game terms.
@@ -34,3 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

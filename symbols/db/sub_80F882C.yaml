@@ -1,9 +1,10 @@
 name: sub_80F882C
 address: '0x080F882C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_pickAndReservePanel_80F882C. Picks a target panel for an enemy attack through
-  the panel-choose callback, reserves it, and starts the move.'
+status: probable
+summary: 'Proposed name: aiAttack_pickAndReservePanel_80F882C. Picks a target panel for an enemy attack
+  through the panel-choose callback, reserves it, and starts the move. If the object cannot move or no
+  panel is chosen, it clears HasMoved and exits the attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F882C|aiAttack_pickAndReservePanel_80F882C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code first checks object_canMove. If the object is blocked, it jumps to loc_80F8872, which
+    clears HasMoved and calls object_exitAttackState. That failure path is not in the existing summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F882C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the success path it loads per-alliance values from byte_80F8880, calls the PanelChooseCallback
+    with TargetObjectPtr, and stores the returned values into FuturePanelX and FuturePanelY. It then calls
+    object_reservePanel, which matches the picking and reserving steps.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After reserving, it sets the CANNOT_SLIDE flag, sets CurAnim to 4, sets StepTimer to 3, sets
+    HasMoved to 1, and sets HitElement to 4. These are the start-of-move steps the meaning describes.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is entry 0 of the jump table in sub_80F87FE (sub_80F882C+1), so it is the first phase handler
+    of the attack.
 open_questions:
 - The caller sub_80F87FE is not named, so it is unclear whether this is the main panel-pick step or one branch of
   a larger attack. It also overlaps with ai_attackMoveToPanel, which is listed as a callee of sub_80F8B44.
@@ -31,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

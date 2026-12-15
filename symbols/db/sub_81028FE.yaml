@@ -1,9 +1,11 @@
 name: sub_81028FE
 address: '0x081028FE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnCrackPanelTick_81028FE. Runs one frame of a timed attack step that spawns
-  a crack panel effect on the target panel and then marks the hit element as a follow-up hit'
+status: probable
+summary: 'Proposed name: aiAttack_spawnCrackPanelTick_81028FE. Runs a 15-frame attack step. On its first
+  frame it sets the animation and counter time and marks the attack as started. At frame 4 it spawns a
+  crack panel effect on the target panel. After the timer passes 14 it sets HitElement to 8 as the follow-up
+  hit.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +19,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81028FE|aiAttack_spawnCrackPanelTick_81028FE' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call, when AttackElement is zero, the code sets CurAnim to 9, calls object_setCounterTime
+    with 8, resets StepTimer and sets AttackElement to 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81028FE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When StepTimer equals 4, it loads TargetPanelX, TargetPanelY, InitFlag, AttackBoost2 and Damage,
+    then calls battle_setupCrackPanelEffect. This is the crack panel spawn.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: StepTimer is incremented each frame and compared with 0x0E. When it is greater than 14, HitElement
+    is set to 8, which marks the follow-up hit.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_8102896 calls this function when HitElement is 4, so the dispatcher relies on this step
+    to set HitElement to 8 later.
 open_questions:
 - The meaning of hit element 8 and the exact name of the caller sub_8102896 are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

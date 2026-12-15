@@ -1,9 +1,11 @@
 name: sub_8106238
 address: '0x08106238'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_stayOnPanelAndWait_8106238. Holds the battle object on its current panel for a
-  short pause, or ends the attack if the object cannot move.'
+status: probable
+summary: 'Proposed name: aiAttack_stayOnPanelAndWait_8106238. On first entry, checks whether the object
+  can move. If it can, it plays a pause animation, sets the future panel to the current panel, and starts
+  a 4-frame timer. If it cannot, it plays another animation and ends the attack state. Later calls count
+  the timer down and then set HitElement to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +18,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106238|aiAttack_stayOnPanelAndWait_8106238' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the first-entry check, the code calls object_canMove and branches on the zero flag to
+    loc_810626A when movement is blocked. That path sets CurAnim to 0x14 and calls object_exitAttackState_801171C,
+    which matches the 'ends the attack if the object cannot move' part.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106238' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When movement is allowed, the code sets CurAnim to 0x15, copies PanelX and PanelY into FuturePanelX
+    and FuturePanelY, and sets StepTimer to 4. The object therefore stays on its current panel for a short
+    pause.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The later branch decrements StepTimer and writes 8 to HitElement when the timer expires, which
+    fits the wait-then-advance pattern.
 open_questions:
 - The meaning of the 0x14 and 0x15 animation IDs is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

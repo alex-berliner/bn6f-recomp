@@ -1,9 +1,10 @@
 name: sub_8105C72
 address: '0x08105C72'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_holdTimerThenExitAttack_8105C72. Holds the attack for a duration taken from the
-  attack data, then sets a final animation and ends the current attack state.'
+status: probable
+summary: 'Proposed name: aiAttack_holdTimerThenExitAttack_8105C72. Attack step that holds for the AttackBoost2
+  frame count from the attack data, counting down a timer. When the timer ends it sets the object''s animation
+  to 0x14 and calls object_exitAttackState_801171C to leave the attack state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   date: '2026-12-11'
   detail: On first entry it sets AttackElement to 4 and loads StepTimer from AttackBoost2. On later calls it counts
     the timer down, then sets animation 0x14 and calls object_exitAttackState_801171C once the timer runs out.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call, AttackElement is 0 and the code sets it to 4, copies AttackBoost2 into StepTimer,
+    and returns. This is the timer-start path.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C72' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later calls the code decrements StepTimer and returns while it is still above zero. When
+    it reaches zero it writes 0x14 to oBattleObject_CurAnim and calls object_exitAttackState_801171C,
+    which matches the summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly confirms the same flow: strb of 4 into AttackElement, ldrb of AttackBoost2 into
+    StepTimer, the sub/strh/bgt countdown, mov of 0x14 into CurAnim, then bl to object_exitAttackState_801171C.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of AttackBoost2 as a duration, and what animation 0x14 represents, are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

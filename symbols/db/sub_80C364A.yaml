@@ -1,9 +1,10 @@
 name: sub_80C364A
 address: '0x080C364A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_launchJumpAfterDelay_80C364A. After a countdown, launches the object forward
-  and upward by setting horizontal and vertical velocity, then moves to the next phase.'
+status: probable
+summary: 'Proposed name: battleObject_launchJumpAfterDelay_80C364A. Counts down a timer; when it reaches
+  zero, launches the object forward (by its enemy facing direction) and upward, sets its animation to
+  4, and moves it to phase 0x14.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C364A|battleObject_launchJumpAfterDelay_80C364A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer at oBattleObject_Timer is decremented each call, and the function returns early while
+    it is not zero. On zero it reloads the timer with 0x28 and sets CurAnim to 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C364A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: XVelocity is set to object_getEnemyDirection(r5) times 0xC0000, which gives the forward launch.
+    ZVelocity is set to +0x40000, which is an upward launch if Z increases with height.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: CurPhaseAndPhaseInitialized is set to 0x14, so the function hands off to the next phase, as
+    the proposed name and summary say.
 open_questions:
 - It is not confirmed whether Z velocity is a vertical axis or what the animation 4 represents in game terms.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

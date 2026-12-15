@@ -1,9 +1,10 @@
 name: sub_80F65EE
 address: '0x080F65EE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_initTurnVarsAndTarget_80F65EE. Initializes the enemy AI attack variables for a
-  new turn, including difficulty, attack duration, panel chooser and the opposing player target'
+status: probable
+summary: 'Proposed name: aiAttack_initTurnVarsAndTarget_80F65EE. Initializes the enemy AI attack variables
+  for a new turn: difficulty tier, init flag, attack parameters, attack duration, panel chooser callback,
+  the opposing player target, and an attack state set through object_setAttack0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,25 @@ evidence:
   detail: It stores the difficulty tier, clears the init flag, loads attack params and duration, sets the panel
     chooser callback to ai_pickPanelMatchingFlagsNearObject, finds the opposing side's player as target, and then
     sets attack state 0xA.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores the result of battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AiDifficultyTier
+    and clears oAIAttackVars_InitFlag, which matches the difficulty and init setup in the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F65EE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores battle_getAiAttackDuration's result to oAIAttackVars_AttackDuration and the address
+    of ai_pickPanelMatchingFlagsNearObject+1 to oAIAttackVars_PanelChooseCallback.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It computes the opposing alliance by XOR-ing the object's Alliance with 1, passes it to battle_findPlayer,
+    and stores the result in oAIAttackVars_TargetObjectPtr. This is the opposing player target.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battle_aiTurnHandler is described as picking an attack-init branch each turn, which
+    supports the 'for a new turn' part of the meaning. The final object_setAttack0 call with 0xA is not
+    described in the summary, so the exact state it sets is unclear.
 open_questions:
 - The meaning of attack state 0xA is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

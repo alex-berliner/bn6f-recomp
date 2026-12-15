@@ -1,9 +1,9 @@
 name: sub_80A8980
 address: '0x080A8980'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_npcReleaseMapObjectSlot_80A8980. Releases the overworld map object slot for an NPC by
-  calling FreeOverworldMapObject.'
+status: probable
+summary: 'Proposed name: ow_npcReleaseMapObjectSlot_80A8980. Releases an overworld map object slot by
+  calling FreeOverworldMapObject, with no other work.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +16,20 @@ evidence:
   date: '2026-12-11'
   detail: The whole body is a push, a call to FreeOverworldMapObject and a pop, so it only releases the object slot
     and does nothing else.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is a push, a single bl to FreeOverworldMapObject, and a pop. It does nothing else,
+    so the meaning is just the release of the map object slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8980' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee FreeOverworldMapObject clears the active bit, frees the slot and unmarks it in the
+    sprite system, which matches a slot release.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The link to NPCs in the name rests only on the caller dispatchTableCall indexing a 4-entry table.
+    The context does not show which NPC uses this entry, so the NPC part is inferred.
 open_questions:
 - Dispatch through off_80A8884 is generic, so it is not confirmed that this entry is an NPC state. The table contents
   are not given.
@@ -27,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

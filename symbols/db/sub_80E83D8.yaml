@@ -1,9 +1,10 @@
 name: sub_80E83D8
 address: '0x080E83D8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchFreezeActionStep_80E83D8. Runs the freeze-phase action routine picked
-  by the object''s current action index: screen dim, chip name banner, mirrored object spawn, or screen undim.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchFreezeActionStep_80E83D8. Runs the freeze phase action routine
+  picked by the object''s current action value: screen dim, chip name banner, mirrored object pair spawn,
+  or screen undim.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,23 @@ evidence:
   date: '2026-12-11'
   detail: The four callees are screen dim, screen undim, chip name drawing and mirrored object spawning, which fit
     a freeze sequence that darkens the screen, shows a banner, and then restores the screen.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The routine loads a pointer table at off_80E83EC and reads one word from it at offset CurAction
+    (oBattleObject_CurAction), then calls it through blx-style mov lr, pc / bx r1. Each table entry is
+    one of the four named callees, in order: dim, drawChipName, spawnMirroredObjectPair, undimScreen.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E83D8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The action value is used directly as a byte offset into the table, not scaled by 4, so the engine's
+    action values must step by 4 for the four entries to line up. The code does not show this, so it is
+    worth checking against the action setters.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only caller, t4_0x6f_80E83B8, is described as the per-state handler for a time freeze object
+    that starts the freeze, runs a middle step and ends it. The four callees match the start, middle and
+    end steps of that handler.
 open_questions:
 - The exact order of the four actions in the freeze sequence is set by the state values, which are not shown here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

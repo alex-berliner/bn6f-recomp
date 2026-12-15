@@ -1,9 +1,10 @@
 name: sub_80D2E94
 address: '0x080D2E94'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnOnPanelLinked_80D2E94. Spawns a type 3 child battle object at a given
-  panel and links it back to the calling object, copying its alliance and direction flip.'
+status: probable
+summary: 'Proposed name: battleObject_spawnOnPanelLinked_80D2E94. Spawns a type 3 child battle object
+  (object index 0x72) on the given panel, links it to the calling parent object, copies the parent''s
+  alliance and direction flip, and sets the new object''s header flag 0x10.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2E94|battleObject_spawnOnPanelLinked_80D2E94'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly passes 0x72 to object_spawnType3, then, if the spawn succeeded, writes the panel
+    X and Y, the damage counter disabler from r6, RelatedObject1Ptr set to the parent (r5), ExtraVars+8
+    from r7, and copies AllianceAndDirectionFlip from the parent.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2E94' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly ORs 0x10 into the new object's header Flags, which the summary does not mention
+    but the readable C does.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The new object is returned in r5, and the parent is restored. This is consistent with a spawner
+    that hands back the child.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_80E5988 is only a hypothesis, so it supports the meaning only weakly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The identity of the spawned object type 0x72 and the game event that calls this spawn through sub_80E5988 are
   not known from this context.
@@ -28,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_81453F0
 address: '0x081453F0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_stepConnectionStateMachine_81453F0. Runs one step of the wireless link connection state
-  machine by dispatching on the current step code and issuing the matching adapter request.'
+status: probable
+summary: 'Proposed name: rfu_stepConnectionStateMachine_81453F0. Runs one step of the wireless link connection
+  state machine. It dispatches on the step code in byte_200FE04 and issues the matching RFU adapter request.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -23,6 +23,28 @@ evidence:
   date: '2026-12-11'
   detail: Before the switch, it can call e_advanceScrollWrap when the flag at +7 is set. This is a small side task
     of the same state object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function reads the step code at eStruct200FE00+0x4 and subtracts 1. It then runs a 23-entry
+    jump table, with a default branch for out-of-range values.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81453F0' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each case ends in a call to an rfu_REQ_* function, such as rfu_REQ_configSystem, rfu_REQ_startSearchChild,
+    rfu_REQ_startSearchParent and rfu_REQ_reset. This matches 'issuing the matching adapter request'.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Before the dispatch it calls rfu_waitREQComplete, so each step waits for the previous request
+    to finish. It also sets a flag at +0xE and calls e_advanceScrollWrap when the byte at +0x7 is set.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Some cases call rfu_softResetLinkState and rfu_fireConnCallbackAndClearState to reset the state
+    and fire the connection callback, which fits a state machine that also handles teardown.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly is cut off partway through the jump table, so the remaining cases are not visible.
+    The 'one step' reading still holds for the parts shown.
 open_questions:
 - The exact meaning of each numbered step is not known from this context, and the jump table is cut off in the listing.
   The name covers only the dispatch role.
@@ -34,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

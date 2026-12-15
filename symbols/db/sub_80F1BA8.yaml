@@ -1,9 +1,10 @@
 name: sub_80F1BA8
 address: '0x080F1BA8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_dispatchAttackStepByHitElement_80F1BA8. Looks up the attack step routine for the current
-  hit element in a small table and calls it.'
+status: probable
+summary: 'Proposed name: ai_dispatchAttackStepByHitElement_80F1BA8. Calls the step routine for the current
+  HitElement. It loads a word from a small pointer table at off_80F1BBC, using the raw HitElement byte
+  as the byte offset. Element 0 gives sub_80F1BC4 and element 4 gives ai_attackStepTimer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1BA8|ai_dispatchAttackStepByHitElement_80F1BA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads the table base, reads HitElement with ldrb, loads the entry with ldr r1,[r1,r0],
+    then calls it with mov lr,pc and bx r1. This is a table dispatch keyed by HitElement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1BA8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table has two word entries at offsets 0 and 4. Because the index is used directly as a byte
+    offset, only element values 0 and 4 map to valid entries, which matches the two callees.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: playerObject_update_80EA484 is listed as the caller and runs the current attack action per frame,
+    which fits a per-frame step dispatcher.
 open_questions:
 - The meaning of table entry 0 (sub_80F1BC4) is unknown, since it has no description in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80CFFB0
 address: '0x080CFFB0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_restartPanelActionTimer_80CFFB0. Resets a battle object''s action timer to
-  15 and switches it to action 4.'
+status: probable
+summary: 'Proposed name: battleObject_restartPanelActionTimer_80CFFB0. Sets the object''s timer to 15
+  and its current action to 4, then returns 4 in r0. It does not check whether the object was already
+  running, so ''restart'' describes its use rather than what it does.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFFB0|battleObject_restartPanelActionTimer_80CFFB0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly stores 0xF (15) with strh to oBattleObject_Timer and 4 with strb to oBattleObject_CurAction,
+    then returns. The C matches this exactly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFFB0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is entry 0 of the action jump table off_80CFFA0 used by sub_80CFF62, so it runs as the object's
+    action handler when CurAction is 0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of action 4 and the reason for the 15-frame timer are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

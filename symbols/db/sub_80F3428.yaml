@@ -1,9 +1,11 @@
 name: sub_80F3428
 address: '0x080F3428'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80F3428. Looks up the current attack step handler from
-  a jump table indexed by the HitElement value and calls it.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80F3428. Dispatcher for the attack step handlers.
+  It reads HitElement as a byte offset into a table of word pointers, loads the handler at that offset,
+  and calls it. The table entries are 4 bytes apart, so HitElement values 0x00 to 0x20 in steps of 4 select
+  the handlers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +21,18 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3428|aiAttack_dispatchHitElementHandler_80F3428'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads the table address off_80F343C, reads HitElement with ldrb, and uses it directly as
+    the offset in 'ldr r1, [r1,r0]'. Because the table holds 4-byte words, the HitElement values 0x14
+    and 0x18 used elsewhere are valid word offsets.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3428' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls the selected handler with 'mov lr, pc; bx r1', so it works as a jump-table dispatch.
+    The table lists nine handlers, including the probable callees ai_attackStepTargetPanel, ai_attackCommitStepMove,
+    ai_attackStepSubstepHitBranch, ai_stepRowAttackSweep and ai_attackCycleStrikes.
 open_questions:
 - The byte-index into a word table looks odd, so the exact indexing scheme should be checked. The caller sub_80F2A1E
   is not named in this context.
@@ -30,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

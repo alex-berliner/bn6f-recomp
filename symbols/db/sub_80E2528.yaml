@@ -1,10 +1,10 @@
 name: sub_80E2528
 address: '0x080E2528'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_reserveAndReleasePanel_80E2528. Reserves the panel under the related object
-  when the battle object first runs, spawns a linked type 30 object, and releases the reservation later, then moves
-  the object to its next action.'
+status: probable
+summary: 'Proposed name: battleObject_reserveAndReleasePanel_80E2528. On first run, reserves the panel
+  under the related object and spawns a linked type 30 object. While the Param2 flag stays set, it keeps
+  holding. When the flag clears, it releases the reservation, sets CurAction to 0xC, and clears the phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +22,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2528|battleObject_reserveAndReleasePanel_80E2528'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When PhaseInitialized is zero, the assembly reads RelatedObject1Ptr, calls object_reservePanel
+    with its PanelX and PanelY, sets the byte at r5+5 to 1, and calls battle_spawnType30Linked with Param1
+    in r4. It then sets PhaseInitialized to 4.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2528' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If Param2 is zero, the code calls object_removePanelReserve on the same panel, stores 0xC into
+    CurAction, and zeroes CurPhaseAndPhaseInitialized. This matches the release step in the summary.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The return value is Param2 while the object still waits, and zero otherwise. This matches the
+    C comment.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C ignores the return value of object_reservePanel, even though its callee description says
+    the claim can fail. This does not change the stated meaning.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The exact role of the type 30 linked object and of the Param1 and Param2 fields is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -32,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

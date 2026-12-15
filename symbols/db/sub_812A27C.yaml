@@ -1,9 +1,10 @@
 name: sub_812A27C
 address: '0x0812A27C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: linkScene_tickWirelessStateMachine_812A27C. Each frame, advances the wireless link connection
-  and runs the handler for the current link state, such as restarting a transfer or starting a dialog.'
+status: probable
+summary: 'Proposed name: linkScene_tickWirelessStateMachine_812A27C. Each frame, runs the RFU link update,
+  then calls the handler chosen by the state byte at offset 0xC of r5. The state value is used directly
+  as a byte offset into a table of handler pointers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,23 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A27C|linkScene_tickWirelessStateMachine_812A27C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function first calls t3_rfuCheckAndSpinUpdate, then loads the state byte from [r5,#0xc]
+    and calls the handler at the matching entry of the table at off_812A294. This matches the proposed
+    name and summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A27C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds nine handlers, including rfu_restartLinkTransfer and npc_dialogBranchStep, which
+    fits the summary's examples of restarting a transfer or starting a dialog. The caller sub_812A224
+    is described as running the handler for the current scene state, which is consistent with this dispatch.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The load is ldr r1, [r1,r2] with an unscaled byte, so state values such as 0x08, 0x14 and 0x18
+    act as byte offsets into the table. The summary does not mention this, but it does not contradict
+    it.
 open_questions:
 - The purpose of each of the nine state handlers is only partly known. sub_812A2B4, sub_812A2EC, sub_812A350, sub_812A3FC
   and sub_812A494 have no descriptions.
@@ -28,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

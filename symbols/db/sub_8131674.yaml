@@ -1,9 +1,9 @@
 name: sub_8131674
 address: '0x08131674'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pet_resetCurNaviStatByte0A_8131674. Writes the value 6 to byte offset 0x0A in the current
-  PET navi''s stat block.'
+status: probable
+summary: 'Proposed name: pet_resetCurNaviStatByte0A_8131674. Sets byte offset 0x0A of the current PET
+  navi''s stat block to 6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131674|pet_resetCurNaviStatByte0A_8131674' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function calls GetCurPETNavi, then passes offset 0x0A in r1 and value 6 in r2 to SetNaviStats203CCE0Byte.
+    It does exactly one byte write and nothing else.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131674' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller pet_applyStatModsToCurNavi re-initializes the same stat block at 203CCE0 before applying
+    overrides. That supports the 'reset' wording in the name, but the function itself only writes a fixed
+    value.
 open_questions:
 - The game meaning of stat byte 0x0A and the value 6 is not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

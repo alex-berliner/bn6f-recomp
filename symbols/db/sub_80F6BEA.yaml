@@ -1,9 +1,9 @@
 name: sub_80F6BEA
 address: '0x080F6BEA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchPhaseHandler_80F6BEA. Calls the attack phase handler that matches the
-  current hit element stored in the AI attack variables.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchPhaseHandler_80F6BEA. Dispatches an AI attack to the phase handler
+  that matches the current hit element stored in the AI attack variables.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6BEA|aiAttack_dispatchPhaseHandler_80F6BEA' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine reads oAIAttackVars_HitElement, indexes the word table at off_80F6BFC with it, and
+    calls the selected handler through bx r1. This is the same table dispatch pattern as sub_80F68C4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6BEA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table has five handlers. Its entry at offset 16 is sub_80F6DA0, which matches the neighbour
+    sub_80F6DA0 that counts down a timer and ends the attack. The other entries are attack-step routines
+    such as ai_attackStepToTarget and ai_attackTeleportToTargetPanel.
 open_questions:
 - The meaning of hit element values 3 and 4 in the table is not fully clear from the context alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

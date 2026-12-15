@@ -1,9 +1,10 @@
 name: sub_80A7F78
 address: '0x080A7F78'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_beastSpBeginTargetAnim_80A7F78. Sets the Beast-SP object''s animation from
-  the direction of its cursor relative to the player tile, then starts a 30-frame wait before the next state.'
+status: probable
+summary: 'Proposed name: battleObject_beastSpBeginTargetAnim_80A7F78. Sets the Beast-SP object''s animation
+  from the direction of its cursor relative to the player''s tile, then starts a 30-frame wait and moves
+  the object to state 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7F78|battleObject_beastSpBeginTargetAnim_80A7F78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function gets the player tile index, gets the cursor tile index from [r5,#0xc] and [r5,#0x10],
+    and passes both to getSoulWeaponCursorDir8. This supports the claim that it computes the cursor direction
+    relative to the player tile.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7F78' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The direction goes through ow_animVariantToAnimId and is stored at [r5,#7] before sprite_setAnimation
+    and sprite_loadAnimationData are called. This matches the claim that the animation is set from that
+    direction.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function writes 0x1e to [r5,#0x24] and 4 to [r5,#9]. The 30-frame timer and the move to
+    state 4 match the summary, and state 4 is the second handler, sub_80A7FAC, in the sub_80A7F58 table.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function begins with a call to sub_8142204 on a byte from [r7,#2], which the summary does
+    not mention. The summary is still accurate for the rest of the function. getSoulWeaponCursorDir8 is
+    described as taking camera-space coordinates, but here it receives tile indices, so the direction
+    detail depends on that helper's status being probable.
 open_questions:
 - The exact game meaning of the direction-to-animation step, such as aiming or facing, is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

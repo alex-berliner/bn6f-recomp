@@ -1,9 +1,10 @@
 name: sub_8100F38
 address: '0x08100F38'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_runDurationTimerThenExit_8100F38. Runs an attack''s duration timer: on first entry
-  it arms the timer from the attack duration, and when the timer runs out it clears the animation and ends the attack
+status: probable
+summary: 'Proposed name: aiAttack_runDurationTimerThenExit_8100F38. Waits out an attack''s duration. The
+  first call sets the attack element to 4 and arms the step timer from the attack duration. Later calls
+  count the timer down, and when it reaches zero the animation is cleared and the object leaves its attack
   state.'
 evidence:
 - method: assembly-reading
@@ -17,6 +18,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F38|aiAttack_runDurationTimerThenExit_8100F38'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first call checks whether oAIAttackVars_AttackElement is 0, then writes 4 to it and copies
+    AttackDuration into StepTimer before returning. This is the arming step described in the summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F38' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later calls decrement StepTimer, and the signed greater-than branch returns while the timer
+    is still positive. Once it is not positive, the code writes 0 to CurAnim and calls object_exitAttackState,
+    which the context describes as ending the current AI attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_8100E9C dispatches attack phase handlers by hit element, which fits this function being
+    one such phase handler.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The caller sub_8100E9C is unnamed, so the exact attack type that uses this timer is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

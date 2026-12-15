@@ -1,9 +1,9 @@
 name: sub_81185B8
 address: '0x081185B8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_makeSpriteUnscalable_81185B8. Submenu handler step that clears a sprite''s scale
-  counter and makes it unscalable.'
+status: probable
+summary: 'Proposed name: submenu_makeSpriteUnscalable_81185B8. Thin wrapper that tail-forwards to sprite_clearScaleCounterAndMakeUnscalable_804668A,
+  which zeroes the sprite''s scale counter and makes it unscalable.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +16,20 @@ evidence:
   date: '2026-12-11'
   detail: The body is a single tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A, which zeroes a sprite's
     scale counter and rebuilds it as unscalable.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is only push {lr}, bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, then pop
+    {pc}. It does no work of its own, so its meaning is whatever that callee does.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81185B8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee is confirmed and its description says it zeroes the scale/cycle counter and rebuilds
+    the sprite as unscalable, which matches the proposed name.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller is submenu_dispatchByIndex_8118344, a SubMenu state dispatcher, which fits the
+    submenu_ prefix.
 open_questions:
 - Which submenu state this handler belongs to is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

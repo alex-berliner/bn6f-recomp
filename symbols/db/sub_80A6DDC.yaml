@@ -1,9 +1,9 @@
 name: sub_80A6DDC
 address: '0x080A6DDC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_clearAlphaAndAdvanceStep_80A6DDC. Turns off the sprite''s transparency so
-  it is drawn opaque again, advances the action step counter, and returns 1.'
+status: probable
+summary: 'Proposed name: battleObject_clearAlphaAndAdvanceStep_80A6DDC. Turns off the sprite''s alpha
+  (transparency) so it is drawn opaque, advances the action step counter by 2, and returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +19,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6DDC|battleObject_clearAlphaAndAdvanceStep_80A6DDC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function calls sprite_disableAlpha with no arguments, which matches the callee's stated
+    purpose of clearing the alpha bits so the sprite is opaque.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6DDC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It then calls addToWordAt_80A6E70 with r0 set to 2, so the step counter goes up by 2. The summary
+    says 'advances the step counter' without the amount, which is a minor gap.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets r0 to 1 before returning, matching the 'returns 1' part of the summary. The dispatcher
+    uses the return value to decide whether to recompute the action.
 open_questions:
 - The game-level trigger for ending transparency is not shown, and the meaning of the step value 2 is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

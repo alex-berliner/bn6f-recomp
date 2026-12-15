@@ -1,9 +1,10 @@
 name: sub_80D172C
 address: '0x080D172C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_advanceSlideWaypoint_80D172C. Checks whether a sliding object has reached
-  its next waypoint panel and, if so, sets its velocity for the next leg and counts the step.'
+status: probable
+summary: 'Proposed name: battleObject_advanceSlideWaypoint_80D172C. Checks whether a sliding object is
+  on the panel of its current waypoint step for its alliance. If so, it sets the velocity to that step''s
+  direction times the speed and advances the step counter.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D172C|battleObject_advanceSlideWaypoint_80D172C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C and assembly both read a 4-byte step record from byte_80D1774, indexed by alliance times
+    8 plus step times 4. Each alliance has two steps.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D172C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function returns early if the panel X or Y does not match the object's PanelX and PanelY.
+    Otherwise it multiplies the step direction by the speed in ExtraVars+4, stores the result in XVelocity
+    and YVelocity, and increments ExtraVars.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battle_slideToTargetPanelTick is a per-frame slide update, which fits the waypoint
+    check.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of the table entries and of the step counter values is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

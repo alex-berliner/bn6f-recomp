@@ -1,9 +1,10 @@
 name: sub_81030A0
 address: '0x081030A0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_81030A0. Calls the attack step routine that matches the
-  current hit element of an AI attack, such as lunge or advance to future panel.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_81030A0. Reads the HitElement byte from the
+  AI attack vars, uses it as a byte offset into a three-entry handler table, and calls that attack step
+  handler (ai_startPanelLunge, ai_attackStepAdvanceFuture3 or sub_810313C).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81030A0|aiAttack_dispatchStepByHitElement_81030A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly loads a table base through off_81030B0, reads ldrb r0 from [r7, #oAIAttackVars_HitElement],
+    loads the handler with ldr r1, [r1, r0], and calls it with bx r1 after setting lr. This matches the
+    C routine.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81030A0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds three .word entries (ai_startPanelLunge+1, ai_attackStepAdvanceFuture3+1, sub_810313C+1),
+    so offsets 0, 4 and 8 select those three handlers.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine pushes and pops r7 and lr around the indirect call, so the attack vars pointer is
+    preserved, as the C comment says.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Which step sub_810313C performs is unknown, and the caller relationship is unexplained.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

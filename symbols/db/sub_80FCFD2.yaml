@@ -1,9 +1,10 @@
 name: sub_80FCFD2
 address: '0x080FCFD2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnIllusionForAttackStep_80FCFD2. Spawns an illusion copy of the attacking object
-  for the current attack step, with a different fixed parameter than the charge variant.'
+status: probable
+summary: 'Proposed name: aiAttack_spawnIllusionForAttackStep_80FCFD2. Spawns an illusion copy of the attacking
+  object for the current attack step. It packs the attack step index into the top byte of the parameter
+  word, uses a different fixed r7 value (0x101000F) than the charge variant, and calls spawnIllusionObject_80E33FA.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCFD2|aiAttack_spawnIllusionForAttackStep_80FCFD2'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads oAIAttackVars_AttackStepIndex into the top byte of r4 and uses 0 for the middle
+    byte, so it does not pack facing or animation like sub_80FCFA8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCFD2' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: r7 is pushed, overwritten with 0x101000F, then restored after the call to spawnIllusionObject_80E33FA.
+    This is the different fixed parameter the summary mentions.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_80FCB64 is the volley step function, which fits an attack-step spawn rather than
+    a charge spawn. Its status is only hypothesis, so this is supporting rather than firm evidence.
 open_questions:
 - Which attack step triggers this spawn and what the constant 0x101000F controls are not shown in the context. The
   large jump table after the function is not analysed here.
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

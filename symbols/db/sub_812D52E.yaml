@@ -1,9 +1,9 @@
 name: sub_812D52E
 address: '0x0812D52E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnEStructGroupSlot0_812D52E. Spawns the eStruct record group for slot 0 when
-  that slot is not already in use.'
+status: probable
+summary: 'Proposed name: battle_spawnEStructGroupSlot0_812D52E. Spawns the eStruct record group from byte_812C258
+  for slot 0, but only when slot 0 is not already in use.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D52E|battle_spawnEStructGroupSlot0_812D52E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm34.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls getStructFrom2008450 with index 0 and returns early if the result flags are nonzero
+    (bne to the return label). Only a free slot reaches the spawn call.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D52E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm34.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the slot is free, it calls battle_spawnEStructGroup with the table pointer byte_812C258.
+    The r2 value 0x30 is set before the check and kept through the push and pop, so it is also passed
+    to the spawn as a parameter. The summary does not mention this, but it does not contradict the meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t4_restoreBgTilemapAfterBattle reinitializes the battle-overlay eStruct array, which
+    is consistent with this slot 0 spawn during setup.
 open_questions:
 - The exact game role of the records in byte_812C258 is not known from this code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

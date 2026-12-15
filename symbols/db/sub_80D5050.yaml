@@ -1,10 +1,10 @@
 name: sub_80D5050
 address: '0x080D5050'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setupBlindEffectObject_80D5050. Sets up a blind effect battle object: places
-  it on its panel, loads its sprite and animation, adds collision, then moves it to the update state, or frees it
-  if collision setup fails.'
+status: probable
+summary: 'Proposed name: battleObject_setupBlindEffectObject_80D5050. Sets up a blind effect battle object:
+  places it on its panel, loads its sprite and animation, adds collision data, and moves it to the update
+  state, or frees it if collision setup fails.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +22,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5050|battleObject_setupBlindEffectObject_80D5050'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls object_setCoordinatesFromPanels first, then adjusts the Y and Z positions,
+    then calls sprite_load, sprite_noShadow, sprite_setAnimation, sprite_loadAnimationData and sprite_setPalette.
+    This matches the sprite and placement steps in the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5050' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_createCollisionData is called and its result tested. On success the code runs object_setupCollisionData,
+    object_setCollisionHitEffect, object_presentCollisionData, and stores CUR_STATE_UPDATE into the object's
+    state field. On failure it calls battle_clearExtraSelfRef and object_freeMemory. This matches the
+    summary's update-or-free branch.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The word "blind" does not come from this code. It comes from the caller t3_0x7e_80D5028, which
+    is described as drawing the blind effect. The name is supported by that caller description, not by
+    the body alone.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The blind effect link comes only from the caller description. The exact sprite index 0x4e and the meaning of the
   collision hit effect value 0xff are not confirmed.
@@ -33,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

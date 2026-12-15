@@ -1,10 +1,10 @@
 name: sub_80D4242
 address: '0x080D4242'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickTimedHitSequence_80D4242. Ticks a timed hit sequence: it plays sound effects
-  and fires invulnerability or hit-region actions on a timer, and ends the phase when the timer runs out or the
-  battle is over.'
+status: probable
+summary: 'Proposed name: battleObject_tickTimedHitSequence_80D4242. One frame of a periodic attack object:
+  it plays its sound and spawns its attack on separate timers, and ends the phase when its lifetime runs
+  out or the battle is over.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +21,36 @@ evidence:
   detail: 'On a counter reaching zero it plays a sound from a byte table indexed by Param1 with PlaySoundEffect,
     and on another counter it calls one of four actions by Param1: battle_grantAllianceInvulnerability, sub_80D4392,
     battle_spawnCollisionHitRegion or battle_spawnPanelCollisionRegion.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If battle_isBattleOver returns nonzero, the code jumps to the phase-end write that stores 8.
+    The C follows this with its 'if (... == 0)' guard. The callee's own description says 0 means the battle
+    should end, which conflicts with this branch. The branch logic is what this summary relies on.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4242' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A sound timer in ExtraVars+8 counts down. When it hits zero, it reloads from params+3 and calls
+    PlaySoundEffect with a halfword from byte_80D42A8 indexed by Param1 times 2.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A spawn timer in ExtraVars+4 counts down. When it hits zero, it reloads from params+1 and calls
+    the routine picked from off_80D4298 by Param1 times 4. The table holds battle_grantAllianceInvulnerability,
+    sub_80D4392, battle_spawnCollisionHitRegion, and battle_spawnPanelCollisionRegion, so the attack type
+    decides between invulnerability and hit-region actions.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The lifetime counter in Timer2 is decremented each frame. When it reaches zero, the phase is
+    set to 8 (PHASE_END) and the function returns that value. Otherwise it returns the remaining lifetime.
+    sub_80D41FC is the caller.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - Which attack or move this sequence represents, and what sub_80D4392 and sub_80D42B0 do, are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

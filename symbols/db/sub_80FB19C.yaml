@@ -1,10 +1,12 @@
 name: sub_80FB19C
 address: '0x080FB19C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_startMoveToFuturePanel_80FB19C. Starts the attack''s panel move: copies the future
-  panel into the current panel, releases the old reservation, updates coordinates and collision, sets the moving
-  flag, then waits on a short timer before advancing.'
+status: probable
+summary: 'Proposed name: aiAttack_startMoveToFuturePanel_80FB19C. A two-phase AI attack step. On the first
+  call it starts the move to the future panel: it sets AttackElement to 4, sets the animation to 3, copies
+  the future panel coordinates into the current panel, removes the panel reservation, updates coordinates
+  and collision, clears flag 0x40, sets the currently-moving flag, and arms a 10-tick step timer. On later
+  calls it counts the timer down and, when it expires, sets HitElement to 8 to advance to the wait step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +23,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB19C|aiAttack_startMoveToFuturePanel_80FB19C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is zero, the code sets it to 4, sets CurAnim to 3, copies FuturePanelX and
+    FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve, object_setCoordinatesFromPanels
+    and object_updateCollisionPanels. This matches the summary's move steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB19C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code clears flag 0x40 with object_clearFlag, sets the CURRENTLY_MOVING_1 bit with object_setFlag1,
+    and stores 10 into StepTimer, which matches the moving flag and short timer in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is nonzero, the code decrements StepTimer and, once it is no longer positive,
+    writes 8 to HitElement. This is the advance step, which sub_80FB114 then dispatches to ai_attackStepWaitByDuration.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The release of the reservation happens after the panel copy, so the summary's order is slightly
+    loose, but the summary's overall description still holds.
 open_questions:
 - The exact meaning of HitElement value 8 and the caller sub_80FB114 are not in the context, so the step ordering
   is inferred from the code alone.
@@ -32,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

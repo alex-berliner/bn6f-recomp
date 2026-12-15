@@ -1,9 +1,11 @@
 name: sub_8148884
 address: '0x08148884'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_linkStateMachineTick_8148884. Runs one update of the wireless link state machine, handling
-  parent ready flags, state sends, and reset or disconnect cases'
+status: probable
+summary: 'Proposed name: rfu_linkStateMachineTick_8148884. Runs one update of the wireless link state
+  machine: it waits while the change flag is set, runs one connection step, handles parent-ready and peer-change
+  flags, refreshes peer slots, sends link state, and dispatches on the link state code to handle resets
+  and disconnects.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +22,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148884|rfu_linkStateMachineTick_8148884' bn6f |
     grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function first spins while rfuLinkStateChangeFlag equals 1, then calls sub_81453F0 with
+    argument 0, which is the connection state machine step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148884' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When eRfuParentReadyFlag and byte_2010270 are set, it clears them, sets byte_20101D0 and rfuPeerChangeBitmask,
+    and then calls sub_8148A80, which refreshes per-peer slot buffers.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It may call rfu_UNI_changeAndReadySendData followed by rfu_sendLinkState(1), or rfu_REQ_PARENT_resumeRetransmitAndChange,
+    depending on byte_2010270. These are the state-send paths.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A switch on the 16-bit state at eS200BC50+8 has a reset case (loc_8148A40) that sets the state
+    to 0 and calls rfu_clearAllSlot, rfu_softResetLinkState and rfu_clearConnFlag, which matches the reset
+    or disconnect part of the meaning. The rest of the jump table and its bodies are cut off in the context,
+    so only these cases are confirmed.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_803EB14 is described as polling the link step once per call, which fits a per-tick
+    update.
 open_questions:
 - The exact game-level meaning of each jump table case, and what sub_803EB14 and sub_813D9DC do with this tick.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

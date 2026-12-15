@@ -1,9 +1,9 @@
 name: sub_81004EC
 address: '0x081004EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_readBossAttackTierValue_81004EC. Returns one difficulty tier value from a small constant
-  table for boss attack setup.'
+status: probable
+summary: 'Proposed name: ai_readBossAttackTierValue_81004EC. Returns one difficulty tier value by calling
+  sub_800FE28 with a constant 4-entry table where every entry is 0x0A.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +16,32 @@ evidence:
   date: '2026-12-11'
   detail: The function passes a pointer to a constant word of four 0x0A bytes to sub_800FE28 and returns the result
     unchanged.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads dword_81004FC (0x0A0A0A0A) as the table pointer, calls sub_800FE28, and returns
+    its result unchanged.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C shows the same flow, with the 4-entry table of 0x0A values passed to sub_800FE28
+    and the result returned in r0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_bossAttackInit is the caller, and it uses this value during boss attack setup, which matches
+    the summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Because every table entry is 0x0A, the returned value is 10 whatever index sub_800FE28 uses.
+    The lookup behaviour itself is still a hypothesis.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Which attack parameter (timing or boost) this value feeds, since the table contents are all 0x0A here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

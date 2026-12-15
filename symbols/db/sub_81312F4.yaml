@@ -1,9 +1,9 @@
 name: sub_81312F4
 address: '0x081312F4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_getStateBlockPtr_81312F4. Returns a pointer to the fixed RAM block at 0x2037700
-  that holds the submenu state.'
+status: probable
+summary: 'Proposed name: submenu_getStateBlockPtr_81312F4. Returns a pointer to the fixed RAM block at
+  0x2037700 that holds the submenu state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312F4|submenu_getStateBlockPtr_81312F4' bn6f |
     grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the literal 0x2037700 into r0 and returns. It is a pure pointer getter, so
+    the pointer claim is correct.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312F4' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The confirmed callers submenu_drawCursorHighlight_8117CD4 and submenu_isStateChanged_81198B0
+    both work on submenu state, which supports the submenu meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The probable caller battleObject_checkPwrAtkTargetSwitch_8119880 also reads submenu select
+    and switch slots. A caveat: pet_applyStatModsToCurNavi reads unk_2037700 directly, so the block may
+    be shared beyond the submenu.'
 open_questions:
 - pet_applyStatModsToCurNavi also touches the block at 0x2037700 for stat overrides, so the block may be shared
   or may have a different owner. The submenu name follows the callers, not a confirmed layout.
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

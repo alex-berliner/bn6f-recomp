@@ -1,9 +1,11 @@
 name: sub_80D0D28
 address: '0x080D0D28'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnJitteredPanelEffect_80D0D28. Spawns a type-4 hit effect at a randomly
-  offset point on the calling object''s panel, jittering X and Y with the RNG.'
+status: probable
+summary: 'Proposed name: battleObject_spawnJitteredPanelEffect_80D0D28. Spawns a type-4 effect (effect
+  id 0x21) at a random point near the calling object''s panel: X is the panel centre plus a random offset
+  of up to 31 pixels, and Y is the panel centre plus a random offset of up to 15 pixels, with fixed 16-pixel
+  and 20-pixel offsets added.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +23,29 @@ evidence:
   date: '2026-12-11'
   detail: It spawns the effect through spawn_t1_0x0_EffectObject with effect value 0x21 and returns that object
     pointer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code reads PanelX and PanelY from the calling object and converts them with object_getCoordinatesForPanels,
+    so the effect is anchored to the object's own panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0D28' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Two GetPositiveSignedRNG calls each produce a jitter: the first is masked with 0x1f for X,
+    the second with 0xf for Y, shifted left 16 bits. The carry from lsr #1 picks the sign, so the jitter
+    is random in both directions.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Constant offsets 0x100000 and 0x140000 are added to the Y and third coordinate. These are fixed
+    shifts that the summary does not mention.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The final call goes to spawn_t1_0x0_EffectObject with r4 = 0x21, which the neighbour notes describe
+    as a type-4 battle object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_timedHazardPanelUpdate is the only caller, and its status is probable. It fits a repeated
+    panel hit effect.
 open_questions:
 - The exact meaning of effect 0x21 and the reason for the fixed 0x14 X offset are not known from this code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

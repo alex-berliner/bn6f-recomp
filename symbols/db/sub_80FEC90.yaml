@@ -1,9 +1,10 @@
 name: sub_80FEC90
 address: '0x080FEC90'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_attackRunCurrentHitStep_80FEC90. Runs the step function that matches the current hit
-  element of an AI attack, using an indexed jump table.'
+status: probable
+summary: 'Proposed name: ai_attackRunCurrentHitStep_80FEC90. Runs the AI attack step handler that matches
+  the current hit element. It loads the hit element byte from the attack vars, indexes a four-entry table
+  of step functions, and calls the chosen one.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +23,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEC90|ai_attackRunCurrentHitStep_80FEC90' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code reads ldrb r0, [r7,#oAIAttackVars_HitElement], then loads the pointer at off_80FECA4
+    indexed by that byte, which is an indexed jump table dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEC90' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds four entries (ai_attackPanelApproach, ai_attackLeapToPanelStep, ai_attackWindupUpdate,
+    ai_attackStateTick), each with the thumb bit set, and the function calls the selected one with mov
+    lr, pc and bx r1.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The four callees have step-like summaries (approach a panel, leap to a panel, wind-up, timer
+    tick), which fits a sequence of attack phases selected by hit element.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_highlightTargetColumns refers to this function, which is consistent with an AI action
+    handler driving the attack, though that caller is only probable.
 open_questions:
 - The caller list is short and the naming of the element index is partly inferred. It is not confirmed which attack
   family uses this four-entry table.
@@ -33,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80E7008
 address: '0x080E7008'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnType4LinkedCopy_80E7008. Spawns a type 4 battle object that copies its creator''s
-  panel position, element, and alliance and links back to the creator.'
+status: probable
+summary: 'Proposed name: battle_spawnType4LinkedCopy_80E7008. Spawns a type 4 object with ID 0x58 and,
+  if one is created, copies the caller''s panel X, panel Y and element into it, links it to the caller,
+  copies the caller''s alliance, and sets its damage word and chip ID from r6 and r7.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7008|battle_spawnType4LinkedCopy_80E7008' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly sets r0 to 0x58 and calls object_spawnType4, then returns early if the Z flag shows
+    no object was created (beq). The C wrapper matches this register setup.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7008' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the spawn, the assembly stores the original r0, r1 and r2 into PanelX, PanelY and Element
+    of the new object. The pop of {r1-r3,r5} shifts those values into place, and the C spawn_child_object_58
+    does the same.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The new object's RelatedObject1Ptr is set to r5, the parent, and its Alliance is copied from
+    the parent's Alliance byte. This is the link back to the creator and the shared alliance named in
+    the summary.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The damage word from r6 and the chip ID from r7 are stored into DamageAndStaminaDamageCounterDisabler
+    and ChipID. This matches the summary.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The meaning of the type 4 object and of the 0x58 argument is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,10 +1,10 @@
 name: sub_80D73AC
 address: '0x080D73AC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_stepForwardUntilOffEdge_80D73AC. Advances a battle object by its X velocity each
-  frame, refreshes its panel and collision position, and switches it to the destroy state once it passes a horizontal
-  edge threshold.'
+status: probable
+summary: 'Proposed name: battle_stepForwardUntilOffEdge_80D73AC. Adds the X velocity to the object''s
+  X each frame, refreshes its panel and collision position, and switches it to the destroy state once
+  its pixel X leaves the -0x96 to +0x96 range around the field centre.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,6 +18,32 @@ evidence:
   detail: The routine adds XVelocity to X, calls object_setPanelsFromCoordinates and object_updateCollisionPanels,
     then compares the pixel X against a fixed bound and, when it is past the bound, calls object_clearCollisionRegion
     and sets CUR_STATE_DESTROY.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly adds oBattleObject_XVelocity to oBattleObject_X, then calls object_setPanelsFromCoordinates
+    and object_updateCollisionPanels, which is the per-frame advance and position refresh.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D73AC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The arithmetic shifts X right by 16, adds 0x96, and compares unsigned with 0x96 * 2 using bls,
+    so the destroy branch runs only when the pixel X is outside the range on either side.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On that branch it calls object_clearCollisionRegion and stores CUR_STATE_DESTROY in the state
+    field, matching the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C wrapper, the bounds check and the flag setting match the assembly. The only caller, object_updateDestroyOnHit,
+    is probable.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of the 0x96 and 0x12C bounds (likely screen or field width) is not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

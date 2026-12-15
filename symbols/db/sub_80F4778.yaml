@@ -1,9 +1,10 @@
 name: sub_80F4778
 address: '0x080F4778'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_spawnEffectOnFrontPanel_80F4778. Spawns an effect object on the panel directly in front
-  of the attacking object, placed by its facing direction and panel position.'
+status: probable
+summary: 'Proposed name: ai_spawnEffectOnFrontPanel_80F4778. Spawns an effect object on the panel directly
+  in front of the battle object. The panel is found by adding the object''s front direction (+1 or -1)
+  to its panel column, keeping its panel row, and converting that panel to screen coordinates.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,28 @@ evidence:
   date: '2026-12-11'
   detail: The function reads the object's flip and front direction, adds the front direction to the panel X coordinate,
     converts the panel X and Y to screen coordinates, and then calls spawn_t1_0x0_EffectObject with those coordinates.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFrontDirection is called and its result is added to the panel column byte at oBattleObject_PanelX.
+    The panel row byte at oBattleObject_PanelY is then loaded as the second argument.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4778' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getCoordinatesForPanels converts the resulting column and row into x and y screen coordinates
+    in r0 and r1. These are moved into r1 and r2 before the spawn call.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: spawn_t1_0x0_EffectObject is called with the coordinates and r3 set to 0x100000, so the effect
+    is spawned at the front panel's position.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The value built in r4 from object_getFlip and constants 0x16 and 0x30000 is never used before
+    the spawn call. It appears to be dead code in this listing.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackSpawnRegionStep is the only caller shown, and its summary describes spawning an attack
+    on the panel in front of the enemy, which matches this code.
 open_questions:
 - The function also holds a table of AI state handlers (off_80F4894) that is not used in the shown code, so the
   exact role of the table in this routine is unclear.
@@ -27,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

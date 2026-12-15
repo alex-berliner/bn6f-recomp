@@ -1,10 +1,10 @@
 name: sub_80C8850
 address: '0x080C8850'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteAndStartUpdate_80C8850. Sets up a battle object''s sprite with a
-  shadow, animation 7, palette 0, facing and panel position, then enters the update state and runs the action dispatcher
-  once.'
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndStartUpdate_80C8850. Sets up the object''s sprite with
+  a shadow, animation 7, palette 0, facing and panel position, then sets the update state and runs the
+  action dispatcher once.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,6 +18,24 @@ evidence:
   detail: The routine loads a sprite, enables its shadow, sets the object's flags, sets animation 7, loads animation
     data, sets the palette, applies the facing flip, computes panel coordinates, writes the UPDATE state, and calls
     battle_dispatchObjectAction. Each step is object setup, so the name covers the whole sequence.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code calls sprite_load, then sprite_hasShadow, and sets bit 2 in the object's header flags,
+    which matches the shadow claim.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8850' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores 7 into CurAnim and CurAnimCopy and calls sprite_setAnimation, which matches animation
+    7.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls sprite_setPalette with 0, then object_getFlip and sprite_setFlip for facing, and object_setPanelsFromCoordinates
+    for panel position. The callee notes confirm these roles.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It writes CUR_STATE_UPDATE and then calls battle_dispatchObjectAction once, which matches the
+    final step of the summary. t3_0x24_80C882C is the per-frame driver that calls it.
 open_questions:
 - It is not clear from the context whether this runs once at spawn or as a repeated initial state. The sprite id
   0x80 and animation 7 are not explained.
@@ -29,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80F70A0
 address: '0x080F70A0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_aiAttackCalcFacingOffset_80F70A0. Looks up a pair of attack offset bytes for an
-  index, mirrors the first one for the opposing alliance, and adjusts it by the object''s facing direction.'
+status: probable
+summary: 'Proposed name: battle_aiAttackCalcFacingOffset_80F70A0. Looks up a byte pair for an index, mirrors
+  the first byte to 7 minus its value for a nonzero alliance, then adds minus three times the object''s
+  facing direction to it. The second byte is returned unchanged.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,21 @@ evidence:
   date: '2026-12-11'
   detail: The function indexes a 16-entry byte table two bytes at a time, reflects the first value (7 minus it)
     when the alliance byte is nonzero, and adds three times the negated facing direction from object_getFrontDirection.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly doubles the index, reads two bytes from byte_80F70D0 through off_80F70CC, and checks
+    the alliance byte at oBattleObject_Alliance. A nonzero value gives r0 = 7 minus the first byte.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F70A0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls object_getFrontDirection, negates the result, multiplies it by 3, and adds it to r0.
+    The second byte in r1 is not changed. This matches the summary, with the facing offset as -3 times
+    the facing direction.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFrontDirection is confirmed and returns the +1 or -1 facing multiplier, which fits
+    the use in the adjustment.
 open_questions:
 - The table contents and whether the returned pair is a panel column and row or a damage value are not confirmed
   by the context.
@@ -27,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

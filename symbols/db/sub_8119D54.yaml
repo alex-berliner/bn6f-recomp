@@ -1,9 +1,9 @@
 name: sub_8119D54
 address: '0x08119D54'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_dispatchEventObjectState_8119D54. Runs the per-state handler of an overworld event object,
-  picking it from a table by the object''s state byte.'
+status: probable
+summary: 'Proposed name: ow_dispatchEventObjectState_8119D54. Calls the per-state handler of an overworld
+  event object, chosen from a three-entry table by the object''s state byte at offset +8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119D54|ow_dispatchEventObjectState_8119D54' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine loads the state byte from [r5,#8], uses it directly as a byte offset into the table
+    at off_8119D68, and calls the entry with mov lr,pc / bx r0. The state byte therefore holds multiples
+    of 4 (0, 4, 8), not a plain index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119D54' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The three table entries are sub_8119D74, ow_updateEventObjectSprite and sub_8119E38. Each is
+    a state handler: init, per-frame update, and unscale.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_8119D74 ends by writing state 4 into [r5,#8] and calling ow_updateEventObjectSprite, which
+    matches the state-0 to state-4 progression that this dispatcher implies.
 open_questions:
 - The other two table entries, sub_8119D74 and sub_8119E38, are unnamed, so the exact object type behind r5 is not
   confirmed.
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

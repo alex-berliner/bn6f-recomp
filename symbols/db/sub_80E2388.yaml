@@ -1,9 +1,10 @@
 name: sub_80E2388
 address: '0x080E2388'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnType1BChild_80E2388. Spawns a type 0x1B child object and copies the caller''s
-  alliance and direction flip onto it.'
+status: probable
+summary: 'Proposed name: battleObject_spawnType1BChild_80E2388. Spawns a type-4 object with ID 0x1B at
+  x, y, z with the given params. If the spawn succeeds, it copies the parent''s AllianceAndDirectionFlip
+  onto the child. It returns the parent in r5.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   date: '2026-12-11'
   detail: It is a sibling of sub_80E2244. Both call object_spawnType4 with a different type and copy AllianceAndDirectionFlip,
     but this one does not set RelatedObject1Ptr.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C passes 0x1B as the first argument to object_spawnType4 and takes the child from r5 of
+    the spawner result. It copies the parent's AllianceAndDirectionFlip only when the child is non-zero.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2388' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'In the assembly, ''mov r0, #0x1b'' and ''bl object_spawnType4'' spawn the child. ''mov r0,
+    r5'' keeps the child in r0 while ''pop {r5}'' restores the parent. The ''beq'' skips the copy when
+    the spawn failed, and ''ldrh r1, [r5, ...]'' / ''strh r1, [r0, ...]'' do the copy.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_80E2208 is described as spawning a type 0x1B child every cycle, which matches
+    this routine's role as a periodic child spawner.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - What the type 0x1B effect is and what it does after it spawns is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

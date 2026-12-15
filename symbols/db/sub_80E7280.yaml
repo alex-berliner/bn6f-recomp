@@ -1,9 +1,10 @@
 name: sub_80E7280
 address: '0x080E7280'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchFreezeStateVariant_80E7280. Runs the current freeze-state action for
-  a battle object, using a variant whose middle step runs a phase dispatcher.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchFreezeStateVariant_80E7280. Dispatches the current freeze-state
+  action for a battle object using the same CurAction table pattern as sub_80E71E4, but the third step
+  is sub_80E72A4, a CurPhase dispatcher.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -19,6 +20,21 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: The dim, chip-name and undim callees match the freeze sequence used by the sibling dispatcher.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly has the same shape as sub_80E71E4: it loads oBattleObject_CurAction, indexes a
+    four-word table at off_80E7294, and calls the entry with bx r1.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7280' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table differs from sub_80E71E4 only in its third entry, which is sub_80E72A4 instead of
+    battle_updateSpawnLinkedType14. sub_80E72A4 is a phase dispatcher indexed by CurPhase, which matches
+    the variant wording.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t4_0x5c_80E7260 is a three-state freeze dispatcher that runs this routine in state
+    1, which supports the freeze-state part of the name. That caller is only probable.
 open_questions:
 - The difference between this variant and sub_80E71E4 beyond the third step is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

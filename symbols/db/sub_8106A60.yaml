@@ -1,9 +1,9 @@
 name: sub_8106A60
 address: '0x08106A60'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_checkOpponentPlayerFlagSet_8106A60. Checks whether the player on the opposing alliance
-  has object flag 0x800 set and returns 1 or 0.'
+status: probable
+summary: 'Proposed name: battle_checkOpponentPlayerFlagSet_8106A60. Returns 1 if the player on the opposing
+  alliance has object flag 0x800 set, otherwise 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106A60|battle_checkOpponentPlayerFlagSet_8106A60'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function reads the alliance byte of the object in r5, flips it with eor 1 to get the opposing
+    side, and passes that to battle_findPlayer to find the opposing player.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106A60' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls object_getFlag on that player (r5 is saved and restored around the call) and tests
+    the result against 0x800 with tst. The result register r4 is set to 1 only when the bit is set, and
+    r4 is returned.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both AI turn functions that call it are AI turn-cycle routines, which fits a check on the opponent's
+    state during enemy turn logic.
 open_questions:
 - The meaning of flag 0x800 is not known from this context, so the game-level purpose of the check is uncertain.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

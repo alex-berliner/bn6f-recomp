@@ -1,9 +1,9 @@
 name: sub_8117680
 address: '0x08117680'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_refreshSprite_8117680. Refreshes the sprite of a battle object by calling
-  the generic sprite update routine.'
+status: probable
+summary: 'Proposed name: battleObject_refreshSprite_8117680. Refreshes a battle object''s sprite by calling
+  sprite_update on it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117680|battleObject_refreshSprite_8117680' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The whole body is 'push {lr}; bl sprite_update; pop {pc}', so the function does nothing except
+    call sprite_update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117680' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee note says sprite_update runs on the object's sprite struct (header plus byte 2 &
+    0xF0), which matches the sprite refresh in the meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_81175F0 calls this routine as its last step after setting up the sprite, which fits a refresh
+    step.
 open_questions:
 - Whether the wrapper exists only for a state dispatch slot or has a further role is not visible from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

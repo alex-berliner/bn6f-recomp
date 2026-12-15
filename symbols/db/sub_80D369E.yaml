@@ -1,9 +1,11 @@
 name: sub_80D369E
 address: '0x080D369E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickPanelSpawner_80D369E. Repeatedly spawns objects onto panels on a countdown,
-  and winds down to an end state once the battle is over.'
+status: probable
+summary: 'Proposed name: battleObject_tickPanelSpawner_80D369E. Per-frame update for a spawner object:
+  when the battle is over it sets CurAction to the finished action and clears the phase. Otherwise it
+  counts down a spawn delay and, when the delay expires and spawns remain, spawns the next object from
+  the panel list and resets the delay to 10 frames.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +19,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D369E|battleObject_tickPanelSpawner_80D369E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first branch calls battle_isBattleOver and, if the result is nonzero, stores 2 into CurAction
+    and 0 into CurPhaseAndPhaseInitialized, then returns 0. This matches the 'winds down once the battle
+    is over' part of the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D369E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The delay at ExtraVars+4 is decremented each frame and the function returns early while it is
+    nonzero. When it reaches zero, Timer2 (the spawns left) is checked and decremented, battle_spawnObjectFromPanelList
+    is called, and the delay is reloaded with 10. This matches the countdown and spawn behaviour.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_spawnObjectFromPanelList is described as spawning an object at the next panel from a
+    list, which fits a panel-list spawner. The caller sub_80D3654 refers to this function, though its
+    own status is still unknown.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What sub_80D3654 is, and which object type uses this spawner.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

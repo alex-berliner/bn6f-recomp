@@ -1,9 +1,10 @@
 name: sub_80E7EBC
 address: '0x080E7EBC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cornfiestaObject_dispatchActionPhase_80E7EBC. Jumps to one of four phase handlers (screen
-  dim, chip name draw, init phase, screen undim) picked by the object''s current action byte.'
+status: probable
+summary: 'Proposed name: cornfiestaObject_dispatchActionPhase_80E7EBC. Dispatches the current action of
+  the object to one of four screen-dim phase handlers (object_dimScreen, object_drawChipName, battleObject_runInitPhaseOrAdvance,
+  object_undimScreen), picked by the CurAction byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,28 @@ evidence:
   date: '2026-12-11'
   detail: It loads CurAction from the object, indexes a four-entry pointer table, and calls the selected handler.
     The table entries are dim, chip name, init phase and undim, which the callees confirm.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly and the readable C both read CurAction from the object, index the table at off_80E7ED0
+    by that byte, and call the handler through bx. The C wrapper does the same thing with the handler
+    address and action offset.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7EBC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table has four entries, so the action byte values used are 0, 4, 8 and 12, which the C comment
+    says are multiples of 4.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller cornfiestaObject_80E7E9C says state 8 ends the freeze, but in this table index 8
+    is battleObject_runInitPhaseOrAdvance and the undim handler is at index 12. The caller's state labels
+    look wrong or use a different scale, so the caller should be checked before relying on its description.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The meaning of the Cornfiesta object itself and why it reuses the dim and undim phases is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

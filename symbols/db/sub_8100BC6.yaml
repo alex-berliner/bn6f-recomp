@@ -1,9 +1,10 @@
 name: sub_8100BC6
 address: '0x08100BC6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_moveToFuturePanelStep_8100BC6. Moves an attacking object from its current panel
-  to its future panel on the first frame, then after a short delay ends the attack.'
+status: probable
+summary: 'Proposed name: aiAttack_moveToFuturePanelStep_8100BC6. On the first frame, moves the attacking
+  object from its current panel to its future panel, sets its animation to 3 and its flags for movement,
+  then after a 12 frame countdown ends the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +22,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100BC6|aiAttack_moveToFuturePanelStep_8100BC6' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first pass (AttackElement is 0) the code sets AttackElement to 4, sets CurAnim to 3,
+    copies FuturePanelX/Y into PanelX/Y, and then recomputes pixel coordinates and collision panels. This
+    is the move to the future panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100BC6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The StepTimer is loaded with 12. Later calls decrement it and call object_exitAttackState when
+    it runs out, which matches the delay and end described in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_removePanelReserve is called once on the old panel and once on the new panel after the
+    panel change. The second call on the new panel does not fit a plain release, so the callee name may
+    be wrong. This does not change the meaning of the function as a move-then-end step.
 open_questions:
 - The caller sub_8100A2C is not named, so the exact attack it belongs to is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

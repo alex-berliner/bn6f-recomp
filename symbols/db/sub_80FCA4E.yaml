@@ -1,10 +1,10 @@
 name: sub_80FCA4E
 address: '0x080FCA4E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chargeAndArmStrike_80FCA4E. Charges up for a set number of cycles while flashing
-  the target panels, then reserves the target panel, locks the object in place and arms the attack''s damage and
-  hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_chargeAndArmStrike_80FCA4E. Charges for a set number of cycles while
+  flashing the target panels, then reserves the target panel, locks the object in place and arms the attack''s
+  damage and hit element.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,6 +23,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCA4E|aiAttack_chargeAndArmStrike_80FCA4E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call it sets AttackElement to 4, loads StepTimer from AttackBoost2 and clears ChargeCycles.
+    This is the charge setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCA4E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later calls increment ChargeCycles and, on some cycles, call object_highlightPanelRegion on
+    the target panel. This is the flashing.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When StepTimer runs out, it copies the current panel into the future panel and calls object_reservePanel.
+    This is the panel reservation.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets the CANNOT_SLIDE flag and bit 22 with object_setFlag1, which locks the object in place.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls object_updateCollisionData with fixed arguments, then writes SelfDamage and StaminaDamageCounterDisabler
+    from the low and high halves of Damage. It also sets HitElement to 8. These are the armed damage and
+    hit element.
 open_questions:
 - The exact attack type that uses this phase is not known from the context, and the caller sub_80FC9C8 has no name
   yet.
@@ -34,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_811AA14
 address: '0x0811AA14'
 kind: function
-status: hypothesis
-summary: 'Proposed name: entity_tickStateHandlerAndSprite_811AA14. Runs the per-frame state routine for an entity,
-  refreshes its animation and palette when the requested animation changes, then updates the sprite.'
+status: probable
+summary: 'Proposed name: entity_tickStateHandlerAndSprite_811AA14. Runs the per-frame state routine chosen
+  by the byte at +9, then if the requested animation at +4 differs from the cached value at +12 it reloads
+  the animation, shadow and palette, and finally updates the sprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,18 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AA14|entity_tickStateHandlerAndSprite_811AA14'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine loads the byte at [r5,#9], uses it as a byte offset into off_811AA44 to call sub_811AA4C
+    or sub_811AAB8, then compares [r5,#4] with the cached [r5,#0xc]. On a mismatch it stores the new value
+    and calls sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow and sprite_setSubEntryPaletteBankFromTable.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AA14' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the comparison, the code falls through to loc_811AA3A, which calls sprite_update. This
+    matches the claim that the sprite is updated at the end of each tick. sub_811A998 calls this function,
+    which fits its role as the per-frame tick.
 open_questions:
 - What sub_811AA4C and sub_811AAB8 do is not known, so the exact per-frame behaviour is uncertain.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

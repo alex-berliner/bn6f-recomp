@@ -1,9 +1,10 @@
 name: sub_810298C
 address: '0x0810298C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_countdownThenAdvanceHit_810298C. Waits for a countdown loaded from scratch data,
-  then sets the hit element to 4 when it runs out'
+status: probable
+summary: 'Proposed name: aiAttack_countdownThenAdvanceHit_810298C. On its first call it loads StepTimer
+  from ScratchVar and sets AttackElement to 4. Each call then decrements StepTimer. When the timer was
+  already 0 before a tick, it sets HitElement to 4 and clears AttackElement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810298C|aiAttack_countdownThenAdvanceHit_810298C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-call branch copies ScratchVar into StepTimer and writes 4 to AttackElement when AttackElement
+    is 0, as the C and assembly both show.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810298C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After sub r0,#1, the bge check fails only when the old timer value was 0, since the result is
+    then -1 and N is set. The C tests timerBefore == 0 for the same case, so the timeout fires on the
+    tick after the timer reaches zero.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - What ScratchVar holds for this attack and why hit element 4 is chosen after the wait are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

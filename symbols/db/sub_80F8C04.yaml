@@ -1,9 +1,10 @@
 name: sub_80F8C04
 address: '0x080F8C04'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_beginMoveAfterDelayTick_80F8C04. Counts down a delay, then clears one object flag,
-  sets the currently moving flag and advances the attack to its next element.'
+status: probable
+summary: 'Proposed name: aiAttack_beginMoveAfterDelayTick_80F8C04. Counts down the attack''s step timer.
+  When it runs out, it clears object flag 0x40, sets the currently-moving flag bit, and sets the hit element
+  to 0xC, which is the next handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8C04|aiAttack_beginMoveAfterDelayTick_80F8C04'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C decrements StepTimer and returns while the timer is above zero. Only then does it run
+    the flag changes, matching the assembly's bgt exit.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8C04' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On expiry it calls object_clearFlag with 0x40 and object_setFlag1 with 1 shifted by OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT,
+    then stores 0xC into HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 0xC selects the table entry for sub_80F8C22 in sub_80F8B44's dispatch table, so the 'advance
+    to next element' part holds. The caller relationship to sub_80F8B44 is shown in the context.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of the cleared 0x40 flag is not named in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

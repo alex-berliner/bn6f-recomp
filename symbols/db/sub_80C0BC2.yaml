@@ -1,9 +1,11 @@
 name: sub_80C0BC2
 address: '0x080C0BC2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_riseAndSpawnTrail_80C0BC2. Per-frame phase handler that lifts the object upward,
-  spawns jittered trail effects on a timer, and ends the phase once its height passes a threshold.'
+status: probable
+summary: 'Proposed name: battleObject_riseAndSpawnTrail_80C0BC2. Per-frame phase handler: on first entry
+  it sets a 4-frame timer and a Z velocity of 0xF0000 (15 units per frame upward) and marks the phase
+  initialised. Each frame it adds the velocity to Z, spawns a jittered trail effect every 5 frames, and
+  once the integer height reaches 0xA0 it sets the next action to 0x10 and clears the phase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +23,28 @@ evidence:
   date: '2026-12-11'
   detail: The callee battleObject_spawnJitteredEffect_80C0DC2 spawns a type-1 effect at the object's position, which
     fits the trail effect.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-entry branch sets the timer to 4, sets ZVelocity to 0xF0000 and writes 4 to PhaseInitialized.
+    Later frames add ZVelocity to Z, which moves the object upward if Z is height.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0BC2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The height check compares Z shifted right by 16 against 0xA0 and branches away while it is lower,
+    so the phase ends once the threshold is passed.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the threshold is reached, the code writes 0x10 to CurAction and clears CurPhaseAndPhaseInitialized.
+    The summary omits this next-action change, which is worth noting in the meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer path decrements the timer, and when it reaches zero it resets to 5 and calls battleObject_spawnJitteredEffect_80C0DC2.
+    This matches the trail spawning on a timer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_dispatchPhaseTick_80C0B76 is the confirmed caller, which fits a per-frame phase
+    handler. The loc_ entries are local labels, not separate functions.
 open_questions:
 - Whether the rise is a launch, a jump, or a flight is not confirmed by the context, and the meaning of CurAction
   0x10 is unknown.
@@ -32,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

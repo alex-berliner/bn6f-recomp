@@ -1,9 +1,10 @@
 name: sub_814794C
 address: '0x0814794C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_buildLinkStatusPacket_814794C. Fills the 64-byte outgoing wireless status buffer with
-  the link flags, connected slot count and per-slot player data before it is sent'
+status: probable
+summary: 'Proposed name: rfu_buildLinkStatusPacket_814794C. Builds the 64-byte outgoing wireless status
+  packet at byte_2010290: it sets the link flags, the connected slot count, and per-slot player data before
+  the buffer is sent.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -20,6 +21,22 @@ evidence:
   date: '2026-12-11'
   detail: It copies name and per-slot fields from the structures pointed to by dword_2010CC0 into the buffer with
     repeated sub_81469F0 calls, looping over four slots.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It clears byte_2010290 with SWI_CpuSet, using a fill count of 0x20 in 16-bit units, which gives
+    the 64-byte buffer. rfu_syncWirelessState then sends this buffer with size 0x40.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814794C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets the link flag bytes at buffer offsets 0 and 1 from byte_200AF85 and the bit 0x40 of
+    byte_201028C. It sets offset 2 from byte_2010280 and counts the set bits of byte_2010280 into offset
+    3, which is the connected slot count.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It copies a name block and a halfword from the link record into the buffer. It then loops over
+    four slots, and for each slot bit set in byte_2010280 it copies the player name, a 13-byte block and
+    a halfword into the slot area.
 open_questions:
 - The meaning of each buffer field (for example the byte at offset 0x36 or the flags at byte_2010291) is inferred
   from the code and not documented.
@@ -31,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

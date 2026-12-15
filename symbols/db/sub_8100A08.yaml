@@ -1,9 +1,10 @@
 name: sub_8100A08
 address: '0x08100A08'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_waitDurationThenExit_8100A08. Holds an attack for its set duration, then clears
-  its animation and ends the attack.'
+status: probable
+summary: 'Proposed name: aiAttack_waitDurationThenExit_8100A08. AI attack step: on its first call it sets
+  AttackElement to 4 and loads StepTimer from the attack''s AttackDuration; on later calls it counts down
+  and, when the timer runs out, sets the animation to 0 and ends the attack via object_exitAttackState.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   date: '2026-12-11'
   detail: On first entry it sets AttackElement to 4 and copies AttackDuration into StepTimer. On later frames it
     counts StepTimer down. When it reaches zero it sets the object's CurAnim to 0 and calls object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-call branch stores 4 to AttackElement and copies the halfword at AttackDuration into
+    StepTimer, so the wait length comes from the attack's configured duration. This matches the existing
+    summary's 'holds an attack for its set duration'.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100A08' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer reaches zero or below, the code writes 0 to CurAnim (r5 offset) and then calls
+    object_exitAttackState. This matches the existing summary's 'clears its animation and ends the attack'.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_callAttackElementHandler is a probable referrer that dispatches to attack handlers by HitElement,
+    which fits this step being one of them.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Whether this is a generic wait step or belongs to one specific attack is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

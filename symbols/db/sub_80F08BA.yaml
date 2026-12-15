@@ -1,9 +1,10 @@
 name: sub_80F08BA
 address: '0x080F08BA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnHitsOnPanelsAhead_80F08BA. Spawns attack hit objects on the panel one step
-  ahead and on the three panels in the column two steps ahead, using the attacker''s facing direction.'
+status: probable
+summary: 'Proposed name: aiAttack_spawnHitsOnPanelsAhead_80F08BA. Spawns attack child objects on the panel
+  one step ahead of the attacker (using its facing direction) and on the three panels in the column two
+  steps ahead, but only on panels whose status flags match mask 0x10010.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +23,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F08BA|aiAttack_spawnHitsOnPanelsAhead_80F08BA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first target is PanelX plus the front direction, at the same PanelY. Each target is checked
+    with object_getPanelParameters against 0x10010 before anything spawns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F08BA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop runs three times over PanelX plus 2 times the front direction, with PanelY minus 1,
+    PanelY and PanelY plus 1. Each valid panel gets a call to sub_80C8DE0, which is documented as spawning
+    a child object on a panel.
 open_questions:
 - The purpose of caller sub_80F0728 and the exact meaning of the 0x10010 panel flag mask are not in the context.
   The name describes the spawn pattern, not the specific attack.
@@ -33,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,11 @@
 name: sub_8102AF2
 address: '0x08102AF2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_playAnimThenExitTick_8102AF2. Per-frame tick of an AI attack: starts the attack
-  animation on first entry, counts down a step timer, then clears the attack state and ends the attack.'
+status: probable
+summary: 'Proposed name: aiAttack_playAnimThenExitTick_8102AF2. Per-frame tick of an AI attack: on first
+  entry it sets the attack animation and loads a step timer from the scratch field, then it counts the
+  timer down and, when it runs out, clears the animation and temp object pointers and calls object_exitAttackState
+  to end the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +23,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102AF2|aiAttack_playAnimThenExitTick_8102AF2' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On first entry (AttackElement is 0) it sets CurAnim to 0x13, sets the object anim to 0x2b or
+    0x2e by tier, copies ScratchPointerOrPanel into StepTimer, and sets AttackElement to 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102AF2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Each tick it decrements StepTimer and returns while the result is greater than 0 (bgt after
+    the sub and strh).
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer runs out it sets CurAnim to 0, clears the temp attack object pointer and RelatedObject1Ptr,
+    calls object_exitAttackState, and stores its return value in HitElement. This matches the summary's
+    clear and end steps.
 open_questions:
 - The exact animation meanings (0x13, 0x2b, 0x2e) and what the timer counts are not known from this code alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80DBE4C
 address: '0x080DBE4C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickReturnArcThenDestroy_80DBE4C. Runs a short timed state that moves the
-  object back along its arc for a few frames, then switches it to the destroy state.'
+status: probable
+summary: 'Proposed name: battleObject_tickReturnArcThenDestroy_80DBE4C. Short timed return state: it waits
+  a 7-frame timer, moves the object back along X and Z during the last 4 frames, then sets its state to
+  destroy.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +20,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBE4C|battleObject_tickReturnArcThenDestroy_80DBE4C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first frame it sets PhaseInitialized to 1 and Timer to 7, then returns.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBE4C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: While Timer is 4 or less, it subtracts XVelocity from X and adds ZVelocity to Z. This reverses
+    the fall step in sub_80DBDBC, so the object moves back along its arc.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer counts down each frame, and when it reaches zero the code writes CUR_STATE_DESTROY
+    to the state word, which matches the switch to the destroy state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - Whether the reversed motion is meant as a bounce, a retreat or a fade is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,10 +1,11 @@
 name: sub_80F3DC0
 address: '0x080F3DC0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_advanceMoveAndArrive_80F3DC0. Each frame moves the object by its velocity and
-  counts down the step timer; on arrival it commits the reserved panel, releases the reservation, re-enables movement
-  and ends the attack.'
+status: probable
+summary: 'Proposed name: aiAttack_advanceMoveAndArrive_80F3DC0. Each frame moves the object by its velocity
+  on both axes, refreshes its panel and collision data, and counts down the step timer. On arrival it
+  commits the reserved panel, releases the reservation, rebuilds coordinates and collision panels, clears
+  flag 0x40, sets the currently-moving flag, and calls the attack exit routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +22,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3DC0|aiAttack_advanceMoveAndArrive_80F3DC0' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first part adds XVelocity to X and YVelocity to Y, then calls object_setPanelsFromCoordinates
+    and object_updateCollisionPanels. It then decrements oAIAttackVars_StepTimer and returns early while
+    the result is non-negative, which matches a countdown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3DC0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On arrival it copies FuturePanelX/Y into PanelX/Y, calls object_removePanelReserve, and then
+    resyncs coordinates and collision panels. This is the commit and release that sub_80F3D44 sets up
+    when it reserves the panel.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It clears bit 0x40 with object_clearFlag and sets the CURRENTLY_MOVING_1 flag with object_setFlag1,
+    then calls object_exitAttackState_801171C to end the attack. Bit 0x40 is the one sub_80F3D44 sets
+    as CANNOT_SLIDE, so clearing it is the re-enable step, though the bit name itself is inferred from
+    that pairing.
 open_questions:
 - The exact meaning of flag 0x40 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

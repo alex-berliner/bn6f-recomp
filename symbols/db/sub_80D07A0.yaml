@@ -1,9 +1,10 @@
 name: sub_80D07A0
 address: '0x080D07A0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_spawnPanelAttackHit_80D07A0. Spawns an attack hit object on a given panel and copies
-  the attacker''s alliance and facing into it, linking it back to the attacker.'
+status: probable
+summary: 'Proposed name: ai_spawnPanelAttackHit_80D07A0. Spawns type 3 battle object 0x61 on the given
+  panel with the given element and damage, copies the parent''s alliance and facing, and links the new
+  object back to the parent through RelatedObject1Ptr.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,34 @@ evidence:
   detail: It calls object_spawnType3 with type 0x61, then stores the panel X, panel Y and element from r1 to r3
     into the new object. It copies the alliance and direction flip from the source object r5 and stores r5 as the
     related object pointer. It does nothing when the spawn fails.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly sets r0 to 0x61 and calls object_spawnType3, then moves the returned object (r5)
+    into r0. It stores the panel, element and alliance/facing fields, and then stores the damage word
+    from r6. This matches the C.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D07A0' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly stores the parent address (r5) into RelatedObject1Ptr. This is the link back to
+    the parent that the summary describes.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The summary calls object 0x61 an attack hit. The context does not show what type 0x61 is directly.
+    That label comes from the callers, which are AI attack routines that spawn panel hits, so it is an
+    inference.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The summary omits the damage word, which the C and assembly both store. This is an omission,
+    not a contradiction.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The value in r6 is stored without being set in this function, so the caller's use of r6 is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

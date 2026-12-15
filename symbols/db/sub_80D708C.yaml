@@ -1,9 +1,11 @@
 name: sub_80D708C
 address: '0x080D708C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteAndCollisionVars_80D708C. Sets up a battle object''s sprite and
-  collision like its neighbour, then stores extra variables chosen by panel row and moves it to the update state.'
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndCollisionVars_80D708C. Initializes a battle object''s
+  sprite and collision in the same way as its neighbour sub_80D6F04, but without setting HP. It stores
+  ExtraVars from PanelY (0 when PanelY is 1, otherwise 3), clears ExtraVars+4, and moves the object to
+  the update state. If collision data cannot be created, it frees the object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +23,33 @@ evidence:
   date: '2026-12-11'
   detail: The PanelY check picks one of two extra-variable values, which suggests the object's behaviour depends
     on the row it starts on.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The sprite, shadow, animation, palette, flip and collision-data calls follow the same sequence
+    as sub_80D6F04, which supports 'like its neighbour'. The summary's sprite and collision setup is correct.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D708C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads oBattleObject_PanelY, compares it with 1, and uses r1 = 0 when it is equal or
+    r1 = 3 otherwise. This value is stored to oBattleObject_ExtraVars, and 0 is stored to ExtraVars+4.
+    This matches 'stores extra variables chosen by panel row'.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The state is set to CUR_STATE_UPDATE. The failure branch calls object_freeMemory and returns,
+    so the update-state step in the summary is correct.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The summary does not mention that no HP is set, which is the main difference from sub_80D6F04.
+    The name fits because the function sets variables rather than HP.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What the ExtraVars values 0 and 3 mean for this object, and which character or attack it belongs to, are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

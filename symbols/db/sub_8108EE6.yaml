@@ -1,9 +1,10 @@
 name: sub_8108EE6
 address: '0x08108EE6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnRandomLinkedFrontObject_8108EE6. Picks a random variant from a small table,
-  finds the panel in front of the object, and spawns a linked type-3 object there.'
+status: probable
+summary: 'Proposed name: battle_spawnRandomLinkedFrontObject_8108EE6. Picks a random entry from a 4-byte
+  table, finds the panel one step in front of the object, converts it to screen coordinates, and spawns
+  a linked type-3 object there.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +20,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108EE6|battle_spawnRandomLinkedFrontObject_8108EE6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Calls GetPositiveSignedRNG, masks the result with 3, and uses it to index the byte table at
+    dword_8108F24. The chosen value is shifted left 16 bits and passed on as the variant.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108EE6' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Computes the front panel from object_getFrontDirection plus PanelX and PanelY, then calls object_getCoordinatesForPanels
+    to get the pixel position. The result goes to object_spawnLinkedType3, with ScratchVar passed in r6
+    as the parent or link value.
 open_questions:
 - What the random variant selects (for example a sprite, element or color) and which attack sub_81089A6 belongs
   to are not known.
@@ -30,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

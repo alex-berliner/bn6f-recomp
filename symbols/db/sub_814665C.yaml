@@ -1,9 +1,10 @@
 name: sub_814665C
 address: '0x0814665C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_collectActivePeerSlots_814665C. Collects the indices of active wireless peer slots
-  into the peer list at byte_2010288.'
+status: probable
+summary: 'Proposed name: rfu_collectActivePeerSlots_814665C. Clears the peer list count at byte_2010288,
+  then appends the index of every peer whose bit is set in byte_2010324 and whose state byte at +0x16
+  is 3 or less, into the list at unk_2010330.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,6 +19,27 @@ evidence:
   detail: It clears the count at byte_2010288, then loops over the slot count from dword_2010CC0. For each slot
     whose bit is set in the mask byte_2010324 and whose state byte at +0x16 is 3 or less, it appends the slot index
     to the list at unk_2010330 and increments the count.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine zeroes byte_2010288, which serves as the list count, and loops over the peer count
+    read from dword_2010CC0+8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814665C' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It tests bit i of byte_2010324 and skips the peer unless that bit is set.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: For each candidate it reads the byte at +0x16 of the 32-byte peer record and skips it when the
+    value is above 3 (bhi), so only low-state peers are kept.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Accepted indices are written to unk_2010330 plus the current count, and the count is incremented.
+    This matches the collect-into-list behaviour in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callers rfu_refreshPeerBuffers and rfu_findMatchingPeerSlot both read byte_2010288 as the
+    peer list, which is consistent with the list being built here.
 open_questions:
 - The meaning of the state values at +0x16 and the mask at byte_2010324 is not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

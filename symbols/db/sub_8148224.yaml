@@ -1,9 +1,9 @@
 name: sub_8148224
 address: '0x08148224'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_tickConnectionState_8148224. Runs one step of the RFU connection state machine using
-  the shared connection context.'
+status: probable
+summary: 'Proposed name: rfu_tickConnectionState_8148224. Runs one step of the wireless connection state
+  machine on the context at 0x0814FE94 by passing that context to sub_8148234.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148224|rfu_tickConnectionState_8148224' bn6f | grep
     -v '// symdb:'
   result: '10 lines in 4 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine is the same thin wrapper as sub_8148214, differing only in the context address it
+    loads (rfuConnectionContext_814FE94 instead of 814FE90), then calling sub_8148234.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148224' bn6f | grep -v '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t3_rfuCheckAndSpinUpdate uses the dword_814FE94 context for its own update path and
+    calls sub_8148224 in the other case, which is consistent with 0x0814FE94 being the context this wrapper
+    passes on.
 open_questions:
 - Whether submenu_step uses it as a per-frame tick or only on a specific menu state is not clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

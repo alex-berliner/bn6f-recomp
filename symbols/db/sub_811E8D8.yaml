@@ -1,9 +1,9 @@
 name: sub_811E8D8
 address: '0x0811E8D8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_clearScaleModeStep_811E8D8. Scale-clear state handler for a kind-0x23 sprite object
-  that clears its scale and marks it unscalable.'
+status: probable
+summary: 'Proposed name: sprite_clearScaleModeStep_811E8D8. State handler of a kind-0x23 sprite object
+  that clears the sprite scale and marks it unscalable by forwarding to sprite_clearScaleAndMakeUnscalable_80468E0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E8D8|sprite_clearScaleModeStep_811E8D8' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is only push lr, a call to sprite_clearScaleAndMakeUnscalable_80468E0, and pop pc.
+    It does nothing else, so its behaviour is exactly that of the callee.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E8D8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee is confirmed and is described as zeroing a byte at the head of the sprite object
+    and then calling sprite_makeUnscalable. That supports the clear-scale and unscalable meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_dispatchKind23Sprite65_811E858 is a probable dispatcher that picks this handler by the
+    state byte at +8, which fits a state handler role.
 open_questions:
 - Which state byte value selects this handler. It is identical to sub_811E850 and sub_811E998, so the three may
   share one purpose or differ only by caller.
@@ -27,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

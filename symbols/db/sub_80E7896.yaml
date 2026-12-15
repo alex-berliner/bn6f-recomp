@@ -1,9 +1,10 @@
 name: sub_80E7896
 address: '0x080E7896'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedChildObject_80E7896. Spawns a type 0x61 battle object linked to
-  the calling object and copies its alliance and direction flip.'
+status: probable
+summary: 'Proposed name: battleObject_spawnLinkedChildObject_80E7896. Spawns a type-4 battle object with
+  ID 0x61, links it to the calling object through RelatedObject1Ptr, and copies the caller''s alliance
+  and direction-flip halfword to it. It returns the child in r0, or 0 if the spawn failed.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7896|battleObject_spawnLinkedChildObject_80E7896'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads 0x61, calls object_spawnType4, and then runs the link and copy only when
+    the branch-if-equal test shows a nonzero result. That matches the C's null check on the child pointer.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7896' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The store of the parent address into the child's RelatedObject1Ptr is the link to the calling
+    object.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The ldrh from the parent's AllianceAndDirectionFlip and the strh into the child's field is the
+    alliance and flip copy named in the summary.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callers (battle_slideToOwnPanelPhase, sub_80F1C78, sub_80FA81E) are all described as moving
+    or attacking with panels, which fits spawning a child that follows its parent. The context does not
+    show exactly how they use the child.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - What the type 0x61 child represents in game terms is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_80DE080
 address: '0x080DE080'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_tickThrownObjectFrame_80DE080. Advances one frame of a thrown battle object by calling
-  the projectile update routine.'
+status: probable
+summary: 'Proposed name: battle_tickThrownObjectFrame_80DE080. Advances one frame of a thrown battle object
+  by calling the projectile update routine battle_updateProjectileObject.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +16,20 @@ evidence:
   date: '2026-12-11'
   detail: The whole function is a single call to battle_updateProjectileObject wrapped in a push and pop of lr,
     with no other logic.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The whole routine is a push, a single call to battle_updateProjectileObject, and a pop. It does
+    nothing else.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE080' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee description says battle_updateProjectileObject advances position with velocity and
+    gravity and recomputes panel coordinates, which fits a per-frame tick of a thrown object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t3_0xc7_80DE000 is described as a per-frame state machine for a thrown object, so
+    this wrapper fits as its per-frame step.
 open_questions:
 - Nothing beyond the wrapper role is known from this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

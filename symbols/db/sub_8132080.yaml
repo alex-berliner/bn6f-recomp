@@ -1,9 +1,10 @@
 name: sub_8132080
 address: '0x08132080'
 kind: function
-status: hypothesis
-summary: 'Proposed name: linkMenu_stepCancelOrJackInStart_8132080. Handles one frame of the link submenu: B cancels
-  to an exit state, and otherwise a jack-in check with RFU status moves the menu to the next state.'
+status: probable
+summary: 'Proposed name: linkMenu_stepCancelOrJackInStart_8132080. Handles one frame of the link submenu:
+  pressing B sets the menu state to 0xC and ends RFU state; otherwise, if RFU status flag 2 is set and
+  the jack-in flag is on, it sets the menu state to 4 and clears the cursor byte at offset 0xD.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132080|linkMenu_stepCancelOrJackInStart_8132080'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine tests JOYPAD_B with IsButtonPressed. If B was pressed it calls rfu_setStateEnded,
+    writes 0xC to [r5,#0xC] and returns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132080' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Without B, it calls rfu_testStatusFlags with mask 2 and returns if the result is zero, then
+    calls ow_checkJackInFlag and returns if that is zero. Only then does it write 4 to [r5,#0xC] and 0
+    to [r5,#0xD], which matches the proposed jack-in start step.
 open_questions:
 - The exact meaning of state values 4 and 0x0C, and what the RFU status flag 2 represents.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

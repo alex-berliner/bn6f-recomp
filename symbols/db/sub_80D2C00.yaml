@@ -1,9 +1,10 @@
 name: sub_80D2C00
 address: '0x080D2C00'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_repositionAndRunAction_80D2C00. Snaps the object to its panel position, sets
-  its current state to update, and runs its current action handler.'
+status: probable
+summary: 'Proposed name: battleObject_repositionAndRunAction_80D2C00. Snaps the battle object to its panel
+  position, sets its state to update, and runs its current action handler in the same call, returning
+  the handler''s result.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,28 @@ evidence:
   date: '2026-12-11'
   detail: The function calls object_setCoordinatesFromPanels to recompute pixel position from the panel grid, writes
     CUR_STATE_UPDATE into the object's state field, then calls object_callCurActionHandler.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls object_setCoordinatesFromPanels first, then stores CUR_STATE_UPDATE into
+    the object's CurStateActionPhaseAndPhaseInitialized field, then tail-calls object_callCurActionHandler.
+    This matches the proposed meaning step for step.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2C00' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C says the action and phase restart from zero. The assembly only shows the whole
+    field being overwritten with CUR_STATE_UPDATE, so the reset is an inference from the field layout,
+    not something the code here shows directly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t3_0x72_80D2BDC uses this as its state 0 handler, which fits a one-time entry into
+    the update state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - Whether the state write is meant to mark the object as updating for the next frame or only for this one.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

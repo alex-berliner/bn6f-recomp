@@ -1,9 +1,10 @@
 name: sub_80FBF54
 address: '0x080FBF54'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_initVarsAndTarget_80FBF54. Sets up the AI attack variables for a ProtoMan attack:
-  difficulty tier, parameters, duration, timer, and the target player object, then starts attack state 14.'
+status: probable
+summary: 'Proposed name: aiAttack_initVarsAndTarget_80FBF54. Sets up the AI attack variables for a ProtoMan
+  attack: difficulty tier, versioned parameters, duration, boost, timer cycles, scratch value, and target
+  player object, then sets the object to attack state 14.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +22,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBF54|aiAttack_initVarsAndTarget_80FBF54' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine stores the result of battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AiDifficultyTier,
+    clears oAIAttackVars_InitFlag, and calls ai_loadVersionedAttackParams with r0 set to 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBF54' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores the results of sub_80FBDB8 (halfword), ai_getAttackBoost2 and ai_rollAttackTimerCycles
+    into the matching attack var fields, which fits the duration, boost and timer setup.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It computes r5 plus 0x64 into oAIAttackVars_ScratchVar, which the current summary does not mention
+    but does not contradict.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It finds the opposing player with battle_findPlayer, using the alliance flipped by eor, stores
+    it in oAIAttackVars_TargetObjectPtr, and calls object_setAttack0 with 0xE. This matches the summary's
+    target object and state 14.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The two callers sub_80FBA9A and sub_80FBBCA both call this routine, which fits its role as an
+    attack setup step.
 open_questions:
 - The exact meaning of the scratch value at offset 0x64 from r5 and of attack state 0xE is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

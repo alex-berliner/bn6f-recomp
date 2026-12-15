@@ -1,9 +1,11 @@
 name: sub_80F9358
 address: '0x080F9358'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_commitMoveToReservedPanel_80F9358. Moves the object onto the panel it reserved
-  earlier, releases the reservation, updates its coordinates and collision panels and marks it as currently moving'
+status: probable
+summary: 'Proposed name: aiAttack_commitMoveToReservedPanel_80F9358. Moves the object onto its reserved
+  future panel. It copies the future panel into the current panel, releases the reservation, recomputes
+  pixel coordinates and collision panels, and sets the currently-moving flag. On later steps it counts
+  a timer down and then sets HitElement to 8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -20,6 +22,22 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: After a short StepTimer countdown it sets HitElement to 8, which ends the move step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve.
+    This matches the summary's reservation release and the commit to the reserved panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9358' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls object_setCoordinatesFromPanels and object_updateCollisionPanels, then sets bit 1 <<
+    OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT with object_setFlag1. This matches 'updates its coordinates and
+    collision panels and marks it as currently moving'.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code also clears flag 0x40 with object_clearFlag, which the summary omits. Its meaning is
+    not shown in the context. The timer branch at loc_80F9390 sets HitElement to 8 when the timer runs
+    out, which the summary also omits. Neither changes the core meaning.
 open_questions:
 - The meaning of flag 0x40 is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

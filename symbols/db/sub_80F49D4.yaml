@@ -1,9 +1,10 @@
 name: sub_80F49D4
 address: '0x080F49D4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_getTierValueWithFlagBonus_80F49D4. Reads the difficulty tier value for the current AI
-  attack and adds 30 when the battle object flag word has bits 0xA000 set.'
+status: probable
+summary: 'Proposed name: ai_getTierValueWithFlagBonus_80F49D4. Returns the difficulty tier value for the
+  current AI attack: a value from the tier table via sub_800FE28, plus 30 when the object''s flag word
+  has any of the 0xA000 bits set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,26 @@ evidence:
   detail: The function calls sub_800FE28 on a difficulty tier table entry (dword_80F49F4, bytes 0x1E, 0x18, 0x1E,
     0x1E) to get a base value, calls object_getFlag, tests the result against 0xa000, and adds 0x1E (30) to the
     base when any of those bits are set.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C calls sub_800FE28 with the table at dword_80F49F4 and r5, then calls object_getFlag
+    and tests the result against 0xA000. If any of those bits are set, it adds 0x1E (30).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F49D4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table word 0x12181E1E, read as bytes, gives 1E, 1E, 18, 12, which matches the table values
+    the C comment describes.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_startAiAttackA is the probable caller that sets up the AI attack vars with the current
+    difficulty tier, which fits this return value.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - What the 0xA000 flag bits mean in game terms, and what the returned value controls in the AI attack.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

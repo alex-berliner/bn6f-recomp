@@ -1,10 +1,11 @@
 name: sub_8101E70
 address: '0x08101E70'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_frontPanelCheckTick_8101E70. Per-tick AI attack step that first sets up a panel-choice
-  attack that checks front panel flags, and on the next tick clears the AI script state and handles the has-moved
-  case.'
+status: probable
+summary: 'Proposed name: aiAttack_frontPanelCheckTick_8101E70. Per-tick AI attack step. On the first tick
+  it sets the attack decision flag to 4 and starts a panel-choice attack using battle_checkFrontPanelFlags
+  as the callback. On the next tick it clears the AI script id and sub-state, and if the object has moved
+  it calls sub_8101FE4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   date: '2026-12-11'
   detail: When AttackDecisionFlag is zero, it sets the flag to 4 and passes battle_checkFrontPanelFlags to ai_setupAttack9PanelChoose
     as the callback. Otherwise it clears ScriptId and SubState and, if HasMoved is set, calls sub_8101FE4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When oAIState_AttackDecisionFlag is zero, the code stores 4 into it, loads battle_checkFrontPanelFlags+1
+    into r0, and calls ai_setupAttack9PanelChoose. This is the setup tick that checks front panel flags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101E70' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the flag is non-zero, the code zeroes oAIState_ScriptId and oAIState_SubState. It then
+    reads oAIAttackVars_HasMoved and, if that is set, calls sub_8101FE4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee list matches the summary. battle_checkFrontPanelFlags is the panel-flag check and
+    ai_setupAttack9PanelChoose is the attack-setup callback. The dispatcher ai_battleObjectStateDispatch
+    is the caller.
 open_questions:
 - What sub_8101FE4 does on the has-moved path is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

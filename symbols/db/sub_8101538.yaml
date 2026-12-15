@@ -1,9 +1,9 @@
 name: sub_8101538
 address: '0x08101538'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_readColonelAttackTierByte_8101538. Reads one tier-table byte for the Colonel attack
-  setup by calling the AI difficulty table lookup with a fixed packed table.'
+status: probable
+summary: 'Proposed name: ai_readColonelAttackTierByte_8101538. Reads one tier-table byte for the Colonel
+  attack setup by calling sub_800FE28 with a fixed 4-byte table (1, 1, 1, 2) and the object in r5.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +16,25 @@ evidence:
   date: '2026-12-11'
   detail: The function only loads a fixed table pointer (dword 0x02010101) and tail-calls sub_800FE28, which the
     project describes as a one-byte lookup in the AI difficulty tier table.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads dword_8101548, calls sub_800FE28 with the object in r5, and returns its r0.
+    The C wrapper matches this.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101538' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table word 0x02010101 is little endian, so its bytes are 01, 01, 01, 02, as the C comment
+    says.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_initColonelAttack calls this routine, which fits the Colonel attack setup named in the summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Which setup field the returned byte fills in, and what the four table bytes mean, is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

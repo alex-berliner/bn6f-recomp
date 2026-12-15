@@ -1,9 +1,11 @@
 name: sub_80B961A
 address: '0x080B961A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_fireAttackAndWait_80B961A. Fires an attack object at the object''s panel with
-  a sound and effect, then waits 60 frames before moving to the next action.'
+status: probable
+summary: 'Proposed name: battleObject_fireAttackAndWait_80B961A. On its first call, sets the object''s
+  phase and animation, spawns an attack object at the object''s panel with its element and damage word,
+  spawns an effect object at its position, plays a sound, and sets a 60 frame timer. On later calls it
+  counts the timer down and, when it reaches zero, switches the object to action 0x18.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +23,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B961A|battleObject_fireAttackAndWait_80B961A' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When CurPhase is 0, the code sets CurPhase to 4 and CurAnim to 0x14, then calls t3_spawnAttackObjectWithSource
+    with PanelX, PanelY, Element and the damage word at r5 plus the damage counter offset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B961A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls spawn_t1_0x0_EffectObject with X and Y, then PlaySoundEffect with 0x12D (0x2E + 0xFF),
+    which matches a sound and effect at the object's position.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It writes 0x3C (60) to Timer and returns. On later calls it decrements Timer and returns while
+    the result is greater than 0, then sets CurAction to 0x18 and clears the phase. This matches a 60
+    frame wait before the next action.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The value computed with object_getFlip and stored in r4 is never used in the shown code, so
+    that part of the effect is not explained by this function alone. The summary does not depend on it.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller is battleObject_runCurActionHandler_80B951E, which runs the handler for the
+    current action, so the function is one action handler in a dispatch table.
 open_questions:
 - The game-level identity of action 0x18 and of this attack is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

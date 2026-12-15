@@ -1,9 +1,10 @@
 name: sub_80D29BA
 address: '0x080D29BA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_validateMovePanel_80D29BA. Checks whether the object''s current panel is allowed
-  for a move, using per-alliance panel flag masks, and returns that panel or 0.'
+status: probable
+summary: 'Proposed name: battleObject_validateMovePanel_80D29BA. Tests the panel in the object''s column,
+  on the row stored in its ExtraVars, against the required and forbidden flags for the object''s alliance.
+  Returns the panel X (0 if the panel is rejected) and the row Y.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D29BA|battleObject_validateMovePanel_80D29BA' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads PanelX from the object and the row from ExtraVars+0x13. It then picks an
+    8-byte required/forbidden flag pair from byte_80D29E4 using Alliance shifted left by 3, and passes
+    them to object_checkPanelParameters.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D29BA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the call, if r0 is zero the C sets panel_x to 0, so the function returns either the tested
+    column or 0, plus the row. This matches the summary's 'returns that panel or 0'.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee object_checkPanelParameters is confirmed as a panel-state test, and its caller object_setMovePanelAndAction
+    (probable) stores the returned panel into PanelX/PanelY, which fits a move-validation role.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of the ExtraVars byte at 0x13 and of the mask values in the table is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

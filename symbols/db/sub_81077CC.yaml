@@ -1,9 +1,11 @@
 name: sub_81077CC
 address: '0x081077CC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_commitFuturePanelMove_81077CC. Counts down a short timer, then moves the object
-  onto its reserved future panel and releases the reservation.'
+status: probable
+summary: 'Proposed name: aiAttack_commitFuturePanelMove_81077CC. Commit step for a future panel move:
+  it decrements a short step timer, and when that timer runs out it moves the object onto its reserved
+  future panel, releases the reservation, updates its pixel position and collision panels, then resets
+  the timer to 3 and sets HitElement to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +19,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81077CC|aiAttack_commitFuturePanelMove_81077CC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The step timer is decremented, and bgt returns early while it is still positive. The move code
+    runs only when the timer has expired, which matches the countdown in the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81077CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: FuturePanelX and FuturePanelY are copied into PanelX and PanelY, then object_removePanelReserve
+    is called. This is the commit and release described in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function also calls object_setCoordinatesFromPanels and object_updateCollisionPanels, and
+    sets CurAnim 3 and HitElement 8. The summary leaves these out, but it is still accurate.
 open_questions:
 - The exact meaning of HitElement 8 and of animation 3 is not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

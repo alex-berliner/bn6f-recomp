@@ -1,9 +1,9 @@
 name: sub_810E6E2
 address: '0x0810E6E2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_tickStepTimerAndArmHit_810E6E2. Counts down the attack step timer and, when it
-  reaches zero, arms the hit element and clears the attack element.'
+status: probable
+summary: 'Proposed name: aiAttack_tickStepTimerAndArmHit_810E6E2. Decrements the attack step timer. When
+  the result is zero, it sets HitElement to 0x18 and clears AttackElement.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +17,26 @@ evidence:
   detail: The routine decrements oAIAttackVars_StepTimer each call. Only when the timer hits zero does it write
     0x18 to oAIAttackVars_HitElement and 0 to oAIAttackVars_AttackElement, which reads as a timed phase change into
     the hit stage.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C decrements StepTimer and returns early when the result is nonzero. This matches
+    the bne after the sub in the assembly.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E6E2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly writes 0x18 to HitElement and 0 to AttackElement only on the zero path. The C does
+    the same, so HIT_ELEMENT_ARMED is just a name for the value 0x18.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function makes no other calls and touches only the attack variables passed in r7. The caller
+    ai_dispatchAttackByType selects it through the dispatch table.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
 - The meaning of the 0x18 hit element value is not in the context, so the exact attack phase is uncertain.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

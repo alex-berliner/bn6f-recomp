@@ -1,9 +1,10 @@
 name: sub_80E64A0
 address: '0x080E64A0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E64A0. Runs the handler for the time freeze object''s
-  current action state: screen dim, chip name banner, middle step, or undim.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E64A0. Dispatches the time freeze object''s
+  current action to one of four handlers: screen dim, chip name banner, middle step (sub_80E64C4), or
+  screen undim.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   detail: It indexes a four-entry handler table by oBattleObject_CurAction and calls the chosen routine, and those
     routines are object_dimScreen, object_drawChipName, sub_80E64C4 and object_undimScreen, which together form
     a screen dim, banner, and undim sequence.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: CurAction is used directly as a byte offset into the word table at off_80E64B4. The four entries
+    are object_dimScreen, object_drawChipName, sub_80E64C4 and object_undimScreen, so CurAction values
+    0, 4, 8 and 12 select them in that order.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E64A0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80E64C4 writes CurAction = 0xC when it finishes, which matches the fourth entry (object_undimScreen).
+    This supports the order given in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The handler is called with mov lr, pc followed by bx r1, so it runs as a normal subroutine and
+    returns to the dispatcher, which then pops lr.
 open_questions:
 - The middle handler sub_80E64C4 has no description, so its role in the sequence is only inferred.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

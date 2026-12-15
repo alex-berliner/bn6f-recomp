@@ -1,10 +1,11 @@
 name: sub_80EEF02
 address: '0x080EEF02'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnFrontHitboxTick_80EEF02. Per-frame attack step that, on its first tick, spawns
-  the effect and damage hitbox on the panel in front of the actor, plays a sound, and then counts down to the next
-  attack phase.'
+status: probable
+summary: 'Proposed name: aiAttack_spawnFrontHitboxTick_80EEF02. Beast Jump attack step: on the first tick
+  (StepTimer 0x14) it spawns an effect and a damage hitbox on the panel in front of the actor, plays a
+  sound effect, and sets the counter time. When its timer runs out it plays animation 4, resets the timer
+  to 3, and sets HitElement to 0xC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +23,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEF02|aiAttack_spawnFrontHitboxTick_80EEF02' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When StepTimer is 0x14, the code calls object_getFrontDirection and adds the result to PanelX.
+    It then calls object_getCoordinatesForPanels and spawn_t1_0x0_EffectObject, which places an effect
+    on the panel in front.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEF02' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The same front panel is used for sub_80DB970 with the damage value from AttackVars, and for
+    object_spawnCollisionRegion with template 3 and collision flags 0x705ff01. This is the damage hitbox.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code then calls object_setDefaultCounterTime and PlaySoundEffect with 0x59 + 0xFF, which
+    is 0x158. After the sound, the countdown runs and the function ends by writing HitElement 0xC, which
+    matches the summary.
 open_questions:
 - The caller sub_80EEE60 is unnamed, so the exact attack this belongs to is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -32,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

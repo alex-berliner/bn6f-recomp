@@ -1,9 +1,10 @@
 name: sub_8115E4C
 address: '0x08115E4C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_dispatchScriptIdTick_8115E4C. Per-frame tick that runs the AI handler selected by the
-  object''s current script id, which covers the attack start and a third state.'
+status: probable
+summary: 'Proposed name: ai_dispatchScriptIdTick_8115E4C. Dispatches to one of three AI handlers chosen
+  by the object''s script id byte: the sub-state dispatcher sub_8115E6C, the attack start, or the sweep
+  attack setup.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E4C|ai_dispatchScriptIdTick_8115E4C' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly loads a byte from r6 plus oAIState_ScriptId, indexes the table off_8115E60 with
+    it, and calls the handler through bx r1. The table holds exactly three entries: sub_8115E6C, ai_startAttack0IfNoActorsHaveParams
+    and sub_8115F74.'
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E4C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The push and pop of r4, r6 and lr around the call match the C comment that the caller's registers
+    must survive the handler call.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The per-frame part of the name is not shown by this function alone, so only the dispatch behaviour
+    is confirmed here.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
 - The two unnamed targets (sub_8115E6C and sub_8115F74) are not described, so the meaning of script ids 0 and 2
   is unclear.
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,10 +1,10 @@
 name: sub_8103F80
 address: '0x08103F80'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_setupTargetedAttack_8103F80. Initialises the AI attack variables for an attack:
-  difficulty tier, parameters, timings, panel callback and the opposing player as target, then starts attack state
-  0xA.'
+status: probable
+summary: 'Proposed name: aiAttack_setupTargetedAttack_8103F80. Sets up the Gregar attack variables: stores
+  the AI difficulty tier, sets the init flag, loads parameters and timings, stores a panel-check callback,
+  targets the opposing side''s player, and starts attack state 0xA.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -22,6 +22,22 @@ evidence:
   date: '2026-12-11'
   detail: 'The callees are all AI attack helpers: tier lookup, param and timing loaders, the player finder and the
     attack state setter. Together they form a standard attack setup routine.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_getAiDifficultyTier_800FE36 is called and its result is stored at oAIAttackVars_AiDifficultyTier.
+    The init flag is then set to 1, matching the summary's difficulty tier and setup steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103F80' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_loadAttackTimings returns duration in r0 and a byte in r1. The code stores r0 as a halfword
+    to AttackDuration and r1 as a byte to both AttackBoost2 and TimerOrCycles, which matches the timing
+    fields in the callee's description.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The literal off_8104180 points to object_checkAlliancePanelCoords+1, stored as PanelChooseCallback.
+    The target is battle_findPlayer called with alliance XOR 1, which selects the opposing side's player.
+    object_setAttack0 is then called with 0xA, matching the start of attack state 0xA.
 open_questions:
 - The meaning of attack state 0xA and of the panel choose callback is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -32,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

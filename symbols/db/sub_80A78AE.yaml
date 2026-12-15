@@ -1,9 +1,9 @@
 name: sub_80A78AE
 address: '0x080A78AE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_freeMapObjectHandler_80A78AE. Frees the overworld map object tied to a battle
-  object by tail-calling FreeOverworldMapObject.'
+status: probable
+summary: 'Proposed name: battleObject_freeMapObjectHandler_80A78AE. Thunk that frees the overworld map
+  object tied to a battle object by tail-calling FreeOverworldMapObject.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +16,15 @@ evidence:
   date: '2026-12-11'
   detail: The body is a single call to FreeOverworldMapObject wrapped in push and pop, which releases the map object
     slot and clears its sprite registration.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is push {lr}, bl FreeOverworldMapObject, pop {pc}, identical in shape to sub_80A7398.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A78AE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_dispatchOnSubtype_80A781C tail-calls it as one of three handlers selected by the
+    low byte of BattleObject[+0x8], which places it in the battle object's dispatch path.
 open_questions:
 - Which subtype value selects this handler, and whether the map object it frees is always the one owned by the battle
   object.
@@ -27,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

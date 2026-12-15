@@ -1,9 +1,9 @@
 name: sub_8118CEC
 address: '0x08118CEC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_clearSpriteScaleState_8118CEC. Resets a battle object''s sprite scale counter
-  and makes it unscalable, used as one of the per-state update routines'
+status: probable
+summary: 'Proposed name: battleObject_clearSpriteScaleState_8118CEC. Clears the scale counter of the battle
+  object''s sprite and makes the sprite unscalable, by calling sprite_clearScaleCounterAndMakeUnscalable_804668A.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118CEC|battleObject_clearSpriteScaleState_8118CEC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly is a plain forward: push lr, one bl to sprite_clearScaleCounterAndMakeUnscalable_804668A,
+    pop pc. It adds no logic of its own.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118CEC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee is confirmed and its description is a zeroed scale/cycle counter plus a rebuild as
+    unscalable, which matches the proposed name.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The dispatcher refers to this function as one of its per-frame update routines selected by the
+    object's type byte, which supports the 'per-state' role in the summary. That dispatcher is only probable,
+    so the role is weaker than the callee's meaning.
 open_questions:
 - Which CurState value selects this routine, and whether the battle object's scale is restored elsewhere.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

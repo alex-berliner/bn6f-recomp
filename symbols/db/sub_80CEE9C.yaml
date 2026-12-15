@@ -1,10 +1,10 @@
 name: sub_80CEE9C
 address: '0x080CEE9C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteAndCollision_80CEE9C. Sets up a new battle object: places it on
-  its panel, loads and configures its sprite, sets HP from a table, and creates and presents its collision data,
-  or frees the object if no collision slot is available.'
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80CEE9C. Sets up a new battle object: places
+  it on its panel, loads and configures its sprite, sets HP and MaxHP from a table indexed by Param1,
+  and creates and presents its collision data, or frees the object if no collision slot is available.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +21,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEE9C|battleObject_initSpriteAndCollision_80CEE9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly calls object_setCoordinatesFromPanels first, then sprite_load, sprite_noShadow,
+    sprite_setAnimation and sprite_loadAnimationData, which matches the sprite setup part of the meaning.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEE9C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: HP and MaxHP are both loaded from byte_80CEE70, indexed by Param1 times 2, which matches the
+    table-based HP setup.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If object_createCollisionData returns zero, the code calls object_freeMemory and returns. Otherwise
+    it calls object_setupCollisionData, object_presentCollisionData and sets the state to CUR_STATE_UPDATE.
+    This matches the collision success and failure paths.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C wrapper only calls init_object, so the meaning rests on the assembly and the callee descriptions
+    rather than on the C.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - Whether this runs once at spawn or on a particular state is not confirmed by the dispatcher alone. The object
   type it applies to is also unknown.
@@ -32,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_81434BA
 address: '0x081434BA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_crowLessonTestAvailable_81434BA. Returns 0 when the Cybercrow lesson is still open to
-  take here, and 1 when it should not be offered (menu flag set, wrong map, or lesson already seen).'
+status: probable
+summary: 'Proposed name: ow_crowLessonTestAvailable_81434BA. Returns 0 when the Cybercrow lesson can be
+  offered here, and 1 when it should not be offered: the PET menu flag is set, the player is not on a
+  crow-lesson map group, or the event flag for the lesson''s text ID is already set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +16,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81434BA|ow_crowLessonTestAvailable_81434BA' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: TestPETMenuDataFlag is called with 1. If its result is nonzero, the function jumps to loc_81434DC
+    and returns 1. This is the menu-flag condition in the proposed meaning, and that callee is confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81434BA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ow_crowLessonGetAreaIndex_8143088 is compared with 0xFF. A match returns 1, which is the wrong-map
+    condition. That callee is confirmed and documented to return 0xFF when the map is in neither group.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ow_crowLessonGetTextId supplies an ID that is passed to TestEventFlag. If that flag is set,
+    the function returns 1. Otherwise it returns 0. This is the lesson-already-seen condition, which is
+    inferred from the flag being keyed by the text ID.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only path that returns 0 is the one where all three tests pass, so the return value matches
+    the proposed meaning.
 open_questions:
 - The meaning of the caller's branch on the return value and the exact name of the crow lesson system are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

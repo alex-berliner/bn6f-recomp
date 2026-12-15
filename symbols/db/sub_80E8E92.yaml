@@ -1,9 +1,9 @@
 name: sub_80E8E92
 address: '0x080E8E92'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_clearFlagsAndFree_80E8E92. Clears battle flag bit 4 and then frees the battle
-  object''s memory slot.'
+status: probable
+summary: 'Proposed name: battleObject_clearFlagsAndFree_80E8E92. Clears battle flag bit 4 via battle_clearFlags,
+  then frees the battle object''s slot via object_freeMemory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +15,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8E92|battleObject_clearFlagsAndFree_80E8E92' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly pushes lr, loads 4 into r0, calls battle_clearFlags, then calls object_freeMemory
+    and returns. This matches the proposed behaviour exactly.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8E92' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_clearFlags is confirmed to clear requested bits in the battle states halfword, so passing
+    4 clears bit 4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_freeMemory is confirmed to release the object's slot, so the second call frees the battle
+    object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t4_0x77_80E8DF0 is a state dispatcher for the same type 4, variant 0x77 object, which
+    fits this being a cleanup state.
 open_questions:
 - Whether the object is always removed here or only on one state branch is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

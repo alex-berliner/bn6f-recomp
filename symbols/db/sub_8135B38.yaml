@@ -1,9 +1,10 @@
 name: sub_8135B38
 address: '0x08135B38'
 kind: function
-status: hypothesis
-summary: 'Proposed name: beastsp_hideChatboxWhenFlagsSet_8135B38. Checks two chatbox event flags and, when both
-  are set, hides the chatbox and marks the beast-sp state byte as done.'
+status: probable
+summary: 'Proposed name: beastsp_hideChatboxWhenFlagsSet_8135B38. When chatbox flags 0x80 and 0x08 are
+  both set, call chatbox_8040818 to hide the chatbox and set the state byte at offset 0x02 to 8. Otherwise
+  return without changes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,17 @@ evidence:
   date: '2026-12-11'
   detail: It tests event flag 0x80 and then flag 0x08 with chatbox_mask_eFlags2009F38, returns early if either is
     clear, then calls chatbox_8040818 (hide chatbox) and stores 8 into the object's byte at offset 2.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function checks flag 0x80 and then flag 0x08 with chatbox_mask_eFlags2009F38. Each check
+    uses beq to return early when the flag is not set, which fits the confirmed callee returning NZ when
+    the bits are set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135B38' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Only when both checks pass does it call chatbox_8040818 and store 8 to byte 0x02 of the object
+    in r5. The label done is an interpretation of the value 8 and is not shown in the code.
 open_questions:
 - The exact meaning of flags 0x80 and 0x08 and of the value 8 written to offset 2 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

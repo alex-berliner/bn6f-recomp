@@ -1,9 +1,10 @@
 name: sub_811800C
 address: '0x0811800C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_beastSpStepHalfwayToTarget_811800C. Eases a Beast-SP value halfway toward its target
-  each frame and advances the phase when it arrives'
+status: probable
+summary: 'Proposed name: battle_beastSpStepHalfwayToTarget_811800C. Each call moves the value at +0x14
+  halfway toward the target at +0x16 using calc_stepHalfwayToTarget_8118320. When the two values match,
+  it sets the state byte at +0x0A to 8 and the halfword at +0x12 to 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +22,31 @@ evidence:
   date: '2026-12-11'
   detail: calc_stepHalfwayToTarget_8118320 is documented as easing a value halfway toward a target, which matches
     the step-and-compare loop here.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the target from [r5,#0x16] and the current value from [r5,#0x14], calls calc_stepHalfwayToTarget_8118320,
+    and stores the result back to [r5,#0x14].
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811800C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the store, it compares target and current. On equality it writes 8 to [r5,#0xa] and 2
+    to [r5,#0x12], which matches the C in ease_toward_target.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee is confirmed to return the midpoint between current and target, so repeated calls
+    converge on the target.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_beastsp_dispatchToPhaseHandler_8117FC4 is the caller, which fits a per-frame phase handler.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
 - What the values at offsets 0x14 and 0x16 represent in the Beast-SP actor, and what phase 8 and phase 2 at offsets
   0xa and 0x12 mean.
@@ -32,3 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

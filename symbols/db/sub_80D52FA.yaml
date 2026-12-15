@@ -1,9 +1,11 @@
 name: sub_80D52FA
 address: '0x080D52FA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_spawnRegionIfPanelFlagged_80D52FA. Looks up the panel in front of the object, and
-  if that panel has a status flag from a lookup table set, spawns an elemental collision region.'
+status: probable
+summary: 'Proposed name: object_spawnRegionIfPanelFlagged_80D52FA. Looks up the panel in front of the
+  object, using its facing direction plus the offset at 0x12 and the row at 0x13. If that panel''s status
+  flags include the bit mask chosen from a two-entry table by the byte at 0x16, it spawns an elemental
+  collision region.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +21,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D52FA|object_spawnRegionIfPanelFlagged_80D52FA'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFrontDirection is added to the byte at r5+0x12 to form the x coordinate, and the byte
+    at r5+0x13 is the y coordinate. Both go to object_getPanelParameters, which returns the panel flags
+    in r0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D52FA' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The byte at r5+0x16, shifted left by 2, indexes the word table at byte_80D5324. The two table
+    words are 0x01800000 and 0x02800000, read little-endian from the bytes.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: tst r0, r1 tests the panel flags against the table mask before the pop. beq skips the call when
+    the result is zero, so the spawn happens only when the flag bit is set.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function has no readable C yet and no recorded callers, so the meaning rests on the assembly
+    and the callee statuses alone. e_spawnElementalCollisionRegion is only probable.
 open_questions:
 - No caller is listed, so the role of this check in the wider attack logic and the meaning of offsets 0x12, 0x13
   and 0x16 are unknown.
@@ -30,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,11 @@
 name: sub_80F93E8
 address: '0x080F93E8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_pickPanelNearTargetAndReserve_80F93E8. Chooses a panel using the target object,
-  reserves it and starts the move, or ends the attack if the object cannot move or no panel is found'
+status: probable
+summary: 'Proposed name: aiAttack_pickPanelNearTargetAndReserve_80F93E8. Chooses a panel using the target
+  object, reserves it and starts the move. If the object cannot move, or the callback finds no panel,
+  it clears HasMoved and ends the attack state. On later steps it counts a timer down and then sets HitElement
+  to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -20,6 +22,23 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The same StepTimer countdown then sets HitElement to 4 as in sub_80F92F0.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callback is called with the target object pointer from TargetObjectPtr in r0. This is the
+    difference from sub_80F92F0, which passes no target. That supports 'using the target object'.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F93E8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If the callback returns zero (tst r0, r0 then beq), or object_canMove returns zero, the code
+    goes to loc_80F943C. That path clears HasMoved and calls object_exitAttackState. This matches 'ends
+    the attack if the object cannot move or no panel is found'.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On success it reserves the panel, sets CANNOT_SLIDE, sets CurAnim to 4, sets HasMoved to 1 and
+    sets StepTimer to 3. ai_tenguDispatchAttack is the caller that selects this handler by HitElement,
+    which fits the attack dispatch role. The word 'near' in the name is an inference from the target argument,
+    since the callback's logic is not shown.
 open_questions:
 - The callback's selection rule relative to the target is not visible here, so the words near target are a guess
   from the target argument.
@@ -31,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

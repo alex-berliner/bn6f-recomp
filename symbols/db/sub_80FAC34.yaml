@@ -1,9 +1,10 @@
 name: sub_80FAC34
 address: '0x080FAC34'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_spawnAttackOnShuffledPanels_80FAC34. Spawns an attack on the target panel, then on a
-  random shuffled subset of nearby panels up to a step index.'
+status: probable
+summary: 'Proposed name: ai_spawnAttackOnShuffledPanels_80FAC34. Spawns an AI attack on the target panel,
+  then, if the nearby panel region is non-empty, shuffles that region and spawns attacks on its shuffled
+  panels in order, stopping at the SubStepIndex limit.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAC34|ai_spawnAttackOnShuffledPanels_80FAC34' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first call to ai_spawnAttackFromVars uses the target object's bytes at offsets 0x12 and
+    0x13, which matches spawning the attack on the target panel first.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAC34' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getPanelRegion fills a packed byte list at sp+4 and returns its count in r4. The function
+    exits early if the count is zero, so the shuffle and the extra spawns only run when panels were found.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ShuffleByteList_PrimaryRNG is called on that list with the count, which gives the random order
+    of the panels.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The loop unpacks each byte: the high nibble is passed as the row and the low three bits as
+    the column. It spawns one attack per entry, and the loop stops once the index reaches the count or
+    SubStepIndex.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop starts at index 1, so the first shuffled entry is never spawned. This is a small detail
+    the meaning does not mention, but it does not change the overall behaviour.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackStepGeneric is the only caller listed, and its summary describes a per-frame AI attack
+    step, which is consistent with this being one attack step.
 open_questions:
 - Whether the shuffle is meant to pick a random subset of the panel region is inferred from the call order and the
   SubStepIndex bound, not confirmed.
@@ -28,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

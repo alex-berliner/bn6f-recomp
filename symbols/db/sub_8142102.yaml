@@ -1,9 +1,10 @@
 name: sub_8142102
 address: '0x08142102'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_clearEnemyFlagRange_8142102. Looks up the event flag range for the current enemy
-  from a small table and clears those flags.'
+status: probable
+summary: 'Proposed name: battle_clearEnemyFlagRange_8142102. Looks up the current enemy''s 4-byte entry
+  in a 3-entry table, then clears a run of event flags starting at the stored flag id, for the stored
+  count (0x0710 start, 5 flags for entry 0).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142102|battle_clearEnemyFlagRange_8142102' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function calls battle_getEnemyIndexFromMapGroup_8142080 and uses the returned index, shifted
+    left by 2, to pick a 4-byte entry from byte_8142120.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142102' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads the first halfword of the entry into r0 (flag start) and the second halfword into r2
+    (count), then calls ClearEventFlagRange. The table bytes give start 0x0710 and count 5 for entry 0,
+    which matches the clearing of a flag run.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: There is no bounds check on the index. If the callee returns 0xff, the read goes past the table,
+    so the function assumes a valid index.
 open_questions:
 - Which game event triggers this clear, and what the flag ranges represent, is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_80E5B6E
 address: '0x080E5B6E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_freeSlotIfZeroFlag_80E5B6E. Frees a battle object slot when the caller''s
-  condition flag says so, then returns.'
+status: probable
+summary: 'Proposed name: battleObject_freeSlotIfZeroFlag_80E5B6E. Saves r0 into r5, then calls object_freeMemory
+  to free the battle object slot only when the Z flag is set on entry (bne skips the free). It then returns.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +16,23 @@ evidence:
   date: '2026-12-11'
   detail: The routine saves r5 and lr, copies r0 into r5, and calls object_freeMemory only when the preceding condition
     is not set. object_freeMemory releases a battle object slot, so the routine conditionally frees that slot.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly is a conditional tail: bne locret_80E5B78 skips the object_freeMemory call, and
+    the call runs only when the condition is equal, so the free is conditional on a flag as the summary
+    says.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5B6E' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_freeMemory is confirmed to release a battle object slot, so the call does what the name
+    and summary say.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The object freed is not passed explicitly. The function saves r0 into r5, so the freed object
+    is probably the one in r5, but the context does not show object_freeMemory's argument convention.
+    The flag source (the caller, or the mov itself in Thumb) is also not fully determined from the lift
+    alone.
 open_questions:
 - The condition comes from flags set before the call, which are not in this context, so it is unclear which state
   triggers the free.
@@ -27,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

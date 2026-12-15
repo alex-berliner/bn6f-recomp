@@ -1,10 +1,10 @@
 name: sub_80E60A8
 address: '0x080E60A8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeMarkerPhase_80E60A8. Runs the current step of the second
-  time-freeze battle object variant by indexing a table with its action state, using the panel marker effect in
-  the middle step.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchTimeFreezeMarkerPhase_80E60A8. Runs the current step of
+  a second time-freeze battle object variant by indexing a handler table with its CurAction byte: dim
+  screen, draw chip name, panel marker effect, or undim screen.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E60A8|battleObject_dispatchTimeFreezeMarkerPhase_80E60A8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly matches sub_80E5FDC: it loads a table pointer, reads oBattleObject_CurAction,
+    and calls the selected handler through bx. The C rewrite reflects this faithfully.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E60A8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only difference from sub_80E5FDC is the middle entry, battle_panelMarkerEffectDispatchPhase
+    instead of object_applyFacingPanelEffectPhase. That fits the proposed panel marker variant. The time-freeze
+    context comes from the probable caller t4_0x4e_80E6088.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - Whether t4_0x4e is a separate object kind or a variant of the 0x4d time-freeze object is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

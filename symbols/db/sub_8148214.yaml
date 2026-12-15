@@ -1,9 +1,9 @@
 name: sub_8148214
 address: '0x08148214'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_tickConnectionContext_8148214. Runs one update step on the wireless connection context
-  by handing it to the helper routine.'
+status: probable
+summary: 'Proposed name: rfu_tickConnectionContext_8148214. Runs one update step of the wireless connection
+  state machine on the context at 0x0814FE90 by passing that context to sub_8148234.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148214|rfu_tickConnectionContext_8148214' bn6f |
     grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine loads the address of rfuConnectionContext_814FE90 into r0, calls sub_8148234, then
+    returns. It does no work of its own beyond forwarding the context pointer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148214' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_8148234 uses the passed pointer (kept in r4) as the context argument to its helper calls,
+    such as the call to sub_8144EF8, so the pointer carries the connection context into the step.
 open_questions:
 - sub_8148234 is unnamed, so what the connection context update actually does is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

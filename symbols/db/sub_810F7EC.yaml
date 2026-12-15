@@ -1,9 +1,10 @@
 name: sub_810F7EC
 address: '0x0810F7EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiSwoop_stepTickAndReversePath_810F7EC. Advances a swooping enemy one step along its panel
-  path and reverses its direction when it reaches the end of the path.'
+status: probable
+summary: 'Proposed name: aiSwoop_stepTickAndReversePath_810F7EC. Advances a swooping enemy one step along
+  its panel path each call. At the end of the path it reverses the direction, resets the position and
+  the step counter, and sets the next attack step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F7EC|aiSwoop_stepTickAndReversePath_810F7EC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It increments a step counter at r5+0x6E and compares it with the path length at r5+0x75. If
+    they differ, it moves X by XVelocity and updates the sine bob, the panel coordinates and the highlight.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F7EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the counter reaches the path length, it toggles the direction flag at r5+0x74, negates
+    YVelocity, resets X to the panel coordinates, clears the counter, and plays sound 0xF7.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: At the end of the path it writes HitElement 8 and AttackElement 0 into the attack vars, which
+    hands control to the next step in the table used by sub_810F5D0.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The decrement of the byte at r5+0x67 is not explained by the name or the summary. Its purpose
+    is unclear from this code alone.
 open_questions:
 - The caller sub_810F5D0 is not described, so the exact attack it belongs to is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

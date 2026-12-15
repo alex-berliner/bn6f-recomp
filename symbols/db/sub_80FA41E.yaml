@@ -1,9 +1,10 @@
 name: sub_80FA41E
 address: '0x080FA41E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Dispatches the current attack''s per-frame step
-  to the handler selected by the hit element value'
+status: probable
+summary: 'Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Calls the per-frame attack step handler
+  selected by the HitElement value from a seven-entry table. Like its sibling, it uses the raw byte value
+  as the table offset.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA41E|aiAttack_runHitElementStepHandler_80FA41E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The code matches sub_80FA1AE: it reads HitElement as a byte, loads the table entry at that
+    offset and calls it. The table has seven handler pointers, not six.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA41E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Callees such as ai_attackWaitTick (timer countdown), ai_stepAttackLunge (teleport onto target)
+    and sub_80FA644 (move to future panel) show the handlers are per-frame steps of an attack.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80FA44C writes HitElement = 4 when its timer runs out, which advances the attack to the
+    next table entry. This confirms that HitElement acts as the current step index.
 open_questions:
 - The caller spawn_illusionObject is an odd fit for an attack dispatcher, so the true caller chain is unclear. The
   meaning of each unnamed table entry is also unknown.
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

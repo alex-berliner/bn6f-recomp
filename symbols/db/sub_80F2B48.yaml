@@ -1,9 +1,10 @@
 name: sub_80F2B48
 address: '0x080F2B48'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_dispatchAttackScriptStep_80F2B48. Runs one attack-selection AI script step by picking
-  a handler from the object''s AI script id.'
+status: probable
+summary: 'Proposed name: ai_dispatchAttackScriptStep_80F2B48. Runs one attack-selection AI script step
+  by reading the AI state''s script id and calling the handler found at that offset in a two-entry table
+  (ai_selectTurnPhaseAttack, ai_initAttackSelection).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,23 @@ evidence:
   date: '2026-12-11'
   detail: Its two callees, ai_selectTurnPhaseAttack and ai_initAttackSelection, both choose attacks, so the script
     step is an attack-selection step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads the AI data pointer from the object, takes the AI state at offset 0x80 and reads ScriptId
+    from it. It then loads a word from the table at off_80F2B64 using ScriptId as the byte offset and
+    calls it through bx r1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2B48' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds ai_selectTurnPhaseAttack at offset 0 and ai_initAttackSelection at offset 4.
+    The index is not scaled, so only ids 0 and 4 select a valid handler. This is a detail the summary
+    omits.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function is a pure dispatcher that passes nothing useful to the handlers, so the summary
+    of a step picked from the script id fits. The caller sub_80F2A1E has no entry, so its role is not
+    confirmed.
 open_questions:
 - The meaning of script id values 0 and 1 is only inferred from the two callees. The index range is not confirmed
   beyond these two entries.
@@ -31,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

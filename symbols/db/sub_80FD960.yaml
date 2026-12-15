@@ -1,9 +1,11 @@
 name: sub_80FD960
 address: '0x080FD960'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_commitFuturePanelMove_80FD960. When the step timer runs out, moves the attacker
-  from its future panel to its current panel and updates its position and collision.'
+status: probable
+summary: 'Proposed name: aiAttack_commitFuturePanelMove_80FD960. Counts down the attack''s step timer.
+  When it reaches zero, it moves the attacker from its future panel to its current panel, releases the
+  panel reserve, updates pixel coordinates and collision, sets the animation to 3, re-arms the step timer
+  to 4, and sets the hit element to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +22,23 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD960|aiAttack_commitFuturePanelMove_80FD960' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine decrements the halfword at oAIAttackVars_StepTimer and returns early with bgt if
+    the result is still positive. Otherwise it continues, which is the timer-expiry branch described in
+    the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD960' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On expiry it copies oBattleObject_FuturePanelX and FuturePanelY into PanelX and PanelY, then
+    calls object_removePanelReserve, object_setCoordinatesFromPanels, and object_updateCollisionPanels.
+    These confirmed callees match the summary's position and collision update.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The summary omits three steps: setting CurAnim to 3, setting StepTimer to 4, and setting HitElement
+    to 8. These do not change the meaning, but they show this handler also advances the attack to its
+    next phase. It is called only through the sub_80FD8D4 table entry at sub_80FD960+1.'
 open_questions:
 - The exact identity of the caller sub_80FD8D4 and the attack it belongs to are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

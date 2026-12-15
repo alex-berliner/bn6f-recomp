@@ -1,10 +1,11 @@
 name: sub_80FC810
 address: '0x080FC810'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chooseAndReserveMovePanel_80FC810. Asks the panel chooser callback for a target
-  panel, reserves it, and starts the move. If no panel is found or the object cannot move, it clears the moved flag
-  and ends the attack.'
+status: probable
+summary: 'Proposed name: aiAttack_chooseAndReserveMovePanel_80FC810. Checks whether the object can move.
+  If so, it asks the panel chooser callback for a target panel using alliance-specific arguments, reserves
+  that panel, and starts the move by setting the future panel, animation, timer, moved flag and HitElement
+  4. If the object cannot move or no panel is found, it clears the moved flag and ends the attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +22,18 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC810|aiAttack_chooseAndReserveMovePanel_80FC810'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code calls object_canMove first and branches to loc_80FC84E if it fails. That path clears
+    oAIAttackVars_HasMoved and calls object_exitAttackState.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC810' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callback at oAIAttackVars_PanelChooseCallback is called with arguments taken from an 8-byte
+    table indexed by oBattleObject_Alliance. A zero result leads to the failure path. A non-zero result
+    stores FuturePanelX and FuturePanelY, calls object_reservePanel, sets the CANNOT_SLIDE flag with object_setFlag1,
+    and sets CurAnim 4, StepTimer 3, HasMoved 1 and HitElement 4.
 open_questions:
 - What the panel chooser callback selects for each alliance is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

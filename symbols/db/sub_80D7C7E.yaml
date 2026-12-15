@@ -1,10 +1,10 @@
 name: sub_80D7C7E
 address: '0x080D7C7E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnChildOnPanel_80D7C7E. Spawns a child battle object of type 0x94 at a
-  given panel, copying the panel position, element, related object and extra data from the parent, and bumps a counter
-  on the caller''s side when the spawn fails.'
+status: probable
+summary: 'Proposed name: battleObject_spawnChildOnPanel_80D7C7E. Spawns battle object type 0x94 on a panel
+  as a child of the given parent. It copies the panel position, element, parent link, alliance and damage
+  data, or bumps a failure counter when no object slot is free.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -22,6 +22,38 @@ evidence:
   date: '2026-12-11'
   detail: On failure it increments the word pointed to by r7, which looks like a spawn-failure or count tally passed
     in by the caller.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads 0x94 into r0 and calls object_spawnType3 before anything else, which matches
+    the spawn of type 0x94 in the C.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7C7E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On success the assembly stores r1, r2 and r3 into PanelX, PanelY and Element, stores the parent
+    in RelatedObject1Ptr, and stores r6 and r7 into the damage and extra vars fields. The C does the same.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly copies AllianceAndDirectionFlip from the parent with ldrh and ORs 0x10 into the
+    new object's header flags, matching the C's alliance copy and SPAWNED_HEADER_FLAG handling.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The failure branch loads the word at r7, adds 1 and stores it back. This is the caller-side
+    counter bump described in the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly's branch depends on flags left by the spawn call, while the C tests object != 0.
+    This is a small difference in how the result is checked, not a change in meaning.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of the 0x10 header flag and of the counter at r7 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -32,3 +64,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

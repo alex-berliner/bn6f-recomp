@@ -1,10 +1,11 @@
 name: sub_80D995C
 address: '0x080D995C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_advanceXAndDestroyOnBadPanel_80D995C. Moves a battle object by its X velocity,
-  then either refreshes its panel and collision records or, if the new panel fails a flag test, spawns an effect
-  and switches it to the destroy state.'
+status: probable
+summary: 'Proposed name: battleObject_advanceXAndDestroyOnBadPanel_80D995C. Moves a battle object by its
+  X velocity, converts its position to panel coordinates and checks the panel''s flag bit 0x10. If the
+  panel passes, it refreshes the panel and collision records. If not, it clears the collision region,
+  spawns an effect at its position, clears the active flag bit 0x2 and switches it to the DESTROY state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +19,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D995C|battleObject_advanceXAndDestroyOnBadPanel_80D995C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: XVelocity is added to X and the result is stored back. Y is then converted to panel coordinates
+    and object_getPanelParameters is tested with mask 0x10.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D995C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On a passing panel the code calls object_setPanelsFromCoordinates and object_updateCollisionPanels,
+    which matches refreshing the panel and collision records.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On a failing panel the code calls object_clearCollisionRegion, spawns an effect via spawn_t1_0x0_EffectObject,
+    clears bit 0x2 of the header flags (the bit sub_80D9870 sets) and writes the DESTROY state. This matches
+    the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_80D98E8 is itself a hypothesis, so the calling context is not confirmed.
 open_questions:
 - The exact meaning of panel flag 0x10 is not given in the context, so the 'bad panel' wording is inferred from
   the branch.
@@ -29,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

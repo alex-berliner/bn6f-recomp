@@ -1,10 +1,11 @@
 name: sub_80DD03A
 address: '0x080DD03A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnAtPanelLinked_80DD03A. Spawns a type 3 battle object, places it on a
-  given panel with an element, and links it to a related object and copies that object''s alliance and direction
-  flags.'
+status: probable
+summary: 'Proposed name: battleObject_spawnAtPanelLinked_80DD03A. Spawns type-3 object 0xBF, places it
+  at the given panel with the given element, links it to the parent object, copies the parent''s alliance
+  and direction flags, sets bit 0x10 in its header flags, and returns the values left in r1 and r3. If
+  the spawn fails, nothing is written.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +22,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD03A|battleObject_spawnAtPanelLinked_80DD03A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly stores r1 to PanelX, r2 to PanelY and r3 to Element on the child, which is the
+    pointer the spawner left in r5 and was moved to r0 before the registers were restored. The C matches
+    this order.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD03A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly stores the parent pointer (r5) into RelatedObject1Ptr and the damage word (r6)
+    into DamageAndStaminaDamageCounterDisabler, as the C says.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The halfword of the parent's AllianceAndDirectionFlip is copied to the child, and the header
+    Flags byte is ORed with 0x10. The beq after the spawn call skips all writes when the spawn failed.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_spawnType3 is a confirmed callee that the C calls with index 0xBF, which matches the
+    name's spawn step.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - Which kind of effect or companion object type 0xBF represents, and what sub_81066EA spawns with it.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

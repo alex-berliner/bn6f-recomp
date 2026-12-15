@@ -1,10 +1,10 @@
 name: sub_8104832
 address: '0x08104832'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_panelHighlightWarnStepTick_8104832. Runs an AI attack warning step that repeatedly
-  highlights the battle panel for the object''s alliance while a timer counts down, then advances to the next attack
-  step.'
+status: probable
+summary: 'Proposed name: aiAttack_panelHighlightWarnStepTick_8104832. AI attack warning step that highlights
+  the battle panel for the object''s alliance in on/off blocks of four ticks while a timer counts down,
+  then sets the next attack step (HitElement 0xC). The timer length comes from the AttackBoost2 byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -22,6 +22,24 @@ evidence:
   date: '2026-12-11'
   detail: The callee object_highlightBattlePanelByAlliance highlights a panel using the object's alliance colours,
     which fits a telegraphed warning before the attack lands.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call the code loads StepTimer from the AttackBoost2 byte and clears ChargeCycles,
+    so the warning length is set by that field.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104832' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later calls increment ChargeCycles and shift it right by 3. The carry flag then skips the highlight
+    call on half of the ticks, which gives a repeating on/off highlight pattern that calls object_highlightBattlePanelByAlliance.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: StepTimer counts down, and at zero or below HitElement is set to 0xC, which moves the attack
+    to the next step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The instruction after the branch to locret_8104868 (mov r0, #0x18 / strh r0, [r7]) can never
+    run, so it adds no behaviour.'
 open_questions:
 - The exact warning semantics of the periodic highlight and the meaning of HitElement 0xC are inferred, not confirmed.
   The unreachable code after the branch is not explained.
@@ -33,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

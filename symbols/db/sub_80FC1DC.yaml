@@ -1,9 +1,10 @@
 name: sub_80FC1DC
 address: '0x080FC1DC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_commitFuturePanelOnTimer_80FC1DC. When the attack step timer runs out, moves the
-  object onto its reserved future panel and resets the timer and hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_commitFuturePanelOnTimer_80FC1DC. Counts down the attack step timer,
+  and when it reaches zero moves the object onto its reserved future panel, releases the reservation,
+  recomputes its position and collision, then resets the timer to 3 and the hit element to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC1DC|aiAttack_commitFuturePanelOnTimer_80FC1DC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The StepTimer is decremented and stored, and the bgt branch returns while the timer is still
+    above zero, so the commit only runs when the countdown reaches zero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC1DC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The FuturePanelX and FuturePanelY bytes are copied into PanelX and PanelY, which makes the reserved
+    future panel the object's current panel.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels
+    follow the copy, which matches releasing the reservation and updating position and collision. The
+    confirmed callees support this reading.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function ends by setting StepTimer to 3 and HitElement to 8. Since the dispatcher uses HitElement
+    to pick the next step, element 8 chains to the next step handler (sub_80FC3C4 in the table of sub_80FC302).
 open_questions:
 - The meaning of animation 3 and of hit element 8 is not known from this code alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

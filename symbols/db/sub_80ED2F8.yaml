@@ -1,9 +1,10 @@
 name: sub_80ED2F8
 address: '0x080ED2F8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementTick_80ED2F8. Runs the per-frame tick handler for the current
-  AI attack, picked by the attack''s hit element from a small jump table'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementTick_80ED2F8. Dispatches the current attack tick by
+  reading the HitElement byte and calling the handler at that offset in a two-entry jump table (ai_attackSpawnFrontPanelTick
+  at 0, aiAttack_tickTimerAndExitWhenDone_80ECA0C at 4).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED2F8|aiAttack_dispatchHitElementTick_80ED2F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly matches sub_80ED25C instruction for instruction: it loads the table base, reads
+    HitElement with ldrb from r7, loads the word at table+r0, and calls it indirectly.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED2F8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table at off_80ED30C holds ai_attackSpawnFrontPanelTick and aiAttack_tickTimerAndExitWhenDone_80ECA0C.
+    These are the tick handlers that the function selects between.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C reads attack_vars->HitElement, looks up the handler at A_off_80ED30C plus that
+    offset, and calls it. It has no other logic.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of the hit element values 0 and 1 is not given in the context, and the caller nullsub_105 is only
   a no-op stub.
@@ -28,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

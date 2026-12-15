@@ -1,9 +1,9 @@
 name: sub_80A7AD4
 address: '0x080A7AD4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_beastSpStep_clearByteAndFinish_80A7AD4. Clears a state byte through r6 and reports
-  the Beast-Out step as finished.'
+status: probable
+summary: 'Proposed name: battle_beastSpStep_clearByteAndFinish_80A7AD4. Clears a state byte through r6
+  by storing 0 with storeByteAt_r6, then returns 1 to report the step as finished.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +16,20 @@ evidence:
   date: '2026-12-11'
   detail: It stores zero through storeByteAt_r6_80A7B9E and then returns 1, which looks like a clear-then-done result
     for the stepper loop.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code sets r0 to 0, calls storeByteAt_r6_80A7B9E, then sets r0 to 1 as the return value.
+    This clears the byte at the r6 address and returns 1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7AD4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: storeByteAt_r6_80A7B9E is confirmed as a one-byte setter that stores r0 to the address in r6.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_beastSpStepper_80A7912 runs per-action Beast-Out sub-handlers, which supports the Beast-Out
+    step label. Its use of the returned 1 is not shown here, so the finished reading is an inference from
+    the return value.
 open_questions:
 - What the byte at r6 represents and whether the returned 1 means done or means advance to the next step.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

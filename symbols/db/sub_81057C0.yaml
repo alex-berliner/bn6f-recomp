@@ -1,10 +1,11 @@
 name: sub_81057C0
 address: '0x081057C0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_startPanelScanAttack_81057C0. Starts Falzar''s attack variant 0xB: sets the AI
-  difficulty tier, loads attack parameters, points the panel chooser at the own-row scan, picks the opposing player
-  as target, and switches the object into that attack state.'
+status: probable
+summary: 'Proposed name: aiAttack_startPanelScanAttack_81057C0. Starts Falzar attack variant 0xB: stores
+  the AI difficulty tier, sets the init flag, points the panel chooser at the own-row scan, loads attack
+  parameters, stores the duration, boost and timer values, targets the opposing player, and calls object_setAttack0
+  with 0xB.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,27 @@ evidence:
   date: '2026-12-11'
   detail: It stores the panel chooser callback as battle_scanOwnRowForPanel+1 and then calls object_setAttack0 with
     attack id 0xB, which is the attack-state dispatch.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first call is battle_getAiDifficultyTier_800FE36, and its result is stored at oAIAttackVars_AiDifficultyTier,
+    which matches the difficulty step in the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81057C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: PanelChooseCallback is set to battle_scanOwnRowForPanel+1, which supports the claim that the
+    panel chooser points at the own-row scan.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_aiLoadAttackParams is called with r0=1, and sub_81056A4 supplies the duration, boost
+    and timer values that are stored into the AI attack vars.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_findPlayer is called with the alliance value flipped by eor 1, so the target is the opposing
+    side's player. The object is then put into state 0xB with object_setAttack0.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_81054D8 is the Falzar AI step, which supports the Falzar attribution.
 open_questions:
 - The exact game-visible attack that id 0xB produces is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

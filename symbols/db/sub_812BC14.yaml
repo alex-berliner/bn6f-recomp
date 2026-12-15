@@ -1,9 +1,9 @@
 name: sub_812BC14
 address: '0x0812BC14'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_dispatchSubStateHandler_812BC14. Calls one of four link sub state handlers picked
-  from a table by the state byte at offset 0x0C.'
+status: probable
+summary: 'Proposed name: link_dispatchSubStateHandler_812BC14. Generic sub-state dispatcher. The link
+  prefix in the name is not well supported by the context.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +19,12 @@ evidence:
   date: '2026-12-11'
   detail: The callees include sub_812BD60, which handles A or B presses, and object_runStateScriptOnTimer, which
     runs text scripts, so the table holds separate states of one link screen.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Only sub_812BD60 in the table clearly handles wireless (RFU) work. submenu_chipLibraryMergeNewFlags
+    is chip library code, so the handler set does not justify a link-only label.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BC14' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
 - The meaning of each table entry is only partly known, and the name is based mainly on the dispatch pattern.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +35,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

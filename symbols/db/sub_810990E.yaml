@@ -1,9 +1,10 @@
 name: sub_810990E
 address: '0x0810990E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_setSlideVelocityToTarget_810990E. Stops the object, sets its step timer and charge
-  cycles, and gives it slide velocities toward the target panel.'
+status: probable
+summary: 'Proposed name: aiAttack_setSlideVelocityToTarget_810990E. Stops the object, sets its step timer
+  and charge cycles from the scratch variable, and gives it slide velocities that cover the distance to
+  the target panel over that many frames.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +20,18 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810990E|aiAttack_setSlideVelocityToTarget_810990E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Zeroes XVelocity and YVelocity. Copies ScratchVar into StepTimer, and sets ChargeCycles to ScratchVar
+    shifted right by one.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810990E' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If ScratchVar is nonzero, it computes the panel difference to TargetPanelY and TargetPanelX.
+    Each difference is multiplied by a value from a divide by ScratchVar (the svc 6 calls), so the velocity
+    spreads the move over ScratchVar frames. The local label loc_8109938 is part of this same function,
+    not a separate callee.
 open_questions:
 - The exact speed constants 0x18 and 0x28 and the meaning of svc 6 as a divide are inferred from the code, not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

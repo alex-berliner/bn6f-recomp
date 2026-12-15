@@ -1,9 +1,9 @@
 name: sub_80C36A0
 address: '0x080C36A0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_clearRelatedFlagsAndFree_80C36A0. Clears the flags byte of the linked related
-  object and then frees this battle object''s slot.'
+status: probable
+summary: 'Proposed name: battleObject_clearRelatedFlagsAndFree_80C36A0. Clears the flags byte of the object
+  referenced by RelatedObject1Ptr, then frees this battle object''s slot with object_freeMemory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C36A0|battleObject_clearRelatedFlagsAndFree_80C36A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The function loads oBattleObject_RelatedObject1Ptr into r1 and stores zero to [r1, #oObjectHeader_Flags],
+    which clears the related object''s flags byte.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C36A0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It then calls object_freeMemory with no other setup, and object_freeMemory is described as releasing
+    the calling battle object's slot, which matches freeing this object.
 open_questions:
 - It is not confirmed whether the related object is always a companion or effect object, or which phase calls this
   teardown.
@@ -27,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

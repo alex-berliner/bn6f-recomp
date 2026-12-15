@@ -1,9 +1,9 @@
 name: sub_80A5888
 address: '0x080A5888'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_releaseMapObjectOnCustomOp_80A5888. Frees the overworld map object when the B-button
-  custom op handler runs.'
+status: probable
+summary: 'Proposed name: ow_releaseMapObjectOnCustomOp_80A5888. A thin wrapper that calls FreeOverworldMapObject
+  to release the overworld map object. It is reached through the B-button custom-op dispatch.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +15,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5888|ow_releaseMapObjectOnCustomOp_80A5888' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The whole body is push lr, bl FreeOverworldMapObject, pop pc. It does nothing except forward
+    to the confirmed free routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5888' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battleObject_dispatchAICustomOp_80A57AC is described as a jump-table dispatcher that
+    calls a B-button custom-op handler selected by [r5+8]. That supports the name's 'on custom op' part,
+    but the caller is only probable, so the link rests on that description.
 open_questions:
 - The exact B-button op index that selects this handler is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

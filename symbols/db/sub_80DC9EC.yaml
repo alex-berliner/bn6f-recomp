@@ -1,9 +1,9 @@
 name: sub_80DC9EC
 address: '0x080DC9EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_checkMoveTargetReached_80DC9EC. Reports whether a panel-by-panel move has reached
-  its target, currently always returning false.'
+status: probable
+summary: 'Proposed name: object_checkMoveTargetReached_80DC9EC. Reports whether a panel-by-panel move
+  has reached its target. It always returns 0 (false), so the target is never reported as reached.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC9EC|object_checkMoveTargetReached_80DC9EC' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The whole body is two instructions: r0 is set to 0 and the function returns through lr. The
+    return value is always false.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC9EC' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_moveAlongPathPhase is described as completing when this function signals that the target
+    is reached, so the function is a completion test used by that phase handler.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_flyInDescendPhaseUpdate and sub_80DC92C also call it, which fits a generic check used
+    by several object phases.
 open_questions:
 - Whether the always-zero result is a deliberate stub or a placeholder that a later build replaces with a real check.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

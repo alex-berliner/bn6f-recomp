@@ -1,10 +1,11 @@
 name: sub_80DAF98
 address: '0x080DAF98'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_stepFrontLungeDash_80DAF98. Advances a lunging battle object one frame along
-  its row, spawning collision on each new panel, and destroys it when the timer runs out or the next panel blocks
-  it.'
+status: probable
+summary: 'Proposed name: battleObject_stepFrontLungeDash_80DAF98. Advances a lunging battle object one
+  frame along its row. On the first frame it starts the front lunge. Later frames move it by its X velocity,
+  spawn a collision region when its panel column changes, and destroy it when the timer runs out or the
+  next panel blocks it (with an effect spawned at the blocked point).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +23,40 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAF98|battleObject_stepFrontLungeDash_80DAF98'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When CurPhase is 0, the code sets CurPhase to 4 and calls object_startFrontLunge, then returns.
+    This is the first-frame start of the dash.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAF98' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later frames add XVelocity to X, convert the position to panel coordinates, and check the target
+    panel with object_isValidPanel and object_checkPanelParameters. A failed check branches to battle_spawnEffect0AtSelf
+    and then sets CurState to DESTROY, which is the blocked case.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After object_setPanelsFromCoordinates, the code compares the new PanelX with the saved old value
+    and calls object_spawnCollisionRegionAtBattleObject only when it changed. So collision is spawned
+    on entering a new column, which is the 'each new panel' behaviour along the row.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Timer is decremented each frame. When it is not greater than zero, the code falls through to
+    set CurState to DESTROY, which is the timeout case.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller battle_objStepWaitForRelatedAction is a per-frame step for a related battle object,
+    consistent with this being a per-frame lunge step.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact attack this dash belongs to is not shown in the context, and the phase numbering is not documented.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -32,3 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

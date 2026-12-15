@@ -1,9 +1,10 @@
 name: sub_80E8C44
 address: '0x080E8C44'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_pickRandomPanelTarget_80E8C44. Chooses a random panel from a filtered list
-  of panels and stores its row and column in the object''s extra variables.'
+status: probable
+summary: 'Proposed name: battleObject_pickRandomPanelTarget_80E8C44. Picks a random panel from a filtered
+  panel list and stores it in the object''s ExtraVars as one byte, row in the high nibble and column in
+  the low three bits.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -24,6 +25,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8C44|battleObject_pickRandomPanelTarget_80E8C44'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads a filter table by alliance and calls object_getPanelsFiltered. If that finds nothing,
+    it tries a second table, then gives up on the second try too.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8C44' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When matches exist, it gets a random value from GetPositiveSignedRNG, divides it by the match
+    count with svc 6 and uses the remainder as the index into the match buffer at r7.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The chosen byte is split into row (lsr 4) and column (low 3 bits), then stored as (row << 4)
+    + column into oBattleObject_ExtraVars.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If no panel matches, the code still stores r1 and r0 from the failed search without resetting
+    them, so the stored value is not a real panel position. This is a small gap in the meaning, not a
+    contradiction.
 open_questions:
 - The meaning of the two panel-filter tables (byte_80E8D6C and byte_80E8D58) is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -34,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

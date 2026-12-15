@@ -1,9 +1,10 @@
 name: sub_80F3A04
 address: '0x080F3A04'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchByScriptId_80F3A04. Reads the AI script id from the battle object''s AI
-  state and calls the matching AI script handler, which here is the attack branch selector.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchByScriptId_80F3A04. Reads the AI script id from the battle object''s
+  AI state, uses it to index a handler table, and calls the handler found there. The only handler shown
+  in the table is ai_selectAttackBranch.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3A04|aiAttack_dispatchByScriptId_80F3A04' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads the AI data pointer from the battle object, offsets it to the AI state, and reads
+    the script id with ldrb from oAIState_ScriptId.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3A04' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads a word from off_80F3A20 indexed by that id and calls it with mov lr, pc and bx r1.
+    That is a dispatch through a handler table.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds a single word, ai_selectAttackBranch+1, so only that handler is valid. Because
+    the id is used as a raw byte offset, other ids would read past the table, so this works only for the
+    id that maps to that entry.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_highlightPanelUnderObject is listed as a caller, which fits a routine that runs AI logic
+    for the object.
 open_questions:
 - The table only has one entry in this function's data, so it is unclear whether other script ids exist or whether
   the caller really uses this path for panel highlighting.
@@ -27,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

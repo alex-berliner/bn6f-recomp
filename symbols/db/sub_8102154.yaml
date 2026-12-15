@@ -1,9 +1,9 @@
 name: sub_8102154
 address: '0x08102154'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_endRelatedObject2Anim_8102154. Ends the current animation of the battle object
-  linked as related object 2 by calling the animation end routine on that pointer.'
+status: probable
+summary: 'Proposed name: battleObject_endRelatedObject2Anim_8102154. Ends the current animation of the
+  battle object stored in the related object 2 pointer of the object at r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102154|battleObject_endRelatedObject2Anim_8102154'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine loads oBattleObject_RelatedObject2Ptr from r5 into r0 and calls battle_EndObjectCurrentAnim_80C44D2.
+    Nothing else is done, so the summary matches the code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102154' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The rest of the listing after the routine is a literal pool of data words (off_8102160 onward).
+    The other callees in the context are pool entries, not calls made by this function, so they should
+    not be cited as evidence for its meaning.
 open_questions:
 - The name rests on one caller and the callee's description. It is not clear which AI state triggers this end-animation
   step, and the data tables that follow the code are not explained by the context.
@@ -27,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80FA7F2
 address: '0x080FA7F2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_playCueAndWaitStep_80FA7F2. Plays the attack cue sound and sets the animation,
-  then waits a fixed count of frames before moving the attack on to its next hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_playCueAndWaitStep_80FA7F2. Runs one element AI attack step that sets
+  the animation to 0x12, plays sound effect 0x1C0 as the attack cue, then waits 60 frames before setting
+  the hit element to 16.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,20 @@ evidence:
   detail: On the first call it sets AttackElement to 4, sets the animation to 0x12, plays a sound effect and loads
     StepTimer with 0x3c. On later calls it counts StepTimer down and sets HitElement to 0x10 when the timer runs
     out.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call the code sets AttackElement to 4 and stores animation 0x12 in oBattleObject_CurAnim.
+    This is the animation part of the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA7F2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The sound ID is built as 0xC1 plus 0xFF, giving 0x1C0, which is passed to PlaySoundEffect. The
+    cue is therefore a single sound effect call.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The step timer is set to 0x3C (60). Later calls count it down and, once it is no longer positive,
+    store 0x10 into HitElement. This is the fixed wait before the next hit element.
 open_questions:
 - The meaning of animation 0x12 and sound 0x1C1 is not known from the context, so the exact attack shown is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

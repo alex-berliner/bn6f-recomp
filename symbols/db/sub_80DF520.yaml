@@ -1,9 +1,10 @@
 name: sub_80DF520
 address: '0x080DF520'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setupSpriteAndPanelPos_80DF520. Sets up a battle object''s sprite, animation,
-  palette and flip, places it on its panel, and moves it into the update state.'
+status: probable
+summary: 'Proposed name: battleObject_setupSpriteAndPanelPos_80DF520. Sets up a battle object''s sprite,
+  animation, palette and flip, places it on its panel, sets its name ID to 0x100, and moves it into the
+  update state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,25 @@ evidence:
   detail: It calls object_setCoordinatesFromPanels, then loads a sprite, loads animation data, applies the no-shadow
     flag, sets the animation from Param3, sets the palette, applies the facing flip, and finally writes CUR_STATE_UPDATE
     to the state field.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first call is object_setCoordinatesFromPanels, which recomputes pixel position from the
+    panel grid. This is the on-panel placement step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF520' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If Param4 is nonzero, sprite_decompressTemp runs on Param1 and Param2. Otherwise the code goes
+    straight to sprite_load with 0x80 and the same parameters, then loads animation data and disables
+    the shadow.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Param3 is stored into CurAnim and CurAnimCopy and passed to sprite_setAnimation. The flags get
+    bit 2 set, the palette is set to 0, and sprite_setFlip receives the result of object_getFlip.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The routine ends by writing NameID as 0x100 and writing CUR_STATE_UPDATE into the current state
+    field. object_spawnTypeD0 calls it as the extra setup step, which fits the setup role.
 open_questions:
 - The meaning of Param1 to Param4 for type 0xD0 is not given in the context, so the exact role of the sprite load
   is only inferred.
@@ -28,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

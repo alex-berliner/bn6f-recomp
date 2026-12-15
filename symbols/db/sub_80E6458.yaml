@@ -1,9 +1,10 @@
 name: sub_80E6458
 address: '0x080E6458'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_testPanelFlagsByAlliance_80E6458. Tests a panel against the required flag pattern
-  for the object''s alliance and returns whether it matches.'
+status: probable
+summary: 'Proposed name: battle_testPanelFlagsByAlliance_80E6458. Picks the two required flag masks for
+  the object''s alliance from a table, then checks the panel against them through object_checkPanelParameters
+  and returns that result.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,22 @@ evidence:
   date: '2026-12-11'
   detail: It indexes a mask table by oBattleObject_Alliance (8 bytes per entry) and passes the two words to object_checkPanelParameters,
     which tests the panel flags against the mask.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The alliance byte is shifted left by 3, so each alliance uses an 8-byte entry in byte_80E6470.
+    Entry 0 holds the words 0x10 and 0x0F8800A0, and entry 1 holds 0x30 and 0x0F880080. These are the
+    two masks passed in r2 and r3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6458' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function makes one call to object_checkPanelParameters, which is confirmed to return a 1
+    or 0 match result, and passes that result straight back to the caller. The panel coordinates come
+    from the calling context, not from this function.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The three callers (battle_countTargetsInRow, battle_countAdjacentPanels and sub_80E6338) each
+    use the result as a panel check, which fits a per-alliance panel test.
 open_questions:
 - The meaning of the individual mask bits in the table is not given.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

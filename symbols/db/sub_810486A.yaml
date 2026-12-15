@@ -1,10 +1,10 @@
 name: sub_810486A
 address: '0x0810486A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnPairedStrikesTick_810486A. Runs a timed attack step that spawns a pair of
-  strikes at two panel offsets, one at the start and one partway through the countdown, then sets the hit element
-  when the timer runs out.'
+status: probable
+summary: 'Proposed name: aiAttack_spawnPairedStrikesTick_810486A. Runs a timed attack that spawns a pair
+  of strikes at panel offset 0 and an effect at indexed panel 0 on the first step, spawns the second pair
+  and effect at index 1 when the timer reaches 10, and sets hit element 0x10 when the timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,6 +18,24 @@ evidence:
   detail: On the first call it sets the attack element to 4, calls ai_spawnOffsetPairAttack with index 0 and spawns
     an effect at panel 0. It then counts StepTimer down, and at 10 it repeats the pair spawn with index 1 and panel
     1. At zero or below it sets HitElement to 0x10.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call (AttackElement is zero) the code sets AttackElement to 4, calls ai_spawnOffsetPairAttack
+    with 0 and battle_spawnEffectAtIndexedPanel with 0, and loads StepTimer with 0x14.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810486A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later calls the timer is decremented. When it equals 0x0A (loc_810489C), the code calls ai_spawnOffsetPairAttack
+    with 1 and battle_spawnEffectAtIndexedPanel with 1.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer is zero or below, the code stores 0x10 into HitElement, which matches the claim
+    that the hit element is set at the end of the countdown.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee description of ai_spawnOffsetPairAttack says it queues the same attack twice at two
+    tile offsets chosen by index, which supports the paired strikes.
 open_questions:
 - The exact strike visuals and damage are not visible from this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

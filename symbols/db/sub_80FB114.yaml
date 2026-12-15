@@ -1,9 +1,11 @@
 name: sub_80FB114
 address: '0x080FB114'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80FB114. Runs the attack step handler selected by the
-  attack''s current hit element value.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80FB114. Dispatches the current step of an
+  AI attack by reading the attack vars HitElement byte, using it as an offset into a table of three step
+  handlers (0 is sub_80FB134, 4 is sub_80FB19C, 8 is ai_attackStepWaitByDuration), and calls the selected
+  handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +18,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB114|aiAttack_dispatchStepByHitElement_80FB114'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads a byte from oAIAttackVars_HitElement off r7, loads the handler address from
+    off_80FB128 indexed by that byte, and calls it with bx, which is the table dispatch the summary describes.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB114' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The readable C matches this: it reads the HitElement byte, looks up the handler in A_off_80FB128
+    at that offset, and calls it through the guest call helper.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80FB19C is the table entry at offset 4, and it writes HitElement to 8 once its timer runs
+    out, which shows the dispatcher drives a step sequence through this field.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackStepWaitByDuration is the table entry at offset 8, matching the step that sub_80FB19C
+    advances into.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The handler at sub_80FB19C is unnamed, so the full set of steps the dispatcher covers is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

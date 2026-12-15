@@ -1,9 +1,11 @@
 name: sub_8105B84
 address: '0x08105B84'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chargeThenSpawnHelper_8105B84. Plays a charge sound and runs a wind-up timer,
-  then spawns a linked helper object and sets the hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_chargeThenSpawnHelper_8105B84. On its first call it sets the attack
+  element to 4, sets the animation to 0x19, plays a sound effect and starts a 60-frame wind-up timer.
+  When the timer runs out it sets the animation to 0x18, spawns a linked type-0x41 helper, stores its
+  pointer in the scratch variable, and sets HitElement to 0x10.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +23,24 @@ evidence:
   date: '2026-12-11'
   detail: The callee object_spawnLinkedType41Helper spawns a helper object owned by the caller, which fits a helper
     spawn after a wind-up.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is zero, the code sets it to 4, sets CurAnim to 0x19, calls PlaySoundEffect
+    with 0x193, and stores 0x3C in StepTimer. This is the wind-up phase with a sound.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105B84' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Otherwise it decrements StepTimer and returns while it is still positive. When it reaches zero
+    it sets CurAnim to 0x18 and calls object_spawnLinkedType41Helper.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The helper pointer returned in r0 is stored through ScratchVar, and HitElement is set to 0x10,
+    so the hit element is armed after the spawn.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: PlaySoundEffect and object_spawnLinkedType41Helper are the callees the context lists, and ai_attackDispatchStep
+    is the caller, so the call graph is consistent with the code.
 open_questions:
 - The exact meaning of animation 0x19 and the sound ID, and what the spawned type 0x41 helper represents in game,
   are not shown in the context.
@@ -32,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

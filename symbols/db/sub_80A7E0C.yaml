@@ -1,9 +1,9 @@
 name: sub_80A7E0C
 address: '0x080A7E0C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_freeOverworldMapObject_80A7E0C. Releases the overworld map object by calling
-  the free routine and returning.'
+status: probable
+summary: 'Proposed name: battleObject_freeOverworldMapObject_80A7E0C. Frees an overworld map object by
+  tail-calling FreeOverworldMapObject and then returning.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7E0C|battleObject_freeOverworldMapObject_80A7E0C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly is only a push, a bl to FreeOverworldMapObject, and a pop. The function does nothing
+    else, so it is a thin forwarder that releases the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7E0C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: FreeOverworldMapObject is confirmed and is described as clearing the object's active bit, freeing
+    its slot, and unmarking it in the sprite system, which matches the proposed meaning.
 open_questions:
 - It is not clear which state triggers the release or whether the map object is tied to a specific battle actor.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80D13F6
 address: '0x080D13F6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_stepXByVelocityDestroyOffPanel_80D13F6. Moves a battle object by its X velocity,
-  refreshes its panel and collision data, and destroys it if it lands on an invalid panel.'
+status: probable
+summary: 'Proposed name: object_stepXByVelocityDestroyOffPanel_80D13F6. Moves a battle object by its X
+  velocity, refreshes its panel and collision panel data, and destroys it (clears its collision region
+  and sets the destroy state) once it is no longer on a valid panel.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D13F6|object_stepXByVelocityDestroyOffPanel_80D13F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads X, adds XVelocity, and stores the result back, then calls object_setPanelsFromCoordinates
+    and object_updateCollisionPanels in order.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D13F6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A nonzero result from object_isCurrentPanelValid returns early. A zero result calls object_clearCollisionRegion
+    and writes CUR_STATE_DESTROY to the state word, matching the callee descriptions.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The probable caller object_bombUpdate_80D12CA is a bomb update with a death path, which fits
+    this destroy-off-panel step being used for bomb movement.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact game-side role of the velocity is not stated in the context. It could be a thrown or sliding object,
   and the caller's full logic is not shown.
@@ -31,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

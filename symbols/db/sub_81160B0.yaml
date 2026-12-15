@@ -1,9 +1,10 @@
 name: sub_81160B0
 address: '0x081160B0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_pickRandomMoveTargetPanel_81160B0. Picks a random panel from the filtered panel
-  list as a movement target, using alliance-dependent panel parameters.'
+status: probable
+summary: 'Proposed name: battle_pickRandomMoveTargetPanel_81160B0. Thin wrapper that looks up the object''s
+  alliance-dependent panel parameters, then calls the random panel picker to choose a movement target
+  panel.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,6 +16,17 @@ evidence:
   date: '2026-12-11'
   detail: It loads a panel parameter entry for the object's alliance, then calls sub_8015C94, which is described
     as a random panel picker with no filter callback that excludes the current panel.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads a table pointer (byte_81161A0) into r3, calls GetAllianceDependentPanelParamArgs,
+    then tail-calls sub_8015C94. It does no other work, so it is a wrapper that chains the two steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81160B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee sub_8015C94 is described as a random panel picker over the filtered panel list, excluding
+    the current panel, which matches the proposed behaviour. The caller battle_pickMoveTarget uses the
+    result as the next movement target, which supports the movement-target part of the name.
 open_questions:
 - The meaning of the parameter table byte_81161A0 is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

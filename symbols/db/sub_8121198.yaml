@@ -1,9 +1,9 @@
 name: sub_8121198
 address: '0x08121198'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_getCurNaviStatDelta_8121198. Returns the difference between a stored value on the
-  toolkit and a per-navi base value from a lookup table, for the navi currently selected on the PET'
+status: probable
+summary: 'Proposed name: battle_getCurNaviStatDelta_8121198. Returns the stored value at toolkit offset
+  0x30 minus a per-navi base value from a halfword table, for the navi currently selected on the PET.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,19 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8121198|battle_getCurNaviStatDelta_8121198' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads a value from the toolkit at offset 0x30 into r4, which is the stored value
+    being compared.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8121198' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: GetCurPETNavi returns the current navi index, which is doubled and used to index the halfword
+    table at byte_81211B4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function returns r4 minus that table entry, which is the difference the summary describes.
 open_questions:
 - What the toolkit value at 0x30 represents and what the table holds are not shown, so the exact meaning of the
   delta is unknown.
@@ -28,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

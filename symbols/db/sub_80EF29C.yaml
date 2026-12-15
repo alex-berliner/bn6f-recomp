@@ -1,10 +1,11 @@
 name: sub_80EF29C
 address: '0x080EF29C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_windUpAndStrikeFrontPanel_80EF29C. Runs a timed attack that spawns a warning collision
-  region on the battle object''s panel, then after a countdown strikes the panel in front of it and plays a sound
-  effect.'
+status: probable
+summary: 'Proposed name: aiAttack_windUpAndStrikeFrontPanel_80EF29C. On first entry it sets up a warning:
+  it sets animation 0x12, sets flags, and spawns a warning collision region on the object''s panel. After
+  a countdown it strikes the panel in front (using the front direction), plays a sound effect, and advances
+  HitElement to 4 for the next handler.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,6 +19,18 @@ evidence:
     and sets a 30 frame step timer. It spawns the collision region again at timer 15. When the timer runs out it
     sets animation 0x13, computes the panel in front using object_getFrontDirection, calls sub_80DDBAC with the
     damage value, plays a sound effect, and sets a new 50 frame timer and the hit element to 4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-entry branch (AttackElement == 0) calls object_spawnSelfPanelCollisionRegion and sets
+    StepTimer to 0x1e. The region is spawned again when the timer reaches 0xf, which the summary does
+    not mention but which fits the warning phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF29C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer runs out, the code computes the panel as object_getFrontDirection plus PanelX
+    and PanelY, calls sub_80DDBAC, plays a sound through PlaySoundEffect, and sets HitElement to 4. This
+    matches the strike and sound effect in the name and summary.
 open_questions:
 - The exact meaning of the sub_80DDBAC call (likely the panel hit) and the animation IDs are not confirmed in the
   context.
@@ -29,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

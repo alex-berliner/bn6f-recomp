@@ -1,9 +1,10 @@
 name: sub_80FCD70
 address: '0x080FCD70'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_pickPanelWithinRangeOfTarget_80FCD70. Finds a panel column in the target row that
-  lies within three panels of the given target column, or returns zero if none is close enough'
+status: probable
+summary: 'Proposed name: aiAttack_pickPanelWithinRangeOfTarget_80FCD70. Finds a panel in the target''s
+  row that the filters accept, and returns its X column if it lies within three columns of the target,
+  or zero if none is close enough.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCD70|aiAttack_pickPanelWithinRangeOfTarget_80FCD70'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It passes the acting object's alliance (from r5 offset 0x16) and the target's PanelY (from r4
+    offset 0x13) to object_getClosestPanelMatchingRowFiltered, along with the filter registers r2 and
+    r3.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCD70' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It returns zero at once if no panel is found. Otherwise it takes the absolute difference between
+    the target's PanelX (offset 0x12) and the found panel X.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If that difference is greater than 3, it returns zero. Otherwise it returns the panel X, which
+    matches the C helper's MAX_COLUMN_DISTANCE check.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee's own description mentions scanning from a panel six rows behind. The arguments passed
+    here are alliance and row, so the callee's description may not match this call exactly. This does
+    not change the meaning of sub_80FCD70 itself.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of the stored value at offset 0x12 and the row argument at offset 0x13 is not clear from this
   function alone.
@@ -28,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80D6810
 address: '0x080D6810'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteRaisedOnPanel_80D6810. Sets up a battle object''s sprite, animation,
-  flip, palette and timer, raises it onto its panel, plays a sound and moves it into the update state.'
+status: probable
+summary: 'Proposed name: battleObject_initSpriteRaisedOnPanel_80D6810. Sets up a battle object''s sprite,
+  animation, flip, palette and timer, raises it onto its panel, plays a sound effect and moves it into
+  the update state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,37 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6810|battleObject_initSpriteRaisedOnPanel_80D6810'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sprite_load is called with 0x80, 0x10 and 0x45, then sprite_loadAnimationData and sprite_noShadow
+    run. This covers the sprite setup.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6810' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: CurAnim is set to 1, CurAnimCopy to 0xFF, and header flag 2 is set. This covers the animation
+    setup.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFlip is passed to sprite_setFlip, and Param3 is passed to sprite_setPalette.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_snapToPanelRaised is called, Timer is loaded from Param1, and sound 0xBD is played through
+    PlaySoundEffect.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The state word is set to CUR_STATE_UPDATE before sub_80D685A is called, which matches the move
+    into the update state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The game-level meaning of the 0xBD sound and of the object type that uses this state is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

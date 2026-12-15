@@ -1,9 +1,9 @@
 name: sub_80F3EC6
 address: '0x080F3EC6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_runHitElementStepTable_80F3EC6. Dispatches the current hit element step through
-  a six-entry jump table, calling the matching attack step routine.'
+status: probable
+summary: 'Proposed name: aiAttack_runHitElementStepTable_80F3EC6. Dispatches the current hit element step
+  through a six-entry jump table, calling the matching attack step routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +20,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3EC6|aiAttack_runHitElementStepTable_80F3EC6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads the table pointer, reads HitElement as a byte, indexes the table with it, and
+    calls the loaded pointer with mov lr, pc and bx r1. This is a table dispatch on HitElement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3EC6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table contains six words, one for each callee listed in the context, starting with ai_attackCheckRow
+    at index 0. The count of six is correct.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: HitElement values seen elsewhere (4, 8, 0xC) are multiples of 4 and act as byte offsets into
+    the table. sub_80F3E7A sets 8 and sub_80F3FB0 sets 4 or 0xC, which fit this indexing.
 open_questions:
 - The caller link to ai_highlightPanelUnderObject does not fit an attack dispatcher, so the true caller and the
   purpose of the two unnamed table entries (sub_80F3FB0, sub_80F4008, sub_80F40B4) are still unknown.
@@ -31,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80E0248
 address: '0x080E0248'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnTypeThreeAndInit_80E0248. Spawns a type 3 battle object with a fixed
-  id and runs the basic battle object initializer on it if the spawn succeeded.'
+status: probable
+summary: 'Proposed name: battleObject_spawnTypeThreeAndInit_80E0248. Spawns a type 3 battle object with
+  the fixed id 0xd4 through object_spawnType3, and if the spawn succeeded, runs BasicBattleObjectInitialize
+  on the new object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +16,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0248|battleObject_spawnTypeThreeAndInit_80E0248'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads the constant 0xd4 into r0 and calls object_spawnType3, which is the only
+    fixed argument set here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0248' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The flags from the spawn call are used by beq to skip initialization when the spawn fails, and
+    otherwise r0 = r5 is passed to BasicBattleObjectInitialize.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It saves and restores the caller's r0 to r2 and r5 around the spawn, so the caller's arguments
+    pass through unchanged.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_80E025E invokes it only after finding a valid panel, so the spawn is the follow-up
+    step of that routine.
 open_questions:
 - The meaning of the 0xD4 spawn id and of the caller sub_80E025E are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

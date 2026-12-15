@@ -1,9 +1,10 @@
 name: sub_80C06BC
 address: '0x080C06BC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchSinkLeavePhase_80C06BC. Runs the handler for the current phase of
-  a sinking and leaving battle object by looking up the phase in a small table.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchSinkLeavePhase_80C06BC. Dispatches to the handler for the
+  object''s current phase. It indexes a table of three function pointers by oBattleObject_CurPhase and
+  calls the matching handler.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,20 @@ evidence:
   date: '2026-12-11'
   detail: The function reads the current phase byte, indexes a three-entry pointer table, and calls the matching
     handler. The handlers are a slide step, a 30-frame wait that advances to phase 8, and a countdown to self-destruct.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The byte at oBattleObject_CurPhase is used as a byte offset into the table at off_80C06D0, and
+    the loaded word is called through 'mov lr, pc; bx r1'. This is a phase dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C06BC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds battle_slideStepPhase4, battle_objectWait30FramesToPhase8 and battle_objectCountdownSelfDestructPhase,
+    so the phase handlers are the ones in the callee list.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t1_0x2b_80C065C is a state dispatcher for a sinking and leaving object, which matches
+    the name's sink and leave wording.
 open_questions:
 - Whether the slide, wait and self-destruct phases are the exact sequence for leaving the ground, since the callers
   are only partly named.
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

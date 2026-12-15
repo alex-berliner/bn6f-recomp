@@ -1,9 +1,9 @@
 name: sub_80E2FE0
 address: '0x080E2FE0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_freeSlotStep_80E2FE0. Frees the calling battle object''s slot by tail-calling
-  object_freeMemory.'
+status: probable
+summary: 'Proposed name: battleObject_freeSlotStep_80E2FE0. Frees the calling battle object''s slot by
+  forwarding its object pointer (in r5) to object_freeMemory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2FE0|battleObject_freeSlotStep_80E2FE0' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly is a plain push lr, bl object_freeMemory, pop pc, so the function only forwards
+    to the callee.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2FE0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C wrapper sets R5 to the object and calls object_freeMemory, with no other logic.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_freeMemory is confirmed as the routine that releases a battle object's slot, which matches
+    the proposed meaning.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - Which exact state of the type 0x24 object triggers the release is not shown here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

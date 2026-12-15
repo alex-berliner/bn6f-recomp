@@ -1,10 +1,11 @@
 name: sub_80F1902
 address: '0x080F1902'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_sweepFrontRowTick_80F1902. Runs the front row sweep attack: on its first frame
-  it sets up the animation and timer, then after a countdown it shakes the camera, plays a sound and hits each panel
-  in front of the user.'
+status: probable
+summary: 'Proposed name: aiAttack_sweepFrontRowTick_80F1902. Runs the front row sweep. On first entry
+  it sets the element to 4, sets the animation to 0x12, sets a 30 frame timer, and may set a flag byte
+  in the scratch struct. Later, when the timer reaches 20, it starts a camera shake, plays sound 0x10C
+  and calls ai_attackSweepFrontRow. When the timer reaches zero it sets the hit element to 8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -22,6 +23,23 @@ evidence:
   date: '2026-12-11'
   detail: ai_attackSweepFrontRow is documented as hitting the 6 panels in front of the user in sequence, which matches
     the sweep timing here.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer starts at 0x1e (30). Each later call decrements it and branches to loc_80F1936 when
+    it equals 0x14 (20). That is the countdown before the shake and sweep, as the summary says.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1902' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: loc_80F1936 calls camera_initShakeEffect_80302a8 with magnitude 2 and duration 0x1e, calls PlaySoundEffect
+    with 0xD + 0xFF (0x10C), and then calls ai_attackSweepFrontRow. The confirmed callees support the
+    shake and sound. ai_attackSweepFrontRow is only probable, and its panel hits are described only in
+    its summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the timer is zero or below, the code stores 8 into oAIAttackVars_HitElement, which advances
+    the phase. The first-frame write to a scratch struct byte is not in the summary but does not contradict
+    it.
 open_questions:
 - The exact meaning of the 0x12 animation index and of the HitElement value 8 as the next stage is not confirmed
   by the context.
@@ -33,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

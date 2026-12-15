@@ -1,9 +1,12 @@
 name: sub_80D77D4
 address: '0x080D77D4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tickFallToPanelOrDestroy_80D77D4. Runs a falling object''s countdown and gravity,
-  then either lands it on a panel with a shake or snaps it to a panel and destroys it when the panel is not solid'
+status: probable
+summary: 'Proposed name: battleObject_tickFallToPanelOrDestroy_80D77D4. Counts down the object''s timer
+  and applies gravity to its Z velocity. When the object falls to ground level, it snaps to its panel.
+  If the panel is solid, it plays a sound, shakes the camera, and sets the object to its landed action.
+  If not, it removes the object from the battle, clears its collision and status slot, and sets its state
+  to destroy.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,6 +26,39 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D77D4|battleObject_tickFallToPanelOrDestroy_80D77D4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The readable C is only a wrapper around update_falling_object_sub_80D77D4, whose body is not
+    shown. The judgment therefore rests on the assembly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D77D4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer at oBattleObject_Timer is decremented first. While it is nonzero, Z velocity is updated
+    by adding the constant 0xFFFFD800 (gravity), and the position is advanced by the velocity.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If the new Z value is not above zero (ble to loc_80D7802), the code takes the landing path.
+    It writes the panel from Param3 and Param4 and gets the panel's coordinates.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If object_isCurrentPanelSolid returns true, the code plays sound 0xC0, calls camera_initShakeEffect_80302a8,
+    sets the collision region, sets flag 0x10, and writes CurAction to 9. This is the landing with shake.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If the panel is not solid, the code runs the destroy path. It spawns a panel effect, releases
+    the status slot, clears the collision region, removes the object from the battle list, dispatches
+    destroy events, and sets CurState to CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What action 9 does and whether the falling object is a specific attack or a generic dropped object. The exact
   meaning of the solid-panel branch is not confirmed.
@@ -34,3 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

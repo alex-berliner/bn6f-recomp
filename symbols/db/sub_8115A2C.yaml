@@ -1,10 +1,10 @@
 name: sub_8115A2C
 address: '0x08115A2C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_selectPanelScriptAndStart_8115A2C. Looks at the panel in front of the object,
-  picks one of two AI script ids based on a panel flag and the alliance side, then starts attack 9 with a 0xF0 frame
-  timer.'
+status: probable
+summary: 'Proposed name: aiAttack_selectPanelScriptAndStart_8115A2C. Looks at the panel in front of the
+  object (PanelX plus facing direction, and PanelY), picks AI script id 8 or 4 based on a panel status
+  flag that depends on alliance, sets a 0xF0 step timer, and starts attack 9.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +21,22 @@ evidence:
   date: '2026-12-11'
   detail: It tests a bit mask against the panel flags, with the mask depending on alliance. It stores script id
     4 or 8 in AIState, sets the timer to 0xF0, and calls object_setAttack0 with attack 9.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls object_getFrontDirection and adds the result to oBattleObject_PanelX, then loads PanelY
+    and calls object_getPanelParameters. This reads the panel in front of the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115A2C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The mask in r1 is chosen by alliance: 0x8000000 when Alliance is 0, otherwise the LCDControl
+    value. The result is ANDed with the panel status flags. If the bit is set, r3 is 8; otherwise it is
+    4. r3 is stored to oAIState_ScriptId, so the script id is picked from the panel flag and alliance
+    side.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores 0xF0 to oAIAttackVars_StepTimer and calls object_setAttack0 with 9, which matches
+    the 0xF0 timer and attack 9 in the summary.
 open_questions:
 - The meaning of the panel flag bit and of script ids 4 and 8 are not shown in this context, so the name describes
   behavior only.
@@ -32,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

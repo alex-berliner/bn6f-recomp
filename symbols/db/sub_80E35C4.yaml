@@ -1,9 +1,10 @@
 name: sub_80E35C4
 address: '0x080E35C4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_runDimChipNameSequence_80E35C4. Runs the screen dim, chip name, dim wait and
-  undim steps of a battle object by indexing a handler table with its current action.'
+status: probable
+summary: 'Proposed name: battleObject_runDimChipNameSequence_80E35C4. Runs the current step of the screen-dimming
+  chip intro for a battle object by calling the handler at its CurAction offset in a 4-entry table: dim
+  screen, draw chip name, timed dim wait, undim screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,26 @@ evidence:
   date: '2026-12-11'
   detail: The function loads oBattleObject_CurAction and uses it to index a four-entry table of handlers. The entries
     are object_dimScreen, object_drawChipName, sub_80E35E8 and object_undimScreen, in that order.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads a byte from the object's CurAction, uses it as an offset into the table at
+    off_80E35D8, and calls the handler through blx. This is a table dispatch on the current action.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E35C4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table entries are object_dimScreen, object_drawChipName, sub_80E35E8 and object_undimScreen,
+    in that order. This matches the sequence in the proposed meaning.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t4_0x2b_80E35A4 is a state dispatcher for the same object type, which supports the
+    idea that this routine is one step of a larger sequence.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The exact on-screen effect of the chip name step and whether the sequence runs once per round are not shown in
   the context.
@@ -27,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

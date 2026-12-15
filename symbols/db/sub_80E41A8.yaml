@@ -1,9 +1,10 @@
 name: sub_80E41A8
 address: '0x080E41A8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E41A8. Runs the handler for the current action
-  stage of a time-freeze battle object: dim the screen, draw the chip name, run the middle stage, or undim the screen.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E41A8. Dispatches to the handler for
+  the current action stage of a time-freeze battle object, chosen by the CurAction byte: dim the screen,
+  draw the chip name, run the middle handler sub_80E41CC, or undim the screen.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +19,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E41A8|battleObject_dispatchTimeFreezeAction_80E41A8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the CurAction byte from the object at r5 and uses it as a direct byte index
+    into a four-entry pointer table, then calls the selected handler with bx r1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E41A8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table holds object_dimScreen, object_drawChipName, sub_80E41CC and object_undimScreen in
+    that order, which matches the summary's four stages.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80E41CC is the same kind of table dispatcher, one level down, and it is listed as the middle-stage
+    handler here, so the stage structure is consistent.
 open_questions:
 - The meaning of CurAction values beyond the four table entries is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

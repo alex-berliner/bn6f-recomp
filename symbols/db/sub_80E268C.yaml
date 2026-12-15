@@ -1,9 +1,9 @@
 name: sub_80E268C
 address: '0x080E268C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_clearRelatedFlagsAndFree_80E268C. Clears the flags byte of the related panel-effect
-  object and then frees the calling battle object''s memory slot.'
+status: probable
+summary: 'Proposed name: battleObject_clearRelatedFlagsAndFree_80E268C. Clears the flags byte of the object''s
+  first related object, then frees the calling battle object''s slot via object_freeMemory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E268C|battleObject_clearRelatedFlagsAndFree_80E268C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the related pointer from [r5 + RelatedObject1Ptr], stores a zero byte (strb)
+    to [r1 + Flags], then calls object_freeMemory on r5. The C does the same steps in the same order.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E268C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_freeMemory is confirmed and releases the object's slot, so the free half of the name
+    is backed by the callee's own description.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C writes the whole Flags field while the assembly stores a single byte. This is a small
+    detail and does not change the meaning.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The reference to a panel trail effect comes only from the caller's hypothesis entry. This function's
+    code does not show what the related object is.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The exact state in t4_0x1e_80E25D0 that reaches this teardown is not shown, so the effect's precise lifetime is
   unconfirmed.
@@ -27,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80FC7E6
 address: '0x080FC7E6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80FC7E6. Runs the attack step handler chosen by the
-  current hit element value, using a jump table of six handlers.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80FC7E6. Dispatches to one of six attack step
+  handlers, chosen by the current HitElement byte, which is used directly as a byte offset into a table
+  of handler pointers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC7E6|aiAttack_dispatchHitElementHandler_80FC7E6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads HitElement with ldrb and uses it unscaled as the offset in ldr r1, [r1,r0], then
+    calls the chosen handler with mov lr, pc and bx r1. The table holds six Thumb handler addresses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC7E6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The neighbours write HitElement values 4 (in sub_80FC810) and 8 (in sub_80FC86C). These are
+    offsets 4 and 8 into the table, pointing to sub_80FC86C and ai_attackStepTimerHitCFlags, which matches
+    the chain of steps.
 open_questions:
 - Which attack each hit element value stands for is not stated in the context, and sub_80FC86C has no description.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

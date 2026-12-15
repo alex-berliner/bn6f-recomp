@@ -1,9 +1,11 @@
 name: sub_80F42F6
 address: '0x080F42F6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_reserveAdjacentPanelAndStartMove_80F42F6. Picks the next panel one row toward
-  the target, reserves it if it is free, and starts a sliding move onto it.'
+status: probable
+summary: 'Proposed name: aiAttack_reserveAdjacentPanelAndStartMove_80F42F6. Checks that the object can
+  move. If it can, picks the panel one row toward the target row, and if that panel passes the alliance-based
+  checks, reserves it, computes the slide offset and timer from the AI difficulty tier, starts the slide,
+  and sets hit element 8. If the object cannot move or the panel check fails, it ends the attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +23,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F42F6|aiAttack_reserveAdjacentPanelAndStartMove_80F42F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The row step is +1 when PanelY is at or above the target in ScratchVar (ble branch), and -1
+    otherwise, so the next panel is one row toward the target row.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F42F6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_checkPanelParameters is called with a table selected by Alliance. A failed check or a
+    blocked object branches to object_exitAttackState, which the summary does not mention.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On success the code stores FuturePanelX/Y, calls object_reservePanel, then sets XVelocity and
+    YVelocity from ai_calcPixelOffsetToPanel and StepTimer from a table indexed by AiDifficultyTier.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It then calls sub_80F4384 to run the slide, sets OBJECT_FLAGS_CANNOT_SLIDE, and writes 8 to
+    HitElement.
 open_questions:
 - The meaning of the two byte tables (per alliance and per difficulty tier) is inferred only from how they are used.
   The exact attack this belongs to is not named in the context.
@@ -32,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

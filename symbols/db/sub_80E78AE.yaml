@@ -1,9 +1,10 @@
 name: sub_80E78AE
 address: '0x080E78AE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_requestDespawnIfValid_80E78AE. If the object pointer is non-null, writes value
-  8 into its word at offset 8, which appears to request a state change toward removal.'
+status: probable
+summary: 'Proposed name: battleObject_requestDespawnIfValid_80E78AE. If the object pointer is non-null,
+  writes 8 into the object''s state word at offset 8 to request its removal. A null pointer leaves the
+  value unchanged.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,6 +16,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E78AE|battleObject_requestDespawnIfValid_80E78AE'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly tests r0 for zero, branches past the store when null, and otherwise stores 8 at
+    [r0,#8]. The C matches this, including the pass-through of the incoming value when the object is null.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E78AE' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The removal reading relies on the callers. battle_objectTimedSelfDestructUpdate destroys the
+    object after its timer, and sub_80F1D6C is an attack wait step. Both are only probable, so the removal
+    meaning is supported but not confirmed by this code alone.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The meaning of offset 8 and of value 8 is not confirmed by the context, and the other two callers are unnamed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

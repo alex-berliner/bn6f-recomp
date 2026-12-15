@@ -1,9 +1,9 @@
 name: sub_80E0DC0
 address: '0x080E0DC0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setStateIfPresent_80E0DC0. If the object pointer is not null, sets the object''s
-  state word at offset 8 to 8.'
+status: probable
+summary: 'Proposed name: battleObject_setStateIfPresent_80E0DC0. If the pointer in r0 is non-null, stores
+  8 at offset 8 of that object and returns 8 in r1. If the pointer is null, r1 is left unchanged.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0DC0|battleObject_setStateIfPresent_80E0DC0' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly tests r0, branches past the store when it is zero, otherwise sets r1 to 8 and stores
+    it at [r0,#8]. This matches the null check and the store of 8 at offset 8.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0DC0' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C returns the written value or the unchanged r1, which matches the assembly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Callers battle_updateProjectileObject (probable) and sub_80E3AFC (hypothesis) call it, but the
+    context does not show what offset 8 holds.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What state 8 means to the object (for example despawn or end of action) and what the callers in sub_80E3AFC and
   sub_810AA90 pass in.
@@ -27,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

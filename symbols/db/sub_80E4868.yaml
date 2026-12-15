@@ -1,9 +1,11 @@
 name: sub_80E4868
 address: '0x080E4868'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initArcSpriteAndLaunch_80E4868. Sets up the sprite and launch velocities for
-  an arcing battle object, then starts its update state.'
+status: probable
+summary: 'Proposed name: battleObject_initArcSpriteAndLaunch_80E4868. Sets the object''s flag bit 2, loads
+  sprite 0x80 with no shadow, clears the animation, loads the animation data and palette from Param1,
+  applies flip from object_getFlip, sets X velocity to 0x100000 times the facing direction and Z velocity
+  to 0xFFF98000, sets the timer to 0x1E, switches to the update state and runs one arc fall update.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +19,21 @@ evidence:
   detail: It loads sprite 0x80 with no shadow, sets animation 0 and the palette from Param1, and sets flip. It sets
     X velocity to 0x100000 times the front direction (+1 or -1), sets Z velocity to -0x68000 (0xFFF98000), sets
     the timer to 30 and CurState to UPDATE, then calls battle_objectArcFallUpdate.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The sprite setup calls (sprite_load, sprite_noShadow, sprite_setAnimation, sprite_loadAnimationData,
+    sprite_setPalette, sprite_setFlip) match the 'sprite setup' part of the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4868' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The velocities are the facing direction from object_getFrontDirection times 0x100000 for X,
+    and a fixed negative 0xFFF98000 for Z. This is the launch part of the name.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer is set to 0x1E, CurState is set to CUR_STATE_UPDATE, and battle_objectArcFallUpdate
+    is called at the end. The caller t4_0x3a_80E4848 describes this as a start handler before the arc
+    fall update, which fits.
 open_questions:
 - The exact meaning of the sprite 0x80 and the palette source is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

@@ -1,10 +1,10 @@
 name: sub_80F0DEC
 address: '0x080F0DEC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_landOnFuturePanelTick_80F0DEC. On its first tick, moves the attacking object onto
-  its reserved future panel, releases the panel reservation, refreshes its position and collision, and clears a
-  flag. Later ticks count down and then end the attack.'
+status: probable
+summary: 'Proposed name: aiAttack_landOnFuturePanelTick_80F0DEC. On its first tick, moves the attacker
+  onto its reserved future panel, releases the reservation, refreshes its position and collision, clears
+  a flag, and arms a 20-tick timer. Later ticks count the timer down and end the attack when it runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +18,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0DEC|aiAttack_landOnFuturePanelTick_80F0DEC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first tick (AttackElement is 0), the code copies FuturePanelX and FuturePanelY into PanelX
+    and PanelY, then calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels.
+    This is the move onto the reserved panel and the refresh of position and collision.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0DEC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code calls object_clearFlag with 0x40 on the first tick, which matches the flag clear in
+    the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later ticks decrement StepTimer and call object_exitAttackState when it is no longer positive,
+    which matches the countdown and end of the attack.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code also sets CurAnim to 7 and the collision region to 1, and calls sub_80D1A00 when ScratchVar
+    is set. The summary omits these, but they do not contradict it.
 open_questions:
 - The role of sub_80D1A00, which runs only when ScratchVar is nonzero, is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions

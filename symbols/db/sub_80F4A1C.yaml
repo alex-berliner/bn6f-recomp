@@ -1,9 +1,9 @@
 name: sub_80F4A1C
 address: '0x080F4A1C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_getDifficultyTierByteA_80F4A1C. Returns one difficulty tier value from a fixed AI table,
-  using the caller''s index.'
+status: probable
+summary: 'Proposed name: ai_getDifficultyTierByteA_80F4A1C. Returns one difficulty tier byte for the given
+  object, looked up through sub_800FE28 in the fixed table 2A 24 1E 1E.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4A1C|ai_getDifficultyTierByteA_80F4A1C' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C and assembly load the pointer to dword_80F4A2C and call sub_800FE28 with the object in
+    r5. The word 0x1E1E242A stores the bytes 2A, 24, 1E, 1E in little-endian order, which matches the
+    table in the comment. The result in r0 is returned unchanged.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4A1C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function does nothing else. There is no flag test or added bonus, so the name's role as
+    a plain table getter fits.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Which AI parameter this table entry controls, and what sub_80F4AFE does with the value.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-081523)
+  tool: tools/name_data.py promote-functions
