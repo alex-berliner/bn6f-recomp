@@ -787,8 +787,8 @@ static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffin
  * entry values of r0-r2. */
 static u32 set_scale_parameters(u32 arg0, u32 arg1, u32 arg2, u32 object_addr) {
     ObjectHeader *object = G(ObjectHeader, object_addr);
-    u32 sprite_offset = object->TypeAndSpriteOffset & 0xF0;
-    ObjectSprite *sprite = G(ObjectSprite, object_addr + sprite_offset);
+    u32 sprite_offset = object_sprite_offset(object);
+    ObjectSprite *sprite = object_sprite(object);
 
     if ((sprite->SpriteFlags & 3) == 0)
         return sprite_offset;
@@ -821,7 +821,7 @@ static ObjWindowModeResult set_obj_window_mode(u32 object_addr) {
 
     /* The sprite block sits at the object address plus the high nibble of the
      * header's type/sprite-offset byte, scaled by 16. */
-    ObjectSprite *sprite = G(ObjectSprite, (object->TypeAndSpriteOffset & 0xF0u) + object_addr);
+    ObjectSprite *sprite = object_sprite(object);
 
     /* Clear bits 2-3, then set bit 3 (object-window mode). */
     u32 flags = sprite->SpriteFlags;
@@ -925,8 +925,6 @@ Next sprite_setAlpha(void) {
 }
 
 /* ── sprite_disableAlpha ── */
-/* Sprite-block offset is the high nibble of TypeAndSpriteOffset, in 16-byte steps. */
-#define OBJECT_SPRITE_OFFSET_MASK 0xF0u
 /* Sprite flag bits that select the alpha (transparency) mode. */
 #define SPRITE_FLAG_ALPHA_MASK 0x0Cu
 
@@ -943,14 +941,11 @@ typedef struct {
 
 static SpriteAlphaResult disable_sprite_alpha(ObjectHeader *object, u32 object_addr) {
     SpriteAlphaResult result;
-    u8 type_and_offset = object->TypeAndSpriteOffset;
-
-    /* Keep only the high nibble; it is already a byte offset. */
-    result.offset = type_and_offset & OBJECT_SPRITE_OFFSET_MASK;
+    result.offset = object_sprite_offset(object);
     result.sprite = object_addr + result.offset;
 
     /* Clear the alpha bits in the sprite flags and write them back. */
-    ObjectSprite *sprite = (ObjectSprite *)((u8 *)object + result.offset);
+    ObjectSprite *sprite = object_sprite(object);
     u8 flags = sprite->SpriteFlags & ~SPRITE_FLAG_ALPHA_MASK;
     sprite->SpriteFlags = flags;
     result.flags = flags;
@@ -982,8 +977,7 @@ static MosaicScalingResult get_mosaic_scaling_params(u32 object_addr) {
     ObjectHeader *object = G(ObjectHeader, object_addr);
     MosaicScalingResult result;
 
-    /* Sprite data sits at the object plus its type nibble rounded down to 16 bytes. */
-    ObjectSprite *spriteData = G(ObjectSprite, object_addr + (object->TypeAndSpriteOffset & 0xF0));
+    ObjectSprite *spriteData = object_sprite(object);
     result.spriteFlags = spriteData->SpriteFlags & 0xC;
 
     /* The scaling table pointer lives in the toolkit. The scaling parameter is the byte
@@ -1041,8 +1035,6 @@ Next sprite_makeScalable(void) {
 #define SPRITE_SCALE_MODE_MASK   0x03u
 /* Bits 1..5 of SpriteFlags3 hold the flag-word bit index of that mode. */
 #define SPRITE_SCALE_INDEX_MASK  0x3Eu
-/* High nibble of TypeAndSpriteOffset: the sprite's offset within the object, in 16-byte steps. */
-#define SPRITE_OFFSET_MASK       0xF0u
 /* ADDS operands that give the N/Z/C flags wanted (see add_operands_for_nzc). */
 #define ADD_ALL_ONES             0xFFFFFFFFu
 #define ADD_SIGN_BIT             0x80000000u
@@ -1108,8 +1100,8 @@ typedef struct {
  * object header's TypeAndSpriteOffset. The object pointer itself is not changed. */
 static UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through) {
     UnscalableResult out;
-    u32 sprite_offset = object->TypeAndSpriteOffset & SPRITE_OFFSET_MASK;
-    ObjectSprite *sprite = (ObjectSprite *)((u8 *)object + sprite_offset);
+    u32 sprite_offset = object_sprite_offset(object);
+    ObjectSprite *sprite = object_sprite(object);
     u32 sprite_flags = sprite->SpriteFlags;
 
     if ((sprite_flags & SPRITE_SCALE_MODE_MASK) == 0) {
@@ -1165,8 +1157,7 @@ Next sprite_makeUnscalable(void) {
  * Returns the palette index byte (the original leaves nz, c, v and r3 clobbered). */
 u32 sprite_palette_of_object(u32 object_addr) {
     ObjectHeader *object = G(ObjectHeader, object_addr);
-    u8 type_and_sprite = object->TypeAndSpriteOffset;
-    ObjectSprite *sprite_base = G(ObjectSprite, (type_and_sprite & 0xF0) + object_addr);
+    ObjectSprite *sprite_base = object_sprite(object);
     return sprite_base->PaletteIndex;
 }
 
@@ -1182,8 +1173,7 @@ Next sprite_getPalette(void) {
  * index is stored in that block. Leaves r0 unchanged and sets no flags. */
 static void set_sprite_animation(u32 object_addr, u8 animationIndex) {
     ObjectHeader *object = G(ObjectHeader, object_addr);
-    u8 typeAndSpriteOffset = object->TypeAndSpriteOffset;
-    ObjectSprite *spriteBlock = G(ObjectSprite, object_addr + (typeAndSpriteOffset & 0xF0));
+    ObjectSprite *spriteBlock = object_sprite(object);
     spriteBlock->AnimationIndex = animationIndex;
 }
 
@@ -1201,9 +1191,7 @@ Next sprite_setAnimation(void) {
  * high nibble of the header's type/sprite byte (low nibble is ignored). */
 static u32 sprite_palette_of(u32 object_addr) {
     ObjectHeader *object = G(ObjectHeader, object_addr);
-    u32 typeAndSprite = object->TypeAndSpriteOffset;
-    u32 spriteOffset = (typeAndSprite >> 4) << 4;
-    ObjectSprite *sprite = G(ObjectSprite, object_addr + spriteOffset);
+    ObjectSprite *sprite = object_sprite(object);
     u32 oamAttributes = sprite->OamAttributes;
     return oamAttributes & 0xF0;
 }
@@ -1232,11 +1220,8 @@ typedef struct {
 } SpritePaletteInfo;
 
 static SpritePaletteInfo clear_final_palette(ObjectHeader *header) {
-    u32 type_and_offset = header->TypeAndSpriteOffset;
-    u8 shifted = (u8)((type_and_offset >> 4) << 4);   /* same as & 0xF0 */
-
-    /* the sprite sits shifted bytes past the object header */
-    ObjectSprite *sprite = (ObjectSprite *)((u8 *)header + shifted);
+    u8 shifted = object_sprite_offset(header);
+    ObjectSprite *sprite = object_sprite(header);
 
     u8 masked = sprite->OamAttributes & SPRITE_PALETTE_LOW_NIBBLE_MASK;
     sprite->OamAttributes = masked;
@@ -1269,18 +1254,12 @@ struct sprite_frame_params {
 /* Bits cleared from the attribute byte when the frame duration is non-zero. */
 #define FRAME_ATTR_CLEAR_MASK 0xC0u
 
-/* Bits of the object's type byte that hold the sprite block offset, in
- * 16-byte units from the object. */
-#define SPRITE_OFFSET_MASK_sprite_getFrameParameters 0xF0u
-
 /* Locate an object's sprite block (stored in the high nibble of its type byte,
  * in 16-byte units from the object) and read its frame parameters. */
 static struct sprite_frame_params read_sprite_frame_params(ObjectHeader *object) {
     struct sprite_frame_params p;
 
-    /* The type byte in the object's header gives the sprite block offset. */
-    u32 sprite_offset = object->TypeAndSpriteOffset & SPRITE_OFFSET_MASK_sprite_getFrameParameters;
-    p.sprite = (ObjectSprite *)((u8 *)object + sprite_offset);
+    p.sprite = object_sprite(object);
 
     p.attr_flags = p.sprite->AttributeFlags;
     p.anim_frame_duration = p.sprite->AnimFrameDuration;
@@ -1358,9 +1337,8 @@ typedef struct {
 static ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object) {
     ShadowFlagResult res;
 
-    /* Upper nibble of TypeAndSpriteOffset, scaled to a byte offset (value & 0xF0). */
-    u32 offset = (object->TypeAndSpriteOffset >> 4) << 4;
-    ObjectSprite *sprite = (ObjectSprite *)((u8 *)object + offset);
+    u32 offset = object_sprite_offset(object);
+    ObjectSprite *sprite = object_sprite(object);
 
     /* Set the shadow bit, clear the no-shadow bit, and store back as a byte. */
     u32 flags = sprite->SpriteFlags2;
@@ -1395,7 +1373,6 @@ Next sprite_hasShadow(void) {
  * mask value applied. */
 #define SPRITE_FLAG2_SHADOW_A 0x01
 #define SPRITE_FLAG2_SHADOW_B 0x04
-#define SPRITE_OFFSET_MASK_sprite_removeShadow 0xF0   /* high nibble of the type byte: offset to the sprite block */
 
 typedef struct {
     ObjectSprite *sprite;  /* the sprite block */
@@ -1406,10 +1383,8 @@ typedef struct {
 
 static ShadowClearResult clear_shadow_flags(ObjectHeader *object) {
     ShadowClearResult res;
-    /* The high nibble of the type byte is the offset to the sprite block. */
-    res.offset = object->TypeAndSpriteOffset & SPRITE_OFFSET_MASK_sprite_removeShadow;
-    /* The sprite block lies res.offset bytes past the object header. */
-    res.sprite = (ObjectSprite *)((u8 *)object + res.offset);
+    res.offset = object_sprite_offset(object);
+    res.sprite = object_sprite(object);
 
     u32 flags = res.sprite->SpriteFlags2;
     flags &= ~SPRITE_FLAG2_SHADOW_A;
@@ -1439,7 +1414,7 @@ Next sprite_removeShadow(void) {
  * is the offset from the object to its sprite data. */
 static void set_sprite_cur_frame_bit1(u32 object_addr) {
     ObjectHeader *object = G(ObjectHeader, object_addr);
-    ObjectSprite *sprite = G(ObjectSprite, object_addr + (object->TypeAndSpriteOffset & 0xF0));
+    ObjectSprite *sprite = object_sprite(object);
     u8 cur_frame = LD8((uintptr_t)sprite + oObjectSprite_CurFrame);
 
     ST8((uintptr_t)sprite + oObjectSprite_CurFrame, cur_frame | 2);

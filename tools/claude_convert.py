@@ -540,6 +540,12 @@ def idiomatic_prompt(name: str) -> str:
     if kept:
         offsets += ("Other files call these functions of the part directly: each keeps its name, return and parameter "
                     "types, and is not static (also a toolkit parameter the callers pass: it stays for now, the part stays at level 2):\n" + "\n".join(f"- {p}" for p in kept.values()) + "\n")
+    if re.search(r"TypeAndSpriteOffset|oObjectSprite_|ObjectSprite\b", body):
+        # one way to reach the sprite block: rewrites cast object + offset to BattleObject or ObjectSprite by hand
+        # and named the byte by the wrong struct (sprite_setSubEntryPaletteBank_800304A, batch 178: FuturePanelY)
+        offsets += ("An object's sprite block (struct ObjectSprite) is `object_sprite(header)` and its offset "
+                    "`object_sprite_offset(header)` (cport/include/game.h; header is an ObjectHeader *): use these, "
+                    "not `(ObjectSprite *)((u8 *)object + offset)` or `object + (TypeAndSpriteOffset & 0xF0)`.\n")
     return farm.CONVENTIONS + IDIOMATIC_TASK.format(
         name=name, addr=address, contract=contract, callees=farm.callees_section(name, lifted), part=body,
         about=about, reasons="\n".join(f"- {r}" for r in reasons[:30]), offsets=offsets) + unwrap_hints(name)

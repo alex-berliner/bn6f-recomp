@@ -97,7 +97,6 @@ Next sprite_getFlip(void) {
  * The sprite block is found from the high nibble of the object's SpriteOffset
  * (times 16), added to the object pointer. */
 
-#define SPRITE_BLOCK_SELECT_MASK 0xF0   /* high nibble of SpriteOffset, already times 16 */
 #define SPRITE_FLAG2_NO_SHADOW   4      /* SpriteFlags2 bit 2: shadow off */
 
 typedef struct {
@@ -110,8 +109,8 @@ typedef struct {
 static SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object) {
     SpriteNoShadowResult result;
 
-    result.spriteBlockOffset = object->SpriteOffset & SPRITE_BLOCK_SELECT_MASK;
-    result.sprite = (ObjectSprite *)((u8 *)object + result.spriteBlockOffset);
+    result.spriteBlockOffset = object_sprite_offset(object);
+    result.sprite = object_sprite(object);
 
     result.flags = (result.sprite->SpriteFlags2 | SPRITE_FLAG2_NO_SHADOW) & ~1u;
     result.sprite->SpriteFlags2 = result.flags;
@@ -218,7 +217,6 @@ typedef struct {
 #define SIGN_BIT_MASK         0x80000000u
 #define SIGNED_MAX            0x7FFFFFFFu
 #define ALL_BITS_SET          0xFFFFFFFFu
-#define SUB_ENTRY_SELECT_MASK 0xF0
 #define PALETTE_BANK_MASK     0x0F
 #define PALETTE_BANK_SHIFT    4
 #define BANK_CARRY_SHIFT      28
@@ -240,15 +238,14 @@ static void flag_operands_for(bool carry, bool overflow, u32 *a, u32 *b) {
     }
 }
 
-/* Set the palette bank nibble (high nibble of the palette byte) of the
- * sub-entry selected by the high nibble of the object's type byte.
- * The flags come from the ADDS that formed the sub-entry address and from
- * the LSL of the bank. object_addr is the numeric address of object. */
-static PaletteBankResult set_sub_entry_palette_bank(u32 bank, BattleObject *object, u32 object_addr) {
+/* Set the palette bank nibble (high nibble of OamAttributes) of the object's sprite
+ * block (object_sprite()). The flags come from the ADDS that formed the sprite block's
+ * address and from the LSL of the bank. object_addr is the numeric address of object. */
+static PaletteBankResult set_sub_entry_palette_bank(u32 bank, ObjectHeader *object, u32 object_addr) {
     PaletteBankResult res;
-    u32 offset = object->Type & SUB_ENTRY_SELECT_MASK;
+    u32 offset = object_sprite_offset(object);
     u32 sub_entry_addr = offset + object_addr;
-    BattleObject *sub_entry = (BattleObject *)((u8 *)object + offset);
+    ObjectSprite *sprite = object_sprite(object);
 
     /* Overflow of the ADDS that formed the sub-entry address (signed add). */
     bool overflow = ((((offset ^ sub_entry_addr) & (object_addr ^ sub_entry_addr)) >> 31) & 1) != 0;
@@ -257,11 +254,11 @@ static PaletteBankResult set_sub_entry_palette_bank(u32 bank, BattleObject *obje
     bool carry = ((bank >> BANK_CARRY_SHIFT) & 1) != 0;
 
     /* Replace the high nibble of the palette byte with the bank nibble. */
-    u32 old_byte = sub_entry->FuturePanelY;
+    u32 old_byte = sprite->OamAttributes;
     u32 new_byte = (old_byte & PALETTE_BANK_MASK) | ((bank & PALETTE_BANK_MASK) << PALETTE_BANK_SHIFT);
-    sub_entry->FuturePanelY = new_byte;
+    sprite->OamAttributes = new_byte;
 
-    res.offset_mask = SUB_ENTRY_SELECT_MASK;
+    res.offset_mask = OBJECT_SPRITE_OFFSET_MASK;
     res.sub_entry_addr = sub_entry_addr;
     flag_operands_for(carry, overflow, &res.flag_a, &res.flag_b);
     return res;
@@ -269,7 +266,7 @@ static PaletteBankResult set_sub_entry_palette_bank(u32 bank, BattleObject *obje
 
 /* sprite_setSubEntryPaletteBank_800304A(r0 = bank, r5 = object) -> r2, r3, flags C/V */
 Next sprite_setSubEntryPaletteBank_800304A(void) {
-    PaletteBankResult res = set_sub_entry_palette_bank(R0, G(BattleObject, R5), R5);
+    PaletteBankResult res = set_sub_entry_palette_bank(R0, G(ObjectHeader, R5), R5);
     R2 = res.offset_mask;
     R3 = res.sub_entry_addr;
     SET_FLAGS_ADD(res.flag_a, res.flag_b);
@@ -425,9 +422,7 @@ struct ShadowOffset { s32 x; s32 y; };
  * and return the (X,Y) shadow at target_frame, or (0,0) at the sentinel. */
 static struct ShadowOffset get_shadow_offset(u32 sprite_object_addr, u32 target_frame) {
     ObjectHeader *sprite_object = G(ObjectHeader, sprite_object_addr);
-    /* Sprite data starts at object + (type & 0xF0). */
-    u32 type_byte = sprite_object->TypeAndSpriteOffset;
-    ObjectSprite *sprite_data = G(ObjectSprite, sprite_object_addr + (type_byte & 0xF0));
+    ObjectSprite *sprite_data = object_sprite(sprite_object);
 
     /* Index into the animation-resource table by current anim frame. */
     u32 frame_data = sprite_data->AnimFrameDataPtr;

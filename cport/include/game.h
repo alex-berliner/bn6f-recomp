@@ -37,6 +37,19 @@
 
 #define GUEST_PTR(type, addr) ((type *)(uintptr_t)(u32)(addr))
 
+/* An object's sprite block. The high nibble of the header's TypeAndSpriteOffset byte is
+ * the block's offset from the object in 16-byte steps (bn6f/include/structs/ObjectHeader.inc:
+ * Type is the low nibble, SpriteOffset the high one). The offset differs by object kind
+ * (BattleObject 0x80 or 0x90, OverworldPlayerObject 0x90 or 0xa0, OverworldNPCObject 0xa0),
+ * so code that takes any ObjectHeader finds the block here instead of through a field. */
+#define OBJECT_SPRITE_OFFSET_MASK 0xF0u
+static inline u32 object_sprite_offset(const ObjectHeader *object) {
+    return object->TypeAndSpriteOffset & OBJECT_SPRITE_OFFSET_MASK;
+}
+static inline ObjectSprite *object_sprite(ObjectHeader *object) {
+    return (ObjectSprite *)((u8 *)object + object_sprite_offset(object));
+}
+
 /* Condition flags a function leaves for its callers, which may branch on
  * them right after the call (the lifted function's header lists them under
  * "outputs"): as after MOVS/ANDS/... with result x, after CMP a, b, or after
