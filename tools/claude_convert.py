@@ -866,7 +866,19 @@ def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], m
         result["installed"] = True
         (rdir(name) / "result.json").write_text(json.dumps(result, indent=1) + "\n")
         (GAME / file).write_text(trial[file])
-    return [n for n in todo if (r := load_result(n)) and r["installed"]]
+    done = [n for n in todo if (r := load_result(n)) and r["installed"]]
+    if done:
+        # a rewrite carries the wrappers of the part it was made from: one made before an unwrap (or whose model
+        # wrote a call_X the generator then made in register form) brought GUEST_CALL back (object_setAnimation,
+        # batch 178) and the next batch's unwrap step had to remove it again. The installed parts get the same
+        # register-free direct calls here (tools/unwrap.py apply, the checks of its unwrap step); taking a part
+        # out restores old_part.c, which undoes these too.
+        import unwrap
+        fixed = unwrap.apply(done, GAME, store=None)
+        if fixed:
+            names = " ".join(f"{name} ({len(rec['callees'])})" for name, rec in sorted(fixed.items()))
+            print(f"unwrapped after install: {names}")
+    return done
 
 
 def uninstall(names: list[str]) -> list[str]:
