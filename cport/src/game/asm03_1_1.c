@@ -3393,7 +3393,7 @@ Next GiveNaviCustPrograms(void) {
 
 /* ── npc_checkKeyItemTrampoline_803D138 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_sub_803D148_result;
+typedef struct { u32 slot_position, aux_2, aux_4, aux_5, aux_6, aux_7; } call_sub_803D148_result;
 /* register form: generated wrapper: battleObject_findSlotByAlliance_803D148 has no typed C interface yet */
 static inline call_sub_803D148_result call_sub_803D148(u32 r0, u32 r1) {
     R0 = r0;
@@ -3402,7 +3402,7 @@ static inline call_sub_803D148_result call_sub_803D148(u32 r0, u32 r1) {
     return (call_sub_803D148_result){ R0, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_CheckKeyItem_result;
+typedef struct { u32 owned_flag, aux_1, aux_2, aux_3, aux_5, aux_6, aux_7; } call_CheckKeyItem_result;
 /* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
 static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
     R0 = r0;
@@ -3410,33 +3410,33 @@ static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
     return (call_CheckKeyItem_result){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* Result of the key-item check sequence: only r0 and r2 are computed.
- * r3–r7 are preserved by the callees; r4 is restored by the adapter. */
+/* Result of the key-item check sequence: only owned_flag and aux_2 are used by the caller.
+ * The other values are left as the callees return them and are not read here. */
 typedef struct {
-    u32 r0;
-    u32 r2;
+    u32 owned_flag;
+    u32 aux_2;
 } sub_803D138_out;
 
-/* npc_checkKeyItemTrampoline_803D138 trampoline: calls battleObject_findSlotByAlliance_803D148(r0, r1) then CheckKeyItem(r0).
- * R4 has been pre-set to the original R2 by the adapter before entering. */
-static sub_803D138_out do_key_item_sequence(u32 r0, u32 r1) {
-    call_sub_803D148_result s148 = call_sub_803D148(r0, r1);
-    call_CheckKeyItem_result ck = call_CheckKeyItem(s148.r0);
+/* Finds the first battle object slot matching the alliance, then checks whether the
+ * player owns the key item stored in that slot. */
+static sub_803D138_out do_key_item_sequence(u32 alliance, u32 search_arg) {
+    call_sub_803D148_result slot = call_sub_803D148(alliance, search_arg);
+    call_CheckKeyItem_result key_item = call_CheckKeyItem(slot.slot_position);
 
     sub_803D138_out out;
-    out.r0 = ck.r0;
-    out.r2 = ck.r2;
+    out.owned_flag = key_item.owned_flag;
+    out.aux_2 = key_item.aux_2;
     return out;
 }
 
 /* npc_checkKeyItemTrampoline_803D138(r0 = id, r1 = ?, r2 = pointer, r10 = toolkit, lr)
- * -> r0, r2  (r3–r7 preserved via pop {r4} and callee behaviour) */
+ * -> r0, r2  (the other registers are preserved via pop {r4} and callee behaviour) */
 Next npc_checkKeyItemTrampoline_803D138(void) {
     u32 saved_r4 = R4;
     R4 = R2;  /* original: mov r4, r2 – stash pointer for callee sequence */
     sub_803D138_out out = do_key_item_sequence(R0, R1);
-    R0 = out.r0;
-    R2 = out.r2;
+    R0 = out.owned_flag;
+    R2 = out.aux_2;
     R4 = saved_r4;  /* original: pop {r4, pc} – restore callee-saved r4 */
     RETURN_TO_CALLER();
 }
@@ -4534,22 +4534,22 @@ Next startScreen_AnimatePressStart_803E978(void) {
 
 /* ── runPendingWorkIfFlagged_803EA1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_notZero_eByte200AD04_result_runPendingWorkIfFlagged_803EA1C;
+typedef struct { u32 flag_byte, extra_result; bool z, n; } call_notZero_eByte200AD04_result_runPendingWorkIfFlagged_803EA1C;
 /* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
 static inline call_notZero_eByte200AD04_result_runPendingWorkIfFlagged_803EA1C call_notZero_eByte200AD04_runPendingWorkIfFlagged_803EA1C(void) {
     GUEST_CALL(notZero_eByte200AD04);
     return (call_notZero_eByte200AD04_result_runPendingWorkIfFlagged_803EA1C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n; } call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C;
+typedef struct { u32 link_state_code, extra_a, extra_b, extra_c, saved_a, saved_b, toolkit_out, saved_c, saved_d; bool z, n; } call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C;
 /* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
-static inline call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C call_battle_getLinkStateCode_803F560_runPendingWorkIfFlagged_803EA1C(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C call_battle_getLinkStateCode_803F560_runPendingWorkIfFlagged_803EA1C(u32 input_a, u32 input_b, u32 input_c, u32 input_d, u32 input_e, u32 input_f) {
+    R4 = input_a;
+    R5 = input_b;
+    R8 = input_c;
+    R9 = input_d;
+    R11 = input_e;
+    R12 = input_f;
     GUEST_CALL(battle_getLinkStateCode_803F560);
     return (call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -4557,14 +4557,14 @@ static inline call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagge
 /* Runs the pending link-state work only when notZero_eByte200AD04 reports
  * zero-flag clear. If the check fails (Z set), nothing is done.
  * The callee's results stay in the guest registers, so nothing is returned. */
-static void run_pending_work_if_flagged(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+static void run_pending_work_if_flagged(u32 input_a, u32 input_b, u32 input_c, u32 input_d, u32 input_e, u32 input_f) {
     if (call_notZero_eByte200AD04_runPendingWorkIfFlagged_803EA1C().z)
         return;
-    call_battle_getLinkStateCode_803F560_runPendingWorkIfFlagged_803EA1C(r4, r5, r8, r9, r11, r12);
+    call_battle_getLinkStateCode_803F560_runPendingWorkIfFlagged_803EA1C(input_a, input_b, input_c, input_d, input_e, input_f);
 }
 
 /* runPendingWorkIfFlagged_803EA1C: no results of its own. Callee outputs
- * (r2 r3 r8-r12) and preserved registers (r4-r7) are left as the wrappers leave them. */
+ * and preserved registers are left as the wrappers leave them. */
 Next runPendingWorkIfFlagged_803EA1C(void) {
     run_pending_work_if_flagged(R4, R5, R8, R9, R11, R12);
     RETURN_TO_CALLER();

@@ -1907,7 +1907,12 @@ Next ai_isPosInModeArea(void) {
 
 /* ── ow_setupMapTiles_808D108 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_sub_8142CB0_result;
+typedef struct {
+    u32 tile_address; /* absolute address of the current battle-map tile */
+    u32 tile_offset;  /* unused by this part */
+    u32 table_base;   /* unused by this part */
+    u32 aux_state;    /* unused by this part */
+} call_sub_8142CB0_result;
 /* register form: generated wrapper: battle_resolveMapTileAddr_8142CB0 has no typed C interface yet */
 static inline call_sub_8142CB0_result call_sub_8142CB0(void) {
     GUEST_CALL(battle_resolveMapTileAddr_8142CB0);
@@ -1928,13 +1933,11 @@ static inline void call_sub_8142D4C(void) {
 
 /* Overworld map tile setup (0x0808D108).
  *
- * Fetches the current tile template description, stamps it onto the map with
- * template index 0, then refreshes the derived map state. All of the callers'
- * outputs (r2, r5, r9, r12) are values the callees leave behind: r5 comes from
- * ow_stampMapTileTemplate (the last writer before ow_redrawMapTilemapsCb, which preserves
- * it), and r2/r9/r12 come from ow_redrawMapTilemapsCb itself. */
+ * Fetches the current tile template address, stamps it onto the map with
+ * template index 0, then refreshes the derived map state. The callees set
+ * every value this function leaves behind, so nothing is returned here. */
 static void ow_setup_map_tiles(void) {
-    u32 tile_template = call_sub_8142CB0().r0;
+    u32 tile_template = call_sub_8142CB0().tile_address;
 
     call_ow_stampMapTileTemplate(tile_template, 0);
     call_sub_8142D4C();

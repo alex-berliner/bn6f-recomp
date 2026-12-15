@@ -3557,7 +3557,17 @@ Next npc_runBeastOutDialog(void) {
 
 /* ── chatbox_runScript201C100_812474C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_result;
+typedef struct {
+    u32 out0; /* runner output, meaning not yet named */
+    u32 out1; /* runner output, meaning not yet named */
+    u32 out2; /* runner output, meaning not yet named */
+    u32 out3; /* runner output, meaning not yet named */
+    u32 out4; /* runner output, meaning not yet named */
+    u32 out5; /* runner output, meaning not yet named */
+    u32 out6; /* runner output, meaning not yet named */
+    u32 out7; /* runner output, meaning not yet named */
+    bool z, n, c, v;
+} call_chatbox_runScript_803FD9C_result;
 /* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
 static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD9C(u32 r0, u32 r1, u32 r4, u32 r5) {
     R0 = r0;
@@ -3569,10 +3579,10 @@ static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD
 }
 
 /* Start text script eTextScript201C100 at index script_idx on the chatbox.
- * r4 and r5 are passed through to the runner unchanged, as the original does.
+ * runner_arg_a and runner_arg_b are passed to the runner unchanged, as the original does.
  * The runner's results stay in the registers, so nothing is returned here. */
-void chatbox_run_text_script(u32 script_idx, u32 r4, u32 r5) {
-    call_chatbox_runScript_803FD9C(A_eTextScript201C100, script_idx, r4, r5);
+void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b) {
+    call_chatbox_runScript_803FD9C(A_eTextScript201C100, script_idx, runner_arg_a, runner_arg_b);
 }
 
 /* chatbox_runScript201C100_812474C: 0812474C-0812475C THUMB, bn6f asm33.s:3046
@@ -6197,7 +6207,7 @@ Next submenu_moveListCursor(void) {
 
 /* ── playSoundEffect_7A_81258E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r10; } call_PlaySoundEffect_result_playSoundEffect_7A_81258E8;
+typedef struct { u32 engine_result, toolkit; } call_PlaySoundEffect_result_playSoundEffect_7A_81258E8;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_playSoundEffect_7A_81258E8 call_PlaySoundEffect_playSoundEffect_7A_81258E8(u32 r0, u32 r2) {
     R0 = r0;
@@ -6206,15 +6216,15 @@ static inline call_PlaySoundEffect_result_playSoundEffect_7A_81258E8 call_PlaySo
     return (call_PlaySoundEffect_result_playSoundEffect_7A_81258E8){ R3, R10 };
 }
 
-/* Plays sound effect 0x7A. Forwards the caller's r2 unchanged to PlaySoundEffect
- * and returns the r10 that PlaySoundEffect leaves behind. */
+/* Plays sound effect 0x7A. Forwards the caller's argument unchanged to PlaySoundEffect
+ * and returns the toolkit that PlaySoundEffect leaves behind. */
 #define SOUND_EFFECT_ID 0x7A
 
-u32 play_sound_effect_7a(u32 r2_arg) {
-    return call_PlaySoundEffect_playSoundEffect_7A_81258E8(SOUND_EFFECT_ID, r2_arg).r10;
+u32 play_sound_effect_7a(u32 caller_arg) {
+    return call_PlaySoundEffect_playSoundEffect_7A_81258E8(SOUND_EFFECT_ID, caller_arg).toolkit;
 }
 
-/* playSoundEffect_7A_81258E8(r2 = r2, lr = return address) -> r10 */
+/* playSoundEffect_7A_81258E8(caller argument in R2, return address in lr) -> toolkit */
 Next playSoundEffect_7A_81258E8(void) {
     R10 = play_sound_effect_7a(R2);
     RETURN_TO_CALLER();

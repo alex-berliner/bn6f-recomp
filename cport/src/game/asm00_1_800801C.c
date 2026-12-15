@@ -6173,22 +6173,22 @@ Next clearBattleStateCounter_800A908(void) {
 
 /* ── sub_800A954 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_initIdListStruct_800A964_result;
+typedef struct { u32 init_result; } call_initIdListStruct_800A964_result;
 /* register form: generated wrapper: initIdListStruct_800A964 has no typed C interface yet */
-static inline call_initIdListStruct_800A964_result call_initIdListStruct_800A964(u32 r0) {
-    R0 = r0;
+static inline call_initIdListStruct_800A964_result call_initIdListStruct_800A964(u32 struct_addr) {
+    R0 = struct_addr;
     GUEST_CALL(initIdListStruct_800A964);
     return (call_initIdListStruct_800A964_result){ R2 };
 }
 
 /* Clears the two ID list structs at byte_20349C0 and byte_2034A10 (via initIdListStruct_800A964).
- * Returns the r2 left by the second call; the first call's result is discarded. */
+ * Returns the value the second call leaves in its output; the first call's result is discarded. */
 static u32 init_both_id_lists(void) {
     call_initIdListStruct_800A964(A_byte_20349C0);
-    return call_initIdListStruct_800A964(A_byte_2034A10).r2;
+    return call_initIdListStruct_800A964(A_byte_2034A10).init_result;
 }
 
-/* sub_800A954: outputs r2 only. Nothing else is needed from the caller. */
+/* sub_800A954: returns only the result of the list initialization. */
 Next sub_800A954(void) {
     R2 = init_both_id_lists();
     RETURN_TO_CALLER();
@@ -6404,7 +6404,7 @@ Next battle_networkInvert(void) {
 
 /* ── battle_clearEnemyFadeinList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_getNextEntryAddress_800AAAE_result_battle_clearEnemyFadeinList;
+typedef struct { u32 entry_address; } call_getNextEntryAddress_800AAAE_result_battle_clearEnemyFadeinList;
 /* register form: generated wrapper: getNextEntryAddress_800AAAE has no typed C interface yet */
 static inline call_getNextEntryAddress_800AAAE_result_battle_clearEnemyFadeinList call_getNextEntryAddress_800AAAE_battle_clearEnemyFadeinList(u32 r0) {
     R0 = r0;
@@ -6412,7 +6412,7 @@ static inline call_getNextEntryAddress_800AAAE_result_battle_clearEnemyFadeinLis
     return (call_getNextEntryAddress_800AAAE_result_battle_clearEnemyFadeinList){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_battle_clearEnemyFadeinList;
+typedef struct { u32 dest_after_fill, word_count_after_fill, control_after_fill; bool c, v; } call_ZeroFillByWord_result_battle_clearEnemyFadeinList;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_battle_clearEnemyFadeinList call_ZeroFillByWord_battle_clearEnemyFadeinList(u32 r0, u32 r1) {
     R0 = r0;
@@ -6421,12 +6421,12 @@ static inline call_ZeroFillByWord_result_battle_clearEnemyFadeinList call_ZeroFi
     return (call_ZeroFillByWord_result_battle_clearEnemyFadeinList){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Zero the enemy fade-in list's 0x80-byte block. The block's address comes from
- * getNextEntryAddress_800AAAE(0), which returns it in r0. */
+/* Zero the enemy fade-in list's 0x80-byte block. The block's address is the
+ * address of entry 0, as returned by getNextEntryAddress_800AAAE. */
 #define ENEMY_FADEIN_LIST_BYTES 0x80
 
 static void clear_enemy_fadein_list(void) {
-    u32 list_address = call_getNextEntryAddress_800AAAE_battle_clearEnemyFadeinList(0).r0;
+    u32 list_address = call_getNextEntryAddress_800AAAE_battle_clearEnemyFadeinList(0).entry_address;
     call_ZeroFillByWord_battle_clearEnemyFadeinList(list_address, ENEMY_FADEIN_LIST_BYTES);
 }
 

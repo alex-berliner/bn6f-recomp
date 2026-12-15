@@ -8526,45 +8526,46 @@ Next battle_loadNaviCustomizerGfx(void) {
 }
 
 /* ── navicust_giveKeyItem14C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_keyItems_RemoveFromInventoryAndGive_803CDF8_result;
-/* register form: generated wrapper: keyItems_RemoveFromInventoryAndGive_803CDF8 has no typed C interface yet */
-static inline call_keyItems_RemoveFromInventoryAndGive_803CDF8_result call_keyItems_RemoveFromInventoryAndGive_803CDF8(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(keyItems_RemoveFromInventoryAndGive_803CDF8);
-    return (call_keyItems_RemoveFromInventoryAndGive_803CDF8_result){ R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-/* navicust_giveKeyItem14C: 08135D8C-08135D9C THUMB, bn6f asm36.s:12460.
- * Gives key item 0x14C (count 1) through keyItems_RemoveFromInventoryAndGive_803CDF8.
- * The callee's results come back as they are; r7 and the other preserved
- * registers are left as the wrapper's call sets them. */
+/* navicust_giveKeyItem14C: gives key item 0x14C (count 1) through
+ * keyItems_RemoveFromInventoryAndGive_803CDF8, which clears the item's slot and
+ * then hands the item over.
+ *
+ * Open problems this rewrite does not solve:
+ * - The callee has no typed C interface, so the one call that reaches it is a
+ *   register-form helper below. Its other outputs stay in the registers after
+ *   the call, so the adapter writes only the value the helper returns.
+ * - The parameter names ctx_a..ctx_e are placeholders. The symbol summaries do
+ *   not say what those forwarded values hold in game terms.
+ */
 
 #define KEY_ITEM_14C 0x14C
 #define KEY_ITEM_GIVE_COUNT 1
 
-static call_keyItems_RemoveFromInventoryAndGive_803CDF8_result giveKeyItem14C(
-        u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    return call_keyItems_RemoveFromInventoryAndGive_803CDF8(
-        KEY_ITEM_14C, KEY_ITEM_GIVE_COUNT, r5, r7, r9, r11, r12);
+/* register form: keyItems_RemoveFromInventoryAndGive_803CDF8 has no typed C interface yet.
+ * This helper sets its register inputs, makes the one call and returns the
+ * callee's second context value after the call, which the caller needs. */
+static u32 remove_and_give_key_item(u32 item_index, u32 item_count, u32 ctx_a, u32 ctx_b,
+                                    u32 ctx_c, u32 ctx_d, u32 ctx_e) {
+    R0 = item_index;
+    R1 = item_count;
+    R5 = ctx_a;
+    R7 = ctx_b;
+    R9 = ctx_c;
+    R11 = ctx_d;
+    R12 = ctx_e;
+    GUEST_CALL(keyItems_RemoveFromInventoryAndGive_803CDF8);
+    return R7;
 }
 
-/* navicust_giveKeyItem14C(r5, r7, r9, r11, r12; r10 on entry) -> r5 r8 r9 r10 r11 r12; returns to LR. */
+/* Gives key item 0x14C to the player. Returns the callee's second context value. */
+static u32 giveKeyItem14C(u32 ctx_a, u32 ctx_b, u32 ctx_c, u32 ctx_d, u32 ctx_e) {
+    return remove_and_give_key_item(KEY_ITEM_14C, KEY_ITEM_GIVE_COUNT,
+                                    ctx_a, ctx_b, ctx_c, ctx_d, ctx_e);
+}
+
+/* navicust_giveKeyItem14C: returns to LR. The other outputs are left by the callee. */
 Next navicust_giveKeyItem14C(void) {
-    call_keyItems_RemoveFromInventoryAndGive_803CDF8_result res =
-        giveKeyItem14C(R5, R7, R9, R11, R12);
-    R5 = res.r5;
-    R8 = res.r8;
-    R9 = res.r9;
-    R10 = res.r10;
-    R11 = res.r11;
-    R12 = res.r12;
+    R7 = giveKeyItem14C(R5, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -13555,7 +13556,19 @@ Next ow_forceKeyState(void) {
 
 /* ── RunTextScriptNaviCustDialog ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result;
+/* Field names are inferred from chatbox_runScript's summary: the chatbox tile base,
+ * the dialog state it leaves behind, the text cursor, and the queued transfer. */
+typedef struct {
+    u32 script_result;
+    u32 tile_base;
+    u32 font_base;
+    u32 dialog_state;
+    u32 text_cursor;
+    u32 transfer_size;
+    u32 transfer_dest;
+    bool c, v;
+} call_chatbox_runScript_result;
+
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
 static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
     R0 = r0;
@@ -13564,43 +13577,44 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
     return (call_chatbox_runScript_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* RunTextScriptNaviCustDialog (0x081376A8):
+/* RunTextScriptNaviCustDialog:
  * Runs the fixed NaviCust dialog script in the chatbox. The archive pointer is
- * the constant TextScriptNaviCustDialog; r0 on entry is the script index, and
- * r10 is the chatbox context, which chatbox_runScript consumes untouched.
- * Callers read back the r2/r4/r5/r6/r7 that chatbox_runScript leaves behind. */
+ * the constant TextScriptNaviCustDialog. The chatbox context is the toolkit,
+ * which chatbox_runScript uses directly.
+ * Callers read back the tile base, dialog state, text cursor and transfer values
+ * that chatbox_runScript leaves behind. */
 
 typedef struct {
-    u32 r2;
-    u32 r4;
-    u32 r5;
-    u32 r6;
-    u32 r7;
+    u32 tile_base;
+    u32 dialog_state;
+    u32 text_cursor;
+    u32 transfer_size;
+    u32 transfer_dest;
 } NaviCustDialogResult;
 
 /* Load the NaviCust dialog archive and hand it to the chatbox script runner,
- * returning the callee's live r2/r4/r5/r6/r7 to the caller. */
+ * returning the callee's resulting chatbox values to the caller. */
 static NaviCustDialogResult run_navicust_dialog(u32 script_idx) {
     call_chatbox_runScript_result res =
         call_chatbox_runScript(A_TextScriptNaviCustDialog, script_idx);
 
     NaviCustDialogResult out;
-    out.r2 = res.r2;
-    out.r4 = res.r4;
-    out.r5 = res.r5;
-    out.r6 = res.r6;
-    out.r7 = res.r7;
+    out.tile_base = res.tile_base;
+    out.dialog_state = res.dialog_state;
+    out.text_cursor = res.text_cursor;
+    out.transfer_size = res.transfer_size;
+    out.transfer_dest = res.transfer_dest;
     return out;
 }
 
-/* r0 = script index, r10 = chatbox context -> r2 r4 r5 r6 r7 from chatbox_runScript */
+/* script index in, chatbox values out (see the typed function above) */
 Next RunTextScriptNaviCustDialog(void) {
     NaviCustDialogResult out = run_navicust_dialog(R0);
-    R2 = out.r2;
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    R2 = out.tile_base;
+    R4 = out.dialog_state;
+    R5 = out.text_cursor;
+    R6 = out.transfer_size;
+    R7 = out.transfer_dest;
     RETURN_TO_CALLER();
 }
 

@@ -610,7 +610,7 @@ Next clear_gameStateForNewScene(void) {
 
 /* ── init_resetGameState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState;
+typedef struct { u32 tmp_a, tmp_b, keep_a, keep_b, keep_c, keep_d, tmp_c, ctx_a, toolkit_ptr, ctx_b, ctx_c; } call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
 static inline call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -622,11 +622,10 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState cal
     return (call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result_init_resetGameState;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result_init_resetGameState call_resetAllGraphicsState_8005F40_init_resetGameState(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result_init_resetGameState){ R4, R5, R6, R7 };
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+/* generated wrapper: resetAllGraphicsState_8005F40 calls its typed function reset_all_graphics_state_resetAllGraphicsState_8005F40 directly (C values, no guest registers) */
+static inline u32 call_resetAllGraphicsState_8005F40_init_resetGameState(void) {
+    return reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
@@ -659,14 +658,14 @@ static inline void call_zeroFill_8003AB2_init_resetGameState(void) {
     init_struct_2001010();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_8038A9C_result;
+typedef struct { u32 tmp_a, keep_a, keep_b, keep_c, keep_d; } call_sub_8038A9C_result;
 /* register form: generated wrapper: title_checkIconsAndAdvanceState_8038A9C has no typed C interface yet */
 static inline call_sub_8038A9C_result call_sub_8038A9C(void) {
     GUEST_CALL(title_checkIconsAndAdvanceState_8038A9C);
     return (call_sub_8038A9C_result){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState;
+typedef struct { u32 out_a, aux_value, out_c, out_d, ctx_a, toolkit_ptr, ctx_b, ctx_c; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
 static inline call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState call_reloadCurNaviStatBoosts_813c3ac_init_resetGameState(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -685,14 +684,14 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState ca
 
 /* Reset the game state: free map/battle objects, reinitialise graphics, sprites,
  * effects and work areas, then reapply the current navi's stat boosts.
- * r4, r6 and r7 are only passed through to the object-freeing routine. */
-static void reset_game_state(u32 toolkit_addr, u32 r4, u32 r6, u32 r7) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+ * The pass-through values are only handed on to the object-freeing routine.
+ * Returns the auxiliary value the stat-boost reload leaves behind. */
+static u32 reset_game_state(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c) {
+    GameState *gameState = eToolkit.GameStatePtr;
     gameState->Ptr_20 = 0;
 
     call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState freed =
-        call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(RESET_FREED_OBJECT_TYPES, r4, (uintptr_t)gameState, r6, r7);
+        call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(RESET_FREED_OBJECT_TYPES, pass_through_a, (uintptr_t)gameState, pass_through_b, pass_through_c);
 
     call_resetAllGraphicsState_8005F40_init_resetGameState();
     call_runSetupStepAndClearWorkArea_8005F6C_init_resetGameState();
@@ -702,18 +701,21 @@ static void reset_game_state(u32 toolkit_addr, u32 r4, u32 r6, u32 r7) {
     call_zeroFill_8003AB2_init_resetGameState();
     call_sub_8038A9C_result last = call_sub_8038A9C();
 
-    /* r4-r7 are as the last reset step left them; r9, r11 and r12 come from the object free. */
-    call_reloadCurNaviStatBoosts_813c3ac_init_resetGameState(last.r4, last.r5, last.r6, last.r7,
-                                         freed.r9, freed.r11, freed.r12);
+    /* The kept values are as the last reset step left them; the context values come from the object free. */
+    call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState reloaded =
+        call_reloadCurNaviStatBoosts_813c3ac_init_resetGameState(last.keep_a, last.keep_b, last.keep_c, last.keep_d,
+                                         freed.ctx_a, freed.ctx_b, freed.ctx_c);
+    return reloaded.aux_value;
 }
 
 Next init_resetGameState(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    reset_game_state(R10, savedR4, savedR6, savedR7);
+    u32 auxValue = reset_game_state(savedR4, savedR6, savedR7);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
     R7 = savedR7;
+    R2 = auxValue;
     RETURN_TO_CALLER();
 }
 

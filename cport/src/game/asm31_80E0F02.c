@@ -12479,7 +12479,10 @@ Next object_waitTimerThenFree(void) {
 
 /* ── sub_80E7774 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_sub_80E7774;
+typedef struct {
+    u32 leftover_a, leftover_b, leftover_c, leftover_d;
+    u32 new_object, leftover_e, leftover_f;
+} call_object_spawnType4_result_sub_80E7774;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
 static inline call_object_spawnType4_result_sub_80E7774 call_object_spawnType4_sub_80E7774(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -12493,10 +12496,10 @@ static inline call_object_spawnType4_result_sub_80E7774 call_object_spawnType4_s
 
 enum { SPAWN_ID_80E7774 = 0x60 };
 
-/* Spawn type-4 object 0x60, passing r1-r4 through as its spawn arguments.
- * Returns the new object (the spawner hands it back in r5). */
+/* Spawn type-4 object 0x60, passing the four arguments through as its spawn arguments.
+ * Returns the new object (the spawner hands it back as its new-object field). */
 static u32 spawn_type4_object_60(u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    return call_object_spawnType4_sub_80E7774(SPAWN_ID_80E7774, arg1, arg2, arg3, arg4).r5;
+    return call_object_spawnType4_sub_80E7774(SPAWN_ID_80E7774, arg1, arg2, arg3, arg4).new_object;
 }
 
 /* sub_80E7774(r1-r4 = spawn arguments) -> r0 = new object, r2 as the spawner left it, r5 unchanged */

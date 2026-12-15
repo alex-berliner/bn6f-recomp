@@ -54313,51 +54313,55 @@ Next object_updateProjectileFrame(void) {
 
 /* ── battleObject_hitEffectAndDestroy_80D4BF6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_sub_80D4BF6;
+typedef struct { u32 result, collision_data, object, saved_value, collision_flags; bool carry, overflow; } call_object_removeCollisionData_result_sub_80D4BF6;
 /* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
-static inline call_object_removeCollisionData_result_sub_80D4BF6 call_object_removeCollisionData_sub_80D4BF6(u32 r4, u32 r5, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
+static inline call_object_removeCollisionData_result_sub_80D4BF6 call_object_removeCollisionData_sub_80D4BF6(u32 collision_data, u32 object, u32 collision_flags) {
+    R4 = collision_data;
+    R5 = object;
+    R7 = collision_flags;
     GUEST_CALL(object_removeCollisionData);
     return (call_object_removeCollisionData_result_sub_80D4BF6){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result_sub_80D4BF6;
+typedef struct { u32 result, aux, aux2, object, saved_value, collision_flags; bool carry, overflow; } call_object_spawnCollisionEffect_result_sub_80D4BF6;
 /* register form: generated wrapper: object_spawnCollisionEffect has no typed C interface yet */
-static inline call_object_spawnCollisionEffect_result_sub_80D4BF6 call_object_spawnCollisionEffect_sub_80D4BF6(u32 r5) {
-    R5 = r5;
+static inline call_object_spawnCollisionEffect_result_sub_80D4BF6 call_object_spawnCollisionEffect_sub_80D4BF6(u32 object) {
+    R5 = object;
     GUEST_CALL(object_spawnCollisionEffect);
     return (call_object_spawnCollisionEffect_result_sub_80D4BF6){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_sub_80D4BF6(u32 r5) {
-    R5 = r5;
+static inline void call_object_clearCollisionRegion_sub_80D4BF6(u32 object) {
+    R5 = object;
     GUEST_CALL(object_clearCollisionRegion);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_sub_80D4BF6;
+typedef struct { u32 ret0, ret1, ret2, ret3, object, saved_value, collision_flags; bool zero, negative, carry, overflow; } call_object_genericDestroy_result_sub_80D4BF6;
 /* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
-static inline call_object_genericDestroy_result_sub_80D4BF6 call_object_genericDestroy_sub_80D4BF6(u32 r5) {
-    R5 = r5;
+static inline call_object_genericDestroy_result_sub_80D4BF6 call_object_genericDestroy_sub_80D4BF6(u32 object) {
+    R5 = object;
     GUEST_CALL(object_genericDestroy);
     return (call_object_genericDestroy_result_sub_80D4BF6){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Tear down a battle object: drop its collision data, spawn the collision
- * effect, clear its collision region, then destroy the object itself. */
-static void destroy_object_with_collision(u32 data_r4, u32 object, u32 data_r7) {
+ * effect, clear its collision region, then destroy the object itself.
+ * collision_flags is the flags argument of object_removeCollisionData; its
+ * meaning is not established yet. */
+static void destroy_object_with_collision(u32 collision_data, u32 object, u32 collision_flags) {
     call_object_removeCollisionData_result_sub_80D4BF6 removed =
-        call_object_removeCollisionData_sub_80D4BF6(data_r4, object, data_r7);
+        call_object_removeCollisionData_sub_80D4BF6(collision_data, object, collision_flags);
     call_object_spawnCollisionEffect_result_sub_80D4BF6 spawned =
-        call_object_spawnCollisionEffect_sub_80D4BF6(removed.r5);
+        call_object_spawnCollisionEffect_sub_80D4BF6(removed.object);
 
-    call_object_clearCollisionRegion_sub_80D4BF6(spawned.r5);
-    call_object_genericDestroy_sub_80D4BF6(spawned.r5);
+    call_object_clearCollisionRegion_sub_80D4BF6(spawned.object);
+    call_object_genericDestroy_sub_80D4BF6(spawned.object);
 }
 
-/* battleObject_hitEffectAndDestroy_80D4BF6(r4, r5 = object, r7); r5 is left as the callees leave it */
+/* Battle object teardown after a hit. The collision data, the object and the
+ * flags arrive in the adapter's input registers; the object is left as the
+ * callees leave it. */
 Next battleObject_hitEffectAndDestroy_80D4BF6(void) {
     destroy_object_with_collision(R4, R5, R7);
     RETURN_TO_CALLER();

@@ -14815,21 +14815,23 @@ Next folder_CountChipsOfCodeOrSkipEntry_8117AA0(void) {
 
 /* ── sub_8117B38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_npc_checkKeyItemTrampoline_803D138_result;
+typedef struct { u32 KeyItemCount; u32 Aux2; u32 Aux3; u32 Pointer4; u32 Aux5; u32 DestBuffer; u32 Aux7; } call_npc_checkKeyItemTrampoline_803D138_result;
 /* register form: generated wrapper: npc_checkKeyItemTrampoline_803D138 has no typed C interface yet */
-static inline call_npc_checkKeyItemTrampoline_803D138_result call_npc_checkKeyItemTrampoline_803D138(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_npc_checkKeyItemTrampoline_803D138_result call_npc_checkKeyItemTrampoline_803D138(u32 keyItemId, u32 enabled, u32 trampolineArg) {
+    R0 = keyItemId;
+    R1 = enabled;
+    R2 = trampolineArg;
     GUEST_CALL(npc_checkKeyItemTrampoline_803D138);
     return (call_npc_checkKeyItemTrampoline_803D138_result){ R0, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r6, r7; } call_copyTwoDigitNumberTiles_8117B94_result;
+/* The digit copy stays a generated wrapper (its typed function is not declared in this part).
+ * It leaves the advanced destination position in R6; the caller returns it. */
+typedef struct { u32 Aux2; u32 DestBufferEnd; u32 Aux7; } call_copyTwoDigitNumberTiles_8117B94_result;
 /* register form: generated wrapper: copyTwoDigitNumberTiles_8117B94 has no typed C interface yet */
-static inline call_copyTwoDigitNumberTiles_8117B94_result call_copyTwoDigitNumberTiles_8117B94(u32 r0, u32 r6) {
-    R0 = r0;
-    R6 = r6;
+static inline call_copyTwoDigitNumberTiles_8117B94_result call_copyTwoDigitNumberTiles_8117B94(u32 number, u32 destBuffer) {
+    R0 = number;
+    R6 = destBuffer;
     GUEST_CALL(copyTwoDigitNumberTiles_8117B94);
     return (call_copyTwoDigitNumberTiles_8117B94_result){ R2, R6, R7 };
 }
@@ -14838,19 +14840,24 @@ static inline call_copyTwoDigitNumberTiles_8117B94_result call_copyTwoDigitNumbe
 #define KEY_ITEM_ID_BASE 0x90
 
 /* If the entry is enabled, look up key item (index + 0x90) and draw the
- * resulting number as two digit tiles. */
-static void draw_key_item_count(u32 itemIndex, u32 enabled, u32 r2) {
+ * resulting number as two digit tiles. Returns the destination buffer
+ * position: the copy's advanced position when drawn, else destBuffer unchanged.
+ * The copy's other outputs are not passed back; they keep the values the
+ * callees left in the guest registers. */
+static u32 draw_key_item_count(u32 itemIndex, u32 enabled, u32 trampolineArg, u32 destBuffer) {
     if (enabled == 0)
-        return;
+        return destBuffer;
 
     call_npc_checkKeyItemTrampoline_803D138_result item =
-        call_npc_checkKeyItemTrampoline_803D138(itemIndex + KEY_ITEM_ID_BASE, enabled, r2);
-    call_copyTwoDigitNumberTiles_8117B94(item.r0, item.r6);
+        call_npc_checkKeyItemTrampoline_803D138(itemIndex + KEY_ITEM_ID_BASE, enabled, trampolineArg);
+    call_copyTwoDigitNumberTiles_8117B94_result copied =
+        call_copyTwoDigitNumberTiles_8117B94(item.KeyItemCount, item.DestBuffer);
+    return copied.DestBufferEnd;
 }
 
-/* sub_8117B38(r0 = item index, r1 = enabled flag, r2) ; r2/r4/r6/r7 are as the callees leave them */
+/* sub_8117B38(r0 = item index, r1 = enabled flag, r2, r6 = destination buffer) -> r6 */
 Next sub_8117B38(void) {
-    draw_key_item_count(R0, R1, R2);
+    R6 = draw_key_item_count(R0, R1, R2, R6);
     RETURN_TO_CALLER();
 }
 

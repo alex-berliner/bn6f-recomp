@@ -3945,7 +3945,7 @@ Next LoadBGAnimForMapGroup(void) {
 
 /* ── npc_freeAllObjectsIfDifferentMap_80351b4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_npc_freeAllObjectsThenSpawnObjectsFromList_result;
+typedef struct { u32 spawn_out0, spawn_out1, spawn_out2, spawn_out3, spawn_out8, spawn_out9, spawn_out10, spawn_out11, spawn_out12; bool z, n, c, v; } call_npc_freeAllObjectsThenSpawnObjectsFromList_result;
 /* register form: generated wrapper: npc_freeAllObjectsThenSpawnObjectsFromList has no typed C interface yet */
 static inline call_npc_freeAllObjectsThenSpawnObjectsFromList_result call_npc_freeAllObjectsThenSpawnObjectsFromList(u32 r0, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -3957,9 +3957,9 @@ static inline call_npc_freeAllObjectsThenSpawnObjectsFromList_result call_npc_fr
 }
 
 /* Free every NPC object, then spawn the objects described by the list at dword_80351C4.
- * r5-r7 are passed through to the callee unchanged. */
-static void reset_npc_objects_from_list(u32 r5, u32 r6, u32 r7) {
-    call_npc_freeAllObjectsThenSpawnObjectsFromList(A_dword_80351C4, r5, r6, r7);
+ * The three extra arguments are passed through to the callee unchanged. */
+static void reset_npc_objects_from_list(u32 spawn_extra0, u32 spawn_extra1, u32 spawn_extra2) {
+    call_npc_freeAllObjectsThenSpawnObjectsFromList(A_dword_80351C4, spawn_extra0, spawn_extra1, spawn_extra2);
 }
 
 /* npc_freeAllObjectsIfDifferentMap_80351b4: no outputs of its own. The callee's

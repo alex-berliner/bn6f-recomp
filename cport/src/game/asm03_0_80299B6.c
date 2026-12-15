@@ -1839,7 +1839,7 @@ Next folder_tallyChipsByClass_802A4FC(void) {
 
 /* ── battle_getChipWordIfUsable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; bool z, n; } call_battle_canUseChip_800AFBA_result;
+typedef struct { u32 canUseValue; bool z, n; } call_battle_canUseChip_800AFBA_result;
 /* register form: generated wrapper: battle_canUseChip_800AFBA has no typed C interface yet */
 static inline call_battle_canUseChip_800AFBA_result call_battle_canUseChip_800AFBA(u32 r0) {
     R0 = r0;
@@ -1847,36 +1847,36 @@ static inline call_battle_canUseChip_800AFBA_result call_battle_canUseChip_800AF
     return (call_battle_canUseChip_800AFBA_result){ R4, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* battle_getChipWordIfUsable (0802A53C): if the chip can be used, return the chip word
- * unchanged in r0. Otherwise return the 0x3785 fallback word.
- * Callers' r4 is saved on entry and restored on exit, so it is passed through. */
+/* battle_getChipWordIfUsable: if the chip can be used, return the chip word unchanged.
+ * Otherwise return the 0x3785 fallback word. The caller's saved value is passed
+ * through unchanged. */
 
 #define CHIP_WORD_FALLBACK 0x3785u
 
 typedef struct {
-    u32 r0;
-    u32 r4;
+    u32 chipWord;
+    u32 preservedValue;
 } ChipWordResult;
 
-static ChipWordResult chip_word_if_usable(u32 chipId, u32 savedR4) {
+static ChipWordResult chip_word_if_usable(u32 chipId, u32 callerValue) {
     call_battle_canUseChip_800AFBA_result check = call_battle_canUseChip_800AFBA(chipId);
 
     ChipWordResult out;
-    out.r4 = savedR4;                     /* the original pops r4 back on return */
+    out.preservedValue = callerValue;     /* the caller's value is restored on return */
 
     if (check.z)                          /* canUse set Z: chip is usable */
-        out.r0 = chipId;
+        out.chipWord = chipId;
     else                                  /* not usable: return the fallback word */
-        out.r0 = CHIP_WORD_FALLBACK;
+        out.chipWord = CHIP_WORD_FALLBACK;
 
     return out;
 }
 
-/* battle_getChipWordIfUsable(r0 = chip id, r4 preserved) -> r0 */
+/* battle_getChipWordIfUsable(chip id, preserved value) -> chip word */
 Next battle_getChipWordIfUsable(void) {
     ChipWordResult res = chip_word_if_usable(R0, R4);
-    R0 = res.r0;
-    R4 = res.r4;
+    R0 = res.chipWord;
+    R4 = res.preservedValue;
     RETURN_TO_CALLER();
 }
 

@@ -23,7 +23,7 @@ Next MapScriptCmd_end(void) {
 
 /* ── MapScriptCutsceneCmd_jump ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump;
+typedef struct { u32 word; u32 cursor; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump call_ReadMapScriptWord_MapScriptCutsceneCmd_jump(u32 r6, u32 r7) {
     R6 = r6;
@@ -36,7 +36,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump call_ReadM
  * and makes it the new script position. Returns that position. */
 static u32 map_script_cutscene_jump(u32 script_pos) {
     call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump word = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump(1, script_pos);
-    return word.r4;
+    return word.word;
 }
 
 /* MapScriptCutsceneCmd_jump(r7 = script position) -> r7 = new position; flags from 1 */

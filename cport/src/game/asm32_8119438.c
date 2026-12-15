@@ -1424,7 +1424,7 @@ Next buildPetStatusIconSprite_8119AEC(void) {
 
 /* ── sprite_applyComputedPaletteAndUpdate_8119BD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_pet_getStatusIconIndex_result;
+typedef struct { u32 paletteIndex; u32 spriteObject; } call_pet_getStatusIconIndex_result;
 /* register form: generated wrapper: pet_getStatusIconIndex has no typed C interface yet */
 static inline call_pet_getStatusIconIndex_result call_pet_getStatusIconIndex(void) {
     GUEST_CALL(pet_getStatusIconIndex);
@@ -1432,27 +1432,28 @@ static inline call_pet_getStatusIconIndex_result call_pet_getStatusIconIndex(voi
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sprite_applyComputedPaletteAndUpdate_8119BD0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline void call_sprite_setPalette_sprite_applyComputedPaletteAndUpdate_8119BD0(u32 paletteIndex, u32 spriteObject) {
+    R0 = paletteIndex;
+    R5 = spriteObject;
     GUEST_CALL(sprite_setPalette);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0;
+/* Fields the caller does not read: the original leaves them as the callee set them. */
+typedef struct { u32 result, scratchA, scratchB, scratchC, scratchD, spriteObject; bool z, n, c, v; } call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0 call_sprite_update_sprite_applyComputedPaletteAndUpdate_8119BD0(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0 call_sprite_update_sprite_applyComputedPaletteAndUpdate_8119BD0(u32 spriteObject) {
+    R5 = spriteObject;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sprite_applyComputedPaletteAndUpdate_8119BD0: fetch the pet's status icon index,
- * apply it as the sprite palette, then refresh the sprite.
- * The sprite_update wrapper leaves r2, r3 and r5 as the original does, so nothing is returned. */
+/* sprite_applyComputedPaletteAndUpdate_8119BD0: fetch the pet's status icon palette index,
+ * apply it to the sprite object, then refresh that sprite.
+ * The sprite_update wrapper leaves the output registers as the original does, so nothing is returned. */
 static void apply_computed_palette_and_update(void) {
     call_pet_getStatusIconIndex_result icon = call_pet_getStatusIconIndex();
-    call_sprite_setPalette_sprite_applyComputedPaletteAndUpdate_8119BD0(icon.r0, icon.r5);
-    call_sprite_update_sprite_applyComputedPaletteAndUpdate_8119BD0(icon.r5);
+    call_sprite_setPalette_sprite_applyComputedPaletteAndUpdate_8119BD0(icon.paletteIndex, icon.spriteObject);
+    call_sprite_update_sprite_applyComputedPaletteAndUpdate_8119BD0(icon.spriteObject);
 }
 
 /* sprite_applyComputedPaletteAndUpdate_8119BD0 (0x08119BD0): no register results to write */

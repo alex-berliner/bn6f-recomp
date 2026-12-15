@@ -250,7 +250,15 @@ Next battle_checkFacingOffsets(void) {
 
 /* ── battle_validateFacingPanelAlliance_80265FE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE;
+typedef struct {
+    u32 check_result;   /* the callee's validation result */
+    u32 scratch_a;      /* left by the callee; not used here */
+    u32 scratch_b;
+    u32 scratch_c;
+    u32 scratch_d;
+    u32 scratch_e;
+    u32 scratch_f;
+} call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE;
 /* register form: generated wrapper: object_checkEnemyOrAllyPanel_800E680 has no typed C interface yet */
 static inline call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE call_object_checkEnemyOrAllyPanel_800E680_sub_80265FE(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -260,18 +268,24 @@ static inline call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE call_
     return (call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE){ R0, R2, R3, R4, R5, R6, R7 };
 }
 
-/* battle_validateFacingPanelAlliance_80265FE: calls object_checkEnemyOrAllyPanel_800E680(r0, 2, r5).
- * If the result is nonzero, returns r0 unchanged and r1 = 2.
- * If it is zero, returns r0 and r1 unchanged.
+/* battle_validateFacingPanelAlliance_80265FE: asks object_checkEnemyOrAllyPanel_800E680 whether
+ * the facing panel is valid for the battle object, using a fixed check mode argument.
+ * If the check result is nonzero, the second value becomes SECOND_VALUE_IF_VALID.
+ * If it is zero, the facing panel and second value are returned unchanged.
  *
  * Flags come from the last flag-setting instruction on each path:
- *   nonzero result: CMP result, #0
- *   zero result:    ADDS r1, r1, #0 (the final mov r1, r7)
+ *   nonzero result: compare the check result with 0
+ *   zero result:    add the second value and 0 (the final move of second_value)
  * The adapter sets them with one SET_FLAGS_ADD(a, b), so the typed function
- * returns ADDS operands whose N, Z, C and V match each path.
- *
- * The beq after the first "mov r1, #2" can never be taken (Z is clear there),
- * so it is omitted. */
+ * returns operands whose N, Z, C and V match each path. */
+
+#define PANEL_CHECK_MODE          2             /* argument passed to the panel check */
+#define SECOND_VALUE_IF_VALID     2             /* second value when the panel check passes */
+#define U32_ALL_ONES              0xFFFFFFFFu
+#define SIGN_BIT_U32              0x80000000u
+#define MAX_POSITIVE_S32_U32      0x7FFFFFFFu
+#define FLAG_OPERAND_NEG          0xC0000000u   /* two of these sum past 2^32 with bit 31 set */
+#define FLAG_OPERAND_OVERFLOW     0x80000002u   /* with 0x7FFFFFFF gives a sum of 0x100000001 */
 
 typedef struct {
     u32 a;
@@ -282,36 +296,36 @@ typedef struct {
  * for value != 0. CMP gives N = bit31(value), Z = 0, C = 1, V = 0. */
 static FlagOperands cmp_nonzero_flag_operands(u32 value) {
     FlagOperands ops;
-    if (value == 0xFFFFFFFFu) {
-        ops.a = 0xC0000000u; ops.b = 0xC0000000u;   /* sum 0x180000000: N=1, C=1, V=0 */
-    } else if (value == 0x7FFFFFFFu) {
-        ops.a = 0x7FFFFFFFu; ops.b = 0x80000002u;   /* sum 0x100000001: N=0, C=1, V=0 */
-    } else if (value < 0x80000000u) {
-        ops.a = value + 1u; ops.b = 0xFFFFFFFFu;    /* sum = value + 2^32 */
+    if (value == U32_ALL_ONES) {
+        ops.a = FLAG_OPERAND_NEG; ops.b = FLAG_OPERAND_NEG;          /* sum 0x180000000: N=1, C=1, V=0 */
+    } else if (value == MAX_POSITIVE_S32_U32) {
+        ops.a = MAX_POSITIVE_S32_U32; ops.b = FLAG_OPERAND_OVERFLOW; /* sum 0x100000001: N=0, C=1, V=0 */
+    } else if (value < SIGN_BIT_U32) {
+        ops.a = value + 1u; ops.b = U32_ALL_ONES;                    /* sum = value + 2^32 */
     } else {
-        ops.a = 0xFFFFFFFFu; ops.b = value + 1u;    /* sum = value + 2^32 */
+        ops.a = U32_ALL_ONES; ops.b = value + 1u;                    /* sum = value + 2^32 */
     }
     return ops;
 }
 
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 facing_panel;
+    u32 second_value;
     FlagOperands flags;
 } PanelCheckResult;
 
-static PanelCheckResult check_enemy_or_ally_panel(u32 r0, u32 r1, u32 r5) {
+static PanelCheckResult check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, u32 battle_object) {
     call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE check =
-        call_object_checkEnemyOrAllyPanel_800E680_sub_80265FE(r0, 2, r5);
+        call_object_checkEnemyOrAllyPanel_800E680_sub_80265FE(facing_panel, PANEL_CHECK_MODE, battle_object);
     PanelCheckResult out;
 
-    out.r0 = r0;
-    if (check.r0 != 0) {
-        out.r1 = 2;
-        out.flags = cmp_nonzero_flag_operands(check.r0);  /* flags of CMP check.r0, #0 */
+    out.facing_panel = facing_panel;
+    if (check.check_result != 0) {
+        out.second_value = SECOND_VALUE_IF_VALID;
+        out.flags = cmp_nonzero_flag_operands(check.check_result);  /* flags of comparing check_result with 0 */
     } else {
-        out.r1 = r1;
-        out.flags.a = r1;                                 /* flags of ADDS r1, r1, #0 */
+        out.second_value = second_value;
+        out.flags.a = second_value;                                  /* flags of adding second_value and 0 */
         out.flags.b = 0;
     }
     return out;
@@ -320,8 +334,8 @@ static PanelCheckResult check_enemy_or_ally_panel(u32 r0, u32 r1, u32 r5) {
 /* battle_validateFacingPanelAlliance_80265FE: thin adapter; the typed function does the work. */
 Next battle_validateFacingPanelAlliance_80265FE(void) {
     PanelCheckResult res = check_enemy_or_ally_panel(R0, R1, R5);
-    R0 = res.r0;
-    R1 = res.r1;
+    R0 = res.facing_panel;
+    R1 = res.second_value;
     SET_FLAGS_ADD(res.flags.a, res.flags.b);
     RETURN_TO_CALLER();
 }
@@ -860,10 +874,10 @@ Next battle_checkAnyAdjacentTile(void) {
 
 /* ── camera_isObjectInFrontOfCamera_80269D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; bool c, v; } call_battle_GetObjectByteAt14_800A9E2_result;
+typedef struct { u32 objectByte; u32 auxResult; bool carry; bool overflow; } call_battle_GetObjectByteAt14_800A9E2_result;
 /* register form: generated wrapper: battle_GetObjectByteAt14_800A9E2 has no typed C interface yet */
-static inline call_battle_GetObjectByteAt14_800A9E2_result call_battle_GetObjectByteAt14_800A9E2(u32 r0) {
-    R0 = r0;
+static inline call_battle_GetObjectByteAt14_800A9E2_result call_battle_GetObjectByteAt14_800A9E2(u32 objectIndex) {
+    R0 = objectIndex;
     GUEST_CALL(battle_GetObjectByteAt14_800A9E2);
     return (call_battle_GetObjectByteAt14_800A9E2_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -873,14 +887,15 @@ enum { OBJECT_IN_FRONT_MASK = 5 };
 
 /* Returns 1 if the object byte (queried for slot 0) has any in-front bit set, else 0. */
 static u32 object_isInFrontOfCamera(void) {
-    u32 objectByte = call_battle_GetObjectByteAt14_800A9E2(0).r0;
+    u32 objectByte = call_battle_GetObjectByteAt14_800A9E2(0).objectByte;
 
     if ((objectByte & OBJECT_IN_FRONT_MASK) == 0)
         return 0;
     return 1;
 }
 
-/* camera_isObjectInFrontOfCamera_80269D0: r0 = 1 if in front of camera, else 0; r1 = 5 */
+/* camera_isObjectInFrontOfCamera_80269D0: returns 1 if the current battle actor is in front of
+ * the camera, else 0; the second output is the in-front mask. */
 Next camera_isObjectInFrontOfCamera_80269D0(void) {
     R0 = object_isInFrontOfCamera();
     R1 = OBJECT_IN_FRONT_MASK;
