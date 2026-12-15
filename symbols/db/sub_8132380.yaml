@@ -46,6 +46,16 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08132380 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 10016; null deterministic): return:0: no difference;
+    return:1: no difference; skip: display_io@10018 x816, sound_io@10018 x136. Screenshots: no screenshots Verdict
+    hypothesis: return:0 and return:1 give no difference at all, and skip changes only display_io and sound_io,
+    so no visible effect ties to the halfword lookup.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8132380 --intervention skip --route menus3 --frames 120
+  result: 'skip: display_io@10018 x816, sound_io@10018 x136'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -68,6 +78,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8132380(u8 *linkState, SubMenu *self)
   params:

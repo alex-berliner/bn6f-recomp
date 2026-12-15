@@ -70,6 +70,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127990|pet_markSubmenuPendingOnReturn_8127990' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story8 (first executed at game frame 7531; null deterministic): return:0: display_io@7533
+    x876, sound_io@7533 x146; return:1: display_io@7533 x876, sound_io@7533 x146; skip: display_io@7533 x1236, sound_io@7533
+    x206. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers differ and no screen
+    anchor is listed, so the packet gives no visible evidence for the pet-submenu meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8127990 --intervention skip --route story8 --frames 120
+  result: 'skip: display_io@7533 x1236, sound_io@7533 x206'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -95,6 +105,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-205827
 - recomp d77f7f1
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8127990(u32 flag)
   params:

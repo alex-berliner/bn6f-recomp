@@ -1,7 +1,7 @@
 name: sub_80C9774
 address: '0x080C9774'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_followRelatedPosition_80C9774. Advance a parent battle object''s position
   by its child''s velocity plus the child''s own position, mirror one flag bit from the child, and end the action
   when the first ExtraVars dword is zero.'
@@ -97,6 +97,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9774|battleObject_followRelatedPosition_80C9774'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on battles1 (first executed at game frame 11930; null deterministic): return:0: oam@11932
+    x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995 x55, display_io@11931 x780, sound_io@11931 x130,
+    screen@28 x60; return:1: oam@11932 x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995 x55, display_io@11931
+    x780, sound_io@11931 x130, screen@28 x60; skip: oam@11932 x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995
+    x55, display_io@11932 x924, sound_io@11932 x154, screen@28 x60. Screenshots: In battles1 the green and yellow
+    attack effect is displaced in the patched screens at frames 28, 38 and 58, and at frame 88 the effect and enemy
+    hit puffs differ from the baseline; return:0, return:1 and skip look alike. Verdict probable: A displaced attack
+    effect fits a routine that moves a battle object by its child''s position, but any object-moving routine would
+    produce the same displacement, so the effect does not single out this meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_80C9774 --intervention skip --route battles1 --frames 120
+  result: 'skip: oam@11932 x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995 x55, display_io@11932 x924,
+    sound_io@11932 x154, screen@28 x60'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -125,6 +141,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-101418
 - recomp 5c8470e
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_80C9774(T1BattleObject *r5)
   params:

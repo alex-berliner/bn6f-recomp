@@ -1,7 +1,7 @@
 name: highlightPanelIfSomeCondition_8109660
 address: '0x08109660'
 kind: function
-status: hypothesis
+status: probable
 summary: For each (dx,dy) entry in a panel-offset list, highlights the panel at (baseX + dx*sideSign, baseY + dy)
   when the coordinates fall on the 6x3 battle grid.
 interface: void highlightPanelIfSomeCondition_8109660(s32 baseX /* r0 */, s32 baseY /* r1 */, u32 listIndex /* r2
@@ -59,6 +59,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, chips, story4, story6.'
   reproduce: grep -l '^08109660 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story4 (first executed at game frame 14420; null deterministic): return:0: vram_bg@14422
+    x40, vram_obj@14422 x40, display_io@14421 x852, sound_io@14421 x142, screen@86 x20; return:1: vram_bg@14422
+    x40, vram_obj@14422 x40, display_io@14421 x852, sound_io@14421 x142, screen@86 x20; skip: vram_bg@14422 x40,
+    vram_obj@14422 x40, display_io@14421 x108, sound_io@14421 x18, screen@86 x20. Screenshots: At frame 86 the baseline
+    shows a yellow highlight bar across the battle grid panels that is missing in every patched run (return:0, return:1
+    and skip look the same); at frame 116 the screens match apart from panel highlights. Verdict probable: Removing
+    a panel highlight fits a routine that highlights grid panels, but return:0 and return:1 give identical screens,
+    so the result does not single out the dx/dy grid logic.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function highlightPanelIfSomeCondition_8109660 --intervention return:0 --route story4
+    --frames 120
+  result: 'return:0: vram_bg@14422 x40, vram_obj@14422 x40, display_io@14421 x852, sound_io@14421 x142, screen@86
+    x20'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -85,6 +101,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: U32Pair highlightPanelIfSomeCondition_8109660(u8 r0, u8 r1, u8 r2, u32 r3)
   params:

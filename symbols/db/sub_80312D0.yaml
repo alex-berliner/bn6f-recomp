@@ -1,7 +1,7 @@
 name: sub_80312D0
 address: '0x080312D0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: camera_nudgeHalfOffsetToTarget_80312D0. Finds the camera target, measures a fixed 32-pixel
   probe against it, and moves the camera by half that offset.'
 evidence:
@@ -34,12 +34,28 @@ evidence:
     adds a scaled delta to the camera position, which fits a camera nudge.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story3 (first executed at game frame 8556; null deterministic): return:0: oam@8559 x117,
+    vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x876, sound_io@8557 x238, screen@48 x59; return:1: oam@8559
+    x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x876, sound_io@8557 x238, screen@48 x59; skip:
+    oam@8559 x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x840, sound_io@8557 x232, screen@48 x59.
+    Screenshots: Baseline and patched show the same room, but the patched view is shifted sideways so the diff covers
+    almost the whole frame; in the last frame the baseline text box with ''*beeep'' is missing from the patched
+    run. Verdict probable: The whole view moves, which fits a camera offset change. The missing text box is not
+    explained by the proposed meaning, and any scroll change would look similar.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_80312D0 --intervention return:0 --route story3 --frames 120
+  result: 'return:0: oam@8559 x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x876, sound_io@8557 x238,
+    screen@48 x59'
 readable_c: cport/src/game/asm03_0_802F2C8.c
 open_questions:
 - The exact meaning of the fixed 32-pixel probe and of the step mode 1 passed to sub_8030E14 is not clear from the
   context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition

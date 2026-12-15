@@ -90,6 +90,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134FB0|clearMemberFlags_8134FB0' bn6f | grep -v
     '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 2313; null deterministic): return:0: display_io@2314
+    x1056, sound_io@2314 x176; return:1: display_io@2314 x1056, sound_io@2314 x176; skip: display_io@2314 x1272,
+    sound_io@2314 x212. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers differ,
+    and the screen does not change, so nothing visible ties to clearing member flags.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8134FB0 --intervention skip --route menus3 --frames 120
+  result: 'skip: display_io@2314 x1272, sound_io@2314 x212'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c
@@ -121,6 +131,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261012-115919
 - recomp 85ea23c
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8134FB0(u8 r0, SubMenu *r5)
   params:

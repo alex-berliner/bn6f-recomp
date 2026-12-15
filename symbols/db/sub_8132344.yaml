@@ -62,6 +62,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132344|menu_copyTableHalfwordToField_8132344' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 9319; null deterministic): return:0: no difference;
+    return:1: no difference; skip: display_io@9320 x948, sound_io@9320 x158. Screenshots: no screenshots Verdict
+    hypothesis: return:0 and return:1 show no difference at all, and skip changes only display_io and sound_io registers,
+    so the screen is not affected and the packet says nothing about the proposed table copy.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8132344 --intervention skip --route menus3 --frames 120
+  result: 'skip: display_io@9320 x948, sound_io@9320 x158'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -89,6 +99,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8132344(u8 *r2, SubMenu *r5)
   params:

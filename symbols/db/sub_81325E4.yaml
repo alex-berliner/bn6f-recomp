@@ -1,7 +1,7 @@
 name: sub_81325E4
 address: '0x081325E4'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: submenu_lookupByteTable_81325E4. Returns the byte at dword_81325F0[r0], a small 3-byte
   lookup table (data at 0x081325f0 = 0x100C08).'
 interface: uint8_t sub_81325E4(uint32_t index /* r0 */); // returns byte in r0, scratch in r1; no flag effects beyond
@@ -63,6 +63,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81325E4|submenu_lookupByteTable_81325E4' bn6f | grep
     -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8814; null deterministic): return:0: oam@8817 x117,
+    palette@8817 x6, vram_bg@8817 x117, vram_obj@8817 x117, display_io@8815 x852, sound_io@8815 x142, screen@50
+    x59; return:1: display_io@8815 x24, sound_io@8815 x4, screen@50 x59 HUNG; skip: oam@8817 x117, palette@8817
+    x6, vram_bg@8817 x117, vram_obj@8817 x117, display_io@8815 x840, sound_io@8815 x140, screen@50 x59. Screenshots:
+    In return:0 the patched run shows a Save prompt (I''ll save first, okay? Yes No) in the NetBattle menu where
+    the baseline shows the SnglBatt list, at frames 50 to 110; return:1 hangs with a garbled screen and skip shows
+    the same prompt change. Verdict probable: A menu state changing from a table lookup is consistent with a byte
+    lookup driving menu state, but the same change could come from many menu routines, so it does not single out
+    the 3-byte table meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_81325E4 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: oam@8817 x117, palette@8817 x6, vram_bg@8817 x117, vram_obj@8817 x117, display_io@8815 x852,
+    sound_io@8815 x142, screen@50 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -87,6 +103,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: U32Pair sub_81325E4(u8 r0)
   params:

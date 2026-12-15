@@ -78,6 +78,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132358|battleObject_mapFlagToHalfwordField_8132358'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 9532; null deterministic): return:0: no difference;
+    return:1: no difference; skip: display_io@9533 x984, sound_io@9533 x164. Screenshots: no screenshots Verdict
+    hypothesis: Return:0 and return:1 show no difference at all, and skip changes only display_io and sound_io,
+    so nothing visible supports the table-lookup meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8132358 --intervention skip --route menus3 --frames 120
+  result: 'skip: display_io@9533 x984, sound_io@9533 x164'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -103,6 +113,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8132358(u8 *linkState, SubMenu *self)
   params:

@@ -1,7 +1,7 @@
 name: submenu_subchip_81241A0
 address: '0x081241A0'
 kind: function
-status: hypothesis
+status: confirmed
 summary: Per-frame step that moves HP from a pending pool into the navi's HP, with B to speed it up, then shows
   the HP as a score and writes the value back to the navi stats.
 evidence:
@@ -17,11 +17,28 @@ evidence:
     The chatbox and BCD score callees fit a value that is being counted up on screen.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_81241A0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 12385; null deterministic): return:0: oam@12410
+    x91, palette@12445 x60, vram_bg@12387 x118, vram_obj@12387 x118, display_io@12387 x889, sound_io@12387 x405,
+    screen@36 x59; return:1: oam@12410 x91, palette@12445 x60, vram_bg@12387 x118, vram_obj@12387 x118, display_io@12387
+    x889, sound_io@12387 x405, screen@36 x59; skip: oam@12410 x91, palette@12445 x60, vram_bg@12387 x118, vram_obj@12387
+    x118, display_io@12387 x889, sound_io@12387 x405, screen@36 x59. Screenshots: On the Sub Chip screen the baseline
+    HP counter climbs from 122/140 to 132/140 to 140/140 with the Recovers 50HP text, while the patched runs (return:0,
+    return:1, skip) stay at 120/140 at frames 36 to 96. Verdict confirmed: The HP counter moving toward the maximum
+    and stalling when the routine is skipped or patched is what a per-frame step that moves pooled HP into the navi''s
+    HP and shows it predicts, and the return values make no difference, as the step predicts.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function submenu_subchip_81241A0 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: oam@12410 x91, palette@12445 x60, vram_bg@12387 x118, vram_obj@12387 x118, display_io@12387
+    x889, sound_io@12387 x405, screen@36 x59'
 open_questions:
 - The meaning of the pool at state+0x16 is not confirmed and may be a healing or transfer amount. The 0x40 stat
   offset is not named in the context, and the text of chatbox scripts 8 and 9 is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition

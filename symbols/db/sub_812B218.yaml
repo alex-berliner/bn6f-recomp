@@ -77,6 +77,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B218|battle_allocNextEmotionSlot_812B218' bn6f
     | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8815; null deterministic): return:0: oam@8817 x118,
+    vram_bg@8817 x118, vram_obj@8817 x118, display_io@8817 x804, sound_io@8817 x156, screen@50 x59; return:1: oam@8817
+    x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8817 x804, sound_io@8817 x156, screen@50 x59; skip:
+    oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x840, sound_io@8816 x162, screen@50 x59.
+    Screenshots: In the patched runs the NetBattle submenu entries (SnglBatt, TrplBatt, RandBatt) are missing or
+    replaced by an empty MENU list at frames 50, 60, 80 and 110, while the baseline shows them. Verdict hypothesis:
+    The effect is on the menu entry list, which does not relate to allocating an emotion slot for a battle record.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_812B218 --intervention skip --route menus3 --frames 120
+  result: 'skip: oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x840, sound_io@8816 x162,
+    screen@50 x59'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -104,6 +118,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: U32Pair sub_812B218(SubMenu *r5)
   params:

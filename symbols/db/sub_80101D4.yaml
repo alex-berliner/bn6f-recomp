@@ -17,12 +17,24 @@ evidence:
   date: '2026-12-11'
   detail: It reads a NaviStats byte at offset 0x2C for the object's alliance, tests it against 0x0C, 0x12 to 0x16
     and 0x18, and on a match writes the argument r4 to RelatedObject2's CurAnim and 0xFF to CurAnimCopy.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on battles1 (first executed at game frame 11930; null deterministic): return:0: display_io@11931
+    x1236, sound_io@11931 x206; return:1: display_io@11931 x1236, sound_io@11931 x206; skip: display_io@11931 x984,
+    sound_io@11931 x164. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
+    differ and no screen change is listed, so the packet says nothing about the proposed alliance-based animation
+    setting.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_80101D4 --intervention return:0 --route battles1 --frames 120
+  result: 'return:0: display_io@11931 x1236, sound_io@11931 x206'
 open_questions:
 - The code loads RelatedObject2Ptr from r5 rather than r4, so the exact owner of r5 at call time and the meaning
   of the stat values are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

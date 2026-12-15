@@ -1,7 +1,7 @@
 name: sub_8132614
 address: '0x08132614'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: menu_advanceChoiceSubState_8132614. Dispatches on sub_8132290''s menu choice, sets a flag
   byte, picks a sub-state via lookup, and writes the next handler index into the menu record.'
 interface: void sub_8132614(struct MenuRecord *r5) * ; returns nz=1 in Z due to `mov r0,
@@ -67,6 +67,22 @@ evidence:
     | grep -v '// symdb:'
   result: '18 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s, and 1
     more'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 11471; null deterministic): return:0: oam@11474
+    x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11472 x876, sound_io@11472 x481, screen@18 x59; return:1:
+    oam@11474 x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11472 x876, sound_io@11472 x481, screen@18
+    x59; skip: oam@11474 x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11474 x804, sound_io@11474 x469,
+    screen@18 x59. Screenshots: Baseline shows the Compare menu with navigator text such as ''Compare Data Library'';
+    the patched runs show ''Please turn off the GBA and insert the Wireless Adapter.'' or ''Your friend isn''t ready!''
+    in that box, and the diff marks the navigator text and menu entries. Verdict probable: The menu''s navigator
+    text changes at the choice point, which fits dispatching on the menu choice and picking a sub-state. Return:0
+    and return:1 give the same screen, so the branch value is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8132614 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: oam@11474 x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11472 x876, sound_io@11472
+    x481, screen@18 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -102,6 +118,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: U32Pair sub_8132614(SubMenu *r5)
   params:

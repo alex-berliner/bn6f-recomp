@@ -1,7 +1,7 @@
 name: sub_8027394
 address: '0x08027394'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleState_resetIndexAndPhase_8027394. Puts the battle object at r5 into state 4 and zeroes
   its halfword field (likely a timer/counter), returning 0.'
 interface: void sub_8027394(battle_obj_t* obj /* r5 */); returns r0 = 0 with N/Z flags set from that 0 (Z=1)
@@ -61,6 +61,19 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027394|battleState_resetIndexAndPhase_8027394' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus2 (first executed at game frame 11360; null deterministic): return:0: oam@11363
+    x117, display_io@11362 x828, sound_io@11362 x138, screen@36 x59; return:1: oam@11363 x117, display_io@11362
+    x828, sound_io@11362 x138, screen@36 x59; skip: oam@11363 x117, display_io@11362 x864, sound_io@11362 x144,
+    screen@36 x59. Screenshots: Baseline and patched show the same chip-select screen, but the red cursor marker
+    sits in a different slot in the patched frames, and the diff marks the cursor box. Verdict probable: The chip-select
+    cursor position changes, which is consistent with resetting a battle index and phase. Any state change that
+    moves the cursor would look the same, so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8027394 --intervention skip --route menus2 --frames 120
+  result: 'skip: oam@11363 x117, display_io@11362 x864, sound_io@11362 x144, screen@36 x59'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -89,6 +102,7 @@ open_questions:
 - full layout of the struct at r5 and whether the same helper is reused for other object kinds
 sources:
 - tools/wf run convert-20261008-230952
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8027394(S20364C0 *r5)
   params:

@@ -1,7 +1,7 @@
 name: Comps1_UnkFunction_806dc0c
 address: '0x0806DC0C'
 kind: function
-status: hypothesis
+status: probable
 summary: Sets event flag 0x8E, clears event flag 0x8F, then runs the handler for the current Comps1 map from a 16-entry
   table.
 evidence:
@@ -27,6 +27,23 @@ evidence:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps1_UnkFunction_806dc0c' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Comps1/loader.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus2 (first executed at game frame 9711; null deterministic): return:0: oam@9713 x118,
+    palette@9715 x116, vram_bg@9713 x118, vram_obj@9713 x118, display_io@9712 x864, sound_io@9712 x144, screen@56
+    x59; return:1: oam@9713 x118, palette@9715 x116, vram_bg@9713 x118, vram_obj@9713 x118, display_io@9712 x864,
+    sound_io@9712 x144, screen@56 x59; skip: oam@9713 x118, palette@9715 x116, vram_bg@9713 x118, vram_obj@9713
+    x118, display_io@9712 x864, sound_io@9712 x144, screen@56 x59. Screenshots: Baseline shows the Comps1 map with
+    a blue glow on the central platform and a character on it. Patched frames (56 to 116, same for return:0, return:1
+    and skip) lose the glow, and the diff is red over the platform. Verdict probable: The function runs a per-map
+    handler, and the change is one map object''s graphics, which fits that. Any per-map drawing code would give
+    the same change, so it does not single out the meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function Comps1_UnkFunction_806dc0c --intervention return:0 --route menus2 --frames
+    120
+  result: 'return:0: oam@9713 x118, palette@9715 x116, vram_bg@9713 x118, vram_obj@9713 x118, display_io@9712 x864,
+    sound_io@9712 x144, screen@56 x59'
 readable_c: cport/src/game/loader.c
 open_questions:
 - The flag direction conflicts with the descriptions of sub_806DC7A and sub_806DCB6, so either those descriptions
@@ -34,6 +51,7 @@ open_questions:
   in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition

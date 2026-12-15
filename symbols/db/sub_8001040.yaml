@@ -1,7 +1,7 @@
 name: sub_8001040
 address: '0x08001040'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_queueScriptOamEntry_8001040. Queues one sprite OAM entry for a battle script batch
   item and optionally plays a sound effect on a timed frame interval.'
 evidence:
@@ -16,11 +16,26 @@ evidence:
   date: '2026-12-11'
   detail: The function forwards its arguments to sprite_queueOamEntryThunk_802FE28, then if r4 is set and a frame
     counter masked by 0xF is zero, it calls PlaySoundEffect with ID 0x91.
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus2 (first executed at game frame 10791; null deterministic): return:0: oam@10793
+    x30, display_io@10793 x816, sound_io@10793 x136, screen@42 x15; return:1: oam@10793 x30, display_io@10793 x816,
+    sound_io@10793 x136, screen@42 x15; skip: oam@10793 x30, display_io@10793 x1068, sound_io@10793 x178, screen@42
+    x15. Screenshots: Chip select screen (Cannon card, Here are the chips dialog). Baseline and patched match except
+    a small sprite near the top-left chip cell, marked red in the diff at frames 42 and 52 for return:0, return:1
+    and skip; frames 72 and 102 differ little. Verdict probable: One small sprite changing fits a function that
+    queues one OAM entry. The screen is a menu, not a battle script, and generic sprite code would look the same,
+    so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8001040 --intervention skip --route menus2 --frames 120
+  result: 'skip: oam@10793 x30, display_io@10793 x1068, sound_io@10793 x178, screen@42 x15'
 open_questions:
 - The meaning of the r4 flag and the exact content of the 3-byte batch entries are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition

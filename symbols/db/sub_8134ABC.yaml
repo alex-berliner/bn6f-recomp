@@ -1,7 +1,7 @@
 name: sub_8134ABC
 address: '0x08134ABC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: folderEdit_recordTimingPair_8134ABC. Stores the folder edit state and a timing pair into
   the object, using the alternate pair when the state is 1, and writes their sum into a slot.'
 evidence:
@@ -28,11 +28,25 @@ evidence:
     stores the pair at +0x3C/+0x3E, and writes first plus second into the slot at slot_offset + 2.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 2303; null deterministic): return:0: oam@2306 x29,
+    vram_bg@2315 x36, vram_obj@2315 x36, display_io@2304 x696, sound_io@2304 x116, screen@70 x23; return:1: oam@2306
+    x7, display_io@2304 x1176, sound_io@2304 x196, screen@70 x5; skip: oam@2306 x7, display_io@2304 x1044, sound_io@2304
+    x174, screen@70 x5. Screenshots: On the folder edit screen the chip counter reads 30/30 in the patched run and
+    29/30 in the baseline at frame 80, and the chip preview panel is blank in some patched frames; return:0, return:1
+    and skip are similar. Verdict probable: Folder edit state changes fit a routine that stores folder edit state,
+    but the counter and preview do not show the timing-pair sum, so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8134ABC --intervention return:1 --route menus3 --frames 120
+  result: 'return:1: oam@2306 x7, display_io@2304 x1176, sound_io@2304 x196, screen@70 x5'
 readable_c: cport/src/game/asm36.c
 open_questions:
 - What the timing values represent in game terms is not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition

@@ -63,6 +63,16 @@ evidence:
     0xFF in r1. This is a marker-style write with no other logic.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 2313; null deterministic): return:0: display_io@2314
+    x840, sound_io@2314 x140; return:1: display_io@2314 x840, sound_io@2314 x140; skip: no difference. Screenshots:
+    no screenshots Verdict hypothesis: Only display_io and sound_io differ in the return runs, and skip shows no
+    difference, so nothing visible ties to a ''no result'' work buffer.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8134F78 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: display_io@2314 x840, sound_io@2314 x140'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -91,6 +101,7 @@ open_questions:
 - Why offset 1 is deliberately skipped - it may hold a separate field the caller set earlier
 sources:
 - tools/wf run convert-20261008-220911
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8134F78(void)
   params: []

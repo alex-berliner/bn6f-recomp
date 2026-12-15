@@ -1,7 +1,7 @@
 name: sub_8047790
 address: '0x08047790'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: chipList_drawRowStrip_8047790. draws the row''s 7-tile strip and publishes the entry''s
   value halfword'
 interface: 'static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip, u32 palette, u32 menu,
@@ -72,6 +72,21 @@ evidence:
     which fits a shop or list display rule for locked chips.
   refs:
   - cport/src/game/routine_8047594.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on battles1 (first executed at game frame 12859; null deterministic): return:0: vram_bg@12860
+    x119, vram_obj@12860 x119, display_io@12860 x504, sound_io@12860 x84, screen@64 x60; return:1: vram_bg@12860
+    x119, vram_obj@12860 x119, screen@64 x60; skip: vram_bg@12860 x119, vram_obj@12860 x119, display_io@12860 x504,
+    sound_io@12860 x84, screen@64 x60. Screenshots: Three-row list (FullEnrg 1000z, LocEnemy 7000z, SneakRun 500z).
+    Baseline shows all rows with prices. Patched frames garble or blank the second and third rows, with red diff
+    over them; return:0 and skip lose more rows than return:1. Verdict probable: Row graphics and prices going missing
+    fit a function that draws a row strip and publishes a value. Any list-row drawing would give the same effect,
+    so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8047790 --intervention return:0 --route battles1 --frames 120
+  result: 'return:0: vram_bg@12860 x119, vram_obj@12860 x119, display_io@12860 x504, sound_io@12860 x84, screen@64
+    x60'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/routine_8047594.c
@@ -101,6 +116,7 @@ open_questions:
 - what the strip depicts (a gauge of the value, MB, damage)
 sources:
 - tools/wf run convert-20261009-074159
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8047790(u8 r0, u8 value, u8 has_code, u8 chip, u32 palette, u8 *r5)
   params:

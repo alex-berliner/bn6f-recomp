@@ -1,7 +1,7 @@
 name: sub_80311F4
 address: '0x080311F4'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: camera_nudgeOnPanelHit_80311F4. Likely a small per-frame effect routine that, when sub_8031570
   reports a hit/non-zero event, re-runs sub_8031122/sub_80311B6 setup, queries sub_8030E14 for a position delta,
   neg-halves it via neg;lsr'
@@ -80,6 +80,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80311F4|camera_nudgeOnPanelHit_80311F4' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story3 (first executed at game frame 8552; null deterministic): return:0: oam@8557 x85,
+    vram_bg@8561 x93, vram_obj@8561 x93, display_io@8556 x828, sound_io@8556 x170, screen@46 x58; return:1: oam@8557
+    x85, vram_bg@8561 x93, vram_obj@8561 x93, display_io@8556 x828, sound_io@8556 x170, screen@46 x58; skip: oam@8557
+    x85, vram_bg@8561 x93, vram_obj@8561 x93, display_io@8554 x792, sound_io@8554 x164, screen@46 x58. Screenshots:
+    In the story3 room the patched screens are shifted across the whole frame (diff red over the whole room) at
+    frames 46, 56, 76 and 106 for return:0, return:1 and skip; at frame 106 the baseline''s dialog box is gone in
+    the patched run. Verdict probable: A whole-scene shift fits a camera nudge, but a scene shift alone does not
+    single out a panel-hit trigger, and the dialog box loss is unrelated to the proposed meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_80311F4 --intervention return:0 --route story3 --frames 120
+  result: 'return:0: oam@8557 x85, vram_bg@8561 x93, vram_obj@8561 x93, display_io@8556 x828, sound_io@8556 x170,
+    screen@46 x58'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_802F2C8.c
@@ -121,6 +136,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-004614
 - recomp 8734ebe
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_80311F4(u8 *r0, u8 *r5, u8 r12)
   params:

@@ -1,7 +1,7 @@
 name: sub_812B430
 address: '0x0812B430'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: screens3_redrawTextPanels_812B430. Renders two eTextScript201BA20 text GFX panels into
   VRAM slots 0x20/0x21, propagates a source panel''s tile dimensions to its destination, and copies two background
   tile blocks.'
@@ -115,6 +115,20 @@ evidence:
     with tile block IDs 0x10 and 0x11.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8624; null deterministic): return:0: vram_bg@8626
+    x118, vram_obj@8626 x118, display_io@8625 x936, sound_io@8625 x156, screen@52 x65; return:1: vram_bg@8626 x118,
+    vram_obj@8626 x118, display_io@8625 x936, sound_io@8625 x156, screen@52 x65; skip: vram_bg@8626 x118, vram_obj@8626
+    x118, display_io@8625 x456, sound_io@8625 x76, screen@52 x65. Screenshots: Baseline shows the ''NetBattle 0B
+    0W'' text inside the right-hand stats panel; the patched runs leave that panel blank, and the diff marks the
+    panel text in red. Verdict probable: A text panel that is no longer drawn fits a routine that renders text panels
+    into VRAM. A general renderer would cause the same loss, so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_812B430 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: vram_bg@8626 x118, vram_obj@8626 x118, display_io@8625 x936, sound_io@8625 x156, screen@52
+    x65'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -142,6 +156,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261012-004402
 - recomp d97ea11
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_812B430(void)
   params: []

@@ -61,6 +61,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117998|sprite_getTableEntryOffsetForObject_8117998'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on battles1 (first executed at game frame 12859; null deterministic): return:0: oam@12862
+    x117, palette@12861 x118, display_io@12860 x876, sound_io@12860 x146, screen@74 x55; return:1: oam@12862 x117,
+    palette@12861 x118, display_io@12860 x840, sound_io@12860 x140, screen@70 x57; skip: oam@12862 x117, palette@12861
+    x118, display_io@12862 x852, sound_io@12862 x419, screen@66 x59. Screenshots: The shop-style menu (FullEnrg,
+    LocEnemy, SneakRun) is shown in both runs; in the patched runs the ZENNY and ITEMS counter panels shift, go
+    blank or turn red, and at frame 66 (skip) the whole screen goes dark. Verdict hypothesis: The change is in menu
+    counter panels, which has no link to computing a byte offset into a sprite table entry, so the effect says nothing
+    about the proposed meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8117998 --intervention skip --route battles1 --frames 120
+  result: 'skip: oam@12862 x117, palette@12861 x118, display_io@12862 x852, sound_io@12862 x419, screen@66 x59'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -93,6 +107,7 @@ open_questions:
 - Which 2-byte-entry table the returned offset indexes into
 sources:
 - tools/wf run convert-20261008-230952
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: bool sub_8117998(u8 *r5)
   params:

@@ -69,6 +69,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81298F8|battleObject_resetPoseAfterChipAnim_81298F8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 9737; null deterministic): return:0: oam@9739 x118,
+    vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x852, sound_io@9738 x200, screen@12 x59; return:1: oam@9739
+    x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x852, sound_io@9738 x200, screen@12 x59; skip:
+    oam@9739 x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x708, sound_io@9738 x176, screen@12 x59.
+    Screenshots: The NetBattle menu list slides differently in the patched runs (list entries shifted, red cursor
+    bar on the Batt entries at frame 12; Compare and NetBattle submenus swapped at frames 22 and 42); no battle
+    object pose is visible. Verdict hypothesis: The visible change is menu list animation and navigation, which
+    does not relate to putting a battle object into its attack pose.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_81298F8 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: oam@9739 x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x852, sound_io@9738 x200,
+    screen@12 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -98,6 +113,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_81298F8(SubMenu *r5)
   params:

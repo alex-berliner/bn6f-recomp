@@ -66,6 +66,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129808|battleObject_tickChipAnimState_8129808' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8815; null deterministic): return:0: oam@8817 x118,
+    vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x756, sound_io@8816 x148, screen@50 x59; return:1: oam@8817
+    x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x756, sound_io@8816 x148, screen@50 x59; skip:
+    oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x912, sound_io@8816 x174, screen@50 x59.
+    Screenshots: NetBattle menu. Baseline shows the SnglBatt, TrplBatt and RandBatt buttons; patched frames show
+    those buttons missing or garbled, with a red block where they were. Verdict hypothesis: The change is on the
+    network menu buttons, not on battle objects, so it does not fit a battle object state hook. The visible change
+    has no clear relation to the proposed meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8129808 --intervention skip --route menus3 --frames 120
+  result: 'skip: oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x912, sound_io@8816 x174,
+    screen@50 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -102,6 +117,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8129808(SubMenu *r5)
   params:

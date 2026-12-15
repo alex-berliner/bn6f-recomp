@@ -1,7 +1,7 @@
 name: spawnThunderObjectMaybe_80c954c
 address: '0x080C954C'
 kind: function
-status: hypothesis
+status: probable
 summary: Spawns a type-0x2A battle object and initialises its panel position, element, damage, alliance/direction
   (copied from a source object) and related-object pointer.
 interface: "void * spawnBattleObjectType2A_80c954c(\n    u32 panelX,        // r0 -> r1 after pop\n    u32 panelY,\
@@ -65,6 +65,23 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, story8.'
   reproduce: grep -l '^080c954c ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story8 (first executed at game frame 19369; null deterministic): return:0: oam@19371
+    x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371 x118, display_io@19370 x828, sound_io@19370 x483,
+    screen@44 x59; return:1: oam@19371 x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371 x118, display_io@19370
+    x828, sound_io@19370 x483, screen@44 x59; skip: oam@19371 x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371
+    x118, display_io@19370 x924, sound_io@19370 x499, screen@44 x59. Screenshots: Baseline shows a bright attack
+    flash on the enemy''s panel and a cloud effect in later frames; all three patched runs (return:0, return:1,
+    skip) drop the flash and cloud, leaving the bare enemy, with the diff marking that area. Verdict probable: The
+    attack object placed on a panel disappears when the spawn is skipped or forced to fail, which fits a spawn of
+    a battle object at a panel. Any spawn routine would produce the same loss, so it does not single out this meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function spawnThunderObjectMaybe_80c954c --intervention skip --route story8 --frames
+    120
+  result: 'skip: oam@19371 x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371 x118, display_io@19370 x924,
+    sound_io@19370 x499, screen@44 x59'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -87,6 +104,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261011-223927
 - recomp 963ede1
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void spawnThunderObjectMaybe_80c954c(u32 ctx0, u32 ctx1, u32 ctx2, u32 ctx3, u32 ctx4, T1BattleObject *self,
     u32 damageAndStamina, BattleObject *relatedObject)

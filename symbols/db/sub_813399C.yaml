@@ -1,7 +1,7 @@
 name: sub_813399C
 address: '0x0813399C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: petNavi_updateAndDrawSubmenuBox_813399C. Reads a state byte from an object at r5+2, calls
   its state handler through a two-entry dispatch table (both entries currently point to the same handler), then
   tail-calls a fixed follow-up routine.'
@@ -80,6 +80,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813399C|petNavi_updateAndDrawSubmenuBox_813399C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 3068; null deterministic): return:0: oam@3070 x117,
+    palette@3087 x98, vram_bg@3085 x103, vram_obj@3085 x103, display_io@3071 x877, sound_io@3071 x338, screen@62
+    x51; return:1: oam@3070 x117, palette@3087 x98, vram_bg@3085 x103, vram_obj@3085 x103, display_io@3071 x877,
+    sound_io@3071 x338, screen@62 x51; skip: oam@3070 x117, palette@3087 x98, vram_bg@3085 x103, vram_obj@3085 x103,
+    display_io@3069 x877, sound_io@3069 x338, screen@62 x51. Screenshots: Folder edit and chip folder screens. Baseline
+    shows the chip list box and the item description box; patched frames for all three variants show those boxes
+    blank or dark, with red diff over the list area at frames 62 to 122. Verdict probable: The submenu box content
+    disappearing fits a function that draws a submenu box. A blank list area would also come from other draw routines,
+    so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_813399C --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: oam@3070 x117, palette@3087 x98, vram_bg@3085 x103, vram_obj@3085 x103, display_io@3071 x877,
+    sound_io@3071 x338, screen@62 x51'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_7.c
@@ -109,6 +125,7 @@ open_questions:
 - Why the two-entry table exists when both slots hold the same handler
 sources:
 - tools/wf run convert-20261009-004629
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: U32Pair sub_813399C(SubMenu *r5)
   params:

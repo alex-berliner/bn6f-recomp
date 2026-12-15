@@ -1,7 +1,7 @@
 name: sub_8129C28
 address: '0x08129C28'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_dispatchStateStep_8129C28. Runs the per-step handler selected by the state
   byte at [r5+3], then calls sub_812B25C(0x13) with the handler''s leftover r4/r5/r6 as part of a scripted object
   update (likely a chatbox/sequence step machine).'
@@ -83,6 +83,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129C28|battleObject_dispatchStateStep_8129C28' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8883; null deterministic): return:0: oam@8885 x118,
+    vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x840, sound_io@8885 x148, screen@54 x59; return:1: oam@8885
+    x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x840, sound_io@8885 x148, screen@54 x59; skip:
+    oam@8885 x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x852, sound_io@8885 x150, screen@54 x59.
+    Screenshots: Single Battle menu. In some frames the navigator box text differs: baseline reads It''s a practice
+    battle! while patched reads Victory or defeat will be decided by a single battle., with red diff over the menu
+    buttons. Verdict probable: A navigator text change fits a chatbox or sequence step machine. Any text-advancing
+    routine would give the same change, so the meaning is not singled out.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8129C28 --intervention skip --route menus3 --frames 120
+  result: 'skip: oam@8885 x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x852, sound_io@8885 x150,
+    screen@54 x59'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -109,6 +124,7 @@ open_questions:
 sources:
 - tools/wf run convert-20261012-120932
 - recomp 07652b1
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
   c: void sub_8129C28(u32 unk_r4, sSubmenu *self, u32 unk_r6, u32 unk_r7)
   params:
