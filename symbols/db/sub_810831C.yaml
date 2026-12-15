@@ -1,10 +1,11 @@
 name: sub_810831C
 address: '0x0810831C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_pickTargetsAndWarnPanelsTick_810831C. On its first call picks the attack target
-  panels and sets a wait timer, then each frame flashes the occupied panels as a warning and counts down until the
-  strike step starts.'
+status: probable
+summary: 'Proposed name: aiAttack_pickTargetsAndWarnPanelsTick_810831C. AI attack tick that on its first
+  call picks the attack target panels and sets a wait timer from AttackBoost2. Each later frame it flashes
+  the occupied panels as a warning and counts the timer down. When the timer runs out it sets HitElement
+  to 4 so the strike step starts.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -18,6 +19,24 @@ evidence:
   detail: The first call sets AttackElement to 4, calls ai_pickAttackPanelTargets, and loads the step timer. Later
     calls count ChargeCycles, call object_highlightOccupiedPanels every 8 frames, and set HitElement to 4 when the
     timer runs out.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is zero, the routine sets it to 4, calls ai_pickAttackPanelTargets, loads
+    StepTimer from AttackBoost2 and clears ChargeCycles. This is the one-time setup on the first call.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810831C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later calls ChargeCycles is incremented. object_highlightOccupiedPanels runs only when the
+    LSR carry is clear, so the warning flashes on and off.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: StepTimer is decremented each frame. When it is no longer greater than zero, HitElement is set
+    to 4, which moves the dispatcher on to the strike step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_81082FE indexes a table by HitElement, which fits this routine setting HitElement
+    to advance the attack.
 open_questions:
 - The exact meaning of AttackBoost2 as the timer length is not confirmed, and the attack's element is not named
   in the context.
@@ -29,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_80FDF38
 address: '0x080FDF38'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_clearObjectAndAiFlags_80FDF38. Clears one object flag and one AI flag on a
-  battle object, then returns.'
+status: probable
+summary: 'Proposed name: battleObject_clearObjectAndAiFlags_80FDF38. Clears object flag bit 0x4 on the
+  battle object in r5, then clears AI data flag 0x20 on the same object, and returns.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -28,6 +28,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF38|battleObject_clearObjectAndAiFlags_80FDF38'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly sets r0 to #4 and calls object_clearFlag, then loads 0x20 and calls ClearAIDataUnk0x48Flag.
+    The C passes the object in r5 to both calls, matching the proposed meaning.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF38' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee descriptions match the calls. object_clearFlag clears bits in the object's flags,
+    and ClearAIDataUnk0x48Flag clears bits in the AI flags word. The caller runTableDrivenAiTick dispatches
+    AI for battle objects, which fits this cleanup step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact game meaning of object flag 0x4 and AI flag 0x20 is not in the context, so the name only describes the
@@ -39,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

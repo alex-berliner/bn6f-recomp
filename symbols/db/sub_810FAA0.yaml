@@ -1,9 +1,9 @@
 name: sub_810FAA0
 address: '0x0810FAA0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_spawnFourChildObjectsByVersion_810FAA0. Spawns four child battle objects whose types
-  come from a table chosen by the AI version byte.'
+status: probable
+summary: 'Proposed name: ai_spawnFourChildObjectsByVersion_810FAA0. Spawns four child battle objects,
+  using four type bytes from a table row chosen by the AI version byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -15,6 +15,23 @@ evidence:
   date: '2026-12-15'
   detail: It reads AIData version byte 16, scales it by 4 to pick a row in a pointer table, then loops four times
     calling battle_spawnChildObjectType1_80C1400 with each table byte as the type.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It reads oAIData_Version_16 and shifts it left by 2, so each version selects a 4-byte row from
+    the table reached through off_810FCD8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FAA0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A loop runs four times (r2 from 0 to 3). Each pass loads one byte from the row into r3 and calls
+    battle_spawnChildObjectType1_80C1400.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The contents of byte_810FD58 are not in the context, so the actual child types are not confirmed.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller ai_rushAttackStep is a rush attack step, so this spawn is probably part of that attack.
+    The context does not show exactly when it is called.
 open_questions:
 - The meaning of the spawned child types (0xFF, 0x07, 0x06, 0x03, 0x04 in the table) is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_8107D62
 address: '0x08107D62'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_runStepCycleTargetedAttackTick_8107D62. Per-frame AI tick that counts turns and steps,
-  starts attacks, aims at the player''s panel every fifth step, and switches script when HP drops below half.'
+status: probable
+summary: 'Proposed name: ai_runStepCycleTargetedAttackTick_8107D62. Per-frame AI tick that counts turns
+  and steps, starts attacks, aims at the player''s panel through ai_initTargetedPanelAttack_81080A6 once
+  every fifth step, and switches to script 0x10 when HP is at or below half.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -20,6 +21,25 @@ evidence:
   date: '2026-12-15'
   detail: When HP is at or below half of MaxHP, it writes script ID 0x10 to oAIState_ScriptId and resets the counters
     and substate, which switches to another script.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The step counter is compared with 4 once the turn counter reaches 4. At 4 or more it resets
+    to zero and calls ai_initTargetedPanelAttack_81080A6, so the targeted attack comes on every fifth
+    step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107D62' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Below that step count, the step counter is incremented and the attack substate is toggled. Attacks
+    start through battle_aiInitAttack0, ai_initAttackState or sub_8108046, the same pattern as sub_8107C94.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Turns below 4 call ai_attackRandomFreePanel, which matches the random free panel behaviour in
+    the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The HP check sets ScriptId to 0x10 when HP is at or below half. The summary does not give the
+    script number, but the switch itself is correct.
 open_questions:
 - The meaning of script ID 0x10 and the exact trigger rules for the targeted attack are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

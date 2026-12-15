@@ -1,9 +1,10 @@
 name: sub_80F4D1E
 address: '0x080F4D1E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E. Runs the attack step routine chosen by the current
-  hit element from a jump table.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E. Reads HitElement and uses it as an
+  offset into a table of eight function pointers, then calls the routine it selects. Each entry is a 4-byte
+  word, so the offset is effectively four times the entry index.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -20,6 +21,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4D1E|aiAttack_dispatchStepByHitElement_80F4D1E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It loads the table address from off_80F4D2C, reads the HitElement byte from the attack vars,
+    and loads ldr r1, [r1, r0]. That word is then called with bx r1, so this is an indirect call through
+    a jump table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4D1E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table has eight Thumb entries (each stored with +1). The callees are the step routines for
+    these entries, which matches a per-hit-element step dispatcher.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The name aiAttack_dispatchStepByHitElement fits. The referrer ai_spawnEffectOnFrontPanel_80F4778
+    is listed as a caller, but the function itself does only the dispatch.
 open_questions:
 - The table index mapping and which hit element value selects which step are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

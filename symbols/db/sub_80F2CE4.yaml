@@ -1,9 +1,10 @@
 name: sub_80F2CE4
 address: '0x080F2CE4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_getAttackDurationFrames_80F2CE4. Returns how many frames an object''s attack lasts,
-  adding one second when a duration flag is set.'
+status: probable
+summary: 'Proposed name: ai_getAttackDurationFrames_80F2CE4. Returns the attack duration in frames for
+  a battle object: the base value that sub_800FE28 selects from the 4-byte table, plus 60 frames (one
+  second) when object flags 0xA000 are set.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -34,6 +35,27 @@ evidence:
     on AI difficulty tier, which is not confirmed here.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The C calls sub_800FE28 with the table pointer and the object, takes the returned r0 as the
+    base duration, then adds EXTRA_DURATION_FRAMES (0x3C) when object_getFlag(object) & 0xA000 is nonzero.
+    The assembly does the same with tst and beq, and adds #0x3c to r4.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2CE4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table at dword_80F2D04 holds 0x3C3C3C3C, so the base duration in this data is also 60 frames.
+    The flagged case adds one more second.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only caller, ai_selectTurnPhaseAttack, is a probable attack-selection step, which fits a
+    function that supplies an attack's duration.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - Whether the caller uses the returned value as an attack timer, and what the 0xA000 flag bits represent.
@@ -44,3 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

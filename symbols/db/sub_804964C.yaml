@@ -1,9 +1,10 @@
 name: sub_804964C
 address: '0x0804964C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_stepLinkStateAndCheckDone_804964C. Advances the wireless link step and, once the step
-  reports done, sets the scene''s next state from a lookup table and returns whether it finished.'
+status: probable
+summary: 'Proposed name: rfu_stepLinkStateAndCheckDone_804964C. Runs the link step through dispatch_803C620.
+  If the step is done (r1 zero and r0 nonzero), it ends the RFU state, sets the scene''s next state byte
+  from a lookup table indexed by the step result, and returns 1. Otherwise it returns 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -17,6 +18,21 @@ evidence:
   detail: When the dispatcher reports completion with a nonzero result, the code calls rfu_setStateEnded, looks
     up a byte in the table at dword_804967C by the dispatcher's result, stores it at offset 1 of the scene object,
     calls sub_8147F98, and returns 1. Otherwise it calls sub_8147F98 and returns 0.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: After the dispatch call, the code tests r1 and then r0. It only takes the done path when r1
+    is zero and r0 is nonzero, which matches 'advances the step and checks done'.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804964C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the done path it calls rfu_setStateEnded, then loads a byte from dword_804967C indexed by
+    r4 (the step result) and stores it to [r5,#1]. This is the table-driven next-state write the summary
+    describes. r5 is not set inside this function, so it relies on the caller's scene pointer.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It returns 1 on the done path and 0 otherwise, which matches 'returns whether it finished'.
+    The bool meaning of r1 is inferred, not shown.
 open_questions:
 - What the table bytes mean as states, and what sub_8147F98 does. No callers are listed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

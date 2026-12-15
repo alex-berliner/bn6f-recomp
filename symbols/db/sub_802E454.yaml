@@ -1,9 +1,9 @@
 name: sub_802E454
 address: '0x0802E454'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_readRecordHalfword4_802E454. Reads the halfword stored at offset 4 of a looked-up
-  battle record.'
+status: probable
+summary: 'Proposed name: battle_readRecordHalfword4_802E454. Reads the halfword at offset 4 of the battle
+  record returned by sub_802E490 for the given index, and returns it in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -16,6 +16,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E454|battle_readRecordHalfword4_802E454' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function saves lr, calls sub_802E490 to get the record address in r0, loads ldrh r0, [r0,#4],
+    and returns. The loaded value is the return value.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E454' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee sub_802E490 is the record lookup, so the record base plus 4 is the read address.
+    This matches the stated offset.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_checkBgParamsUnset_802E86C uses the value from this function as one of its checked values,
+    which fits a plain getter.
 open_questions:
 - The meaning of the field at offset 4 is not documented. The name only describes the read, not what the value controls.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

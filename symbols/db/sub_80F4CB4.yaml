@@ -1,9 +1,11 @@
 name: sub_80F4CB4
 address: '0x080F4CB4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_moveToFuturePanelThenArmHit_80F4CB4. Moves the attacking object onto its reserved
-  future panel on the first frame, then after a short countdown arms the hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenArmHit_80F4CB4. On the first frame, moves the attacking
+  object onto its reserved future panel, releases the reserve, updates its position and collision, and
+  sets its moving flag and a 3-frame timer. On later frames it counts the timer down and sets the hit
+  element to 8 when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -20,6 +22,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4CB4|aiAttack_moveToFuturePanelThenArmHit_80F4CB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When AttackElement is zero, it copies FuturePanelX and FuturePanelY into PanelX and PanelY,
+    then calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels.
+    This matches the move onto the reserved future panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4CB4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-frame branch sets the timer to 3, and the later branch decrements it and, once it
+    is no longer greater than zero, stores 8 in HitElement. This matches arming the hit element after
+    a short countdown.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee list shows the flag helpers and panel helpers are confirmed, and the caller aiAttack_runHitElementStepHandler_80F4C24
+    reads HitElement to pick a handler, which fits the arming role.
 open_questions:
 - The exact meaning of hit element 8 and the value of the 0x40 and CurrentlyMoving flags are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

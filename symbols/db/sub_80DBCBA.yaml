@@ -1,9 +1,10 @@
 name: sub_80DBCBA
 address: '0x080DBCBA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initHorizontalTravel_80DBCBA. Sets a battle object''s sideways speed from
-  its facing direction and sets its timer to the frames needed to cross to the far panel column.'
+status: probable
+summary: 'Proposed name: battleObject_initHorizontalTravel_80DBCBA. Sets the object''s X velocity to its
+  facing direction times 1.5 pixels per frame (0x60000 in 16.16), then sets its timer to the frames needed
+  to cross to the far panel column.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -21,6 +22,23 @@ evidence:
   date: '2026-12-15'
   detail: It divides that distance by the same 0x60000 speed through svc 6 (the GBA BIOS divide) and stores the
     quotient as a halfword in oBattleObject_Timer, so the timer is a frame count for the crossing.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_getFrontDirection returns the +1 or -1 facing multiplier, which is multiplied by 0x60000
+    and stored to XVelocity. That gives a sideways speed with the facing sign.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBCBA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The target column is 7 when Alliance is 0 and 0 otherwise, on row 1. object_getCoordinatesForPanels
+    converts it to an X position, and the code takes the absolute distance from the object's X.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The distance is divided by the speed constant with svc 6, which looks like the GBA divide call,
+    and the result is stored to Timer. That gives the frame count to cross, matching the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_80DBC48 is a hypothesis that ticks sideways movement, which fits this setup function.
 open_questions:
 - The exact meaning of columns 0 and 7 as edge panels is inferred from the alliance check and not stated in the
   context.
@@ -32,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

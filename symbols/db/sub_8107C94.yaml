@@ -1,9 +1,10 @@
 name: sub_8107C94
 address: '0x08107C94'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_runTurnCycleAttackTick_8107C94. Per-frame AI tick that counts turns, toggles the attack
-  substate, starts attacks, or moves to a random free panel, and switches script when HP drops below half.'
+status: probable
+summary: 'Proposed name: ai_runTurnCycleAttackTick_8107C94. Per-frame AI tick that counts turns up to
+  five, toggles the attack substate, starts an attack (via ai_initAttackState, sub_8108046 or battle_aiInitAttack0)
+  or queues a random free panel pick, and switches to script 8 when HP is at or below half.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -21,6 +22,25 @@ evidence:
   date: '2026-12-15'
   detail: When the object HP is at or below half of MaxHP, it writes script ID 8 to oAIState_ScriptId and resets
     the turn counter and substate, which switches the AI to another script.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The turn counter is compared with 5. Below 5 it is incremented and ai_attackRandomFreePanel
+    is called, so the random free panel pick happens during the counting turns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107C94' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: At 5 the turn counter resets and the attack substate is toggled. If the old substate was zero,
+    battle_aiInitAttack0 runs. Otherwise the attack counter decides between ai_initAttackState (counter
+    below 2) and sub_8108046 (counter reset).
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The HP check uses MaxHP halved against HP. When HP is at or below half, ScriptId is set to 8
+    and the turn counter and substate are cleared. The threshold is at or below half, not strictly below.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The callees match the summary: ai_initAttackState, sub_8108046, battle_aiInitAttack0 and ai_attackRandomFreePanel
+    are all called from this routine.'
 open_questions:
 - The meaning of script ID 8 and the exact difference between the two attack paths are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

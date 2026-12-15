@@ -1,9 +1,9 @@
 name: sub_80C0136
 address: '0x080C0136'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setField60IfNonNull_80C0136. Sets a flag word at offset 0x60 of an object
-  to 1, doing nothing when the pointer is null.'
+status: probable
+summary: 'Proposed name: battleObject_setField60IfNonNull_80C0136. Stores 1 at offset 0x60 of the pointer
+  passed in r0, and does nothing when that pointer is zero.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -29,6 +29,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0136|battleObject_setField60IfNonNull_80C0136'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The assembly tests r0 with tst and skips the store with beq when it is zero. Otherwise it writes
+    #1 to [r5,#0x60], where r5 holds the original r0.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0136' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The C version matches this exactly: if the object is nonzero, it stores 1 at object + 0x60.
+    The function has no callees.'
+  refs:
+  - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of the field at offset 0x60 is unknown, so a more specific name such as a landing or arrival flag
@@ -40,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

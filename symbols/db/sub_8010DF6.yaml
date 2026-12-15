@@ -1,9 +1,10 @@
 name: sub_8010DF6
 address: '0x08010DF6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_dispatchSpawnHelperByKind_8010DF6. Two-level table dispatch that runs the spawn
-  helper for a given object category and subtype.'
+status: probable
+summary: 'Proposed name: battle_dispatchSpawnHelperByKind_8010DF6. Two-level table dispatch: r0 selects
+  a category table and r1 selects a subtype entry, then the spawn helper at that entry is called with
+  the caller''s arguments.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -20,6 +21,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010DF6|battle_dispatchSpawnHelperByKind_8010DF6'
     bn6f | grep -v '// symdb:'
   result: '25 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: r0 and r1 are each shifted left by 2 and used as word indices. The first load reads off_8010E0C
+    + r0 and the second reads that table + r1, then bx r3 calls the result, so it is a two-level function
+    table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010DF6' bn6f | grep -v '// symdb:'
+  result: '25 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The first level has three entries: off_8010E18 for category 0, and off_8010EA4 for categories
+    1 and 2. The second-level tables hold named spawn helpers such as battle_spawnRelatedObject56Variant,
+    battle_spawnDelayedObject56 and battle_spawnObject56WithRomParam, which matches ''spawn helper by
+    kind''.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Most slots point to nullsub_43 or nullsub_42, so only a few subtypes do real work. There is
+    no bounds check on r0 or r1, so callers must pass valid indices.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Callers such as battle_landingPhase and battle_dispatchSelectorOrMode_8011420 use it to spawn
+    objects, which supports the spawn-dispatch reading.
 open_questions:
 - The meaning of the two index values (category and subtype) is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

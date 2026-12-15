@@ -1,10 +1,11 @@
 name: sub_80F1A60
 address: '0x080F1A60'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_strikeFrontPanelsTick_80F1A60. On its first tick, damages the flagged panels in
-  front of the object, spawns the hit region, plays a sound and an effect, then counts down a timer before setting
-  the hit element to 4.'
+status: probable
+summary: 'Proposed name: aiAttack_strikeFrontPanelsTick_80F1A60. On its first tick, adds the attack boost
+  to the damage, damages the flagged panels in front of the object, spawns the hit collision region, plays
+  sound 0xB8 and a spawn effect at the panel position, and starts a 0x1E-tick timer. While the timer runs
+  it counts down, then sets the hit element to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -22,6 +23,21 @@ evidence:
   date: '2026-12-15'
   detail: The callee names (damage flagged panels in front, spawn collision region for an attack hit) match a strike
     that hits the panels ahead and then pauses.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the attack element byte is zero, the code sets it to 4, sets the animation to 0x10, and
+    adds the attack boost to the damage. It then calls ai_damageFlaggedPanelsInFront and sub_80F1B78,
+    so the panel damage and hit region match the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1A60' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The sound call uses 0xB8, and the effect is spawned at the panel coordinates from object_getCoordinatesForPanels.
+    The step timer is then set to 0x1E, which matches the countdown in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On later ticks the code decrements the step timer. When it is no longer greater than zero, it
+    writes 4 to the hit element, which is the final step in the summary.
 open_questions:
 - The exact meaning of AttackElement values 0 and 4 and of the sound ID 0xB8 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -32,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

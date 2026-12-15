@@ -1,9 +1,9 @@
 name: sub_810721C
 address: '0x0810721C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_moveToTargetPanelTick_810721C. Counts down a step timer, then moves the enemy
-  object onto its target panel, updates its collision panels, and arms the attack hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_moveToTargetPanelTick_810721C. Counts down a step timer, then moves
+  the enemy object onto its target panel, updates its collision panels, and arms the next hit element.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -20,6 +20,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810721C|aiAttack_moveToTargetPanelTick_810721C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the decremented StepTimer is not greater than zero, it sets the object animation to 3,
+    copies TargetPanelX and TargetPanelY into the object's PanelX and PanelY, and calls object_setCoordinatesFromPanels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810721C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It then calls object_updateCollisionPanels, resets StepTimer to 3, and sets HitElement to 8.
+    The 8 selects the next step handler in the dispatch table.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The confirmed callees match the described panel move and collision update. The caller sub_8107184
+    is the table dispatcher that runs this function when HitElement is 4.
 open_questions:
 - The exact meaning of hit element 8 and animation 3 is not in the context. The caller sub_8107184 is unnamed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

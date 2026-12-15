@@ -1,9 +1,12 @@
 name: sub_80FC792
 address: '0x080FC792'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_moveToFuturePanelThenExit_80FC792. Commits the attacking object to its future
-  panel on the first tick, then counts down a short timer and ends the attack state.'
+status: probable
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenExit_80FC792. On its first tick it sets the attack
+  element to 4 and the move animation to 3, clears the scratch pointer, releases the reservation on the
+  current panel, moves the object onto its future panel, releases that reservation, updates its coordinates
+  and collision panels, sets the currently-moving flag and loads a 13-tick timer. On later ticks it counts
+  the timer down and ends the attack state when it runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -21,6 +24,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC792|aiAttack_moveToFuturePanelThenExit_80FC792'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first tick copies FuturePanelX and FuturePanelY into PanelX and PanelY, which commits the
+    object to its future panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC792' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_removePanelReserve is called for the old panel and then for the new panel, so the reservation
+    is released on both.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_setCoordinatesFromPanels and object_updateCollisionPanels update the pixel position and
+    collision record from the new panel.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Later ticks subtract from StepTimer and call object_exitAttackState when the timer is no longer
+    greater than zero, which matches the countdown and exit in the summary.
 open_questions:
 - The exact attack that uses this step is not known from the context, and the 0xD timer length has no stated meaning.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

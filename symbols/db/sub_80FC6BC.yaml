@@ -1,10 +1,11 @@
 name: sub_80FC6BC
 address: '0x080FC6BC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chargeWithFrontPanelHighlight_80FC6BC. Runs a charge phase where the attacker
-  highlights the panel region in front of it on a timed cycle, then after the charge timer runs out sets the hit
-  element to fire.'
+status: probable
+summary: 'Proposed name: aiAttack_chargeWithFrontPanelHighlight_80FC6BC. On its first tick it sets the
+  attack element to 4, sets the charge animation and loads the step timer from AttackBoost2. On later
+  ticks it counts charge cycles, highlights the panel region one step in front of the attacker on alternating
+  cycles, and when the step timer runs out it sets the hit element to 0x10 so the attack fires.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -22,6 +23,24 @@ evidence:
   date: '2026-12-15'
   detail: When the step timer counts down to zero it writes 0x10 into HitElement, which marks the charge as done
     and moves the attack on to the next hit element.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'The bcs after lsr r0, r0, #3 skips the highlight when bit 2 of ChargeCycles is set, so the
+    highlight runs on alternating four-tick blocks of the cycle.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC6BC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The highlight origin is PanelX plus object_getFrontDirection, so it is the panel in front of
+    the attacker. object_highlightPanelRegion is called with shape value 4.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: StepTimer is decremented each tick. When it is no longer greater than zero, HitElement is set
+    to 0x10, which is the firing step.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The first-tick branch is not in the summary but is consistent with it. It only sets up the charge
+    state and does not contradict the summary.
 open_questions:
 - The periodic test uses the carry from a shift, so the exact on-off cycle length is not confirmed, and the meaning
   of the 0x10 hit element value is not known from this context.
@@ -33,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,11 @@
 name: sub_8133A68
 address: '0x08133A68'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_tickBeastSpTextSequence_8133A68. Advances the Beast SP text sequence state machine
-  in the submenu each frame, running chatbox scripts and then the per-frame battle update chain.'
+status: probable
+summary: 'Proposed name: submenu_tickBeastSpTextSequence_8133A68. Advances the Beast SP text sequence
+  state machine each frame. It picks a state from submenu_getUnk02 and the chatbox flags, runs text scripts
+  0xb, 0x1b or 0x18, and on one path applies pet stat mods. It then runs the shared per-frame battle update
+  chain.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -21,6 +23,22 @@ evidence:
   date: '2026-12-15'
   detail: On one path it re-applies PET stat mods via pet_applyStatModsToCurNavi, which suggests the sequence ends
     by applying a PET or Beast SP result.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function reads a state through submenu_getUnk02 and branches on 0x30. It then tests flags
+    0x120 and 0x100 with chatbox_mask_eFlags2009F38 and chooses a path from chatbox_GetState_8045F4C.
+    Each path sets the [r5,#1], [r5,#2] or [r5,#3] state bytes and runs one script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133A68' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The state-0 path calls sub_81207C4 and pet_applyStatModsToCurNavi, then runs script 0x18. This
+    matches the stat-application step in the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Every path ends by running the update chain: battle_setFieldsFromObj, entity_runAllUpdateHandlers,
+    battle_updateEStructSprites and the object effect and status calls. The ''Beast SP'' label is inferred
+    from the callee names, since the flag bits themselves are not named in the code.'
 open_questions:
 - The exact text content of scripts 0x0B, 0x18 and 0x1B is not in the context, so the precise event being sequenced
   is uncertain.
@@ -32,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

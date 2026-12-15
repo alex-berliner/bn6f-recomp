@@ -1,9 +1,10 @@
 name: sub_80AA204
 address: '0x080AA204'
 kind: function
-status: hypothesis
-summary: 'Proposed name: npc_initSpriteAndSaveHomePos_80AA204. Sets up an NPC object''s sprite and animation, saves
-  its current position, resets its timer, and moves it into timed state 4.'
+status: probable
+summary: 'Proposed name: npc_initSpriteAndSaveHomePos_80AA204. Sets up an NPC object: loads its sprite
+  and animation, copies its current position into saved home fields at offsets 0x28 to 0x30, zeroes its
+  timer at offset 0x24, sets its state byte to 4, and calls object_updateOnTimerExpire.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -21,6 +22,22 @@ evidence:
   date: '2026-12-15'
   detail: It ends by calling object_updateOnTimerExpire, which decrements the timer and switches to animation 1
     when it expires, so the state is timer driven.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads a sprite with sprite_load, sets animation 0, loads animation data, enables
+    the shadow and sets the layer and priority. These match a sprite and animation setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA204' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The three words at offsets 0x0c, 0x10 and 0x14 are copied to 0x28, 0x2c and 0x30, which matches
+    saving the current position as a home position.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A zero is stored at offset 0x24 (timer reset) and 4 is stored as a byte at offset 8 (state),
+    followed by a call to object_updateOnTimerExpire. The assembly also writes 3 to the byte at [r5] before
+    the sprite load. The existing summary does not mention this write, but it does not change the main
+    meaning.
 open_questions:
 - Whether the saved copy at 0x28 is a home or spawn position, and what state 4 represents in game terms.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

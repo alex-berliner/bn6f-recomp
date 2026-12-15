@@ -1,10 +1,10 @@
 name: sub_80E86AC
 address: '0x080E86AC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initChildSprite_80E86AC. Sets up the sprite of a child object: it copies a
-  block from the related object, loads the sprite and animation, turns off the shadow, sets the animation and flip,
-  and moves the object to the update state.'
+status: probable
+summary: 'Proposed name: battleObject_initChildSprite_80E86AC. Sets up the sprite of a child object: copies
+  a 0x34 block from the related object, loads the sprite and animation, turns off the shadow, sets animation
+  0x15 and flip, and moves the object to the update state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -19,6 +19,18 @@ evidence:
     sprite_load, sprite_loadAnimationData, sprite_noShadow, sets the flag bit 2, sets animation 0x15 on both current
     animation fields, sets palette 0, applies object_getFlip through sprite_setFlip, and writes the update state
     into CurStateActionPhaseAndPhaseInitialized.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function copies three words from RelatedObject1Ptr plus 0x34 into the object's own 0x34
+    block, then calls sprite_load with 0x80, 8 and 0xa.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E86AC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It calls sprite_loadAnimationData, sprite_noShadow, sets flag bit 2, writes animation 0x15 to
+    CurAnim and CurAnimCopy, then calls sprite_setAnimation, sprite_loadAnimationData, sprite_setPalette
+    with 0, object_getFlip and sprite_setFlip. Finally it stores CUR_STATE_UPDATE. The callees match the
+    described steps.
 open_questions:
 - The meaning of the copied 0x34 block and of sprite id 0x80 are not known. The 'child' wording comes from the related
   object pointer and is not confirmed.
@@ -30,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

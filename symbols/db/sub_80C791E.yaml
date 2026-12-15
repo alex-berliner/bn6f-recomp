@@ -1,9 +1,10 @@
 name: sub_80C791E
 address: '0x080C791E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setLinkedObjectsState_80C791E. Sets the state byte of each linked battle object
-  (up to three, from offset 0x64) to 5.'
+status: probable
+summary: 'Proposed name: battleObject_setLinkedObjectsState_80C791E. Sets the state byte (offset 0x0B)
+  of each non-null linked object in the three pointer slots starting at offset 0x64 to 5, and returns
+  the slot count (3) in r3.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -28,6 +29,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C791E|battleObject_setLinkedObjectsState_80C791E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The loop in the assembly runs slot index r3 from 0 to 2, loads the pointer at r5 plus 0x64 plus
+    4 times the index, skips it if it is zero, and otherwise stores 5 at offset 0x0B of that object. This
+    matches the C exactly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C791E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The C wrapper returns the loop variable, which the assembly leaves in r3 at 3 after the loop.
+    The summary's up-to-three-objects wording is correct.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The game meaning of state value 5 and of the linked objects is not visible in this context.
@@ -38,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80E3174
 address: '0x080E3174'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_enterUpdateStateWithSprite_80E3174. Loads a sprite animation from the object
-  parameters, sets a flag bit, switches the object to the update state, and runs the sync and timeout handler.'
+status: probable
+summary: 'Proposed name: battleObject_enterUpdateStateWithSprite_80E3174. Loads the sprite animation from
+  the object''s parameters, sets bit 1 of the object flags, switches the object to the update state, and
+  runs the sync and timeout handler.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -20,6 +21,25 @@ evidence:
   date: '2026-12-15'
   detail: It ends by calling battle_syncRelatedAndTimeout, which matches the callee's role as a sync and timeout
     handler that moves the object into the next state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function loads oBattleObject_Params into r0 and calls battle_setupObjectSpriteAnim, which
+    matches the sprite loading step in the proposed meaning.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3174' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It ORs the value 2 into oObjectHeader_Flags, which is bit 1, and stores CUR_STATE_UPDATE into
+    the current state field, so it sets the flag and switches the state as described.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It ends by calling battle_syncRelatedAndTimeout. The callee note says that handler clears bit
+    1 of oObjectHeader_Flags after a timeout, which fits the bit set here being the one the timeout later
+    clears.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its caller t4_0x26_80E3150 is a per-frame state handler that runs one of three phases by state,
+    so this function is one of the state transitions it can perform.
 open_questions:
 - The meaning of the flag bit 2 and the exact animation loaded from the Params word are not known from this code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

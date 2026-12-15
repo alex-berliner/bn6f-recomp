@@ -1,9 +1,10 @@
 name: sub_8039AE4
 address: '0x08039AE4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_checkLinkIdAndStepFrame_8039AE4. Checks whether the linked game IDs match; on a
-  mismatch it fades out and shows a network message, then runs one battle frame.'
+status: probable
+summary: 'Proposed name: battle_checkLinkIdAndStepFrame_8039AE4. Checks whether the linked game IDs match.
+  On a mismatch it starts fade 8 with parameter 0x10, shows network script 0x13 and sets the state byte
+  to 0x10. On a match it sets the state byte to 0x0C. Then it runs one battle frame.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -16,6 +17,20 @@ evidence:
   date: '2026-12-15'
   detail: It calls rfu_checkIdMatch. On a match it sets the state byte to 0x0C. On a mismatch it starts a fade,
     shows network script 0x13, and sets the state to 0x10. Both paths end by calling battle_stepFrame.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The function calls rfu_checkIdMatch and branches to loc_8039B00 on equal, which sets the state
+    byte at [r5,#1] to 0x0C. This matches the callee description that it returns TRUE when the IDs match.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039AE4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The mismatch path calls SetScreenFade with 8 and 0x10, then chatbox_dispatchNetworkScript_803BB2C
+    with 0x13, then sets the state byte to 0x10.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Both paths fall through to battle_stepFrame before returning, so the single battle frame step
+    is confirmed.
 open_questions:
 - The meaning of network script 0x13 and of the state values 0x0C and 0x10 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

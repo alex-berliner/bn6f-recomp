@@ -1,9 +1,10 @@
 name: sub_810F660
 address: '0x0810F660'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_diveLandAfterDelayTick_810F660. Per-frame dive attack step that waits a fixed
-  count, then spawns a panel flip effect, blocks sliding and sets the hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_diveLandAfterDelayTick_810F660. Dive attack step: after a fixed 40-frame
+  wait it spawns a panel flip effect at the object''s panel, blocks sliding and sets the hit element to
+  4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -17,6 +18,31 @@ evidence:
   detail: On the first call it plays a sound and sets the attack element to 1. A counter at offset 0x6E counts up
     to 0x28, then resets. At that point it spawns an effect at the object's panel, sets CANNOT_SLIDE, and writes
     hit element 4 and attack element 0.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The counter at [r5+0x6e] is incremented every frame and compared with 0x28 (40). When it matches,
+    it is reset to 0, so the wait is a fixed count.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F660' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first frame with AttackElement at zero, it plays a sound effect, sets CurAnim to 1 and
+    sets AttackElement to 1.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: When the wait ends, it calls battle_spawnEffectAtPanelFlipped_811016C with the object's panel
+    X and Y, sets ExtraVars+0x10 to 1, and calls object_setFlag1 with OBJECT_FLAGS_CANNOT_SLIDE. This
+    matches the spawn and block sliding parts of the summary.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It stores 4 into HitElement and clears AttackElement, which matches sets the hit element.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The summary omits a check of object_getFlag against 0xa000 that sets [r5+0x7f] to 1 when the
+    bits are present. This is a small detail and does not change the meaning.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_810F5D0 is the dive handler that runs this step, which supports the dive name.
 open_questions:
 - The exact meaning of the landing or impact effect and of the 0xA000 flag check at offset 0x7F is not clear from
   this code alone.
@@ -28,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

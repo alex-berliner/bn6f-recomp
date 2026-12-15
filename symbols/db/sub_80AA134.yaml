@@ -1,9 +1,9 @@
 name: sub_80AA134
 address: '0x080AA134'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_readPaletteWorkByteShifted_80AA134. Reads a signed byte from the palette copy work
-  buffer at a given offset and returns it shifted into the upper halfword.'
+status: probable
+summary: 'Proposed name: object_readPaletteWorkByteShifted_80AA134. Reads a signed byte from the palette
+  copy work buffer at the given offset and returns it shifted left 16 bits into the upper halfword.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -28,6 +28,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA134|object_readPaletteWorkByteShifted_80AA134'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The assembly loads the buffer address, does a signed byte load (ldrsb) at buffer plus offset,
+    then shifts left by 0x10. The readable C does the same thing.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA134' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: object_stepApproachTarget uses the return value as the target for its eased counter, which fits
+    a helper that returns a shifted value for use as a 32-bit target.
+  refs:
+  - cport/src/game/asm29.c
 readable_c: cport/src/game/asm29.c
 open_questions:
 - The meaning of the palette work buffer entries and of the offset values the callers pass is not shown in the context.
@@ -38,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

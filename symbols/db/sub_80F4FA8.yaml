@@ -1,9 +1,10 @@
 name: sub_80F4FA8
 address: '0x080F4FA8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_moveToFuturePanelThenExit_80F4FA8. Releases the current panel, moves the attacking
-  object onto its future panel, then after a countdown ends the attack state.'
+status: probable
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenExit_80F4FA8. On its first call, releases the object''s
+  current panel reservation, moves it onto its future panel, sets its animation and flags, and starts
+  a 13-step countdown; each later call counts down and ends the attack state when it reaches zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -20,6 +21,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4FA8|aiAttack_moveToFuturePanelThenExit_80F4FA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: On the first call (AttackElement is 0), it sets AttackElement to 4 and CurAnim to 3, then calls
+    object_removePanelReserve on the current PanelX/PanelY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4FA8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It copies FuturePanelX/FuturePanelY into PanelX/PanelY, then recomputes pixel coordinates and
+    collision panels, which matches a move onto the future panel.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It sets StepTimer to 0xD. Later calls decrement it and call object_exitAttackState once it is
+    no longer greater than zero, which matches the countdown and end of attack.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is called from sub_80F4D1E, which runs it from a jump table by hit element, so the attack-step
+    role fits.
 open_questions:
 - The second object_removePanelReserve call after the move is not explained by the context, and the purpose of clearing
   bit 0x16 is unknown.
@@ -31,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_81475B8
 address: '0x081475B8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_armDataReceive_81475B8. Thin wrapper that arms a wireless data receive by tail-calling
-  the receive request routine.'
+status: probable
+summary: 'Proposed name: rfu_armDataReceive_81475B8. Thin wrapper that arms a wireless data receive by
+  calling rfu_REQ_recvData and then returning.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -16,6 +16,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81475B8|rfu_armDataReceive_81475B8' bn6f | grep -v
     '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The body is push lr, bl rfu_REQ_recvData, pop r0, bx r0. It makes a normal call and then returns,
+    rather than branching directly, but the effect is the same as forwarding to rfu_REQ_recvData.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81475B8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only callee is rfu_REQ_recvData, which per its entry registers the receive callback and
+    sends the receive request. The wrapper adds no logic of its own.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only referrer listed is rfu_initWirelessLinkState_8147350, whose entry covers link state
+    setup, so the wrapper is used during initialisation.
 open_questions:
 - Whether this wrapper is called from other sites besides sub_8147350 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

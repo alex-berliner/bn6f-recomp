@@ -1,10 +1,11 @@
 name: sub_800AB7C
 address: '0x0800AB7C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_tickTimeLimitCountdown_800AB7C. Per-frame battle time limit countdown. It holds
-  while the battle is paused or time-stopped, ends the battle when the counter runs out, and redraws the remaining
-  seconds text.'
+status: probable
+summary: 'Proposed name: battle_tickTimeLimitCountdown_800AB7C. Per-frame battle time limit countdown.
+  While the battle is not paused or time-stopped, it lowers a frame counter by one. When the counter drops
+  below 60, it sets the battle-over condition flag. It then redraws the remaining seconds text using the
+  counter divided by 60.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -23,6 +24,25 @@ evidence:
   date: '2026-12-15'
   detail: When battle_isBattleOver reports the battle as over, it dispatches the 0x800 HUD bit and clears the same
     bit in the request flags, so the HUD gets a final redraw.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If battle_isPaused or battle_isTimeStop returns true, the code skips the decrement and goes
+    straight to the redraw. This matches the hold behaviour.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AB7C' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The counter at +0xA is decremented by one only while it is at least 0x3c. Below that, the code
+    writes 1 to oBattleState_BattleOverConditionFlag. So the battle ends when less than one displayed
+    second remains, not at exactly zero.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: svc 6 divides the counter by 0x3c, so the redraw shows whole seconds from a frame-based counter.
+    req_sendTextScriptGfx800 then publishes the text.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: If battle_isBattleOver is true, the code calls dispatch_801DACC with flag 0x800 and clears that
+    bit. This is a one-time HUD update when the battle ends.
 open_questions:
 - The description of battle_isBattleOver says nonzero means running, but the branch treats nonzero as over. The
   exact meaning of the 0x800 HUD bit is not known.
@@ -34,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

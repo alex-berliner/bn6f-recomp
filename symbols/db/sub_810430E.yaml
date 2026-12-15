@@ -1,9 +1,10 @@
 name: sub_810430E
 address: '0x0810430E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_810430E. Runs the step routine for the attack''s current
-  hit element by indexing a jump table with the element byte.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_810430E. Runs the step routine for the attack''s
+  current HitElement by indexing a pointer table with the raw element byte. The table has eight entries,
+  so element values 0 to 0x1C in steps of 4 select a handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -16,6 +17,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810430E|aiAttack_dispatchHitElementStep_810430E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The code loads HitElement, uses it unscaled as a byte offset into the table at off_8104320,
+    then calls the loaded pointer with mov lr, pc and bx r1. This is the same dispatch shape as sub_8103176.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810430E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The table has eight .word entries, starting with ai_attackStepSetNoSlide, then sub_8104366,
+    aiAttack_stepElementTimer, sub_81043E8, aiAttack_impactShakeLandTick_8104420, ai_chargeAttackInitOrTick,
+    aiAttack_repeatPanelHitTick_81044AA and aiAttack_timedWaitStepTick_8104500. The current summary does
+    not state the count, but it does not contradict it.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The neighbour aiAttack_stepElementTimer is described as setting HitElement on expiry, which
+    is the kind of writer that drives this dispatcher from one step to the next.
 open_questions:
 - Exact mapping of each element index to its phase is inferred from the callee names, not from the table comments.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions

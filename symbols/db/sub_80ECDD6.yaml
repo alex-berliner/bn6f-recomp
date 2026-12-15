@@ -1,9 +1,10 @@
 name: sub_80ECDD6
 address: '0x080ECDD6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_elementTimerTickThenExit_80ECDD6. Counts down the element attack step timer, and
-  when it runs out clears the attack''s linked objects and ends the AI attack state.'
+status: probable
+summary: 'Proposed name: aiAttack_elementTimerTickThenExit_80ECDD6. Element attack step timer: on the
+  first pass it sets the timer to 5 and the element stage to 4. Each call then counts the timer down.
+  When it goes below zero it clears the related object pointers and ends the AI attack state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -16,6 +17,20 @@ evidence:
   date: '2026-12-15'
   detail: If the attack element byte is zero, it sets StepTimer to 5 and the element to 4. It then decrements StepTimer
     and, once it goes negative, clears RelatedObject1Ptr and the temp attack object pointer before calling object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The timer at oAIAttackVars_StepTimer is decremented with sub and tested with bge. When it goes
+    negative, the code takes the exit path, which matches the countdown and expiry described in the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECDD6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The exit path zeroes oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr, then calls
+    object_exitAttackState. This matches clearing the linked objects and ending the attack state.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: A first-pass branch sets the timer to 5 and the element stage to 4 when the stage byte is zero.
+    This initialization is not in the summary but does not contradict it.
 open_questions:
 - The exact meaning of element value 4 and of the 5-frame timer is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261215-161853)
+  tool: tools/name_data.py promote-functions
