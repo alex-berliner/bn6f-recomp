@@ -558,8 +558,9 @@ def constants_hint(text: str) -> str:
     if not lines:
         return ""
     return ("Named constants that already exist for the struct fields this part uses (cport/include/bn6f_constants.h, "
-            "which game.h includes): write these names for these values. Define a new name (enum or #define in the part) "
-            "only for a value that has none here, and never a second name for a value of the same field that has one:\n"
+            "which game.h includes). Where the meaning given here fits what this code does with the value, write the shared "
+            "name instead of defining a new one. A state or parameter field can mean different things per object, so where "
+            "it does not fit, define your own name and say in a comment why the shared one does not apply:\n"
             + "\n".join(dict.fromkeys(lines[:40])) + "\n")
 
 
