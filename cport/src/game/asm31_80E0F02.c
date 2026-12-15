@@ -6662,11 +6662,10 @@ Next battle_objWaitThenSetAnim3Action4(void) {
 /* ── battle_objectPhaseInit ── */
 /* battle_objectPhaseInit: when the object's phase is being initialized (flag == 1),
  * start its first animation and action and clear the phase counter. */
-static void object_phase_init(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void object_phase_init(BattleObject *obj) {
     if (obj->PhaseInitialized != 1)
         return;
-    obj->CurAnim = 1;
+    obj->CurAnim = 1;                              /* animation: first of the phase */
     obj->CurAction = CUR_ACTION_DELAY_WAIT;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
@@ -6674,7 +6673,7 @@ static void object_phase_init(u32 obj_addr) {
 /* battle_objectPhaseInit(r5 = object) -> nothing; the original's push/pop of lr is
  * covered by RETURN_TO_CALLER. */
 Next battle_objectPhaseInit(void) {
-    object_phase_init(R5);
+    object_phase_init(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -14718,8 +14717,7 @@ Next t4_0x80_80E9460(void) {
  * switch it to the update state (action, phase and phase-initialized cleared
  * by the same word write). Returns the state word; *alliance_out receives the
  * object's alliance. */
-static u32 set_start_panel_x_by_alliance(u32 object_addr, u32 *alliance_out) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 set_start_panel_x_by_alliance(BattleObject *object, u32 *alliance_out) {
     u32 alliance = object->Alliance;
     u32 panel_x = START_PANEL_X_ALLIANCE_0;
 
@@ -14737,7 +14735,7 @@ static u32 set_start_panel_x_by_alliance(u32 object_addr, u32 *alliance_out) {
 /* battle_setStartPanelXByAlliance(r5 = battle object) -> r0 = state word, r1 = alliance, nz */
 Next battle_setStartPanelXByAlliance(void) {
     u32 alliance;
-    R0 = set_start_panel_x_by_alliance(R5, &alliance);
+    R0 = set_start_panel_x_by_alliance(G(BattleObject, R5), &alliance);
     R1 = alliance;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -18015,23 +18013,37 @@ Next aiAttack_runAttackSpawnState(void) {
 }
 
 /* ── aiAttack_BeginAttackSequence_80EB84C ── */
+/* Constants of the AI attack sequence setup. */
+enum {
+    AI_TIER_LONG_CHARGE = 0xB,   /* AI difficulty tier that gets the longer charge */
+    CHARGE_CYCLES_LONG = 2,      /* charge length for that tier */
+    CHARGE_CYCLES_SHORT = 1,     /* charge length for every other tier */
+    HIT_ELEMENT_DEFAULT = 8      /* element id 8: default hit element of the sequence */
+};
+
 /* Begin an AI attack sequence: pick the charge length from the AI difficulty tier,
  * reset the scratch variable, and set the hit element to 8.
  * Returns the difficulty tier (the original leaves r1 holding the loaded byte). */
-static u8 begin_attack_sequence(u32 attack_vars) {
-    u8 difficulty_tier = LD8(attack_vars + oAIAttackVars_AiDifficultyTier);
-    u16 charge_cycles = (difficulty_tier == 0xB) ? 2 : 1;
+static u8 begin_attack_sequence(struct AIAttackVars *attack_vars) {
+    u8 difficulty_tier = attack_vars->AiDifficultyTier;
+    u16 charge_cycles = (difficulty_tier == AI_TIER_LONG_CHARGE) ? CHARGE_CYCLES_LONG : CHARGE_CYCLES_SHORT;
 
-    ST16(attack_vars + oAIAttackVars_ChargeCycles, charge_cycles);
-    ST32(attack_vars + oAIAttackVars_ScratchVar, 0);
-    ST16(attack_vars + oAIAttackVars_HitElement, 8);
+    attack_vars->ChargeCycles = charge_cycles;
+
+    /* clears the 32-bit scratch pair at 0x30 (ScratchVar and the halfword after it) */
+    attack_vars->ScratchVar = 0;
+    attack_vars->Unk_32 = 0;
+
+    /* sets the hit element byte and clears the attack element byte after it */
+    attack_vars->HitElement = HIT_ELEMENT_DEFAULT;
+    attack_vars->AttackElement = 0;
 
     return difficulty_tier;
 }
 
 /* aiAttack_BeginAttackSequence_80EB84C: r7 = attack vars -> r1 = difficulty tier */
 Next aiAttack_BeginAttackSequence_80EB84C(void) {
-    R1 = begin_attack_sequence(R7);
+    R1 = begin_attack_sequence(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

@@ -3645,24 +3645,26 @@ Next ai_attackVarsTickElementTimer_8110B16(void) {
 /* ── ai_stepTimerCountdown ── */
 /* Count down the attack's step timer. When it runs out, switch the object to
  * animation 6 and set up the hit element for the next step. */
-static void step_timer_countdown(u32 obj_addr, u32 attack_vars_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void step_timer_countdown(BattleObject *obj, AIAttackVars *attack_vars) {
     /* Kept 32-bit: a timer that was already 0 wraps and does not count as expired. */
-    u32 timer = attack_vars->StepTimer - 1;
+    u32 remaining = attack_vars->StepTimer - 1;
 
-    attack_vars->StepTimer = timer;
-    if (timer != 0)
+    attack_vars->StepTimer = remaining;
+    if (remaining != 0)
         return;
 
     obj->CurAnim = CUR_ANIM_ATTACK_STEP_WAIT;
-    ST16(attack_vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_PANEL_MOVE);
+    /* The original stores the step as one 16-bit write over HitElement and
+     * AttackElement (little-endian, so the low byte goes to HitElement). The
+     * struct has no 16-bit member here, so the two bytes are written separately. */
+    attack_vars->HitElement = AI_ATTACK_STEP_PANEL_MOVE & 0xFF;
+    attack_vars->AttackElement = AI_ATTACK_STEP_PANEL_MOVE >> 8;
     attack_vars->AttackElement = 0;
 }
 
-/* ai_stepTimerCountdown(r5 = battle object, r7 = AI attack vars); r5 is left unchanged */
+/* ai_stepTimerCountdown(battle object, AI attack vars); the object pointer is left unchanged */
 Next ai_stepTimerCountdown(void) {
-    step_timer_countdown(R5, R7);
+    step_timer_countdown(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

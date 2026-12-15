@@ -1511,10 +1511,14 @@ static inline void call_initNaviStats_WithDefaultStatsMaybe_8013438(u32 stats) {
     init_navi_stats(stats);
 }
 
-/* Navi stats records are 0x64 bytes each, starting at eBattleNaviStats0.
- * Initialize the record at the given index with default stats. */
+/* Size in bytes of one Navi battle-stats record. */
+#define NAVI_STATS_RECORD_SIZE 0x64
+
+/* Navi stats records are NAVI_STATS_RECORD_SIZE bytes each, starting at eBattleNaviStats0.
+ * Initialize the record at the given index with default stats.
+ * The wrapper takes a guest address, so the record address is computed as a guest address too. */
 static void init_navi_stats_by_index(u32 index) {
-    u32 navi_stats = A_eBattleNaviStats0 + index * 0x64;
+    u32 navi_stats = A_eBattleNaviStats0 + index * NAVI_STATS_RECORD_SIZE;
     call_initNaviStats_WithDefaultStatsMaybe_8013438(navi_stats);
 }
 

@@ -12539,15 +12539,20 @@ Next battle_commitPanelStep(void) {
 /* ── aiAttack_stepTimerEndStep_80F7D1C ── */
 /* Count down the attack's step timer. When the new value is not positive, end the
  * current step: stop the object's animation, restart the sub-step sequence, and set
- * the hit element to 0xC. */
+ * the hit element to 0xC. The original writes the step id as one 16-bit value over
+ * HitElement (byte 0x00) and AttackElement (byte 0x01), low byte first; the header
+ * types HitElement as u8, so both bytes are written here in the same order. */
 static void tick_attack_step_timer_sub_80F7D1C(BattleObject *battle_object, AIAttackVars *ai_vars) {
-    s32 remaining = ai_vars->StepTimer - 1;
-    ai_vars->StepTimer = remaining;
-    if (remaining > 0)
+    s32 remaining_ticks = ai_vars->StepTimer - 1;
+    u16 intro_step = AI_ATTACK_STEP_INTRO;
+
+    ai_vars->StepTimer = remaining_ticks;
+    if (remaining_ticks > 0)
         return;
     battle_object->CurAnim = 0;
     ai_vars->SubStepIndex = 0;
-    ST16(ai_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+    ai_vars->HitElement = intro_step & 0xFF;
+    ai_vars->AttackElement = intro_step >> 8;
 }
 
 /* aiAttack_stepTimerEndStep_80F7D1C(r5 = battle object, r7 = AI attack vars) */
@@ -29380,22 +29385,26 @@ Next battle_ai_pickWeakestEnemy_810A1B4(void) {
 }
 
 /* ── npc_aiAdvanceSubstate_810A204 ── */
-/* Advance the AI actor's sub-state counter; when it reaches 0x28, switch to
- * script 0x0C and reset the counter for the next phase. (r6 = AI state block) */
-static void advance_ai_substate(u32 statePtr_addr) {
-    AIState *statePtr = G(AIState, statePtr_addr);
-    u32 subState = (u32)statePtr->SubState + 1;
-    statePtr->SubState = subState;
+/* Ticks an AI phase runs before the actor switches to the move script. */
+enum { AI_PHASE_TICKS = 40 };
 
-    if (subState >= 0x28) {
-        statePtr->ScriptId = AI_SCRIPT_MOVE;
-        ST16(statePtr_addr + oAIState_SubState, 0);
+/* Advance the AI actor's sub-state counter; when it reaches the phase length,
+ * switch to the move script and reset the counter for the next phase. */
+static void advance_ai_substate(AIState *state) {
+    u32 subState = state->SubState + 1;
+    state->SubState = subState;
+
+    if (subState >= AI_PHASE_TICKS) {
+        state->ScriptId = AI_SCRIPT_MOVE;
+        /* Clears SubState and the byte after it (AttackDecisionFlag), as the original 16-bit store did. */
+        state->SubState = 0;
+        state->AttackDecisionFlag = 0;
     }
 }
 
 /* npc_aiAdvanceSubstate_810A204(r6 = AI state block) -> nothing */
 Next npc_aiAdvanceSubstate_810A204(void) {
-    advance_ai_substate(R6);
+    advance_ai_substate(G(AIState, R6));
     RETURN_TO_CALLER();
 }
 

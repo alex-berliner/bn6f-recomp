@@ -1902,15 +1902,18 @@ Next easeStepTowardTarget_801C1D0(void) {
 }
 
 /* ── easeValueTowardTarget_801C1EA ── */
-/* Moves value one eighth of the way toward target, plus a fixed step of 2,
- * without ever going below target. Also sets the two status bytes at
- * object+8 and object+9 to 1. Returns the new value. */
-static u32 ease_value_toward_target(u32 value, u32 target, u32 object) {
-    ST8(object + 8, 1);
-    ST8(object + 9, 1);
+/* Minimum amount the value moves toward the target each call. */
+enum { EASE_FIXED_STEP = 2 };
+
+/* Moves value one eighth of the way toward target, plus a fixed step,
+ * without ever going below target. Also sets the object's state and action
+ * to 1. Returns the new value. */
+static u32 ease_value_toward_target(u32 value, u32 target, BattleObject *object) {
+    object->CurState = 1;
+    object->CurAction = 1;
 
     s32 distance = (s32)(value - target);
-    s32 step = (distance >> 3) + 2;
+    s32 step = (distance >> 3) + EASE_FIXED_STEP;
     u32 eased = value - (u32)step;
 
     if ((s32)eased >= (s32)target)
@@ -1920,7 +1923,7 @@ static u32 ease_value_toward_target(u32 value, u32 target, u32 object) {
 
 /* easeValueTowardTarget_801C1EA(r0 = value, r1 = target, r4 = object) -> r0 */
 Next easeValueTowardTarget_801C1EA(void) {
-    R0 = ease_value_toward_target(R0, R1, R4);
+    R0 = ease_value_toward_target(R0, R1, G(BattleObject, R4));
     RETURN_TO_CALLER();
 }
 

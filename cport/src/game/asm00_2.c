@@ -7488,20 +7488,27 @@ Next busterBugChargeShotDamageCalcHappensHere_8011A7E(void) {
 
 /* ── ai_clearAttackVars ── */
 /* Reset the AI opponent's per-battle attack variables to zero and report
- * success. The return value 0x33 is the AI module's "done" status; the
+ * success. The return value is the AI module's "done" status; the
  * original's final MOV sets the N/Z flags from it. */
 
-/* sub_08011ADA(r7 = AI attack vars block) -> r0 = 0x33, NZ from r0 */
-static u32 clear_attack_vars(AIAttackVars *vars) {
-    vars->InitFlag = 0;
-    vars->AiDifficultyTier = 0;
-    vars->ChargeReadyFlag = 0;
-    vars->ChipUseDelay = 0;
-    vars->AttackBoost = 0;
-    vars->ExtraDamage = 0;
-    vars->Damage = 0;
-    ST32((uintptr_t)vars + oAIAttackVars_AttackBoost2, 0);
-    return 0x33;
+#define AI_MODULE_DONE_STATUS 0x33
+
+/* sub_08011ADA(r7 = AI attack vars block) -> r0 = AI_MODULE_DONE_STATUS, NZ from r0 */
+static u32 clear_attack_vars(AIAttackVars *attack_vars) {
+    attack_vars->InitFlag = 0;
+    attack_vars->AiDifficultyTier = 0;
+    attack_vars->ChargeReadyFlag = 0;
+    attack_vars->ChipUseDelay = 0;
+    attack_vars->AttackBoost = 0;
+    attack_vars->ExtraDamage = 0;
+    attack_vars->Damage = 0;
+    /* The original clears the four bytes at 0x0C..0x0F with one 32-bit store;
+     * these are the same four byte fields, cleared in the same order. */
+    attack_vars->AttackBoost2 = 0;
+    attack_vars->TimerOrCycles = 0;
+    attack_vars->SubStepIndex = 0;
+    attack_vars->AttackStepIndex = 0;
+    return AI_MODULE_DONE_STATUS;
 }
 
 Next ai_clearAttackVars(void) {

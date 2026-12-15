@@ -4191,12 +4191,18 @@ Next chatbox_loadScriptWordAndResetScroll_803189C(void) {
 }
 
 /* ── battle_aiIndexToActorCount_8031980 ── */
+/* Actor counts for an AI sub-state. */
+enum {
+    ACTOR_COUNT_AI_SUBSTATE_ONE = 3,   /* AI index 1 */
+    ACTOR_COUNT_AI_SUBSTATE_OTHER = 2, /* every other AI index */
+};
+
 /* battle_aiIndexToActorCount_8031980: maps an AI index to an actor count.
  * Returns 3 when the index is 1, otherwise 2. */
 static u32 actor_count_for_ai_index(u32 aiIndex) {
     if (aiIndex == 1)
-        return 3;
-    return 2;
+        return ACTOR_COUNT_AI_SUBSTATE_ONE;
+    return ACTOR_COUNT_AI_SUBSTATE_OTHER;
 }
 
 /* battle_aiIndexToActorCount_8031980(r0 = aiIndex) -> r0 = actor count, r5 = &dword_2013940.

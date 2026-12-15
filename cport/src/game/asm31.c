@@ -41502,9 +41502,8 @@ enum {
 };
 
 /* Mark this phase as started, switch to animation 1, then advance to phase 8.
- * Returns the value left in r0 (the new phase halfword). */
-static u32 start_anim_and_enter_next_phase(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * Returns the new phase value. */
+static u32 start_anim_and_enter_next_phase(BattleObject *object) {
     u32 nextPhase = SUB_80C1734_NEXT_PHASE;
 
     if (object->PhaseInitialized == 0)
@@ -41519,7 +41518,7 @@ static u32 start_anim_and_enter_next_phase(u32 object_addr) {
 
 /* sub_80C1734(r5 = battle object) -> r0, flags */
 Next sub_80C1734(void) {
-    R0 = start_anim_and_enter_next_phase(R5);
+    R0 = start_anim_and_enter_next_phase(G(BattleObject, R5));
     SET_FLAGS_CMP(R0, 0);   /* C and V as left by the original's compare with 0 */
     SET_FLAGS_NZ(R0);       /* N and Z from the final mov */
     RETURN_TO_CALLER();
@@ -50583,35 +50582,36 @@ enum {
 };
 
 typedef struct {
-    u32 r0;        /* value left in r0; N/Z follow it */
-    u32 old_timer; /* timer before the tick; C/V come from old_timer - 1 */
+    u32 returned_value; /* value the adapter returns; N/Z follow it */
+    u32 old_timer;      /* timer before the tick; C/V come from old_timer - 1 */
 } TimerTick;
 
 /* Count down the object's timer. Once it runs out, change animation,
  * restart the timer and move on to the next phase. */
-static TimerTick tick_phase_timer(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static TimerTick tick_phase_timer(BattleObject *object) {
     TimerTick tick;
+    u32 new_timer;
 
     tick.old_timer = object->Timer;
-    tick.r0 = tick.old_timer - 1;
-    object->Timer = tick.r0;
+    new_timer = tick.old_timer - 1;
+    object->Timer = new_timer;
+    tick.returned_value = new_timer;
 
-    if ((s32)tick.r0 < 0) {
+    if ((s32)new_timer < 0) {
         object->CurAnim = EXPIRED_ANIM;
         object->Timer = EXPIRED_TIMER;
-        tick.r0 = NEXT_PHASE_sub_80C3E2E;
-        object->CurPhaseAndPhaseInitialized = tick.r0;
+        tick.returned_value = NEXT_PHASE_sub_80C3E2E;
+        object->CurPhaseAndPhaseInitialized = tick.returned_value;
     }
     return tick;
 }
 
 /* battleObject_tickTimerAdvancePhase_80C3E2E(r5 = battle object) -> r0, flags */
 Next battleObject_tickTimerAdvancePhase_80C3E2E(void) {
-    TimerTick tick = tick_phase_timer(R5);
-    R0 = tick.r0;
+    TimerTick tick = tick_phase_timer(G(BattleObject, R5));
+    R0 = tick.returned_value;
     SET_FLAGS_CMP(tick.old_timer, 1);
-    SET_FLAGS_NZ(tick.r0);
+    SET_FLAGS_NZ(tick.returned_value);
     RETURN_TO_CALLER();
 }
 

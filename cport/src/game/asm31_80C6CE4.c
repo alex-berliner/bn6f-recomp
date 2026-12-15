@@ -62992,8 +62992,7 @@ Next sub_80D685A(void) {
  * start animation 1 and move on to action 4, resetting the phase.
  * *oldTimer receives the timer value from before the countdown (for the flags).
  * Returns the new timer while still waiting, or 0 when the action changed. */
-static u32 wait_timer_then_act4(u32 obj_addr, u32 *oldTimer) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 wait_timer_then_act4(BattleObject *obj, u32 *oldTimer) {
     u32 timer = obj->Timer;
     s32 remaining = (s32)timer - 1;
 
@@ -63011,7 +63010,7 @@ static u32 wait_timer_then_act4(u32 obj_addr, u32 *oldTimer) {
 /* battle_objectWaitTimerThenAct4(r5 = battle object) -> r0, flags */
 Next battle_objectWaitTimerThenAct4(void) {
     u32 oldTimer;
-    R0 = wait_timer_then_act4(R5, &oldTimer);
+    R0 = wait_timer_then_act4(G(BattleObject, R5), &oldTimer);
     SET_FLAGS_CMP(oldTimer, 1);   /* C and V from the countdown */
     SET_FLAGS_NZ(R0);             /* N and Z always match the result */
     RETURN_TO_CALLER();
@@ -70136,26 +70135,24 @@ Next sub_80D8400(void) {
 
 /* ── ai_freeExtraSlot ── */
 /* Battle object fields used here */
-#define FREE_SLOT_ACTION_OFFSET 0x9   /* current action byte */
-#define FREE_SLOT_PHASE_OFFSET  0xA   /* phase and phase-initialized bytes, cleared together */
-#define FREE_SLOT_ACTION        8     /* action that releases the object's extra slot */
+#define FREE_SLOT_ACTION  8     /* action that releases the object's extra slot */
 
 /* Switch the object to its "free extra slot" action, starting from the first phase.
  * Does nothing if it is already in that action, so its progress is not restarted.
  * Returns the action the object had on entry. */
-static u32 start_free_extra_slot(u32 object) {
-    u32 previous_action = LD8(object + FREE_SLOT_ACTION_OFFSET);
+static u32 start_free_extra_slot(BattleObject *object) {
+    u32 previous_action = object->CurAction;
 
     if (previous_action != FREE_SLOT_ACTION) {
-        ST8(object + FREE_SLOT_ACTION_OFFSET, FREE_SLOT_ACTION);
-        ST16(object + FREE_SLOT_PHASE_OFFSET, 0);
+        object->CurAction = FREE_SLOT_ACTION;
+        object->CurPhaseAndPhaseInitialized = 0;
     }
     return previous_action;
 }
 
-/* ai_freeExtraSlot(r0 = battle object); C and V come from the action comparison */
+/* ai_freeExtraSlot(battle object); C and V come from the action comparison */
 Next ai_freeExtraSlot(void) {
-    u32 previous_action = start_free_extra_slot(R0);
+    u32 previous_action = start_free_extra_slot(G(BattleObject, R0));
     SET_FLAGS_CMP(previous_action, FREE_SLOT_ACTION);
     RETURN_TO_CALLER();
 }
@@ -81431,8 +81428,7 @@ Next object_runFrame(void) {
 /* Count down the battle object's timer. When it expires, restart it at 16 frames
  * and move on to action 4, starting from its first phase.
  * Returns the timer value from before this tick. */
-static u32 wait_then_set_action4(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 wait_then_set_action4(BattleObject *obj) {
     u32 timer = obj->Timer;
     u32 remaining = timer - 1;
 
@@ -81448,7 +81444,7 @@ static u32 wait_then_set_action4(u32 obj_addr) {
 
 /* battle_waitThenSetAction4(r5 = battle object) -> r0 = ticks left (0 once expired), flags */
 Next battle_waitThenSetAction4(void) {
-    u32 timer = wait_then_set_action4(R5);
+    u32 timer = wait_then_set_action4(G(BattleObject, R5));
     R0 = timer - 1;
     SET_FLAGS_CMP(timer, 1);
     RETURN_TO_CALLER();
