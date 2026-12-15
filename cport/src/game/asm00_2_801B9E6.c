@@ -2778,11 +2778,10 @@ Next chatbox_drawHPNumber_801C906(void) {
 
 /* ── battle_initObjectStoryFlags_801C984 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStoryFlagFromBattleState_802CE60 has no typed C interface yet */
-static inline u32 call_battle_getStoryFlagFromBattleState_802CE60(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getStoryFlagFromBattleState_802CE60);
-    return R0;
+u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit);
+/* generated wrapper: battle_getStoryFlagFromBattleState_802CE60 calls its typed function story_flag_from_battle_state directly (C values, no guest registers) */
+static inline u32 call_battle_getStoryFlagFromBattleState_802CE60(u32 caller_value) {
+    return story_flag_from_battle_state(caller_value, A_eToolkit);
 }
 
 /* battle_initObjectStoryFlags_801C984: sets the AI data's first story-flag byte

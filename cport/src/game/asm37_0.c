@@ -4271,23 +4271,27 @@ Next rfu_callVBlankHandler_813D5DC(void) {
 }
 
 /* ── test0x200bc50_0x5_813D60C ── */
-/* Result of reading the byte at eS200BC50+5: the value in r0 and the block address in r1. */
+/* Index of the flag byte inside eS200BC50.pad_01. pad_01 starts at block offset 1, so the
+ * flag byte at block offset 5 is pad_01[4]. */
+enum { S200BC50_FLAG_PAD_INDEX = 4 };
+
+/* Result of reading the flag byte: the value and the block address. */
 typedef struct {
     u32 value;
     u32 block;
 } FlagByteRead;
 
-/* Reads the flag byte at offset 5 of the eS200BC50 block.
+/* Reads the flag byte of the eS200BC50 block.
  * Callers test it with TST, so the Z flag reports whether the byte is zero. */
 static FlagByteRead read_eS200BC50_flag_byte(void) {
     FlagByteRead result;
     result.block = A_eS200BC50;
-    result.value = LD8(result.block + 5);
+    result.value = eS200BC50.pad_01[S200BC50_FLAG_PAD_INDEX];
     return result;
 }
 
 /* test0x200bc50_0x5_813D60C (inputs: lr; outputs: nz r0 r1)
- * Returns r0 = flag byte, r1 = eS200BC50 block address; N/Z set from r0 (TST r0, r0). */
+ * Returns the flag byte and the eS200BC50 block address; N/Z set from the flag byte (TST, then Z). */
 Next test0x200bc50_0x5_813D60C(void) {
     FlagByteRead read = read_eS200BC50_flag_byte();
     R0 = read.value;

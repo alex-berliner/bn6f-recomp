@@ -6722,8 +6722,7 @@ Next object_animSwap(void) {
  * If the object's phase-init byte is 2, switch it to the destroy state.
  * If it is 1, start animation 3 (action 0x10) and reset the phase counter.
  * Otherwise do nothing. */
-static void play_anim3_then_destroy(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void play_anim3_then_destroy(BattleObject *obj) {
     u8 phaseInit = obj->PhaseInitialized;
 
     if (phaseInit == BATTLE_OBJECT_PHASE_NEXT_STEP) {
@@ -6737,7 +6736,7 @@ static void play_anim3_then_destroy(u32 obj_addr) {
 
 /* battle_statePlayAnim3ThenDestroy: r5 = battle object. Clobbers r0 and flags only. */
 Next battle_statePlayAnim3ThenDestroy(void) {
-    play_anim3_then_destroy(R5);
+    play_anim3_then_destroy(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

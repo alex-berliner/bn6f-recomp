@@ -3615,26 +3615,27 @@ Next ai_attackFrontPanel(void) {
 /* ── ai_attackVarsTickElementTimer_8110B16 ── */
 /* Advance the AI attack-element timer by one step.
  *
- * r7 points to an oAIAttackVars struct. The attack element is forced to a
- * nonzero value (1) if it was cleared, then the step timer counts down; when
- * it reaches zero it is reloaded from the scratch variable, the hit element
- * is set to 0x18, and the attack element is cleared again.
+ * The attack element is forced to a nonzero value (1) if it was cleared, then
+ * the step timer counts down. When it reaches zero it is reloaded from the
+ * scratch variable, the hit element is set to AI_ATTACK_STEP_HIT, and the
+ * attack element is cleared again.
  *
- * Returns r5 unchanged (the original only pushes/pops it).
+ * Returns passthrough_value unchanged (the original only pushes/pops it).
  */
-static u32 ai_attack_timer_tick(AIAttackVars *attackVars, u32 r5_out) {
+u32 ai_attack_timer_tick(AIAttackVars *attackVars, u32 passthrough_value) {
     /* Make sure an attack is actually active before ticking the timer. */
     if (attackVars->AttackElement == 0)
         attackVars->AttackElement = 1;
 
     if (--attackVars->StepTimer == 0) {
-        /* Timer expired: restart it and wind the attack down. */
+        /* Timer expired: restart it and wind the attack down. The original's
+         * 16-bit hit store also zeroed AttackElement, which is cleared below. */
         attackVars->StepTimer = attackVars->ScratchVar;
-        ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_HIT);
+        attackVars->HitElement = AI_ATTACK_STEP_HIT;
         attackVars->AttackElement = 0;
     }
 
-    return r5_out;
+    return passthrough_value;
 }
 
 Next ai_attackVarsTickElementTimer_8110B16(void) {

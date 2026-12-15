@@ -4452,18 +4452,17 @@ Next zeroFill_e20097A0(void) {
  * Writes priority, source, color count and palette pointer into the slot, and
  * activates it only when both source and color count are nonzero. Returns the new
  * ActiveFlag value (1 if activated, else 0). */
-static u32 set_palette_slot(u32 slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr) {
-    Palette20097a0 *entry = G(Palette20097a0, A_ePalette20097a0 + slot * sizeof(Palette20097a0));
+static u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr) {
     u32 active = 0;
 
     if (source != 0 && color_count != 0) {
-        entry->Priority = priority;
-        entry->SourceAddress = source;
-        entry->ColorCountOrDepth = color_count;
+        slot->Priority = priority;
+        slot->SourceAddress = source;
+        slot->ColorCountOrDepth = color_count;
         active = 1;
-        entry->PalettePointerOrIndex = palette_ptr;
+        slot->PalettePointerOrIndex = palette_ptr;
     }
-    entry->ActiveFlag = active;
+    slot->ActiveFlag = active;
     return active;
 }
 
@@ -4473,7 +4472,7 @@ static u32 set_palette_slot(u32 slot, u32 priority, u32 source, u32 color_count,
  * activated. Set C/V first, then N/Z, so the final flags match the original. */
 Next palette_fillSoftwareSlot_8002378(void) {
     SET_FLAGS_ADD(A_ePalette20097a0, R3 * oPalette20097a0_Size);
-    R3 = set_palette_slot(R3, R0, R1, R2, R4);
+    R3 = set_palette_slot(G(Palette20097a0, A_ePalette20097a0 + R3 * oPalette20097a0_Size), R0, R1, R2, R4);
     SET_FLAGS_NZ(R3);
     RETURN_TO_CALLER();
 }

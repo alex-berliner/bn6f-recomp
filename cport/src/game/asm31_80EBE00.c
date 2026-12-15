@@ -10228,23 +10228,28 @@ Next sub_80F4C24(void) {
 #define ATTACK_STARTED_ELEMENT 4
 #define ATTACK_TIMEOUT_VALUE   0x1C
 
+/* Operand values that make an addition set the wanted flags. */
+#define ADDEND_SIGN_BIT   0x80000000
+#define ADDEND_MAX_SIGNED 0x7FFFFFFF
+#define ADDEND_ALL_ONES   0xFFFFFFFF
+
 typedef struct {
-    u32 r0;
+    u32 value;
     u32 nzValue;      /* value that the N/Z flags describe on return */
     u32 addendA;      /* an addition of these two yields the C/V flags on return */
     u32 addendB;
 } AttackTimerResult;
 
 /* Pick two addends whose ADDS leaves exactly the given carry and overflow flags. */
-static void set_carry_overflow_addends(AttackTimerResult *result, bool carry, bool overflow) {
+void set_carry_overflow_addends(AttackTimerResult *result, bool carry, bool overflow) {
     if (carry && overflow) {
-        result->addendA = 0x80000000;
-        result->addendB = 0x80000000;
+        result->addendA = ADDEND_SIGN_BIT;
+        result->addendB = ADDEND_SIGN_BIT;
     } else if (carry) {
-        result->addendA = 0xFFFFFFFF;
+        result->addendA = ADDEND_ALL_ONES;
         result->addendB = 1;
     } else if (overflow) {
-        result->addendA = 0x7FFFFFFF;
+        result->addendA = ADDEND_MAX_SIGNED;
         result->addendB = 1;
     } else {
         result->addendA = 0;
@@ -10253,10 +10258,10 @@ static void set_carry_overflow_addends(AttackTimerResult *result, bool carry, bo
 }
 
 /* Run the attack's step timer. The first update starts the timer from the attack's
- * duration; later updates count it down and write 0x1C to HitElement once it expires.
+ * duration; later updates count it down and set the hit element to 0x1C once it expires
+ * (the original stores that as a halfword, which also clears AttackElement).
  * The first update leaves the caller's carry and overflow flags as they were. */
-static AttackTimerResult update_attack_timer(u32 attackVars_addr, bool carry, bool overflow) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static AttackTimerResult update_attack_timer(AIAttackVars *attackVars, bool carry, bool overflow) {
     AttackTimerResult result;
 
     if (attackVars->AttackElement == 0) {
@@ -10266,7 +10271,7 @@ static AttackTimerResult update_attack_timer(u32 attackVars_addr, bool carry, bo
         duration = attackVars->AttackDuration;
         attackVars->StepTimer = duration;
 
-        result.r0 = duration;
+        result.value = duration;
         result.nzValue = ATTACK_STARTED_ELEMENT;
         set_carry_overflow_addends(&result, carry, overflow);
     } else {
@@ -10278,12 +10283,13 @@ static AttackTimerResult update_attack_timer(u32 attackVars_addr, bool carry, bo
         set_carry_overflow_addends(&result, timer >= 1, false);
 
         if ((s32)remaining > 0) {
-            result.r0 = remaining;
+            result.value = remaining;
         } else {
-            result.r0 = ATTACK_TIMEOUT_VALUE;
-            ST16(attackVars_addr + oAIAttackVars_HitElement, ATTACK_TIMEOUT_VALUE);
+            result.value = ATTACK_TIMEOUT_VALUE;
+            attackVars->HitElement = ATTACK_TIMEOUT_VALUE;
+            attackVars->AttackElement = 0;
         }
-        result.nzValue = result.r0;
+        result.nzValue = result.value;
     }
 
     return result;
@@ -10291,8 +10297,8 @@ static AttackTimerResult update_attack_timer(u32 attackVars_addr, bool carry, bo
 
 /* sub_80F4F88(r7 = attack vars) -> r0, nz, c, v */
 Next sub_80F4F88(void) {
-    AttackTimerResult result = update_attack_timer(R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    AttackTimerResult result = update_attack_timer(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.value;
     SET_FLAGS_ADD(result.addendA, result.addendB);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
@@ -12341,7 +12347,10 @@ static void tick_attack_element(AIAttackVars *attack_vars) {
     if (timer > 0)
         return;
 
-    ST16(attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
+    /* The original stores the step value as one 16-bit halfword at HitElement:
+     * the low byte goes to HitElement and the high byte to AttackElement. */
+    attack_vars->HitElement = (u8)AI_ATTACK_STEP_MOVE;
+    attack_vars->AttackElement = (u8)(AI_ATTACK_STEP_MOVE >> 8);
 }
 
 /* aiAttack_elementSetupTick_80F7BBE(r7 = attack vars) -> nothing; r0 and the flags are clobbered. */
@@ -12872,16 +12881,19 @@ static void update_attack_step_timer_sub_80F7FA2(AIAttackVars *attack_vars) {
         return;
     }
 
-    u32 timer = attack_vars->StepTimer;
-    u32 remaining = timer - 1;
+    u16 timer = attack_vars->StepTimer;
+    u16 remaining = timer - 1;
     attack_vars->StepTimer = remaining;
 
-    /* Still counting: the timer is positive as a signed 32-bit value. */
-    if ((s32)remaining > 0)
+    /* Still counting: more than one tick left. A zero timer wraps to 0xFFFF
+     * in the store above and counts as run out, as before. */
+    if (timer > 1)
         return;
 
-    /* The assembly stores at attack_vars + HitElement, not at the struct base. */
-    ST16(attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
+    /* The original stores a 16-bit value at HitElement, which also clears the
+     * AttackElement byte after it. Written as two byte stores in the same order. */
+    attack_vars->HitElement = AI_ATTACK_STEP_MOVE;
+    attack_vars->AttackElement = 0;
 }
 
 /* aiAttack_startOrTickAttackTimer_80F7FA2(r7 = attack vars) */
@@ -16711,8 +16723,12 @@ static void wood_countdown_hit(AIAttackVars *attackVars) {
     s32 timeLeft = attackVars->StepTimer - 1;
     attackVars->StepTimer = timeLeft;
 
-    if (timeLeft <= 0)
-        ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_HIT);
+    if (timeLeft <= 0) {
+        /* The original stores the step-hit value as one 16-bit write: the low byte
+         * lands in HitElement and the high byte in the next byte, AttackElement. */
+        attackVars->HitElement = AI_ATTACK_STEP_HIT & 0xFF;
+        attackVars->AttackElement = AI_ATTACK_STEP_HIT >> 8;
+    }
 }
 
 /* ai_attackWoodCountdownHit(r7 = AI attack vars) */
@@ -16761,12 +16777,18 @@ Next ai_attackStepTimerHitCFlags(void) {
 }
 
 /* ── sub_80FCC02 ── */
+/* Marker written to AttackElement once the step timer has started. */
+#define ATTACK_ELEMENT_TIMER_STARTED 4
+
+/* HitElement value written when the attack step's timer runs out. */
+#define HIT_ELEMENT_ATTACK_STEP_DONE 0x14
+
 /* Result of one tick, plus what the adapter needs to rebuild the flags. */
 typedef struct {
-    u32 r0;       /* value left in r0 */
-    u32 cmpLhs;   /* CMP cmpLhs, cmpRhs gives the final C and V */
+    u32 timerValue;   /* value the tick returns */
+    u32 cmpLhs;       /* CMP cmpLhs, cmpRhs gives the final C and V */
     u32 cmpRhs;
-    u32 nzValue;  /* value that gives the final N and Z */
+    u32 nzValue;      /* value that gives the final N and Z */
 } StepTimerResult;
 
 /* Compare operands that reproduce a given carry/overflow pair, indexed by [carry][overflow]. */
@@ -16778,33 +16800,41 @@ typedef struct {
 /* On the first call, start the step timer from the attack duration.
  * On later calls, count it down and set HitElement once it runs out.
  * carryIn/overflowIn are kept as they are by the setup path. */
-static StepTimerResult tick_attack_step_timer_sub_80FCC02(u32 attackVars, bool carryIn, bool overflowIn) {
+static StepTimerResult tick_attack_step_timer_sub_80FCC02(AIAttackVars *attack, bool carryIn, bool overflowIn) {
     StepTimerResult result;
 
     /* AttackElement doubles as the "timer started" marker here */
-    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
-        ST8(attackVars + oAIAttackVars_AttackElement, 4);
-        result.r0 = LD16(attackVars + oAIAttackVars_AttackDuration);
-        ST16(attackVars + oAIAttackVars_StepTimer, result.r0);
+    if (attack->AttackElement == 0) {
+        u16 duration;
+
+        attack->AttackElement = ATTACK_ELEMENT_TIMER_STARTED;
+        duration = attack->AttackDuration;
+        result.timerValue = duration;
+        attack->StepTimer = duration;
 
         result.cmpLhs = CARRY_OVERFLOW_LHS(carryIn, overflowIn);
         result.cmpRhs = CARRY_OVERFLOW_RHS(carryIn, overflowIn);
-        result.nzValue = 4;
+        result.nzValue = ATTACK_ELEMENT_TIMER_STARTED;
     } else {
-        u32 timer = LD16(attackVars + oAIAttackVars_StepTimer);
+        u16 timer = attack->StepTimer;
+        /* 0 - 1 wraps to 0xFFFFFFFF here, as in the original 32-bit subtraction */
+        u32 remaining = timer - 1;
 
-        result.r0 = timer - 1;
-        ST16(attackVars + oAIAttackVars_StepTimer, result.r0);
+        attack->StepTimer = remaining;
+        result.timerValue = remaining;
 
         /* C and V come from the countdown subtraction */
         result.cmpLhs = timer;
         result.cmpRhs = 1;
 
-        if ((s32)result.r0 <= 0) {
-            result.r0 = 0x14;
-            ST16(attackVars + oAIAttackVars_HitElement, result.r0);
+        if ((s32)remaining <= 0) {
+            result.timerValue = HIT_ELEMENT_ATTACK_STEP_DONE;
+            attack->HitElement = result.timerValue;
+            /* The original stores HitElement as 16 bits, so the high byte
+             * also writes 0 into AttackElement. */
+            attack->AttackElement = 0;
         }
-        result.nzValue = result.r0;
+        result.nzValue = result.timerValue;
     }
 
     return result;
@@ -16812,8 +16842,8 @@ static StepTimerResult tick_attack_step_timer_sub_80FCC02(u32 attackVars, bool c
 
 /* sub_80FCC02(r7 = AI attack vars) -> r0, flags */
 Next sub_80FCC02(void) {
-    StepTimerResult result = tick_attack_step_timer_sub_80FCC02(R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    StepTimerResult result = tick_attack_step_timer_sub_80FCC02(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.timerValue;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
@@ -24708,8 +24738,12 @@ static void charge_tick(AIAttackVars *attackVars) {
 
     s32 timeLeft = attackVars->StepTimer - 1;
     attackVars->StepTimer = timeLeft;
-    if (timeLeft <= 0)
-        ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
+    if (timeLeft <= 0) {
+        /* The original stores a halfword at HitElement, which spans HitElement (low byte)
+         * and AttackElement (high byte). Write both bytes in the same order. */
+        attackVars->HitElement = AI_ATTACK_STEP_NEXT_STEP;
+        attackVars->AttackElement = AI_ATTACK_STEP_NEXT_STEP >> 8;
+    }
 }
 
 /* ai_attackChargeTick(r7 = AI attack vars) */
@@ -25766,25 +25800,36 @@ Next sub_8103682(void) {
 }
 
 /* ── sub_8103754 ── */
-/* Attack step: wait for TimerOrCycles frames, then write 0x1C to the attack's hit element field.
+/* AttackElement value that marks the wait step as started. */
+#define WAIT_STEP_STARTED 4
+
+/* Element value written to HitElement when the delayed hit fires.
+ * No element name is in the symbols database yet. */
+#define ELEMENT_DELAYED_HIT 0x1C
+
+/* Attack step: wait for TimerOrCycles frames, then write ELEMENT_DELAYED_HIT to the attack's hit element field.
  * AttackElement doubles as the "timer started" marker for this step. */
-static void tick_delayed_hit_element(u32 vars) {
-    if (LD8(vars + oAIAttackVars_AttackElement) == 0) {
+static void tick_delayed_hit_element(AIAttackVars *vars) {
+    if (vars->AttackElement == 0) {
         /* First frame: mark the step as started and load the countdown. */
-        ST8(vars + oAIAttackVars_AttackElement, 4);
-        ST16(vars + oAIAttackVars_StepTimer, LD8(vars + oAIAttackVars_TimerOrCycles));
+        vars->AttackElement = WAIT_STEP_STARTED;
+        vars->StepTimer = vars->TimerOrCycles;
         return;
     }
 
-    s32 time_left = (s32)LD16(vars + oAIAttackVars_StepTimer) - 1;
-    ST16(vars + oAIAttackVars_StepTimer, time_left);
-    if (time_left <= 0)
-        ST16(vars + oAIAttackVars_HitElement, 0x1C);
+    s32 frames_left = (s32)vars->StepTimer - 1;
+    vars->StepTimer = frames_left;
+    if (frames_left <= 0) {
+        /* The original stores a halfword here, so the byte after HitElement
+         * (AttackElement) is cleared as well. */
+        vars->HitElement = ELEMENT_DELAYED_HIT;
+        vars->AttackElement = 0;
+    }
 }
 
 /* sub_8103754(r7 = AI attack vars) */
 Next sub_8103754(void) {
-    tick_delayed_hit_element(R7);
+    tick_delayed_hit_element(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -26709,9 +26754,13 @@ Next sub_8107610(void) {
 #define COUNTDOWN_STARTED 4
 /* HitElement value written once the countdown has run out. */
 #define COUNTDOWN_EXPIRED_HIT_ELEMENT 0x24
+/* Operand values for the carry/overflow trick in operands_for_carry_overflow_sub_8107624. */
+#define U32_SIGN_BIT 0x80000000
+#define S32_MAX_VALUE 0x7FFFFFFF
+#define U32_MINUS_ONE 0xFFFFFFFF
 
 typedef struct {
-    u32 r0;
+    u32 returnValue;  /* value handed back to the caller */
     u32 nzValue;      /* value the N/Z flags reflect */
     u32 addLhs;       /* addLhs + addRhs produces the final C and V flags */
     u32 addRhs;
@@ -26720,13 +26769,13 @@ typedef struct {
 /* Operands of an addition that produces the given carry and overflow flags. */
 static void operands_for_carry_overflow_sub_8107624(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
     if (carry && overflow) {
-        *lhs = 0x80000000;
-        *rhs = 0x80000000;
+        *lhs = U32_SIGN_BIT;
+        *rhs = U32_SIGN_BIT;
     } else if (carry) {
-        *lhs = 0xFFFFFFFF;
+        *lhs = U32_MINUS_ONE;
         *rhs = 1;
     } else if (overflow) {
-        *lhs = 0x7FFFFFFF;
+        *lhs = S32_MAX_VALUE;
         *rhs = 1;
     } else {
         *lhs = 0;
@@ -26736,38 +26785,43 @@ static void operands_for_carry_overflow_sub_8107624(bool carry, bool overflow, u
 
 /* Attack countdown: the first call loads the step timer from TimerOrCycles,
  * later calls tick it down and set the hit element once it runs out. */
-static CountdownResult tick_attack_countdown_sub_8107624(u32 attackVars, bool carry, bool overflow) {
+static CountdownResult tick_attack_countdown_sub_8107624(AIAttackVars *attack, bool carry, bool overflow) {
     CountdownResult result;
 
-    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
-        ST8(attackVars + oAIAttackVars_AttackElement, COUNTDOWN_STARTED);
-        result.r0 = LD8(attackVars + oAIAttackVars_TimerOrCycles);
-        ST16(attackVars + oAIAttackVars_StepTimer, result.r0);
+    if (attack->AttackElement == 0) {
+        /* First call: mark the countdown as started and load the step timer. */
+        attack->AttackElement = COUNTDOWN_STARTED;
+        u8 timerOrCycles = attack->TimerOrCycles;
+        attack->StepTimer = timerOrCycles;
+        result.returnValue = timerOrCycles;
         result.nzValue = COUNTDOWN_STARTED;
         /* C and V are left as they were on this path */
         operands_for_carry_overflow_sub_8107624(carry, overflow, &result.addLhs, &result.addRhs);
     } else {
-        u32 timer = LD16(attackVars + oAIAttackVars_StepTimer);
+        u16 timer = attack->StepTimer;
         u32 remaining = timer - 1;
 
-        ST16(attackVars + oAIAttackVars_StepTimer, remaining);
-        result.r0 = remaining;
+        attack->StepTimer = remaining;
+        result.returnValue = remaining;
         if ((s32)remaining <= 0) {
-            result.r0 = COUNTDOWN_EXPIRED_HIT_ELEMENT;
-            ST16(attackVars + oAIAttackVars_HitElement, result.r0);
+            result.returnValue = COUNTDOWN_EXPIRED_HIT_ELEMENT;
+            /* The original writes a halfword here, so the byte after HitElement
+             * (AttackElement) is cleared as well. */
+            attack->HitElement = COUNTDOWN_EXPIRED_HIT_ELEMENT;
+            attack->AttackElement = 0;
         }
-        result.nzValue = result.r0;
+        result.nzValue = result.returnValue;
         /* C and V of "timer - 1": timer is a halfword, so adding -1 gives the same flags */
         result.addLhs = timer;
-        result.addRhs = 0xFFFFFFFF;
+        result.addRhs = U32_MINUS_ONE;
     }
     return result;
 }
 
 /* sub_8107624(r7 = AI attack vars) -> r0, flags */
 Next sub_8107624(void) {
-    CountdownResult result = tick_attack_countdown_sub_8107624(R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    CountdownResult result = tick_attack_countdown_sub_8107624(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.returnValue;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();

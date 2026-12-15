@@ -1315,33 +1315,31 @@ Next sub_80C72B0(void) {
 #define ACTION_AFTER_PHASE_3       9
 #define ACTION_AFTER_PHASE_4       0xA
 
-/* Final r0, plus the operands of the comparison that leaves the same flags as the original */
+/* The value to return, plus the operands of the comparison that leaves the same flags as the original */
 struct PhaseBranchResult {
-    u32 r0;
+    u32 value;
     u32 cmpLhs;
     u32 cmpRhs;
 };
 
 /* Switch the object to a new action and restart it from phase 0, not yet initialized. */
-static void start_action(u32 object_addr, u32 action) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void start_action(BattleObject *object, u32 action) {
     object->CurAction = action;
     object->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* If the object's phase byte is 3 or 4, move it on to the matching action. */
-static struct PhaseBranchResult phase_branch_to_action(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static struct PhaseBranchResult phase_branch_to_action(BattleObject *object) {
     u32 phase = object->PhaseInitialized;
-    struct PhaseBranchResult switched = { 0, 0, 0 };   /* r0 = 0; Z and C set */
+    struct PhaseBranchResult switched = { 0, 0, 0 };   /* value 0; Z and C set */
     struct PhaseBranchResult unchanged = { phase, phase, BRANCH_PHASE_TO_ACTION_10 };
 
     if (phase == BRANCH_PHASE_TO_ACTION_9) {
-        start_action(object_addr, ACTION_AFTER_PHASE_3);
+        start_action(object, ACTION_AFTER_PHASE_3);
         return switched;
     }
     if (phase == BRANCH_PHASE_TO_ACTION_10) {
-        start_action(object_addr, ACTION_AFTER_PHASE_4);
+        start_action(object, ACTION_AFTER_PHASE_4);
         return switched;
     }
     return unchanged;
@@ -1349,8 +1347,8 @@ static struct PhaseBranchResult phase_branch_to_action(u32 object_addr) {
 
 /* battle_phaseBranchToAction(r5 = battle object) -> r0, flags */
 Next battle_phaseBranchToAction(void) {
-    struct PhaseBranchResult result = phase_branch_to_action(R5);
-    R0 = result.r0;
+    struct PhaseBranchResult result = phase_branch_to_action(G(BattleObject, R5));
+    R0 = result.value;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
     RETURN_TO_CALLER();
 }
@@ -31949,8 +31947,7 @@ Next sub_80CEB66(void) {
 
 /* Timed wait for a battle object: on first entry start an 11-frame timer, then
  * count it down. When it runs out, switch to action 4 and reset the phase. */
-static void wait_then_start_next_action(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void wait_then_start_next_action(BattleObject *obj) {
     if (obj->CurPhase == 0) {
         obj->CurPhase = SUB_80CEB9C_PHASE_COUNTING;
         obj->Timer = SUB_80CEB9C_WAIT_FRAMES;
@@ -31969,7 +31966,7 @@ static void wait_then_start_next_action(u32 obj_addr) {
 
 /* sub_80CEB9C(r5 = battle object) */
 Next sub_80CEB9C(void) {
-    wait_then_start_next_action(R5);
+    wait_then_start_next_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -37850,18 +37847,19 @@ Next battle_objWaitThenSetAction4(void) {
 }
 
 /* ── battle_objectDestroyAfterTimer ── */
-/* Battle object "destroy after timer" update (r5 = object pointer).
+/* Battle object "destroy after timer" update (obj = the battle object).
  *
- * On the first run (CurPhase == 0) the object enters phase 4 and arms its
+ * On the first run (CurPhase == 0) the object enters the wait phase and arms its
  * timer with Param1 minus a short lead-in. Every run then decrements the
  * timer; when it reaches zero (or was already zero, wrapping to -1) the
  * object's state is switched to CUR_STATE_DESTROY. */
-static void battle_objectDestroyAfterTimer_impl(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+enum { DESTROY_TIMER_LEAD_IN = 0xA };
+
+static void battle_objectDestroyAfterTimer_impl(BattleObject *obj) {
     if (obj->CurPhase == 0) {
         /* First entry: mark the phase as started and arm the timer. */
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
-        obj->Timer = obj->Param1 - 0xA;
+        obj->Timer = obj->Param1 - DESTROY_TIMER_LEAD_IN;
     }
 
     s32 timer = obj->Timer - 1;
@@ -37872,7 +37870,7 @@ static void battle_objectDestroyAfterTimer_impl(u32 obj_addr) {
 }
 
 Next battle_objectDestroyAfterTimer(void) {
-    battle_objectDestroyAfterTimer_impl(R5);
+    battle_objectDestroyAfterTimer_impl(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -53092,8 +53090,7 @@ Next battleObject_dispatchCurPhaseByJumpTable_80D4570(void) {
  * it stays positive nothing else happens. When it hits zero (or below), the
  * timer restarts at 8 and the object moves to phase 4, which also clears the
  * initialized byte again so the next cycle re-seeds from Param2. */
-static void phase_tick_to_next(u32 self_addr) {
-    BattleObject *self = G(BattleObject, self_addr);
+static void phase_tick_to_next(BattleObject *self) {
     if (self->PhaseInitialized == 0) {
         self->PhaseInitialized = 1;
         self->Timer = self->Param2;
@@ -53108,9 +53105,9 @@ static void phase_tick_to_next(u32 self_addr) {
     self->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 }
 
-/* r5 = object, no register outputs (flags and r0 are clobbered only) */
+/* The adapter passes the object at R5; no register outputs (flags are clobbered). */
 Next battleObject_phaseTickToNext_80D458C(void) {
-    phase_tick_to_next(R5);
+    phase_tick_to_next(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -81800,14 +81797,13 @@ Next battle_updateObjectByAction(void) {
 /* ── battle_objectWait3FramesThenEndPhase ── */
 #define WAIT_FRAMES 3
 #define PHASE_INITIALIZED 4
-#define NEXT_ACTION 4
+#define ACTION_PHASE_END 4 /* action 4: the phase-end action the object switches to */
 
 /* Wait 3 frames, then end the current phase by switching the object to action 4.
- * Returns what the original leaves in r0: the remaining frames while waiting,
- * or 0 once the phase has ended. *timerBeforeTick receives the timer value
- * before this frame's countdown (the flags come from that subtraction). */
-static u32 wait_3_frames_then_end_phase(u32 obj_addr, u32 *timerBeforeTick) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * Returns the remaining frames while waiting, or 0 once the phase has ended.
+ * *timerBeforeTick receives the timer value before this frame's countdown
+ * (the flags come from that subtraction). */
+static u32 wait_3_frames_then_end_phase(BattleObject *obj, u32 *timerBeforeTick) {
     u32 timer;
 
     if (obj->PhaseInitialized == 0) {
@@ -81822,8 +81818,8 @@ static u32 wait_3_frames_then_end_phase(u32 obj_addr, u32 *timerBeforeTick) {
     if ((s32)timer > 0)
         return timer;
 
-    /* time is up: change action and reset the phase state */
-    obj->CurAction = NEXT_ACTION;
+    /* time is up: switch to the phase-end action and reset the phase state */
+    obj->CurAction = ACTION_PHASE_END;
     obj->CurPhaseAndPhaseInitialized = 0;
     return 0;
 }
@@ -81832,9 +81828,9 @@ static u32 wait_3_frames_then_end_phase(u32 obj_addr, u32 *timerBeforeTick) {
 Next battle_objectWait3FramesThenEndPhase(void) {
     u32 timerBeforeTick;
 
-    R0 = wait_3_frames_then_end_phase(R5, &timerBeforeTick);
+    R0 = wait_3_frames_then_end_phase(G(BattleObject, R5), &timerBeforeTick);
     SET_FLAGS_CMP(timerBeforeTick, 1); /* C and V from the countdown */
-    SET_FLAGS_NZ(R0);                  /* N and Z follow the final r0 */
+    SET_FLAGS_NZ(R0);                  /* N and Z follow the final result */
     RETURN_TO_CALLER();
 }
 
