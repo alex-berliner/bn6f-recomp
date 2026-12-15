@@ -70,13 +70,14 @@ def pick(count: int) -> list[tuple[str, str]]:
     find = funcindex.unit_finder(units)
     maps = coverage.load_maps(str(ROOT / "build" / "intervene" / "exec-maps-spare"))
     # the routes wf can replay (beastsp_r6 is r6a/b/c now), cheapest first: a short route before a long one
-    # (routes.tsv `long`: lockstep takes minutes), then the fewest frames to replay
+    # (routes.tsv `long`: lockstep takes minutes), a plain route before a scenario (round 4: 11 scenario-route
+    # functions, 65 minutes, no difference in any), then the fewest frames to replay
     cost = {}
     for l in (ROOT / "tools" / "traces" / "routes.tsv").read_text().splitlines():
         if l.strip() and not l.startswith(("#", "name\t")):
             f = l.split("\t")
             start = int(f[3]) if len(f) > 3 and f[3].strip() else 0
-            cost[f[0]] = (f[2].strip() == "1", int(f[1]) - start)
+            cost[f[0]] = (f[2].strip() == "1", bool(start), int(f[1]) - start)   # long, scenario, frames
     maps = {r: pcs for r, pcs in maps.items() if r in cost}
     size = cost
     routes: dict[str, set[str]] = collections.defaultdict(set)
