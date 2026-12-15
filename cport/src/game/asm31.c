@@ -52846,15 +52846,17 @@ Next spawn_t1_0x47_probablyGeneric_80C468C(void) {
 }
 
 /* ── battle_setObjectStateActionPhase8 ── */
-/* Advance an object into action phase 8: store the phase and report it in r1. */
-static u32 battle_setObjectStateActionPhase8_impl(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    object->CurStateActionPhaseAndPhaseInitialized = 8;
-    return 8;
+/* Action phase this function moves an object into. */
+static const u32 ACTION_PHASE_ADVANCED = 8;
+
+/* Advance an object into action phase 8: store the phase and report it in the result. */
+static u32 battle_setObjectStateActionPhase8_impl(BattleObject *object) {
+    object->CurStateActionPhaseAndPhaseInitialized = ACTION_PHASE_ADVANCED;
+    return ACTION_PHASE_ADVANCED;
 }
 
 Next battle_setObjectStateActionPhase8(void) {
-    R1 = battle_setObjectStateActionPhase8_impl(R0);
+    R1 = battle_setObjectStateActionPhase8_impl(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 

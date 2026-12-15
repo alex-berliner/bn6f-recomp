@@ -137,8 +137,7 @@ typedef struct {
 } PanelPos;
 
 /* Read the object's current panel column and row. */
-static PanelPos get_object_panel(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PanelPos get_object_panel(BattleObject *object) {
     PanelPos pos;
     pos.panelX = object->PanelX;
     pos.panelY = object->PanelY;
@@ -147,7 +146,7 @@ static PanelPos get_object_panel(u32 object_addr) {
 
 /* battleObject_getPanelPos_810CF40(r5 = battle object) -> r0 = panel X, r1 = panel Y */
 Next battleObject_getPanelPos_810CF40(void) {
-    PanelPos pos = get_object_panel(R5);
+    PanelPos pos = get_object_panel(G(BattleObject, R5));
     R0 = pos.panelX;
     R1 = pos.panelY;
     RETURN_TO_CALLER();

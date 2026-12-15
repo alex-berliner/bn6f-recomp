@@ -6657,15 +6657,16 @@ Next battle_advanceFade_802C328(void) {
 }
 
 /* ── battle_resetChipSelectStateByte_802C348 ── */
-/* Clear the byte at offset 5 of the object whose address is in r5.
- * battle_resetChipSelectStateByte_802C348 (r5 = object base) */
-static void clear_object_flag_byte(u32 object) {
-    ST8(object + 5, 0);
+/* Clear the byte at offset 5 of the battle object (the header of a chip-select
+ * entry). ASSUMPTION: the struct is BattleObject and offset 5 is its Param2 byte;
+ * the summary does not name the struct, so confirm the field and its width (u8). */
+static void clear_object_flag_byte(BattleObject *obj) {
+    obj->Param2 = 0;
 }
 
-/* battle_resetChipSelectStateByte_802C348(r5 = object base, lr = return address). Clobbers r0 and the flags. */
+/* battle_resetChipSelectStateByte_802C348(object = R5, return address = LR). Clobbers R0 and the flags. */
 Next battle_resetChipSelectStateByte_802C348(void) {
-    clear_object_flag_byte(R5);
+    clear_object_flag_byte(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

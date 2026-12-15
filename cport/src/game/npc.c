@@ -942,16 +942,16 @@ Next NPCCommand_set_active_and_visible(void) {
 }
 
 /* ── NPCCommand_set_active_and_invisible ── */
-/* Mark an NPC object active and invisible, then advance the caller's counter.
- * Returns the incremented counter. */
-static u32 npc_set_active_and_invisible(u32 object, u32 counter) {
-    ST8(object + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE);
-    return counter + 1;
+/* Mark an NPC object active and invisible, then advance the script pointer past this command.
+ * Returns the advanced script pointer. */
+static u32 npc_set_active_and_invisible(ObjectHeader *object, u32 script_pos) {
+    object->Flags = OBJECT_FLAG_ACTIVE;
+    return script_pos + 1;
 }
 
-/* NPCCommand_set_active_and_invisible: r5 = object, r6 = counter -> r6 */
+/* NPCCommand_set_active_and_invisible: r5 = object, r6 = script pointer -> r6 */
 Next NPCCommand_set_active_and_invisible(void) {
-    R6 = npc_set_active_and_invisible(R5, R6);
+    R6 = npc_set_active_and_invisible(G(ObjectHeader, R5), R6);
     RETURN_TO_CALLER();
 }
 

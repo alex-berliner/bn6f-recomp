@@ -16630,16 +16630,16 @@ Next battle_beastOut_runBattleStep_81183C4(void) {
 }
 
 /* ── setFlagByteTrue_8118424 ── */
-/* Set the byte pointed to by the argument to 1 and return 1.
+/* Set the flag byte pointed to by the argument to 1 and return 1.
  * The callers branch on the result (nz comes from the mov r0, #1). */
-static u32 set_flag_byte_true(u32 addr) {
-    ST8(addr, 1);
+static u32 set_flag_byte_true(u8 *flag_byte) {
+    *flag_byte = 1;
     return 1;
 }
 
 /* setFlagByteTrue_8118424(r5 = pointer to flag byte) -> r0 = 1, nz set */
 Next setFlagByteTrue_8118424(void) {
-    R0 = set_flag_byte_true(R5);
+    R0 = set_flag_byte_true(G(u8, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -18155,16 +18155,16 @@ Next battleObject_updateByType_8118C2C(void) {
 }
 
 /* ── setFlagTrue_8118C84 ── */
-/* Sets the byte at *dest to 1 — a simple "mark this flag/slot as set" helper.
- * Returns 1, matching the value the original loads into r0 (and sets NZ from). */
-static u32 set_byte_one(u32 dest) {
-    ST8(dest, 1);
+/* Marks a flag byte as set (true).
+ * Returns 1, the value the original leaves behind (and sets NZ from). */
+static u32 set_flag_true(u8 *flag) {
+    *flag = 1;
     return 1;
 }
 
 /* setFlagTrue_8118C84(r5 = destination byte) -> r0 = 1, nz set */
 Next setFlagTrue_8118C84(void) {
-    R0 = set_byte_one(R5);
+    R0 = set_flag_true(G(u8, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

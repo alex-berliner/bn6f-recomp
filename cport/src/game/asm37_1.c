@@ -1170,14 +1170,15 @@ Next battle_getScenarioEffectStateField_81421D0(void) {
 }
 
 /* ── battleObject_scenarioEffectStateAddr_81421D8 ── */
-/* Address of scenario effect state 2000780, offset 0x18 into the struct.
- * The original loads the base address from a literal pool and adds 0x18;
- * it saves and restores r4-r7 around this, so the adapter leaves them alone. */
+/* Offset of the sub-struct inside the scenario effect state. */
+enum { SCENARIO_EFFECT_SUBSTRUCT_OFFSET = 0x18 };
+
+/* Address of the sub-struct inside scenario effect state 2000780. */
 u32 scenario_effect_state_addr(void) {
-    return A_eScenarioEffectState2000780 + 0x18;
+    return A_eScenarioEffectState2000780 + SCENARIO_EFFECT_SUBSTRUCT_OFFSET;
 }
 
-/* battleObject_scenarioEffectStateAddr_81421D8(lr = return) -> r0 = state address + 0x18 */
+/* battleObject_scenarioEffectStateAddr_81421D8(lr = return) -> r0 = sub-struct address */
 Next battleObject_scenarioEffectStateAddr_81421D8(void) {
     R0 = scenario_effect_state_addr();
     RETURN_TO_CALLER();
@@ -3229,14 +3230,14 @@ Next e_resetEffectStruct(void) {
 }
 
 /* ── sub_8143F58 ── */
-/* Store a value in the word at offset 0x10 of eStruct2001010 (dword_2001020). */
-static void set_struct2001010_field10(u32 value) {
-    ST32(A_eStruct2001010 + 0x10, value);
+/* Store the groundman minigame state word in the shared eStruct2001010 block. */
+static void store_groundman_state_word(u32 state_word) {
+    eStruct2001010.Unk_10 = state_word;
 }
 
-/* sub_8143F58(r0 = value); r4-r7 are left as the caller had them */
+/* sub_8143F58(value); the caller's saved registers are left unchanged. */
 Next sub_8143F58(void) {
-    set_struct2001010_field10(R0);
+    store_groundman_state_word(R0);
     RETURN_TO_CALLER();
 }
 

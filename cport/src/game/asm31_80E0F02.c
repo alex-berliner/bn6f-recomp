@@ -84,20 +84,17 @@ Next sub_80E0F22(void) {
 }
 
 /* ── sub_80E0F28 ── */
-/* Object flag word lives at +0x64 in the object struct; the field name is not yet known. */
-#define OBJ_FLAG_OFFSET 0x64
-
-/* Set the flag word of the object at base to 1. The original leaves the
- * object pointer in r0 and returns the stored value in r1. */
-static u32 set_object_flag(u32 base) {
+/* Set the layer priority override of the overworld NPC object to 1.
+ * The original returns the stored value in the output register. */
+static u32 set_npc_layer_priority_override(OverworldNPCObject *npc) {
     const u32 value = 1;
-    ST32(base + OBJ_FLAG_OFFSET, value);
+    npc->LayerPriorityOverride = value;
     return value;
 }
 
 /* sub_80E0F28(r0 = object) -> r1 = 1 */
 Next sub_80E0F28(void) {
-    R1 = set_object_flag(R0);
+    R1 = set_npc_layer_priority_override(G(OverworldNPCObject, R0));
     RETURN_TO_CALLER();
 }
 
@@ -10612,9 +10609,8 @@ Next t4_0x48_80E5C2C(void) {
 #define OBJECT_STATE_8 8
 
 /* Put a battle object into state 8, restarting its action and phase.
- * Returns the stored state word (the original leaves it in r1). */
-static u32 set_object_state8(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * Returns the stored state word. */
+static u32 set_object_state8(BattleObject *object) {
     u32 state_word = OBJECT_STATE_8;
 
     object->CurStateActionPhaseAndPhaseInitialized = state_word;
@@ -10623,7 +10619,7 @@ static u32 set_object_state8(u32 object_addr) {
 
 /* object_setState8(r0 = battle object) -> r1 */
 Next object_setState8(void) {
-    R1 = set_object_state8(R0);
+    R1 = set_object_state8(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 

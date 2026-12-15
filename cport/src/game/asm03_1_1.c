@@ -4996,13 +4996,13 @@ Next sub_803EF60(void) {
 }
 
 /* ── sub_803EF7C ── */
-/* Reads the 32-bit word at offset 0x34 of the eLinkState block.
- * The disassembly labels this field eCamera.unk_84 (camera data inside the link-state block). */
+/* Returns the 32-bit word at offset 0x34 of the link state (eLinkState.Unk_34).
+ * The symbols database labels it the camera's "end" value (eCamera.unk_84). */
 u32 read_link_state_word_34(void) {
-    return LD32(A_eLinkState + 0x34);
+    return eLinkState.Unk_34;
 }
 
-/* sub_803EF7C(lr) -> r0 = [eLinkState + 0x34] */
+/* sub_803EF7C(lr) -> r0 = eLinkState.Unk_34 */
 Next sub_803EF7C(void) {
     R0 = read_link_state_word_34();
     RETURN_TO_CALLER();

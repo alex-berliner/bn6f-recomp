@@ -16343,14 +16343,14 @@ Next t3_0x36_80CAB68(void) {
 
 /* ── battle_object_SetStateUpdatePhase_80CAB88 ── */
 /* Set the battle object's current state to the update phase.
- * The original stores CUR_STATE_UPDATE into the object's combined state/phase field. */
-static void set_battle_object_state_update_phase(u32 battle_object) {
-    ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+ * Stores CUR_STATE_UPDATE into the object's combined state/phase field. */
+static void set_battle_object_state_update_phase(BattleObject *obj) {
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 }
 
-/* battle_object_SetStateUpdatePhase_80CAB88(r5 = battle object) -> nothing (r0, nz clobbered) */
+/* battle_object_SetStateUpdatePhase_80CAB88(battle object = R5) -> nothing (r0, nz clobbered) */
 Next battle_object_SetStateUpdatePhase_80CAB88(void) {
-    set_battle_object_state_update_phase(R5);
+    set_battle_object_state_update_phase(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -47905,21 +47905,21 @@ Next battle_spawnType70LinkedObject(void) {
 }
 
 /* ── sub_80D29B2 ── */
-/* Offset of the word this routine raises; the struct it belongs to is not identified here. */
-#define SUB_80D29B2_FLAG_OFFSET 0x50
+/* Arms the hit element of the given battle object by setting its flag word to 1.
+ * Returns the stored value, which the original leaves in r1.
+ * Unverified: the member is the only BattleObject field at 0x50 in the offsets list
+ * (oBattleObject_RelatedObject2Ptr). Its name does not match the "flag" in the summary,
+ * so check it against bn6f_structs.h. */
+static u32 arm_hit_element(BattleObject *object) {
+    u32 flag_value = 1;
 
-/* Set the word at +0x50 of the given struct to 1.
- * Returns the stored value, which the original leaves in r1. */
-static u32 set_field_50(u32 object) {
-    u32 value = 1;
-
-    ST32(object + SUB_80D29B2_FLAG_OFFSET, value);
-    return value;
+    object->RelatedObject2Ptr = flag_value;
+    return flag_value;
 }
 
-/* sub_80D29B2(r0 = struct address) -> r1 */
+/* sub_80D29B2(r0 = battle object) -> r1 */
 Next sub_80D29B2(void) {
-    R1 = set_field_50(R0);
+    R1 = arm_hit_element(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 
@@ -92832,14 +92832,13 @@ Next battleObject_moveXByVelocityUntilOffscreen_80DFAA8(void) {
 /* ── object_setStateDestroy ── */
 /* Move a battle object into its destroy state. The word write also clears the
  * current action, phase and phase-initialized fields that follow CurState. */
-static void set_state_destroy_object_setStateDestroy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_state_destroy_object_setStateDestroy(BattleObject *object) {
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* object_setStateDestroy(r5 = battle object) */
 Next object_setStateDestroy(void) {
-    set_state_destroy_object_setStateDestroy(R5);
+    set_state_destroy_object_setStateDestroy(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

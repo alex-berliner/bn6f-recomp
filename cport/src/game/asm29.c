@@ -7046,18 +7046,19 @@ Next storeByteAt_r6_80A7B9E(void) {
 }
 
 /* ── addToByteAtR6_80A7BA2 ── */
-/* Byte-size "add to memory" helper: the byte at addr is loaded, addend is
+/* Byte-size "add to memory" helper: the byte at counter is loaded, addend is
  * added to it (full 32-bit ADDS, so C/V reflect that addition), and the low
- * byte is written back. Returns the full sum, which the original leaves in r1. */
-static u32 add_to_byte(u32 addr, u32 addend) {
-    u32 sum = LD8(addr) + addend;
-    ST8(addr, sum);
+ * byte is written back. Returns the full sum, which the original leaves in
+ * the result register. */
+static u32 add_to_byte(u8 *counter, u32 addend) {
+    u32 sum = *counter + addend;
+    *counter = sum;
     return sum;
 }
 
 /* addToByteAtR6_80A7BA2(r0 = addend, r6 = address of the byte) -> r1 = sum, flags from ADDS */
 Next addToByteAtR6_80A7BA2(void) {
-    u32 sum = add_to_byte(R6, R0);
+    u32 sum = add_to_byte(G(u8, R6), R0);
     R1 = sum;
     /* ADDS r1, r1, r0: recompute the operands from the exact sum so the
      * adapter can set C/V exactly as the original add did. */

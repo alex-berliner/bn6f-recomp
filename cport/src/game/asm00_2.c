@@ -573,9 +573,10 @@ Next nullsub_3(void) {
 
 /* ── object_setAnimation ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: nullsub_3 has no typed C interface yet */
+void nullsub_3_body(void);
+/* generated wrapper: nullsub_3 calls its typed function nullsub_3_body directly (C values, no guest registers) */
 static inline void call_nullsub_3_object_setAnimation(void) {
-    GUEST_CALL(nullsub_3);
+    nullsub_3_body();
 }
 
 /* Animation copy value meaning "no animation pending / not yet applied". */
@@ -8383,15 +8384,14 @@ enum {
 
 /* Start the AI's wait before it may use its next chip.
  * Returns the constant the original leaves in r0 for its callers. */
-static u32 ai_set_chip_use_delay(u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 ai_set_chip_use_delay(AIAttackVars *attack_vars) {
     attack_vars->ChipUseDelay = CHIP_USE_DELAY_FRAMES;
     return CHIP_USE_DELAY_RESULT;
 }
 
 /* ai_setChipUseDelay(r7 = AI attack vars) -> r0, N/Z from r0 */
 Next ai_setChipUseDelay(void) {
-    R0 = ai_set_chip_use_delay(R7);
+    R0 = ai_set_chip_use_delay(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
