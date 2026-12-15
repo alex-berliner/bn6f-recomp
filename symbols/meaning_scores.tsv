@@ -10559,74 +10559,74 @@
 0x0810c282	function	battleObject_tryBeastOutChipAttack_810C282	3
 0x0810c2b2	function	battle_pickRandomPanelNearRow_810C2B2	3
 0x0810c448	function	sub_810C448	1
-0x0810c46c	function	sub_810C46C	
-0x0810c4b4	function	sub_810C4B4	
-0x0810c4ee	function	sub_810C4EE	
-0x0810c508	function	sub_810C508	
-0x0810c524	function	sub_810C524	
-0x0810c544	function	sub_810C544	
-0x0810c604	function	sub_810C604	
-0x0810c686	function	sub_810C686	
-0x0810c720	function	sub_810C720	
-0x0810c72e	function	sub_810C72E	
+0x0810c46c	function	sub_810C46C	0
+0x0810c4b4	function	sub_810C4B4	0
+0x0810c4ee	function	sub_810C4EE	0
+0x0810c508	function	sub_810C508	0
+0x0810c524	function	sub_810C524	0
+0x0810c544	function	sub_810C544	0
+0x0810c604	function	sub_810C604	0
+0x0810c686	function	sub_810C686	0
+0x0810c720	function	sub_810C720	0
+0x0810c72e	function	sub_810C72E	0
 0x0810c754	function	object_initSniperAttack	3
-0x0810c776	function	sub_810C776	
-0x0810c7b6	function	sub_810C7B6	
+0x0810c776	function	sub_810C776	0
+0x0810c7b6	function	sub_810C7B6	0
 0x0810c820	function	battle_useSelectedChip	3
-0x0810c850	function	sub_810C850	
+0x0810c850	function	sub_810C850	0
 0x0810c9b8	function	aiAttack_runCurrentStepHandler_810C9B8	3
-0x0810c9f4	function	sub_810C9F4	
+0x0810c9f4	function	sub_810C9F4	0
 0x0810ca4c	function	ai_stepTargetPanelChoose	3
 0x0810ca8e	function	sub_810CA8E	2
-0x0810cb14	function	sub_810CB14	
-0x0810cb2a	function	sub_810CB2A	
-0x0810cb78	function	sub_810CB78	
-0x0810cc0a	function	sub_810CC0A	
+0x0810cb14	function	sub_810CB14	0
+0x0810cb2a	function	sub_810CB2A	0
+0x0810cb78	function	sub_810CB78	0
+0x0810cc0a	function	sub_810CC0A	0
 0x0810cc54	function	sub_810CC54	3
 0x0810ccdc	function	object_releasePanelAndEffect	2
 0x0810cd38	function	aiAttack_spawnFrontPanelRegion_810CD38	3
-0x0810cdc0	function	sub_810CDC0	
-0x0810cdea	function	sub_810CDEA	
+0x0810cdc0	function	sub_810CDC0	0
+0x0810cdea	function	sub_810CDEA	0
 0x0810ce1a	function	battleObject_aiActionStep_810CE1A	3
-0x0810ceae	function	sub_810CEAE	
+0x0810ceae	function	sub_810CEAE	0
 0x0810cf40	function	battleObject_getPanelPos_810CF40	3
-0x0810cf46	function	sub_810CF46	
+0x0810cf46	function	sub_810CF46	0
 0x0810cf4a	function	battle_ai_setupAttackOnTargetPanel_810CF4A	3
-0x0810d118	function	sub_810D118	
+0x0810d118	function	sub_810D118	0
 0x0810d130	function	battleObject_runAiScriptStateHandler_810D130	3
 0x0810d150	function	object_initType41State	3
-0x0810d168	function	sub_810D168	
-0x0810d258	function	sub_810D258	
-0x0810d280	function	sub_810D280	
-0x0810d2e4	function	sub_810D2E4	
+0x0810d168	function	sub_810D168	0
+0x0810d258	function	sub_810D258	0
+0x0810d280	function	sub_810D280	0
+0x0810d2e4	function	sub_810D2E4	0
 0x0810d34c	function	object_updateAttackStepTimer	3
-0x0810d378	function	sub_810D378	
-0x0810d3ea	function	sub_810D3EA	
-0x0810d414	function	sub_810D414	
-0x0810d41e	function	sub_810D41E	
-0x0810d444	function	sub_810D444	
-0x0810d44e	function	sub_810D44E	
-0x0810d466	function	sub_810D466	
-0x0810d476	function	sub_810D476	
+0x0810d378	function	sub_810D378	0
+0x0810d3ea	function	sub_810D3EA	0
+0x0810d414	function	sub_810D414	0
+0x0810d41e	function	sub_810D41E	0
+0x0810d444	function	sub_810D444	0
+0x0810d44e	function	sub_810D44E	0
+0x0810d466	function	sub_810D466	0
+0x0810d476	function	sub_810D476	0
 0x0810d498	function	battle_getAttackTargetCountByNameRange	3
-0x0810d4ba	function	sub_810D4BA	
+0x0810d4ba	function	sub_810D4BA	0
 0x0810d4e8	function	object_clearAiAttackInvulnerables	2
-0x0810d516	function	sub_810D516	
-0x0810d590	function	sub_810D590	
-0x0810d5a6	function	sub_810D5A6	
+0x0810d516	function	sub_810D516	0
+0x0810d590	function	sub_810D590	0
+0x0810d5a6	function	sub_810D5A6	0
 0x0810d5ce	function	battle_objThinkCustom	3
-0x0810d5f6	function	sub_810D5F6	
-0x0810d61e	function	sub_810D61E	
-0x0810d69a	function	sub_810D69A	
+0x0810d5f6	function	sub_810D5F6	0
+0x0810d61e	function	sub_810D61E	0
+0x0810d69a	function	sub_810D69A	0
 0x0810d7e4	function	aiAttack_runCurrentStep_810D7E4	3
 0x0810d808	function	ai_attackVars_stepChargeAndShoot_810D808	3
 0x0810d8b2	function	battleAiAttackTick	3
-0x0810d8ea	function	sub_810D8EA	
+0x0810d8ea	function	sub_810D8EA	0
 0x0810d940	function	battleInitObjectExtraVarsFromVersion	3
 0x0810d970	function	asm32	0
-0x0810d98c	function	sub_810D98C	
+0x0810d98c	function	sub_810D98C	2
 0x0810d998	function	aiStepDispatch_810D998	5
-0x0810d9c4	function	sub_810D9C4	
+0x0810d9c4	function	sub_810D9C4	2
 0x0810da00	function	sub_810DA00	4
 0x0810da24	function	sub_810DA24	5
 0x0810da4c	function	ai_selectMovementTarget_810DA4C	5
@@ -10636,20 +10636,20 @@
 0x0810db20	function	aiStepPanelTowardTarget_810DB20	5
 0x0810db72	function	battle_pickRandomRelPanelByAlliance	3
 0x0810db88	function	battle_pickRandomRegionPanel	3
-0x0810dc00	function	sub_810DC00	
-0x0810dc4c	function	sub_810DC4C	
+0x0810dc00	function	sub_810DC00	2
+0x0810dc4c	function	sub_810DC4C	2
 0x0810dcce	function	battleObject_spawnOwnedObjectOnce_810DCCE	4
 0x0810de00	function	ai_finishAttackByElement	2
 0x0810de3c	function	ai_attackCharge	2
 0x0810de96	function	ai_attackUpdate	3
 0x0810dec4	function	ai_attackResetState	3
 0x0810ded2	function	ai_highlightAttackAreaPanels	3
-0x0810df2e	function	sub_810DF2E	
-0x0810dfd0	function	sub_810DFD0	
+0x0810df2e	function	sub_810DF2E	2
+0x0810dfd0	function	sub_810DFD0	2
 0x0810e0d4	function	ai_freeBattleObjectExtraSlots	2
 0x0810e17a	function	ai_updateBehavior	2
 0x0810e1bc	function	ai_idleWaitIntervalThenSwitchScript4_810E1BC	3
-0x0810e1f0	function	sub_810E1F0	
+0x0810e1f0	function	sub_810E1F0	2
 0x0810e262	function	battle_animEndSelectNextAnim	3
 0x0810e2a6	function	ai_collisionHook_setHitFlag64Or65_810E2A6	3
 0x0810e2ec	function	ai_tryEnterAttackFinishState	2
@@ -12715,7 +12715,7 @@
 0x081376e8	function	clearToolkitUnk2002230RecordFields_81376E8	5
 0x08137700	function	timer_setNoTimeout_8137700	5
 0x08137718	function	GiveFolder	3
-0x08137790	function	sub_8137790	3
+0x08137790	function	chipCycle_rotateSChipSlotsAndReapply_8137790	2
 0x081377ec	function	isFolderSlotInUse_81377EC	5
 0x08137808	function	clearChipGiftRecordAndTakeChipsSlot0_8137808	5
 0x0813781c	function	takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C	3
@@ -14512,11 +14512,11 @@
 0x02005c08	data	eOverworldNPCObject5_Timer	2
 0x02005c0a	data	eOverworldNPCObject5_Timer_22	1
 0x02005c0c	data	eOverworldNPCObject5_Coords	2
-0x02005c0e	data	eOverworldNPCObject5_X16	
-0x02005c10	data	eOverworldNPCObject5_Y	
-0x02005c12	data	eOverworldNPCObject5_Y16	
-0x02005c14	data	eOverworldNPCObject5_Z	
-0x02005c16	data	eOverworldNPCObject5_Z16	
+0x02005c0e	data	eOverworldNPCObject5_X16	2
+0x02005c10	data	eOverworldNPCObject5_Y	2
+0x02005c12	data	eOverworldNPCObject5_Y16	2
+0x02005c14	data	eOverworldNPCObject5_Z	2
+0x02005c16	data	eOverworldNPCObject5_Z16	2
 0x02005c18	data	eOverworldNPCObject5_NextX	2
 0x02005c1c	data	eOverworldNPCObject5_NextY	2
 0x02005c20	data	eOverworldNPCObject5_NextZ	2
@@ -14535,7 +14535,7 @@
 0x02005c50	data	eOverworldNPCObject5_HiddenOAMPieces	0
 0x02005c54	data	eOverworldNPCObject5_HiddenOAMPiecesUpdate	0
 0x02005c58	data	eOverworldNPCObject5_NextYBackup	3
-0x02005c5c	data	eOverworldNPCObject5_Unk_74	
+0x02005c5c	data	eOverworldNPCObject5_Unk_74	2
 0x02005c60	data	eOverworldNPCObject5_NPCSpriteCategory	2
 0x02005c64	data	eOverworldNPCObject5_Undetected_7c	3
 0x02005c68	data	eOverworldNPCObject5_CutsceneVarIndexToWaitFor	0
@@ -14575,11 +14575,11 @@
 0x02005cc3	data	eOverworldNPCObject6_ListIndex	0
 0x02005cc4	data	eOverworldNPCObject6_MovementSpeed	0
 0x02005cc5	data	eOverworldNPCObject6_MovementDistance	0
-0x02005cc6	data	eOverworldNPCObject6_Undetected_06	
+0x02005cc6	data	eOverworldNPCObject6_Undetected_06	2
 0x02005cc7	data	eOverworldNPCObject6_MovementCoordOffset	3
 0x02005cc8	data	eOverworldNPCObject6_CurState	0
 0x02005cc9	data	eOverworldNPCObject6_CurAction	0
-0x02005cca	data	eOverworldNPCObject6_MovementFlag_0a	
+0x02005cca	data	eOverworldNPCObject6_MovementFlag_0a	2
 0x02005ccb	data	eOverworldNPCObject6_ScriptPauseFlag	2
 0x02005ccc	data	eOverworldNPCObject6_CollisionRadius	0
 0x02005ccd	data	eOverworldNPCObject6_ZReach	2
@@ -14589,47 +14589,47 @@
 0x02005cd1	data	eOverworldNPCObject6_CenterOffsetX	0
 0x02005cd2	data	eOverworldNPCObject6_CenterOffsetY	0
 0x02005cd3	data	eOverworldNPCObject6_CenterOffsetZ	0
-0x02005cd4	data	eOverworldNPCObject6_AnimationSelect	
-0x02005cd5	data	eOverworldNPCObject6_AnimationSelectUpdate	
-0x02005cd6	data	eOverworldNPCObject6_PaletteIndex	
+0x02005cd4	data	eOverworldNPCObject6_AnimationSelect	2
+0x02005cd5	data	eOverworldNPCObject6_AnimationSelectUpdate	3
+0x02005cd6	data	eOverworldNPCObject6_PaletteIndex	3
 0x02005cd7	data	eOverworldNPCObject6_InteractionLocked	0
 0x02005cd8	data	eOverworldNPCObject6_ChatTriggered	0
-0x02005cd9	data	eOverworldNPCObject6_TerminateScript_19	
-0x02005cda	data	eOverworldNPCObject6_Undetected_1a	
-0x02005cdb	data	eOverworldNPCObject6_Undetected_1b	
-0x02005cdc	data	eOverworldNPCObject6_TextScriptIndex	
+0x02005cd9	data	eOverworldNPCObject6_TerminateScript_19	3
+0x02005cda	data	eOverworldNPCObject6_Undetected_1a	0
+0x02005cdb	data	eOverworldNPCObject6_Undetected_1b	0
+0x02005cdc	data	eOverworldNPCObject6_TextScriptIndex	3
 0x02005cdd	data	eOverworldNPCObject6_CurActionBackup	3
 0x02005cde	data	eOverworldNPCObject6_MovementFlagBackup	3
-0x02005cdf	data	eOverworldNPCObject6_TerminateScript_1f	
-0x02005ce0	data	eOverworldNPCObject6_Timer	
+0x02005cdf	data	eOverworldNPCObject6_TerminateScript_1f	3
+0x02005ce0	data	eOverworldNPCObject6_Timer	2
 0x02005ce2	data	eOverworldNPCObject6_Timer_22	1
-0x02005ce4	data	eOverworldNPCObject6_Coords	
-0x02005ce6	data	eOverworldNPCObject6_X16	
-0x02005ce8	data	eOverworldNPCObject6_Y	
-0x02005cea	data	eOverworldNPCObject6_Y16	
-0x02005cec	data	eOverworldNPCObject6_Z	
-0x02005cee	data	eOverworldNPCObject6_Z16	
-0x02005cf0	data	eOverworldNPCObject6_NextX	
-0x02005cf4	data	eOverworldNPCObject6_NextY	
-0x02005cf8	data	eOverworldNPCObject6_NextZ	
-0x02005cfc	data	eOverworldNPCObject6_NPCSprite	
-0x02005cfe	data	eOverworldNPCObject6_NPCSpriteUpdate	
-0x02005d00	data	eOverworldNPCObject6_DeltaX	
-0x02005d04	data	eOverworldNPCObject6_DeltaY	
-0x02005d08	data	eOverworldNPCObject6_DeltaZ	
+0x02005ce4	data	eOverworldNPCObject6_Coords	2
+0x02005ce6	data	eOverworldNPCObject6_X16	2
+0x02005ce8	data	eOverworldNPCObject6_Y	2
+0x02005cea	data	eOverworldNPCObject6_Y16	2
+0x02005cec	data	eOverworldNPCObject6_Z	2
+0x02005cee	data	eOverworldNPCObject6_Z16	2
+0x02005cf0	data	eOverworldNPCObject6_NextX	2
+0x02005cf4	data	eOverworldNPCObject6_NextY	2
+0x02005cf8	data	eOverworldNPCObject6_NextZ	2
+0x02005cfc	data	eOverworldNPCObject6_NPCSprite	3
+0x02005cfe	data	eOverworldNPCObject6_NPCSpriteUpdate	3
+0x02005d00	data	eOverworldNPCObject6_DeltaX	2
+0x02005d04	data	eOverworldNPCObject6_DeltaY	2
+0x02005d08	data	eOverworldNPCObject6_DeltaZ	2
 0x02005d0c	data	eOverworldNPCObject6_AnimationScriptPtr	0
 0x02005d10	data	eOverworldNPCObject6_BusyFlag	3
 0x02005d14	data	eOverworldNPCObject6_InteractionAreaPtr	2
-0x02005d18	data	eOverworldNPCObject6_InteractionAreaHandle	
+0x02005d18	data	eOverworldNPCObject6_InteractionAreaHandle	3
 0x02005d1c	data	eOverworldNPCObject6_UnkNPCScriptPtr_5c	1
 0x02005d20	data	eOverworldNPCObject6_UnkFlags_60	1
 0x02005d24	data	eOverworldNPCObject6_LayerPriorityOverride	0
 0x02005d28	data	eOverworldNPCObject6_HiddenOAMPieces	0
 0x02005d2c	data	eOverworldNPCObject6_HiddenOAMPiecesUpdate	0
 0x02005d30	data	eOverworldNPCObject6_NextYBackup	3
-0x02005d34	data	eOverworldNPCObject6_Unk_74	
+0x02005d34	data	eOverworldNPCObject6_Unk_74	2
 0x02005d38	data	eOverworldNPCObject6_NPCSpriteCategory	0
-0x02005d3c	data	eOverworldNPCObject6_Undetected_7c	
+0x02005d3c	data	eOverworldNPCObject6_Undetected_7c	2
 0x02005d40	data	eOverworldNPCObject6_CutsceneVarIndexToWaitFor	0
 0x02005d41	data	eOverworldNPCObject6_MovementDirectionReload	0
 0x02005d42	data	eOverworldNPCObject6_MovementSpeedReload	0
@@ -14661,7 +14661,7 @@
 0x02005d8c	data	eOverworldNPCObject6_SpriteData_ScriptParam	2
 0x02005d90	data	eOverworldNPCObject6_SpriteData_SpriteFlags4Ptr	1
 0x02005d94	data	eOverworldNPCObject6_SpriteData_ScratchByte	1
-0x02005d98	data	eOverworldNPCObject6_End	
+0x02005d98	data	eOverworldNPCObject6_End	1
 0x02005d99	data	eOverworldNPCObject7_Index	1
 0x02005d9a	data	eOverworldNPCObject7_SpriteOffset	0
 0x02005d9b	data	eOverworldNPCObject7_ListIndex	1
@@ -14671,7 +14671,7 @@
 0x02005d9f	data	eOverworldNPCObject7_MovementCoordOffset	3
 0x02005da0	data	eOverworldNPCObject7_CurState	1
 0x02005da1	data	eOverworldNPCObject7_CurAction	1
-0x02005da2	data	eOverworldNPCObject7_MovementFlag_0a	
+0x02005da2	data	eOverworldNPCObject7_MovementFlag_0a	2
 0x02005da3	data	eOverworldNPCObject7_ScriptPauseFlag	2
 0x02005da4	data	eOverworldNPCObject7_CollisionRadius	1
 0x02005da5	data	eOverworldNPCObject7_ZReach	0
@@ -14681,9 +14681,9 @@
 0x02005da9	data	eOverworldNPCObject7_CenterOffsetX	0
 0x02005daa	data	eOverworldNPCObject7_CenterOffsetY	0
 0x02005dab	data	eOverworldNPCObject7_CenterOffsetZ	0
-0x02005dac	data	eOverworldNPCObject7_AnimationSelect	
-0x02005dad	data	eOverworldNPCObject7_AnimationSelectUpdate	
-0x02005dae	data	eOverworldNPCObject7_PaletteIndex	
+0x02005dac	data	eOverworldNPCObject7_AnimationSelect	2
+0x02005dad	data	eOverworldNPCObject7_AnimationSelectUpdate	3
+0x02005dae	data	eOverworldNPCObject7_PaletteIndex	3
 0x02005daf	data	eOverworldNPCObject7_InteractionLocked	1
 0x02005db0	data	eOverworldNPCObject7_ChatTriggered	1
 0x02005db1	data	eOverworldNPCObject7_TerminateScript_19	2
@@ -14695,24 +14695,24 @@
 0x02005db7	data	eOverworldNPCObject7_TerminateScript_1f	2
 0x02005db8	data	eOverworldNPCObject7_Timer	2
 0x02005dba	data	eOverworldNPCObject7_Timer_22	0
-0x02005dbc	data	eOverworldNPCObject7_Coords	
+0x02005dbc	data	eOverworldNPCObject7_Coords	2
 0x02005dbe	data	eOverworldNPCObject7_X16	2
 0x02005dc0	data	eOverworldNPCObject7_Y	2
 0x02005dc2	data	eOverworldNPCObject7_Y16	2
 0x02005dc4	data	eOverworldNPCObject7_Z	2
 0x02005dc6	data	eOverworldNPCObject7_Z16	2
-0x02005dc8	data	eOverworldNPCObject7_NextX	
-0x02005dcc	data	eOverworldNPCObject7_NextY	
-0x02005dd0	data	eOverworldNPCObject7_NextZ	
-0x02005dd4	data	eOverworldNPCObject7_NPCSprite	
-0x02005dd6	data	eOverworldNPCObject7_NPCSpriteUpdate	
-0x02005dd8	data	eOverworldNPCObject7_DeltaX	
-0x02005ddc	data	eOverworldNPCObject7_DeltaY	
-0x02005de0	data	eOverworldNPCObject7_DeltaZ	
+0x02005dc8	data	eOverworldNPCObject7_NextX	2
+0x02005dcc	data	eOverworldNPCObject7_NextY	2
+0x02005dd0	data	eOverworldNPCObject7_NextZ	2
+0x02005dd4	data	eOverworldNPCObject7_NPCSprite	3
+0x02005dd6	data	eOverworldNPCObject7_NPCSpriteUpdate	3
+0x02005dd8	data	eOverworldNPCObject7_DeltaX	2
+0x02005ddc	data	eOverworldNPCObject7_DeltaY	2
+0x02005de0	data	eOverworldNPCObject7_DeltaZ	2
 0x02005de4	data	eOverworldNPCObject7_AnimationScriptPtr	2
 0x02005de8	data	eOverworldNPCObject7_BusyFlag	3
 0x02005dec	data	eOverworldNPCObject7_InteractionAreaPtr	2
-0x02005df0	data	eOverworldNPCObject7_InteractionAreaHandle	
+0x02005df0	data	eOverworldNPCObject7_InteractionAreaHandle	3
 0x02005df4	data	eOverworldNPCObject7_UnkNPCScriptPtr_5c	0
 0x02005df8	data	eOverworldNPCObject7_UnkFlags_60	0
 0x02005dfc	data	eOverworldNPCObject7_LayerPriorityOverride	1
@@ -14753,7 +14753,7 @@
 0x02005e64	data	eOverworldNPCObject7_SpriteData_ScriptParam	0
 0x02005e68	data	eOverworldNPCObject7_SpriteData_SpriteFlags4Ptr	0
 0x02005e6c	data	eOverworldNPCObject7_SpriteData_ScratchByte	0
-0x02005e70	data	eOverworldNPCObject7_End	
+0x02005e70	data	eOverworldNPCObject7_End	1
 0x02005e71	data	eOverworldNPCObject8_Index	1
 0x02005e72	data	eOverworldNPCObject8_SpriteOffset	0
 0x02005e73	data	eOverworldNPCObject8_ListIndex	1
@@ -15868,18 +15868,18 @@
 0x020094d6	data	eGFXAnimState0_Param2	1
 0x020094d7	data	eGFXAnimState0_Param3	1
 0x020094d8	data	eGFXAnimState0_End	0
-0x020094d9	data	eGFXAnimState1_Index	
-0x020094da	data	eGFXAnimState1_Timer	
+0x020094d9	data	eGFXAnimState1_Index	3
+0x020094da	data	eGFXAnimState1_Timer	2
 0x020094dc	data	eGFXAnimState1_LoopAddress	2
 0x020094e0	data	eGFXAnimState1_CommandPos	2
 0x020094e4	data	eGFXAnimState1_Param0	1
-0x020094e8	data	eGFXAnimState1_Param1	
+0x020094e8	data	eGFXAnimState1_Param1	2
 0x020094ec	data	eGFXAnimState1_Command	2
 0x020094ed	data	eGFXAnimState1_IndexRedundant	1
-0x020094ee	data	eGFXAnimState1_Param2	
-0x020094ef	data	eGFXAnimState1_Param3	
-0x020094f0	data	eGFXAnimState1_End	
-0x020094f1	data	eGFXAnimState2_Index	
+0x020094ee	data	eGFXAnimState1_Param2	2
+0x020094ef	data	eGFXAnimState1_Param3	2
+0x020094f0	data	eGFXAnimState1_End	1
+0x020094f1	data	eGFXAnimState2_Index	3
 0x020094f2	data	eGFXAnimState2_Timer	2
 0x020094f4	data	eGFXAnimState2_LoopAddress	2
 0x020094f8	data	eGFXAnimState2_CommandPos	2
@@ -15889,7 +15889,7 @@
 0x02009505	data	eGFXAnimState2_IndexRedundant	1
 0x02009506	data	eGFXAnimState2_Param2	2
 0x02009507	data	eGFXAnimState2_Param3	2
-0x02009508	data	eGFXAnimState2_End	
+0x02009508	data	eGFXAnimState2_End	1
 0x02009509	data	eGFXAnimState3_Index	3
 0x0200950a	data	eGFXAnimState3_Timer	2
 0x0200950c	data	eGFXAnimState3_LoopAddress	2
@@ -15978,83 +15978,83 @@
 0x020095c6	data	eGFXAnimState10_Param2	1
 0x020095c7	data	eGFXAnimState10_Param3	1
 0x020095c8	data	eGFXAnimState10_End	0
-0x020095c9	data	eGFXAnimState11_Index	
-0x020095ca	data	eGFXAnimState11_Timer	
+0x020095c9	data	eGFXAnimState11_Index	3
+0x020095ca	data	eGFXAnimState11_Timer	2
 0x020095cc	data	eGFXAnimState11_LoopAddress	0
 0x020095d0	data	eGFXAnimState11_CommandPos	0
 0x020095d4	data	eGFXAnimState11_Param0	0
-0x020095d8	data	eGFXAnimState11_Param1	
+0x020095d8	data	eGFXAnimState11_Param1	2
 0x020095dc	data	eGFXAnimState11_Command	0
 0x020095dd	data	eGFXAnimState11_IndexRedundant	0
-0x020095de	data	eGFXAnimState11_Param2	
-0x020095df	data	eGFXAnimState11_Param3	
-0x020095e0	data	eGFXAnimState11_End	
-0x020095e1	data	eGFXAnimState12_Index	
-0x020095e2	data	eGFXAnimState12_Timer	
+0x020095de	data	eGFXAnimState11_Param2	2
+0x020095df	data	eGFXAnimState11_Param3	2
+0x020095e0	data	eGFXAnimState11_End	1
+0x020095e1	data	eGFXAnimState12_Index	3
+0x020095e2	data	eGFXAnimState12_Timer	2
 0x020095e4	data	eGFXAnimState12_LoopAddress	0
 0x020095e8	data	eGFXAnimState12_CommandPos	0
 0x020095ec	data	eGFXAnimState12_Param0	0
-0x020095f0	data	eGFXAnimState12_Param1	
+0x020095f0	data	eGFXAnimState12_Param1	2
 0x020095f4	data	eGFXAnimState12_Command	0
 0x020095f5	data	eGFXAnimState12_IndexRedundant	0
-0x020095f6	data	eGFXAnimState12_Param2	
-0x020095f7	data	eGFXAnimState12_Param3	
-0x020095f8	data	eGFXAnimState12_End	
-0x020095f9	data	eGFXAnimState13_Index	
-0x020095fa	data	eGFXAnimState13_Timer	
+0x020095f6	data	eGFXAnimState12_Param2	2
+0x020095f7	data	eGFXAnimState12_Param3	2
+0x020095f8	data	eGFXAnimState12_End	1
+0x020095f9	data	eGFXAnimState13_Index	3
+0x020095fa	data	eGFXAnimState13_Timer	2
 0x020095fc	data	eGFXAnimState13_LoopAddress	0
 0x02009600	data	eGFXAnimState13_CommandPos	0
 0x02009604	data	eGFXAnimState13_Param0	0
-0x02009608	data	eGFXAnimState13_Param1	
+0x02009608	data	eGFXAnimState13_Param1	2
 0x0200960c	data	eGFXAnimState13_Command	0
 0x0200960d	data	eGFXAnimState13_IndexRedundant	0
-0x0200960e	data	eGFXAnimState13_Param2	
-0x0200960f	data	eGFXAnimState13_Param3	
-0x02009610	data	eGFXAnimState13_End	
-0x02009611	data	eGFXAnimState14_Index	
-0x02009612	data	eGFXAnimState14_Timer	
+0x0200960e	data	eGFXAnimState13_Param2	2
+0x0200960f	data	eGFXAnimState13_Param3	2
+0x02009610	data	eGFXAnimState13_End	1
+0x02009611	data	eGFXAnimState14_Index	3
+0x02009612	data	eGFXAnimState14_Timer	2
 0x02009614	data	eGFXAnimState14_LoopAddress	0
 0x02009618	data	eGFXAnimState14_CommandPos	0
 0x0200961c	data	eGFXAnimState14_Param0	0
-0x02009620	data	eGFXAnimState14_Param1	
+0x02009620	data	eGFXAnimState14_Param1	2
 0x02009624	data	eGFXAnimState14_Command	0
 0x02009625	data	eGFXAnimState14_IndexRedundant	0
-0x02009626	data	eGFXAnimState14_Param2	
-0x02009627	data	eGFXAnimState14_Param3	
-0x02009628	data	eGFXAnimState14_End	
-0x02009629	data	eGFXAnimState15_Index	
-0x0200962a	data	eGFXAnimState15_Timer	
+0x02009626	data	eGFXAnimState14_Param2	2
+0x02009627	data	eGFXAnimState14_Param3	2
+0x02009628	data	eGFXAnimState14_End	1
+0x02009629	data	eGFXAnimState15_Index	3
+0x0200962a	data	eGFXAnimState15_Timer	2
 0x0200962c	data	eGFXAnimState15_LoopAddress	2
 0x02009630	data	eGFXAnimState15_CommandPos	0
 0x02009634	data	eGFXAnimState15_Param0	1
-0x02009638	data	eGFXAnimState15_Param1	
+0x02009638	data	eGFXAnimState15_Param1	2
 0x0200963c	data	eGFXAnimState15_Command	0
 0x0200963d	data	eGFXAnimState15_IndexRedundant	1
-0x0200963e	data	eGFXAnimState15_Param2	
-0x0200963f	data	eGFXAnimState15_Param3	
-0x02009640	data	eGFXAnimState15_End	
-0x02009641	data	eGFXAnimState16_Index	
-0x02009642	data	eGFXAnimState16_Timer	
+0x0200963e	data	eGFXAnimState15_Param2	2
+0x0200963f	data	eGFXAnimState15_Param3	2
+0x02009640	data	eGFXAnimState15_End	1
+0x02009641	data	eGFXAnimState16_Index	3
+0x02009642	data	eGFXAnimState16_Timer	2
 0x02009644	data	eGFXAnimState16_LoopAddress	2
 0x02009648	data	eGFXAnimState16_CommandPos	2
 0x0200964c	data	eGFXAnimState16_Param0	1
-0x02009650	data	eGFXAnimState16_Param1	
+0x02009650	data	eGFXAnimState16_Param1	2
 0x02009654	data	eGFXAnimState16_Command	2
 0x02009655	data	eGFXAnimState16_IndexRedundant	1
-0x02009656	data	eGFXAnimState16_Param2	
-0x02009657	data	eGFXAnimState16_Param3	
-0x02009658	data	eGFXAnimState16_End	
-0x02009659	data	eGFXAnimState17_Index	
-0x0200965a	data	eGFXAnimState17_Timer	
+0x02009656	data	eGFXAnimState16_Param2	2
+0x02009657	data	eGFXAnimState16_Param3	2
+0x02009658	data	eGFXAnimState16_End	1
+0x02009659	data	eGFXAnimState17_Index	3
+0x0200965a	data	eGFXAnimState17_Timer	2
 0x0200965c	data	eGFXAnimState17_LoopAddress	0
 0x02009660	data	eGFXAnimState17_CommandPos	2
 0x02009664	data	eGFXAnimState17_Param0	1
-0x02009668	data	eGFXAnimState17_Param1	
+0x02009668	data	eGFXAnimState17_Param1	2
 0x0200966c	data	eGFXAnimState17_Command	2
 0x0200966d	data	eGFXAnimState17_IndexRedundant	1
-0x0200966e	data	eGFXAnimState17_Param2	
-0x0200966f	data	eGFXAnimState17_Param3	
-0x02009670	data	eGFXAnimState17_End	
+0x0200966e	data	eGFXAnimState17_Param2	2
+0x0200966f	data	eGFXAnimState17_Param3	2
+0x02009670	data	eGFXAnimState17_End	1
 0x02009690	data	eBGScrollCBCounters	0
 0x02009694	data	eBGScrollCBCounters_Counter1	0
 0x02009698	data	eBGScrollCBCountersEnd	0
@@ -17047,7 +17047,7 @@
 0x0201204b	data	eOverworldMapObject3_ListIndex	0
 0x0201204c	data	eOverworldMapObject3_ObjectID	0
 0x02012050	data	eOverworldMapObject3_ObjectPtr	2
-0x02012054	data	eOverworldMapObject3_Coords	
+0x02012054	data	eOverworldMapObject3_Coords	1
 0x02012058	data	eOverworldMapObject3_Y	0
 0x0201205c	data	eOverworldMapObject3_Z	0
 0x02012088	data	eOverworldMapObject3_SpriteData	0
@@ -17073,13 +17073,13 @@
 0x020120b4	data	eOverworldMapObject3_SpriteData_ScriptParam	0
 0x020120b8	data	eOverworldMapObject3_SpriteData_SpriteFlags4Ptr	0
 0x020120bc	data	eOverworldMapObject3_SpriteData_ScratchByte	0
-0x020120c0	data	eOverworldMapObject3_End	
+0x020120c0	data	eOverworldMapObject3_End	1
 0x020120c1	data	eOverworldMapObject4_Index	0
 0x020120c2	data	eOverworldMapObject4_SpriteOffset	0
 0x020120c3	data	eOverworldMapObject4_ListIndex	0
 0x020120c4	data	eOverworldMapObject4_ObjectID	0
 0x020120c8	data	eOverworldMapObject4_ObjectPtr	2
-0x020120cc	data	eOverworldMapObject4_Coords	
+0x020120cc	data	eOverworldMapObject4_Coords	1
 0x020120d0	data	eOverworldMapObject4_Y	0
 0x020120d4	data	eOverworldMapObject4_Z	0
 0x02012100	data	eOverworldMapObject4_SpriteData	0
@@ -17105,13 +17105,13 @@
 0x0201212c	data	eOverworldMapObject4_SpriteData_ScriptParam	0
 0x02012130	data	eOverworldMapObject4_SpriteData_SpriteFlags4Ptr	0
 0x02012134	data	eOverworldMapObject4_SpriteData_ScratchByte	0
-0x02012138	data	eOverworldMapObject4_End	
+0x02012138	data	eOverworldMapObject4_End	1
 0x02012139	data	eOverworldMapObject5_Index	0
 0x0201213a	data	eOverworldMapObject5_SpriteOffset	0
 0x0201213b	data	eOverworldMapObject5_ListIndex	0
 0x0201213c	data	eOverworldMapObject5_ObjectID	0
 0x02012140	data	eOverworldMapObject5_ObjectPtr	2
-0x02012144	data	eOverworldMapObject5_Coords	
+0x02012144	data	eOverworldMapObject5_Coords	1
 0x02012148	data	eOverworldMapObject5_Y	0
 0x0201214c	data	eOverworldMapObject5_Z	0
 0x02012178	data	eOverworldMapObject5_SpriteData	0
@@ -18033,13 +18033,13 @@
 0x02012ec4	data	eOverworldMapObject33_SpriteData_ScriptParam	0
 0x02012ec8	data	eOverworldMapObject33_SpriteData_SpriteFlags4Ptr	0
 0x02012ecc	data	eOverworldMapObject33_SpriteData_ScratchByte	0
-0x02012ed0	data	eOverworldMapObject33_End	
+0x02012ed0	data	eOverworldMapObject33_End	1
 0x02012ed1	data	eOverworldMapObject34_Index	0
 0x02012ed2	data	eOverworldMapObject34_SpriteOffset	0
 0x02012ed3	data	eOverworldMapObject34_ListIndex	0
 0x02012ed4	data	eOverworldMapObject34_ObjectID	0
 0x02012ed8	data	eOverworldMapObject34_ObjectPtr	2
-0x02012edc	data	eOverworldMapObject34_Coords	
+0x02012edc	data	eOverworldMapObject34_Coords	1
 0x02012ee0	data	eOverworldMapObject34_Y	0
 0x02012ee4	data	eOverworldMapObject34_Z	0
 0x02012f10	data	eOverworldMapObject34_SpriteData	0
@@ -18065,13 +18065,13 @@
 0x02012f3c	data	eOverworldMapObject34_SpriteData_ScriptParam	0
 0x02012f40	data	eOverworldMapObject34_SpriteData_SpriteFlags4Ptr	0
 0x02012f44	data	eOverworldMapObject34_SpriteData_ScratchByte	0
-0x02012f48	data	eOverworldMapObject34_End	
+0x02012f48	data	eOverworldMapObject34_End	1
 0x02012f49	data	eOverworldMapObject35_Index	0
 0x02012f4a	data	eOverworldMapObject35_SpriteOffset	0
 0x02012f4b	data	eOverworldMapObject35_ListIndex	0
 0x02012f4c	data	eOverworldMapObject35_ObjectID	0
 0x02012f50	data	eOverworldMapObject35_ObjectPtr	2
-0x02012f54	data	eOverworldMapObject35_Coords	
+0x02012f54	data	eOverworldMapObject35_Coords	1
 0x02012f58	data	eOverworldMapObject35_Y	0
 0x02012f5c	data	eOverworldMapObject35_Z	0
 0x02012f88	data	eOverworldMapObject35_SpriteData	0
@@ -18097,13 +18097,13 @@
 0x02012fb4	data	eOverworldMapObject35_SpriteData_ScriptParam	0
 0x02012fb8	data	eOverworldMapObject35_SpriteData_SpriteFlags4Ptr	0
 0x02012fbc	data	eOverworldMapObject35_SpriteData_ScratchByte	0
-0x02012fc0	data	eOverworldMapObject35_End	
+0x02012fc0	data	eOverworldMapObject35_End	1
 0x02012fc1	data	eOverworldMapObject36_Index	1
 0x02012fc2	data	eOverworldMapObject36_SpriteOffset	1
 0x02012fc3	data	eOverworldMapObject36_ListIndex	1
 0x02012fc4	data	eOverworldMapObject36_ObjectID	2
 0x02012fc8	data	eOverworldMapObject36_ObjectPtr	2
-0x02012fcc	data	eOverworldMapObject36_Coords	
+0x02012fcc	data	eOverworldMapObject36_Coords	1
 0x02012fd0	data	eOverworldMapObject36_Y	1
 0x02012fd4	data	eOverworldMapObject36_Z	1
 0x02013000	data	eOverworldMapObject36_SpriteData	2
@@ -18129,13 +18129,13 @@
 0x0201302c	data	eOverworldMapObject36_SpriteData_ScriptParam	0
 0x02013030	data	eOverworldMapObject36_SpriteData_SpriteFlags4Ptr	1
 0x02013034	data	eOverworldMapObject36_SpriteData_ScratchByte	0
-0x02013038	data	eOverworldMapObject36_End	
+0x02013038	data	eOverworldMapObject36_End	1
 0x02013039	data	eOverworldMapObject37_Index	0
 0x0201303a	data	eOverworldMapObject37_SpriteOffset	0
 0x0201303b	data	eOverworldMapObject37_ListIndex	0
 0x0201303c	data	eOverworldMapObject37_ObjectID	0
 0x02013040	data	eOverworldMapObject37_ObjectPtr	3
-0x02013044	data	eOverworldMapObject37_Coords	
+0x02013044	data	eOverworldMapObject37_Coords	1
 0x02013048	data	eOverworldMapObject37_Y	0
 0x0201304c	data	eOverworldMapObject37_Z	0
 0x02013078	data	eOverworldMapObject37_SpriteData	0
@@ -18161,13 +18161,13 @@
 0x020130a4	data	eOverworldMapObject37_SpriteData_ScriptParam	0
 0x020130a8	data	eOverworldMapObject37_SpriteData_SpriteFlags4Ptr	0
 0x020130ac	data	eOverworldMapObject37_SpriteData_ScratchByte	1
-0x020130b0	data	eOverworldMapObject37_End	
+0x020130b0	data	eOverworldMapObject37_End	1
 0x020130b1	data	eOverworldMapObject38_Index	0
 0x020130b2	data	eOverworldMapObject38_SpriteOffset	0
 0x020130b3	data	eOverworldMapObject38_ListIndex	0
 0x020130b4	data	eOverworldMapObject38_ObjectID	0
 0x020130b8	data	eOverworldMapObject38_ObjectPtr	2
-0x020130bc	data	eOverworldMapObject38_Coords	
+0x020130bc	data	eOverworldMapObject38_Coords	1
 0x020130c0	data	eOverworldMapObject38_Y	0
 0x020130c4	data	eOverworldMapObject38_Z	0
 0x020130f0	data	eOverworldMapObject38_SpriteData	0
@@ -18193,13 +18193,13 @@
 0x0201311c	data	eOverworldMapObject38_SpriteData_ScriptParam	0
 0x02013120	data	eOverworldMapObject38_SpriteData_SpriteFlags4Ptr	0
 0x02013124	data	eOverworldMapObject38_SpriteData_ScratchByte	0
-0x02013128	data	eOverworldMapObject38_End	
+0x02013128	data	eOverworldMapObject38_End	1
 0x02013129	data	eOverworldMapObject39_Index	0
 0x0201312a	data	eOverworldMapObject39_SpriteOffset	0
 0x0201312b	data	eOverworldMapObject39_ListIndex	0
 0x0201312c	data	eOverworldMapObject39_ObjectID	0
 0x02013130	data	eOverworldMapObject39_ObjectPtr	2
-0x02013134	data	eOverworldMapObject39_Coords	
+0x02013134	data	eOverworldMapObject39_Coords	1
 0x02013138	data	eOverworldMapObject39_Y	0
 0x0201313c	data	eOverworldMapObject39_Z	0
 0x02013168	data	eOverworldMapObject39_SpriteData	0
@@ -18225,13 +18225,13 @@
 0x02013194	data	eOverworldMapObject39_SpriteData_ScriptParam	0
 0x02013198	data	eOverworldMapObject39_SpriteData_SpriteFlags4Ptr	0
 0x0201319c	data	eOverworldMapObject39_SpriteData_ScratchByte	0
-0x020131a0	data	eOverworldMapObject39_End	
+0x020131a0	data	eOverworldMapObject39_End	1
 0x020131a1	data	eOverworldMapObject40_Index	0
 0x020131a2	data	eOverworldMapObject40_SpriteOffset	0
 0x020131a3	data	eOverworldMapObject40_ListIndex	0
 0x020131a4	data	eOverworldMapObject40_ObjectID	0
 0x020131a8	data	eOverworldMapObject40_ObjectPtr	2
-0x020131ac	data	eOverworldMapObject40_Coords	
+0x020131ac	data	eOverworldMapObject40_Coords	1
 0x020131b0	data	eOverworldMapObject40_Y	0
 0x020131b4	data	eOverworldMapObject40_Z	0
 0x020131e0	data	eOverworldMapObject40_SpriteData	0
@@ -18257,13 +18257,13 @@
 0x0201320c	data	eOverworldMapObject40_SpriteData_ScriptParam	0
 0x02013210	data	eOverworldMapObject40_SpriteData_SpriteFlags4Ptr	0
 0x02013214	data	eOverworldMapObject40_SpriteData_ScratchByte	0
-0x02013218	data	eOverworldMapObject40_End	
+0x02013218	data	eOverworldMapObject40_End	1
 0x02013219	data	eOverworldMapObject41_Index	0
 0x0201321a	data	eOverworldMapObject41_SpriteOffset	0
 0x0201321b	data	eOverworldMapObject41_ListIndex	0
 0x0201321c	data	eOverworldMapObject41_ObjectID	0
 0x02013220	data	eOverworldMapObject41_ObjectPtr	2
-0x02013224	data	eOverworldMapObject41_Coords	
+0x02013224	data	eOverworldMapObject41_Coords	1
 0x02013228	data	eOverworldMapObject41_Y	0
 0x0201322c	data	eOverworldMapObject41_Z	0
 0x02013258	data	eOverworldMapObject41_SpriteData	0
@@ -18289,13 +18289,13 @@
 0x02013284	data	eOverworldMapObject41_SpriteData_ScriptParam	0
 0x02013288	data	eOverworldMapObject41_SpriteData_SpriteFlags4Ptr	0
 0x0201328c	data	eOverworldMapObject41_SpriteData_ScratchByte	0
-0x02013290	data	eOverworldMapObject41_End	
+0x02013290	data	eOverworldMapObject41_End	1
 0x02013291	data	eOverworldMapObject42_Index	0
 0x02013292	data	eOverworldMapObject42_SpriteOffset	0
 0x02013293	data	eOverworldMapObject42_ListIndex	0
 0x02013294	data	eOverworldMapObject42_ObjectID	0
 0x02013298	data	eOverworldMapObject42_ObjectPtr	2
-0x0201329c	data	eOverworldMapObject42_Coords	
+0x0201329c	data	eOverworldMapObject42_Coords	1
 0x020132a0	data	eOverworldMapObject42_Y	0
 0x020132a4	data	eOverworldMapObject42_Z	1
 0x020132d0	data	eOverworldMapObject42_SpriteData	0
@@ -18321,13 +18321,13 @@
 0x020132fc	data	eOverworldMapObject42_SpriteData_ScriptParam	0
 0x02013300	data	eOverworldMapObject42_SpriteData_SpriteFlags4Ptr	0
 0x02013304	data	eOverworldMapObject42_SpriteData_ScratchByte	0
-0x02013308	data	eOverworldMapObject42_End	
+0x02013308	data	eOverworldMapObject42_End	1
 0x02013309	data	eOverworldMapObject43_Index	1
 0x0201330a	data	eOverworldMapObject43_SpriteOffset	2
 0x0201330b	data	eOverworldMapObject43_ListIndex	1
 0x0201330c	data	eOverworldMapObject43_ObjectID	2
 0x02013310	data	eOverworldMapObject43_ObjectPtr	2
-0x02013314	data	eOverworldMapObject43_Coords	
+0x02013314	data	eOverworldMapObject43_Coords	1
 0x02013318	data	eOverworldMapObject43_Y	0
 0x0201331c	data	eOverworldMapObject43_Z	0
 0x02013348	data	eOverworldMapObject43_SpriteData	2
@@ -18353,13 +18353,13 @@
 0x02013374	data	eOverworldMapObject43_SpriteData_ScriptParam	2
 0x02013378	data	eOverworldMapObject43_SpriteData_SpriteFlags4Ptr	1
 0x0201337c	data	eOverworldMapObject43_SpriteData_ScratchByte	1
-0x02013380	data	eOverworldMapObject43_End	
+0x02013380	data	eOverworldMapObject43_End	1
 0x02013381	data	eOverworldMapObject44_Index	0
 0x02013382	data	eOverworldMapObject44_SpriteOffset	0
 0x02013383	data	eOverworldMapObject44_ListIndex	0
 0x02013384	data	eOverworldMapObject44_ObjectID	0
 0x02013388	data	eOverworldMapObject44_ObjectPtr	2
-0x0201338c	data	eOverworldMapObject44_Coords	
+0x0201338c	data	eOverworldMapObject44_Coords	1
 0x02013390	data	eOverworldMapObject44_Y	0
 0x02013394	data	eOverworldMapObject44_Z	0
 0x020133c0	data	eOverworldMapObject44_SpriteData	0
@@ -18385,13 +18385,13 @@
 0x020133ec	data	eOverworldMapObject44_SpriteData_ScriptParam	1
 0x020133f0	data	eOverworldMapObject44_SpriteData_SpriteFlags4Ptr	1
 0x020133f4	data	eOverworldMapObject44_SpriteData_ScratchByte	1
-0x020133f8	data	eOverworldMapObject44_End	
+0x020133f8	data	eOverworldMapObject44_End	1
 0x020133f9	data	eOverworldMapObject45_Index	0
 0x020133fa	data	eOverworldMapObject45_SpriteOffset	0
 0x020133fb	data	eOverworldMapObject45_ListIndex	0
 0x020133fc	data	eOverworldMapObject45_ObjectID	0
 0x02013400	data	eOverworldMapObject45_ObjectPtr	2
-0x02013404	data	eOverworldMapObject45_Coords	
+0x02013404	data	eOverworldMapObject45_Coords	1
 0x02013408	data	eOverworldMapObject45_Y	0
 0x0201340c	data	eOverworldMapObject45_Z	0
 0x02013438	data	eOverworldMapObject45_SpriteData	0
@@ -18417,13 +18417,13 @@
 0x02013464	data	eOverworldMapObject45_SpriteData_ScriptParam	1
 0x02013468	data	eOverworldMapObject45_SpriteData_SpriteFlags4Ptr	1
 0x0201346c	data	eOverworldMapObject45_SpriteData_ScratchByte	1
-0x02013470	data	eOverworldMapObject45_End	
+0x02013470	data	eOverworldMapObject45_End	1
 0x02013471	data	eOverworldMapObject46_Index	0
 0x02013472	data	eOverworldMapObject46_SpriteOffset	0
 0x02013473	data	eOverworldMapObject46_ListIndex	0
 0x02013474	data	eOverworldMapObject46_ObjectID	0
 0x02013478	data	eOverworldMapObject46_ObjectPtr	2
-0x0201347c	data	eOverworldMapObject46_Coords	
+0x0201347c	data	eOverworldMapObject46_Coords	1
 0x02013480	data	eOverworldMapObject46_Y	0
 0x02013484	data	eOverworldMapObject46_Z	0
 0x020134b0	data	eOverworldMapObject46_SpriteData	0
@@ -18449,13 +18449,13 @@
 0x020134dc	data	eOverworldMapObject46_SpriteData_ScriptParam	0
 0x020134e0	data	eOverworldMapObject46_SpriteData_SpriteFlags4Ptr	0
 0x020134e4	data	eOverworldMapObject46_SpriteData_ScratchByte	0
-0x020134e8	data	eOverworldMapObject46_End	
+0x020134e8	data	eOverworldMapObject46_End	1
 0x020134e9	data	eOverworldMapObject47_Index	0
 0x020134ea	data	eOverworldMapObject47_SpriteOffset	0
 0x020134eb	data	eOverworldMapObject47_ListIndex	0
 0x020134ec	data	eOverworldMapObject47_ObjectID	0
 0x020134f0	data	eOverworldMapObject47_ObjectPtr	2
-0x020134f4	data	eOverworldMapObject47_Coords	
+0x020134f4	data	eOverworldMapObject47_Coords	1
 0x020134f8	data	eOverworldMapObject47_Y	0
 0x020134fc	data	eOverworldMapObject47_Z	0
 0x02013528	data	eOverworldMapObject47_SpriteData	0
@@ -18481,13 +18481,13 @@
 0x02013554	data	eOverworldMapObject47_SpriteData_ScriptParam	0
 0x02013558	data	eOverworldMapObject47_SpriteData_SpriteFlags4Ptr	0
 0x0201355c	data	eOverworldMapObject47_SpriteData_ScratchByte	0
-0x02013560	data	eOverworldMapObject47_End	
+0x02013560	data	eOverworldMapObject47_End	1
 0x02013561	data	eOverworldMapObject48_Index	0
 0x02013562	data	eOverworldMapObject48_SpriteOffset	0
 0x02013563	data	eOverworldMapObject48_ListIndex	0
 0x02013564	data	eOverworldMapObject48_ObjectID	0
 0x02013568	data	eOverworldMapObject48_ObjectPtr	2
-0x0201356c	data	eOverworldMapObject48_Coords	
+0x0201356c	data	eOverworldMapObject48_Coords	1
 0x02013570	data	eOverworldMapObject48_Y	0
 0x02013574	data	eOverworldMapObject48_Z	0
 0x020135a0	data	eOverworldMapObject48_SpriteData	0
@@ -18513,13 +18513,13 @@
 0x020135cc	data	eOverworldMapObject48_SpriteData_ScriptParam	0
 0x020135d0	data	eOverworldMapObject48_SpriteData_SpriteFlags4Ptr	0
 0x020135d4	data	eOverworldMapObject48_SpriteData_ScratchByte	0
-0x020135d8	data	eOverworldMapObject48_End	
+0x020135d8	data	eOverworldMapObject48_End	1
 0x020135d9	data	eOverworldMapObject49_Index	0
 0x020135da	data	eOverworldMapObject49_SpriteOffset	1
 0x020135db	data	eOverworldMapObject49_ListIndex	0
 0x020135dc	data	eOverworldMapObject49_ObjectID	0
 0x020135e0	data	eOverworldMapObject49_ObjectPtr	2
-0x020135e4	data	eOverworldMapObject49_Coords	
+0x020135e4	data	eOverworldMapObject49_Coords	1
 0x020135e8	data	eOverworldMapObject49_Y	1
 0x020135ec	data	eOverworldMapObject49_Z	1
 0x02013618	data	eOverworldMapObject49_SpriteData	0
@@ -18545,13 +18545,13 @@
 0x02013644	data	eOverworldMapObject49_SpriteData_ScriptParam	1
 0x02013648	data	eOverworldMapObject49_SpriteData_SpriteFlags4Ptr	1
 0x0201364c	data	eOverworldMapObject49_SpriteData_ScratchByte	1
-0x02013650	data	eOverworldMapObject49_End	
+0x02013650	data	eOverworldMapObject49_End	1
 0x02013651	data	eOverworldMapObject50_Index	0
 0x02013652	data	eOverworldMapObject50_SpriteOffset	0
 0x02013653	data	eOverworldMapObject50_ListIndex	0
 0x02013654	data	eOverworldMapObject50_ObjectID	0
 0x02013658	data	eOverworldMapObject50_ObjectPtr	3
-0x0201365c	data	eOverworldMapObject50_Coords	
+0x0201365c	data	eOverworldMapObject50_Coords	1
 0x02013660	data	eOverworldMapObject50_Y	0
 0x02013664	data	eOverworldMapObject50_Z	0
 0x02013690	data	eOverworldMapObject50_SpriteData	0
@@ -18577,13 +18577,13 @@
 0x020136bc	data	eOverworldMapObject50_SpriteData_ScriptParam	0
 0x020136c0	data	eOverworldMapObject50_SpriteData_SpriteFlags4Ptr	0
 0x020136c4	data	eOverworldMapObject50_SpriteData_ScratchByte	0
-0x020136c8	data	eOverworldMapObject50_End	
+0x020136c8	data	eOverworldMapObject50_End	1
 0x020136c9	data	eOverworldMapObject51_Index	0
 0x020136ca	data	eOverworldMapObject51_SpriteOffset	0
 0x020136cb	data	eOverworldMapObject51_ListIndex	0
 0x020136cc	data	eOverworldMapObject51_ObjectID	0
 0x020136d0	data	eOverworldMapObject51_ObjectPtr	3
-0x020136d4	data	eOverworldMapObject51_Coords	
+0x020136d4	data	eOverworldMapObject51_Coords	1
 0x020136d8	data	eOverworldMapObject51_Y	0
 0x020136dc	data	eOverworldMapObject51_Z	0
 0x02013708	data	eOverworldMapObject51_SpriteData	0
@@ -18609,13 +18609,13 @@
 0x02013734	data	eOverworldMapObject51_SpriteData_ScriptParam	0
 0x02013738	data	eOverworldMapObject51_SpriteData_SpriteFlags4Ptr	0
 0x0201373c	data	eOverworldMapObject51_SpriteData_ScratchByte	0
-0x02013740	data	eOverworldMapObject51_End	
+0x02013740	data	eOverworldMapObject51_End	1
 0x02013741	data	eOverworldMapObject52_Index	0
 0x02013742	data	eOverworldMapObject52_SpriteOffset	0
 0x02013743	data	eOverworldMapObject52_ListIndex	0
 0x02013744	data	eOverworldMapObject52_ObjectID	0
 0x02013748	data	eOverworldMapObject52_ObjectPtr	2
-0x0201374c	data	eOverworldMapObject52_Coords	
+0x0201374c	data	eOverworldMapObject52_Coords	1
 0x02013750	data	eOverworldMapObject52_Y	0
 0x02013754	data	eOverworldMapObject52_Z	0
 0x02013780	data	eOverworldMapObject52_SpriteData	0
@@ -18641,13 +18641,13 @@
 0x020137ac	data	eOverworldMapObject52_SpriteData_ScriptParam	0
 0x020137b0	data	eOverworldMapObject52_SpriteData_SpriteFlags4Ptr	0
 0x020137b4	data	eOverworldMapObject52_SpriteData_ScratchByte	0
-0x020137b8	data	eOverworldMapObject52_End	
+0x020137b8	data	eOverworldMapObject52_End	1
 0x020137b9	data	eOverworldMapObject53_Index	0
 0x020137ba	data	eOverworldMapObject53_SpriteOffset	0
 0x020137bb	data	eOverworldMapObject53_ListIndex	0
 0x020137bc	data	eOverworldMapObject53_ObjectID	0
 0x020137c0	data	eOverworldMapObject53_ObjectPtr	2
-0x020137c4	data	eOverworldMapObject53_Coords	
+0x020137c4	data	eOverworldMapObject53_Coords	1
 0x020137c8	data	eOverworldMapObject53_Y	0
 0x020137cc	data	eOverworldMapObject53_Z	0
 0x020137f8	data	eOverworldMapObject53_SpriteData	0
@@ -18673,13 +18673,13 @@
 0x02013824	data	eOverworldMapObject53_SpriteData_ScriptParam	0
 0x02013828	data	eOverworldMapObject53_SpriteData_SpriteFlags4Ptr	0
 0x0201382c	data	eOverworldMapObject53_SpriteData_ScratchByte	0
-0x02013830	data	eOverworldMapObject53_End	
+0x02013830	data	eOverworldMapObject53_End	1
 0x02013831	data	eOverworldMapObject54_Index	0
 0x02013832	data	eOverworldMapObject54_SpriteOffset	0
 0x02013833	data	eOverworldMapObject54_ListIndex	0
 0x02013834	data	eOverworldMapObject54_ObjectID	0
 0x02013838	data	eOverworldMapObject54_ObjectPtr	2
-0x0201383c	data	eOverworldMapObject54_Coords	
+0x0201383c	data	eOverworldMapObject54_Coords	1
 0x02013840	data	eOverworldMapObject54_Y	0
 0x02013844	data	eOverworldMapObject54_Z	0
 0x02013870	data	eOverworldMapObject54_SpriteData	0
@@ -18705,13 +18705,13 @@
 0x0201389c	data	eOverworldMapObject54_SpriteData_ScriptParam	0
 0x020138a0	data	eOverworldMapObject54_SpriteData_SpriteFlags4Ptr	0
 0x020138a4	data	eOverworldMapObject54_SpriteData_ScratchByte	0
-0x020138a8	data	eOverworldMapObject54_End	
+0x020138a8	data	eOverworldMapObject54_End	1
 0x020138a9	data	eOverworldMapObject55_Index	0
 0x020138aa	data	eOverworldMapObject55_SpriteOffset	0
 0x020138ab	data	eOverworldMapObject55_ListIndex	0
 0x020138ac	data	eOverworldMapObject55_ObjectID	0
 0x020138b0	data	eOverworldMapObject55_ObjectPtr	2
-0x020138b4	data	eOverworldMapObject55_Coords	
+0x020138b4	data	eOverworldMapObject55_Coords	1
 0x020138b8	data	eOverworldMapObject55_Y	0
 0x020138bc	data	eOverworldMapObject55_Z	0
 0x020138e8	data	eOverworldMapObject55_SpriteData	0
@@ -18737,7 +18737,7 @@
 0x02013914	data	eOverworldMapObject55_SpriteData_ScriptParam	0
 0x02013918	data	eOverworldMapObject55_SpriteData_SpriteFlags4Ptr	0
 0x0201391c	data	eOverworldMapObject55_SpriteData_ScratchByte	0
-0x02013920	data	eOverworldMapObject55_End	
+0x02013920	data	eOverworldMapObject55_End	1
 0x02013924	data	word_2013924	0
 0x02013926	data	byte_2013926	0
 0x02013927	data	byte_2013927	0
