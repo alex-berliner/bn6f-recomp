@@ -69,11 +69,16 @@ def pick(count: int) -> list[tuple[str, str]]:
     units = funcindex.unit_ranges(funcindex.LIFTED_DIR)
     find = funcindex.unit_finder(units)
     maps = coverage.load_maps(str(ROOT / "build" / "intervene" / "exec-maps-spare"))
-    known = {l.split("\t")[0] for l in (ROOT / "tools" / "traces" / "routes.tsv").read_text().splitlines()
-             if l.strip() and not l.startswith(("#", "name\t"))}   # the routes wf can replay (beastsp_r6 is r6a/b/c now)
-    maps = {r: pcs for r, pcs in maps.items() if r in known}
-    size = {r: (ROOT / "tools" / "traces" / f"{r}.trace").stat().st_size
-            if (ROOT / "tools" / "traces" / f"{r}.trace").exists() else 1 << 40 for r in maps}
+    # the routes wf can replay (beastsp_r6 is r6a/b/c now), cheapest first: a short route before a long one
+    # (routes.tsv `long`: lockstep takes minutes), then the fewest frames to replay
+    cost = {}
+    for l in (ROOT / "tools" / "traces" / "routes.tsv").read_text().splitlines():
+        if l.strip() and not l.startswith(("#", "name\t")):
+            f = l.split("\t")
+            start = int(f[3]) if len(f) > 3 and f[3].strip() else 0
+            cost[f[0]] = (f[2].strip() == "1", int(f[1]) - start)
+    maps = {r: pcs for r, pcs in maps.items() if r in cost}
+    size = cost
     routes: dict[str, set[str]] = collections.defaultdict(set)
     for r, pcs in maps.items():
         for pc in pcs:
@@ -87,6 +92,7 @@ def pick(count: int) -> list[tuple[str, str]]:
         if f in done or not (0x08000000 <= lo < 0x0A000000) or not 16 <= hi - lo <= 200 or lo & 1:
             continue
         out.append((f, min(routes[f], key=lambda r: (size[r], r))))
+    out.sort(key=lambda x: (size[x[1]], x[0]))       # the functions a short route reaches first
     return out[:count]
 
 
