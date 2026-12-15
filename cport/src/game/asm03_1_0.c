@@ -3631,22 +3631,23 @@ Next tryStartNotificationCutscene_8035054(void) {
 }
 
 /* ── cutscene_TryStartNotification_8035084 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_cutscene_TryStartNotification_8035084;
-/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
-static inline call_IsNotSlipRunningAndNotInCutscene_result_cutscene_TryStartNotification_8035084 call_IsNotSlipRunningAndNotInCutscene_cutscene_TryStartNotification_8035084(void) {
+/* Slip/cutscene check: the game's Z flag is set when a slip is running or a
+ * cutscene is active, so the field is free when Z is clear. */
+/* register form: calls the game's IsNotSlipRunningAndNotInCutscene; the answer is its Z flag */
+static bool is_not_slip_running_and_not_in_cutscene_cutscene_TryStartNotification_8035084(void) {
     GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
-    return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_TryStartNotification_8035084){ ZERO_FLAG(), NEGATIVE_FLAG() };
+    return !ZERO_FLAG();
 }
 
-typedef struct { u32 r0; bool z, n; } call_claimNextPendingRequest_8035756_result;
-/* register form: generated wrapper: claimNextPendingRequest_8035756 has no typed C interface yet */
-static inline call_claimNextPendingRequest_8035756_result call_claimNextPendingRequest_8035756(void) {
+/* Takes the next pending notification request from the queue; returns 0 if none is available. */
+/* register form: calls the game's claimNextPendingRequest_8035756; the result is its R0 */
+static u32 claim_pending_request_cutscene_TryStartNotification_8035084(void) {
     GUEST_CALL(claimNextPendingRequest_8035756);
-    return (call_claimNextPendingRequest_8035756_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return R0;
 }
 
-typedef struct { u32 r2; } call_StartCutscene_result_cutscene_TryStartNotification_8035084;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 result; } call_StartCutscene_result_cutscene_TryStartNotification_8035084;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
 static inline call_StartCutscene_result_cutscene_TryStartNotification_8035084 call_StartCutscene_cutscene_TryStartNotification_8035084(u32 r0, u32 r1) {
     R0 = r0;
@@ -3657,22 +3658,22 @@ static inline call_StartCutscene_result_cutscene_TryStartNotification_8035084 ca
 
 /* cutscene_TryStartNotification_8035084: if the field is free and a notification
  * is pending, start its cutscene. Returns 0 if a cutscene was started, else 1.
- * r2 is left behind by the StartCutscene call, so it is not written here. */
+ * The result left behind by the StartCutscene call is not written here. */
 static u32 try_start_notification(void) {
     /* Bail out if a slip is running or a cutscene is already active. */
-    if (call_IsNotSlipRunningAndNotInCutscene_cutscene_TryStartNotification_8035084().z)
+    if (!is_not_slip_running_and_not_in_cutscene_cutscene_TryStartNotification_8035084())
         return 1;
 
     /* Take the next pending request; bail out if there is none. */
-    call_claimNextPendingRequest_8035756_result claim = call_claimNextPendingRequest_8035756();
-    if (claim.z)
+    u32 claimed_request = claim_pending_request_cutscene_TryStartNotification_8035084();
+    if (claimed_request == 0)
         return 1;
 
-    call_StartCutscene_cutscene_TryStartNotification_8035084(A_CutsceneScriptNotification_8098BB8, claim.r0);
+    call_StartCutscene_cutscene_TryStartNotification_8035084(A_CutsceneScriptNotification_8098BB8, claimed_request);
     return 0;
 }
 
-/* cutscene_TryStartNotification_8035084(lr, r10 on entry) -> r2 (unchanged here), r0 = 0 started / 1 not */
+/* Entry point: returns 0 in R0 if a cutscene was started, else 1. */
 Next cutscene_TryStartNotification_8035084(void) {
     R0 = try_start_notification();
     RETURN_TO_CALLER();

@@ -3121,8 +3121,14 @@ Next get_groundmanMinigameMapId(void) {
 }
 
 /* ── groundmanMinigamePosToGridIndex ── */
+/* Grid constants for the Groundman minigame. */
+enum {
+    GRID_CELL_CENTER = 0x80,   /* half a 32-unit cell, added to both axes */
+    GRID_ROW_STRIDE = 0x100,   /* flat index step from one row to the next */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_GetGroundmanMinigameGridOffsetsForMap_result;
+typedef struct { u32 offset_x, offset_y; } call_GetGroundmanMinigameGridOffsetsForMap_result;
 /* register form: generated wrapper: GetGroundmanMinigameGridOffsetsForMap has no typed C interface yet */
 static inline call_GetGroundmanMinigameGridOffsetsForMap_result call_GetGroundmanMinigameGridOffsetsForMap(void) {
     GUEST_CALL(GetGroundmanMinigameGridOffsetsForMap);
@@ -3131,18 +3137,18 @@ static inline call_GetGroundmanMinigameGridOffsetsForMap_result call_GetGroundma
 
 /* Converts a minigame position (x, y in 16.16 fixed point) to a grid index.
  * The map's grid origin offsets each axis, then the value is scaled to 32-unit
- * grid cells and centred by 0x80. The result packs as column + row * 0x100. */
-static u32 groundman_minigame_pos_to_grid_index(u32 pos_x, u32 pos_y) {
+ * grid cells and centred by GRID_CELL_CENTER. The result packs as column + row * GRID_ROW_STRIDE. */
+u32 groundman_minigame_pos_to_grid_index(u32 pos_x, u32 pos_y) {
     call_GetGroundmanMinigameGridOffsetsForMap_result origin =
         call_GetGroundmanMinigameGridOffsetsForMap();
 
-    s32 col = ((s32)origin.r0 + ((s32)pos_x >> 16)) >> 5;
-    s32 row = ((s32)origin.r1 + ((s32)pos_y >> 16)) >> 5;
+    s32 col = ((s32)origin.offset_x + ((s32)pos_x >> 16)) >> 5;
+    s32 row = ((s32)origin.offset_y + ((s32)pos_y >> 16)) >> 5;
 
-    col += 0x80;
-    row += 0x80;
+    col += GRID_CELL_CENTER;
+    row += GRID_CELL_CENTER;
 
-    return (u32)col + (u32)row * 0x100u;
+    return (u32)col + (u32)row * GRID_ROW_STRIDE;
 }
 
 /* groundmanMinigamePosToGridIndex(r0 = pos x, r1 = pos y) -> r0 */
@@ -3194,12 +3200,10 @@ static inline call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGri
     return (call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex){ R0, R1, R2, R3 };
 }
 
-/* register form: generated wrapper: groundmanMinigamePosToGridIndex has no typed C interface yet */
-static inline u32 call_groundmanMinigamePosToGridIndex(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(groundmanMinigamePosToGridIndex);
-    return R0;
+u32 groundman_minigame_pos_to_grid_index(u32 pos_x, u32 pos_y);
+/* generated wrapper: groundmanMinigamePosToGridIndex calls its typed function groundman_minigame_pos_to_grid_index directly (C values, no guest registers) */
+static inline u32 call_groundmanMinigamePosToGridIndex(u32 pos_x, u32 pos_y) {
+    return groundman_minigame_pos_to_grid_index(pos_x, pos_y);
 }
 
 /* Grid cell of the GroundMan minigame that the overworld player is standing on. */

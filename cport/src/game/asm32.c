@@ -1126,8 +1126,16 @@ Next ai_pickRandomPanelNearEnemyPanelThunk(void) {
 }
 
 /* ── ai_pickRandomPanelNearEnemyPanel ── */
+/* Battle grid row the enemy-panel search starts from, and the panel filter it applies. */
+enum {
+    PANEL_SEARCH_ROW = 2,
+    PANEL_SEARCH_FILTER = 0x20,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3, r4, r5; } call_object_getClosestPanelMatchingRowFiltered_result;
+typedef struct {
+    u32 row, column, panel_flags, scan_cursor, table_index;
+} call_object_getClosestPanelMatchingRowFiltered_result;
 /* register form: generated wrapper: object_getClosestPanelMatchingRowFiltered has no typed C interface yet */
 static inline call_object_getClosestPanelMatchingRowFiltered_result call_object_getClosestPanelMatchingRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -1138,7 +1146,9 @@ static inline call_object_getClosestPanelMatchingRowFiltered_result call_object_
     return (call_object_getClosestPanelMatchingRowFiltered_result){ R0, R1, R3, R4, R5 };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelNearEnemyPanel;
+typedef struct {
+    u32 param_word, args_ptr;
+} call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelNearEnemyPanel;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelNearEnemyPanel call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelNearEnemyPanel(u32 r3, u32 r5) {
     R3 = r3;
@@ -1147,7 +1157,9 @@ static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelN
     return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelNearEnemyPanel){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r3; } call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPanel;
+typedef struct {
+    u32 picked_row, picked_column, picked_panel_flags;
+} call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPanel;
 /* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
 static inline call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPanel call_panelFlagCheck_8015D80_ai_pickRandomPanelNearEnemyPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -1160,48 +1172,48 @@ static inline call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPane
     return (call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPanel){ R0, R1, R3 };
 }
 
-/* Registers the original leaves behind on return: r0, r1, r3. */
+/* The panel found by the search, as the original leaves it in the output registers. */
 typedef struct {
-    u32 r0, r1, r3;
-} PanelPickRegs;
+    u32 row, column, panel_flags;
+} PanelPick_ai_pickRandomPanelNearEnemyPanel;
 
-/* Find the closest panel on the side opposite the object's alliance in row 2.
+/* Find the closest panel on the side opposite the object's alliance in the search row.
  * If one is found, load the alliance-specific panel effect args and run the
- * AI panel picker on them. Otherwise return the first search's registers. */
-static PanelPickRegs pick_random_panel_near_enemy_panel(u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
+ * AI panel picker on them. Otherwise return the first search's results. */
+static PanelPick_ai_pickRandomPanelNearEnemyPanel pick_random_panel_near_enemy_panel(BattleObject *object) {
+    u32 alliance = object->Alliance;
     u32 opposite_side = alliance ^ 1;
 
     call_object_getClosestPanelMatchingRowFiltered_result found =
-        call_object_getClosestPanelMatchingRowFiltered(opposite_side, 2, 0, 0x20);
+        call_object_getClosestPanelMatchingRowFiltered(opposite_side, PANEL_SEARCH_ROW, 0, PANEL_SEARCH_FILTER);
 
-    PanelPickRegs regs = { found.r0, found.r1, found.r3 };
-    if (found.r0 == 0)
-        return regs;
+    PanelPick_ai_pickRandomPanelNearEnemyPanel pick = { found.row, found.column, found.panel_flags };
+    if (found.row == 0)  /* row 0: no panel qualified */
+        return pick;
 
-    /* r5 is the value the first search left in it, passed on as the original does. */
+    /* table_index is the value the row search left behind; the parameter lookup takes it unchanged. */
     call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelNearEnemyPanel args =
-        call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelNearEnemyPanel(A_byte_810EC30, found.r5);
+        call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelNearEnemyPanel(A_byte_810EC30, found.table_index);
 
     call_panelFlagCheck_8015D80_result_ai_pickRandomPanelNearEnemyPanel checked =
-        call_panelFlagCheck_8015D80_ai_pickRandomPanelNearEnemyPanel(found.r0, found.r1, args.r2, args.r3,
-                                    A_byte_810EBE4, found.r5);
+        call_panelFlagCheck_8015D80_ai_pickRandomPanelNearEnemyPanel(found.row, found.column, args.param_word,
+                                    args.args_ptr, A_byte_810EBE4, found.table_index);
 
-    regs.r0 = checked.r0;
-    regs.r1 = checked.r1;
-    regs.r3 = checked.r3;
-    return regs;
+    pick.row = checked.picked_row;
+    pick.column = checked.picked_column;
+    pick.panel_flags = checked.picked_panel_flags;
+    return pick;
 }
 
-/* Thin adapter: r5 = object pointer. Writes r0, r1, r3 and restores r4,
+/* Thin adapter: R5 is the object pointer. Writes the result registers and restores r4,
  * which the original pushes and pops (the wrappers overwrite it). */
 Next ai_pickRandomPanelNearEnemyPanel(void) {
-    u32 entry_r4 = R4;
-    PanelPickRegs regs = pick_random_panel_near_enemy_panel(R5);
-    R0 = regs.r0;
-    R1 = regs.r1;
-    R3 = regs.r3;
-    R4 = entry_r4;
+    u32 saved_r4 = R4;
+    PanelPick_ai_pickRandomPanelNearEnemyPanel pick = pick_random_panel_near_enemy_panel(G(BattleObject, R5));
+    R0 = pick.row;
+    R1 = pick.column;
+    R3 = pick.panel_flags;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -4510,7 +4522,10 @@ Next battle_checkPanelFlagsByState_8110FA2(void) {
 
 /* ── ai_pickAdjacentNeighborPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel;
+typedef struct {
+    u32 paramWord;   /* param word of the alliance's panel-effect entry */
+    u32 argsAddr;    /* args pointer of the alliance's panel-effect entry */
+} call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel call_GetAllianceDependentPanelParamArgs_ai_pickAdjacentNeighborPanel(u32 r3, u32 r5) {
     R3 = r3;
@@ -4519,7 +4534,11 @@ static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeig
     return (call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r3; } call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel;
+typedef struct {
+    u32 pickedPanelX;   /* panel column chosen by the random neighbour pick */
+    u32 pickedPanelY;   /* panel row chosen by the random neighbour pick */
+    u32 pickExtra;      /* second result word of the picker (not named by its summary) */
+} call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel;
 /* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
 static inline call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel call_panelFlagCheck_8015D80_ai_pickAdjacentNeighborPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -4532,41 +4551,40 @@ static inline call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel ca
     return (call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel){ R0, R1, R3 };
 }
 
-/* ai_pickAdjacentNeighborPanel: looks up the panel under the AI object (r5),
- * fetches the alliance-dependent parameter block, then runs the panel-flag check.
- * Results come back in r0, r1 and r3. The original pushes and pops r4, so the
- * adapter saves r4 on entry and restores it before returning. */
+/* ai_pickAdjacentNeighborPanel: looks up the panel under the AI object,
+ * fetches the alliance-dependent parameter entry, then runs the filtered
+ * neighbour-panel pick. The adapter restores the saved register it preserves. */
 
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r3;
+    u32 pickedPanelX;
+    u32 pickedPanelY;
+    u32 pickExtra;
 } PanelPick_ai_pickAdjacentNeighborPanel;
 
-static PanelPick_ai_pickAdjacentNeighborPanel pick_adjacent_neighbor_panel(u32 battleObject) {
-    u32 panelX = (u32)LD8(battleObject + oBattleObject_PanelX);
-    u32 panelY = (u32)LD8(battleObject + oBattleObject_PanelY);
+static PanelPick_ai_pickAdjacentNeighborPanel pick_adjacent_neighbor_panel(BattleObject *obj, u32 objAddr) {
+    u32 panelX = obj->PanelX;
+    u32 panelY = obj->PanelY;
 
-    /* Parameter block for this object's alliance. */
-    call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel params =
-        call_GetAllianceDependentPanelParamArgs_ai_pickAdjacentNeighborPanel(A_byte_8111020, battleObject);
+    /* Parameter entry for this object's alliance. */
+    call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel entry =
+        call_GetAllianceDependentPanelParamArgs_ai_pickAdjacentNeighborPanel(A_byte_8111020, objAddr);
 
-    /* Run the panel-flag check with the block's r2/r3 and the flag table. */
+    /* Run the neighbour pick with the entry's param word and args pointer and the flag table. */
     call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel check =
-        call_panelFlagCheck_8015D80_ai_pickAdjacentNeighborPanel(panelX, panelY, params.r2, params.r3,
-                                    A_byte_8111014, battleObject);
+        call_panelFlagCheck_8015D80_ai_pickAdjacentNeighborPanel(panelX, panelY, entry.paramWord,
+                                    entry.argsAddr, A_byte_8111014, objAddr);
 
-    PanelPick_ai_pickAdjacentNeighborPanel pick = { check.r0, check.r1, check.r3 };
+    PanelPick_ai_pickAdjacentNeighborPanel pick = { check.pickedPanelX, check.pickedPanelY, check.pickExtra };
     return pick;
 }
 
 Next ai_pickAdjacentNeighborPanel(void) {
     u32 savedR4 = R4;
-    PanelPick_ai_pickAdjacentNeighborPanel pick = pick_adjacent_neighbor_panel(R5);
+    PanelPick_ai_pickAdjacentNeighborPanel pick = pick_adjacent_neighbor_panel(G(BattleObject, R5), R5);
     R4 = savedR4;
-    R0 = pick.r0;
-    R1 = pick.r1;
-    R3 = pick.r3;
+    R0 = pick.pickedPanelX;
+    R1 = pick.pickedPanelY;
+    R3 = pick.pickExtra;
     RETURN_TO_CALLER();
 }
 
@@ -9959,6 +9977,71 @@ Next snakearm_getPanelParamAndNext(void) {
     call_sub_8114C90_result panel = snake_arm_get_panel(R5);
     R0 = panel.column;
     R1 = panel.row;
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearm_pickRandomMatchingPanel_8114C90 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_collectMatchingPanels has no typed C interface yet */
+static inline u32 call_battle_collectMatchingPanels(u32 r2, u32 r3, u32 r5, u32 r7) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_collectMatchingPanels);
+    return R0;
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_snakearm_pickRandomMatchingPanel_8114C90;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_snakearm_pickRandomMatchingPanel_8114C90 call_GetPositiveSignedRNG_snakearm_pickRandomMatchingPanel_8114C90(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_snakearm_pickRandomMatchingPanel_8114C90){ R0, R2, R3, R7 };
+}
+
+/* The original reserves 0x18 bytes for the panel list, below the 8 bytes of its push {r7,lr}. */
+#define PANEL_LIST_FRAME_SIZE (0x18 + 8)
+
+typedef struct {
+    u32 x;
+    u32 y;
+} SnakeArmPanel_snakearm_pickRandomMatchingPanel_8114C90;
+
+/* Pick a random panel that matches the flag filters (r2, r3 of battle_collectMatchingPanels).
+ * If no panel matches, return the battle object's own panel. */
+/* register form: the panel list is a guest stack buffer whose address is passed to the callee in r7 */
+static SnakeArmPanel_snakearm_pickRandomMatchingPanel_8114C90 pick_random_matching_panel(u32 required_flags, u32 forbidden_flags, u32 object) {
+    SnakeArmPanel_snakearm_pickRandomMatchingPanel_8114C90 panel;
+    u32 saved_r7 = R7; /* the callees change r7, but our caller expects it back */
+    u32 panel_list;
+    u32 count;
+
+    SP -= PANEL_LIST_FRAME_SIZE;
+    panel_list = SP;
+
+    count = call_battle_collectMatchingPanels(required_flags, forbidden_flags, object, panel_list);
+    if (count != 0) {
+        u32 random = call_GetPositiveSignedRNG_snakearm_pickRandomMatchingPanel_8114C90().r0;
+        u32 index = (u32)((s32)random % (s32)count);
+        u32 packed = LD8(panel_list + index); /* high nibble: Y, low 3 bits: X */
+
+        panel.x = packed & 7;
+        panel.y = packed >> 4;
+    } else {
+        panel.x = LD8(object + oBattleObject_PanelX);
+        panel.y = LD8(object + oBattleObject_PanelY);
+    }
+
+    SP += PANEL_LIST_FRAME_SIZE;
+    R7 = saved_r7;
+    return panel;
+}
+
+/* snakearm_pickRandomMatchingPanel(r2, r3 = panel filters, r5 = battle object) -> r0 = X, r1 = Y */
+Next snakearm_pickRandomMatchingPanel_8114C90(void) {
+    SnakeArmPanel_snakearm_pickRandomMatchingPanel_8114C90 panel = pick_random_matching_panel(R2, R3, R5);
+    R0 = panel.x;
+    R1 = panel.y;
     RETURN_TO_CALLER();
 }
 

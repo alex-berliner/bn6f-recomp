@@ -4279,7 +4279,7 @@ Next battle_scanPanelsInFront_800D58C(void) {
 
 /* ── battle_findPanelXAwayFromEnemies ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result;
+typedef struct { u32 direction; } call_object_getFrontDirection_result;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
     R5 = r5;
@@ -4296,7 +4296,7 @@ static inline call_object_isValidPanel_result_battle_findPanelXAwayFromEnemies c
     return (call_object_isValidPanel_result_battle_findPanelXAwayFromEnemies){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result;
+typedef struct { u32 count, scratch2, scratch3, scratch4, scratch5, scratch6, scratch7; } call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result;
 /* register form: generated wrapper: battle_countAdjacentPanelsOfOtherAlliance_800D5F0 has no typed C interface yet */
 static inline call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(u32 r0, u32 r1) {
     R0 = r0;
@@ -4309,31 +4309,30 @@ static inline call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result call
  * enemies, and return the first column where the next panel is valid and has no
  * adjacent panels of another alliance. If the scan leaves the valid grid, reset to the
  * object's own column and search the opposite way. */
-static u32 find_panel_x_away_from_enemies(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 find_panel_x_away_from_enemies(BattleObject *battle_object, u32 battle_object_addr) {
     u32 panel_x = battle_object->PanelX;
     u32 alliance = battle_object->Alliance;
-    u32 step = 0u - call_object_getFrontDirection(battle_object_addr).r0;
+    u32 step = 0u - call_object_getFrontDirection(battle_object_addr).direction;
 
     for (;;) {
         if (call_object_isValidPanel_battle_findPanelXAwayFromEnemies(panel_x, 1).z) {
             /* Invalid panel: restart from the object's column, searching the other way. */
             panel_x = battle_object->PanelX;
-            step = call_object_getFrontDirection(battle_object_addr).r0;
+            step = call_object_getFrontDirection(battle_object_addr).direction;
             continue;
         }
 
         /* A panel with no adjacent panels of another alliance is the answer. */
-        if (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(panel_x, alliance).r0 == 0)
+        if (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(panel_x, alliance).count == 0)
             return panel_x;
 
         panel_x += step;
     }
 }
 
-/* battle_findPanelXAwayFromEnemies(r5 = battle object) -> r0 = panel X */
+/* battle_findPanelXAwayFromEnemies(battle object) -> panel X */
 Next battle_findPanelXAwayFromEnemies(void) {
-    R0 = find_panel_x_away_from_enemies(R5);
+    R0 = find_panel_x_away_from_enemies(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

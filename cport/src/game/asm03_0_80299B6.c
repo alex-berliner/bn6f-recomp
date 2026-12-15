@@ -8199,14 +8199,15 @@ static inline u32 call_GetBattleEffects_sub_802CAA6(void) {
     return R0;
 }
 
-typedef struct { u32 r0; } call_battle_getStateByteNibbles_800A832_result_sub_802CAA6;
+typedef struct { u32 low_nibble; } call_battle_getStateByteNibbles_800A832_result_sub_802CAA6;
 /* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
 static inline call_battle_getStateByteNibbles_800A832_result_sub_802CAA6 call_battle_getStateByteNibbles_800A832_sub_802CAA6(void) {
     GUEST_CALL(battle_getStateByteNibbles_800A832);
     return (call_battle_getStateByteNibbles_800A832_result_sub_802CAA6){ R0 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_GiveChips_result;
+/* GiveChips returns no documented result; its fields are the registers it leaves behind. */
+typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f; } call_GiveChips_result;
 /* register form: generated wrapper: GiveChips has no typed C interface yet */
 static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -8216,7 +8217,8 @@ static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
     return (call_GiveChips_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r7; } call_TakeChips_result;
+/* TakeChips: owned_count is the owned count left (or the empty sentinel), status is its status code. */
+typedef struct { u32 owned_count, status, out_c, out_d; } call_TakeChips_result;
 /* register form: generated wrapper: TakeChips has no typed C interface yet */
 static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -8226,7 +8228,8 @@ static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
     return (call_TakeChips_result){ R2, R3, R4, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_GiveZenny_result;
+/* GiveZenny: status is its status code. */
+typedef struct { u32 status, out_b, out_c, out_d, out_e, out_f; } call_GiveZenny_result;
 /* register form: generated wrapper: GiveZenny has no typed C interface yet */
 static inline call_GiveZenny_result call_GiveZenny(u32 r0) {
     R0 = r0;
@@ -8234,7 +8237,8 @@ static inline call_GiveZenny_result call_GiveZenny(u32 r0) {
     return (call_GiveZenny_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_GiveBugfrags_result;
+/* GiveBugfrags: no documented result; the fields are the registers it leaves behind. */
+typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f; } call_GiveBugfrags_result;
 /* register form: generated wrapper: GiveBugfrags has no typed C interface yet */
 static inline call_GiveBugfrags_result call_GiveBugfrags(u32 r0) {
     R0 = r0;
@@ -8252,49 +8256,49 @@ static inline call_GiveBugfrags_result call_GiveBugfrags(u32 r0) {
 #define CHIP_STATE_GIVE         1      /* chips are given */
 #define CHIP_STATE_TAKE         2      /* chips are taken */
 
-#define KEEP_R2_AS_CALLEE_LEFT  0x00000000u
-#define FORCE_R2_TO_ONE         0xFFFFFFFFu
+#define KEEP_OUTPUT_FROM_CALLEE  0x00000000u
+#define FORCE_OUTPUT_TO_ONE      0xFFFFFFFFu
 
-/* Grants or takes a reward. Returns FORCE_R2_TO_ONE when nothing is granted and
- * the original leaves r2 = 1. Otherwise returns KEEP_R2_AS_CALLEE_LEFT: r2 is either
- * the callee's result (already set by its wrapper) or unchanged. */
-static u32 dispatch_reward(u32 kind, u32 arg, u32 extra) {
+/* Grants or takes a reward. Returns FORCE_OUTPUT_TO_ONE when nothing is granted and
+ * the result must be 1. Otherwise returns KEEP_OUTPUT_FROM_CALLEE: the result is either
+ * the callee's value (already set by its wrapper) or unchanged. */
+static u32 dispatch_reward(u32 kind, u32 reward_value, u32 chip_code) {
     if (kind == REWARD_CHIPS) {
         if (call_GetBattleEffects_sub_802CAA6() & BATTLE_EFFECT_CHIP_BIT) {
-            u32 chip_state = call_battle_getStateByteNibbles_800A832_sub_802CAA6().r0;
+            u32 chip_state = call_battle_getStateByteNibbles_800A832_sub_802CAA6().low_nibble;
             if (chip_state == CHIP_STATE_GIVE) {
-                call_GiveChips(arg, extra, 1);
-                return KEEP_R2_AS_CALLEE_LEFT;
+                call_GiveChips(reward_value, chip_code, 1);
+                return KEEP_OUTPUT_FROM_CALLEE;
             }
             if (chip_state == CHIP_STATE_TAKE) {
-                call_TakeChips(arg, extra, 1);
-                return KEEP_R2_AS_CALLEE_LEFT;
+                call_TakeChips(reward_value, chip_code, 1);
+                return KEEP_OUTPUT_FROM_CALLEE;
             }
-            return FORCE_R2_TO_ONE;   /* no chips changed */
+            return FORCE_OUTPUT_TO_ONE;   /* no chips changed */
         }
-        call_GiveChips(arg, extra, 1);
-        return KEEP_R2_AS_CALLEE_LEFT;
+        call_GiveChips(reward_value, chip_code, 1);
+        return KEEP_OUTPUT_FROM_CALLEE;
     }
 
     if (kind == REWARD_ZENNY) {
-        call_GiveZenny(arg);
-        return KEEP_R2_AS_CALLEE_LEFT;
+        call_GiveZenny(reward_value);
+        return KEEP_OUTPUT_FROM_CALLEE;
     }
 
     if (kind == REWARD_BUGFRAGS) {
-        call_GiveBugfrags(arg);
-        return KEEP_R2_AS_CALLEE_LEFT;
+        call_GiveBugfrags(reward_value);
+        return KEEP_OUTPUT_FROM_CALLEE;
     }
 
-    /* REWARD_NO_OP and unknown kinds: r2 is left as it was on entry */
-    return KEEP_R2_AS_CALLEE_LEFT;
+    /* REWARD_NO_OP and unknown kinds: the result is left as it was on entry */
+    return KEEP_OUTPUT_FROM_CALLEE;
 }
 
 /* battle_applyRewardByType_802CAA6(r0 = kind, r1 = argument, r2 = extra) -> r2 */
 Next battle_applyRewardByType_802CAA6(void) {
-    u32 set_r2_to_one = dispatch_reward(R0, R1, R2);
-    /* Read R2 only after the call, so a callee's r2 is kept when the mask is 0 */
-    R2 = (R2 & ~set_r2_to_one) | (1u & set_r2_to_one);
+    u32 force_output_to_one = dispatch_reward(R0, R1, R2);
+    /* Read R2 only after the call, so a callee's value is kept when the mask is 0 */
+    R2 = (R2 & ~force_output_to_one) | (1u & force_output_to_one);
     RETURN_TO_CALLER();
 }
 
@@ -9779,7 +9783,7 @@ Next battle_tickTwoSlotStateMachine_802D6C4(void) {
 
 /* ── ai_CheckSpecialFlagPair_802DCEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC;
+typedef struct { u32 flags, ai_data; } call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC;
 /* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
 static inline call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC call_GetAIDataUnk0x48Flag_ai_CheckSpecialFlagPair_802DCEC(u32 r5) {
     R5 = r5;
@@ -9787,7 +9791,7 @@ static inline call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC c
     return (call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3; } call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC;
+typedef struct { u32 flags, ai_data; } call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC;
 /* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
 static inline call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC call_GetAIData_Unk_44_Flag_ai_CheckSpecialFlagPair_802DCEC(u32 r5) {
     R5 = r5;
@@ -9806,20 +9810,20 @@ static inline call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC 
 static u32 check_special_flag_pair(u32 ai_data) {
     if (ai_data == 0)
         return 0;
-    if (call_GetAIDataUnk0x48Flag_ai_CheckSpecialFlagPair_802DCEC(ai_data).r0 & AI_FLAG_UNK48_MASK)
+    if (call_GetAIDataUnk0x48Flag_ai_CheckSpecialFlagPair_802DCEC(ai_data).flags & AI_FLAG_UNK48_MASK)
         return 1;
-    if (call_GetAIData_Unk_44_Flag_ai_CheckSpecialFlagPair_802DCEC(ai_data).r0 & AI_FLAG_UNK44_MASK)
+    if (call_GetAIData_Unk_44_Flag_ai_CheckSpecialFlagPair_802DCEC(ai_data).flags & AI_FLAG_UNK44_MASK)
         return 1;
     return 0;
 }
 
-/* ai_CheckSpecialFlagPair_802DCEC(r0 = ai_data) -> r0 = 0 or 1; r5 and r7 are preserved */
+/* ai_CheckSpecialFlagPair_802DCEC(first argument = ai_data) -> 0 or 1; the two saved work values are preserved */
 Next ai_CheckSpecialFlagPair_802DCEC(void) {
-    u32 saved_r5 = R5;
-    u32 saved_r7 = R7;
+    u32 saved_work_a = R5;
+    u32 saved_work_b = R7;
     R0 = check_special_flag_pair(R0);
-    R5 = saved_r5;
-    R7 = saved_r7;
+    R5 = saved_work_a;
+    R7 = saved_work_b;
     RETURN_TO_CALLER();
 }
 

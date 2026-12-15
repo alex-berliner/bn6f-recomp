@@ -3759,13 +3759,16 @@ Next petCommSaveInit_811F11C(void) {
 }
 
 /* ── startScreen_queueFourCornerArrows_811F1B8 ── */
+/* Number of (attr01, attr2) OAM pairs in each block. */
+enum { PAIRS_PER_BLOCK = 2 };
+
 struct ParamPair {
-    u32 a;
-    u16 b;
+    u32 attr01;
+    u16 attr2;
 };
 
 /* register form: calls sprite_queueOamEntryThunk_802FE28 outside this file, which has no typed C interface yet */
-static void call_sub_802FE28(u32 a, u16 b) {
+void call_sub_802FE28(u32 a, u16 b) {
     R0 = a;
     R1 = b;
     R2 = 0;
@@ -3773,26 +3776,18 @@ static void call_sub_802FE28(u32 a, u16 b) {
     GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
 }
 
-/* Walk a block of (u32, u16) pairs laid out consecutively. The original increments
- * a counter from 0, calls sprite_queueOamEntryThunk_802FE28 for the current pair, advances the cursor by
- * 8 bytes, increments the counter, and loops while the counter is less than 2
- * (so it iterates twice, processing pairs at offsets 0 and 8). */
-static void load_pairs(u32 base) {
-    u32 cursor = base;
-    u32 count = 0;
-    while (count < 2) {
-        u32 a = LD32(cursor);
-        u16 b = LD32(cursor + 4);
-        call_sub_802FE28(a, b);
-        cursor += 8;
-        count += 1;
+/* Queue one block of OAM pairs: PAIRS_PER_BLOCK consecutive (attr01, attr2)
+ * records, each passed to call_sub_802FE28 in order. */
+static void load_pairs(const struct ParamPair *block) {
+    for (u32 index = 0; index < PAIRS_PER_BLOCK; index++) {
+        call_sub_802FE28(block[index].attr01, block[index].attr2);
     }
 }
 
-/* Initialize two sets of (u32, u16) parameter pairs by passing each through sprite_queueOamEntryThunk_802FE28. */
+/* Queue the four corner-arrow OAM entries: two pairs from each of two blocks. */
 Next startScreen_queueFourCornerArrows_811F1B8(void) {
-    load_pairs(A_dword_811F1F0);
-    load_pairs(A_dword_811F204);
+    load_pairs(G(struct ParamPair, A_dword_811F1F0));
+    load_pairs(G(struct ParamPair, A_dword_811F204));
     RETURN_TO_CALLER();
 }
 

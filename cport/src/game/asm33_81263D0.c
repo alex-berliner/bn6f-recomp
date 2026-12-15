@@ -6042,7 +6042,7 @@ Next sprite_copyStagingTilesToBg_8128B34(void) {
 
 /* ── battleObjectAffineEnqueue_8128B4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool c, v; } call_battleObject_queueOamFromTableRow_811FAF4_result;
+typedef struct { u32 next_row, attr2_left, row_left, table_left, object; bool carry, overflow; } call_battleObject_queueOamFromTableRow_811FAF4_result;
 /* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
 static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -6054,34 +6054,43 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleO
     return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battleObjectAffineEnqueue_8128B4C: if the object's affine slot is active (halfword at +0x1E
- * non-zero), build the OAM attr01 word from the object's flags and size, queue one OAM entry
- * through the table row, and store the returned byte back into the object at +0x0C.
- * The callee may leave a different pointer in r5; the original stores through that one. */
-static void battle_object_affine_enqueue(u32 obj) {
-    if (LD16(obj + 0x1E) == 0)
+/* If the object's affine slot is active, queue one sprite OAM entry for it through the table row
+ * and keep the returned next row index in the object.
+ * This relies on the queueing call leaving the object pointer as it was, so the row is stored
+ * straight into the same object (to be confirmed by the behaviour test). */
+static void battle_object_affine_enqueue(BattleObject *obj) {
+    enum {
+        ENTRY_LEFT_X = 0x100000,           /* screen x = 16, in the attr1 half */
+        ENTRY_RIGHT_X_SHIFT = 0x680000,    /* moves x to 120 */
+        ENTRY_TOP_Y = 0x18,
+        ENTRY_ROW_HEIGHT_SHIFT = 4,        /* 16 pixels per step */
+        ENTRY_ATTR2 = 0x20002,
+        ENTRY_QUEUE_FLAGS = 0x40000000
+    };
+
+    if (obj->Unk_1e_Unk_1f == 0)
         return;
 
-    u32 attr01 = 0x100000;
-    if (LD8(obj + 0xD) & 1)                   /* flag bit 0 selects the second tile base */
-        attr01 += 0x680000;
-    u32 size = LD16(obj + 0x20) * 0x10 + 0x18;
-    attr01 |= size;
+    u32 attr01 = ENTRY_LEFT_X;
+    if (obj->MoveSubState & 1)             /* bit 0 places the entry further right */
+        attr01 += ENTRY_RIGHT_X_SHIFT;
+    u32 y = (obj->Timer << ENTRY_ROW_HEIGHT_SHIFT) + ENTRY_TOP_Y;
+    attr01 |= y;
 
-    call_battleObject_queueOamFromTableRow_811FAF4_result res =
-        call_battleObject_queueOamFromTableRow_811FAF4(attr01, 0x20002, LD8(obj + 0xC),
-                                                       A_byte_8128678, 0x40000000);
-    ST8(res.r5 + 0xC, res.r0);
+    call_battleObject_queueOamFromTableRow_811FAF4_result queued =
+        call_battleObject_queueOamFromTableRow_811FAF4(attr01, ENTRY_ATTR2, obj->DirectionAngle,
+                                                       A_byte_8128678, ENTRY_QUEUE_FLAGS);
+    obj->DirectionAngle = queued.next_row;
 }
 
 /* Thin adapter: r5 = object pointer. r4 is an argument to the wrapper, so restore it
  * afterwards; r5 is written back unchanged, as the original's pop does. */
 Next battleObjectAffineEnqueue_8128B4C(void) {
-    u32 obj = R5;
+    u32 object_address = R5;
     u32 saved_r4 = R4;
-    battle_object_affine_enqueue(obj);
+    battle_object_affine_enqueue(G(BattleObject, object_address));
     R4 = saved_r4;
-    R5 = obj;
+    R5 = object_address;
     RETURN_TO_CALLER();
 }
 
@@ -6176,7 +6185,7 @@ Next checkTextScriptEnd_8128BF0(void) {
 
 /* ── battle_queueHpUpdate_8128C20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_object_computeAndQueueOamEntry_811FA98_result;
+typedef struct { u32 packed_piece; } call_object_computeAndQueueOamEntry_811FA98_result;
 /* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
 static inline call_object_computeAndQueueOamEntry_811FA98_result call_object_computeAndQueueOamEntry_811FA98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
     R0 = r0;
@@ -6190,9 +6199,8 @@ static inline call_object_computeAndQueueOamEntry_811FA98_result call_object_com
     return (call_object_computeAndQueueOamEntry_811FA98_result){ R2 };
 }
 
-/* Queue an HP-bar update for the battle object at `object` (its r5).
- * The position is hp rounded up to a half: hp - hp / 2 == ceil(hp / 2).
- * Returns `object` unchanged, as the original leaves r5 alone. */
+/* Queue an HP-bar update for the battle object. The bar position is
+ * ceil(hp / 2), computed as hp - hp / 2. The object is not changed. */
 
 #define HP_BAR_ATTR01   0x00E10013u
 #define HP_BAR_ATTR2    0x00020002u
@@ -6200,32 +6208,33 @@ static inline call_object_computeAndQueueOamEntry_811FA98_result call_object_com
 #define HP_BAR_LAYER    0x0000C240u
 #define HP_BAR_FLAGS    0x37u
 
-static u32 queue_hp_update(u32 object) {
-    u32 hp = LD16(object + 0x1E);
+static void queue_hp_update(BattleObject *object) {
+    /* 0x1E: the HP value the bar position is rounded from */
+    u32 hp = object->Unk_1e_Unk_1f;
     u32 position = hp - (hp >> 1);          /* ceil(hp / 2) */
-    u32 hp_x = LD16(object + 0x24);
 
+    /* The HP field is passed as the second position argument. */
     call_object_computeAndQueueOamEntry_811FA98(HP_BAR_ATTR01, HP_BAR_ATTR2,
-                                                position, hp_x,
+                                                position, object->HP,
                                                 HP_BAR_PALETTE, HP_BAR_LAYER,
                                                 HP_BAR_FLAGS);
-    return object;
 }
 
 /* battle_queueHpUpdate_8128C20(r5 = battle object) -> r5 */
 Next battle_queueHpUpdate_8128C20(void) {
-    u32 entry_r4 = R4;
-    u32 entry_r6 = R6;
-    u32 entry_r7 = R7;
+    u32 caller_palette = R4;
+    u32 caller_layer = R6;
+    u32 caller_flags = R7;
 
-    R5 = queue_hp_update(R5);
+    queue_hp_update(G(BattleObject, R5));
 
-    /* register form: the generated call leaves its argument registers r4, r6
-     * and r7 set to the callee's values. The original restores the entry values
-     * from the stack (pop {r4-r7,pc}), so they are written back here. */
-    R4 = entry_r4;
-    R6 = entry_r6;
-    R7 = entry_r7;
+    /* register form: the generated call leaves the palette, layer and flags
+     * argument registers set to the callee's values. The original restores
+     * the entry values from the stack (pop {r4-r7,pc}), so they are written
+     * back here. */
+    R4 = caller_palette;
+    R6 = caller_layer;
+    R7 = caller_flags;
     RETURN_TO_CALLER();
 }
 
