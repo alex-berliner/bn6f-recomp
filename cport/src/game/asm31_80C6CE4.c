@@ -50099,8 +50099,7 @@ Next riskyHoneyObject_update_0x0_sub_80D3474(void) {
 /* Advance the object's Param3 cycle counter by one (stored as a byte).
  * Returns the counter's value from before the increment; callers branch on
  * how it compares with 2. */
-static u32 inc_param3_cycle_counter(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 inc_param3_cycle_counter(BattleObject *object) {
     u32 previous = object->Param3;
     object->Param3 = previous + 1;
     return previous;
@@ -50109,7 +50108,7 @@ static u32 inc_param3_cycle_counter(u32 object_addr) {
 /* object_incParam3CycleCounter(r5 = battle object) -> flags of (old counter - 2).
  * r0-r3 are left as the caller had them. */
 Next object_incParam3CycleCounter(void) {
-    u32 previous = inc_param3_cycle_counter(R5);
+    u32 previous = inc_param3_cycle_counter(G(BattleObject, R5));
     SET_FLAGS_CMP(previous, 2);
     RETURN_TO_CALLER();
 }
@@ -75223,8 +75222,7 @@ Next battle_hitNextTargetOnFrontPanel(void) {
 
 /* Blink the object for BLINK_DURATION frames, starting the timer on the first call.
  * Returns 1 once the timer has run out, else 0. */
-static u32 blink_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 blink_object(BattleObject *object) {
     if (object->PhaseInitialized == 0) {
         object->PhaseInitialized = 1;
         object->Timer = BLINK_DURATION;
@@ -75242,7 +75240,7 @@ static u32 blink_object(u32 object_addr) {
 
 /* sub_80DA3EC(r5 = battle object) -> r0 = finished; r1 = 2; C and V clear */
 Next sub_80DA3EC(void) {
-    R0 = blink_object(R5);
+    R0 = blink_object(G(BattleObject, R5));
     R1 = BLINK_VISIBLE_FLAG_sub_80DA3EC;      /* left over from the flag update */
     SET_FLAGS_ADD(R0, 0);         /* the final `mov r0, r4` is an adds #0 */
     RETURN_TO_CALLER();

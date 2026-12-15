@@ -6248,22 +6248,35 @@ Next battle_landingPhase(void) {
 /* ── battleObject_waitThenPickColumnAction_80B95AC ── */
 /* Frames waited in the first phase before checking the panel. */
 #define SUB_80B95AC_WAIT_FRAMES 30
+/* Aux output on the first frame, when the wait starts. */
+#define SUB_80B95AC_WAIT_START_AUX 4
+/* Panel column limits: alliance 0 must not be past column 2, the other
+ * alliance must not be before column 5. */
+#define SUB_80B95AC_ALLIANCE0_COLUMN_LIMIT 2
+#define SUB_80B95AC_OTHER_ALLIANCE_COLUMN_LIMIT 5
+/* Signed 32-bit minimum and maximum, used as compare operands for the flags. */
+#define SUB_80B95AC_S32_MIN 0x80000000u
+#define SUB_80B95AC_S32_MAX 0x7FFFFFFFu
+/* Unsigned 32-bit maximum (all ones), used as a compare operand for the flags. */
+#define SUB_80B95AC_U32_MAX 0xFFFFFFFFu
+/* Next actions picked once the wait is over. */
+#define SUB_80B95AC_ACTION_PAST_LIMIT 8   /* object is past its alliance's column limit */
+#define SUB_80B95AC_ACTION_IN_RANGE 0x10  /* object is within its alliance's column limit */
 
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 flag_value; /* value that determines the N and Z flags */
-    u32 cmp_a;      /* cmp_a - cmp_b determines the C and V flags */
+    u32 timer_left;   /* frames left to wait; the full wait on the first frame */
+    u32 aux_value;    /* 4 on the first frame, the kept input while waiting,
+                         the alliance when the action is picked */
+    u32 flag_value;   /* value that determines the N and Z flags */
+    u32 cmp_a;        /* cmp_a - cmp_b determines the C and V flags */
     u32 cmp_b;
 } Sub80B95ACResult;
 
 /* Wait 30 frames, then pick the object's next action from its column:
- * action 8 if it is past column 2 (alliance 0) or before column 5 (other
- * alliance), otherwise action 0x10.
- * r1, carry and overflow are the entry values, kept on the paths that do not
- * change them. */
-static Sub80B95ACResult sub_80B95AC_update(u32 obj_addr, u32 r1, bool carry, bool overflow) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * action 8 if it is past its alliance's column limit, otherwise action 0x10.
+ * The aux value, carry and overflow are the entry values, kept on the paths
+ * that do not change them. */
+static Sub80B95ACResult sub_80B95AC_update(BattleObject *obj, u32 entry_aux, bool carry, bool overflow) {
     Sub80B95ACResult result;
 
     if (obj->CurPhase == 0) {
@@ -6272,14 +6285,14 @@ static Sub80B95ACResult sub_80B95AC_update(u32 obj_addr, u32 r1, bool carry, boo
         obj->CurAnim = 0;
         obj->TimerAndTimer2 = SUB_80B95AC_WAIT_FRAMES;
 
-        result.r0 = SUB_80B95AC_WAIT_FRAMES;
-        result.r1 = 4;
+        result.timer_left = SUB_80B95AC_WAIT_FRAMES;
+        result.aux_value = SUB_80B95AC_WAIT_START_AUX;
         result.flag_value = SUB_80B95AC_WAIT_FRAMES;
         /* Carry and overflow are untouched: choose compare operands that
          * reproduce them. */
         if (overflow) {
-            result.cmp_a = carry ? 0x80000000u : 0x7FFFFFFFu;
-            result.cmp_b = carry ? 1u : 0xFFFFFFFFu;
+            result.cmp_a = carry ? SUB_80B95AC_S32_MIN : SUB_80B95AC_S32_MAX;
+            result.cmp_b = carry ? 1u : SUB_80B95AC_U32_MAX;
         } else {
             result.cmp_a = 0;
             result.cmp_b = carry ? 0u : 1u;
@@ -6292,8 +6305,8 @@ static Sub80B95ACResult sub_80B95AC_update(u32 obj_addr, u32 r1, bool carry, boo
     obj->Timer = remaining;
 
     if ((s32)remaining > 0) {
-        result.r0 = remaining;
-        result.r1 = r1;
+        result.timer_left = remaining;
+        result.aux_value = entry_aux;
         result.flag_value = remaining;
         result.cmp_a = timer;
         result.cmp_b = 1;
@@ -6306,18 +6319,18 @@ static Sub80B95ACResult sub_80B95AC_update(u32 obj_addr, u32 r1, bool carry, boo
     bool past_limit;
 
     if (alliance == 0) {
-        limit_x = 2;
+        limit_x = SUB_80B95AC_ALLIANCE0_COLUMN_LIMIT;
         past_limit = panel_x > limit_x;
     } else {
-        limit_x = 5;
+        limit_x = SUB_80B95AC_OTHER_ALLIANCE_COLUMN_LIMIT;
         past_limit = panel_x < limit_x;
     }
 
-    obj->CurAction = past_limit ? 8 : 0x10;
+    obj->CurAction = past_limit ? SUB_80B95AC_ACTION_PAST_LIMIT : SUB_80B95AC_ACTION_IN_RANGE;
     obj->CurPhaseAndPhaseInitialized = 0;
 
-    result.r0 = 0;
-    result.r1 = alliance;
+    result.timer_left = 0;
+    result.aux_value = alliance;
     result.flag_value = 0;
     result.cmp_a = panel_x;
     result.cmp_b = limit_x;
@@ -6326,9 +6339,9 @@ static Sub80B95ACResult sub_80B95AC_update(u32 obj_addr, u32 r1, bool carry, boo
 
 /* battleObject_waitThenPickColumnAction_80B95AC(r5 = battle object) -> r0, r1, flags */
 Next battleObject_waitThenPickColumnAction_80B95AC(void) {
-    Sub80B95ACResult result = sub_80B95AC_update(R5, R1, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
-    R1 = result.r1;
+    Sub80B95ACResult result = sub_80B95AC_update(G(BattleObject, R5), R1, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.timer_left;
+    R1 = result.aux_value;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);  /* carry and overflow */
     SET_FLAGS_NZ(result.flag_value);            /* then the final N and Z */
     RETURN_TO_CALLER();
@@ -29001,19 +29014,25 @@ Next battle_objectDelayPhase(void) {
 }
 
 /* ── sub_80BE282 ── */
-/* Results of one update tick: the values left in r0/r1, and the timer value before
+/* Results of one update tick: the two output values, and the timer value before
  * the decrement (the C and V flags come from that subtraction). */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 state_value;
+    u32 aux_value;
     u32 timer_before;
 } TimedPhaseResult;
 
-/* Timed phase of a battle object: on entry, set animation 2 and a 4-frame timer.
- * When the timer runs out, either destroy the object (FuturePanelX == 0) or move
- * on to phase 8. r1 is only changed on the destroy path. */
-static TimedPhaseResult update_timed_phase(u32 object_addr, u32 r1) {
-    BattleObject *object = G(BattleObject, object_addr);
+/* Local names for values the original uses as bare numbers. */
+enum {
+    OBJECT_FLAG_DESPAWN_MASK = 2,     /* flag bit cleared when the object is destroyed */
+    DESTROY_AUX_VALUE = 2,            /* auxiliary value left behind on the destroy path */
+    VANISH_PHASE_VALUE = 8            /* phase value reported when moving to the vanish phase */
+};
+
+/* Timed phase of a battle object: on entry, set the settle animation and a short
+ * countdown timer. When the timer runs out, either destroy the object (FuturePanelX == 0)
+ * or move on to the vanish phase. The auxiliary value is only changed on the destroy path. */
+static TimedPhaseResult update_timed_phase(BattleObject *object, u32 aux_in) {
     TimedPhaseResult result;
 
     if (object->PhaseInitialized == 0) {
@@ -29026,8 +29045,8 @@ static TimedPhaseResult update_timed_phase(u32 object_addr, u32 r1) {
     u32 remaining = timer - 1;
     object->Timer = remaining;
 
-    result.r0 = remaining;
-    result.r1 = r1;
+    result.state_value = remaining;
+    result.aux_value = aux_in;
     result.timer_before = timer;
 
     if ((s32)remaining > 0)
@@ -29035,23 +29054,23 @@ static TimedPhaseResult update_timed_phase(u32 object_addr, u32 r1) {
 
     if (object->FuturePanelX == 0) {
         u32 flags = object->Flags;
-        object->Flags = flags & ~2u;
+        object->Flags = flags & ~(u32)OBJECT_FLAG_DESPAWN_MASK;
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        result.r0 = CUR_STATE_DESTROY;
-        result.r1 = 2;
+        result.state_value = CUR_STATE_DESTROY;
+        result.aux_value = DESTROY_AUX_VALUE;
     } else {
-        /* Next phase 8, with its "initialized" byte cleared. */
+        /* Next phase is vanish, with its "initialized" byte cleared. */
         object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
-        result.r0 = 8;
+        result.state_value = VANISH_PHASE_VALUE;
     }
     return result;
 }
 
 /* sub_80BE282(r5 = battle object) -> r0, r1, flags */
 Next sub_80BE282(void) {
-    TimedPhaseResult result = update_timed_phase(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    TimedPhaseResult result = update_timed_phase(G(BattleObject, R5), R1);
+    R0 = result.state_value;
+    R1 = result.aux_value;
     SET_FLAGS_CMP(result.timer_before, 1);  /* C and V from the timer decrement */
     SET_FLAGS_NZ(R0);                       /* N and Z always follow r0 */
     RETURN_TO_CALLER();

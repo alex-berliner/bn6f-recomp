@@ -7139,37 +7139,45 @@ Next battle_custMenuDispatchSelection_8028820(void) {
 }
 
 /* ── battleObject_computeBButtonOffsets_8028894 ── */
-/* Battle-object B-button offsets: a slot index at +7 selects a row. Slots 5 and up
- * use the second column set (base 0x18, slot rebased to 0). Returns the offset
- * pair plus the address of the offset table, which the caller reads through r6. */
+/* Battle-object B-button offsets: the B-button chip slot byte (Param4) selects a row.
+ * Slots from BBUTTON_COLUMN2_FIRST_SLOT up use the second column set (base
+ * BBUTTON_COLUMN2_BASE, slot rebased to 0). Returns the offset pair plus the address
+ * of the offset table, which the caller reads through the table register. */
+enum {
+    BBUTTON_COLUMN2_FIRST_SLOT = 5,
+    BBUTTON_COLUMN2_BASE = 0x18,
+    BBUTTON_HORIZONTAL_BASE = 0x68,
+    BBUTTON_VERTICAL_BASE = 8,
+};
+
 typedef struct {
-    u32 r0;   /* vertical offset: (slot << 4) + 8 */
-    u32 r1;   /* horizontal offset: column base + 0x68 */
-    u32 r6;   /* address of the B-button offset table */
+    u32 verticalOffset;    /* (slot << 4) + BBUTTON_VERTICAL_BASE */
+    u32 horizontalOffset;  /* column base + BBUTTON_HORIZONTAL_BASE */
+    u32 offsetTableAddr;   /* address of the B-button offset table */
 } BButtonOffsets;
 
-static BButtonOffsets compute_bbutton_offsets(u32 battleObject) {
+static BButtonOffsets compute_bbutton_offsets(BattleObject *obj) {
     BButtonOffsets result;
     u32 columnBase = 0;
-    u32 slot = LD8(battleObject + 7);
+    u32 slot = obj->Param4;  /* B-button chip slot */
 
-    if (slot >= 5) {
-        columnBase = 0x18;
-        slot -= 5;
+    if (slot >= BBUTTON_COLUMN2_FIRST_SLOT) {
+        columnBase = BBUTTON_COLUMN2_BASE;
+        slot -= BBUTTON_COLUMN2_FIRST_SLOT;
     }
 
-    result.r0 = (slot << 4) + 8;
-    result.r1 = columnBase + 0x68;
-    result.r6 = A_byte_80288B0;
+    result.verticalOffset = (slot << 4) + BBUTTON_VERTICAL_BASE;
+    result.horizontalOffset = columnBase + BBUTTON_HORIZONTAL_BASE;
+    result.offsetTableAddr = A_byte_80288B0;
     return result;
 }
 
 /* battleObject_computeBButtonOffsets_8028894(r5 = battle object) -> r0, r1, r6 */
 Next battleObject_computeBButtonOffsets_8028894(void) {
-    BButtonOffsets offsets = compute_bbutton_offsets(R5);
-    R0 = offsets.r0;
-    R1 = offsets.r1;
-    R6 = offsets.r6;
+    BButtonOffsets offsets = compute_bbutton_offsets(G(BattleObject, R5));
+    R0 = offsets.verticalOffset;
+    R1 = offsets.horizontalOffset;
+    R6 = offsets.offsetTableAddr;
     RETURN_TO_CALLER();
 }
 

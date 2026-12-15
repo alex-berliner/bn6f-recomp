@@ -2540,44 +2540,39 @@ Next chatbox_EB_option(void) {
 }
 
 /* ── chatbox_EC_label ── */
+/* Script entry layout: [opcode][kind][count]. */
+enum {
+    ENTRY_KIND_INDEX = 1,
+    ENTRY_COUNT_INDEX = 2,
+    ENTRY_KIND_SINGLE_TILES = 1,
+    TILE_STEP_PER_COUNT = 8,
+    ENTRY_SIZE = 3
+};
+
 /* Advances the chatbox tile cursor for one script entry and returns the new
- * cursor values. Entry kind 1 moves by `count` tiles; any other kind moves by
+ * tile buffer offset. Entry kind 1 moves by `count` tiles; any other kind moves by
  * `count * 8`. The per-step delta for Unk_7C is four times the tile step. */
-typedef struct {
-    u32 tile_offset;   /* new oChatbox_TileBufferOffset */
-    u32 script_ptr;    /* script pointer advanced past this 3-byte entry */
-} TileCursorAdvance;
-
-static TileCursorAdvance advance_tile_cursor(u32 script, u32 chatbox) {
-    u32 kind = LD8(script + 1);
-    u32 count = LD8(script + 2);
+static u32 advance_tile_cursor(const u8 *entry, Chatbox *chatbox) {
+    u32 kind = entry[ENTRY_KIND_INDEX];
+    u32 count = entry[ENTRY_COUNT_INDEX];
     u32 tile_step;
-    u32 tile_offset;
-    u32 unk_7c;
-    TileCursorAdvance result;
 
-    if (kind == 1)
+    if (kind == ENTRY_KIND_SINGLE_TILES)
         tile_step = count;
     else
-        tile_step = count * 8;
+        tile_step = count * TILE_STEP_PER_COUNT;
 
-    tile_offset = LD32(chatbox + oChatbox_TileBufferOffset) + tile_step;
-    ST32(chatbox + oChatbox_TileBufferOffset, tile_offset);
+    chatbox->TileBufferOffset += tile_step;
+    chatbox->Unk_7C += tile_step << 2;
 
-    unk_7c = LD32(chatbox + oChatbox_Unk_7C) + (tile_step << 2);
-    ST32(chatbox + oChatbox_Unk_7C, unk_7c);
-
-    result.tile_offset = tile_offset;
-    result.script_ptr = script + 3;
-    return result;
+    return chatbox->TileBufferOffset;
 }
 
 /* chatbox_EC_label: r4 = script pointer, r5 = chatbox struct.
- * Returns r0 = 1, r2 = new tile buffer offset, r4 = advanced script pointer. */
+ * Returns r0 = 1, r2 = new tile buffer offset, r4 = script pointer advanced past the entry. */
 Next chatbox_EC_label(void) {
-    TileCursorAdvance adv = advance_tile_cursor(R4, R5);
-    R2 = adv.tile_offset;
-    R4 = adv.script_ptr;
+    R2 = advance_tile_cursor(G(u8, R4), G(Chatbox, R5));
+    R4 += ENTRY_SIZE;
     R0 = 1;
     RETURN_TO_CALLER();
 }

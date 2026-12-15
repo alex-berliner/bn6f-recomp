@@ -5527,20 +5527,21 @@ Next battle_drawChipSelectFighterNames_81200EC(void) {
 #define TEXT_WIDE_LEAD  0xE4  /* two-byte code: lead byte + next byte */
 
 struct EncodeResult {
-    u32 count;     /* entries written from the string (r0) */
-    u32 id_end;    /* id_out cursor after the writes (r2) */
-    u32 next_end;  /* next_out cursor after the writes (r3) */
+    u32 count;    /* entries written from the string */
+    u32 entries;  /* entries written in total, padding included */
 };
 
-/* Writes one 16-bit index per code into id_out (index = base + 2 * code) and
- * index + 1 into next_out, then pads both tables with zeros up to slot_count
- * entries. Returns the number of codes written, before padding. */
-static struct EncodeResult encode_string_table(u32 text, u32 id_out, u32 next_out,
+/* Writes one 16-bit tile index per code into the id table (index = base + 2 * code)
+ * and index + 1 into the next table, then pads both tables with zeros up to
+ * slot_count entries. Returns the number of codes written (before padding) and
+ * the total number of entries each table advanced by. */
+static struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out,
                                                u32 base, s32 slot_count) {
     s32 written = 0;
+    u32 entries = 0;
 
     for (;;) {
-        u8 byte = LD8(text);
+        u8 byte = *text;
         if (byte >= TEXT_END_MIN)
             break;
 
@@ -5549,13 +5550,12 @@ static struct EncodeResult encode_string_table(u32 text, u32 id_out, u32 next_ou
             if (byte == TEXT_WIDE_LEAD) {
                 /* The original reads the next byte without advancing the cursor,
                  * so this reads the same byte again. Kept as is. */
-                code = byte | (LD8(text) << 8);
+                code = byte | (*text << 8);
             }
             u32 index = base + (code << 1);
-            ST16(id_out, index);
-            ST16(next_out, index + 1);
-            id_out += 2;
-            next_out += 2;
+            *id_out++ = index;
+            *next_out++ = index + 1;
+            entries++;
             written++;
         }
         text++;
@@ -5563,26 +5563,24 @@ static struct EncodeResult encode_string_table(u32 text, u32 id_out, u32 next_ou
 
     /* Pad the remaining slots with zero entries. */
     for (s32 slot = written; slot < slot_count; slot++) {
-        ST16(id_out, 0);
-        ST16(next_out, 0);
-        id_out += 2;
-        next_out += 2;
+        *id_out++ = 0;
+        *next_out++ = 0;
+        entries++;
     }
 
     struct EncodeResult result;
     result.count = written;
-    result.id_end = id_out;
-    result.next_end = next_out;
+    result.entries = entries;
     return result;
 }
 
 /* text_encodeStringToTileIndexPairs_81202B4(r0 = text, r2 = id_out, r3 = next_out, r4 = base, r5 = slot_count) -> r0, r2, r3.
  * The original's pop restores r6, so R6 is left as the caller had it. */
 Next text_encodeStringToTileIndexPairs_81202B4(void) {
-    struct EncodeResult out = encode_string_table(R0, R2, R3, R4, (s32)R5);
+    struct EncodeResult out = encode_string_table(G(u8, R0), G(u16, R2), G(u16, R3), R4, (s32)R5);
     R0 = out.count;
-    R2 = out.id_end;
-    R3 = out.next_end;
+    R2 += out.entries * sizeof(u16);
+    R3 += out.entries * sizeof(u16);
     RETURN_TO_CALLER();
 }
 
@@ -6959,25 +6957,28 @@ Next gfx_fillTilemapConsecutiveBanded_8120C94(void) {
 }
 
 /* ── battleObject_advanceAnimTableBy0xFF_8120CC8 ── */
-/* Read one byte out of a text/data buffer at the given index. A 0xFF byte
- * marks the end of the data: when the caller's index lands on it, the read
- * wraps around to the buffer's first byte and the index reported back to the
- * caller becomes 0; otherwise the requested index passes through untouched.
- * r2/r3 come out as copies of the buffer pointer and index (the original's
- * "mov r2, r1 / mov r3, r0"). */
-typedef struct {
-    u32 byte;   /* value that ends up in r1 */
-    u32 index;  /* value that ends up in r0 */
-    u32 tested; /* first byte read; the operand of the original's cmp r1, #0xFF */
-} text_byte_result;
+/* Marker byte that ends the animation table data. */
+enum {
+    ANIM_TABLE_END_MARKER = 0xFF
+};
 
-static text_byte_result read_text_byte(u32 index, u32 buf) {
-    text_byte_result res;
-    u32 first = LD8(buf + index);
+/* Read one byte out of an animation table at the given index. A 0xFF byte
+ * marks the end of the table: when the caller's index lands on it, the read
+ * wraps around to the table's first byte and the index reported back to the
+ * caller becomes 0; otherwise the requested index passes through untouched. */
+typedef struct {
+    u32 byte;   /* byte read from the table */
+    u32 index;  /* index after wrapping */
+    u32 tested; /* first byte read; the operand of the original's compare with the end marker */
+} anim_table_read_result;
+
+static anim_table_read_result read_anim_table_byte(u32 index, u8 *table) {
+    anim_table_read_result res;
+    u32 first = table[index];
 
     res.tested = first;
-    if (first == 0xFF) {
-        res.byte = LD8(buf + 0); /* wrap around to the start of the buffer */
+    if (first == ANIM_TABLE_END_MARKER) {
+        res.byte = table[0]; /* wrap around to the first table byte */
         res.index = 0;
     } else {
         res.byte = first;
@@ -6986,14 +6987,15 @@ static text_byte_result read_text_byte(u32 index, u32 buf) {
     return res;
 }
 
-/* battleObject_advanceAnimTableBy0xFF_8120CC8(r0 = index, r1 = buffer) ->
- *   r0 = index (0 when the slot held the 0xFF end marker), r1 = byte read,
- *   r2 = buffer, r3 = index; C/V as the original's cmp r1, #0xFF leaves them
- *   (C set iff the first byte read was 0xFF, V clear). */
+/* battleObject_advanceAnimTableBy0xFF_8120CC8(index, table) ->
+ *   index (0 when the slot held the end marker), byte read,
+ *   table pointer copy, index copy; carry/overflow as the original's
+ *   compare against 0xFF leaves them (carry set iff the first byte read was 0xFF,
+ *   overflow clear). */
 Next battleObject_advanceAnimTableBy0xFF_8120CC8(void) {
     R2 = R1;
     R3 = R0;
-    text_byte_result res = read_text_byte(R0, R1);
+    anim_table_read_result res = read_anim_table_byte(R0, G(u8, R1));
     R0 = res.index;
     R1 = res.byte;
     SET_FLAGS_CMP(res.tested, 0xFF);

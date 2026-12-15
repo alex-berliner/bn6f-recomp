@@ -1403,20 +1403,19 @@ enum {
 };
 
 typedef struct {
-    u32 state;   /* one of the BLINK_* values */
-    u32 scratch; /* value the original leaves in r1 */
+    u32 state;  /* one of the BLINK_* values */
+    u32 mask;   /* flag mask that the caller gets back alongside the state */
 } BlinkResult;
 
 /* Advance a destroyed battle object's blink-out by one frame. The first call
  * starts a 20-frame timer; the sprite is shown for two frames out of every four. */
-static BlinkResult destroy_blink_step(u32 status, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static BlinkResult destroy_blink_step(u32 status, BattleObject *object) {
     BlinkResult result;
     u32 timer;
 
     if (!(status & DESTROY_BLINK_REQUEST)) {
         result.state = BLINK_NOT_REQUESTED;
-        result.scratch = DESTROY_BLINK_REQUEST;
+        result.mask = DESTROY_BLINK_REQUEST;
         return result;
     }
 
@@ -1426,25 +1425,25 @@ static BlinkResult destroy_blink_step(u32 status, u32 object_addr) {
     }
 
     /* Show the sprite, then hide it again on the "off" frames. */
-    object->Flags = object->Flags | BLINK_VISIBLE_FLAG;
+    object->Flags |= BLINK_VISIBLE_FLAG;
     if (!(object->Timer & BLINK_TIMER_BIT)) {
-        object->Flags = object->Flags & ~BLINK_VISIBLE_FLAG;
+        object->Flags &= ~BLINK_VISIBLE_FLAG;
     }
 
-    /* Count down; finished once the new value is no longer positive. */
+    /* Count down; finished once the timer is no longer above one. */
     timer = object->Timer;
     object->Timer = timer - 1;
 
     result.state = timer > 1 ? BLINK_RUNNING : BLINK_FINISHED;
-    result.scratch = BLINK_VISIBLE_FLAG;
+    result.mask = BLINK_VISIBLE_FLAG;
     return result;
 }
 
-/* battle_objectDestroyBlinkStep(r0 = status flags, r5 = battle object) -> r0 = blink state, r1 */
+/* Adapter: status flags in R0, battle object in R5; blink state back in R0, mask in R1. */
 Next battle_objectDestroyBlinkStep(void) {
-    BlinkResult result = destroy_blink_step(R0, R5);
+    BlinkResult result = destroy_blink_step(R0, G(BattleObject, R5));
     R0 = result.state;
-    R1 = result.scratch;
+    R1 = result.mask;
     RETURN_TO_CALLER();
 }
 

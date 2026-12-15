@@ -7029,41 +7029,47 @@ Next battle_drawBattleTimerDigits_802C4E8(void) {
 }
 
 /* ── decodePackedIdFields_802C54C ── */
-/* Packed ID layout (from the lifter's analysis):
+/* Packed ID layout:
  *   0xFFFF            -> "none": kind 0xFF, low 0xFFFF, high unchanged
  *   bits 15..14 == 0  -> kind 0: low = bits 8..0, high = packed >> 9
  *   bits 15..14 != 0  -> kind = tag (1 or 2), or 3 for any other tag;
  *                        low = bits 13..0, high unchanged
- * The "high" value is the caller's r2, passed in and returned unchanged
- * on the paths that do not write r2. */
+ * The "high" value is passed in and returned unchanged on the paths
+ * that do not write it. */
 #define PACKED_ID_NONE          0xFFFF
 #define PACKED_ID_TAG_SHIFT     14
 #define PACKED_ID_PAYLOAD_MASK  0x3FFF
 #define PACKED_ID_SUB_MASK      0x1FF
 #define PACKED_ID_SUB_SHIFT     9
 #define PACKED_ID_NONE_KIND     0xFF
+#define PACKED_ID_KIND_ZERO     0
+#define PACKED_ID_KIND_OTHER    3
+#define PACKED_ID_TAG_KIND_A    1   /* tag 1 keeps its value as the kind */
+#define PACKED_ID_TAG_KIND_B    2   /* tag 2 keeps its value as the kind */
 
 typedef struct {
-    u32 kind;   /* r0 */
-    u32 low;    /* r1 */
-    u32 high;   /* r2 */
+    u32 kind;
+    u32 low;
+    u32 high;
 } PackedIdFields;
 
 static PackedIdFields decode_packed_id_decodePackedIdFields_802C54C(u32 packed, u32 high_in) {
-    /* Sentinel: nothing to decode, r2 untouched. */
+    /* Sentinel: nothing to decode, high value untouched. */
     if (packed == PACKED_ID_NONE)
         return (PackedIdFields){PACKED_ID_NONE_KIND, PACKED_ID_NONE, high_in};
 
     u32 tag = packed >> PACKED_ID_TAG_SHIFT;
 
     /* Tag 0: a short field plus a high field taken from the upper bits. */
-    if (tag == 0)
-        return (PackedIdFields){0,
+    if (tag == PACKED_ID_KIND_ZERO)
+        return (PackedIdFields){PACKED_ID_KIND_ZERO,
                                 packed & PACKED_ID_SUB_MASK,
                                 packed >> PACKED_ID_SUB_SHIFT};
 
     /* Tags 1 and 2 keep their value as the kind; any other tag maps to 3. */
-    u32 kind = (tag == 1 || tag == 2) ? tag : 3;
+    u32 kind = (tag == PACKED_ID_TAG_KIND_A || tag == PACKED_ID_TAG_KIND_B)
+                   ? tag
+                   : PACKED_ID_KIND_OTHER;
     return (PackedIdFields){kind, packed & PACKED_ID_PAYLOAD_MASK, high_in};
 }
 

@@ -1655,32 +1655,40 @@ Next battle_ai_findEnemyTargets_80E1670(void) {
 
 /* ── battleObject_computeMoveTargetPanel_80E16CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 r6, u32 list_ptr);
+u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 object_addr, u32 list_ptr);
 /* generated wrapper: battle_aiIterateOverBattleObjectsByRow_80E1704 calls its typed function battle_aiIterateOverBattleObjectsByRow directly (C values, no guest registers) */
-static inline u32 call_battle_aiIterateOverBattleObjectsByRow_80E1704(u32 row_bits, u32 r6, u32 list_ptr) {
-    return battle_aiIterateOverBattleObjectsByRow(row_bits, r6, list_ptr);
+static inline u32 call_battle_aiIterateOverBattleObjectsByRow_80E1704(u32 row_bits, u32 object_addr, u32 list_ptr) {
+    return battle_aiIterateOverBattleObjectsByRow(row_bits, object_addr, list_ptr);
 }
 
+/* Requested side value meaning "stay on the object's own panel". */
+enum {
+    REQUEST_STAY_ON_OWN_PANEL = 2,
+    ROW_SELECTOR_AHEAD = 6,
+    ROW_SELECTOR_BEHIND = 1
+};
+
 /* Packed panel specifier built by the helper below and handed to the row
- * iterator in r4: low byte / high byte encode the two halves of the move
+ * iterator: low byte / high byte encode the two halves of the move
  * target depending on the direction being computed. */
 typedef struct {
     u32 iterateResult; /* return value of battle_aiIterateOverBattleObjectsByRow_80E1704 */
-    u32 r4Out;         /* the original pops r4 back unchanged, so callers see their own r4 */
+    u32 pass_through;  /* the original pops this value back unchanged, so callers see their own copy */
 } MoveTargetResult;
 
 /* Work out which panel an object should move to and start the iteration over
  * the battle objects on that row.
- *   mode   (r0): requested side; 2 means "stay on the object's own panel"
- *   object (r1): battle object whose panel/side fields are read
- *   arg2   (r2): passed straight through to the iterator as its third argument
- *   r4In       : incoming r4, returned untouched (the original saves and
- *                pops it around the computation) */
-static MoveTargetResult compute_move_target_panel(u32 mode, u32 object_addr, u32 arg2, u32 r4In) {
-    BattleObject *object = G(BattleObject, object_addr);
+ *   mode          : requested side; REQUEST_STAY_ON_OWN_PANEL means "stay on the object's own panel"
+ *   object        : battle object whose panel/side fields are read
+ *   object_addr   : guest address of the same object, passed on to the iterator
+ *   arg2          : passed straight through to the iterator as its third argument
+ *   passthrough_in: incoming value, returned untouched (the original saves and
+ *                   pops it around the computation) */
+static MoveTargetResult compute_move_target_panel(u32 mode, BattleObject *object, u32 object_addr,
+                                                  u32 arg2, u32 passthrough_in) {
     u32 target;
 
-    if (mode == 2) {
+    if (mode == REQUEST_STAY_ON_OWN_PANEL) {
         /* Stay on the object's panel: pack panel X into both bytes. */
         u32 panelX = object->PanelX;
         target = panelX | (panelX << 8);
@@ -1691,19 +1699,19 @@ static MoveTargetResult compute_move_target_panel(u32 mode, u32 object_addr, u32
         u32 side = object->Alliance
                  ^ object->DirectionFlip;
 
-        if ((mode ^ side) == 0) {
+        if (mode == side) {
             /* Requested side matches the object's effective side:
-             * one panel ahead, row selector 6. */
-            target = (object->PanelX + 1) | (6u << 8);
+             * one panel ahead. */
+            target = (object->PanelX + 1) | (ROW_SELECTOR_AHEAD << 8);
         } else {
-            /* Opposite side: one panel behind, row selector 1. */
-            target = ((object->PanelX - 1) << 8) | 1u;
+            /* Opposite side: one panel behind. */
+            target = ((object->PanelX - 1) << 8) | ROW_SELECTOR_BEHIND;
         }
     }
 
     MoveTargetResult out;
     out.iterateResult = call_battle_aiIterateOverBattleObjectsByRow_80E1704(target, object_addr, arg2);
-    out.r4Out = r4In;
+    out.pass_through = passthrough_in;
     return out;
 }
 
@@ -1714,9 +1722,9 @@ static MoveTargetResult compute_move_target_panel(u32 mode, u32 object_addr, u32
  * explicit restore here. */
 Next battleObject_computeMoveTargetPanel_80E16CC(void) {
     u32 r6In = R6, r7In = R7;
-    MoveTargetResult res = compute_move_target_panel(R0, R1, R2, R4);
+    MoveTargetResult res = compute_move_target_panel(R0, G(BattleObject, R1), R1, R2, R4);
     R0 = res.iterateResult;
-    R4 = res.r4Out;
+    R4 = res.pass_through;
     R6 = r6In;
     R7 = r7In;
     RETURN_TO_CALLER();
@@ -9003,25 +9011,27 @@ Next ai_sortEnemyPanelCoords(void) {
 }
 
 /* ── battle_orderPairByAllianceFlip ── */
-/* Two values returned by the ordering helper (original r0 and r1). */
+/* Two values returned by the ordering helper. */
 typedef struct {
     u32 first;
     u32 second;
 } OrderedPair;
+
+/* Mask that takes the low nibble of a value: the battle sort key. */
+enum { SORT_KEY_NIBBLE_MASK = 0xF };
 
 /* Orders a pair of values by their low nibbles (battle sort key).
  * When the object's alliance and direction-flip agree, the lower nibble
  * goes first; when they differ, the order is reversed. Equal nibbles
  * fall back to a signed compare of the full values, which is not
  * reversed by the flip. */
-static OrderedPair order_pair_by_alliance_flip(u32 a, u32 b, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static OrderedPair order_pair_by_alliance_flip(u32 valueA, u32 valueB, BattleObject *object) {
     u8 alliance = object->Alliance;
     u8 directionFlip = object->DirectionFlip;
     bool flipped = (alliance ^ directionFlip) != 0;
 
-    u32 nibbleA = a & 0xF;
-    u32 nibbleB = b & 0xF;
+    u32 nibbleA = valueA & SORT_KEY_NIBBLE_MASK;
+    u32 nibbleB = valueB & SORT_KEY_NIBBLE_MASK;
     int nibbleOrder = (nibbleA > nibbleB) - (nibbleA < nibbleB);
 
     /* Positive means "swap" once the flip is taken into account. */
@@ -9031,23 +9041,23 @@ static OrderedPair order_pair_by_alliance_flip(u32 a, u32 b, u32 object_addr) {
     if (swapVote != 0) {
         swap = swapVote > 0;
     } else {
-        swap = (s32)a > (s32)b;
+        swap = (s32)valueA > (s32)valueB;
     }
 
     OrderedPair result;
     if (swap) {
-        result.first = b;
-        result.second = a;
+        result.first = valueB;
+        result.second = valueA;
     } else {
-        result.first = a;
-        result.second = b;
+        result.first = valueA;
+        result.second = valueB;
     }
     return result;
 }
 
 /* battle_orderPairByAllianceFlip(r0 = a, r1 = b, r5 = object) -> r0, r1 */
 Next battle_orderPairByAllianceFlip(void) {
-    OrderedPair pair = order_pair_by_alliance_flip(R0, R1, R5);
+    OrderedPair pair = order_pair_by_alliance_flip(R0, R1, G(BattleObject, R5));
     R0 = pair.first;
     R1 = pair.second;
     RETURN_TO_CALLER();
