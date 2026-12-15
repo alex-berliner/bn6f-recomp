@@ -841,6 +841,12 @@ def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], m
         others = set().union(*(defined_names(p.text) for p in parts if p.owner != name))
         _, body = kept_apart([(name, code)], others)[0]
         new_text = f"/* ── {name} ── */\n{body}"
+        if re.sub(r"\s+", " ", new_text).strip() == re.sub(r"\s+", " ", old.text).strip():
+            # the passing attempt is the part as it stands (a model that kept the register form, or a result
+            # installed before): installing changes nothing, and the batches 174 and 175 committed only their log
+            # rows while reconcile marked these not installed again after every batch
+            print(f"not installed {name}: the passing attempt is the part as it is in the tree (no change)")
+            continue
         trial = dict(files)
         trial[file] = head + "\n\n".join(new_text if p.owner == name else p.text for p in parts) + "\n"
         plan = layout.plan(trial, base=files)

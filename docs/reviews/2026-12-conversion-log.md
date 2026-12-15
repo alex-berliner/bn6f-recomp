@@ -174,7 +174,7 @@ runs on the spare after each batch.
 | 2026-12-14 | 4 earlier results (11 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); idiomatic 7 named (unwrap blockers); unwrap 5 parts (5 wrappers, 0 end with no GUEST_CALL) | 16 | 16 | 8 | 376k | 5% / 87% -> 7% / 87% | cc-173-495: 123 of 123 | 9fa77655b |
 | 2026-12-14 | 5 earlier results (10 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); idiomatic 7 named (unwrap blockers); unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 12 | 12 | 3 | 379k | 7% / 87% -> 7% / 87% | cc-174-496: 123 of 123 | 3100cd5a4 |
 | 2026-12-14 | 3 earlier results (12 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); idiomatic 7 named (unwrap blockers); unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 10 | 10 | 3 | 343k | 7% / 87% -> 7% / 87% | cc-175-497: 123 of 123 | bb2213eb7 |
-| 2026-12-14 | 3 earlier results (12 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); idiomatic 7 named (unwrap blockers); unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 10 | 10 | 3 | 343k | 7% / 87% -> 8% / 88% | cc-176-498: 123 of 123 | PENDING-176 |
+| 2026-12-14 | 3 earlier results (12 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); idiomatic 7 named (unwrap blockers); unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 10 | 10 | 3 | 343k | 7% / 87% -> 8% / 88% | cc-176-498: 123 of 123 | c4ac0b0d0 |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
@@ -235,3 +235,8 @@ Notes
   beastsp_r1 kept failing at the same checkpoint (game frame 87000, same hashes in check/cc-28-116 and cc-28-125), so
   the bisect's single-cause assumption did not hold for it. The 141 went back to the stock and the loop restarted with
   30 functions per batch; the four are on build-claude-convert/_batch/retry-old-culprits.names.
+- Retype batches 174 (3100cd5a), 175 (bb2213eb) and 176 (c4ac0b0d) hold only their log rows: their "3 installed"
+  (SWI_CpuSet, SWI_CpuFastSet, battle_endTurnMarkActed_8017888) were stored results identical to the parts already in
+  the tree, so the install changed no file and reconcile marked them not installed again before the next batch. The
+  install now refuses such a result ("the passing attempt is the part as it is in the tree"), and the stock step
+  skips it from then on. Repro: `git show --stat 3100cd5a bb2213eb c4ac0b0d` lists only this file.
