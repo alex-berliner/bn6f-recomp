@@ -17722,6 +17722,52 @@ Next battle_beastOutScrollStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_easeSubRecordFieldsStep_8118744 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getSubRecordByNibbleSelector_81187DC has no typed C interface yet */
+static inline u32 call_battle_getSubRecordByNibbleSelector_81187DC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getSubRecordByNibbleSelector_81187DC);
+    return R0;
+}
+
+u32 step_halfway_to_target(u32 current, u32 target);
+/* generated wrapper: calc_stepHalfwayToTarget_8118320 calls its typed function step_halfway_to_target directly (C values, no guest registers) */
+static inline u32 call_calc_stepHalfwayToTarget_8118320_battle_easeSubRecordFieldsStep_8118744(u32 current, u32 target) {
+    return step_halfway_to_target(current, target);
+}
+
+/* Ease two 16-bit fields of a sub-record one step toward their targets.
+ * Field A (+0x0C) eases toward the fixed target 0xB6.
+ * Field B (+0x0E) eases toward a target derived from the 16-bit value at source+0x20.
+ * Returns how many of the two fields reached their target (0..2). */
+static u32 ease_sub_record_fields(u32 nibble_selector, u32 source) {
+    u32 sub = call_battle_getSubRecordByNibbleSelector_81187DC(nibble_selector);
+    u32 reached = 0;
+
+    /* Field A: step toward the fixed target. */
+    u32 target_a = 0xB6;
+    u32 stepped_a = call_calc_stepHalfwayToTarget_8118320_battle_easeSubRecordFieldsStep_8118744(target_a, LD16(sub + 0xC));
+    ST16(sub + 0xC, stepped_a);
+    if (stepped_a == target_a)
+        reached++;
+
+    /* Field B: target = source->value * 0x12 + 0x1B, read after field A's step. */
+    u32 target_b = (u32)LD16(source + 0x20) * 0x12 + 0x1B;
+    u32 stepped_b = call_calc_stepHalfwayToTarget_8118320_battle_easeSubRecordFieldsStep_8118744(target_b, LD16(sub + 0xE));
+    ST16(sub + 0xE, stepped_b);
+    if (stepped_b == target_b)
+        reached++;
+
+    return reached;
+}
+
+/* battle_easeSubRecordFieldsStep_8118744(r5 = nibble selector, r6 = source) -> r0 = reached count */
+Next battle_easeSubRecordFieldsStep_8118744(void) {
+    R0 = ease_sub_record_fields(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getSubRecordByNibbleSelector_81187DC ── */
 /* Return a pointer to the sub-record selected by the high nibble of the byte
  * at [base+2]: each nibble value addresses one 16-byte slot at base. */

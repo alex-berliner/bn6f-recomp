@@ -1410,7 +1410,7 @@ Next countHexDigits_8000C5C(void) {
 
 /* ── ShuffleByteList_PrimaryRNG ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
+typedef struct { u32 value, leftover_a, leftover_b, leftover_c; } call_GetPositiveSignedRNG_result;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
 static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
     GUEST_CALL(GetPositiveSignedRNG);
@@ -1433,52 +1433,46 @@ static u32 rng_index(u32 rng_value, u32 modulus) {
     return rng_value - quotient * modulus;
 }
 
-/* What the original leaves in registers on exit. */
+/* What the shuffle hands back to its caller. */
 typedef struct {
-    u32 base;         /* r0: byte list pointer, unchanged */
-    u32 modulus;      /* r1: unchanged */
-    u32 count;        /* r2: 0 after the final pass */
-    u32 last_index;   /* r3: first index of the final swap */
-    u32 last_rng_r7;  /* r7: left by the final RNG call */
+    u32 modulus;      /* list length used for the draws, unchanged */
+    u32 count;        /* swaps left: 0 after the final pass */
+    u32 last_index;   /* first index of the final swap */
 } ShuffleState;
 
 /* Swap random pairs of bytes in the list, count times. Each pass draws two
  * indices in [0, modulus) and swaps the bytes at those indices. */
-static ShuffleState shuffle_byte_list(u32 base, u32 modulus, u32 count) {
+static ShuffleState shuffle_byte_list(u8 *list, u32 modulus, u32 count) {
     ShuffleState state;
-    u32 index_a, index_b, byte_a, byte_b;
-    call_GetPositiveSignedRNG_result rng;
+    u32 index_a, index_b;
+    u8 byte_a, byte_b;
 
     do {
-        rng = call_GetPositiveSignedRNG();
-        index_a = rng_index(rng.r0, modulus);
-        rng = call_GetPositiveSignedRNG();
-        index_b = rng_index(rng.r0, modulus);
+        index_a = rng_index(call_GetPositiveSignedRNG().value, modulus);
+        index_b = rng_index(call_GetPositiveSignedRNG().value, modulus);
 
-        byte_a = LD8(base + index_a);
-        byte_b = LD8(base + index_b);
-        ST8(base + index_a, byte_b);
-        ST8(base + index_b, byte_a);
+        byte_a = list[index_a];
+        byte_b = list[index_b];
+        list[index_a] = byte_b;
+        list[index_b] = byte_a;
 
         count--;
     } while (count != 0);
 
-    state.base = base;
     state.modulus = modulus;
     state.count = count;
     state.last_index = index_a;
-    state.last_rng_r7 = rng.r7;
     return state;
 }
 
 /* ShuffleByteList_PrimaryRNG(r0 = list, r1 = modulus, r2 = count) */
 Next ShuffleByteList_PrimaryRNG(void) {
-    ShuffleState state = shuffle_byte_list(R0, R1, R2);
-    R0 = state.base;
+    u32 list_address = R0;
+    ShuffleState state = shuffle_byte_list(G(u8, list_address), R1, R2);
+    R0 = list_address;
     R1 = state.modulus;
     R2 = state.count;
     R3 = state.last_index;
-    R7 = state.last_rng_r7;
     SET_FLAGS_CMP(1, 1);   /* final SUBS r2, #1 took r2 from 1 to 0 */
     RETURN_TO_CALLER();
 }

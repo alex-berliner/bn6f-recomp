@@ -83502,7 +83502,7 @@ Next battle_slidingAttackUpdate(void) {
 
 /* ── sub_80DCC70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6; } call_object_spawnType3_result_sub_80DCC70;
+typedef struct { u32 spawned_addr, init_result; } call_object_spawnType3_result_sub_80DCC70;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_sub_80DCC70 call_object_spawnType3_sub_80DCC70(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -83517,54 +83517,62 @@ static inline call_object_spawnType3_result_sub_80DCC70 call_object_spawnType3_s
 #define SPAWN_TYPE3_INDEX_BC 0xBC
 #define OBJECT_FLAG_BIT4 0x10
 
-/* Values the original leaves in r1, r3 and r5. */
+/* The two values returned to the caller. */
 typedef struct {
-    u32 r1;
-    u32 r3;
-    u32 parent;
+    u32 flag_or_panel_x;      /* OBJECT_FLAG_BIT4 on success, panel X on failure */
+    u32 alliance_or_element;  /* child's alliance/direction on success, element on failure */
 } SpawnChildResult_sub_80DCC70;
 
-/* Spawn type-3 object 0xBC for `parent` at the given panel, with the given element
- * and damage. The child takes the parent's alliance and facing direction.
- * Nothing is set up if the spawn fails.
- * arg3 and arg4 are only handed through to the spawner. */
-static void spawn_child_object_bc(u32 panel_x, u32 panel_y, u32 element, u32 arg3, u32 arg4,
-                                  u32 parent_addr, u32 damage, SpawnChildResult_sub_80DCC70 *result) {
-    BattleObject *parent = G(BattleObject, parent_addr);
-    u32 child = call_object_spawnType3_sub_80DCC70(SPAWN_TYPE3_INDEX_BC, panel_y, element, arg3, arg4).r5;
+/* Set up the spawned child on the given panel. `child` is NULL if the spawn failed.
+ * The child takes the parent's alliance and facing direction.
+ * Nothing is set up if the spawn fails. */
+static SpawnChildResult_sub_80DCC70 spawn_child_object_bc(u32 panel_x, u32 panel_y, u32 element,
+                                                         BattleObject *child,
+                                                         ObjectHeader *child_header,
+                                                         BattleObject *parent, u32 damage) {
+    SpawnChildResult_sub_80DCC70 result;
 
-    result->parent = parent_addr;
-
-    if (child == 0) {
-        /* the saved panel X and element come back in r1 and r3 */
-        result->r1 = panel_x;
-        result->r3 = element;
-        return;
+    if (child == NULL) {
+        /* spawn failed: panel X and element come back unchanged */
+        result.flag_or_panel_x = panel_x;
+        result.alliance_or_element = element;
+        return result;
     }
 
-    G(BattleObject, child)->PanelX = panel_x;
-    G(BattleObject, child)->PanelY = panel_y;
-    G(BattleObject, child)->Element = element;
-    G(BattleObject, child)->DamageAndStaminaDamageCounterDisabler = damage;
+    child->PanelX = panel_x;
+    child->PanelY = panel_y;
+    child->Element = element;
+    child->DamageAndStaminaDamageCounterDisabler = damage;
 
+    /* copy the parent's alliance and facing direction */
     u32 alliance_and_flip = parent->AllianceAndDirectionFlip;
-    G(BattleObject, child)->AllianceAndDirectionFlip = alliance_and_flip;
+    child->AllianceAndDirectionFlip = alliance_and_flip;
 
-    u32 flags = G(ObjectHeader, child)->Flags;
-    G(ObjectHeader, child)->Flags = flags | OBJECT_FLAG_BIT4;
+    child_header->Flags |= OBJECT_FLAG_BIT4;
 
-    result->r1 = OBJECT_FLAG_BIT4;
-    result->r3 = alliance_and_flip;
+    result.flag_or_panel_x = OBJECT_FLAG_BIT4;
+    result.alliance_or_element = alliance_and_flip;
+    return result;
 }
 
 /* sub_80DCC70(r0 = panel X, r1 = panel Y, r2 = element, r3, r4, r5 = parent, r6 = damage)
  *   -> r1, r3, r5 */
 Next sub_80DCC70(void) {
-    SpawnChildResult_sub_80DCC70 result;
-    spawn_child_object_bc(R0, R1, R2, R3, R4, R5, R6, &result);
-    R1 = result.r1;
-    R3 = result.r3;
-    R5 = result.parent;
+    /* read every input before the spawner call overwrites the argument registers */
+    u32 panel_x = R0, panel_y = R1, element = R2, arg3 = R3, arg4 = R4;
+    u32 parent_addr = R5, damage = R6;
+
+    /* the spawner returns the child's guest address (0 on failure) */
+    u32 child_addr = call_object_spawnType3_sub_80DCC70(SPAWN_TYPE3_INDEX_BC, panel_y, element, arg3, arg4).spawned_addr;
+
+    /* a zero address converts to NULL, which the typed function treats as a failed spawn */
+    SpawnChildResult_sub_80DCC70 result =
+        spawn_child_object_bc(panel_x, panel_y, element,
+                              G(BattleObject, child_addr), G(ObjectHeader, child_addr),
+                              G(BattleObject, parent_addr), damage);
+    R1 = result.flag_or_panel_x;
+    R3 = result.alliance_or_element;
+    R5 = parent_addr;
     RETURN_TO_CALLER();
 }
 

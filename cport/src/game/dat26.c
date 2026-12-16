@@ -292,7 +292,8 @@ Next sub_8093074(void) {
 
 /* ── sub_8093212 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r4, r5, r6, r7; bool c, v; } call_battleObject_initAIChipQueueSlot_80468C6_result;
+/* Fields: the callee's first result and the four values it leaves in the upper registers. */
+typedef struct { u32 value, aux1, aux2, aux3, aux4; bool c, v; } call_battleObject_initAIChipQueueSlot_80468C6_result;
 /* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
 static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleObject_initAIChipQueueSlot_80468C6(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -302,15 +303,24 @@ static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleOb
     return (call_battleObject_initAIChipQueueSlot_80468C6_result){ R1, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Set up the two AI chip queue slots: first with (0xA, 3), then with (0xB, 4). */
+/* Arguments for the two AI chip queue slots. The first argument is the actor slot index
+ * the slot belongs to; the second is a setting whose meaning is not recorded yet. */
+enum {
+    AI_CHIP_QUEUE_ACTOR_SLOT_FIRST  = 0xA,
+    AI_CHIP_QUEUE_ACTOR_SLOT_SECOND = 0xB,
+    AI_CHIP_QUEUE_SETTING_FIRST     = 3,
+    AI_CHIP_QUEUE_SETTING_SECOND    = 4,
+};
+
+/* Set up the two AI chip queue slots: first for the first actor slot, then for the second. */
 static void init_ai_chip_queue_slots(void) {
-    call_battleObject_initAIChipQueueSlot_80468C6(0xA, 3, 0);
-    call_battleObject_initAIChipQueueSlot_80468C6(0xB, 4, 0);
+    call_battleObject_initAIChipQueueSlot_80468C6(AI_CHIP_QUEUE_ACTOR_SLOT_FIRST, AI_CHIP_QUEUE_SETTING_FIRST, 0);
+    call_battleObject_initAIChipQueueSlot_80468C6(AI_CHIP_QUEUE_ACTOR_SLOT_SECOND, AI_CHIP_QUEUE_SETTING_SECOND, 0);
 }
 
 /* sub_8093212() -> r1, r2 as the last callee leaves them; r4-r7 kept */
 Next sub_8093212(void) {
-    /* the callee changes r4-r7, which this function hands back as it received them */
+    /* the callee changes the upper registers, which this function hands back as it received them */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     init_ai_chip_queue_slots();
     R4 = saved_r4;

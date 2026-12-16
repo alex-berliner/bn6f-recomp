@@ -1672,37 +1672,32 @@ static u32 npc_disable_script(u32 npc_obj) {
     return R0;
 }
 
-struct WaitAnimResult {
-    u32 r0;           /* return value from npc_disable_script */
-    u32 cmd_ptr;      /* advanced past the 2-byte command */
+/* Layout of the wait_anim_frame script command. */
+enum {
+    WAIT_ANIM_ARG_FRAMES = 1,   /* byte: number of animation frames to wait */
+    WAIT_ANIM_CMD_SIZE = 2      /* command byte plus the frame count */
 };
 
-/* Set the NPC object to wait a specified number of animation frames.
- * Reads the frame count from the command stream, stores it in the NPC's
- * wait-anim-field slot, sets the action, clears a movement sub-flag,
- * and disables script 0x19 on the NPC. */
-static struct WaitAnimResult wait_anim_frame(u32 npc_obj_addr, u32 cmd_ptr) {
-    OverworldNPCObject *npc_obj = G(OverworldNPCObject, npc_obj_addr);
-    struct WaitAnimResult res;
-    u32 frame = LD8(cmd_ptr + 1);
+/* Make the NPC idle for the number of animation frames given by the script
+ * command: store the count, switch to the waiting action, clear a movement
+ * sub-flag and suspend the NPC's primary script.
+ * Returns what the script suspend leaves behind. */
+static u32 wait_anim_frame(OverworldNPCObject *npc, u32 npc_addr, const u8 *cmd) {
+    /* the count is stored as a whole word, wider than the member's declared type */
+    *(u32 *)&npc->Unk_80 = cmd[WAIT_ANIM_ARG_FRAMES];
+    npc->CurAction = MOVEMENT_FLAG_WAIT_ANIM_FRAME;
+    npc->MovementFlag_0a_Unk_0b = 0;
 
-    ST32(npc_obj_addr + oOverworldNPCObject_Unk_80, frame);
-    npc_obj->CurAction = MOVEMENT_FLAG_WAIT_ANIM_FRAME;
-    npc_obj->MovementFlag_0a_Unk_0b = 0;
-
-    res.r0 = npc_disable_script(npc_obj_addr);
-    res.cmd_ptr = cmd_ptr + 2;
-    return res;
+    return npc_disable_script(npc_addr);
 }
 
 /* NPCCommand_wait_anim_frame(r5 = NPC object, r6 = command stream) -> r0, r6, r7 */
 Next NPCCommand_wait_anim_frame(void) {
     u32 old_cmd = R6;
-    struct WaitAnimResult res = wait_anim_frame(R5, old_cmd);
-    R0 = res.r0;
-    R6 = res.cmd_ptr;
+    R0 = wait_anim_frame(G(OverworldNPCObject, R5), R5, G(const u8, old_cmd));
+    R6 = old_cmd + WAIT_ANIM_CMD_SIZE;
     R7 = oOverworldNPCObject_Unk_80;
-    SET_FLAGS_ADD(old_cmd, 2);
+    SET_FLAGS_ADD(old_cmd, WAIT_ANIM_CMD_SIZE);
     RETURN_TO_CALLER();
 }
 

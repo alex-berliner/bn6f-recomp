@@ -1780,7 +1780,10 @@ Next applyNaviStatsMaybe_813C458(void) {
 
 /* ── checkCurPETNaviStats1FIsOne_813C490 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_checkCurPETNaviStats1FIsOne_813C490;
+typedef struct {
+    u32 stat_value;     /* byte read from the navi stats */
+    u32 leftover_scratch; /* value the callee leaves in its scratch register */
+} call_GetCurPETNaviStatsByte_result_checkCurPETNaviStats1FIsOne_813C490;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_GetCurPETNaviStatsByte_result_checkCurPETNaviStats1FIsOne_813C490 call_GetCurPETNaviStatsByte_checkCurPETNaviStats1FIsOne_813C490(u32 r0, u32 r1) {
     R0 = r0;
@@ -1789,10 +1792,13 @@ static inline call_GetCurPETNaviStatsByte_result_checkCurPETNaviStats1FIsOne_813
     return (call_GetCurPETNaviStatsByte_result_checkCurPETNaviStats1FIsOne_813C490){ R0, R3 };
 }
 
-/* Returns 1 if the current PET NAVI's stat byte at index 0x1F is 1, else 0.
- * The original leaves r4 as the result and returns it in r0. */
+/* Byte index of the navi stat that this check reads (0x1F of the current navi's NaviStats). */
+enum { CHECKED_NAVI_STAT_OFFSET = 0x1F };
+
+/* Returns 1 if the current PET NAVI's stat byte at index CHECKED_NAVI_STAT_OFFSET is 1, else 0. */
 static u32 cur_pet_navi_stat_1f_is_one(void) {
-    u32 stat_value = call_GetCurPETNaviStatsByte_checkCurPETNaviStats1FIsOne_813C490(0, 0x1F).r0;
+    u32 stat_value =
+        call_GetCurPETNaviStatsByte_checkCurPETNaviStats1FIsOne_813C490(0, CHECKED_NAVI_STAT_OFFSET).stat_value;
     if (stat_value == 1)
         return 1;
     return 0;
@@ -4413,7 +4419,7 @@ Next link_RequestDisconnect_813D8C4(void) {
 
 /* ── zeroFill_813D960 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_813D960;
+typedef struct { u32 returnedBuffer, returnedFillSource, returnedControl; bool c, v; } call_ZeroFillByWord_result_zeroFill_813D960;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_zeroFill_813D960 call_ZeroFillByWord_zeroFill_813D960(u32 r0, u32 r1) {
     R0 = r0;
@@ -4423,18 +4429,19 @@ static inline call_ZeroFillByWord_result_zeroFill_813D960 call_ZeroFillByWord_ze
 }
 
 /* Zero the 16-byte block at eS200BC50, but keep the byte at offset 7.
- * The original restores r4 and r7 from the stack, so both leave unchanged. */
+ * The original restores its saved registers from the stack, so both leave unchanged. */
 #define ZERO_FILL_BLOCK_BYTES 0x10
-#define KEPT_BYTE_OFFSET      0x7
+/* byte 7 of the block is pad_01[6]: pad_01 starts at offset 1, after Index00 */
+#define KEPT_BYTE_PAD_INDEX   6
 
 static void zero_fill_keep_byte(void) {
     u32 block = A_eS200BC50;
-    u8 kept = LD8(block + KEPT_BYTE_OFFSET);   /* save the byte that must survive */
+    u8 kept = eS200BC50.pad_01[KEPT_BYTE_PAD_INDEX];   /* save the byte that must survive */
     call_ZeroFillByWord_zeroFill_813D960(block, ZERO_FILL_BLOCK_BYTES);
-    ST8(block + KEPT_BYTE_OFFSET, kept);       /* put it back after the clear */
+    eS200BC50.pad_01[KEPT_BYTE_PAD_INDEX] = kept;      /* put it back after the clear */
 }
 
-/* zeroFill_813D960(): no computed results. r2 is left by the ZeroFillByWord call. */
+/* zeroFill_813D960(): no computed results; the output is left by the ZeroFillByWord call. */
 Next zeroFill_813D960(void) {
     zero_fill_keep_byte();
     RETURN_TO_CALLER();

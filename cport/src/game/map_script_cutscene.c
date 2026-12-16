@@ -4231,7 +4231,7 @@ Next MapScriptCutsceneCmd_jump_if_current_navi_not_equal(void) {
 
 /* ── CutsceneCmd_set_var ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_set_var;
+typedef struct { u32 script_byte, script_pos; } call_ReadMapScriptByte_result_CutsceneCmd_set_var;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_set_var call_ReadMapScriptByte_CutsceneCmd_set_var(u32 r6, u32 r7) {
     R6 = r6;
@@ -4240,31 +4240,38 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_set_var call_ReadMapScri
     return (call_ReadMapScriptByte_result_CutsceneCmd_set_var){ R4, R7 };
 }
 
-/* CutsceneCmd_set_var (08037A2A): reads two script bytes. The first (read with
- * mode 2) is the value to store. The second (read with mode 1) is the offset
- * from the map-data base (r5). The stored byte lands at base + offset.
- * Then the script cursor advances by 3 and the flags are set from r0 = 1. */
+/* Layout of the "set variable" script command: opcode, variable offset, value. */
+enum {
+    SET_VAR_SLOT_ARG = 1,       /* script byte holding the variable's offset */
+    SET_VAR_VALUE_ARG = 2,      /* script byte holding the value to store */
+    SET_VAR_COMMAND_LENGTH = 3
+};
+
 typedef struct {
-    u32 offset;      /* r4 on exit: the second script byte */
-    u32 script_pos;  /* r7 on exit: script cursor after the command */
+    u32 var_offset;  /* which cutscene variable was written */
+    u32 script_pos;  /* script cursor after the command */
 } set_var_result;
 
-static set_var_result cutscene_set_var(u32 map_base, u32 script_pos) {
-    call_ReadMapScriptByte_result_CutsceneCmd_set_var value_read = call_ReadMapScriptByte_CutsceneCmd_set_var(2, script_pos);
-    call_ReadMapScriptByte_result_CutsceneCmd_set_var offset_read = call_ReadMapScriptByte_CutsceneCmd_set_var(1, value_read.r7);
+/* CutsceneCmd_set_var (08037A2A): stores a byte from the script into the
+ * cutscene variable slot the script names, then steps past the command. */
+static set_var_result cutscene_set_var(u8 *cutscene_vars, u32 script_pos) {
+    call_ReadMapScriptByte_result_CutsceneCmd_set_var value_read =
+        call_ReadMapScriptByte_CutsceneCmd_set_var(SET_VAR_VALUE_ARG, script_pos);
+    call_ReadMapScriptByte_result_CutsceneCmd_set_var slot_read =
+        call_ReadMapScriptByte_CutsceneCmd_set_var(SET_VAR_SLOT_ARG, value_read.script_pos);
 
-    ST8(map_base + offset_read.r4, (u8)value_read.r4);
+    cutscene_vars[slot_read.script_byte] = value_read.script_byte;
 
     set_var_result result;
-    result.offset = offset_read.r4;
-    result.script_pos = offset_read.r7 + 3;
+    result.var_offset = slot_read.script_byte;
+    result.script_pos = slot_read.script_pos + SET_VAR_COMMAND_LENGTH;
     return result;
 }
 
-/* CutsceneCmd_set_var(r5 = map base, r7 = script position) -> r4, r7; nz from r0 = 1 */
+/* CutsceneCmd_set_var(r5 = variable base, r7 = script position) -> r4, r7; nz from r0 = 1 */
 Next CutsceneCmd_set_var(void) {
-    set_var_result result = cutscene_set_var(R5, R7);
-    R4 = result.offset;
+    set_var_result result = cutscene_set_var(G(u8, R5), R7);
+    R4 = result.var_offset;
     R7 = result.script_pos;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();

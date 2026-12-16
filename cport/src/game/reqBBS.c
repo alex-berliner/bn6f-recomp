@@ -2548,7 +2548,7 @@ Next reqBBS_8140358(void) {
 
 /* ── reqBBS_81403A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_reqBBS_81403A8;
+typedef struct { u32 fadeValue1, leftoverSoundArg, fadeValue3, menuStateAddr; } call_SetScreenFade_result_reqBBS_81403A8;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_reqBBS_81403A8 call_SetScreenFade_reqBBS_81403A8(u32 r0, u32 r1) {
     R0 = r0;
@@ -2557,7 +2557,7 @@ static inline call_SetScreenFade_result_reqBBS_81403A8 call_SetScreenFade_reqBBS
     return (call_SetScreenFade_result_reqBBS_81403A8){ R1, R2, R3, R5 };
 }
 
-typedef struct { u32 r2, r3, r10; bool v; } call_PlaySoundEffect_result_reqBBS_81403A8;
+typedef struct { u32 soundValue2, soundValue3, toolkitAddr; bool overflow; } call_PlaySoundEffect_result_reqBBS_81403A8;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_reqBBS_81403A8 call_PlaySoundEffect_reqBBS_81403A8(u32 r0, u32 r2) {
     R0 = r0;
@@ -2567,30 +2567,28 @@ static inline call_PlaySoundEffect_result_reqBBS_81403A8 call_PlaySoundEffect_re
 }
 
 /* Request handler for the BBS menu: start a screen fade, mark the caller's
- * menu-state byte as "transitioning", and play the "unselect" sound.
+ * menu-state byte as "leaving", and play the "unselect" sound.
  *
- * Note on r2: the original never reloads r2 before the sound call, so
- * PlaySoundEffect receives whatever SetScreenFade left in r2, not the
- * caller's r2. SetScreenFade's r5 result equals its r5 on entry (the
- * harness asserts it is unchanged), so the state pointer stays valid.
- *
- * The r10 left behind by PlaySoundEffect is this function's only live
- * output; the V flag it sets is not listed among our outputs. */
-static u32 reqBBS_run(u32 statePtr) {
-    /* Fade type 0x0C, speed 0x10 */
-    call_SetScreenFade_result_reqBBS_81403A8 fade = call_SetScreenFade_reqBBS_81403A8(0xC, 0x10);
+ * The sound call receives the second argument exactly as the screen fade
+ * setup left it behind. */
+static void reqBBS_run(u8 *menuState) {
+    enum {
+        BBS_EXIT_FADE_ID = 0xC,
+        BBS_EXIT_FADE_SPEED = 0x10,
+        MENU_STATE_LEAVING = 8
+    };
 
-    /* Record the menu transition state in the caller's context byte */
-    ST8(statePtr, 8);
+    call_SetScreenFade_result_reqBBS_81403A8 fade =
+        call_SetScreenFade_reqBBS_81403A8(BBS_EXIT_FADE_ID, BBS_EXIT_FADE_SPEED);
 
-    /* Play SOUND_UNSELECT_68 with r2 as SetScreenFade left it */
-    call_PlaySoundEffect_result_reqBBS_81403A8 snd = call_PlaySoundEffect_reqBBS_81403A8(SOUND_UNSELECT_68, fade.r2);
-    return snd.r10;
+    *menuState = MENU_STATE_LEAVING;
+
+    call_PlaySoundEffect_reqBBS_81403A8(SOUND_UNSELECT_68, fade.leftoverSoundArg);
 }
 
-/* reqBBS_81403A8(r2 = caller arg, r5 = menu state byte pointer) -> r10 */
+/* reqBBS_81403A8(r5 = menu state byte pointer) -> r10 (as PlaySoundEffect leaves it) */
 Next reqBBS_81403A8(void) {
-    R10 = reqBBS_run(R5);
+    reqBBS_run(G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2676,6 +2674,16 @@ Next reqBBS_81403C0(void) {
 }
 
 /* ── reqBBS_drawChatbox_dup1 ── */
+/* Chat box placement on the background layer: tile block 1, starting at column 2, row 5,
+ * spanning 26 by 10 tiles. */
+enum {
+    CHATBOX_TILE_BLOCK_reqBBS_drawChatbox_dup1 = 1,
+    CHATBOX_COLUMN = 2,
+    CHATBOX_ROW = 5,
+    CHATBOX_WIDTH_TILES_reqBBS_drawChatbox_dup1 = 0x1A,
+    CHATBOX_HEIGHT_TILES_reqBBS_drawChatbox_dup1 = 0xA,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline void call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
@@ -2688,9 +2696,10 @@ static inline void call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(u32 r0, u32 
     GUEST_CALL(CopyBackgroundTiles);
 }
 
-/* Copies the 2018A04 chat box tile IDs into tile block 1 at (j = 2, i = 5), size 0x1A x 0xA. */
+/* Copies the 2018A04 chat box tile IDs into tile block 1 at (column 2, row 5), size 26 x 10. */
 static void draw_chatbox_tiles(void) {
-    call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(2, 5, 1, A_eTileIds2018A04, 0x1A, 0xA);
+    call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(CHATBOX_COLUMN, CHATBOX_ROW, CHATBOX_TILE_BLOCK_reqBBS_drawChatbox_dup1,
+                                                     A_eTileIds2018A04, CHATBOX_WIDTH_TILES_reqBBS_drawChatbox_dup1, CHATBOX_HEIGHT_TILES_reqBBS_drawChatbox_dup1);
 }
 
 /* reqBBS_drawChatbox_dup1 (0x081404A0). The original pops r4-r7 back to their entry values,

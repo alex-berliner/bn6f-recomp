@@ -2456,6 +2456,18 @@ Next battle_menuOpenScreenFade(void) {
 }
 
 /* ── battle_dispatchNextCmd_81272C4 ── */
+/* Command parameters for the battle-object spawn dispatch. */
+enum {
+    CMD_A_SOURCE = 4,
+    CMD_A_FLAG = 0x13,
+    CMD_A_POOL_OFFSET = 0x10000000,
+    CMD_B_SOURCE = 0xE8,
+    CMD_B_FLAG = 0x12,
+    CMD_SPAWN_TYPE = 0x34,
+    CONTACT_STATE_DONE = 2,       /* contact state after which only CMD_A is queued */
+    CUR_ANIM_CMD_B_FOLLOW = 1,    /* anim that also queues CMD_B after CMD_A */
+};
+
 /* register form: calls battleObject_dispatchCmdSpawnChild_812730C outside this file, which has no typed C interface yet;
  * preserves R4 (declared preserved output) across the callee via save/restore */
 static u32 call_sub_812730C(u32 source, u32 type, u32 param, u32 flag, u32 pool_off) {
@@ -2476,40 +2488,36 @@ static void guest_cmp(u32 lhs, u32 rhs) {
     SET_FLAGS_CMP(lhs, rhs);
 }
 
-/* Dispatch a battle-object command for the object at obj_ptr.
- * If byte[obj_ptr+0x10] is zero: queue CMD_B directly.
+/* Dispatch the next battle-object command for obj.
+ * If obj->CurAnim is zero: queue CMD_B directly.
  * Otherwise: queue CMD_A, then only fall through to CMD_B when
- *   byte[obj_ptr+0x0F] != 2 AND byte[obj_ptr+0x10] == 1. */
-static void sub_81272C4_impl(u32 obj_ptr) {
-    u32 active = LD8(obj_ptr + 0x10);
+ *   obj->ContactState != CONTACT_STATE_DONE AND obj->CurAnim == CUR_ANIM_CMD_B_FOLLOW. */
+static void dispatch_next_cmd(BattleObject *obj) {
+    if (obj->CurAnim != 0) {
+        /* Queue CMD_A */
+        call_sub_812730C(CMD_A_SOURCE, CMD_SPAWN_TYPE, 0, CMD_A_FLAG, CMD_A_POOL_OFFSET);
 
-    if (active != 0) {
-        /* Queue CMD_A: source 4, flag 0x13, pool offset 0x10000000 */
-        call_sub_812730C(4, 0x34, 0, 0x13, 0x10000000);
-
-        u32 state = LD8(obj_ptr + 0x0F);
-        if (state == 2) {
-            /* State 2: done after CMD_A, leave CMP flags */
-            guest_cmp(state, 2);
+        u8 contact_state = obj->ContactState;
+        if (contact_state == CONTACT_STATE_DONE) {
+            guest_cmp(contact_state, CONTACT_STATE_DONE);
             return;
         }
 
-        active = LD8(obj_ptr + 0x10);
-        if (active != 1) {
-            /* Not state 1: done after CMD_A, leave CMP flags */
-            guest_cmp(active, 1);
+        u8 cur_anim = obj->CurAnim;
+        if (cur_anim != CUR_ANIM_CMD_B_FOLLOW) {
+            guest_cmp(cur_anim, CUR_ANIM_CMD_B_FOLLOW);
             return;
         }
-        /* State 1: fall through to queue CMD_B as well */
+        /* anim CUR_ANIM_CMD_B_FOLLOW: fall through to queue CMD_B as well */
     }
 
-    /* CMD_B: source 0xE8, flag 0x12, pool offset 0 */
-    call_sub_812730C(0xE8, 0x34, 0, 0x12, 0);
+    /* Queue CMD_B */
+    call_sub_812730C(CMD_B_SOURCE, CMD_SPAWN_TYPE, 0, CMD_B_FLAG, 0);
 }
 
-/* battle_dispatchNextCmd_81272C4(r4 = saved, r5 = battle-object ptr, r10, lr) */
+/* battle_dispatchNextCmd_81272C4(r5 = battle-object ptr) */
 Next battle_dispatchNextCmd_81272C4(void) {
-    sub_81272C4_impl(R5);
+    dispatch_next_cmd(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10914,7 +10922,7 @@ Next sub_812B430(void) {
 
 /* ── battle_submenuOpenTextWindows_812B4AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r6, r7; bool c, v; } call_call_sub_3005EBA_result;
+typedef struct { u32 first_result, second_result, third_result, fourth_result; bool carry_out, overflow_out; } call_call_sub_3005EBA_result;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
 static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -10927,19 +10935,30 @@ static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1,
     return (call_call_sub_3005EBA_result){ R1, R2, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* The window-enqueue routine trashes r4-r7 even though this function must
- * preserve them, so their entry values round-trip through the adapter. */
-struct sub_812B4AC_kept {
-    u32 r4, r5, r6, r7;
+/* Text window IDs and the layout of the two submenu windows:
+ * window A is 4 columns wide, window B is 6, both 2 rows tall,
+ * and both start at column 0x0A on row 2. */
+enum {
+    SUBMENU_WINDOW_A_ID = 0x10,
+    SUBMENU_WINDOW_B_ID = 0x11,
+    SUBMENU_WINDOW_A_COLUMNS = 4,
+    SUBMENU_WINDOW_B_COLUMNS = 6,
+    SUBMENU_WINDOW_ROWS = 2,
+    SUBMENU_WINDOW_COLUMN = 0xA,
+    SUBMENU_WINDOW_ROW = 2,
 };
 
-/* Queue the two text windows of the submenu:
- * window 0x10 is 4 columns by 2 rows and window 0x11 is 6 columns by 2 rows,
- * both placed at column 0x0A on row 2. */
-static struct sub_812B4AC_kept open_submenu_windows(u32 r4, u32 r5, u32 r6, u32 r7) {
-    call_call_sub_3005EBA(0x10, 4, 2, 0, 0xA, 2);
-    call_call_sub_3005EBA(0x11, 6, 2, 0, 0xA, 2);
-    struct sub_812B4AC_kept kept = { r4, r5, r6, r7 };
+/* The window-enqueue routine trashes the caller's preserved registers even though
+ * this function must preserve them, so their entry values round-trip through the adapter. */
+struct sub_812B4AC_kept {
+    u32 first, second, third, fourth;
+};
+
+/* Queue the two text windows of the submenu, then hand back the preserved values. */
+static struct sub_812B4AC_kept open_submenu_windows(u32 first, u32 second, u32 third, u32 fourth) {
+    call_call_sub_3005EBA(SUBMENU_WINDOW_A_ID, SUBMENU_WINDOW_A_COLUMNS, SUBMENU_WINDOW_ROWS, 0, SUBMENU_WINDOW_COLUMN, SUBMENU_WINDOW_ROW);
+    call_call_sub_3005EBA(SUBMENU_WINDOW_B_ID, SUBMENU_WINDOW_B_COLUMNS, SUBMENU_WINDOW_ROWS, 0, SUBMENU_WINDOW_COLUMN, SUBMENU_WINDOW_ROW);
+    struct sub_812B4AC_kept kept = { first, second, third, fourth };
     return kept;
 }
 
@@ -10948,10 +10967,10 @@ static struct sub_812B4AC_kept open_submenu_windows(u32 r4, u32 r5, u32 r6, u32 
  * calls), so the adapter hands them in and writes the unchanged values back. */
 Next battle_submenuOpenTextWindows_812B4AC(void) {
     struct sub_812B4AC_kept kept = open_submenu_windows(R4, R5, R6, R7);
-    R4 = kept.r4;
-    R5 = kept.r5;
-    R6 = kept.r6;
-    R7 = kept.r7;
+    R4 = kept.first;
+    R5 = kept.second;
+    R6 = kept.third;
+    R7 = kept.fourth;
     RETURN_TO_CALLER();
 }
 

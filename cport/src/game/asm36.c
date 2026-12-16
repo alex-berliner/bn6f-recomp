@@ -10577,38 +10577,39 @@ Next battle_beastOutStepSlotEvery20Frames_813691C(void) {
 
 /* ── battle_beginInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_initState_813BBD4_result;
+typedef struct { u32 Unk4, ObjectPtr, Unk6, Unk7, Unk8, Unk9, ToolkitPtr, Unk11, Unk12; } call_battle_initState_813BBD4_result;
 /* register form: generated wrapper: battle_initState_813BBD4 has no typed C interface yet */
 static inline call_battle_initState_813BBD4_result call_battle_initState_813BBD4(void) {
     GUEST_CALL(battle_initState_813BBD4);
     return (call_battle_initState_813BBD4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5; } call_battle_beastOutReapplyCrossLevels_result_battle_beginInit;
+typedef struct { u32 ObjectPtr; } call_battle_beastOutReapplyCrossLevels_result_battle_beginInit;
 /* register form: generated wrapper: battle_beastOutReapplyCrossLevels has no typed C interface yet */
-static inline call_battle_beastOutReapplyCrossLevels_result_battle_beginInit call_battle_beastOutReapplyCrossLevels_battle_beginInit(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline call_battle_beastOutReapplyCrossLevels_result_battle_beginInit call_battle_beastOutReapplyCrossLevels_battle_beginInit(u32 level_mode, u32 object_ptr) {
+    R0 = level_mode;
+    R5 = object_ptr;
     GUEST_CALL(battle_beastOutReapplyCrossLevels);
     return (call_battle_beastOutReapplyCrossLevels_result_battle_beginInit){ R5 };
 }
 
-/* battle_beginInit: 081369B8-081369D0 THUMB, bn6f asm36.s:14198.
- * Marks the battle object as initialising, then sets up battle state and
- * reapplies beast-out cross levels with level mode 1.
- * Register effects (r5, r8-r12) come from the callees' wrappers. */
-static void begin_init(u32 obj) {
-    ST8(obj + 3, 0x20);     /* flag byte at +3 */
-    ST8(obj + 0x12, 0);     /* clear byte at +0x12 */
+/* Value written to the sub-phase init flag while a battle begins. */
+enum { SUB_PHASE_INIT_FLAG_SET = 0x20 };
 
-    /* initState may change r5, so the object pointer for the next call
-     * comes from its result, not from the original input. */
+/* battle_beginInit: 081369B8-081369D0 THUMB, bn6f asm36.s:14198.
+ * Sets the sub-phase init flag and clears the alive alliance count,
+ * rebuilds the battle state, then reapplies beast-out cross levels in mode 1. */
+static void begin_init(BattleState *state) {
+    state->SubPhaseInitFlag = SUB_PHASE_INIT_FLAG_SET;
+    state->AliveAllianceCount = 0;
+
+    /* The rebuild may change the object pointer, so pass on the one it returns. */
     call_battle_initState_813BBD4_result init = call_battle_initState_813BBD4();
-    call_battle_beastOutReapplyCrossLevels_battle_beginInit(1, init.r5);
+    call_battle_beastOutReapplyCrossLevels_battle_beginInit(1, init.ObjectPtr);
 }
 
 Next battle_beginInit(void) {
-    begin_init(R5);
+    begin_init(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

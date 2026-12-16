@@ -2502,7 +2502,7 @@ Next battleObject_runChargeTickAndStoreChargeTime_814E210(void) {
 
 /* ── battleObject_markAIDataUnk18AndMarkDirty_814E21C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C;
+typedef struct { u32 command, new_ai_data; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C;
 /* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
 static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_markAIDataUnk18AndMarkDirty_814E21C(u32 r1) {
     R1 = r1;
@@ -2510,19 +2510,19 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_batt
     return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C){ R2, R3 };
 }
 
-/* Stores the AI data byte at +0x18 and marks the object dirty (bits 0-3 of +0x00).
- * Calls the update routine first; its r3 result is the new AI data value. */
+/* Stores the AI data byte at +0x18 and marks the object dirty (bits 0-3 of Flags).
+ * Calls the update routine first; its second result is the new AI data value. */
 #define BATTLE_OBJECT_DIRTY_BITS 0xFu
 
-static void mark_ai_data_unk18_and_dirty(u32 battle_object) {
+static void mark_ai_data_unk18_and_dirty(BattleObject *battle_object) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_markAIDataUnk18AndMarkDirty_814E21C(battle_object);
-    u32 new_ai_data = update.r3;
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_markAIDataUnk18AndMarkDirty_814E21C((u32)battle_object);
+    u32 new_ai_data = update.new_ai_data;
 
     /* Only write and mark dirty when the stored value actually changes. */
-    if (LD8(battle_object + 0x18) != new_ai_data) {
-        ST8(battle_object + 0x18, new_ai_data);
-        ST8(battle_object, LD8(battle_object) | BATTLE_OBJECT_DIRTY_BITS);
+    if (battle_object->PreventAnim != new_ai_data) {   /* +0x18: AI data byte */
+        battle_object->PreventAnim = new_ai_data;
+        battle_object->Flags |= BATTLE_OBJECT_DIRTY_BITS;
     }
 }
 
@@ -2530,7 +2530,7 @@ static void mark_ai_data_unk18_and_dirty(u32 battle_object) {
  * Original ends with bx r12, so the caller's return address is saved in r12. */
 Next battleObject_markAIDataUnk18AndMarkDirty_814E21C(void) {
     R12 = LR;
-    mark_ai_data_unk18_and_dirty(R1);
+    mark_ai_data_unk18_and_dirty(G(BattleObject, R1));
     RETURN_TO_CALLER();
 }
 
