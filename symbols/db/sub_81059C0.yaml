@@ -2,8 +2,9 @@ name: sub_81059C0
 address: '0x081059C0'
 kind: function
 status: probable
-summary: 'AI attack state machine step: reserves the target panel under an enemy''s jump/lunge attack, locks it,
-  plays a charge animation, and after a short delay arms the strike element.'
+summary: 'Proposed name: aiAttack_reservePanelAndWindupStep_81059C0. AI attack state machine step: reserves
+  the target panel under an enemy''s jump/lunge attack, locks it, plays a charge animation, and after
+  a short delay arms the strike element.'
 interface: (r5 = battle object, r7 = object's AIAttackVars) -> void; sets object anim/flags and AI attack fields
 details: 'Two-phase state keyed on oAIAttackVars_AttackElement: when 0, it sets it to 4 (phase started), checks
   object_canMove, then reads a per-Alliance table (byte_8105A1C, Alliance*8: alliance 0 gets 0,0; alliance 1 gets
@@ -29,6 +30,35 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
     investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
     proposal broke the naming style)'
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: sub_8105970 dispatches to this step by hit element, so it is one of the attack step handlers
+    in the same aiAttack_ family. The proposed name for the caller is aiAttack_runHitElementHandler_8105970.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81059C0|aiAttack_reservePanelAndWindupStep_81059C0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: On the first call it sets AttackElement to 4, checks object_canMove, calls the panel chooser
+    callback, and on success writes the panel X and Y and calls object_reservePanel. It then sets the
+    cannot-slide flag through object_setFlag1, sets CurAnim to 0x15, and loads StepTimer with 4.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: On later calls it counts StepTimer down. When the timer runs out it stores 8 into HitElement,
+    which arms the strike. If the object cannot move or no panel is chosen, it sets CurAnim to 0x14 and
+    calls object_exitAttackState_801171C to end the attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: The callees match the name. object_reservePanel claims the panel, object_setFlag1 locks movement,
+    and object_exitAttackState_801171C is the abort and cleanup path.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 open_questions:
