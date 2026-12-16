@@ -8226,7 +8226,11 @@ Next sub_800B428(void) {
 
 /* ── battle_restoreLinkResultRecords_800B444 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c; } call_CopyWords_result_battle_restoreLinkResultRecords_800B444;
+
+/* Size of one link result record in bytes; CopyWords takes a byte count. */
+enum { LINK_RECORD_BYTES = 12 };
+
+typedef struct { u32 count_left; u32 scratch; bool carry; } call_CopyWords_result_battle_restoreLinkResultRecords_800B444;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
 static inline call_CopyWords_result_battle_restoreLinkResultRecords_800B444 call_CopyWords_battle_restoreLinkResultRecords_800B444(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -8236,7 +8240,7 @@ static inline call_CopyWords_result_battle_restoreLinkResultRecords_800B444 call
     return (call_CopyWords_result_battle_restoreLinkResultRecords_800B444){ R2, R3, CARRY_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_syncEffectSlotBetweenBuffers_802C9EA_result;
+typedef struct { u32 result1, result2, result3, result4, result5, result6, result7; bool carry, overflow; } call_battle_syncEffectSlotBetweenBuffers_802C9EA_result;
 /* register form: generated wrapper: battle_syncEffectSlotBetweenBuffers_802C9EA has no typed C interface yet */
 static inline call_battle_syncEffectSlotBetweenBuffers_802C9EA_result call_battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
     GUEST_CALL(battle_syncEffectSlotBetweenBuffers_802C9EA);
@@ -8246,12 +8250,12 @@ static inline call_battle_syncEffectSlotBetweenBuffers_802C9EA_result call_battl
 /* Copies the two link-packet staging buffers into their send slots, then syncs
  * the effect slots between buffers. The sync call supplies r1-r7 and c/v. */
 void copy_link_packets_and_sync_effects(void) {
-    call_CopyWords_battle_restoreLinkResultRecords_800B444(A_byte_203F4A4, A_unk_2035260, 0xC);
-    call_CopyWords_battle_restoreLinkResultRecords_800B444(A_eBattleLinkPacketEnemy, A_unk_203526C, 0xC);
+    call_CopyWords_battle_restoreLinkResultRecords_800B444(A_byte_203F4A4, A_unk_2035260, LINK_RECORD_BYTES);
+    call_CopyWords_battle_restoreLinkResultRecords_800B444(A_eBattleLinkPacketEnemy, A_unk_203526C, LINK_RECORD_BYTES);
     call_battle_syncEffectSlotBetweenBuffers_802C9EA();
 }
 
-/* battle_restoreLinkResultRecords_800B444(r10 = unused here, lr = return address) -> r1-r7, c, v from the sync call */
+/* battle_restoreLinkResultRecords_800B444(lr = return address) -> the sync call's registers and flags */
 Next battle_restoreLinkResultRecords_800B444(void) {
     copy_link_packets_and_sync_effects();
     RETURN_TO_CALLER();

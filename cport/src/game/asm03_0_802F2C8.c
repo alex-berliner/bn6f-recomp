@@ -3871,8 +3871,15 @@ Next table_GetCurrentEntryHeader_8031760(void) {
 }
 
 /* ── textbox_sumCursorEntryHeader_80317C2 ── */
+/* Fixed parameters of the cursor blink step: the blink period and the two step lengths. */
+enum {
+    CURSOR_BLINK_PERIOD_textbox_sumCursorEntryHeader_80317C2 = 0x10,
+    CURSOR_BLINK_ON_FRAMES = 8,
+    CURSOR_BLINK_OFF_FRAMES = 8,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_sub_80317C2;
+typedef struct { u32 rel_pos; } call_battle_calcRelPosToTarget_803172E_result_sub_80317C2;
 /* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
 static inline call_battle_calcRelPosToTarget_803172E_result_sub_80317C2 call_battle_calcRelPosToTarget_803172E_sub_80317C2(u32 r0, u32 r5) {
     R0 = r0;
@@ -3881,7 +3888,7 @@ static inline call_battle_calcRelPosToTarget_803172E_result_sub_80317C2 call_bat
     return (call_battle_calcRelPosToTarget_803172E_result_sub_80317C2){ R0 };
 }
 
-typedef struct { u32 r0, r4, r6, r7; } call_textbox_computeCursorBlinkAdvance_80315B8_result;
+typedef struct { u32 advance, blink_timer, blink_frame, blink_length; } call_textbox_computeCursorBlinkAdvance_80315B8_result;
 /* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
 static inline call_textbox_computeCursorBlinkAdvance_80315B8_result call_textbox_computeCursorBlinkAdvance_80315B8(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -3893,7 +3900,7 @@ static inline call_textbox_computeCursorBlinkAdvance_80315B8_result call_textbox
     return (call_textbox_computeCursorBlinkAdvance_80315B8_result){ R0, R4, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result_sub_80317C2;
+typedef struct { u32 first_byte, second_byte, third_byte, entry_pointer, entry_offset; } call_table_GetCurrentEntryHeader_8031760_result_sub_80317C2;
 /* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
 static inline call_table_GetCurrentEntryHeader_8031760_result_sub_80317C2 call_table_GetCurrentEntryHeader_8031760_sub_80317C2(u32 r0) {
     R0 = r0;
@@ -3910,19 +3917,19 @@ typedef struct {
 } EntrySumResult;
 
 /* Finds the target's relative position, computes the cursor blink step from it,
- * then adds the first two words of the current table entry header. */
+ * then adds the first two bytes of the current table entry header. */
 static EntrySumResult compute_cursor_entry_sum(u32 target, u32 slot) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317C2(target, slot).r0;
+    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317C2(target, slot).rel_pos;
 
-    /* Fixed cursor parameters: r2 = 0, r3 = 0x10, r4 = 8, r5 = 8. */
-    u32 blink_step = call_textbox_computeCursorBlinkAdvance_80315B8(rel_pos, 0, 0x10, 8, 8).r0;
+    /* The blink step is advanced with the fixed cursor blink parameters. */
+    u32 blink_step = call_textbox_computeCursorBlinkAdvance_80315B8(rel_pos, 0, CURSOR_BLINK_PERIOD_textbox_sumCursorEntryHeader_80317C2, CURSOR_BLINK_ON_FRAMES, CURSOR_BLINK_OFF_FRAMES).advance;
 
     call_table_GetCurrentEntryHeader_8031760_result_sub_80317C2 header =
         call_table_GetCurrentEntryHeader_8031760_sub_80317C2(blink_step);
 
     EntrySumResult result;
-    result.lhs = header.r0;
-    result.rhs = header.r1;
+    result.lhs = header.first_byte;
+    result.rhs = header.second_byte;
     result.sum = result.lhs + result.rhs;
     return result;
 }

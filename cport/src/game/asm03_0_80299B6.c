@@ -773,8 +773,11 @@ Next beastsp_uploadBeastImageAndTiles(void) {
 }
 
 /* ── sprite_queueTileGfx ── */
+/* Size of one tile in the sprite sheet and of the upload this function queues. */
+enum { TILE_GFX_BYTES = 0x20 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_sprite_queueTileGfx;
+typedef struct { u32 queueEntry, queueCount, queueWriteOffset, queueFlags; } call_QueueEightWordAlignedGFXTransfer_result_sprite_queueTileGfx;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_sprite_queueTileGfx call_QueueEightWordAlignedGFXTransfer_sprite_queueTileGfx(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -789,9 +792,9 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sprite_queueTileGfx c
  * A_spriteSheetTileGfx_86E944C; the destination is the fixed VRAM staging buffer
  * at A_unk_3001AA0. Registers r4-r6 are left as the callee set them. */
 static void queue_tile_gfx(u32 tileIndex) {
-    u32 srcAddr = A_spriteSheetTileGfx_86E944C + tileIndex * 0x20;
+    u32 srcAddr = A_spriteSheetTileGfx_86E944C + tileIndex * TILE_GFX_BYTES;
     u32 destAddr = A_unk_3001AA0;
-    call_QueueEightWordAlignedGFXTransfer_sprite_queueTileGfx(srcAddr, destAddr, 0x20);
+    call_QueueEightWordAlignedGFXTransfer_sprite_queueTileGfx(srcAddr, destAddr, TILE_GFX_BYTES);
 }
 
 /* sprite_queueTileGfx(r0 = tile index) */
@@ -10655,26 +10658,35 @@ Next toolkit_ClearAllEventFlags_802F0C4(void) {
 }
 
 /* ── eventflags_ClearTwoHalfwordsAt2DE_802F0D8 ── */
+/* Event flags cleared by this routine: 2 halfwords (32 flag bits), starting at offset 0x2DE
+ * in the event flags buffer. */
+enum {
+    EVENT_FLAGS_CLEAR_OFFSET_eventflags_ClearTwoHalfwordsAt2DE_802F0D8 = 0x2DE,
+    EVENT_FLAGS_CLEAR_HALFWORDS_eventflags_ClearTwoHalfwordsAt2DE_802F0D8 = 2,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByHalfword_result_eventflags_ClearTwoHalfwordsAt2DE_802F0D8;
+/* fill_end and fill_left are the values ZeroFillByHalfword leaves in r2 and r3; this caller ignores them. */
+typedef struct { u32 fill_end, fill_left; } call_ZeroFillByHalfword_result_eventflags_ClearTwoHalfwordsAt2DE_802F0D8;
 /* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
-static inline call_ZeroFillByHalfword_result_eventflags_ClearTwoHalfwordsAt2DE_802F0D8 call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802F0D8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByHalfword_result_eventflags_ClearTwoHalfwordsAt2DE_802F0D8 call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802F0D8(u32 fill_dest, u32 fill_halfwords) {
+    R0 = fill_dest;
+    R1 = fill_halfwords;
     GUEST_CALL(ZeroFillByHalfword);
     return (call_ZeroFillByHalfword_result_eventflags_ClearTwoHalfwordsAt2DE_802F0D8){ R2, R3 };
 }
 
-/* Zero-fill two halfwords of the event-flag block, at offset 0x2DE from its start.
- * The block pointer is stored in the toolkit struct. */
-static void clear_two_halfwords_at_2de(u32 toolkit) {
-    u32 event_flags = LD32(toolkit + oToolkit_EventFlagsPtr);
-    call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802F0D8(event_flags + 0x2DE, 2);
+/* Zero-fill the event flag halfwords that this routine clears, in the event flags buffer
+ * pointed to by the toolkit. */
+static void clear_two_halfwords_at_2de(void) {
+    call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802F0D8(
+        eToolkit.EventFlagsPtr + EVENT_FLAGS_CLEAR_OFFSET_eventflags_ClearTwoHalfwordsAt2DE_802F0D8,
+        EVENT_FLAGS_CLEAR_HALFWORDS_eventflags_ClearTwoHalfwordsAt2DE_802F0D8);
 }
 
-/* eventflags_ClearTwoHalfwordsAt2DE_802F0D8(r10 = toolkit) -> nothing */
+/* eventflags_ClearTwoHalfwordsAt2DE_802F0D8() -> nothing */
 Next eventflags_ClearTwoHalfwordsAt2DE_802F0D8(void) {
-    clear_two_halfwords_at_2de(R10);
+    clear_two_halfwords_at_2de();
     RETURN_TO_CALLER();
 }
 

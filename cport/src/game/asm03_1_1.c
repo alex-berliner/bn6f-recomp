@@ -4976,6 +4976,9 @@ Next sub_803EBB8(void) {
 }
 
 /* ── resetAndInitStruct200BC30_803EBC8 ── */
+/* Size in bytes of the eStruct200BC30 state block cleared on reset. */
+enum { ESTRUCT200BC30_SIZE_resetAndInitStruct200BC30_803EBC8 = 0x20 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void store_link_state_34(u32 value);
 /* generated wrapper: sub_803EF84 calls its typed function store_link_state_34 directly (C values, no guest registers) */
@@ -4983,7 +4986,8 @@ static inline void call_sub_803EF84(u32 value) {
     store_link_state_34(value);
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8;
+/* Leftover values the fill routine leaves in its output registers; the caller does not use them. */
+typedef struct { u32 buffer_end, control_word, scratch_word; bool carry, overflow; } call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8 call_ZeroFillByWord_resetAndInitStruct200BC30_803EBC8(u32 r0, u32 r1) {
     R0 = r0;
@@ -5002,7 +5006,7 @@ static inline void call_sub_803EF60(void) {
  * sub_803EF84 on dword_200B1B0 and then sub_803EF60. */
 static void reset_and_init_struct200BC30(void) {
     call_sub_803EF84(A_dword_200B1B0);
-    call_ZeroFillByWord_resetAndInitStruct200BC30_803EBC8(A_eStruct200BC30, 0x20);
+    call_ZeroFillByWord_resetAndInitStruct200BC30_803EBC8(A_eStruct200BC30, ESTRUCT200BC30_SIZE_resetAndInitStruct200BC30_803EBC8);
     call_sub_803EF60();
 }
 

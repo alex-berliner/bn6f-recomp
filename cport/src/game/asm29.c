@@ -7793,50 +7793,54 @@ Next battle_aiEntry_updateStateFromLevel_80A7EBE(void) {
 /* ── object_playAnimAndState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_object_playAnimAndState(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline void call_sprite_setAnimation_object_playAnimAndState(u32 anim_index, BattleObject *object) {
+    R0 = anim_index;
+    R5 = (u32)(uintptr_t)object;
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; } call_sprite_loadAnimationData_result_object_playAnimAndState;
+typedef struct { u32 anim_table, anim_data, anim_count, anim_extra, object; } call_sprite_loadAnimationData_result_object_playAnimAndState;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_playAnimAndState call_sprite_loadAnimationData_object_playAnimAndState(u32 r5) {
-    R5 = r5;
+static inline call_sprite_loadAnimationData_result_object_playAnimAndState call_sprite_loadAnimationData_object_playAnimAndState(BattleObject *object) {
+    R5 = (u32)(uintptr_t)object;
     GUEST_CALL(sprite_loadAnimationData);
     return (call_sprite_loadAnimationData_result_object_playAnimAndState){ R1, R2, R3, R4, R5 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_object_playAnimAndState;
+typedef struct { u32 sfx_scratch1, sfx_scratch2, sfx_scratch3; BattleObject *object; u32 toolkit; bool carry, overflow; } call_PlaySoundEffect_result_object_playAnimAndState;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_playAnimAndState call_PlaySoundEffect_object_playAnimAndState(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
+static inline call_PlaySoundEffect_result_object_playAnimAndState call_PlaySoundEffect_object_playAnimAndState(u32 sound_id, u32 sfx_param) {
+    R0 = sound_id;
+    R2 = sfx_param;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_playAnimAndState){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_PlaySoundEffect_result_object_playAnimAndState){ R1, R2, R3, G(BattleObject, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-#define SFX_OBJECT_ANIM 0x17D   /* sound effect id played when an object starts an animation */
+#define SFX_OBJECT_ANIM 0x17D              /* sound effect id played when an object starts an animation */
+#define OBJECT_ANIM_ID_BASE 0xC            /* animation id = owner's list index + this base */
+#define OBJECT_ACTION_ANIM_START 4         /* action: object animation start */
 
-/* Start the object's animation, play its sound effect, and set its state to 4.
- * anim_owner supplies the animation id (byte at +3) plus 0xC.
- * Returns the r10 that PlaySoundEffect leaves behind. */
-static u32 object_play_anim_and_state(u32 object, u32 anim_owner) {
-    u32 anim_index = LD8(anim_owner + 3) + 0xC;
+/* Start the object's animation, play its sound effect, and set its action to the animation start.
+ * The animation id is the owner's list index plus OBJECT_ANIM_ID_BASE.
+ * Returns the toolkit value that PlaySoundEffect leaves behind. */
+static u32 object_play_anim_and_state(BattleObject *object, BattleObject *anim_owner) {
+    u32 anim_index = anim_owner->ListIndex + OBJECT_ANIM_ID_BASE;
 
     call_sprite_setAnimation_object_playAnimAndState(anim_index, object);
-    call_sprite_loadAnimationData_result_object_playAnimAndState loaded = call_sprite_loadAnimationData_object_playAnimAndState(object);
+    call_sprite_loadAnimationData_result_object_playAnimAndState loaded =
+        call_sprite_loadAnimationData_object_playAnimAndState(object);
 
-    /* PlaySoundEffect takes r2 from the animation load, and its r5 result is the object */
-    call_PlaySoundEffect_result_object_playAnimAndState sfx = call_PlaySoundEffect_object_playAnimAndState(SFX_OBJECT_ANIM, loaded.r2);
+    /* PlaySoundEffect takes the animation data from the load; its object result is the object */
+    call_PlaySoundEffect_result_object_playAnimAndState sfx =
+        call_PlaySoundEffect_object_playAnimAndState(SFX_OBJECT_ANIM, loaded.anim_data);
 
-    ST8(sfx.r5 + 9, 4);
-    return sfx.r10;
+    sfx.object->CurAction = OBJECT_ACTION_ANIM_START;
+    return sfx.toolkit;
 }
 
 /* object_playAnimAndState: r5 = object, r7 = animation owner -> r10 */
 Next object_playAnimAndState(void) {
-    R10 = object_play_anim_and_state(R5, R7);
+    R10 = object_play_anim_and_state(G(BattleObject, R5), G(BattleObject, R7));
     RETURN_TO_CALLER();
 }
 

@@ -1022,14 +1022,14 @@ Next battle_endSequenceDispatchStateTick_8026A28(void) {
 
 /* ── battle_allocActorAndStartAffine_8026A50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_allocateActorIndex_802FE48_result;
+typedef struct { u32 actor_index; } call_battle_allocateActorIndex_802FE48_result;
 /* register form: generated wrapper: battle_allocateActorIndex_802FE48 has no typed C interface yet */
 static inline call_battle_allocateActorIndex_802FE48_result call_battle_allocateActorIndex_802FE48(void) {
     GUEST_CALL(battle_allocateActorIndex_802FE48);
     return (call_battle_allocateActorIndex_802FE48_result){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sprite_setAffineTransform_802FE7A_result;
+typedef struct { u32 scratch_a, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f, scratch_g; bool c, v; } call_sprite_setAffineTransform_802FE7A_result;
 /* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
 static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffineTransform_802FE7A(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -1040,24 +1040,29 @@ static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffin
     return (call_sprite_setAffineTransform_802FE7A_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+enum {
+    AFFINE_START_SIZE = 0x40,   /* width and height given to a new actor's affine transform */
+    ACTOR_STATE_AFFINE_STARTED = 4  /* state the actor moves to once its transform is set up */
+};
+
 /* Set up a freshly spawned actor for affine sprite drawing: allocate an actor
- * index, store it in the actor record, set up the identity affine transform
- * (0x40 = 1.0 in 8.8 fixed point) for that index, then mark the actor's
- * state as 4. Returns 0 (the value the original leaves in r0). */
-static u32 init_affine_actor(u32 actor) {
-    u32 actor_index = call_battle_allocateActorIndex_802FE48().r0;
+ * index, store it in the actor record, start the affine transform for that
+ * index, then advance the actor's state. Always returns 0. */
+static u32 init_affine_actor(S20364C0 *actor) {
+    u32 actor_index = call_battle_allocateActorIndex_802FE48().actor_index;
 
-    ST8(actor + oS20364C0_ActorIndex, actor_index);
+    actor->ActorIndex = actor_index;
 
-    call_sprite_setAffineTransform_802FE7A(0, 0x40, 0x40, actor_index);
+    call_sprite_setAffineTransform_802FE7A(0, AFFINE_START_SIZE, AFFINE_START_SIZE, actor_index);
 
-    ST32(actor, 4);
+    /* one word store: sets the state byte and clears the three step bytes after it */
+    *(u32 *)&actor->JumpOffset00 = ACTOR_STATE_AFFINE_STARTED;
     return 0;
 }
 
-/* battle_allocActorAndStartAffine_8026A50(r5 = actor) -> r0 = 0; r2, r3, r4, r6 are left by the transform call. */
+/* Allocate an actor index for the object and start its affine transform. */
 Next battle_allocActorAndStartAffine_8026A50(void) {
-    R0 = init_affine_actor(R5);
+    R0 = init_affine_actor(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 

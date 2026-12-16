@@ -5762,8 +5762,12 @@ Next battle_checkPanelAtObjectOffset(void) {
 }
 
 /* ── ai_checkFrontPanelSide ── */
+/* Bit set in a panel's parameters for the back (blue) half of the field.
+ * An alliance value of 1 is scaled by this same bit. */
+#define PANEL_SIDE_BIT 0x20
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_ai_checkFrontPanelSide;
+typedef struct { u32 direction; } call_object_getFrontDirection_result_ai_checkFrontPanelSide;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_ai_checkFrontPanelSide call_object_getFrontDirection_ai_checkFrontPanelSide(u32 r5) {
     R5 = r5;
@@ -5771,41 +5775,38 @@ static inline call_object_getFrontDirection_result_ai_checkFrontPanelSide call_o
     return (call_object_getFrontDirection_result_ai_checkFrontPanelSide){ R0 };
 }
 
-typedef struct { u32 r0; } call_object_getPanelParameters_result_ai_checkFrontPanelSide;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_ai_checkFrontPanelSide call_object_getPanelParameters_ai_checkFrontPanelSide(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result_ai_checkFrontPanelSide){ R0 };
-}
+/* Returns the status flags word of the panel at the given coordinates. */
+u32 get_panel_parameters(u32 object, u32 extra);
 
 /* Check whether the panel in front of an object lies on the object's own side
- * of the field. The panel's side is encoded in bit 0x20 of its panel
- * parameters (0x20 = back/blue half, 0x00 = front/red half); the object's
- * alliance byte holds the same encoding times 0x20. The function returns 0
- * when the two match (the panel is on the object's own side), else 1.
- * r1 leaves with the masked panel attribute, and the flags are the ones the
- * original's CMP side_bit, own_bit leaves behind (both exit paths agree: the
- * MOVS r0,#0 on the equal path sets the same N/Z and leaves C/V from the CMP). */
+ * of the field. The panel's side is encoded in PANEL_SIDE_BIT of its panel
+ * parameters (set = back/blue half, clear = front/red half); the object's
+ * alliance value holds the same encoding scaled by PANEL_SIDE_BIT. The result
+ * is 0 when the two match (the panel is on the object's own side), else 1.
+ * The flags are those a compare of side_bit with own_bit leaves behind.
+ * side_mask is the PANEL_SIDE_BIT constant the original keeps in its scratch
+ * operand register on every path. */
 typedef struct {
-    u32 result;     /* r0: 0 = own side, 1 = other side */
-    u32 panel_attr; /* r1: panel parameters & 0x20 */
-    u32 side_bit;   /* CMP operands, for the adapter's flag setting */
+    u32 result;     /* 0 = own side, 1 = other side */
+    u32 panel_attr; /* panel parameters & PANEL_SIDE_BIT */
+    u32 side_bit;   /* compared with own_bit, for the adapter's flag setting */
     u32 own_bit;
+    u32 side_mask;  /* PANEL_SIDE_BIT, left in the mask operand */
 } FrontPanelCheck;
 
-static FrontPanelCheck check_front_panel_side(u32 object) {
+/* object_addr is the guest address the direction call takes; obj is the same
+ * object as a typed pointer for the field reads. */
+static FrontPanelCheck check_front_panel_side(u32 object_addr, BattleObject *obj) {
     FrontPanelCheck out;
 
     /* Direction the object faces, then the panel that lies in front of it. */
-    u32 dir = call_object_getFrontDirection_ai_checkFrontPanelSide(object).r0;
-    u32 x = LD8(object + oBattleObject_PanelX);
-    u32 y = LD8(object + oBattleObject_PanelY);
-    u32 attr = call_object_getPanelParameters_ai_checkFrontPanelSide(dir + x, y).r0;
+    u32 facing = call_object_getFrontDirection_ai_checkFrontPanelSide(object_addr).direction;
+    u32 panel_x = obj->PanelX;
+    u32 panel_y = obj->PanelY;
+    u32 attr = get_panel_parameters(facing + panel_x, panel_y);
 
-    u32 side_bit = attr & 0x20;
-    u32 own_bit = LD8(object + oBattleObject_Alliance) * 0x20;
+    u32 side_bit = attr & PANEL_SIDE_BIT;
+    u32 own_bit = obj->Alliance * PANEL_SIDE_BIT;
 
     if (side_bit == own_bit)
         out.result = 0;
@@ -5815,15 +5816,17 @@ static FrontPanelCheck check_front_panel_side(u32 object) {
     out.panel_attr = side_bit;
     out.side_bit = side_bit;
     out.own_bit = own_bit;
+    out.side_mask = PANEL_SIDE_BIT;
     return out;
 }
 
-/* ai_checkFrontPanelSide(r5 = object) -> r0 = result, r1 = panel attr & 0x20,
- * flags = CMP of the two side bits. */
+/* ai_checkFrontPanelSide(object) -> result, panel attr & PANEL_SIDE_BIT,
+ * mask = PANEL_SIDE_BIT, flags = CMP of the two side bits. */
 Next ai_checkFrontPanelSide(void) {
-    FrontPanelCheck res = check_front_panel_side(R5);
+    FrontPanelCheck res = check_front_panel_side(R5, G(BattleObject, R5));
     R0 = res.result;
     R1 = res.panel_attr;
+    R3 = res.side_mask;
     SET_FLAGS_CMP(res.side_bit, res.own_bit);
     RETURN_TO_CALLER();
 }

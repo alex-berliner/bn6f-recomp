@@ -2883,7 +2883,10 @@ Next syncCurrentFieldsAndNotify_801C9A4(void) {
 
 /* ── background_drawPresetTileBlock_801C9C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8;
+typedef struct {
+    u32 copy_result_a, copy_result_b, copy_result_c, copy_end_ptr, kept_value_a, kept_value_b;
+    bool z, n, c, v;
+} call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8 call_CopyBackgroundTiles_background_drawPresetTileBlock_801C9C8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -2896,35 +2899,45 @@ static inline call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801
     return (call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Preset tile block layout: drawn in one fixed tile row, in one tile block,
+ * and 4 tiles wide by 2 tiles tall. */
+enum {
+    PRESET_BLOCK_ROW = 2,
+    PRESET_BLOCK_TILE_BLOCK = 3,
+    PRESET_BLOCK_WIDTH_TILES = 4,
+    PRESET_BLOCK_HEIGHT_TILES = 2,
+};
+
 /* Draws one preset 32x32 tile block. Each preset is a 16-byte record in the
- * tile-id table; preset_index selects the record. The original restores r4 and
- * r5 from the stack on return, so they come back as they went in. */
+ * tile-id table; preset_index selects the record. The original restores the
+ * two caller values from the stack on return, so they come back as they went in. */
 typedef struct {
-    u32 r3, r4, r5, r6, r7;
+    u32 copy_end_ptr, caller_value_a, caller_value_b, kept_value_a, kept_value_b;
 } DrawPresetTileBlockResult;
 
-static DrawPresetTileBlockResult draw_preset_tile_block(u32 j, u32 preset_index,
-                                                        u32 entry_r4, u32 entry_r5) {
+static DrawPresetTileBlockResult draw_preset_tile_block(u32 column, u32 preset_index,
+                                                        u32 caller_value_a, u32 caller_value_b) {
     u32 tile_ids = A_byte_801D964 + (preset_index << 4);
-    call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8 copied = call_CopyBackgroundTiles_background_drawPresetTileBlock_801C9C8(j, 2, 3, tile_ids, 4, 2);
+    call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8 copied =
+        call_CopyBackgroundTiles_background_drawPresetTileBlock_801C9C8(column, PRESET_BLOCK_ROW, PRESET_BLOCK_TILE_BLOCK, tile_ids, PRESET_BLOCK_WIDTH_TILES, PRESET_BLOCK_HEIGHT_TILES);
 
     DrawPresetTileBlockResult out;
-    out.r3 = copied.r3;
-    out.r4 = entry_r4;
-    out.r5 = entry_r5;
-    out.r6 = copied.r6;
-    out.r7 = copied.r7;
+    out.copy_end_ptr = copied.copy_end_ptr;
+    out.caller_value_a = caller_value_a;
+    out.caller_value_b = caller_value_b;
+    out.kept_value_a = copied.kept_value_a;
+    out.kept_value_b = copied.kept_value_b;
     return out;
 }
 
-/* sub_801C9C8(r0 = j, r1 = preset index) -> r3 r4 r5 r6 r7 */
+/* Adapter: column and preset index in; copy end, caller values and kept values out. */
 Next background_drawPresetTileBlock_801C9C8(void) {
     DrawPresetTileBlockResult out = draw_preset_tile_block(R0, R1, R4, R5);
-    R3 = out.r3;
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    R3 = out.copy_end_ptr;
+    R4 = out.caller_value_a;
+    R5 = out.caller_value_b;
+    R6 = out.kept_value_a;
+    R7 = out.kept_value_b;
     RETURN_TO_CALLER();
 }
 
@@ -2968,7 +2981,7 @@ Next sprite_queueOamPair(void) {
 
 /* ── object_countdownTimer_801CA0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownTimer_801CA0C;
+typedef struct { u32 leftover_a, leftover_b; } call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownTimer_801CA0C;
 /* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
 static inline call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownTimer_801CA0C call_flags_clearBits_eStruct2035280_801BED6_object_countdownTimer_801CA0C(u32 r0) {
     R0 = r0;
@@ -2976,7 +2989,7 @@ static inline call_flags_clearBits_eStruct2035280_801BED6_result_object_countdow
     return (call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownTimer_801CA0C){ R1, R2 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_object_countdownTimer_801CA0C;
+typedef struct { u32 leftover_0, leftover_1, leftover_2, leftover_3, leftover_4, leftover_5, leftover_6, leftover_7, leftover_8, leftover_9, leftover_10, leftover_11, leftover_12; bool z, n, c, v; } call_dispatch_801DACC_result_object_countdownTimer_801CA0C;
 /* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
 static inline call_dispatch_801DACC_result_object_countdownTimer_801CA0C call_dispatch_801DACC_object_countdownTimer_801CA0C(u32 r0) {
     R0 = r0;
@@ -2986,30 +2999,25 @@ static inline call_dispatch_801DACC_result_object_countdownTimer_801CA0C call_di
 
 /* object_countdownTimer_801CA0C: 0801CA0C-0801CA28 THUMB, bn6f asm00_2.s:29337
  *
- * Counts down the byte at +0x0B of the object in r5. While it is still
- * above zero, nothing else happens. When it reaches zero, clears bit 8 of
- * the flags word and dispatches with that same bit.
- *
- * Register contract: r5 is the object pointer and is preserved; the rest of
- * the outputs (r4-r12) come from the callees, so the adapter writes nothing. */
-#define OBJ_COUNTDOWN_OFFSET 0x0B
-#define COUNTDOWN_FLAG_BIT   0x100
+ * Counts down the object's timer byte. While it is still above zero, nothing
+ * else happens. When it reaches zero, clears the expiry bit in the flags word
+ * and dispatches the battle screen update for that same bit. */
+#define TIMER_EXPIRED_UPDATE_BIT 0x100
 
-static void tick_countdown_timer(u32 object) {
-    u32 counter_addr = object + OBJ_COUNTDOWN_OFFSET;
-    u8 remaining = (u8)(LD8(counter_addr) - 1);
-
-    ST8(counter_addr, remaining);
-    if (remaining != 0)
+static void tick_countdown_timer(BattleObject *obj) {
+    /* this byte serves as the countdown here */
+    if (--obj->PhaseInitialized != 0)
         return;
 
-    call_flags_clearBits_eStruct2035280_801BED6_object_countdownTimer_801CA0C(COUNTDOWN_FLAG_BIT);
-    call_dispatch_801DACC_object_countdownTimer_801CA0C(COUNTDOWN_FLAG_BIT);
+    /* the condition flags left by the clear are not needed: the dispatch
+     * overwrites them, and callers of this function do not read them */
+    call_flags_clearBits_eStruct2035280_801BED6_object_countdownTimer_801CA0C(TIMER_EXPIRED_UPDATE_BIT);
+    call_dispatch_801DACC_object_countdownTimer_801CA0C(TIMER_EXPIRED_UPDATE_BIT);
 }
 
-/* object_countdownTimer_801CA0C: r5 = object -> (see contract above) */
+/* object_countdownTimer_801CA0C: r5 = object; the object pointer is preserved */
 Next object_countdownTimer_801CA0C(void) {
-    tick_countdown_timer(R5);
+    tick_countdown_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

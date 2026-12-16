@@ -7857,8 +7857,20 @@ Next aiAttack_setInitialDifficultyAndChipDelay_8011CA8(void) {
 }
 
 /* ── ai_initBeastPwrAttackVars ── */
+/* Constants for the Beast Out power attack (values from the original code). */
+enum {
+    BEAST_PWR_BASE_DAMAGE = 40,  /* base damage passed to the scaling helper */
+    BEAST_OUT_MULTI_RAW = 20,    /* beast-out multiplier passed to the helper, which clamps it */
+    /* AI state the caller dispatches to after this setup (ID with no known name) */
+    AI_NEXT_STATE_BEAST_PWR_INIT = 0x4A,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPwrAttackVars;
+typedef struct {
+    u32 damage_total;            /* running total returned by the helper */
+    u32 helper_out1, helper_out2, helper_out3, helper_out4, helper_out5, helper_out6;
+    bool carry, overflow;
+} call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPwrAttackVars;
 /* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
 static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPwrAttackVars call_battle_beastPwrAtk_addScaledBase_8012642_ai_initBeastPwrAttackVars(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -7869,11 +7881,10 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastP
 }
 
 /* Beast Out power attack: reset the AI's per-attack state and compute the
- * attack's base damage. r7 points to the AIAttackVars block; r5 is the
- * battle context the damage-scaling helper reads. Returns 0x4A in r0
- * (the next state/step the caller dispatches on); r5 passes through
- * untouched. */
-static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, u32 context) {
+ * attack's base damage. The attack-vars block holds the persistent state;
+ * the battle context is read by the damage-scaling helper and passed
+ * through unchanged. Returns the next AI state. */
+static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, u32 battle_ctx) {
     /* Clear the persistent attack state. */
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->ChipUseDelay = 0;
@@ -7882,14 +7893,16 @@ static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, u32 context) {
     /* Fixed extra damage for this attack. */
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SPECIAL;
 
-    /* Base damage: 40 scaled by 20 via the shared Beast Power helper. */
-    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_initBeastPwrAttackVars(0x28, 0x14, context).r0;
+    /* Base damage: the base scaled by the beast-out multiplier via the shared helper. */
+    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_initBeastPwrAttackVars(
+        BEAST_PWR_BASE_DAMAGE, BEAST_OUT_MULTI_RAW, battle_ctx).damage_total;
     attack_vars->Damage = damage;
 
-    return 0x4A;
+    return AI_NEXT_STATE_BEAST_PWR_INIT;
 }
 
-/* ai_initBeastPwrAttackVars(r5 = battle context, r7 = AIAttackVars ptr, r10) -> r0 */
+/* ai_initBeastPwrAttackVars: takes the battle context and the attack-vars
+ * pointer from the guest registers and returns the next AI state. */
 Next ai_initBeastPwrAttackVars(void) {
     R0 = init_beast_pwr_attack_vars(G(AIAttackVars, R7), R5);
     RETURN_TO_CALLER();

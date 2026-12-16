@@ -4518,8 +4518,12 @@ Next CutsceneCmd_decomp_text_archive(void) {
 }
 
 /* ── DecompressTextArchiveForCutscene ── */
+/* Named constants for this part. */
+#define TEXT_ARCHIVE_COMPRESSED_BIT 0x80000000u  /* top bit: the archive is LZ77-compressed */
+#define TEXT_ARCHIVE_HEADER_SIZE 4               /* 4-byte header skipped at the start of the decompressed text */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+typedef struct { u32 leftover_a, leftover_b, leftover_c; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
 /* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
 static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
     R0 = r0;
@@ -4528,33 +4532,34 @@ static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompR
     return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R1, R2, R3 };
 }
 
-/* DecompressTextArchiveForCutscene(r0 = archive) -> r0 r1 r2 r3
+/* DecompressTextArchiveForCutscene(archive) -> result, aux_a, aux_b, aux_c
  * If the archive pointer's top bit is clear, it is an uncompressed pointer and is
  * returned unchanged. Otherwise the top bit marks a compressed archive: it is cleared
  * to get the source address, the LZ77 data is decompressed into the cutscene buffer,
- * and the buffer pointer plus 4 is returned (skipping the 4-byte header).
- * r1 to r3 are returned unchanged on the uncompressed path. */
+ * and the buffer pointer plus the header size is returned (skipping the header).
+ * The aux values are returned unchanged on the uncompressed path. */
 typedef struct {
     u32 result;
-    u32 r1;
-    u32 r2;
-    u32 r3;
+    u32 aux_a;
+    u32 aux_b;
+    u32 aux_c;
 } ArchiveDecompressResult;
 
-static ArchiveDecompressResult decompress_text_archive_for_cutscene(u32 archive, u32 r1_in, u32 r2_in, u32 r3_in) {
-    ArchiveDecompressResult out = { archive, r1_in, r2_in, r3_in };
+static ArchiveDecompressResult decompress_text_archive_for_cutscene(u32 archive, u32 aux_a, u32 aux_b, u32 aux_c) {
+    ArchiveDecompressResult out = { archive, aux_a, aux_b, aux_c };
 
     if ((s32)archive >= 0)
         return out;
 
-    u32 compressed_src = archive & 0x7FFFFFFFu;
+    u32 compressed_src = archive & ~TEXT_ARCHIVE_COMPRESSED_BIT;
+    u32 text_buffer = A_eDecompressionBuf2034A00;
     call_SWI_LZ77UnCompReadNormalWrite8bit_result dec =
-        call_SWI_LZ77UnCompReadNormalWrite8bit(compressed_src, A_eDecompressionBuf2034A00);
+        call_SWI_LZ77UnCompReadNormalWrite8bit(compressed_src, text_buffer);
 
-    out.result = A_eDecompressionBuf2034A00 + 4;
-    out.r1 = dec.r1;
-    out.r2 = dec.r2;
-    out.r3 = dec.r3;
+    out.result = text_buffer + TEXT_ARCHIVE_HEADER_SIZE;
+    out.aux_a = dec.leftover_a;
+    out.aux_b = dec.leftover_b;
+    out.aux_c = dec.leftover_c;
     return out;
 }
 
@@ -4562,9 +4567,9 @@ static ArchiveDecompressResult decompress_text_archive_for_cutscene(u32 archive,
 Next DecompressTextArchiveForCutscene(void) {
     ArchiveDecompressResult res = decompress_text_archive_for_cutscene(R0, R1, R2, R3);
     R0 = res.result;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R1 = res.aux_a;
+    R2 = res.aux_b;
+    R3 = res.aux_c;
     RETURN_TO_CALLER();
 }
 

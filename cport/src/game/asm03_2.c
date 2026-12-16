@@ -3722,7 +3722,8 @@ Next ow_runEventStepFromStateTable(void) {
 
 /* ── initChapterSlots_80478B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8046696_result;
+/* Results of sub_8046696 (clears a scale state entry). The caller ignores them. */
+typedef struct { u32 result0, result1, result2, result3, result4, result5; } call_sub_8046696_result;
 /* register form: generated wrapper: sub_8046696 has no typed C interface yet */
 static inline call_sub_8046696_result call_sub_8046696(u32 r0) {
     R0 = r0;
@@ -3730,37 +3731,40 @@ static inline call_sub_8046696_result call_sub_8046696(u32 r0) {
     return (call_sub_8046696_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-/* Entry values of r4-r7, which the original restores from its stack on return.
- * The sub_8046696 calls overwrite them, so they are passed in and handed back. */
+/* Values the caller holds in four registers that the slot calls overwrite.
+ * They are passed in and handed back so the adapter can restore them. */
 typedef struct {
-    u32 r4, r5, r6, r7;
+    u32 value0, value1, value2, value3;
 } CalleeSavedRegs;
 
-/* Run sub_8046696 for slots 0..3. Its results are not needed, so the last
- * call's r2 is left in place for the caller. Returns the entry r4-r7 values. */
-static CalleeSavedRegs poll_four_slots(u32 r4, u32 r5, u32 r6, u32 r7) {
+/* Number of chapter/area state slots, indexed 0..3. */
+enum { CHAPTER_SLOT_COUNT = 4 };
+
+/* Run sub_8046696 for every chapter slot in order. Its results are not needed, so the
+ * last call's leftover output is left in place for the caller. Returns the caller's
+ * preserved values. */
+static CalleeSavedRegs poll_four_slots(u32 caller_value0, u32 caller_value1,
+                                       u32 caller_value2, u32 caller_value3) {
     CalleeSavedRegs saved;
 
-    call_sub_8046696(0);
-    call_sub_8046696(1);
-    call_sub_8046696(2);
-    call_sub_8046696(3);
+    for (u32 slot = 0; slot < CHAPTER_SLOT_COUNT; slot++)
+        call_sub_8046696(slot);
 
-    saved.r4 = r4;
-    saved.r5 = r5;
-    saved.r6 = r6;
-    saved.r7 = r7;
+    saved.value0 = caller_value0;
+    saved.value1 = caller_value1;
+    saved.value2 = caller_value2;
+    saved.value3 = caller_value3;
     return saved;
 }
 
-/* initChapterSlots_80478B8: calls sub_8046696 for slots 0..3, then restores r4-r7. r2 is
- * left by the last sub_8046696 call. */
+/* initChapterSlots_80478B8: initializes the four chapter slots via sub_8046696, then
+ * restores the caller's preserved values. The leftover output of the last call is kept. */
 Next initChapterSlots_80478B8(void) {
     CalleeSavedRegs saved = poll_four_slots(R4, R5, R6, R7);
-    R4 = saved.r4;
-    R5 = saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
+    R4 = saved.value0;
+    R5 = saved.value1;
+    R6 = saved.value2;
+    R7 = saved.value3;
     RETURN_TO_CALLER();
 }
 
