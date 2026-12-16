@@ -170,6 +170,9 @@
 #ifndef AI_ATTACK_TIMER_DEFAULT
 #define AI_ATTACK_TIMER_DEFAULT 0x6u	/* The timer or cycle count the small AI attack setups start with (6). */
 #endif
+#ifndef AI_ATTACK_TIMER_RESET
+#define AI_ATTACK_TIMER_RESET 0x10u	/* The 16-frame timer battle_resetAIAttackVars starts a fresh attack with; ai_attac */
+#endif
 
 /* AIStateScriptId: field:AIState.ScriptId */
 #ifndef AI_SCRIPT_WAIT

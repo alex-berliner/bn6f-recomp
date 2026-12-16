@@ -11,5 +11,13 @@ constants:
   - aiAttack_initTenDamageVars_80122F2
   - ai_setupAttackVars
   - sub_801230C
+- name: AI_ATTACK_TIMER_RESET
+  value: 16
+  status: hypothesis
+  summary: The 16-frame timer battle_resetAIAttackVars starts a fresh attack with; ai_attackVarsTimerTick16 reloads
+    the same 16-frame period when its countdown ends.
+  uses:
+  - ai_attackVarsTimerTick16
+  - battle_resetAIAttackVars
 proposed: '2026-12-15'
 model: claude opus (orchestrator), from the local names of tools/dedup_constants.py

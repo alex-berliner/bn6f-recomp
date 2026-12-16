@@ -10884,10 +10884,9 @@ static inline call_ai_spawnHopRearEffect_result call_ai_spawnHopRearEffect(u32 a
 }
 
 /* Frames between hop-rear effect spawns: the countdown restarts from this value. */
-#define HOP_REAR_PERIOD_FRAMES 0x10
 
 /* Countdown timer in the AI attack-vars block: each tick decrements TimerOrCycles;
- * when it reaches 0 it is reloaded to HOP_REAR_PERIOD_FRAMES and
+ * when it reaches 0 it is reloaded to AI_ATTACK_TIMER_RESET and
  * ai_spawnHopRearEffect runs (which may update effect_result, actor and attack_vars).
  * On the plain countdown path the original leaves the effect result and the actor
  * untouched, so they are passed in and returned unchanged on that path. */
@@ -10901,7 +10900,7 @@ static AttackVarsTickResult ai_attackVarsTimerTick16_tick(u32 effect_result, u32
     if (--vars->TimerOrCycles != 0)     /* still counting down */
         return (AttackVarsTickResult){ effect_result, actor, (uintptr_t)vars };
 
-    vars->TimerOrCycles = HOP_REAR_PERIOD_FRAMES;   /* reload the timer */
+    vars->TimerOrCycles = AI_ATTACK_TIMER_RESET;   /* reload the timer */
     call_ai_spawnHopRearEffect_result fx = call_ai_spawnHopRearEffect(actor);
     return (AttackVarsTickResult){ fx.effect_result, fx.actor, fx.attack_vars };
 }

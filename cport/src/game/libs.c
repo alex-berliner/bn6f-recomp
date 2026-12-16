@@ -2280,15 +2280,13 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_batt
 
 /* battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C: 0814E17C-0814E190 THUMB, bn6f libs.s:21926 */
 
-enum { BATTLE_OBJECT_NEXT_STEP_FLAGS = 0x0C };
-
 /* Run the update script, record the next phase and mark the object ready. */
 static void battleObject_applyUpdateStepAndAdvance(BattleObject *obj, u32 objectAddress) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C update =
         call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(objectAddress);
 
     obj->CurPhase = update.nextPhase;
-    obj->Flags |= BATTLE_OBJECT_NEXT_STEP_FLAGS;
+    obj->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
 }
 
 Next battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(void) {
@@ -2420,8 +2418,7 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_batt
 
 enum {
     ELEMENT_COMMAND_BASE = 0x40,
-    UPDATE_FINISHED_FLAGS = 0x0C
-};
+    };
 
 /* Decode the element from the next script command and finish the update. */
 static u32 battleObject_clearElementAndSetFlags(BattleObject *object, u32 return_addr) {
@@ -2429,7 +2426,7 @@ static u32 battleObject_clearElementAndSetFlags(BattleObject *object, u32 return
         call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8((u32)(uintptr_t)object);
 
     object->Element = update.commandByte - ELEMENT_COMMAND_BASE;
-    object->Flags |= UPDATE_FINISHED_FLAGS;
+    object->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
     return return_addr;
 }
 
@@ -2450,17 +2447,13 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_batt
     return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-enum {
-    OBJECT_UPDATE_FLAGS = 0x0C
-};
-
 /* Run the next update command and record its result before setting the object flags. */
 static void battleObject_runUpdateRoutine(AIData *aiData, ObjectHeader *header, u32 objectAddress) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC update =
         call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutine_814E1FC(objectAddress);
 
     aiData->BeastOutLockoutTimer = update.updateResult;
-    header->Flags |= OBJECT_UPDATE_FLAGS;
+    header->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
 }
 
 Next battleObject_runUpdateRoutine_814E1FC(void) {
@@ -2512,7 +2505,6 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_batt
 
 /* Stores the AI data byte at +0x18 and marks the object dirty (bits 0-3 of Flags).
  * Calls the update routine first; its second result is the new AI data value. */
-#define BATTLE_OBJECT_DIRTY_BITS 0xFu
 
 static void mark_ai_data_unk18_and_dirty(BattleObject *battle_object) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C update =
@@ -2522,7 +2514,7 @@ static void mark_ai_data_unk18_and_dirty(BattleObject *battle_object) {
     /* Only write and mark dirty when the stored value actually changes. */
     if (battle_object->PreventAnim != new_ai_data) {   /* +0x18: AI data byte */
         battle_object->PreventAnim = new_ai_data;
-        battle_object->Flags |= BATTLE_OBJECT_DIRTY_BITS;
+        battle_object->Flags |= (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
     }
 }
 

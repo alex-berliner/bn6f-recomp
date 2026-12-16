@@ -2107,12 +2107,10 @@ static inline call_sub_80343B0_result_ow_worldMapTick call_sub_80343B0_ow_worldM
     return (call_sub_80343B0_result_ow_worldMapTick){ R5, R8, R9, R10, R11, R12 };
 }
 
-enum { WORLD_MAP_RESET_STATE = 8 };
-
 static void world_map_tick(ObjectHeader *state, u32 stateAddress) {
     /* Reset the map state when the fade flag differs from 1. */
     if (!call_IsScreenFadeActive().z) {
-        state->Flags = WORLD_MAP_RESET_STATE;
+        state->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE;
         state->Index = 0;
     }
 

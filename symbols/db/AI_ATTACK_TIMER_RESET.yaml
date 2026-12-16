@@ -1,0 +1,29 @@
+name: AI_ATTACK_TIMER_RESET
+address: '0x10'
+kind: constant
+status: hypothesis
+summary: The 16-frame timer battle_resetAIAttackVars starts a fresh attack with; ai_attackVarsTimerTick16 reloads
+  the same 16-frame period when its countdown ends. (the value 0x10 of field:AIAttackVars.TimerOrCycles).
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The assembly loads 0x10 into a register right before it touches AIAttackVars.TimerOrCycles, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_TimerOrCycles\b' bn6f/asm bn6f/maps | grep
+    -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(16|0x10)$'
+  result: 1 lines
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 'Functions that use 0x10 for field:AIAttackVars.TimerOrCycles: ai_attackVarsTimerTick16, battle_resetAIAttackVars.
+    The 16-frame timer battle_resetAIAttackVars starts a fresh attack with; ai_attackVarsTimerTick16 reloads the
+    same 16-frame period when its countdown ends.'
+related: []
+sources:
+- tools/constants.py propose (claude opus (orchestrator), from the local names of tools/dedup_constants.py, 2026-12-15);
+  nothing run, so a hypothesis
+changes:
+- date: '2026-12-15'
+  what: new constant AI_ATTACK_TIMER_RESET = 0x10 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

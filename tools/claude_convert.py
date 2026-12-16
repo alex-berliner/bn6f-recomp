@@ -676,7 +676,33 @@ def check(name: str, code: str) -> tuple[bool, str]:
         if dup:
             return False, ("a local offset #define duplicates a bn6f struct field name; delete it and use the "
                            "o<Struct>_<Field> name:\n" + "\n".join(f"- {d}" for d in dup[:12]))
+        dup = shared_constant_duplicates(name, code)
+        if dup:
+            return False, ("a local constant duplicates a shared constant of cport/include/bn6f_constants.h (goal "
+                           "2026-12-15 item 6b; tools/dedup_constants.py); delete it and use the shared name:\n"
+                           + "\n".join(f"- {d}" for d in dup[:12]))
     return ok, report
+
+
+@functools.lru_cache(maxsize=1)
+def _shared_names():
+    import dedup_constants
+    return dedup_constants.shared_names()
+
+
+def shared_constant_duplicates(name: str, code: str) -> list[str]:
+    """The part's local enum/#define constants that name a value of a single-meaning field (dedup_constants.
+    SINGLE_MEANING) which cport/include/bn6f_constants.h already names otherwise: `NAME = value on Field: use SHARED`."""
+    import dedup_constants as dc
+    shared = _shared_names()
+    out = []
+    for l in dc.locals_of(name, "", code, code):
+        if not (l.key and l.key.startswith("field:")) or l.key[6:] not in dc.SINGLE_MEANING:
+            continue
+        target = shared(l.key[6:], l.value)
+        if target and target != l.name:
+            out.append(f"`{l.name}` = {l.value:#x} is stored into or compared with {l.key[6:]}: use `{target}`")
+    return out
 
 
 NOT_IDIOMATIC = ("the code behaves as the original but is not idiomatic yet (tools/north_star.py idiomatic(); the "

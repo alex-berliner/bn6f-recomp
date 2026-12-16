@@ -67,6 +67,8 @@ NEW_GROUPS: dict[str, dict] = {
     }},
     "AIAttackVars.TimerOrCycles": {"group": "AIAttackVarsTimerOrCycles", "prefix": "AI_ATTACK_TIMER_", "values": {
         0x6: ("AI_ATTACK_TIMER_DEFAULT", "The timer or cycle count the small AI attack setups start with (6)."),
+        0x10: ("AI_ATTACK_TIMER_RESET", "The 16-frame timer battle_resetAIAttackVars starts a fresh attack with; "
+               "ai_attackVarsTimerTick16 reloads the same 16-frame period when its countdown ends."),
     }},
     "AIAttackVars.ChipUseDelay": {"group": "AIAttackVarsChipUseDelay", "prefix": "AI_CHIP_USE_DELAY_", "values": {
         0x14: ("AI_CHIP_USE_DELAY_SHORT", "The 20-frame chip use delay of the tier-8 and beast power alliance setups."),

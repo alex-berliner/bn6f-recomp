@@ -8364,7 +8364,6 @@ Next aiAttack_initBeastPowerVars_8011ED0(void) {
 /* Defaults for a fresh attack. The original wrote 0x003C1000 as one 32-bit store
  * at AttackBoost2; split into bytes (little-endian) that is 0x00, 0x10, 0x3C, 0x00. */
 enum {
-    AI_TIMER_OR_CYCLES_DEFAULT = 0x10,
     AI_SUB_STEP_INDEX_DEFAULT = 0x3C,
     AI_RESET_STATUS = 0x42,   /* status code returned to the caller */
 };
@@ -8380,7 +8379,7 @@ static u32 reset_ai_attack_vars(AIAttackVars *attack_vars) {
     attack_vars->Damage = AI_ATTACK_DAMAGE_TIER8;
     /* the four bytes of the packed boost/timer word, in address order */
     attack_vars->AttackBoost2 = 0;
-    attack_vars->TimerOrCycles = AI_TIMER_OR_CYCLES_DEFAULT;
+    attack_vars->TimerOrCycles = AI_ATTACK_TIMER_RESET;
     attack_vars->SubStepIndex = AI_SUB_STEP_INDEX_DEFAULT;
     attack_vars->AttackStepIndex = 0;
     return AI_RESET_STATUS;
