@@ -1315,7 +1315,7 @@ Next NPCCommand_set_layer_priority_override_to_3(void) {
 
 /* ── NPCCommand_write_hidden_oam_pieces ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result_NPCCommand_write_hidden_oam_pieces;
+typedef struct { u32 word, callee_scratch1, callee_scratch2, callee_scratch3; } call_ReadNPCScriptWord_result_NPCCommand_write_hidden_oam_pieces;
 /* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
 static inline call_ReadNPCScriptWord_result_NPCCommand_write_hidden_oam_pieces call_ReadNPCScriptWord_NPCCommand_write_hidden_oam_pieces(u32 r0) {
     R0 = r0;
@@ -1323,19 +1323,21 @@ static inline call_ReadNPCScriptWord_result_NPCCommand_write_hidden_oam_pieces c
     return (call_ReadNPCScriptWord_result_NPCCommand_write_hidden_oam_pieces){ R0, R1, R2, R3 };
 }
 
+/* Bytes in one command: the opcode plus a 32-bit operand word. */
+enum { WRITE_HIDDEN_OAM_PIECES_BYTES = 5 };
+
 /* Command: read a 32-bit script operand at script_pos+1 and store it as this
- * NPC's hidden OAM piece count. The command is 5 bytes (opcode + word), so the
- * script position advances by 5. Returns the new script position. */
-static u32 npc_command_write_hidden_oam_pieces(u32 npc, u32 script_pos) {
-    struct_placeholder_unused_guard: ;
-    u32 operand = call_ReadNPCScriptWord_NPCCommand_write_hidden_oam_pieces(script_pos + 1).r0;
-    ST32(npc + oOverworldNPCObject_HiddenOAMPieces, operand);
-    return script_pos + 5;
+ * NPC's hidden OAM piece count. The script position advances past the command.
+ * Returns the new script position. */
+static u32 npc_command_write_hidden_oam_pieces(OverworldNPCObject *npc, u32 script_pos) {
+    u32 operand = call_ReadNPCScriptWord_NPCCommand_write_hidden_oam_pieces(script_pos + 1).word;
+    npc->HiddenOAMPieces = operand;
+    return script_pos + WRITE_HIDDEN_OAM_PIECES_BYTES;
 }
 
 /* NPCCommand_write_hidden_oam_pieces(r5 = npc object, r6 = script position) -> r6 */
 Next NPCCommand_write_hidden_oam_pieces(void) {
-    R6 = npc_command_write_hidden_oam_pieces(R5, R6);
+    R6 = npc_command_write_hidden_oam_pieces(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 

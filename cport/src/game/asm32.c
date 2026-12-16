@@ -5609,7 +5609,7 @@ Next ai_setClosestEnemyPanelTarget(void) {
 
 /* ── ai_beginNewTurn ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result;
+typedef struct { u32 result; bool z, n; } call_battle_ResetObjectActionState_80165B8_result;
 /* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
 static inline call_battle_ResetObjectActionState_80165B8_result call_battle_ResetObjectActionState_80165B8(u32 r5) {
     R5 = r5;
@@ -5618,9 +5618,11 @@ static inline call_battle_ResetObjectActionState_80165B8_result call_battle_Rese
 }
 
 /* Start of turn for an AI-controlled object: reset the turn counter to 1 and
- * clear the object's current action state. (r5 = battle object, r6 = AI state) */
+ * clear the object's current action state. (battle_object = battle object, ai_state = AI state) */
 static void ai_begin_new_turn(AIState *ai_state, u32 battle_object) {
-    ST16((uintptr_t)ai_state + oAIState_TurnCounter, 1);
+    /* 16-bit store covering TurnCounter (0x04) and AttackCounter (0x05): the header
+     * has no u16 member at 0x04, so the width is kept through a u16 view of TurnCounter. */
+    *(u16 *)&ai_state->TurnCounter = 1;
     call_battle_ResetObjectActionState_80165B8(battle_object);
 }
 

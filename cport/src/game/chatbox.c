@@ -2410,7 +2410,7 @@ Next chatbox_EA_flag(void) {
 
 /* ── chatbox_setEventFlagAndAdvanceEventCursor_80411B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_SetEventFlag_result_chatbox_setEventFlagAndAdvanceEventCursor_80411B0;
+typedef struct { u32 result, flagWord, flagBit; } call_SetEventFlag_result_chatbox_setEventFlagAndAdvanceEventCursor_80411B0;
 /* register form: generated wrapper: SetEventFlag has no typed C interface yet */
 static inline call_SetEventFlag_result_chatbox_setEventFlagAndAdvanceEventCursor_80411B0 call_SetEventFlag_chatbox_setEventFlagAndAdvanceEventCursor_80411B0(u32 r0) {
     R0 = r0;
@@ -2418,37 +2418,43 @@ static inline call_SetEventFlag_result_chatbox_setEventFlagAndAdvanceEventCursor
     return (call_SetEventFlag_result_chatbox_setEventFlagAndAdvanceEventCursor_80411B0){ R0, R1, R3 };
 }
 
-/* Set the event flag whose id is in r0, then step the event cursor in r4 forward one word.
- * Returns the advanced cursor (the original leaves r3 as SetEventFlag left it, via the wrapper). */
+/* Size in bytes of one entry in the event script. */
+enum { EVENT_SCRIPT_ENTRY_SIZE = 4 };
+
+/* Set the event flag with the given id, then step the event cursor forward one event-script entry.
+ * Returns the advanced cursor. The flag-setting call's extra results are not used here. */
 static u32 setEventFlagAndAdvanceCursor(u32 eventFlagId, u32 eventCursor) {
     call_SetEventFlag_chatbox_setEventFlagAndAdvanceEventCursor_80411B0(eventFlagId);
-    return eventCursor + 4;
+    return eventCursor + EVENT_SCRIPT_ENTRY_SIZE;
 }
 
-/* chatbox_setEventFlagAndAdvanceEventCursor_80411B0: r0 = event flag id, r4 = event cursor -> r4 */
+/* chatbox_setEventFlagAndAdvanceEventCursor_80411B0: event flag id, event cursor -> advanced event cursor */
 Next chatbox_setEventFlagAndAdvanceEventCursor_80411B0(void) {
     R4 = setEventFlagAndAdvanceCursor(R0, R4);
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_ClearEntryWaitFlagAndAdvanceEntry_80411BC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_ClearEventFlag_result;
+/* Size in bytes of one chatbox entry record. */
+enum { CHATBOX_ENTRY_BYTES = 4 };
+
+/* Values ClearEventFlag leaves in its registers. Callers ignore them, so they are named by their order. */
+typedef struct { u32 flag_index; u32 flag_byte_offset; u32 flag_bit_mask; } call_ClearEventFlag_result;
 /* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
-    R0 = r0;
+static inline call_ClearEventFlag_result call_ClearEventFlag(u32 event_flag) {
+    R0 = event_flag;
     GUEST_CALL(ClearEventFlag);
     return (call_ClearEventFlag_result){ R0, R1, R3 };
 }
 
-/* Clear the entry-wait flags for this chatbox entry, then step the entry pointer
- * past its 4-byte record. Returns the advanced pointer (r4 + 4). */
+/* Clear the text-advance event flag for the current chatbox entry, then step the
+ * entry pointer past its record. Returns the advanced entry pointer. */
 static u32 clear_entry_wait_flag_and_advance(u32 entry_flag_bits, u32 entry_ptr) {
     call_ClearEventFlag(entry_flag_bits);
-    return entry_ptr + 4;
+    return entry_ptr + CHATBOX_ENTRY_BYTES;
 }
 
-/* chatbox_ClearEntryWaitFlagAndAdvanceEntry_80411BC: r0 = flag bits, r4 = entry pointer -> r4 */
+/* chatbox_ClearEntryWaitFlagAndAdvanceEntry_80411BC: flag bits and entry pointer in, advanced entry pointer out */
 Next chatbox_ClearEntryWaitFlagAndAdvanceEntry_80411BC(void) {
     R4 = clear_entry_wait_flag_and_advance(R0, R4);
     RETURN_TO_CALLER();

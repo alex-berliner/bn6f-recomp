@@ -4103,7 +4103,7 @@ Next ProcessGFXAnims(void) {
 
 /* ── sprite_QueueAnimFrameGfxUpload_8001C44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_sprite_QueueAnimFrameGfxUpload_8001C44;
+typedef struct { u32 scratch_out, kept_first, kept_second, kept_third, kept_fourth; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_sprite_QueueAnimFrameGfxUpload_8001C44;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_sprite_QueueAnimFrameGfxUpload_8001C44 call_QueueEightWordAlignedGFXTransfer_sprite_QueueAnimFrameGfxUpload_8001C44(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -4113,13 +4113,12 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sprite_QueueAnimFrame
     return (call_QueueEightWordAlignedGFXTransfer_result_sprite_QueueAnimFrameGfxUpload_8001C44){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Queue the GFX transfer for one animation frame: the source comes from the
- * anim data's next-params pointer (field at offset 0), the destination and
- * size come from the anim state's params 0 and 1. The transfer's flags and
- * r4/r7 are left as the callee set them, so nothing is returned. */
-static void queue_anim_frame_gfx_upload(u32 anim_data, u32 anim_state_addr) {
-    GFXAnimState *anim_state = G(GFXAnimState, anim_state_addr);
-    u32 src_addr = LD32(anim_data);                             /* oGFXAnimData_ParamNext is at offset 0 */
+/* Queue the graphics upload for one animation frame: the source is the first
+ * word of the anim data (its next-params pointer), the destination and size
+ * come from the anim state's first two params. The flags and saved values are
+ * left as the transfer queueing set them, so nothing is returned. */
+static void queue_anim_frame_gfx_upload(const u32 *anim_data, const GFXAnimState *anim_state) {
+    u32 src_addr = anim_data[0];
     u32 dest_addr = anim_state->Param0;
     u32 transfer_size = anim_state->Param1;
 
@@ -4128,7 +4127,7 @@ static void queue_anim_frame_gfx_upload(u32 anim_data, u32 anim_state_addr) {
 
 /* sprite_QueueAnimFrameGfxUpload_8001C44(r0 = anim data, r7 = anim state) */
 Next sprite_QueueAnimFrameGfxUpload_8001C44(void) {
-    queue_anim_frame_gfx_upload(R0, R7);
+    queue_anim_frame_gfx_upload(G(u32, R0), G(GFXAnimState, R7));
     RETURN_TO_CALLER();
 }
 

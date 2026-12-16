@@ -6702,7 +6702,18 @@ Next MapScriptCutsceneCmd_add_bbs_message_range(void) {
 
 /* ── CutsceneCmd_navi_cmd_80340f6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_endOfSection_NaviSetup_80340F6_result;
+typedef struct {
+    u32 status;        /* first result of the NaviSetup handler */
+    u32 count;
+    u32 value_a;
+    u32 value_b;
+    u32 script_ptr;    /* cutscene script pointer, advanced by the command */
+    u32 value_c;
+    u32 value_d;
+    u32 toolkit;
+    u32 value_e;
+    u32 value_f;
+} call_endOfSection_NaviSetup_80340F6_result;
 /* register form: generated wrapper: endOfSection_NaviSetup_80340F6 has no typed C interface yet */
 static inline call_endOfSection_NaviSetup_80340F6_result call_endOfSection_NaviSetup_80340F6(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -6718,29 +6729,28 @@ static inline call_endOfSection_NaviSetup_80340F6_result call_endOfSection_NaviS
 }
 
 /* One "navi cmd" cutscene command: run the NaviSetup end-of-section handler on
- * the current script state, then advance the script pointer (r7) past this
- * command. The handler's register results (r2..r12) are passed straight
- * through; r0 is set to 1 afterwards as the command's success result, and the
- * flags the caller sees come from that value. */
+ * the current script state, then advance the script pointer past this command.
+ * The handler's results are passed straight through. The toolkit is the global
+ * eToolkit, so it is not a parameter. */
 static call_endOfSection_NaviSetup_80340F6_result navi_cmd_step(
-    u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12)
+    u32 arg_a, u32 arg_b, u32 arg_c, u32 script_ptr, u32 arg_d, u32 arg_e, u32 arg_f, u32 arg_g)
 {
     call_endOfSection_NaviSetup_80340F6_result out =
-        call_endOfSection_NaviSetup_80340F6(r4, r5, r6, r7, r8, r9, r11, r12);
+        call_endOfSection_NaviSetup_80340F6(arg_a, arg_b, arg_c, script_ptr, arg_d, arg_e, arg_f, arg_g);
 
-    out.r7 += 1; /* advance the cutscene script pointer to the next command */
+    out.script_ptr += 1; /* advance the cutscene script pointer to the next command */
     return out;
 }
 
 /* CutsceneCmd_navi_cmd_80340f6 -> nz, r2 r3 r4 r5 r7 r8 r9 r10 r11 r12 */
 Next CutsceneCmd_navi_cmd_80340f6(void) {
     call_endOfSection_NaviSetup_80340F6_result out =
-        navi_cmd_step(R4, R5, R6, R7, R8, R9, R10, R11, R12);
+        navi_cmd_step(R4, R5, R6, R7, R8, R9, R11, R12);
 
-    R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R7 = out.r7,
-    R8 = out.r8, R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12;
+    R2 = out.status, R3 = out.count, R4 = out.value_a, R5 = out.value_b, R7 = out.script_ptr,
+    R8 = out.value_c, R9 = out.value_d, R10 = out.toolkit, R11 = out.value_e, R12 = out.value_f;
 
-    SET_FLAGS_NZ(1); /* mov r0, #1 */
+    SET_FLAGS_NZ(1); /* success result of the command */
     RETURN_TO_CALLER();
 }
 

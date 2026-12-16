@@ -3643,8 +3643,15 @@ Next pet_clearCurNaviRoundAndBattleFlags(void) {
 }
 
 /* ── pet_initCurNaviStatsRoundControl ── */
+/* Byte offset of the round-control byte in the navi's NaviStats record. */
+/* Value written to that byte when a round starts. */
+enum {
+    NAVI_STATS_ROUND_CONTROL_OFFSET = 0x12,
+    ROUND_CONTROL_START_VALUE = 3,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SetCurPETNaviStatsByte_result_pet_initCurNaviStatsRoundControl;
+typedef struct { u32 result; } call_SetCurPETNaviStatsByte_result_pet_initCurNaviStatsRoundControl;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result_pet_initCurNaviStatsRoundControl call_SetCurPETNaviStatsByte_pet_initCurNaviStatsRoundControl(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -3654,9 +3661,10 @@ static inline call_SetCurPETNaviStatsByte_result_pet_initCurNaviStatsRoundContro
     return (call_SetCurPETNaviStatsByte_result_pet_initCurNaviStatsRoundControl){ R3 };
 }
 
-/* Start of a round: set the current navi's PET stat byte 0x12 to 3 (navi 0). */
+/* Start of a round: set the current navi's round-control byte to the start value.
+ * Navi 0 is the first navi. */
 void init_navi_stats_for_round(void) {
-    call_SetCurPETNaviStatsByte_pet_initCurNaviStatsRoundControl(0, 0x12, 3);
+    call_SetCurPETNaviStatsByte_pet_initCurNaviStatsRoundControl(0, NAVI_STATS_ROUND_CONTROL_OFFSET, ROUND_CONTROL_START_VALUE);
 }
 
 /* pet_initCurNaviStatsRoundControl() */
@@ -3743,6 +3751,31 @@ Next sub_813CD70(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_clearCurNaviStatsByte63 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte63;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte63 call_SetCurPETNaviStatsByte_pet_clearCurNaviStatsByte63(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte63){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the current PET's navi-stats byte 0x63 by calling SetCurPETNaviStatsByte
+ * with sub-index 0 and field 0x63. r2 is passed through unchanged; the callee's
+ * results are left in the guest registers by the wrapper call. */
+static void clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 r2) {
+    call_SetCurPETNaviStatsByte_pet_clearCurNaviStatsByte63(0, 0x63, r2);
+}
+
+/* pet_clearCurNaviStatsByte63: passes r2 through and returns to the caller. */
+Next pet_clearCurNaviStatsByte63(void) {
+    clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── clearSelectedPETNaviStats ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats;
@@ -3797,7 +3830,7 @@ Next sub_813CDA0(void) {
 
 /* ── sub_813CDC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_813CDD8_result;
+typedef struct { u32 value_a, value_b, result, value_c; bool zero, negative, carry, overflow; } call_sub_813CDD8_result;
 /* register form: generated wrapper: pet_writeNaviStatPair_813CDD8 has no typed C interface yet */
 static inline call_sub_813CDD8_result call_sub_813CDD8(u32 r4, u32 r6) {
     R4 = r4;
@@ -3806,35 +3839,41 @@ static inline call_sub_813CDD8_result call_sub_813CDD8(u32 r4, u32 r6) {
     return (call_sub_813CDD8_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Fixed stat values this front end writes into the currently selected PET navi. */
+enum {
+    FIXED_NAVI_STAT_A = 10,
+    FIXED_NAVI_STAT_B = 2,
+};
+
 /* sub_813CDC0: fixed-argument front end for pet_writeNaviStatPair_813CDD8.
- * It calls pet_writeNaviStatPair_813CDD8 with r4 = 10 and r6 = 2, passes its r2 result
- * through, and preserves r4-r7: the original pushes them around the call
- * and pops them afterwards, so the caller's values survive the callee. */
+ * It calls pet_writeNaviStatPair_813CDD8 with the fixed stat values, passes its result
+ * through, and preserves the caller's two saved values: the original pushes them around
+ * the call and pops them afterwards, so the caller's values survive the callee. */
 
 typedef struct {
-    u32 r2;     /* the result register pet_writeNaviStatPair_813CDD8 leaves behind */
-    u32 r4;     /* caller's r4, restored by the pop */
-    u32 r6;     /* caller's r6, restored by the pop */
+    u32 callee_result;  /* the result the pet stat writer leaves behind */
+    u32 caller_a;       /* caller's first saved value, restored by the pop */
+    u32 caller_b;       /* caller's second saved value, restored by the pop */
 } Sub813CDC0Result;
 
-/* Run pet_writeNaviStatPair_813CDD8 with its fixed arguments and report what the caller
- * sees afterwards: the callee's r2 plus the saved r4/r6 it popped back. */
-static Sub813CDC0Result sub_813CDC0_body(u32 caller_r4, u32 caller_r6) {
-    call_sub_813CDD8_result res = call_sub_813CDD8(0xA, 2);
+/* Run the stat writer with its fixed arguments and report what the caller
+ * sees afterwards: the callee's result plus the saved values it popped back. */
+static Sub813CDC0Result sub_813CDC0_body(u32 caller_a, u32 caller_b) {
+    call_sub_813CDD8_result res = call_sub_813CDD8(FIXED_NAVI_STAT_A, FIXED_NAVI_STAT_B);
 
     Sub813CDC0Result out;
-    out.r2 = res.r2;
-    out.r4 = caller_r4;
-    out.r6 = caller_r6;
+    out.callee_result = res.result;
+    out.caller_a = caller_a;
+    out.caller_b = caller_b;
     return out;
 }
 
-/* sub_813CDC0(inputs: r10 lr; outputs: r2 r6; preserved: r4-r7) */
+/* sub_813CDC0(inputs: lr; outputs: result and the saved values; preserved: the saved values) */
 Next sub_813CDC0(void) {
     Sub813CDC0Result out = sub_813CDC0_body(R4, R6);
-    R2 = out.r2;
-    R4 = out.r4;
-    R6 = out.r6;
+    R2 = out.callee_result;
+    R4 = out.caller_a;
+    R6 = out.caller_b;
     RETURN_TO_CALLER();
 }
 

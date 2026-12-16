@@ -875,9 +875,12 @@ static inline void call_beast_setSpawnCoords(u32 r0, u32 r1) {
     GUEST_CALL(beast_setSpawnCoords);
 }
 
-/* Reset the spawn coordinates to (0, 0xF) and return 0. */
+/* Spawn coordinate y used when the spread attack is reset (the default pair is (0, this)). */
+#define SPAWN_COORD_RESET_Y 0xF
+
+/* Reset the spawn coordinates to the default pair (0, SPAWN_COORD_RESET_Y) and return 0. */
 static u32 clear_spawn_coords(void) {
-    call_beast_setSpawnCoords(0, 0xF);
+    call_beast_setSpawnCoords(0, SPAWN_COORD_RESET_Y);
     return 0;
 }
 

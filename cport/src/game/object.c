@@ -2894,33 +2894,33 @@ Next object_setPanelTypeBlink(void) {
 
 /* ── object_isCurrentPanelValid ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n, c, v; } call_object_isValidPanel_result_object_isCurrentPanelValid;
+typedef struct { u32 resultX, resultY; bool z, n, c, v; } call_object_isValidPanel_result_object_isCurrentPanelValid;
 /* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
-static inline call_object_isValidPanel_result_object_isCurrentPanelValid call_object_isValidPanel_object_isCurrentPanelValid(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_object_isValidPanel_result_object_isCurrentPanelValid call_object_isValidPanel_object_isCurrentPanelValid(u32 panelX, u32 panelY) {
+    R0 = panelX;
+    R1 = panelY;
     GUEST_CALL(object_isValidPanel);
     return (call_object_isValidPanel_result_object_isCurrentPanelValid){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* object_isCurrentPanelValid: 0800CC66-0800CC72 THUMB, bn6f object.s:2830.
  * Checks the panel under a battle object by passing its panel X and Y to
- * object_isValidPanel. The callee's Z/N/C/V flags and LR are left as the
- * callee sets them, so the adapter does not set flags. */
+ * object_isValidPanel. The callee's Z/N/C/V flags and the link register are
+ * left as the callee sets them, so the adapter does not set flags. */
 
 /* Reads the object's panel coordinates and returns object_isValidPanel's
- * results (r0, r1). The callee's flags remain live after the call. */
-static call_object_isValidPanel_result_object_isCurrentPanelValid check_current_panel(u32 battleObject) {
-    u32 panelX = LD8(battleObject + oBattleObject_PanelX);
-    u32 panelY = LD8(battleObject + oBattleObject_PanelY);
+ * results. The callee's flags remain live after the call. */
+static call_object_isValidPanel_result_object_isCurrentPanelValid check_current_panel(BattleObject *battleObject) {
+    u8 panelX = battleObject->PanelX;
+    u8 panelY = battleObject->PanelY;
     return call_object_isValidPanel_object_isCurrentPanelValid(panelX, panelY);
 }
 
-/* r5 = battle object -> r0, r1 (plus flags and lr from object_isValidPanel) */
+/* Battle object in, validity result out (plus flags from object_isValidPanel). */
 Next object_isCurrentPanelValid(void) {
-    call_object_isValidPanel_result_object_isCurrentPanelValid res = check_current_panel(R5);
-    R0 = res.r0;
-    R1 = res.r1;
+    call_object_isValidPanel_result_object_isCurrentPanelValid res = check_current_panel(G(BattleObject, R5));
+    R0 = res.resultX;
+    R1 = res.resultY;
     RETURN_TO_CALLER();
 }
 
@@ -3044,11 +3044,11 @@ Next object_checkPanelParameters(void) {
 
 /* ── object_isCurrentPanelSolid ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_isPanelSolid_result_object_isCurrentPanelSolid;
+typedef struct { u32 solidResult, otherOut1, otherOut2, otherOut3; bool zero, negative, carry, overflow; } call_object_isPanelSolid_result_object_isCurrentPanelSolid;
 /* register form: generated wrapper: object_isPanelSolid has no typed C interface yet */
-static inline call_object_isPanelSolid_result_object_isCurrentPanelSolid call_object_isPanelSolid_object_isCurrentPanelSolid(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_object_isPanelSolid_result_object_isCurrentPanelSolid call_object_isPanelSolid_object_isCurrentPanelSolid(u32 panelX, u32 panelY) {
+    R0 = panelX;
+    R1 = panelY;
     GUEST_CALL(object_isPanelSolid);
     return (call_object_isPanelSolid_result_object_isCurrentPanelSolid){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -3056,15 +3056,15 @@ static inline call_object_isPanelSolid_result_object_isCurrentPanelSolid call_ob
 /* object_isCurrentPanelSolid: looks up the battle object's current panel
  * coordinates and asks object_isPanelSolid whether that panel is solid.
  * The callee leaves its result in r0-r3 and the flags, so nothing is returned here. */
-static void check_current_panel_solid(u32 battleObject) {
-    u32 panelX = LD8(battleObject + oBattleObject_PanelX);
-    u32 panelY = LD8(battleObject + oBattleObject_PanelY);
+static void check_current_panel_solid(BattleObject *obj) {
+    u32 panelX = obj->PanelX;
+    u32 panelY = obj->PanelY;
     call_object_isPanelSolid_object_isCurrentPanelSolid(panelX, panelY);
 }
 
-/* r5 = battle object. Returns to the caller through lr. */
+/* The battle object is the adapter's argument. Returns to the caller through lr. */
 Next object_isCurrentPanelSolid(void) {
-    check_current_panel_solid(R5);
+    check_current_panel_solid(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4575,7 +4575,7 @@ Next battle_checkPanelGroupAlliance(void) {
 
 /* ── convertBattleObjectXYToPanelXY_800E24C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r6; } call_convertXYToPanelXY_800E258_result;
+typedef struct { u32 panel_x, panel_y, leftover_a, leftover_b, object, preserved; } call_convertXYToPanelXY_800E258_result;
 /* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
 static inline call_convertXYToPanelXY_800E258_result call_convertXYToPanelXY_800E258(u32 r0, u32 r1) {
     R0 = r0;
@@ -4584,26 +4584,29 @@ static inline call_convertXYToPanelXY_800E258_result call_convertXYToPanelXY_800
     return (call_convertXYToPanelXY_800E258_result){ R0, R1, R2, R3, R5, R6 };
 }
 
-/* Panel coordinates produced by convertXYToPanelXY_800E258. */
+/* Panel (column, row) coordinates on the battle field. */
 typedef struct {
-    u32 panel_x;   /* r0 */
-    u32 panel_y;   /* r1 */
+    u32 panel_x;
+    u32 panel_y;
 } PanelXY;
 
 /* Converts a battle object's pixel X/Y position to panel X/Y.
- * Reads the object's X and Y fields and passes them to the shared converter. */
-static PanelXY convert_battle_object_to_panel_xy(u32 object) {
-    u32 x = LD32(object + oBattleObject_X);
-    u32 y = LD32(object + oBattleObject_Y);
-    call_convertXYToPanelXY_800E258_result conv = call_convertXYToPanelXY_800E258(x, y);
-    PanelXY panel = { conv.r0, conv.r1 };
+ * The header declares X and Y as 16-bit members, but this function reads the full
+ * 32-bit word starting at each one, so the member addresses are read as words.
+ * Plain member reads would drop the upper halves. The header's X/Y types are worth
+ * reviewing. */
+static PanelXY convert_battle_object_to_panel_xy(const BattleObject *obj) {
+    u32 x = *(const u32 *)&obj->X;
+    u32 y = *(const u32 *)&obj->Y;
+    call_convertXYToPanelXY_800E258_result converted = call_convertXYToPanelXY_800E258(x, y);
+    PanelXY panel = { converted.panel_x, converted.panel_y };
     return panel;
 }
 
 /* convertBattleObjectXYToPanelXY_800E24C: r5 = battle object -> r0 = panel X, r1 = panel Y.
  * r5 is preserved. */
 Next convertBattleObjectXYToPanelXY_800E24C(void) {
-    PanelXY panel = convert_battle_object_to_panel_xy(R5);
+    PanelXY panel = convert_battle_object_to_panel_xy(G(BattleObject, R5));
     R0 = panel.panel_x;
     R1 = panel.panel_y;
     RETURN_TO_CALLER();

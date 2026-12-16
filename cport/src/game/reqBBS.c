@@ -3698,7 +3698,7 @@ Next reqBBS_81409F4(void) {
 
 /* ── reqBBS_setFlag_e17b0f7_8140A00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00;
+typedef struct { u32 value, scratch; bool carry, overflow; } call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00 call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
@@ -3707,10 +3707,13 @@ static inline call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A
     return (call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Event entry that holds the BBS request flags. */
+enum { BBS_EVENT_ENTRY = 0x17 };
+
 /* Set event flag 0x17/0 (entry 17, byte 0, flag 7) via SetEventFlagFromImmediate.
  * The callee's result registers and flags are left as the wrapper call leaves them. */
 void set_event_flag_e17_b0_f7(void) {
-    call_SetEventFlagFromImmediate(0x17, 0);
+    call_SetEventFlagFromImmediate(BBS_EVENT_ENTRY, 0);
 }
 
 /* reqBBS_setFlag_e17b0f7_8140A00(): no inputs beyond r10, which the callee preserves. */

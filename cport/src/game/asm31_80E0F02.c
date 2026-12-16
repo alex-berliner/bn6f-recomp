@@ -3089,7 +3089,11 @@ Next battle_objectFreeWrapper_80E1D72(void) {
 
 /* ── sub_80E1D7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_sub_80E1D7A;
+
+/* Fixed first parameter of object_spawnType4 for a panel-movement effect. */
+enum { PANEL_EFFECT_FIXED_PARAM = 0x14 };
+
+typedef struct { u32 result_1, result_2, result_3, result_4, result_5, result_6, result_7; } call_object_spawnType4_result_sub_80E1D7A;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
 static inline call_object_spawnType4_result_sub_80E1D7A call_object_spawnType4_sub_80E1D7A(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -3101,19 +3105,21 @@ static inline call_object_spawnType4_result_sub_80E1D7A call_object_spawnType4_s
     return (call_object_spawnType4_result_sub_80E1D7A){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-/* Spawns an object of type 4 with the fixed parameter 0x14. The callee's results
- * (r1-r7) and flags are left in the guest registers by the wrapper call. */
-static void spawn_type4_object(u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    call_object_spawnType4_sub_80E1D7A(0x14, arg1, arg2, arg3, arg4);
+/* Spawns a panel-movement effect object: the fixed parameter comes first, then the
+ * four caller-supplied parameters. The callee's results and flags are left behind
+ * by the wrapper call and are not used here. */
+void spawn_type4_object(u32 effect_param1, u32 effect_param2, u32 effect_param3, u32 effect_param4) {
+    call_object_spawnType4_sub_80E1D7A(PANEL_EFFECT_FIXED_PARAM, effect_param1, effect_param2, effect_param3, effect_param4);
 }
 
-/* sub_80E1D7A: spawn a type-4 object, then restore the caller's r5 and return address. */
+/* sub_80E1D7A: spawn a panel-movement effect object, then restore the caller's
+ * saved value and return address, which the callee overwrites. */
 Next sub_80E1D7A(void) {
-    u32 caller_lr = LR;   /* the callee's bl overwrites LR */
-    u32 caller_r5 = R5;   /* the original restores r5 from the stack */
+    u32 caller_return_address = LR;   /* the callee's bl overwrites the return address */
+    u32 caller_saved_value = R5;      /* the callee overwrites this saved value */
     spawn_type4_object(R1, R2, R3, R4);
-    R5 = caller_r5;
-    LR = caller_lr;
+    R5 = caller_saved_value;
+    LR = caller_return_address;
     RETURN_TO_CALLER();
 }
 

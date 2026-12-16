@@ -36,6 +36,14 @@ Next chatbox_resetPrinterState_801FE00(void) {
 }
 
 /* ── battle_startOrRestartEffectsOverlay_801FE24 ── */
+/* Battle-effects overlay constants used by start_link_session. */
+enum {
+    EFFECTS_OVERLAY_ID = 0x10,       /* battle-effects overlay number */
+    EFFECTS_LAYOUT_RECORD = 2,       /* layout record passed to the camera setup; meaning not yet known */
+    EFFECT_BIT_RECONFIGURE = 8,      /* battle effect bit: reconfigure without a link reset */
+    EFFECTS_MODE_START = 5,          /* sub_803DCE8 mode: fresh start after a link reset */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
 static inline u32 call_GetBattleEffects(void) {
@@ -43,7 +51,7 @@ static inline u32 call_GetBattleEffects(void) {
     return R0;
 }
 
-typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result;
+typedef struct { u32 state_byte; bool z, n; } call_notZero_eByte200AD04_result;
 /* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
 static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
     GUEST_CALL(notZero_eByte200AD04);
@@ -56,7 +64,7 @@ static inline void call_eLinkState_ResetForNewUse_803DE88(u32 value) {
     reset_link_state_for_new_use(value);
 }
 
-typedef struct { u32 r5, r6, r7; } call_sub_803DCE8_result;
+typedef struct { u32 camera_state, buffer_a, buffer_b; } call_sub_803DCE8_result;
 /* register form: generated wrapper: sub_803DCE8 has no typed C interface yet */
 static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -67,40 +75,40 @@ static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u
     return (call_sub_803DCE8_result){ R5, R6, R7 };
 }
 
-/* Registers r5-r7 that this routine returns. */
-typedef struct { u32 r5, r6, r7; } SessionRegs;
+/* State handed through the session setup: the camera state block and the two buffers. */
+typedef struct { u32 camera_state, buffer_a, buffer_b; } SessionState;
 
-/* Sets up the link session. r5-r7 come in unchanged and go back out
+/* Sets up the link session. The three values come in unchanged and go back out
  * unchanged when the early return is taken. */
-static SessionRegs start_link_session(u32 r5, u32 r6, u32 r7) {
-    SessionRegs out = { r5, r6, r7 };
-    call_sub_803DCE8_result res;
+static SessionState start_link_session(u32 camera_state, u32 buffer_a, u32 buffer_b) {
+    SessionState out = { camera_state, buffer_a, buffer_b };
+    call_sub_803DCE8_result setup;
 
-    if (call_GetBattleEffects() & 8) {
-        /* Battle effect bit 8 set: reconfigure without resetting the link state. */
-        res = call_sub_803DCE8(0x10, 0, 2, 0);
+    if (call_GetBattleEffects() & EFFECT_BIT_RECONFIGURE) {
+        /* Reconfigure in place, keeping the link state (restart mode 0). */
+        setup = call_sub_803DCE8(EFFECTS_OVERLAY_ID, 0, EFFECTS_LAYOUT_RECORD, 0);
     } else {
         /* Nothing to do unless the link-state check reports a nonzero result. */
         if (call_notZero_eByte200AD04().z)
             return out;
         call_eLinkState_ResetForNewUse_803DE88(0);
-        res = call_sub_803DCE8(0x10, 0, 2, 5);
+        setup = call_sub_803DCE8(EFFECTS_OVERLAY_ID, 0, EFFECTS_LAYOUT_RECORD, EFFECTS_MODE_START);
     }
 
     /* Mark the session as started, then return the results of the setup call. */
     eStruct203F7D8.Unk_00 = 1;
-    out.r5 = res.r5;
-    out.r6 = res.r6;
-    out.r7 = res.r7;
+    out.camera_state = setup.camera_state;
+    out.buffer_a = setup.buffer_a;
+    out.buffer_b = setup.buffer_b;
     return out;
 }
 
-/* battle_startOrRestartEffectsOverlay_801FE24: r5-r7 in, r5-r7 out. */
+/* battle_startOrRestartEffectsOverlay_801FE24: the three state values in, the same three out. */
 Next battle_startOrRestartEffectsOverlay_801FE24(void) {
-    SessionRegs regs = start_link_session(R5, R6, R7);
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
+    SessionState state = start_link_session(R5, R6, R7);
+    R5 = state.camera_state;
+    R6 = state.buffer_a;
+    R7 = state.buffer_b;
     RETURN_TO_CALLER();
 }
 

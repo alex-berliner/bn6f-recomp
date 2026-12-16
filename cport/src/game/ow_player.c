@@ -2452,8 +2452,15 @@ Next SetPlayerCanMoveEventFlag(void) {
 }
 
 /* ── ClearPlayerCanMoveEventFlag ── */
+/* Flag identifiers of EVENT_PLAYER_CAN_MOVE, the event-work flag that gates player movement.
+ * The flag is passed to ClearEventFlagFromImmediate as two bytes. */
+enum {
+    EVENT_PLAYER_CAN_MOVE_FLAG_ID = 0x17,
+    EVENT_PLAYER_CAN_MOVE_ARG = 0x14,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag;
+typedef struct { u32 result, aux, temp; bool is_zero, is_negative, carry, overflow; } call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(u32 r0, u32 r1) {
     R0 = r0;
@@ -2462,10 +2469,11 @@ static inline call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFla
     return (call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear the EVENT_PLAYER_CAN_MOVE event flag (flag id 0x17, arg 0x14 per movflag).
- * The callee's results (r1, r3, c, v) are left in registers by the wrapper call. */
+/* Clear the EVENT_PLAYER_CAN_MOVE event flag, which disables player movement input.
+ * The callee's extra results (aux, temp, carry, overflow) are left in registers by the wrapper call. */
 static void clear_player_can_move_event_flag(void) {
-    call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(0x17, 0x14);
+    call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(EVENT_PLAYER_CAN_MOVE_FLAG_ID,
+                                                                 EVENT_PLAYER_CAN_MOVE_ARG);
 }
 
 /* ClearPlayerCanMoveEventFlag: 0809E0A4-0809E0B0 THUMB */

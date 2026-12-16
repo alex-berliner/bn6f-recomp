@@ -3727,6 +3727,9 @@ Next tickLogoScreenFade_803D274(void) {
 }
 
 /* ── logoScreen_handleFade_803D298 ── */
+/* Logo state index that queues logoScreen_finish. */
+enum { LOGO_STATE_QUEUE_FINISH = 0x10 };
+
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
 static u32 call_is_screen_fade_active_sub_803D298(bool *fade_active) {
     GUEST_CALL(IsScreenFadeActive);
@@ -3735,21 +3738,20 @@ static u32 call_is_screen_fade_active_sub_803D298(bool *fade_active) {
 }
 
 /* Skip the logo-finish trigger while a screen fade is running.
- * When the fade is active, return IsScreenFadeActive's r0 unchanged (the beq path).
- * Otherwise write 0x10 into the logo-screen index to queue logoScreen_finish. */
-static u32 logo_screen_update(u32 self_addr) {
-    LogoScreenState *self = G(LogoScreenState, self_addr);
+ * While the fade is active, return the slot's active flag unchanged.
+ * Otherwise set the logo state index to LOGO_STATE_QUEUE_FINISH, which queues logoScreen_finish. */
+static u32 logo_screen_update(LogoScreenState *self) {
     bool fade_active;
-    u32 r0 = call_is_screen_fade_active_sub_803D298(&fade_active);
+    u32 slot_active_flag = call_is_screen_fade_active_sub_803D298(&fade_active);
     if (fade_active)
-        return r0;
-    self->Index_00 = 0x10;
-    return 0x10;
+        return slot_active_flag;
+    self->Index_00 = LOGO_STATE_QUEUE_FINISH;
+    return LOGO_STATE_QUEUE_FINISH;
 }
 
-/* logoScreen_handleFade_803D298(r5 = LogoScreenState ptr) -> r0 r1 r3 lr, nz c v */
+/* Logo screen step: passes the logo screen state object to logo_screen_update. */
 Next logoScreen_handleFade_803D298(void) {
-    R0 = logo_screen_update(R5);
+    R0 = logo_screen_update(G(LogoScreenState, R5));
     RETURN_TO_CALLER();
 }
 

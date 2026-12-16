@@ -9284,7 +9284,11 @@ Next battle_ai_getActorInfo_801595E(void) {
 
 /* ── battle_clearAIFlag4000_801596E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_SetAIData_Unk_44_Flag_result;
+
+/* Flag bit that battle_clearAIFlag4000_801596E clears from an AI object's data. */
+enum { AI_FLAG_CLEAR_MASK = 0x4000 };
+
+typedef struct { u32 new_flags, extra_result; } call_SetAIData_Unk_44_Flag_result;
 /* register form: generated wrapper: SetAIData_Unk_44_Flag has no typed C interface yet */
 static inline call_SetAIData_Unk_44_Flag_result call_SetAIData_Unk_44_Flag(u32 r0, u32 r5) {
     R0 = r0;
@@ -9293,26 +9297,22 @@ static inline call_SetAIData_Unk_44_Flag_result call_SetAIData_Unk_44_Flag(u32 r
     return (call_SetAIData_Unk_44_Flag_result){ R1, R3 };
 }
 
-/* If the AI object pointer in r0 is non-null, clear flag bit 0x4000 in its
- * data by calling SetAIData_Unk_44_Flag(0x4000, object); otherwise do nothing.
+/* If the AI object is non-null, clear AI_FLAG_CLEAR_MASK in its AI data by calling
+ * SetAIData_Unk_44_Flag(AI_FLAG_CLEAR_MASK, object); otherwise do nothing.
  *
- * The original saves r5, uses it to hold the object pointer for the call,
- * then pops it back, so callers see their own r5 unchanged afterwards.
- * The generated wrapper sets guest r5 to the object argument for the call
- * and the callee preserves it, so the adapter must restore r5 to its entry
- * value to match the original's pop. r3 is only ever whatever the callee
- * leaves behind, which the wrapper's call already puts in place. */
-static u32 clear_ai_flag(u32 object, u32 saved_r5) {
+ * The caller's value is handed back unchanged, because the original restores the
+ * caller's saved value on return, and the callee leaves the object argument intact. */
+static u32 clear_ai_flag(u32 object, u32 caller_value) {
     if (object != 0)
-        call_SetAIData_Unk_44_Flag(0x4000, object);
-    return saved_r5;
+        call_SetAIData_Unk_44_Flag(AI_FLAG_CLEAR_MASK, object);
+    return caller_value;
 }
 
 /* battle_clearAIFlag4000_801596E(r0 = AI object pointer) -> r3, r5 preserved */
 Next battle_clearAIFlag4000_801596E(void) {
     u32 object = R0;
-    u32 saved_r5 = R5;
-    R5 = clear_ai_flag(object, saved_r5);
+    u32 caller_value = R5;
+    R5 = clear_ai_flag(object, caller_value);
     RETURN_TO_CALLER();
 }
 
@@ -9367,19 +9367,26 @@ Next battleObject_checkAIUnk0x48Flag0x80_801597C(void) {
 
 /* ── battle_raiseAiFlag40IfPresent_8015994 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_SetAIData_Unk_44_Flag_result_sub_8015994;
+typedef struct {
+    u32 new_ai_flags; /* the object's AI flags after the OR */
+    u32 other_result; /* the second result word; the caller does not use it */
+} call_SetAIData_Unk_44_Flag_result_sub_8015994;
+
 /* register form: generated wrapper: SetAIData_Unk_44_Flag has no typed C interface yet */
-static inline call_SetAIData_Unk_44_Flag_result_sub_8015994 call_SetAIData_Unk_44_Flag_sub_8015994(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline call_SetAIData_Unk_44_Flag_result_sub_8015994 call_SetAIData_Unk_44_Flag_sub_8015994(u32 flag_bits, u32 object) {
+    R0 = flag_bits;
+    R5 = object;
     GUEST_CALL(SetAIData_Unk_44_Flag);
     return (call_SetAIData_Unk_44_Flag_result_sub_8015994){ R1, R3 };
 }
 
+/* AI flag raised on a battle object when it is present (flag bit 0x40). */
+enum { AI_FLAG_OBJECT_PRESENT = 0x40 };
+
 /* Raise flag 0x40 in the object's AI data (field Unk_44), if there is an object. */
 static void set_ai_flag_40_if_present(u32 object) {
     if (object != 0)
-        call_SetAIData_Unk_44_Flag_sub_8015994(0x40, object);
+        call_SetAIData_Unk_44_Flag_sub_8015994(AI_FLAG_OBJECT_PRESENT, object);
 }
 
 /* battle_raiseAiFlag40IfPresent_8015994(r0 = battle object or 0); r5 is preserved, r3 is left as

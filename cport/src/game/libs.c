@@ -2482,20 +2482,20 @@ Next battleObject_runUpdateRoutine_814E1FC(void) {
 
 /* ── battleObject_runChargeTickAndStoreChargeTime_814E210 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool z, n, c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210;
+typedef struct { u32 command_byte, script_pointer, charge_time; bool z, n, c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210;
 /* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runChargeTickAndStoreChargeTime_814E210(u32 r1) {
-    R1 = r1;
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runChargeTickAndStoreChargeTime_814E210(u32 object_address) {
+    R1 = object_address;
     GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
     return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210){ R0, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Advance the battle object's update routine, then store the charge-tick result
- * (r3 from the routine) into the object's charge-time byte at +0x1B. */
-static void run_charge_tick_and_store_charge_time(u32 battle_object) {
+/* Advance the battle object's update routine, then store the charge time it
+ * returns into the object's power-attack current charge time. */
+static void run_charge_tick_and_store_charge_time(u32 battle_object_address, AIData *ai_data) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210 tick =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runChargeTickAndStoreChargeTime_814E210(battle_object);
-    ST8(battle_object + 0x1B, tick.r3);
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runChargeTickAndStoreChargeTime_814E210(battle_object_address);
+    ai_data->PwrAtkCurChargeTime = tick.charge_time;
 }
 
 /* battleObject_runChargeTickAndStoreChargeTime_814E210: 0814E210-0814E21C THUMB
@@ -2505,7 +2505,7 @@ static void run_charge_tick_and_store_charge_time(u32 battle_object) {
  * adapter keeps the caller's return address in r12 for the return. */
 Next battleObject_runChargeTickAndStoreChargeTime_814E210(void) {
     u32 caller_return_address = LR;
-    run_charge_tick_and_store_charge_time(R1);
+    run_charge_tick_and_store_charge_time(R1, G(AIData, R1));
     R12 = caller_return_address;
     RETURN_TO_CALLER();
 }
