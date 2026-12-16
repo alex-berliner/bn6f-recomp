@@ -1909,11 +1909,20 @@ Next NPCCommand_set_alpha(void) {
 }
 
 /* ── NPCCommand_run_secondary_script ── */
+/* Bytes one secondary-script command occupies: opcode plus 32-bit address. */
+#define SECONDARY_SCRIPT_COMMAND_SIZE 5
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result_NPCCommand_run_secondary_script;
+typedef struct {
+    u32 value;   /* the 32-bit word read at script_ptr + 1 */
+    u32 extra1;  /* other output of ReadNPCScriptWord, not used here */
+    u32 extra2;  /* other output of ReadNPCScriptWord, not used here */
+    u32 extra3;  /* other output of ReadNPCScriptWord, not used here */
+} call_ReadNPCScriptWord_result_NPCCommand_run_secondary_script;
+
 /* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
-static inline call_ReadNPCScriptWord_result_NPCCommand_run_secondary_script call_ReadNPCScriptWord_NPCCommand_run_secondary_script(u32 r0) {
-    R0 = r0;
+static inline call_ReadNPCScriptWord_result_NPCCommand_run_secondary_script call_ReadNPCScriptWord_NPCCommand_run_secondary_script(u32 script_addr) {
+    R0 = script_addr;
     GUEST_CALL(ReadNPCScriptWord);
     return (call_ReadNPCScriptWord_result_NPCCommand_run_secondary_script){ R0, R1, R2, R3 };
 }
@@ -1921,15 +1930,16 @@ static inline call_ReadNPCScriptWord_result_NPCCommand_run_secondary_script call
 /* Advance an NPC's secondary script: read the script word at script_ptr + 1,
  * store it in the NPC's secondary-script pointer, and step past the 5-byte command.
  * Returns the advanced script pointer. */
-static u32 npc_run_secondary_script(u32 npc, u32 script_ptr) {
-    call_ReadNPCScriptWord_result_NPCCommand_run_secondary_script word = call_ReadNPCScriptWord_NPCCommand_run_secondary_script(script_ptr + 1);
-    ST32(npc + oOverworldNPCObject_UnkNPCScriptPtr_5c, word.r0);
-    return script_ptr + 5;
+static u32 npc_run_secondary_script(OverworldNPCObject *npc, u32 script_ptr) {
+    call_ReadNPCScriptWord_result_NPCCommand_run_secondary_script word =
+        call_ReadNPCScriptWord_NPCCommand_run_secondary_script(script_ptr + 1);
+    npc->UnkNPCScriptPtr_5c = word.value;
+    return script_ptr + SECONDARY_SCRIPT_COMMAND_SIZE;
 }
 
-/* NPCCommand_run_secondary_script: r5 = NPC object, r6 = script pointer -> r6 */
+/* NPCCommand_run_secondary_script: NPC object and script pointer in, advanced script pointer out */
 Next NPCCommand_run_secondary_script(void) {
-    R6 = npc_run_secondary_script(R5, R6);
+    R6 = npc_run_secondary_script(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -2425,8 +2435,12 @@ Next NPCCommand_set_text_script_index_and_ptr_to_decomp_buffer(void) {
 }
 
 /* ── NPCCommand_jump_alt ── */
+/* NPC script operand layout: the jump argument (a 32-bit script word) sits
+ * this many bytes after the opcode's script pointer. */
+enum { NPC_JUMP_OPERAND_OFFSET = 5 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result;
+typedef struct { u32 value, extra1, extra2, extra3; } call_ReadNPCScriptWord_result;
 /* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
 static inline call_ReadNPCScriptWord_result call_ReadNPCScriptWord(u32 r0) {
     R0 = r0;
@@ -2441,8 +2455,9 @@ static inline call_ReadNPCScriptWord_result call_ReadNPCScriptWord(u32 r0) {
  * r1-r3; r2 is one of this routine's outputs and stays exactly as the callee
  * set it, so the adapter does not need to write it. */
 static u32 npc_command_jump_alt_read_target(u32 script_ptr) {
-    call_ReadNPCScriptWord_result word = call_ReadNPCScriptWord(script_ptr + 5);
-    return word.r0;
+    call_ReadNPCScriptWord_result read =
+        call_ReadNPCScriptWord(script_ptr + NPC_JUMP_OPERAND_OFFSET);
+    return read.value;
 }
 
 Next NPCCommand_jump_alt(void) {

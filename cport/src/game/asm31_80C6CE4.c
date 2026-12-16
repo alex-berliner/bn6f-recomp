@@ -37856,7 +37856,7 @@ Next battle_objectDestroyAfterTimer(void) {
 
 /* ── battle_destroyObjectReleasePanel_80D035C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_object_removePanelReserve_result;
+typedef struct { u32 firstValue, secondValue; } call_object_removePanelReserve_result;
 /* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
 static inline call_object_removePanelReserve_result call_object_removePanelReserve(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -37866,29 +37866,23 @@ static inline call_object_removePanelReserve_result call_object_removePanelReser
     return (call_object_removePanelReserve_result){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_sub_80D035C;
-/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
-static inline call_object_genericDestroy_result_sub_80D035C call_object_genericDestroy_sub_80D035C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_genericDestroy);
-    return (call_object_genericDestroy_result_sub_80D035C){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void destroy_battle_object_object_genericDestroy(u32 battleObject);
 
 /* Destroy a battle object, first giving back the panel area it reserved.
- * r5 holds the object pointer; it is passed through to both callees and is
- * this function's only output (genericDestroy keeps it intact). */
-static u32 destroy_object_with_panel_release(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * objectAddr is the object's guest address, object the same object read
+ * through the pointer. Returns the object's address unchanged. */
+static u32 destroy_object_with_panel_release(u32 objectAddr, BattleObject *object) {
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
 
-    call_object_removePanelReserve(panelX, panelY, object_addr);
-    return call_object_genericDestroy_sub_80D035C(object_addr).r5;
+    call_object_removePanelReserve(panelX, panelY, objectAddr);
+    destroy_battle_object_object_genericDestroy(objectAddr);
+    return objectAddr;
 }
 
 /* battle_destroyObjectReleasePanel_80D035C(r5 = object) -> r5 */
 Next battle_destroyObjectReleasePanel_80D035C(void) {
-    R5 = destroy_object_with_panel_release(R5);
+    R5 = destroy_object_with_panel_release(R5, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -86251,7 +86245,7 @@ Next object_stepMoveX(void) {
 
 /* ── object_startDestroyState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_object_clearCollisionRegion_result_object_startDestroyState;
+typedef struct { u32 region_result; } call_object_clearCollisionRegion_result_object_startDestroyState;
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
 static inline call_object_clearCollisionRegion_result_object_startDestroyState call_object_clearCollisionRegion_object_startDestroyState(u32 r5) {
     R5 = r5;
@@ -86261,9 +86255,9 @@ static inline call_object_clearCollisionRegion_result_object_startDestroyState c
 
 /* Put a battle object into its destroy state: drop its collision region, switch to
  * animation 1 and reset state/action/phase to "destroy".
- * Returns the state word written (the original leaves it in r0 and in the flags). */
-static u32 start_destroy_state_object_startDestroyState(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * object is the object's memory; object_addr is the same object's guest address, which
+ * the collision-region routine takes. Returns the state word written. */
+static u32 start_destroy_state_object_startDestroyState(BattleObject *object, u32 object_addr) {
     u32 state = CUR_STATE_DESTROY;
 
     call_object_clearCollisionRegion_object_startDestroyState(object_addr);
@@ -86273,9 +86267,9 @@ static u32 start_destroy_state_object_startDestroyState(u32 object_addr) {
     return state;
 }
 
-/* object_startDestroyState(r5 = battle object) -> r0, flags N/Z; r1 as left by the callee */
+/* object_startDestroyState(battle object) -> result word, flags N/Z */
 Next object_startDestroyState(void) {
-    R0 = start_destroy_state_object_startDestroyState(R5);
+    R0 = start_destroy_state_object_startDestroyState(G(BattleObject, R5), R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

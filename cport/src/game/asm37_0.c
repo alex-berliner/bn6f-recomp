@@ -3753,7 +3753,7 @@ Next sub_813CD70(void) {
 
 /* ── pet_clearCurNaviStatsByte63 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte63;
+typedef struct { u32 out0, out1, out2, out3; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte63;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte63 call_SetCurPETNaviStatsByte_pet_clearCurNaviStatsByte63(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -3763,14 +3763,18 @@ static inline call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte63 cal
     return (call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte63){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear the current PET's navi-stats byte 0x63 by calling SetCurPETNaviStatsByte
- * with sub-index 0 and field 0x63. r2 is passed through unchanged; the callee's
- * results are left in the guest registers by the wrapper call. */
-static void clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 r2) {
-    call_SetCurPETNaviStatsByte_pet_clearCurNaviStatsByte63(0, 0x63, r2);
+/* Byte offset of the cleared field inside a NaviStats record. */
+enum { NAVI_STATS_BYTE63_FIELD = 0x63 };
+
+/* Clear the current PET's navi-stats byte at NAVI_STATS_BYTE63_FIELD by calling
+ * SetCurPETNaviStatsByte with sub-index 0. The value is passed through unchanged;
+ * the callee's results are left in the guest registers by the wrapper call. */
+static void clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value) {
+    /* sub-index 0 of the selected navi's NaviStats record */
+    call_SetCurPETNaviStatsByte_pet_clearCurNaviStatsByte63(0, NAVI_STATS_BYTE63_FIELD, value);
 }
 
-/* pet_clearCurNaviStatsByte63: passes r2 through and returns to the caller. */
+/* pet_clearCurNaviStatsByte63: passes the value through and returns to the caller. */
 Next pet_clearCurNaviStatsByte63(void) {
     clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(R2);
     RETURN_TO_CALLER();

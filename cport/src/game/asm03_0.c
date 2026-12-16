@@ -5857,14 +5857,14 @@ Next sprite_CopyObjTilesToVramSlot_80281D4(void) {
 
 /* ── gfx_QueueNext64ByteChunk_8028204 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: data_getRecordPtrById_8028214 has no typed C interface yet */
-static inline u32 call_data_getRecordPtrById_8028214(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(data_getRecordPtrById_8028214);
-    return R0;
+u32 record_ptr_by_id(u32 record_id);
+/* generated wrapper: data_getRecordPtrById_8028214 calls its typed function record_ptr_by_id directly (C values, no guest registers) */
+static inline u32 call_data_getRecordPtrById_8028214(u32 record_id) {
+    return record_ptr_by_id(record_id);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNext64ByteChunk_8028204;
+/* Field names are provisional: the callee's summary does not say what r4..r7 hold. */
+typedef struct { u32 queue_slot, copy_type, queue_count, queue_tail; } call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNext64ByteChunk_8028204;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNext64ByteChunk_8028204 call_QueueEightWordAlignedGFXTransfer_gfx_QueueNext64ByteChunk_8028204(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -5877,23 +5877,32 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNext64ByteCh
 /* gfx_QueueNext64ByteChunk_8028204: 08028204-08028214 THUMB, bn6f asm03_0.s:4363.
  *
  * Queues a 64-byte graphics transfer for a record, then returns the advanced
- * destination address (dest + 0x40) in r1. The original adds 0x40 to whatever r1
- * the transfer call leaves behind, so the adapter reads that leftover R1.
- * r2/r3 are restored to their entry values, matching the original's pop. */
+ * destination address (dest + 0x40). The adapter reads the destination left
+ * behind by the transfer call and advances it.
+ * The two saved registers are restored to their entry values, matching the
+ * original's pop. */
 
-/* Queue one 64-byte chunk of a record's graphics data. */
-static void queue_next_64_byte_chunk(u32 record_id, u32 dest) {
+/* One chunk of a record's graphics data is 64 bytes. */
+enum { GFX_CHUNK_BYTES_gfx_QueueNext64ByteChunk_8028204 = 0x40 };
+
+/* Queue one 64-byte chunk of a record's graphics data.
+ * Returns the record pointer. Caveat: the callee's contract does not list the
+ * return register as an output, so the adapter's R0 is only the record pointer
+ * if the transfer call leaves it unchanged. */
+static u32 queue_next_64_byte_chunk(u32 record_id, u32 dest) {
     u32 record = call_data_getRecordPtrById_8028214(record_id);
-    call_QueueEightWordAlignedGFXTransfer_gfx_QueueNext64ByteChunk_8028204(record, dest, 0x40);
+    call_QueueEightWordAlignedGFXTransfer_gfx_QueueNext64ByteChunk_8028204(record, dest, GFX_CHUNK_BYTES_gfx_QueueNext64ByteChunk_8028204);
+    return record;
 }
 
-/* r0 = record id, r1 = transfer destination -> r1 = destination + 0x40 (flags as ADDS) */
+/* Record id and transfer destination in; record pointer out in R0, and the
+ * advanced destination (leftover destination + chunk size) in R1, with flags as ADDS. */
 Next gfx_QueueNext64ByteChunk_8028204(void) {
     u32 saved_r2 = R2, saved_r3 = R3;
-    queue_next_64_byte_chunk(R0, R1);
-    u32 dest = R1;                  /* leftover r1 from the transfer call */
-    SET_FLAGS_ADD(dest, 0x40);
-    R1 = dest + 0x40;
+    R0 = queue_next_64_byte_chunk(R0, R1);
+    u32 dest = R1;                  /* destination left behind by the transfer call */
+    SET_FLAGS_ADD(dest, GFX_CHUNK_BYTES_gfx_QueueNext64ByteChunk_8028204);
+    R1 = dest + GFX_CHUNK_BYTES_gfx_QueueNext64ByteChunk_8028204;
     R2 = saved_r2;
     R3 = saved_r3;
     RETURN_TO_CALLER();
@@ -5908,7 +5917,7 @@ Next gfx_QueueNext64ByteChunk_8028204(void) {
 #define RECORD_ID_LAST_TABLE 0x1B
 #define RECORD_SIZE_SHIFT    6
 
-static u32 record_ptr_by_id(u32 record_id) {
+u32 record_ptr_by_id(u32 record_id) {
     if (record_id == RECORD_ID_SPECIAL_A || record_id == RECORD_ID_SPECIAL_B)
         return A_byte_802A700;
 
@@ -6203,7 +6212,14 @@ Next queueIndexedGfxChunk(void) {
 
 /* ── battle_endActionSetup_8028310 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result;
+
+/* Battle counter value that the end-of-action bookkeeping resets to. */
+enum { BATTLE_COUNTER_RESET_VALUE = 0x1FF };
+
+/* Scripted action that the end of a battle action fires. */
+enum { END_OF_ACTION_SCRIPT_ACTION = 0x1D };
+
+typedef struct { u32 next_dest, aux2, aux3, aux4, aux5, aux6, aux7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result;
 /* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
 static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result call_gfx_QueueNextChunkedGfxTransfer_80281C4(u32 r0, u32 r1) {
     R0 = r0;
@@ -6212,7 +6228,7 @@ static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result call_gfx_Queue
     return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_gfx_QueueNext64ByteChunk_8028204_result;
+typedef struct { u32 result, next_dest, aux2, aux3, aux4, aux5, aux6, aux7; bool zero, negative, carry, overflow; } call_gfx_QueueNext64ByteChunk_8028204_result;
 /* register form: generated wrapper: gfx_QueueNext64ByteChunk_8028204 has no typed C interface yet */
 static inline call_gfx_QueueNext64ByteChunk_8028204_result call_gfx_QueueNext64ByteChunk_8028204(u32 r0, u32 r1) {
     R0 = r0;
@@ -6221,12 +6237,12 @@ static inline call_gfx_QueueNext64ByteChunk_8028204_result call_gfx_QueueNext64B
     return (call_gfx_QueueNext64ByteChunk_8028204_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Queue the 0x1FF chunked transfer, then the 0x1D 64-byte chunk.
- * The second transfer takes the r1 the first one left behind. */
-static void battle_end_action_setup(u32 r1) {
+/* Queue the 0x1FF chunked transfer, then the 64-byte chunk that fires the end-of-action script.
+ * The second transfer takes the destination pointer the first one left behind. */
+static void battle_end_action_setup(u32 dest_ptr) {
     call_gfx_QueueNextChunkedGfxTransfer_80281C4_result first =
-        call_gfx_QueueNextChunkedGfxTransfer_80281C4(0x1FF, r1);
-    call_gfx_QueueNext64ByteChunk_8028204(0x1D, first.r1);
+        call_gfx_QueueNextChunkedGfxTransfer_80281C4(BATTLE_COUNTER_RESET_VALUE, dest_ptr);
+    call_gfx_QueueNext64ByteChunk_8028204(END_OF_ACTION_SCRIPT_ACTION, first.next_dest);
 }
 
 /* battle_endActionSetup_8028310: r1 in; r1 r3 r4 r7 are left by the callees. */

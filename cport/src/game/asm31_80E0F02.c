@@ -2792,7 +2792,7 @@ Next battleObject_initSpriteOnActionEnter_80E1AB4(void) {
 
 /* ── battleObject_markDestroyWhenBattleOver_80E1AFA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battleObject_markDestroyWhenBattleOver_80E1AFA;
+typedef struct { u32 battle_over_flag, aux_value1, aux_value3; } call_battle_isBattleOver_result_battleObject_markDestroyWhenBattleOver_80E1AFA;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_battleObject_markDestroyWhenBattleOver_80E1AFA call_battle_isBattleOver_battleObject_markDestroyWhenBattleOver_80E1AFA(void) {
     GUEST_CALL(battle_isBattleOver);
@@ -2800,18 +2800,17 @@ static inline call_battle_isBattleOver_result_battleObject_markDestroyWhenBattle
 }
 
 /* battleObject_markDestroyWhenBattleOver_80E1AFA: if the battle is over, set this object's state to CUR_STATE_DESTROY.
- * The original only tests r0 from battle_isBattleOver, so a nonzero result is enough. */
-static void destroy_object_if_battle_over(u32 battle_object) {
+ * The original only tests the first result from battle_isBattleOver, so a nonzero value is enough. */
+static void destroy_object_if_battle_over(BattleObject *obj) {
     call_battle_isBattleOver_result_battleObject_markDestroyWhenBattleOver_80E1AFA over = call_battle_isBattleOver_battleObject_markDestroyWhenBattleOver_80E1AFA();
-    if (over.r0 == 0)
+    if (over.battle_over_flag == 0)
         return;
-    ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
-         CUR_STATE_DESTROY);
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* battleObject_markDestroyWhenBattleOver_80E1AFA(r5 = battle object) */
 Next battleObject_markDestroyWhenBattleOver_80E1AFA(void) {
-    destroy_object_if_battle_over(R5);
+    destroy_object_if_battle_over(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3256,7 +3255,7 @@ Next spawn_panelObjectRowOffset(void) {
 
 /* ── battle_destroySelfIfBattleOver ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_destroySelfIfBattleOver;
+typedef struct { u32 battle_over, second_result, third_result; } call_battle_isBattleOver_result_battle_destroySelfIfBattleOver;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_battle_destroySelfIfBattleOver call_battle_isBattleOver_battle_destroySelfIfBattleOver(void) {
     GUEST_CALL(battle_isBattleOver);
@@ -3267,9 +3266,8 @@ static inline call_battle_isBattleOver_result_battle_destroySelfIfBattleOver cal
  * The write covers the state, action, phase and phase-initialized bytes at once,
  * so the destroy state starts from its first step.
  * Returns CUR_STATE_DESTROY if it did so, else 0 (battle still running). */
-static u32 destroy_self_if_battle_over(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 battle_over = call_battle_isBattleOver_battle_destroySelfIfBattleOver().r0;
+static u32 destroy_self_if_battle_over(BattleObject *object) {
+    u32 battle_over = call_battle_isBattleOver_battle_destroySelfIfBattleOver().battle_over;
 
     if (battle_over == 0)
         return battle_over;
@@ -3280,7 +3278,7 @@ static u32 destroy_self_if_battle_over(u32 object_addr) {
 
 /* battle_destroySelfIfBattleOver(r5 = battle object) -> r0, N/Z of r0 */
 Next battle_destroySelfIfBattleOver(void) {
-    R0 = destroy_self_if_battle_over(R5);
+    R0 = destroy_self_if_battle_over(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

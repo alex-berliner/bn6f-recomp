@@ -17,9 +17,12 @@ static inline void call_ZeroFillByByte(u32 r0, u32 r1) {
     GUEST_CALL(ZeroFillByByte);
 }
 
+/* Size in bytes of the background scroll callback counter block. */
+enum { BG_SCROLL_CB_COUNTERS_BYTES = sizeof(BGScrollCBCounters) };
+
 /* Zero the eight bytes of background scroll callback counters. */
 static void clear_scroll_cb_counters(void) {
-    call_ZeroFillByByte(A_eBGScrollCBCounters, 8);
+    call_ZeroFillByByte(A_eBGScrollCBCounters, BG_SCROLL_CB_COUNTERS_BYTES);
 }
 
 /* bgScroll_ResetScrollCBCounters_8080D90: no inputs or outputs. */

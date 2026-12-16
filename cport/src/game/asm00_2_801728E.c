@@ -2097,22 +2097,26 @@ Next battleObject_SetSecondaryElementWeakness_8019F9E(void) {
 
 /* ── clearScratchBuffer_2034F60_8019FA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByWord_result;
+
+/* Size of the scratch buffer at unk_2034F60, in bytes. */
+#define SCRATCH_BUFFER_BYTES 0xA0
+
+typedef struct { u32 cpu_set_control; } call_ZeroFillByWord_result;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 buffer_addr, u32 size_bytes) {
+    R0 = buffer_addr;
+    R1 = size_bytes;
     GUEST_CALL(ZeroFillByWord);
     return (call_ZeroFillByWord_result){ R2 };
 }
 
-/* Zero-fill the 0xA0-byte scratch buffer at unk_2034F60 (ZeroFillByWord, word-granular).
- * Called with lr as the return address; no registers are returned. */
+/* Zero-fill the scratch buffer at unk_2034F60 (ZeroFillByWord, word-granular).
+ * No values are returned. */
 void clear_scratch_buffer(void) {
-    call_ZeroFillByWord(A_unk_2034F60, 0xA0);   /* memBlock = scratch buffer, size = 0xA0 bytes */
+    call_ZeroFillByWord(A_unk_2034F60, SCRATCH_BUFFER_BYTES);
 }
 
-/* clearScratchBuffer_2034F60_8019FA4(lr) -> (no outputs) */
+/* clearScratchBuffer_2034F60_8019FA4 -> (no outputs) */
 Next clearScratchBuffer_2034F60_8019FA4(void) {
     clear_scratch_buffer();
     RETURN_TO_CALLER();

@@ -3378,7 +3378,7 @@ Next clampPlayerPosition_809E3D6(void) {
 
 /* ── getOWPlayerSpriteFrameParameters_809E434 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_sprite_getFrameParameters_result;
+typedef struct { u32 frameParam0, frameParam1, frameParam2, frameParam3; } call_sprite_getFrameParameters_result;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
     R5 = r5;
@@ -3386,24 +3386,21 @@ static inline call_sprite_getFrameParameters_result call_sprite_getFrameParamete
     return (call_sprite_getFrameParameters_result){ R0, R1, R2, R3 };
 }
 
-/* Overworld player's sprite frame parameters:
- * Toolkit -> GameState -> player object, then the sprite's frame parameters for that object. */
-static call_sprite_getFrameParameters_result get_ow_player_frame_params(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
-    return call_sprite_getFrameParameters((uintptr_t)playerObject);
+/* Current animation frame parameters of the overworld player's sprite. */
+static call_sprite_getFrameParameters_result get_ow_player_frame_params(void) {
+    GameState *gameState = eToolkit.GameStatePtr;
+    return call_sprite_getFrameParameters((uintptr_t)gameState->OverworldPlayerObjectPtr);
 }
 
 /* getOWPlayerSpriteFrameParameters_809E434(r10 = toolkit) -> r0..r3; r5 is preserved.
  * The sprite call may clobber r5, so restore the caller's value before returning. */
 Next getOWPlayerSpriteFrameParameters_809E434(void) {
     u32 savedR5 = R5;
-    call_sprite_getFrameParameters_result frame = get_ow_player_frame_params(R10);
-    R0 = frame.r0;
-    R1 = frame.r1;
-    R2 = frame.r2;
-    R3 = frame.r3;
+    call_sprite_getFrameParameters_result frame = get_ow_player_frame_params();
+    R0 = frame.frameParam0;
+    R1 = frame.frameParam1;
+    R2 = frame.frameParam2;
+    R3 = frame.frameParam3;
     R5 = savedR5;
     RETURN_TO_CALLER();
 }
@@ -3504,85 +3501,53 @@ Next overworld_CheckPlayerAdvanceForwardTrigger_809E46E(void) {
 
 /* ── owPlayer_setAlpha_8002c7a_809e4a0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_sprite_setAlpha_8002c7a_result;
-/* register form: generated wrapper: sprite_setAlpha_8002c7a has no typed C interface yet */
-static inline call_sprite_setAlpha_8002c7a_result call_sprite_setAlpha_8002c7a(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAlpha_8002c7a);
-    return (call_sprite_setAlpha_8002c7a_result){ R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_sprite_alpha_blend(u32 alpha_level, u32 object);
+/* generated wrapper: sprite_setAlpha_8002c7a calls its typed function set_sprite_alpha_blend directly (C values, no guest registers) */
+static inline void call_sprite_setAlpha_8002c7a(u32 alpha_level, u32 object) {
+    set_sprite_alpha_blend(alpha_level, object);
 }
 
-/* OwPlayer_setAlpha: fade/alpha helper for the overworld player sprite.
- *
- * The original fetches the overworld player object out of the toolkit's game
- * state (r10 -> toolkit -> GameState -> OverworldPlayerObject), passes it to
- * sprite_setAlpha_8002c7a together with the alpha value in r0, and restores
- * its own saved r5 afterwards.  Callers observe r2/r3/r7 as left by the
- * sprite helper and r5 unchanged from entry (the push/pop pair), so all four
- * are returned explicitly. */
+/* Set the alpha-blend level of the overworld player's sprite. */
+static void ow_player_set_alpha(u32 alpha) {
+    GameState *game_state = eToolkit.GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
-typedef struct {
-    u32 r2;
-    u32 r3;
-    u32 r5;
-    u32 r7;
-} OwPlayerAlphaResult;
-
-/* Typed body: apply the alpha (r0) to the overworld player object.
- * toolkit_reg is the toolkit base pointer the guest keeps in r10;
- * saved_r5 is the caller's r5, which the original restores on exit. */
-static OwPlayerAlphaResult ow_player_set_alpha(u32 alpha, u32 toolkit_reg_addr, u32 saved_r5) {
-    Toolkit *toolkit_reg = G(Toolkit, toolkit_reg_addr);
-    OwPlayerAlphaResult out;
-
-    GameState *game_state = G(GameState, toolkit_reg->GameStatePtr);
-    OWPlayerObject *player_obj = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
-
-    call_sprite_setAlpha_8002c7a_result res = call_sprite_setAlpha_8002c7a(alpha, (uintptr_t)player_obj);
-
-    out.r2 = res.r2;
-    out.r3 = res.r3;
-    out.r5 = saved_r5;   /* pop {r5} in the original: entry value, not the object pointer */
-    out.r7 = res.r7;
-    return out;
+    call_sprite_setAlpha_8002c7a(alpha, (u32)(uintptr_t)player);
 }
 
-/* owPlayer_setAlpha_8002c7a_809e4a0(r0 = alpha, r10 = toolkit) -> r2 r3 r5 r7 */
+/* owPlayer_setAlpha_8002c7a_809e4a0(r0 = alpha) -> r1 r2 r3 r7 as left by the sprite helper, r5 kept */
 Next owPlayer_setAlpha_8002c7a_809e4a0(void) {
-    OwPlayerAlphaResult res = ow_player_set_alpha(R0, R10, R5);
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
-    R7 = res.r7;
+    u32 caller_r5 = R5;
+    ow_player_set_alpha(R0);
+    R5 = caller_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── DisableOWPlayerAlpha ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_sprite_disableAlpha_result;
+typedef struct { u32 flags_after, alpha_after; bool c, v; } call_sprite_disableAlpha_result;
 /* register form: generated wrapper: sprite_disableAlpha has no typed C interface yet */
-static inline call_sprite_disableAlpha_result call_sprite_disableAlpha(u32 r5) {
-    R5 = r5;
+static inline call_sprite_disableAlpha_result call_sprite_disableAlpha(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(sprite_disableAlpha);
     return (call_sprite_disableAlpha_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Clear the alpha (transparency) effect on the overworld player sprite.
  * Reads the player object through the toolkit's game-state pointer, then disables its alpha.
- * The callee leaves r1 and r3 set; the adapter does not touch them. */
-static void disable_ow_player_alpha(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+ * The callee's result values are not used here. */
+static void disable_ow_player_alpha(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     call_sprite_disableAlpha((uintptr_t)player);
 }
 
-/* DisableOWPlayerAlpha(r10 = toolkit) -> nothing.
- * The callee overwrites r5 with its argument, but the original restores r5 from the stack,
- * so the adapter saves the entry value of r5 and puts it back. */
+/* DisableOWPlayerAlpha() -> nothing.
+ * The callee overwrites the saved register with its argument, but the original restores it
+ * from the stack, so the adapter saves the entry value and puts it back. */
 Next DisableOWPlayerAlpha(void) {
     u32 entry_r5 = R5;
-    disable_ow_player_alpha(G(Toolkit, R10));
+    disable_ow_player_alpha();
     R5 = entry_r5;
     RETURN_TO_CALLER();
 }

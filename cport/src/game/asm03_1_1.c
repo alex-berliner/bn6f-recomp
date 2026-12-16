@@ -4761,7 +4761,11 @@ Next link_dispatchModeHandler_803EAE4(void) {
 
 /* ── link_updateStateAndDispatch_803EB04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateLinkState_803DEB4_result;
+typedef struct {
+    u32 phase;                                   /* link phase code, the call's result */
+    u32 out1, out2, out3, out4, out5, out6;      /* other results, passed on to the dispatch */
+    u32 out7, out8, out9, out10, out11, out12;
+} call_battle_updateLinkState_803DEB4_result;
 /* register form: generated wrapper: battle_updateLinkState_803DEB4 has no typed C interface yet */
 static inline call_battle_updateLinkState_803DEB4_result call_battle_updateLinkState_803DEB4(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -4774,7 +4778,12 @@ static inline call_battle_updateLinkState_803DEB4_result call_battle_updateLinkS
     return (call_battle_updateLinkState_803DEB4_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_e_dispatchStateHandler_result;
+typedef struct {
+    u32 result;                                  /* dispatch result */
+    u32 out1, out2, out3;                        /* other results, not used here */
+    u32 out8, out9, out10, out11, out12;
+    bool z, n, c, v;
+} call_e_dispatchStateHandler_result;
 /* register form: generated wrapper: e_dispatchStateHandler has no typed C interface yet */
 static inline call_e_dispatchStateHandler_result call_e_dispatchStateHandler(u32 r0, u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -4793,13 +4802,21 @@ static inline call_e_dispatchStateHandler_result call_e_dispatchStateHandler(u32
 /* link_updateStateAndDispatch_803EB04: 0803EB04-0803EB14 THUMB
  * Calls battle_updateLinkState_803DEB4. If it returns 2, also calls
  * e_dispatchStateHandler. The flags come from the last flag-setting step:
- * the dispatch call if it ran, otherwise CMP r0, #2.
+ * the dispatch call if it ran, otherwise a compare of the link phase with 2.
  * inputs:  r3 r4 r5 r6 r8 r9 r10 r11 r12 lr
  * outputs: nz c v r0 r1 r2 r3 r8 r9 r10 r11 r12 lr
  * preserved: r4 r5 r6 r7 */
 
+/* The link-state result that means the dispatch must also run. */
+enum { LINK_STATE_NEEDS_DISPATCH = 2 };
+
+/* Bit patterns used as compare operands and NZ values. */
+static const u32 INT32_MIN_BITS = 0x80000000u;
+static const u32 INT32_MAX_BITS = 0x7FFFFFFFu;
+static const u32 ALL_BITS_SET = 0xFFFFFFFFu;
+
 typedef struct {
-    u32 r0;
+    u32 result;
     bool z, n, c, v;
 } flag_outcome;
 
@@ -4807,18 +4824,18 @@ typedef struct {
  * SET_FLAGS_CMP sets C and V (its N and Z are overwritten next).
  * SET_FLAGS_NZ then sets N and Z and leaves C and V alone, as MOVS does. */
 typedef struct {
-    u32 r0;
+    u32 result;
     u32 cmp_a, cmp_b;
     u32 nz_value;
 } flag_plan;
 
 static bool sign_bit(u32 x) { return (x >> 31) != 0; }
 
-/* Flags that CMP a, b (a - b) would leave, with r0 = a. */
+/* Flags that a compare of a with b (a - b) would leave; result is a. */
 static flag_outcome cmp_outcome(u32 a, u32 b) {
     u32 diff = a - b;
     flag_outcome f;
-    f.r0 = a;
+    f.result = a;
     f.z = (a == b);
     f.n = sign_bit(diff);
     f.c = (a >= b);
@@ -4826,52 +4843,53 @@ static flag_outcome cmp_outcome(u32 a, u32 b) {
     return f;
 }
 
-/* Choose CMP operands that give the wanted C and V, and an NZ value that gives
- * the wanted N and Z. */
+/* Choose compare operands that give the wanted C and V, and an NZ value that
+ * gives the wanted N and Z. */
 static flag_plan encode_flags(flag_outcome f) {
     flag_plan p;
-    p.r0 = f.r0;
+    p.result = f.result;
 
     if (f.c) {
         if (f.v) {
-            p.cmp_a = 0x80000000u; p.cmp_b = 1u;   /* C=1, V=1 */
+            p.cmp_a = INT32_MIN_BITS; p.cmp_b = 1u;      /* C=1, V=1 */
         } else {
-            p.cmp_a = 1u; p.cmp_b = 0u;            /* C=1, V=0 */
+            p.cmp_a = 1u; p.cmp_b = 0u;                  /* C=1, V=0 */
         }
     } else {
         if (f.v) {
-            p.cmp_a = 0x7FFFFFFFu; p.cmp_b = 0xFFFFFFFFu; /* C=0, V=1 */
+            p.cmp_a = INT32_MAX_BITS; p.cmp_b = ALL_BITS_SET; /* C=0, V=1 */
         } else {
-            p.cmp_a = 0u; p.cmp_b = 1u;            /* C=0, V=0 */
+            p.cmp_a = 0u; p.cmp_b = 1u;                  /* C=0, V=0 */
         }
     }
 
     if (f.n)
-        p.nz_value = 0x80000000u;   /* N=1, Z=0 */
+        p.nz_value = INT32_MIN_BITS;   /* N=1, Z=0 */
     else if (f.z)
-        p.nz_value = 0u;            /* N=0, Z=1 */
+        p.nz_value = 0u;               /* N=0, Z=1 */
     else
-        p.nz_value = 1u;            /* N=0, Z=0 */
+        p.nz_value = 1u;               /* N=0, Z=0 */
 
     return p;
 }
 
-/* Runs the link-state update and, when it returns 2, the dispatch.
+/* Runs the link-state update and, when it asks for it, the dispatch.
+ * arg_a..arg_f are the inputs of the update call, in its order.
  * Returns the result and the flags the original leaves behind. */
-static flag_plan link_state_dispatch_plan(u32 r4, u32 r5, u32 r8, u32 r9,
-                                          u32 r11, u32 r12) {
+static flag_plan link_state_dispatch_plan(u32 arg_a, u32 arg_b, u32 arg_c,
+                                          u32 arg_d, u32 arg_e, u32 arg_f) {
     call_battle_updateLinkState_803DEB4_result link =
-        call_battle_updateLinkState_803DEB4(r4, r5, r8, r9, r11, r12);
+        call_battle_updateLinkState_803DEB4(arg_a, arg_b, arg_c, arg_d, arg_e, arg_f);
 
     flag_outcome f;
-    if (link.r0 != 2) {
-        /* No dispatch: the flags are those of CMP r0, #2. */
-        f = cmp_outcome(link.r0, 2u);
+    if (link.phase != LINK_STATE_NEEDS_DISPATCH) {
+        /* No dispatch: the flags are those of a compare with the link phase. */
+        f = cmp_outcome(link.phase, LINK_STATE_NEEDS_DISPATCH);
     } else {
         call_e_dispatchStateHandler_result d = call_e_dispatchStateHandler(
-            link.r0, link.r2, link.r3, link.r4, link.r6,
-            link.r8, link.r9, link.r11, link.r12);
-        f.r0 = d.r0;
+            link.phase, link.out2, link.out3, link.out4, link.out6,
+            link.out8, link.out9, link.out11, link.out12);
+        f.result = d.result;
         f.z = d.z;
         f.n = d.n;
         f.c = d.c;
@@ -4883,7 +4901,7 @@ static flag_plan link_state_dispatch_plan(u32 r4, u32 r5, u32 r8, u32 r9,
 
 Next link_updateStateAndDispatch_803EB04(void) {
     flag_plan p = link_state_dispatch_plan(R4, R5, R8, R9, R11, R12);
-    R0 = p.r0;
+    R0 = p.result;
     SET_FLAGS_CMP(p.cmp_a, p.cmp_b);
     SET_FLAGS_NZ(p.nz_value);
     RETURN_TO_CALLER();
@@ -4924,7 +4942,7 @@ Next clearStruct200BC30_803EBAC(void) {
 
 /* ── sub_803EBB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool c, v; } call_ZeroFillByByte_result;
+typedef struct { u32 remaining, fill_value; bool c, v; } call_ZeroFillByByte_result;
 /* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
 static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
     R0 = r0;
@@ -4933,9 +4951,15 @@ static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
     return (call_ZeroFillByByte_result){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* The cleared block starts at this offset inside eStruct200BC30 and is this many bytes long. */
+enum {
+    ESTRUCT200BC30_CLEAR_OFFSET = 2,
+    ESTRUCT200BC30_CLEAR_SIZE = 0x20,
+};
+
 /* Clear the 32-byte block at eStruct200BC30 + 2 (ZeroFillByByte(dst, 0x20)). */
 void clear_eStruct200BC30_block(void) {
-    call_ZeroFillByByte(A_eStruct200BC30 + 2, 0x20);
+    call_ZeroFillByByte(A_eStruct200BC30 + ESTRUCT200BC30_CLEAR_OFFSET, ESTRUCT200BC30_CLEAR_SIZE);
 }
 
 /* sub_803EBB8: no inputs used, no outputs; returns to the caller. */

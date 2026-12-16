@@ -3982,7 +3982,9 @@ Next battle_collectAdjacentPanelsByFlags(void) {
 
 /* ── object_getEdgePanelMatchingRow ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n; } call_object_getPanelInFlipDirection_result;
+/* result of object_getPanelInFlipDirection: the scanned panel's column and row,
+ * the scan step it used, and the N/Z flags */
+typedef struct { u32 panel, column, row, step_dx, step_dy; bool z, n; } call_object_getPanelInFlipDirection_result;
 /* register form: generated wrapper: object_getPanelInFlipDirection has no typed C interface yet */
 static inline call_object_getPanelInFlipDirection_result call_object_getPanelInFlipDirection(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -3995,8 +3997,7 @@ static inline call_object_getPanelInFlipDirection_result call_object_getPanelInF
 /* Find the edge panel in the object's current row, with the side chosen by its
  * alliance and facing flip. The results and N/Z flags are exactly what
  * object_getPanelInFlipDirection leaves behind. */
-static void get_edge_panel_matching_row(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void get_edge_panel_matching_row(BattleObject *object) {
     u32 alliance = object->Alliance;
     u32 direction_flip = object->DirectionFlip;
     u32 panel_y = object->PanelY;
@@ -4004,9 +4005,9 @@ static void get_edge_panel_matching_row(u32 object_addr) {
     call_object_getPanelInFlipDirection(alliance, direction_flip, panel_y);
 }
 
-/* object_getEdgePanelMatchingRow(r5 = battle object) -> r0, r1, r3, r5, nz (from the callee) */
+/* object_getEdgePanelMatchingRow(battle object) -> panel, column, row, step, nz (from the callee) */
 Next object_getEdgePanelMatchingRow(void) {
-    get_edge_panel_matching_row(R5);
+    get_edge_panel_matching_row(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -5298,7 +5298,7 @@ Next comm_waitCrossNetReadyFallback(void) {
 
 /* ── chip_previewWaitForFadeEnd_802B9D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_sub_802B9D4;
+typedef struct { u32 is_active, scratch_first, scratch_second; } call_IsScreenFadeActive_result_sub_802B9D4;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_sub_802B9D4 call_IsScreenFadeActive_sub_802B9D4(void) {
     GUEST_CALL(IsScreenFadeActive);
@@ -5309,17 +5309,17 @@ static inline call_IsScreenFadeActive_result_sub_802B9D4 call_IsScreenFadeActive
  * Presumably the next step of the caller's state machine. */
 #define STATE_AFTER_FADE 8
 
-/* Wait for the screen fade: once no fade is running, advance the state word
- * at stateAddr. While a fade is still active, nothing is changed. */
-static void advance_state_after_fade(u32 stateAddr) {
-    if (call_IsScreenFadeActive_sub_802B9D4().r0 == 0)
-        ST32(stateAddr, STATE_AFTER_FADE);
+/* Wait for the screen fade: once no fade is running, advance the caller's
+ * state word. While a fade is still active, nothing is changed. */
+static void advance_state_after_fade(u32 *state_word) {
+    if (!call_IsScreenFadeActive_sub_802B9D4().is_active)
+        *state_word = STATE_AFTER_FADE;
 }
 
 /* chip_previewWaitForFadeEnd_802B9D4(r5 = state word address)
  * r1 and r3 are left as IsScreenFadeActive returns them. */
 Next chip_previewWaitForFadeEnd_802B9D4(void) {
-    advance_state_after_fade(R5);
+    advance_state_after_fade(G(u32, R5));
     RETURN_TO_CALLER();
 }
 

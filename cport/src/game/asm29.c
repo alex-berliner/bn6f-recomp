@@ -4196,33 +4196,36 @@ Next sprite_setupScalableObjectScale(void) {
 
 /* ── battleObject_unscaleSpriteAndAdvance_80A6D7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5; } call_sprite_makeUnscalable_result;
+#define UNSCALE_ADVANCE_AMOUNT 2  /* amount the unscale step adds to the counter word */
+
+typedef struct { u32 scale_bits, flag_word, object; } call_sprite_makeUnscalable_result;
 /* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
-    R5 = r5;
+static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 object) {
+    R5 = object;
     GUEST_CALL(sprite_makeUnscalable);
     return (call_sprite_makeUnscalable_result){ R2, R3, R5 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_sub_80A6D7A;
+typedef struct { u32 previous_value; bool c, v; } call_addToWordAt_80A6E70_result_sub_80A6D7A;
 /* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
-static inline call_addToWordAt_80A6E70_result_sub_80A6D7A call_addToWordAt_80A6E70_sub_80A6D7A(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
+static inline call_addToWordAt_80A6E70_result_sub_80A6D7A call_addToWordAt_80A6E70_sub_80A6D7A(u32 addend, u32 base, u32 offset) {
+    R0 = addend;
+    R5 = base;
+    R6 = offset;
     GUEST_CALL(addToWordAt_80A6E70);
     return (call_addToWordAt_80A6E70_result_sub_80A6D7A){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Make the object's sprite unscalable, then add 2 to the word that addToWordAt_80A6E70
- * picks from r5/r6. Returns 1; callers branch on the flags this value leaves. */
-static u32 make_unscalable_and_add_two(u32 object, u32 r6) {
+/* Make the object's sprite unscalable, then add UNSCALE_ADVANCE_AMOUNT to the word that
+ * addToWordAt_80A6E70 picks from the object and the word offset.
+ * Returns 1; callers branch on the flags this value leaves. */
+static u32 make_unscalable_and_add_two(u32 object, u32 word_offset) {
     call_sprite_makeUnscalable(object);
-    call_addToWordAt_80A6E70_sub_80A6D7A(2, object, r6);
+    call_addToWordAt_80A6E70_sub_80A6D7A(UNSCALE_ADVANCE_AMOUNT, object, word_offset);
     return 1;
 }
 
-/* battleObject_unscaleSpriteAndAdvance_80A6D7A(r5 = object, r6) -> nz */
+/* battleObject_unscaleSpriteAndAdvance_80A6D7A(object, word offset) -> nz */
 Next battleObject_unscaleSpriteAndAdvance_80A6D7A(void) {
     u32 result = make_unscalable_and_add_two(R5, R6);
     SET_FLAGS_NZ(result);
@@ -12761,10 +12764,13 @@ static inline void call_sprite_setUnk0x2c_sub_80A93D8(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setUnk0x2c);
 }
 
-/* Reset some sprite field to 0xE000000 for the object whose state is in r5.
+/* Value written into the sprite record's field 0x2C when an object is reset. */
+#define SPRITE_UNK2C_DEFAULT 0x0E000000
+
+/* Reset some sprite field to SPRITE_UNK2C_DEFAULT for the object whose state is passed in.
  * (sprite_setUnk0x2c takes the value in r0 and the object pointer in r5.) */
 void reset_sprite_unk2c(u32 object_state) {
-    call_sprite_setUnk0x2c_sub_80A93D8(0xE000000, object_state);
+    call_sprite_setUnk0x2c_sub_80A93D8(SPRITE_UNK2C_DEFAULT, object_state);
 }
 
 /* sprite_setUnk2cToE000000_80A93D8(r5 = object state) -> - */

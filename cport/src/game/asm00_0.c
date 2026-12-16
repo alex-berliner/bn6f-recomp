@@ -3894,8 +3894,11 @@ Next nullsub_39(void) {
 }
 
 /* ── zeroFill_e20094C0 ── */
+/* Size of the eGFX animation state table in bytes (0x1B0). */
+enum { EGFX_ANIM_STATES_BYTES = 0x1B0 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_zeroFill_e20094C0;
+typedef struct { u32 leftover_control, leftover_source; } call_ZeroFillByWord_result_zeroFill_e20094C0;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_zeroFill_e20094C0 call_ZeroFillByWord_zeroFill_e20094C0(u32 r0, u32 r1) {
     R0 = r0;
@@ -3904,9 +3907,9 @@ static inline call_ZeroFillByWord_result_zeroFill_e20094C0 call_ZeroFillByWord_z
     return (call_ZeroFillByWord_result_zeroFill_e20094C0){ R2, R3 };
 }
 
-/* Clear the eGFX animation state table (0x1B0 bytes) by zero-filling it word by word. */
+/* Clear the eGFX animation state table by zero-filling it word by word. */
 void clear_egfx_anim_states(void) {
-    call_ZeroFillByWord_zeroFill_e20094C0(A_eGFXAnimStates, 0x1B0);
+    call_ZeroFillByWord_zeroFill_e20094C0(A_eGFXAnimStates, EGFX_ANIM_STATES_BYTES);
 }
 
 /* zeroFill_e20094C0: no inputs or outputs; clears the eGFX animation state table. */
