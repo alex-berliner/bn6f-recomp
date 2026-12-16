@@ -3777,7 +3777,7 @@ Next object_tickMoveLifetime(void) {
 
 /* ── battleObject_spawnType1BChild_80E2388 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_object_spawnType4_result_sub_80E2388;
+typedef struct { u32 result_1, result_2, result_3; BattleObject *child; u32 result_6, result_7; } call_object_spawnType4_result_sub_80E2388;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
 static inline call_object_spawnType4_result_sub_80E2388 call_object_spawnType4_sub_80E2388(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -3786,29 +3786,28 @@ static inline call_object_spawnType4_result_sub_80E2388 call_object_spawnType4_s
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_sub_80E2388){ R1, R2, R3, R5, R6, R7 };
+    return (call_object_spawnType4_result_sub_80E2388){ R1, R2, R3, G(BattleObject, R5), R6, R7 };
 }
 
 /* Type-4 object spawned by this routine */
 enum { SPAWNED_TYPE4_ID = 0x1B };
 
-/* Spawn type-4 object 0x1B at (x, y, z) and give it the parent's alliance and
- * facing direction. Nothing is copied if the spawn fails.
- * Returns the parent pointer, so that r5 still holds it afterwards. */
-static u32 spawn_type4_for_parent_sub_80E2388(u32 x, u32 y, u32 z, u32 params, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
-    u32 child = call_object_spawnType4_sub_80E2388(SPAWNED_TYPE4_ID, x, y, z, params).r5;
+/* Spawn type-4 object 0x1B at (x, y, z) with the given params, and give it the
+ * parent's alliance and facing direction. Nothing is copied if the spawn fails. */
+static void spawn_type4_for_parent_sub_80E2388(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
+    BattleObject *child = call_object_spawnType4_sub_80E2388(SPAWNED_TYPE4_ID, x, y, z, params).child;
 
-    if (child != 0) {
+    if (child != NULL) {
         u16 allianceAndFlip = parent->AllianceAndDirectionFlip;
-        G(BattleObject, child)->AllianceAndDirectionFlip = allianceAndFlip;
+        child->AllianceAndDirectionFlip = allianceAndFlip;
     }
-    return parent_addr;
 }
 
 /* battleObject_spawnType1BChild_80E2388(r1 = x, r2 = y, r3 = z, r4 = spawn params, r5 = parent object) -> r5 */
 Next battleObject_spawnType1BChild_80E2388(void) {
-    R5 = spawn_type4_for_parent_sub_80E2388(R1, R2, R3, R4, R5);
+    u32 parent_addr = R5;
+    spawn_type4_for_parent_sub_80E2388(R1, R2, R3, R4, G(BattleObject, parent_addr));
+    R5 = parent_addr;
     RETURN_TO_CALLER();
 }
 
@@ -24857,21 +24856,24 @@ Next battle_setStartPanelXByAlliance(void) {
 
 /* ── object_runUpdateIfBattleActive ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_object_runUpdateIfBattleActive;
+typedef struct { u32 status; u32 scratchA; u32 scratchB; } call_battle_isBattleOver_result_object_runUpdateIfBattleActive;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_object_runUpdateIfBattleActive call_battle_isBattleOver_object_runUpdateIfBattleActive(void) {
     GUEST_CALL(battle_isBattleOver);
     return (call_battle_isBattleOver_result_object_runUpdateIfBattleActive){ R0, R1, R3 };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_object_runUpdateIfBattleActive;
+typedef struct { u32 value; u32 scratch; bool zero, negative; } call_battle_isTimeStop_result_object_runUpdateIfBattleActive;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_object_runUpdateIfBattleActive call_battle_isTimeStop_object_runUpdateIfBattleActive(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result_object_runUpdateIfBattleActive){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80E94B4_result;
+typedef struct {
+    u32 value, scratch1, scratch2, scratch3, scratch4, scratch5, scratch6, scratch7;
+    bool zero, negative, carry, overflow;
+} call_sub_80E94B4_result;
 /* register form: generated wrapper: battleObject_tickPanelSearchOrDestroy_80E94B4 has no typed C interface yet */
 static inline call_sub_80E94B4_result call_sub_80E94B4(u32 r5) {
     R5 = r5;
@@ -24879,50 +24881,55 @@ static inline call_sub_80E94B4_result call_sub_80E94B4(u32 r5) {
     return (call_sub_80E94B4_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Value left in r0, plus a word whose sign and zeroness give the final N and Z flags. */
+/* Words that leave N and Z as the callers expect: the sign bit alone, or a nonzero positive value. */
+#define FLAG_WORD_NEGATIVE 0x80000000u
+#define FLAG_WORD_POSITIVE 1u
+
+/* Value to return, plus a word whose sign and zeroness give the final N and Z flags. */
 typedef struct {
-    u32 r0;
+    u32 returnValue;
     u32 flagValue;
 } UpdateIfBattleActiveResult;
 
 /* A word that reproduces the N/Z flags a callee returned with. */
-static u32 value_with_flags(bool z, bool n) {
+u32 value_with_flags(bool z, bool n) {
     if (z)
         return 0;
-    return n ? 0x80000000u : 1u;
+    return n ? FLAG_WORD_NEGATIVE : FLAG_WORD_POSITIVE;
 }
 
 /* Run a battle object's update only while the battle is live: destroy the object
- * once the battle is over, and do nothing during time stop. */
-static UpdateIfBattleActiveResult run_update_if_battle_active(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * once the battle is over, and do nothing during time stop. The object's guest
+ * address is passed along because the update wrapper takes the address. */
+static UpdateIfBattleActiveResult run_update_if_battle_active(BattleObject *object, u32 object_addr) {
     UpdateIfBattleActiveResult result;
+    call_battle_isBattleOver_result_object_runUpdateIfBattleActive battleOver = call_battle_isBattleOver_object_runUpdateIfBattleActive();
 
-    if (call_battle_isBattleOver_object_runUpdateIfBattleActive().r0 != 0) {
+    if (battleOver.status != 0) {
         /* This also resets the action, phase and phase-initialized bytes. */
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        result.r0 = CUR_STATE_DESTROY;
+        result.returnValue = CUR_STATE_DESTROY;
         result.flagValue = CUR_STATE_DESTROY;
         return result;
     }
 
     call_battle_isTimeStop_result_object_runUpdateIfBattleActive timeStop = call_battle_isTimeStop_object_runUpdateIfBattleActive();
-    if (!timeStop.z) {
-        result.r0 = timeStop.r0;
-        result.flagValue = value_with_flags(timeStop.z, timeStop.n);
+    if (!timeStop.zero) {
+        result.returnValue = timeStop.value;
+        result.flagValue = value_with_flags(timeStop.zero, timeStop.negative);
         return result;
     }
 
     call_sub_80E94B4_result update = call_sub_80E94B4(object_addr);
-    result.r0 = update.r0;
-    result.flagValue = value_with_flags(update.z, update.n);
+    result.returnValue = update.value;
+    result.flagValue = value_with_flags(update.zero, update.negative);
     return result;
 }
 
 /* object_runUpdateIfBattleActive(r5 = battle object) */
 Next object_runUpdateIfBattleActive(void) {
-    UpdateIfBattleActiveResult result = run_update_if_battle_active(R5);
-    R0 = result.r0;
+    UpdateIfBattleActiveResult result = run_update_if_battle_active(G(BattleObject, R5), R5);
+    R0 = result.returnValue;
     SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }

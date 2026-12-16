@@ -10012,8 +10012,17 @@ Next sub_80C913C(void) {
 }
 
 /* ── battle_allocChildObject_80C9184 ── */
+/* Bytes allocated for one battle object (the summary's 0x28-byte object). */
+#define BATTLE_OBJECT_ALLOC_BYTES 0x28
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_8003374_result;
+typedef struct {
+    u32 spawn_word_a;          /* r3: spawn result word */
+    u32 spawn_word_b;          /* r4: spawn result word */
+    BattleObject *new_object;  /* r5: the new object, NULL if the spawn failed */
+    u32 damage_disabler;       /* r6: damage/stamina counter disabler */
+    u32 spawn_word_c;          /* r7: spawn result word */
+} call_sub_8003374_result;
 /* register form: generated wrapper: battleObject_spawnType3AndLink_8003374 has no typed C interface yet */
 static inline call_sub_8003374_result call_sub_8003374(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -10022,46 +10031,39 @@ static inline call_sub_8003374_result call_sub_8003374(u32 r0, u32 r1, u32 r2, u
     R3 = r3;
     R4 = r4;
     GUEST_CALL(battleObject_spawnType3AndLink_8003374);
-    return (call_sub_8003374_result){ R3, R4, R5, R6, R7 };
+    return (call_sub_8003374_result){ R3, R4, G(BattleObject, R5), R6, R7 };
 }
 
-/* Result registers of battle_allocChildObject_80C9184: r1 and r5. The spawn call leaves r3, r4, r6 and r7 in place. */
-typedef struct {
-    u32 r1;
-    u32 r5;
-} SpawnCopyResult;
+/* Spawns a battle object with battleObject_spawnType3AndLink_8003374. If it returns an object, copies the panel
+ * position, the damage/stamina counter disabler and the alliance/direction word from the source object onto the
+ * new one. The disabler comes from the spawn result, not from the caller.
+ * Returns the alliance/direction word of the source on success, or the panel X on a null spawn. */
+static u32 spawn_and_copy_panel(u32 panel_x, u32 panel_y, u32 spawn_context_a, u32 spawn_context_b,
+                                u32 spawn_context_c, BattleObject *source) {
+    call_sub_8003374_result spawned =
+        call_sub_8003374(BATTLE_OBJECT_ALLOC_BYTES, panel_y, spawn_context_a, spawn_context_b,
+                         spawn_context_c);
+    BattleObject *object = spawned.new_object;
+    u32 alliance_flip;
 
-/* Spawns a battle object (type 0x28) with battleObject_spawnType3AndLink_8003374. If it returns an object, copy the panel
- * position, the damage/stamina counter disabler and the alliance/direction word from the source
- * object onto the new one. The disabler comes from the spawn call's r6, not the entry r6.
- * On a null result nothing is written; r1 comes back as panel_x and r5 as the source. */
-static SpawnCopyResult spawn_and_copy_panel(u32 panel_x, u32 panel_y, u32 spawn_r2,
-                                            u32 spawn_r3, u32 spawn_r4, u32 source_addr) {
-    BattleObject *source = G(BattleObject, source_addr);
-    call_sub_8003374_result spawned = call_sub_8003374(0x28, panel_y, spawn_r2, spawn_r3, spawn_r4);
-    u32 object = spawned.r5;
-    SpawnCopyResult out;
+    if (object == NULL)
+        return panel_x;
 
-    out.r1 = panel_x;
-    out.r5 = source_addr;
-    if (object == 0)
-        return out;
+    object->PanelX = panel_x;
+    object->PanelY = panel_y;
+    object->DamageAndStaminaDamageCounterDisabler = spawned.damage_disabler;
 
-    G(BattleObject, object)->PanelX = panel_x;
-    G(BattleObject, object)->PanelY = panel_y;
-    G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
-
-    out.r1 = source->AllianceAndDirectionFlip;
-    G(BattleObject, object)->AllianceAndDirectionFlip = out.r1;
-    return out;
+    alliance_flip = source->AllianceAndDirectionFlip;
+    object->AllianceAndDirectionFlip = alliance_flip;
+    return alliance_flip;
 }
 
 /* battle_allocChildObject_80C9184(r0 = panel X, r1 = panel Y, r2..r4 = spawn args, r5 = source object)
  * -> r1, r5; r3, r4, r6, r7 are left by the spawn call. */
 Next battle_allocChildObject_80C9184(void) {
-    SpawnCopyResult result = spawn_and_copy_panel(R0, R1, R2, R3, R4, R5);
-    R1 = result.r1;
-    R5 = result.r5;
+    u32 source_addr = R5;
+    R1 = spawn_and_copy_panel(R0, R1, R2, R3, R4, G(BattleObject, source_addr));
+    R5 = source_addr;
     RETURN_TO_CALLER();
 }
 
@@ -45061,7 +45063,7 @@ Next sub_80D1EE8(void) {
 
 /* ── object_stepUpdateByVelocity ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r5; } call_sub_80D1F0E_result;
+typedef struct { u32 targetColumn, targetRow, object; } call_sub_80D1F0E_result;
 /* register form: generated wrapper: battleObject_advanceEnemyTargetList_80D1F0E has no typed C interface yet */
 static inline call_sub_80D1F0E_result call_sub_80D1F0E(u32 r5) {
     R5 = r5;
@@ -45081,7 +45083,7 @@ static inline void call_object_stepRedirectTowardTargetPanel(u32 step, u32 calle
     step_redirect_toward_target_panel(step, callerY, obj);
 }
 
-typedef struct { u32 r5; } call_sub_80D1FD8_result;
+typedef struct { u32 object; } call_sub_80D1FD8_result;
 /* register form: generated wrapper: battleObject_updateDirectionFlip has no typed C interface yet */
 static inline call_sub_80D1FD8_result call_sub_80D1FD8(u32 r5) {
     R5 = r5;
@@ -45091,30 +45093,27 @@ static inline call_sub_80D1FD8_result call_sub_80D1FD8(u32 r5) {
 
 /* Advance one battle object by its velocity.
  *
- * r5 is the object. battleObject_advanceEnemyTargetList_80D1F0E does the common pre-step work and may return
- * an updated object pointer in r5 alongside two values in r0/r1 that the
- * movement helpers below consume. If the object has no X velocity it bounces
- * at its target column, otherwise it steers toward the target panel. Finally
- * battleObject_updateDirectionFlip finishes the step and returns the (possibly changed) object.
+ * The pre-step helper may return an updated object pointer together with the
+ * target's grid column and row, which the movement helpers consume. A battle
+ * object with no X velocity bounces at its target column; otherwise it steers
+ * toward the target panel. The direction-flip update then finishes the step
+ * and returns the (possibly changed) object.
  *
- * inputs:  r5 (object), r10 (context, passed through untouched)
- * outputs: r5 (object)
- * clobbers: nz c v r0-r3 lr (all handled inside the wrappers) */
-static u32 step_object_by_velocity(u32 object) {
-    call_sub_80D1F0E_result pre = call_sub_80D1F0E(object);
-    object = pre.r5;
+ * The wrappers take guest addresses, so the object is converted to one for each call. */
+static BattleObject *step_object_by_velocity(BattleObject *object) {
+    call_sub_80D1F0E_result pre = call_sub_80D1F0E((u32)(uintptr_t)object);
+    object = (BattleObject *)(uintptr_t)pre.object;
 
-    u32 xVelocity = G(BattleObject, object)->XVelocity;
-    if (xVelocity == 0)
-        call_object_bounceAtTargetColumn(pre.r0, pre.r1, object);
+    if (object->XVelocity == 0)
+        call_object_bounceAtTargetColumn(pre.targetColumn, pre.targetRow, (u32)(uintptr_t)object);
     else
-        call_object_stepRedirectTowardTargetPanel(pre.r0, pre.r1, object);
+        call_object_stepRedirectTowardTargetPanel(pre.targetColumn, pre.targetRow, (u32)(uintptr_t)object);
 
-    return call_sub_80D1FD8(object).r5;
+    return (BattleObject *)(uintptr_t)call_sub_80D1FD8((u32)(uintptr_t)object).object;
 }
 
 Next object_stepUpdateByVelocity(void) {
-    R5 = step_object_by_velocity(R5);
+    R5 = (u32)(uintptr_t)step_object_by_velocity(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -67984,17 +67983,18 @@ Next battle_updateChipPanelAttackObject(void) {
 /* ── sub_80D7A0E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline void call_object_removePanelReserve_sub_80D7A0E(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
+static inline void call_object_removePanelReserve_sub_80D7A0E(u32 panel_x, u32 panel_y, u32 object_addr) {
+    R0 = panel_x;
+    R1 = panel_y;
+    R5 = object_addr;
     GUEST_CALL(object_removePanelReserve);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_statusListReleaseSlot_801DD34_result_sub_80D7A0E;
+/* release_status is the success result; the other three are the scan's leftover results */
+typedef struct { u32 release_status, table_entry, table_index, scan_end; bool zero, negative, carry, overflow; } call_battle_statusListReleaseSlot_801DD34_result_sub_80D7A0E;
 /* register form: generated wrapper: battle_statusListReleaseSlot_801DD34 has no typed C interface yet */
-static inline call_battle_statusListReleaseSlot_801DD34_result_sub_80D7A0E call_battle_statusListReleaseSlot_801DD34_sub_80D7A0E(u32 r5) {
-    R5 = r5;
+static inline call_battle_statusListReleaseSlot_801DD34_result_sub_80D7A0E call_battle_statusListReleaseSlot_801DD34_sub_80D7A0E(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(battle_statusListReleaseSlot_801DD34);
     return (call_battle_statusListReleaseSlot_801DD34_result_sub_80D7A0E){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -68005,8 +68005,7 @@ enum {
 
 /* Retire a battle object: release the panel it reserved for its next move, hide it
  * and switch it to the destroy state, then run battle_statusListReleaseSlot_801DD34 on it. */
-static void destroy_object_and_free_panel(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void destroy_object_and_free_panel(BattleObject *object, u32 object_addr) {
     u32 future_x = object->FuturePanelX;
     u32 future_y = object->FuturePanelY;
     call_object_removePanelReserve_sub_80D7A0E(future_x, future_y, object_addr);
@@ -68017,13 +68016,13 @@ static void destroy_object_and_free_panel(u32 object_addr) {
     /* One word write: sets the state and resets action, phase and phase-initialized */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
-    /* Its r0-r3 and flags are also this function's results, left in place for the caller */
+    /* The scan's results and flags are also this function's results, left in place for the caller */
     call_battle_statusListReleaseSlot_801DD34_sub_80D7A0E(object_addr);
 }
 
-/* sub_80D7A0E(r5 = battle object) -> r0-r3, flags as left by battle_statusListReleaseSlot_801DD34 */
+/* sub_80D7A0E: battle object in, results and flags as left by battle_statusListReleaseSlot_801DD34 */
 Next sub_80D7A0E(void) {
-    destroy_object_and_free_panel(R5);
+    destroy_object_and_free_panel(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -68931,7 +68930,7 @@ Next battleObject_spawnChildOnPanel_80D7C7E(void) {
 
 /* ── battleObject_setFlipFromXVelocity_80D7CB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_sprite_setFlip_result_sub_80D7CB0;
+typedef struct { u32 result; } call_sprite_setFlip_result_sub_80D7CB0;
 /* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
 static inline call_sprite_setFlip_result_sub_80D7CB0 call_sprite_setFlip_sub_80D7CB0(u32 r0, u32 r5) {
     R0 = r0;
@@ -68941,20 +68940,21 @@ static inline call_sprite_setFlip_result_sub_80D7CB0 call_sprite_setFlip_sub_80D
 }
 
 /* Face the object's sprite along its horizontal movement: unflipped when moving
- * right, flipped when moving left, left as it is when not moving horizontally. */
-static void face_x_velocity(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * right, flipped when moving left, left as it is when not moving horizontally.
+ * object_addr is the object's guest address (the sprite call takes it); obj is
+ * the same object viewed through the struct. */
+static void face_x_velocity(u32 object_addr, BattleObject *obj) {
     s32 x_velocity = obj->XVelocity;
 
     if (x_velocity > 0)
-        call_sprite_setFlip_sub_80D7CB0(0, obj_addr);
+        call_sprite_setFlip_sub_80D7CB0(0, object_addr);    /* unflipped */
     else if (x_velocity < 0)
-        call_sprite_setFlip_sub_80D7CB0(1, obj_addr);
+        call_sprite_setFlip_sub_80D7CB0(1, object_addr);    /* flipped */
 }
 
 /* battleObject_setFlipFromXVelocity_80D7CB0(r5 = battle object) */
 Next battleObject_setFlipFromXVelocity_80D7CB0(void) {
-    face_x_velocity(R5);
+    face_x_velocity(R5, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -14019,8 +14019,15 @@ Next battle_breakFrontPanels(void) {
 }
 
 /* ── battle_objectSpawnStepEffect ── */
+/* Panels in one row of the battle field; a front direction (+1/-1) is scaled by this. */
+#define PANEL_COLUMNS 3
+
+/* Third argument sub_80DC4B8 receives for every step effect. The original passes the
+ * literal 3 here; its exact meaning is not yet known. */
+#define STEP_EFFECT_SPAWN_MODE 3
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_objectSpawnStepEffect;
+typedef struct { u32 frontDirection; } call_object_getFrontDirection_result_battle_objectSpawnStepEffect;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_battle_objectSpawnStepEffect call_object_getFrontDirection_battle_objectSpawnStepEffect(u32 r5) {
     R5 = r5;
@@ -14028,7 +14035,8 @@ static inline call_object_getFrontDirection_result_battle_objectSpawnStepEffect 
     return (call_object_getFrontDirection_result_battle_objectSpawnStepEffect){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_sub_80DC4B8_result;
+/* the values sub_80DC4B8 leaves in its return registers, in order; not read here */
+typedef struct { u32 firstReturn, secondReturn, thirdReturn, fourthReturn; } call_sub_80DC4B8_result;
 /* register form: generated wrapper: sub_80DC4B8 has no typed C interface yet */
 static inline call_sub_80DC4B8_result call_sub_80DC4B8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -14043,25 +14051,26 @@ static inline call_sub_80DC4B8_result call_sub_80DC4B8(u32 r0, u32 r1, u32 r2, u
 }
 
 /* Spawn the effect an object leaves when it steps, via sub_80DC4B8.
- * effect: the caller's r0 (passed on as effect + 1).
- * r3Arg: passed through to sub_80DC4B8 unchanged. */
-static void spawn_step_effect(u32 effect, u32 r3Arg, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 frontDirection = call_object_getFrontDirection_battle_objectSpawnStepEffect(object_addr).r0;
+ * effect: passed on as effect + 1 and as effect.
+ * stepIndex: passed through to sub_80DC4B8 unchanged. */
+static void spawn_step_effect(u32 effect, u32 stepIndex, BattleObject *object) {
+    /* the wrappers take the object's guest address as a number */
+    u32 objectAddr = (u32)(uintptr_t)object;
+    u32 frontDirection = call_object_getFrontDirection_battle_objectSpawnStepEffect(objectAddr).frontDirection;
 
-    /* front direction scaled to 3 columns, offset from the object's column */
-    u32 position = frontDirection * 3 + object->PanelX;
+    /* front direction scaled to the panel columns, offset from the object's column */
+    u32 position = frontDirection * PANEL_COLUMNS + object->PanelX;
     u32 damageWord = object->DamageAndStaminaDamageCounterDisabler;
 
-    call_sub_80DC4B8(position, effect + 1, 3, r3Arg, effect, object_addr, damageWord);
+    call_sub_80DC4B8(position, effect + 1, STEP_EFFECT_SPAWN_MODE, stepIndex, effect, objectAddr, damageWord);
 }
 
-/* battle_objectSpawnStepEffect(r0 = effect, r3, r5 = battle object)
+/* battle_objectSpawnStepEffect(r0 = effect, r3 = step index, r5 = battle object)
  * r1, r2, r3 and r5 are left as sub_80DC4B8 returns them. */
 Next battle_objectSpawnStepEffect(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    spawn_step_effect(R0, R3, R5);
+    spawn_step_effect(R0, R3, G(BattleObject, R5));
     R4 = savedR4;   /* the original preserves r4 and r6 across the call */
     R6 = savedR6;
     RETURN_TO_CALLER();
@@ -39594,7 +39603,7 @@ Next battle_initMirrorSpriteState(void) {
 
 /* ── sub_80C1078 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool v; } call_sub_80C10FE_result;
+typedef struct { u32 posX, posY, posZ; bool overflowFlag; } call_sub_80C10FE_result;
 /* register form: generated wrapper: battleObject_attachToParentPosition_80C10FE has no typed C interface yet */
 static inline call_sub_80C10FE_result call_sub_80C10FE(u32 r5) {
     R5 = r5;
@@ -39608,7 +39617,12 @@ static inline u32 call_battle_getStateUnk5c_800139A_sub_80C1078(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_80C1094_result;
+typedef struct {
+    u32 resultValue;
+    u32 scratch1, scratch2, scratch3, scratch4, scratch5, scratch6, scratch7;
+    u32 scratch8, scratch9, scratch10, scratch11, scratch12;
+    bool zeroFlag, negativeFlag, carryFlag, overflowFlag;
+} call_sub_80C1094_result;
 /* register form: generated wrapper: sub_80C1094 has no typed C interface yet */
 static inline call_sub_80C1094_result call_sub_80C1094(u32 r1, u32 r2, u32 r3, u32 r5) {
     R1 = r1;
@@ -39619,10 +39633,15 @@ static inline call_sub_80C1094_result call_sub_80C1094(u32 r1, u32 r2, u32 r3, u
     return (call_sub_80C1094_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Exit state of sub_80C1078: r0, plus operand values that recreate the flags
+/* 32-bit extremes used to build the carry/overflow operands. */
+static const u32 S32_SIGN_BIT = 0x80000000;
+static const u32 S32_MAX = 0x7FFFFFFF;
+static const u32 U32_ALL_ONES = 0xFFFFFFFF;
+
+/* Exit state of sub_80C1078: the return value, plus operand values that recreate the flags
  * (cvLhs + cvRhs gives C and V; nzValue gives N and Z). */
 typedef struct {
-    u32 r0;
+    u32 returnValue;
     u32 nzValue;
     u32 cvLhs;
     u32 cvRhs;
@@ -39631,18 +39650,17 @@ typedef struct {
 /* Operands whose 32-bit addition produces the requested carry and overflow. */
 static void pick_carry_overflow_operands(Sub80C1078Result *result, bool carry, bool overflow) {
     if (carry) {
-        result->cvLhs = overflow ? 0x80000000 : 0xFFFFFFFF;
-        result->cvRhs = overflow ? 0x80000000 : 1;
+        result->cvLhs = overflow ? S32_SIGN_BIT : U32_ALL_ONES;
+        result->cvRhs = overflow ? S32_SIGN_BIT : 1;
     } else {
-        result->cvLhs = overflow ? 0x7FFFFFFF : 0;
+        result->cvLhs = overflow ? S32_MAX : 0;
         result->cvRhs = overflow ? 1 : 0;
     }
 }
 
 /* Run the object's update, then, if bit 1 of the battle state's Unk5c is set,
  * switch the object to action 4 and start that action right away. */
-static Sub80C1078Result update_and_check_battle_signal(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static Sub80C1078Result update_and_check_battle_signal(BattleObject *object, u32 object_addr) {
     Sub80C1078Result result;
     call_sub_80C10FE_result update = call_sub_80C10FE(object_addr);
     u32 shiftedState = call_battle_getStateUnk5c_800139A_sub_80C1078() >> 2;
@@ -39650,26 +39668,26 @@ static Sub80C1078Result update_and_check_battle_signal(u32 object_addr) {
 
     if (!signalled) {
         /* flags of the shift: carry clear, overflow left over from the update */
-        result.r0 = shiftedState;
+        result.returnValue = shiftedState;
         result.nzValue = shiftedState;
-        pick_carry_overflow_operands(&result, false, update.v);
+        pick_carry_overflow_operands(&result, false, update.overflowFlag);
         return result;
     }
 
     object->CurAction = CUR_ACTION_WAIT_ANIM;
     object->CurPhaseAndPhaseInitialized = 0;
-    call_sub_80C1094_result action = call_sub_80C1094(update.r1, update.r2, update.r3, object_addr);
+    call_sub_80C1094_result action = call_sub_80C1094(update.posX, update.posY, update.posZ, object_addr);
 
-    result.r0 = action.r0;
-    result.nzValue = action.z ? 0 : action.n ? 0x80000000 : 1;
-    pick_carry_overflow_operands(&result, action.c, action.v);
+    result.returnValue = action.resultValue;
+    result.nzValue = action.zeroFlag ? 0 : action.negativeFlag ? S32_SIGN_BIT : 1;
+    pick_carry_overflow_operands(&result, action.carryFlag, action.overflowFlag);
     return result;
 }
 
 /* sub_80C1078(r5 = battle object) */
 Next sub_80C1078(void) {
-    Sub80C1078Result result = update_and_check_battle_signal(R5);
-    R0 = result.r0;
+    Sub80C1078Result result = update_and_check_battle_signal(G(BattleObject, R5), R5);
+    R0 = result.returnValue;
     SET_FLAGS_ADD(result.cvLhs, result.cvRhs);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
