@@ -1,7 +1,8 @@
-name: sub_8106718
+name: aiAttack_lookupTargetPanelByMode_8106718
 address: '0x08106718'
 kind: function
-previous_names: []
+previous_names:
+- sub_8106718
 status: probable
 summary: 'Proposed name: aiAttack_lookupTargetPanelByMode_8106718. Falzar step: GetPositiveSignedRNG &
   1 (kept in r4) feeds the alliance-dependent choice.'
@@ -39,3 +40,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9c78cf55
+  tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: rename sub_8106718 -> aiAttack_lookupTargetPanelByMode_8106718
+  where: bn6f 99a9ba81
+  tool: tools/rename_symbol.py

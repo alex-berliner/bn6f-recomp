@@ -75425,11 +75425,11 @@ Next aiAttack_chargeThenSpawnHelper_8105B84(void) {
 /* ── ai_falzarAttackRandomPanelStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r5, r7; } call_sub_81064F4_result;
-/* register form: generated wrapper: sub_81064F4 has no typed C interface yet */
+/* register form: generated wrapper: aiAttack_pickRandomTargetPanel_81064F4 has no typed C interface yet */
 static inline call_sub_81064F4_result call_sub_81064F4(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_81064F4);
+    GUEST_CALL(aiAttack_pickRandomTargetPanel_81064F4);
     return (call_sub_81064F4_result){ R0, R1, R3, R5, R7 };
 }
 
@@ -76946,11 +76946,11 @@ Next aiAttack_chargeHighlightPanelTick_81060D8(void) {
 /* ── ai_attackCycleRepeatStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r5, r7; } call_sub_81065A8_result;
-/* register form: generated wrapper: sub_81065A8 has no typed C interface yet */
+/* register form: generated wrapper: aiAttack_pickPanelInPreferredColumns_81065A8 has no typed C interface yet */
 static inline call_sub_81065A8_result call_sub_81065A8(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_81065A8);
+    GUEST_CALL(aiAttack_pickPanelInPreferredColumns_81065A8);
     return (call_sub_81065A8_result){ R0, R1, R3, R5, R7 };
 }
 
@@ -77508,12 +77508,12 @@ Next ai_attackStepVanishAndStrike(void) {
 /* ── aiAttack_pickPanelAndHighlightRegion_810629C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r4, r6, r7; } call_sub_8106718_result;
-/* register form: generated wrapper: sub_8106718 has no typed C interface yet */
+/* register form: generated wrapper: aiAttack_lookupTargetPanelByMode_8106718 has no typed C interface yet */
 static inline call_sub_8106718_result call_sub_8106718(u32 r0, u32 r5, u32 r7) {
     R0 = r0;
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_8106718);
+    GUEST_CALL(aiAttack_lookupTargetPanelByMode_8106718);
     return (call_sub_8106718_result){ R0, R1, R4, R6, R7 };
 }
 
@@ -78191,7 +78191,7 @@ Next sub_81064DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81064F4 ── */
+/* ── aiAttack_pickRandomTargetPanel_81064F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5; bool c, v; } call_object_checkPanelParameters_result_sub_81064F4;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
@@ -78240,7 +78240,7 @@ static inline call_GetPositiveSignedRNG_result_sub_81064F4 call_GetPositiveSigne
     return (call_GetPositiveSignedRNG_result_sub_81064F4){ R0, R2, R3 };
 }
 
-/* Panel choice for sub_81064F4. r0/r1 hold the chosen panel entry (low 3 bits, then
+/* Panel choice for aiAttack_pickRandomTargetPanel_81064F4. r0/r1 hold the chosen panel entry (low 3 bits, then
  * bits 4-7), r3 holds the BIOS Div |quotient|, and r7 is the AI vars pointer. */
 typedef struct {
     u32 r0;
@@ -78302,8 +78302,8 @@ static PanelPickResult_sub_81064F4 pick_attack_panel(u32 battle_object, u32 ai_v
     return (PanelPickResult_sub_81064F4){ entry & 7, entry >> 4, abs_quotient, ai_vars };
 }
 
-/* sub_81064F4(r5 = battle object, r7 = AI attack vars) -> r0 r1 r3 r7 */
-Next sub_81064F4(void) {
+/* aiAttack_pickRandomTargetPanel_81064F4(r5 = battle object, r7 = AI attack vars) -> r0 r1 r3 r7 */
+Next aiAttack_pickRandomTargetPanel_81064F4(void) {
     PanelPickResult_sub_81064F4 pick = pick_attack_panel(R5, R7);
     R0 = pick.r0;
     R1 = pick.r1;
@@ -78353,7 +78353,7 @@ Next ai_falzarAttackHitTargetPanel_8106590(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81065A8 ── */
+/* ── aiAttack_pickPanelInPreferredColumns_81065A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_isValidPanel_result_sub_81065A8;
 /* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
@@ -78478,8 +78478,8 @@ static PanelPick_sub_81065A8 pick_target_panel_sub_81065A8(u32 object, u32 vars)
     return pick;
 }
 
-/* sub_81065A8(r5 = battle object, r7 = AI attack vars) -> r0 = panel x (0 = none), r1 = panel y */
-Next sub_81065A8(void) {
+/* aiAttack_pickPanelInPreferredColumns_81065A8(r5 = battle object, r7 = AI attack vars) -> r0 = panel x (0 = none), r1 = panel y */
+Next aiAttack_pickPanelInPreferredColumns_81065A8(void) {
     u32 vars = R7;
     PanelPick_sub_81065A8 pick = pick_target_panel_sub_81065A8(R5, vars);
     R0 = pick.x;
@@ -78740,7 +78740,7 @@ Next sub_81066EA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8106718 ── */
+/* ── aiAttack_lookupTargetPanelByMode_8106718 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r7; } call_GetPositiveSignedRNG_result_sub_8106718;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -78788,8 +78788,8 @@ static ai_lookup_result compute_ai_lookup(u32 mode, u32 battleObj, u32 aiVars) {
     return out;
 }
 
-/* sub_8106718(r0 = mode, r5 = battle object, r7 = AI attack vars) -> r0, r1 */
-Next sub_8106718(void) {
+/* aiAttack_lookupTargetPanelByMode_8106718(r0 = mode, r5 = battle object, r7 = AI attack vars) -> r0, r1 */
+Next aiAttack_lookupTargetPanelByMode_8106718(void) {
     ai_lookup_result res = compute_ai_lookup(R0, R5, R7);
     R0 = res.r0;
     R1 = res.r1;

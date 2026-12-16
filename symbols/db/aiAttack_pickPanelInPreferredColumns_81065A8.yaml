@@ -1,7 +1,8 @@
-name: sub_81065A8
+name: aiAttack_pickPanelInPreferredColumns_81065A8
 address: '0x081065A8'
 kind: function
-previous_names: []
+previous_names:
+- sub_81065A8
 status: probable
 summary: 'Proposed name: aiAttack_pickPanelInPreferredColumns_81065A8. Falzar panel-state step: byte fields
   in AIAttackVars (Unk_0d/0e, the panel bytes at Unk_2c+0x12/0x13 via object_isValidPanel) and an alliance-indexed
@@ -42,3 +43,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9c78cf55
+  tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: rename sub_81065A8 -> aiAttack_pickPanelInPreferredColumns_81065A8
+  where: bn6f 99a9ba81
+  tool: tools/rename_symbol.py
