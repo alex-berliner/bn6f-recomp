@@ -3,13 +3,30 @@ address: '0x080FDBCC'
 kind: function
 previous_names: []
 status: probable
-summary: 'BlastMan picker (fourth): GetPositiveSignedRNG % count (svc 6) over the candidate panels.'
+summary: 'Proposed name: battleObject_pickRandomColumnPanel_80FDBCC. BlastMan picker (fourth): GetPositiveSignedRNG
+  % count (svc 6) over the candidate panels.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80FDBCC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / svc 6 at body lines 29-31
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: It calls object_reservePanel on the object's column and row, then calls object_getPanelsInColumnFiltered
+    with a search range of 6 or 1. If panels are found, it takes GetPositiveSignedRNG modulo the count,
+    as the svc 6 divide does, and reads one entry from the list. Finally it calls object_removePanelReserve.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: The existing summary and the caller sub_80FD158 both place it in the BlastMan AI step, where
+    it is the fourth picker. This fits a function that selects a target panel for the enemy.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDBCC|battleObject_pickRandomColumnPanel_80FDBCC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
