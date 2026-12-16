@@ -158,20 +158,12 @@ def load_cache() -> dict[str, int]:
 
 
 def ask(model: str, prompt: str) -> str:
-    """One reply from the Claude Code CLI: no tools, no settings, no session kept, run outside the repo."""
+    """One reply from the rung MODEL (tools/models.py: `claude -p` or `codex exec`, no tools, run outside the repo)."""
     global CALLS
-    cmd = [CLAUDE, "-p", "--model", model, "--tools", "", "--disable-slash-commands", "--no-session-persistence",
-           "--setting-sources", "", "--system-prompt", SYSTEM, "--output-format", "json"]
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import models as backends
     CALLS += 1
-    with tempfile.TemporaryDirectory() as cwd:
-        run = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=600)
-    try:
-        data = json.loads(run.stdout)
-    except json.JSONDecodeError:
-        raise RuntimeError(f"claude -p gave no JSON (exit {run.returncode}): {(run.stderr or run.stdout)[:200]}")
-    if data.get("is_error"):
-        raise RuntimeError(f"claude -p error: {str(data.get('result'))[:200]}")
-    return data.get("result", "")
+    return backends.ask(model, SYSTEM, prompt, 600).text
 
 
 def rate(batch: list[str], model: str) -> dict[int, int]:

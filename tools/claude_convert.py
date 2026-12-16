@@ -38,7 +38,8 @@ Candidates: lifted functions that a route executes (build/intervene/exec-maps-sp
 yet, have captured calls in build-snapshots, and are at most --max-bytes long; --source picks one bn6f
 assembly file (`ow_player.s`) and --subsystem-prefix names a prefix of the function name.
 
-Per function, with models tried in order (the first that passes ends it): the farm's first prompt, the
+--models is a ladder of tools/models.py rungs (haiku, sonnet, codex:MODEL:EFFORT). Per function, with the
+rungs tried in order (the first that passes ends it): the farm's first prompt, the
 reply's code through farm.test (captured calls, random inputs, register and leftover checks), one repair
 round with farm.REPAIR when it fails. Files: build-claude-convert/NAME/{prompt.txt, MODEL.attemptN.c,
 MODEL.reportN.txt, usage.jsonl, result.json} (ignored build output). `install` assembles the passed
@@ -77,9 +78,11 @@ except ImportError:
 import farm  # noqa: E402  # tools/convert/farm.py: prompts, test(), finished()
 import funcindex  # noqa: E402
 import layout  # noqa: E402  # tools/layout.py
+import models as backends  # noqa: E402  # tools/models.py: the backends (claude, codex)
 
 CLAUDE = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
-OUT = ROOT / "build-claude-convert"
+# results; CLAUDE_CONVERT_OUT puts a trial (a ladder pilot) elsewhere, out of the batch loop's stock
+OUT = Path(os.environ.get("CLAUDE_CONVERT_OUT") or ROOT / "build-claude-convert")
 SNAPSHOTS = ROOT / "build-snapshots"
 MAPS = ROOT / "build" / "intervene" / "exec-maps-spare"
 GAME = ROOT / "cport" / "src" / "game"
@@ -269,35 +272,15 @@ def idiomatic_candidates(source: str | None = None, prefix: str | None = None, m
     return sorted(out, key=lambda c: (rank[c.name], c.size, c.source, c.address))
 
 
-# ── the model: `claude -p` with no tools ──────────────────────────────────────────────────────────────────
+# ── the model: tools/models.py (a rung: haiku, sonnet, or codex:MODEL:EFFORT) ───────────────────────────
 
-@dataclasses.dataclass
-class Reply:
-    text: str
-    usage: dict[str, Any]
-    seconds: float
+Reply = backends.Reply
 
 
 def ask(model: str, system: str, prompt: str) -> Reply:
-    """One text reply from the Claude Code CLI: no tools, no settings, no session kept; the usage of the call
-    (input, cache writes and reads, output tokens, cost the CLI computes) comes with it."""
-    cmd = [CLAUDE, "-p", "--model", model, "--tools", "", "--disable-slash-commands", "--no-session-persistence",
-           "--setting-sources", "", "--system-prompt", system, "--output-format", "json"]
-    started = time.monotonic()
-    with tempfile.TemporaryDirectory() as cwd:   # outside the repo: no project instructions are read
-        run = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=CALL_TIMEOUT)
-    seconds = round(time.monotonic() - started, 1)
-    try:
-        data = json.loads(run.stdout)
-    except json.JSONDecodeError:
-        raise RuntimeError(f"claude -p gave no JSON (exit {run.returncode}): {(run.stderr or run.stdout)[:300]}")
-    if data.get("is_error"):
-        raise RuntimeError(f"claude -p error: {str(data.get('result'))[:300]}")
-    u = data.get("usage", {})
-    usage = {"model": model, "input": u.get("input_tokens", 0), "cache_write": u.get("cache_creation_input_tokens", 0),
-             "cache_read": u.get("cache_read_input_tokens", 0), "output": u.get("output_tokens", 0),
-             "cost_usd": data.get("total_cost_usd"), "seconds": seconds}
-    return Reply(data.get("result", ""), usage, seconds)
+    """One text reply from the rung MODEL (tools/models.py: `claude -p` or `codex exec`, no tools, no settings, no
+    session kept); the usage of the call (input, cache writes and reads, output tokens, cost) comes with it."""
+    return backends.ask(model, system, prompt, CALL_TIMEOUT)
 
 
 def tokens(usage: dict[str, Any]) -> int:
@@ -1019,7 +1002,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     RETYPE, SHOW_EXISTING, IDIOMATIC = args.retype, args.show_existing, args.idiomatic
     index_sources()
     farm._units()    # warm farm's caches before the workers start
-    models = tuple(args.models.split(","))
+    models = backends.ladder(args.models)
     todo = pick(args)
     print(f"{len(todo)} functions, models {models}, difftest {farm.DIFFTEST}", flush=True)
     results: dict[str, dict[str, Any]] = {}

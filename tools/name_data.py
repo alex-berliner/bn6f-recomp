@@ -355,25 +355,13 @@ _usage_lock = threading.Lock()
 
 
 def ask(model: str, prompt: str, system: str | None = None) -> tuple[str, dict]:
-    cmd = [CLAUDE, "-p", "--model", model, "--tools", "", "--disable-slash-commands", "--no-session-persistence",
-           "--setting-sources", "", "--system-prompt", system or SYSTEM, "--output-format", "json"]
-    started = time.monotonic()
-    with tempfile.TemporaryDirectory() as cwd:
-        run = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=CALL_TIMEOUT)
-    try:
-        data = json.loads(run.stdout)
-    except json.JSONDecodeError:
-        raise RuntimeError(f"claude -p gave no JSON (exit {run.returncode}): {(run.stderr or run.stdout)[:300]}")
-    if data.get("is_error"):
-        raise RuntimeError(f"claude -p error: {str(data.get('result'))[:300]}")
-    u = data.get("usage", {})
-    usage = {"model": model, "input": u.get("input_tokens", 0), "cache_write": u.get("cache_creation_input_tokens", 0),
-             "cache_read": u.get("cache_read_input_tokens", 0), "output": u.get("output_tokens", 0),
-             "cost_usd": data.get("total_cost_usd"), "seconds": round(time.monotonic() - started, 1)}
+    """One reply from the rung MODEL (tools/models.py: haiku, sonnet, codex:MODEL:EFFORT); the usage is logged."""
+    import models as backends
+    reply = backends.ask(model, system or SYSTEM, prompt, CALL_TIMEOUT)
     with _usage_lock:
         with open(OUT / "usage.jsonl", "a") as f:
-            f.write(json.dumps(usage) + "\n")
-    return data.get("result", ""), usage
+            f.write(json.dumps(reply.usage) + "\n")
+    return reply.text, reply.usage
 
 
 def parse_reply(text: str) -> list[dict]:
