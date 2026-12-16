@@ -4695,34 +4695,32 @@ Next object_dispatchStateHandler(void) {
 
 /* ── object_updateSpriteTimerState8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5; } call_sprite_update_result_object_updateSpriteTimerState8;
+typedef struct { u32 SpriteStatus, SpriteFrame, SpriteTempA, SpriteStructPtr, Object; } call_sprite_update_result_object_updateSpriteTimerState8;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_object_updateSpriteTimerState8 call_sprite_update_object_updateSpriteTimerState8(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_object_updateSpriteTimerState8 call_sprite_update_object_updateSpriteTimerState8(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_object_updateSpriteTimerState8){ R1, R2, R3, R4, R5 };
 }
 
-#define OBJ_TIMER_OFFSET 0x04
-#define OBJ_STATE_OFFSET 0x08
 #define OBJ_STATE_TIMER_EXPIRED 8
 
 /* Advance the object's sprite animation and count down its timer;
  * when the timer runs out, move the object to state 8. */
-static void update_sprite_timer_state8(u32 object) {
-    call_sprite_update_result_object_updateSpriteTimerState8 sprite = call_sprite_update_object_updateSpriteTimerState8(object);
-    u32 obj = sprite.r5;
-    s32 timer = (s32)LD8(obj + OBJ_TIMER_OFFSET) - 1;
+static void update_sprite_timer_state8(BattleObject *obj) {
+    /* the sprite routine works on the object by address; its results are not needed here */
+    call_sprite_update_object_updateSpriteTimerState8((u32)(uintptr_t)obj);
 
-    ST8(obj + OBJ_TIMER_OFFSET, timer);
+    s32 remaining = obj->Param1 - 1;
+    obj->Param1 = remaining;
     /* a timer that was already 0 goes negative here and also counts as expired */
-    if (timer <= 0)
-        ST8(obj + OBJ_STATE_OFFSET, OBJ_STATE_TIMER_EXPIRED);
+    if (remaining <= 0)
+        obj->CurState = OBJ_STATE_TIMER_EXPIRED;
 }
 
 /* object_updateSpriteTimerState8(r5 = object) */
 Next object_updateSpriteTimerState8(void) {
-    update_sprite_timer_state8(R5);
+    update_sprite_timer_state8(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

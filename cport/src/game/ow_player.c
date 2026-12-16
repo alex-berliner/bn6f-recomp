@@ -2485,26 +2485,30 @@ Next ClearPlayerCanMoveEventFlag(void) {
 /* ── owPlayer_lockPlayerForNonNPCDialogue_809E0B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline void call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(u32 flag_lo, u32 flag_hi) {
+    R0 = flag_lo;
+    R1 = flag_hi;
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_ClearPlayerCanMoveEventFlag_result;
-/* register form: generated wrapper: ClearPlayerCanMoveEventFlag has no typed C interface yet */
-static inline call_ClearPlayerCanMoveEventFlag_result call_ClearPlayerCanMoveEventFlag(void) {
+/* Event flag EVENT_1718, passed to SetEventFlagFromImmediate as its two bytes */
+enum { EVENT_1718_BYTE_LO = 0x17, EVENT_1718_BYTE_HI = 0x18 };
+
+/* Clears the event-work flag that gates player movement. The game function's
+ * r1, r3, c and v are left as they are for the adapter's outputs. */
+/* register form: ClearPlayerCanMoveEventFlag has no typed C interface yet */
+static void clear_player_can_move_event_flag_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
     GUEST_CALL(ClearPlayerCanMoveEventFlag);
-    return (call_ClearPlayerCanMoveEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Lock player movement for non-NPC dialogue (break, jack-in, object talk).
- * Sets the lock byte, then sets event flag EVENT_1718 (0x17, 0x18), which must be
+ * Sets the lock byte, then sets event flag EVENT_1718, which must be
  * set before the map-location change, and clears the player-can-move flag. */
 void lock_player_for_non_npc_dialogue(void) {
-    ST8(A_eStruct200ace0, 1);
-    call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(0x17, 0x18);  /* EVENT_1718 */
-    call_ClearPlayerCanMoveEventFlag();
+    /* lock byte at struct offset 0x00 (no name yet) */
+    eStruct200ace0.pad_00[0] = 1;
+    call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(EVENT_1718_BYTE_LO, EVENT_1718_BYTE_HI);
+    clear_player_can_move_event_flag_owPlayer_lockPlayerForNonNPCDialogue_809E0B0();
 }
 
 /* owPlayer_lockPlayerForNonNPCDialogue_809E0B0(-> r1 r3 c v lr) */

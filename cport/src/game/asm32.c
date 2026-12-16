@@ -5356,7 +5356,10 @@ Next ai_beginChargeAttack_8111B70(void) {
 
 /* ── ai_resetAnimOnFrameFlag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_ai_resetAnimOnFrameFlag;
+/* Frame parameter bit that marks an animation's reset frame. */
+enum { FRAME_PARAM_RESET_FLAG = 0x80 };
+
+typedef struct { u32 frameParams, tileIndex, attributeByte; bool c, v; } call_sprite_getFrameParameters_result_ai_resetAnimOnFrameFlag;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_ai_resetAnimOnFrameFlag call_sprite_getFrameParameters_ai_resetAnimOnFrameFlag(u32 r5) {
     R5 = r5;
@@ -5366,21 +5369,23 @@ static inline call_sprite_getFrameParameters_result_ai_resetAnimOnFrameFlag call
 
 /* Reset the object's current animation and clear the hit element when the
  * animation just finished on its "reset" frame (bit 7 of the frame parameters).
- * r5 = battle object, r7 = AI attack vars; r1 is always left as 0x80. */
-static void ai_resetAnimOnFrameFlag_impl(u32 object_addr, u32 aiVars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
-    call_sprite_getFrameParameters_result_ai_resetAnimOnFrameFlag frame = call_sprite_getFrameParameters_ai_resetAnimOnFrameFlag(object_addr);
+ * object_addr is the object's guest address, used only to query its frame. */
+static void ai_resetAnimOnFrameFlag_impl(u32 object_addr, BattleObject *object, AIAttackVars *aiVars) {
+    call_sprite_getFrameParameters_result_ai_resetAnimOnFrameFlag frame =
+        call_sprite_getFrameParameters_ai_resetAnimOnFrameFlag(object_addr);
 
-    if (frame.r0 & 0x80) {
+    if (frame.frameParams & FRAME_PARAM_RESET_FLAG) {
         object->CurAnim = 0;
-        ST16(aiVars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
+        /* One 16-bit store of AI_ATTACK_STEP_MOVE at HitElement: the low byte goes
+         * to HitElement and the high byte to AttackElement, in that order. */
+        aiVars->HitElement = AI_ATTACK_STEP_MOVE & 0xFF;
+        aiVars->AttackElement = AI_ATTACK_STEP_MOVE >> 8;
     }
 }
 
 /* ai_resetAnimOnFrameFlag(r5 = battle object, r7 = AI attack vars) -> r1 = 0x80 */
 Next ai_resetAnimOnFrameFlag(void) {
-    ai_resetAnimOnFrameFlag_impl(R5, R7);
+    ai_resetAnimOnFrameFlag_impl(R5, G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = 0x80;
     RETURN_TO_CALLER();
 }

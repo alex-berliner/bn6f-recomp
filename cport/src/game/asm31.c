@@ -55772,7 +55772,7 @@ Next t3_0x4_80C53C0(void) {
 
 /* ── object_destroyWithPanelCrack_80C53E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_object_crackPanel_result;
+typedef struct { u32 scratch_a, scratch_b, scratch_c, crack_result_object, scratch_d, scratch_e, toolkit_ptr; } call_object_crackPanel_result;
 /* register form: generated wrapper: object_crackPanel has no typed C interface yet */
 static inline call_object_crackPanel_result call_object_crackPanel(u32 r0, u32 r1) {
     R0 = r0;
@@ -55781,28 +55781,27 @@ static inline call_object_crackPanel_result call_object_crackPanel(u32 r0, u32 r
     return (call_object_crackPanel_result){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result;
-/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
-static inline call_object_genericDestroy_result call_object_genericDestroy(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_genericDestroy);
-    return (call_object_genericDestroy_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* object_genericDestroy: typed destructor; the argument is the battle object's address.
+ * It leaves the caller's battle object value in place. */
+void destroy_battle_object_object_genericDestroy(u32 battleObject);
 
-/* object_crackPanel can leave a new value in r5, so genericDestroy gets
- * whatever r5 it returns when the crack branch ran. */
-static u32 crack_panel_then_destroy(u32 battle_object) {
-    if (G(BattleObject, battle_object)->Param3 != 0) {
-        u32 panel_x = G(BattleObject, battle_object)->PanelX;
-        u32 panel_y = G(BattleObject, battle_object)->PanelY;
-        battle_object = call_object_crackPanel(panel_x, panel_y).r5;
+/* Cracks the panel under the object when Param3 is set, then destroys the object.
+ * object_crackPanel can hand back a new object address, which is the one destroyed
+ * and returned. The struct pointer is read before the crack, as the original does. */
+static u32 crack_panel_then_destroy(BattleObject *battle_object, u32 battle_object_addr) {
+    u32 object_addr = battle_object_addr;
+    if (battle_object->Param3 != 0) {
+        u32 panel_x = battle_object->PanelX;
+        u32 panel_y = battle_object->PanelY;
+        object_addr = call_object_crackPanel(panel_x, panel_y).crack_result_object;
     }
-    return call_object_genericDestroy(battle_object).r5;
+    destroy_battle_object_object_genericDestroy(object_addr);
+    return object_addr;
 }
 
 /* object_destroyWithPanelCrack_80C53E4(r5 = battle object) -> r5 */
 Next object_destroyWithPanelCrack_80C53E4(void) {
-    R5 = crack_panel_then_destroy(R5);
+    R5 = crack_panel_then_destroy(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

@@ -10801,7 +10801,14 @@ Next sub_80E43A8(void) {
 
 /* ── battleObject_spawnTypeAndCopyAlliance_80E43F6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_object_spawnType4_result_sub_80E43F6;
+typedef struct {
+    u32 spawn_result;   /* first result: the object or status from the spawn */
+    u32 out_2;
+    u32 out_3;
+    u32 out_4;
+    BattleObject *spawned_object; /* the new object, NULL if no slot was free */
+    u32 out_6;
+} call_object_spawnType4_result_sub_80E43F6;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
 static inline call_object_spawnType4_result_sub_80E43F6 call_object_spawnType4_sub_80E43F6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -10810,34 +10817,33 @@ static inline call_object_spawnType4_result_sub_80E43F6 call_object_spawnType4_s
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_sub_80E43F6){ R1, R2, R3, R4, R5, R6 };
+    return (call_object_spawnType4_result_sub_80E43F6){ R1, R2, R3, R4, R5 == 0 ? NULL : G(BattleObject, R5), R6 };
 }
 
 /* Type-4 object spawned by this routine */
 #define SPAWNED_OBJECT_ID_sub_80E43F6 0x35
 
 /* Spawn type-4 object 0x35 and put it on the parent's side of the battle.
- * Returns what ends up in r1: the parent's alliance if the spawn succeeded,
- * otherwise whatever object_spawnType4 left there. */
-static u32 spawn_object_for_parent(u32 parent_addr, u32 r1, u32 r2, u32 r3, u32 r4) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+ * Returns the spawn's first result if no object slot was free; otherwise
+ * returns the parent's alliance, which the new object has copied. */
+static u32 spawn_object_for_parent(BattleObject *parent, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
     call_object_spawnType4_result_sub_80E43F6 spawn =
-        call_object_spawnType4_sub_80E43F6(SPAWNED_OBJECT_ID_sub_80E43F6, r1, r2, r3, r4);
-    u32 child = spawn.r5;
+        call_object_spawnType4_sub_80E43F6(SPAWNED_OBJECT_ID_sub_80E43F6, spawn_arg1, spawn_arg2, spawn_arg3, spawn_arg4);
+    BattleObject *child = spawn.spawned_object;
 
-    if (child == 0)               /* no free object slot */
-        return spawn.r1;
+    if (child == NULL)            /* no free object slot */
+        return spawn.spawn_result;
 
     u32 alliance = parent->Alliance;
-    G(BattleObject, child)->Alliance = alliance;
+    child->Alliance = alliance;
     return alliance;
 }
 
-/* battleObject_spawnTypeAndCopyAlliance_80E43F6(r1..r4 = spawn arguments, r5 = parent object) */
+/* battleObject_spawnTypeAndCopyAlliance_80E43F6(spawn arguments, parent object) */
 Next battleObject_spawnTypeAndCopyAlliance_80E43F6(void) {
-    u32 parent = R5;
-    R1 = spawn_object_for_parent(parent, R1, R2, R3, R4);
-    R5 = parent;                  /* the spawn left the new object in r5 */
+    u32 parent_addr = R5;
+    R1 = spawn_object_for_parent(G(BattleObject, parent_addr), R1, R2, R3, R4);
+    R5 = parent_addr;             /* the spawn overwrote the parent address: restore it */
     SET_FLAGS_ADD(0, 0);          /* carry and overflow end up clear */
     RETURN_TO_CALLER();
 }
@@ -12447,7 +12453,7 @@ Next object_findMatchingPanelRunEnd(void) {
 /* ── entity_resetTimerAndCounter_80E5410 ── */
 /* Initialize an entity's timer/state fields: set the 8-unit field at +8
  * and clear the counter at +0x60. Returns 0 in r1 (the last value written). */
-static u32 reset_entity_fields(u32 entity) {
+u32 reset_entity_fields(u32 entity) {
     ST32(entity + 8, 8);
     ST32(entity + 0x60, 0);
     return 0;
@@ -21548,7 +21554,7 @@ Next t4_0x6e_80E8268(void) {
 
 /* ── battleObject_initPeriodicDamageState_80E8288 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_80E829E_result;
+typedef struct { u32 result, aux_a, aux_b, aux_c, aux_d, aux_e, aux_f, aux_g, aux_h, aux_i, aux_j, aux_k, aux_l; bool zero, negative, carry, overflow; } call_sub_80E829E_result;
 /* register form: generated wrapper: battleObject_tickPeriodicDamageUnlessStopped_80E829E has no typed C interface yet */
 static inline call_sub_80E829E_result call_sub_80E829E(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -21568,22 +21574,22 @@ static inline call_sub_80E829E_result call_sub_80E829E(u32 r2, u32 r3, u32 r4, u
 #define OBJECT_NAME_ID_D3 0xD3
 
 /* Give the battle object name ID 0xD3 with 1 HP, switch it to the update state,
- * then run battleObject_tickPeriodicDamageUnlessStopped_80E829E on it. Every result is whatever battleObject_tickPeriodicDamageUnlessStopped_80E829E leaves behind. */
-static void init_one_hp_object(u32 r2, u32 r3, u32 r4, u32 object_addr, u32 r6, u32 r7,
-                               u32 r8, u32 r9, u32 r11, u32 r12) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * then run battleObject_tickPeriodicDamageUnlessStopped_80E829E on it. Every result is whatever battleObject_tickPeriodicDamageUnlessStopped_80E829E leaves behind.
+ * arg_a .. arg_i are forwarded unchanged to that function, in its input order. */
+static void init_one_hp_object(u32 arg_a, u32 arg_b, u32 arg_c, u32 object_addr, BattleObject *object,
+                               u32 arg_d, u32 arg_e, u32 arg_f, u32 arg_g, u32 arg_h, u32 arg_i) {
     object->NameID = OBJECT_NAME_ID_D3;
     object->HP = 1;
     object->MaxHP = 1;
     /* the word write also clears the action, phase and phase-initialized bytes */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    call_sub_80E829E(r2, r3, r4, object_addr, r6, r7, r8, r9, r11, r12);
+    call_sub_80E829E(arg_a, arg_b, arg_c, object_addr, arg_d, arg_e, arg_f, arg_g, arg_h, arg_i);
 }
 
 /* battleObject_initPeriodicDamageState_80E8288(r5 = battle object; r2-r12 are handed on to battleObject_tickPeriodicDamageUnlessStopped_80E829E) */
 Next battleObject_initPeriodicDamageState_80E8288(void) {
-    init_one_hp_object(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    init_one_hp_object(R2, R3, R4, R5, G(BattleObject, R5), R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -23380,7 +23386,7 @@ Next object_spawnType76WithFields(void) {
 
 /* ── sub_80E8BE2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; } call_battle_setObjectFlag10Param24_result;
+typedef struct { u32 posX, posY, height, object_addr; } call_battle_setObjectFlag10Param24_result;
 /* register form: generated wrapper: battle_setObjectFlag10Param24 has no typed C interface yet */
 static inline call_battle_setObjectFlag10Param24_result call_battle_setObjectFlag10Param24(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -23399,9 +23405,9 @@ static inline call_battle_setObjectFlag10Param24_result call_battle_setObjectFla
 
 /* Call battle_setObjectFlag10Param24 on behalf of a battle object, using the object's element and
  * its damage word plus the halfword saved in Z16Save. posX, posY and param are passed through
- * from the caller (param moves from r2 to r4). */
-static void set_object_param_from_battle_object(u32 posX, u32 posY, u32 param, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * from the caller (param moves from r2 to r4). object_addr is the guest address of the same
+ * object that object points to; the callee takes the address, so both are passed. */
+static void set_object_param_from_battle_object(u32 posX, u32 posY, u32 param, u32 object_addr, BattleObject *object) {
     u32 bonus = object->Z16Save;
     u32 damage = object->DamageAndStaminaDamageCounterDisabler + bonus;
     u32 element = object->Element;
@@ -23413,7 +23419,7 @@ static void set_object_param_from_battle_object(u32 posX, u32 posY, u32 param, u
 Next sub_80E8BE2(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    set_object_param_from_battle_object(R0, R1, R2, R5);
+    set_object_param_from_battle_object(R0, R1, R2, R5, G(BattleObject, R5));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
