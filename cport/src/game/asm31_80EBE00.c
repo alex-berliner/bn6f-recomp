@@ -74859,7 +74859,7 @@ Next sub_8105994(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81059C0 ── */
+/* ── aiAttack_reservePanelAndWindupStep_81059C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4; bool z, n; } call_object_canMove_result_sub_81059C0;
 /* register form: generated wrapper: object_canMove has no typed C interface yet */
@@ -74967,7 +74967,7 @@ static void attack_step_sub_81059C0(u32 object, u32 r6_in, u32 attack_vars) {
     ST16(attack_vars + oAIAttackVars_StepTimer, ATTACK_WINDUP_FRAMES_sub_81059C0);
 }
 
-Next sub_81059C0(void) {
+Next aiAttack_reservePanelAndWindupStep_81059C0(void) {
     attack_step_sub_81059C0(R5, R6, R7);
     RETURN_TO_CALLER();
 }
