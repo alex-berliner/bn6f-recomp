@@ -1098,6 +1098,54 @@ Next battle_getObjPanelXy(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_pickRandomPanelForObject_810EB86 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86 call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelForObject_810EB86(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86;
+/* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
+static inline call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86 call_sub_8015C94_battle_pickRandomPanelForObject_810EB86(u32 r2, u32 r3, u32 r5) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_8015C94);
+    return (call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle panel pick: fetch the alliance-dependent panel parameters from the
+ * table at byte_810EBA0, then run the panel picker with them and the
+ * caller's r5. Returns the picker's r0..r3. */
+typedef struct {
+    u32 r0, r1, r2, r3;
+} PanelPickResult_battle_pickRandomPanelForObject_810EB86;
+
+static PanelPickResult_battle_pickRandomPanelForObject_810EB86 pick_random_panel_for_object(u32 r5) {
+    call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86 params =
+        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelForObject_810EB86(A_byte_810EBA0, r5);
+    call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86 picked =
+        call_sub_8015C94_battle_pickRandomPanelForObject_810EB86(params.r2, params.r3, r5);
+
+    PanelPickResult_battle_pickRandomPanelForObject_810EB86 result = { picked.r0, picked.r1, picked.r2, picked.r3 };
+    return result;
+}
+
+/* battle_pickRandomPanelForObject_810EB86: r5 -> r0 r1 r2 r3 (r5 unchanged). */
+Next battle_pickRandomPanelForObject_810EB86(void) {
+    PanelPickResult_battle_pickRandomPanelForObject_810EB86 picked = pick_random_panel_for_object(R5);
+    R0 = picked.r0;
+    R1 = picked.r1;
+    R2 = picked.r2;
+    R3 = picked.r3;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_pickRandomPanelNearEnemyPanelThunk ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_ai_pickRandomPanelNearEnemyPanel_result;

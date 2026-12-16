@@ -741,7 +741,7 @@ Next battleObject_clearLinkFlagAndFree_80B843C(void) {
 
 /* ── battleObject_applyGrayShaderFromTimer_80B844A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result_sub_80B844A;
+typedef struct { u32 result; bool z, n, c, v; } call_sprite_setColorShader_result_sub_80B844A;
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
 static inline call_sprite_setColorShader_result_sub_80B844A call_sprite_setColorShader_sub_80B844A(u32 r0, u32 r5) {
     R0 = r0;
@@ -754,18 +754,18 @@ static inline call_sprite_setColorShader_result_sub_80B844A call_sprite_setColor
 #define GRAY_STEP 0x421
 
 /* Shade the object's sprite with a grey whose intensity is its effect timer.
- * Returns that intensity, which the original leaves in r1. */
-static u32 apply_timer_gray_shader(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * Returns that intensity. The object pointer reads the timer; the address
+ * is what the shader call takes to find the object's sprite block. */
+static u32 apply_timer_gray_shader(BattleObject *object, u32 object_addr) {
     u32 intensity = object->WobbleOrEffectTimer;
 
     call_sprite_setColorShader_sub_80B844A(intensity * GRAY_STEP, object_addr);
     return intensity;
 }
 
-/* battleObject_applyGrayShaderFromTimer_80B844A(r5 = battle object) -> r1 = shade intensity; r0, r3, flags from the shader call */
+/* Adapter: passes the battle object and its address, writes back the shade intensity. */
 Next battleObject_applyGrayShaderFromTimer_80B844A(void) {
-    R1 = apply_timer_gray_shader(R5);
+    R1 = apply_timer_gray_shader(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -36157,7 +36157,7 @@ Next sprite_updateFlipFromDirection(void) {
 
 /* ── object_syncSpriteFlip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFlip_result_object_syncSpriteFlip;
+typedef struct { u32 facing; } call_object_getFlip_result_object_syncSpriteFlip;
 /* register form: generated wrapper: object_getFlip has no typed C interface yet */
 static inline call_object_getFlip_result_object_syncSpriteFlip call_object_getFlip_object_syncSpriteFlip(u32 r5) {
     R5 = r5;
@@ -36165,7 +36165,7 @@ static inline call_object_getFlip_result_object_syncSpriteFlip call_object_getFl
     return (call_object_getFlip_result_object_syncSpriteFlip){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_setFlip_result_object_syncSpriteFlip;
+typedef struct { u32 result, aux1, aux2, aux3; bool z, n, c, v; } call_sprite_setFlip_result_object_syncSpriteFlip;
 /* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
 static inline call_sprite_setFlip_result_object_syncSpriteFlip call_sprite_setFlip_object_syncSpriteFlip(u32 r0, u32 r5) {
     R0 = r0;
@@ -36174,6 +36174,9 @@ static inline call_sprite_setFlip_result_object_syncSpriteFlip call_sprite_setFl
     return (call_sprite_setFlip_result_object_syncSpriteFlip){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Returned when sprite_setFlip leaves the negative flag set; the adapter turns it into N. */
+static const u32 RESULT_NEGATIVE_FLAG_SET = 0x80000000u;
+
 /* Copy a battle object's facing direction onto its sprite. A null object is ignored.
  * Returns a value whose N/Z flags match the ones the original leaves: zero for a null
  * object, otherwise those left by sprite_setFlip (which also leaves C and V). */
@@ -36181,11 +36184,11 @@ static u32 sync_sprite_flip(u32 object) {
     if (object == 0)
         return 0;
 
-    u32 flip = call_object_getFlip_object_syncSpriteFlip(object).r0;
-    call_sprite_setFlip_result_object_syncSpriteFlip result = call_sprite_setFlip_object_syncSpriteFlip(flip, object);
+    u32 facing = call_object_getFlip_object_syncSpriteFlip(object).facing;
+    call_sprite_setFlip_result_object_syncSpriteFlip result = call_sprite_setFlip_object_syncSpriteFlip(facing, object);
 
     if (result.n)
-        return 0x80000000u;
+        return RESULT_NEGATIVE_FLAG_SET;
     return result.z ? 0 : 1;
 }
 

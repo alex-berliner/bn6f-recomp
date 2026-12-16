@@ -3768,18 +3768,24 @@ static inline u32 call_GetBattleEffects_battle_applyStatusTickDamage_80142B0(voi
     return R0;
 }
 
-/* Status tick: when the battle effects word has bit 3 (0x8) set, the battle
- * object takes a damage value of 10. */
-static void apply_status_tick_damage(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    u32 effects = call_GetBattleEffects_battle_applyStatusTickDamage_80142B0();
-    if (effects & 0x8)
-        battleObject->Damage = 0xA;
+/* Battle effects bit set while a damage-over-time status is active. */
+#define BATTLE_EFFECT_DAMAGE_OVER_TIME (1u << 3)
+
+/* Pending damage a damage-over-time status tick deals. This is its own name:
+ * AI_ATTACK_DAMAGE_BASE belongs to AIAttackVars.Damage, not to status ticks. */
+enum { STATUS_TICK_DAMAGE = 10 };
+
+/* Status tick: when the battle effects word has the damage-over-time bit set,
+ * the battle object takes a pending damage of STATUS_TICK_DAMAGE. */
+static void apply_status_tick_damage(BattleObject *battleObject) {
+    u32 battleEffects = call_GetBattleEffects_battle_applyStatusTickDamage_80142B0();
+    if (battleEffects & BATTLE_EFFECT_DAMAGE_OVER_TIME)
+        battleObject->Damage = STATUS_TICK_DAMAGE;
 }
 
 /* battle_applyStatusTickDamage_80142B0: r5 = battle object. No outputs. */
 Next battle_applyStatusTickDamage_80142B0(void) {
-    apply_status_tick_damage(R5);
+    apply_status_tick_damage(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

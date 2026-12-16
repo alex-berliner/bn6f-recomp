@@ -2600,7 +2600,7 @@ Next battle_tutorialRunScriptStep(void) {
 
 /* ── chatbox_setState4IfFlag80Clear_8027320 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_chatbox_mask_eFlags2009F38_result_chatbox_setState4IfFlag80Clear_8027320;
+typedef struct { u32 maskedFlags, preservedValue; } call_chatbox_mask_eFlags2009F38_result_chatbox_setState4IfFlag80Clear_8027320;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_chatbox_setState4IfFlag80Clear_8027320 call_chatbox_mask_eFlags2009F38_chatbox_setState4IfFlag80Clear_8027320(u32 r0) {
     R0 = r0;
@@ -2608,19 +2608,24 @@ static inline call_chatbox_mask_eFlags2009F38_result_chatbox_setState4IfFlag80Cl
     return (call_chatbox_mask_eFlags2009F38_result_chatbox_setState4IfFlag80Clear_8027320){ R0, R1 };
 }
 
-/* Set the chatbox state to 4 unless flag 0x80 is set.
- * chatbox: address of the chatbox object (the original's r5). */
-static void chatbox_set_state4_if_flag80_clear(u32 chatbox) {
-    u32 flagResult = call_chatbox_mask_eFlags2009F38_chatbox_setState4IfFlag80Clear_8027320(0x80).r0;
+enum {
+    CHATBOX_EVENT_FLAG_HOLD_STATE = 0x80,   /* while set, the chatbox state is left alone */
+    CHATBOX_STATE_AFTER_HOLD = 4            /* state entered once that flag is clear */
+};
 
-    if (flagResult == 0) {
-        ST16(chatbox + 2, 4);   /* state field at offset 2 */
+/* Move the chatbox on to its next state unless the hold flag is still set. */
+static void chatbox_set_state4_if_flag80_clear(Chatbox *chatbox) {
+    u32 holdFlag = call_chatbox_mask_eFlags2009F38_chatbox_setState4IfFlag80Clear_8027320(CHATBOX_EVENT_FLAG_HOLD_STATE).maskedFlags;
+
+    if (holdFlag == 0) {
+        /* The store is a halfword: it starts at the current line byte and also clears the byte after it. */
+        *(u16 *)&chatbox->CurrLine = CHATBOX_STATE_AFTER_HOLD;
     }
 }
 
 /* chatbox_setState4IfFlag80Clear_8027320(r5 = chatbox) -> none */
 Next chatbox_setState4IfFlag80Clear_8027320(void) {
-    chatbox_set_state4_if_flag80_clear(R5);
+    chatbox_set_state4_if_flag80_clear(G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 

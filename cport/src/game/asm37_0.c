@@ -2749,7 +2749,7 @@ Next navicust_NCP_Poem(void) {
 
 /* ── navicust_NCP_SlipRunr ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result;
+typedef struct { u32 first, second, third, fourth; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2762,8 +2762,12 @@ static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32
 /* NaviCust program "SlipRunner": turn the program on in the current PET's
  * stats (SetCurPETNaviStatsByte(0, 0x35, 1)). r10 is untouched and flows
  * through to SetCurPETNaviStatsByte, which reads it as its hidden argument. */
+enum {
+    NAVI_STAT_SLIP_RUNNER_FLAG = 0x35   /* byte in the navi stats that enables SlipRunner */
+};
+
 static void ncp_slip_runr_apply(void) {
-    call_SetCurPETNaviStatsByte(0, 0x35, 1);
+    call_SetCurPETNaviStatsByte(0, NAVI_STAT_SLIP_RUNNER_FLAG, 1);
 }
 
 /* inputs: r10 lr; outputs: -; clobbers: nz c v r0 r1 r2 r3 lr */
@@ -3790,20 +3794,23 @@ Next pet_clearCurNaviStatsByte63(void) {
 
 /* ── clearSelectedPETNaviStats ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats;
+typedef struct { u32 index, offset, value, scratch; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats call_SetCurPETNaviStatsByte_clearSelectedPETNaviStats(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats call_SetCurPETNaviStatsByte_clearSelectedPETNaviStats(u32 navi_index, u32 stats_offset, u32 stats_value) {
+    R0 = navi_index;
+    R1 = stats_offset;
+    R2 = stats_value;
     GUEST_CALL(SetCurPETNaviStatsByte);
     return (call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Set byte 0x28 of the current PET Navi's stats to 1.
- * r2 is left as SetCurPETNaviStatsByte returns it. */
+/* Byte offset within a NaviStats record of the flag that is set to 1 when the stats are cleared. */
+enum { NAVI_STATS_CLEARED_OFFSET = 0x28 };
+
+/* Set the cleared flag of the currently selected PET Navi's stats to 1.
+ * The value register is left as SetCurPETNaviStatsByte returns it. */
 static void clear_selected_pet_navi_stats(void) {
-    call_SetCurPETNaviStatsByte_clearSelectedPETNaviStats(0, 0x28, 1);
+    call_SetCurPETNaviStatsByte_clearSelectedPETNaviStats(0, NAVI_STATS_CLEARED_OFFSET, 1);
 }
 
 /* clearSelectedPETNaviStats() -> r2 (from the callee) */
@@ -4094,7 +4101,7 @@ Next pet_addNaviStatsByte18AndMarkField16(void) {
 
 /* ── sub_813CE7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_sub_813CE7C;
+typedef struct { u32 out_a, out_b, out_c, out_d; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_sub_813CE7C;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result_sub_813CE7C call_SetCurPETNaviStatsByte_sub_813CE7C(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -4104,11 +4111,19 @@ static inline call_SetCurPETNaviStatsByte_result_sub_813CE7C call_SetCurPETNaviS
     return (call_SetCurPETNaviStatsByte_result_sub_813CE7C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Arguments for the fixed SetCurPETNaviStatsByte call: the byte value written into
+ * the current navi's stats (the symbol name says 0x1A), and the third argument
+ * (its meaning is not yet known; it was 9 in the original call). */
+enum {
+    NAVI_STAT_BYTE_VALUE = 0x1A,
+    NAVI_STAT_SETTER_ARG = 9,
+};
+
 /* Set a byte in the current PET Navi's stats through SetCurPETNaviStatsByte,
- * with fixed arguments (0, 0x1A, 9); presumably field 0x1A is set to 9.
- * r2 is left as that routine leaves it. */
+ * with fixed arguments (0, NAVI_STAT_BYTE_VALUE, NAVI_STAT_SETTER_ARG).
+ * The output value is left as that routine leaves it. */
 static void set_cur_navi_stat_1a(void) {
-    call_SetCurPETNaviStatsByte_sub_813CE7C(0, 0x1A, 9);
+    call_SetCurPETNaviStatsByte_sub_813CE7C(0, NAVI_STAT_BYTE_VALUE, NAVI_STAT_SETTER_ARG);
 }
 
 /* sub_813CE7C() -> r2 (as left by SetCurPETNaviStatsByte) */

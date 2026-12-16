@@ -3885,7 +3885,7 @@ Next CutsceneCmd_kill_cutscene_process(void) {
 
 /* ── CutsceneCmd_set_cutscene_skip_script ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script;
+typedef struct { u32 word, stream_base, cursor; } call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script call_ReadMapScriptWord_CutsceneCmd_set_cutscene_skip_script(u32 r6, u32 r7) {
     R6 = r6;
@@ -3894,30 +3894,33 @@ static inline call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script
     return (call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script){ R4, R6, R7 };
 }
 
+/* Size of the set-cutscene-skip-script command in the map script stream, in bytes. */
+enum { SET_SKIP_SCRIPT_CMD_BYTES = 5 };
+
 /* CutsceneCmd_set_cutscene_skip_script (08037904): sets the script to run after a cutscene skip.
  * Reads a script word with ReadMapScriptWord(1, script pointer), stores it in the cutscene
- * state, and advances the script pointer past the 5-byte command. */
+ * state, and advances the script pointer past the command. */
 typedef struct {
-    u32 r4;   /* script word read */
-    u32 r7;   /* script pointer after the command */
+    u32 script_word;   /* script word read */
+    u32 script_ptr;    /* script pointer after the command */
 } CutsceneSkipScriptResult;
 
-static CutsceneSkipScriptResult set_cutscene_skip_script(u32 cutscene_state, u32 script_ptr) {
+static CutsceneSkipScriptResult set_cutscene_skip_script(CutsceneState *cutscene_state, u32 script_ptr) {
     call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script script_read = call_ReadMapScriptWord_CutsceneCmd_set_cutscene_skip_script(1, script_ptr);
 
-    ST32(cutscene_state + oCutsceneState_CutsceneScriptAfterCutsceneSkip, script_read.r4);
+    cutscene_state->CutsceneScriptAfterCutsceneSkip = script_read.word;
 
     CutsceneSkipScriptResult result;
-    result.r4 = script_read.r4;
-    result.r7 = script_read.r7 + 5;
+    result.script_word = script_read.word;
+    result.script_ptr = script_read.cursor + SET_SKIP_SCRIPT_CMD_BYTES;
     return result;
 }
 
 /* Thin adapter: r5 = cutscene state, r7 = script pointer. Returns r4 and r7; flags from r0 = 1. */
 Next CutsceneCmd_set_cutscene_skip_script(void) {
-    CutsceneSkipScriptResult result = set_cutscene_skip_script(R5, R7);
-    R4 = result.r4;
-    R7 = result.r7;
+    CutsceneSkipScriptResult result = set_cutscene_skip_script(G(CutsceneState, R5), R7);
+    R4 = result.script_word;
+    R7 = result.script_ptr;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

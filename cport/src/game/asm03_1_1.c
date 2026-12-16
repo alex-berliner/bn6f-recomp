@@ -3756,24 +3756,27 @@ Next logoScreen_handleFade_803D298(void) {
 }
 
 /* ── logoScreen_finish_803D2A6 ── */
+/* LCD control value that restores normal rendering after the logo screen. */
+enum { LCD_CONTROL_NORMAL_MODE = 0x40 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_logoScreen_finish_803D2A6(u32 r0) {
-    R0 = r0;
+static inline void call_SetRenderInfoLCDControl_logoScreen_finish_803D2A6(u32 lcd_control) {
+    R0 = lcd_control;
     GUEST_CALL(SetRenderInfoLCDControl);
 }
 
-typedef struct { u32 r2, r3; bool z, n, c, v; } call_startScreen_init_802F530_result;
+typedef struct { u32 first_result, second_result; bool is_zero, is_negative, carry, overflow; } call_startScreen_init_802F530_result;
 /* register form: generated wrapper: startScreen_init_802F530 has no typed C interface yet */
 static inline call_startScreen_init_802F530_result call_startScreen_init_802F530(void) {
     GUEST_CALL(startScreen_init_802F530);
     return (call_startScreen_init_802F530_result){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear the LCD control register to 0x40, then run the start-screen init.
+/* Set the LCD control to normal rendering, then reset the start-screen state.
  * Called as the last step of the logo screen. */
 static void logoScreen_finish(void) {
-    call_SetRenderInfoLCDControl_logoScreen_finish_803D2A6(0x40);
+    call_SetRenderInfoLCDControl_logoScreen_finish_803D2A6(LCD_CONTROL_NORMAL_MODE);
     call_startScreen_init_802F530();
 }
 
@@ -5547,29 +5550,34 @@ Next s2001c04_ComputeChecksumOfEwramRegion_803F894(void) {
 
 /* ── info_copyTimestampToWorkArea_803F8B2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyBytes_result_info_copyTimestampToWorkArea_803F8B2;
+typedef struct {
+    u32 remaining_count;   /* count left over after the copy */
+    u32 last_value;        /* value left behind after the copy */
+} call_CopyBytes_result_info_copyTimestampToWorkArea_803F8B2;
 /* register form: generated wrapper: CopyBytes has no typed C interface yet */
-static inline call_CopyBytes_result_info_copyTimestampToWorkArea_803F8B2 call_CopyBytes_info_copyTimestampToWorkArea_803F8B2(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_CopyBytes_result_info_copyTimestampToWorkArea_803F8B2 call_CopyBytes_info_copyTimestampToWorkArea_803F8B2(u32 source, u32 destination, u32 byte_count) {
+    R0 = source;
+    R1 = destination;
+    R2 = byte_count;
     GUEST_CALL(CopyBytes);
     return (call_CopyBytes_result_info_copyTimestampToWorkArea_803F8B2){ R2, R3 };
 }
 
 /* Copy the 20-byte timestamp text into the toolkit's work area.
- * The destination is the toolkit's S2001c04 buffer plus 0x6C. */
-#define TIMESTAMP_WORK_OFFSET 0x6C
-#define TIMESTAMP_BYTES       0x14
+ * The destination is the S2001c04 buffer plus the timestamp slot position.
+ * bn6f has no member for the S2001c04 field at this position, so the
+ * destination is computed from the struct pointer as an address. */
+#define TIMESTAMP_BUFFER_POS  0x6C   /* position of the timestamp slot inside S2001c04 */
+#define TIMESTAMP_BYTES       0x14   /* length of the timestamp text */
 
-static void copy_timestamp_to_work_area(u32 toolkit) {
-    u32 work_area = LD32(toolkit + oToolkit_S2001c04_Ptr) + TIMESTAMP_WORK_OFFSET;
+static void copy_timestamp_to_work_area(void) {
+    u32 work_area = (u32)eToolkit.S2001c04_Ptr + TIMESTAMP_BUFFER_POS;
     call_CopyBytes_info_copyTimestampToWorkArea_803F8B2(A_EXE6_InfoText_timestamp, work_area, TIMESTAMP_BYTES);
 }
 
-/* info_copyTimestampToWorkArea_803F8B2(r10 = toolkit) -> nothing */
+/* info_copyTimestampToWorkArea_803F8B2 -> nothing; the toolkit is the global eToolkit */
 Next info_copyTimestampToWorkArea_803F8B2(void) {
-    copy_timestamp_to_work_area(R10);
+    copy_timestamp_to_work_area();
     RETURN_TO_CALLER();
 }
 

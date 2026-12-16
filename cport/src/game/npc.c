@@ -1520,7 +1520,12 @@ static inline u32 call_ReadNPCScriptHalfword_NPCCommand_play_sound(u32 addr) {
     return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_NPCCommand_play_sound;
+/* The values PlaySoundEffect leaves behind; only the script position is used here. */
+typedef struct {
+    u32 value_a, value_b, value_c, value_d, value_e;
+    u32 script_pos;
+    u32 value_f, value_g;
+} call_PlaySoundEffect_result_NPCCommand_play_sound;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_NPCCommand_play_sound call_PlaySoundEffect_NPCCommand_play_sound(u32 r0, u32 r2) {
     R0 = r0;
@@ -1529,14 +1534,17 @@ static inline call_PlaySoundEffect_result_NPCCommand_play_sound call_PlaySoundEf
     return (call_PlaySoundEffect_result_NPCCommand_play_sound){ R1, R2, R3, R4, R5, R6, R7, R10 };
 }
 
+/* An NPC play-sound command is one opcode byte plus a halfword sound ID. */
+#define NPC_PLAY_SOUND_COMMAND_BYTES 3
+
 /* NPCCommand_play_sound (0x0809F048): plays the sound effect whose ID is the
  * halfword following the command in the NPC script, then advances the script
- * position past the 3-byte command. Returns the new script position. */
-static u32 npc_command_play_sound(u32 script_pos, u32 r2_in) {
+ * position past the command. Returns the new script position. */
+static u32 npc_command_play_sound(u32 script_pos, u32 effect_arg) {
     u32 sound_id = call_ReadNPCScriptHalfword_NPCCommand_play_sound(script_pos + 1);
-    call_PlaySoundEffect_result_NPCCommand_play_sound after_play = call_PlaySoundEffect_NPCCommand_play_sound(sound_id, r2_in);
-    /* Advance from the position PlaySoundEffect left in r6, as the original does. */
-    return after_play.r6 + 3;
+    call_PlaySoundEffect_result_NPCCommand_play_sound after_play = call_PlaySoundEffect_NPCCommand_play_sound(sound_id, effect_arg);
+    /* Advance from the script position PlaySoundEffect left behind, as the original does. */
+    return after_play.script_pos + NPC_PLAY_SOUND_COMMAND_BYTES;
 }
 
 /* NPCCommand_play_sound(r2 = r2, r6 = script position) -> r6 */
@@ -1706,7 +1714,7 @@ static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_color_shader(u32 add
     return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
-typedef struct { u32 r3; } call_sprite_setColorShader_result;
+typedef struct { u32 result; } call_sprite_setColorShader_result;
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
 static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r0, u32 r5) {
     R0 = r0;
@@ -1715,16 +1723,19 @@ static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r
     return (call_sprite_setColorShader_result){ R3 };
 }
 
+/* Size of the set-color-shader command in the script: opcode byte plus 16-bit operand. */
+enum { NPC_SET_COLOR_SHADER_COMMAND_BYTES = 3 };
+
 /* NPC script command: set the color shader of the NPC sprite.
  * Reads a halfword operand at script+1, applies it as the sprite's color shader,
  * and returns the script pointer advanced past the 3-byte command. */
 static u32 npc_set_color_shader(u32 script, u32 sprite) {
     u32 shader = call_ReadNPCScriptHalfword_NPCCommand_set_color_shader(script + 1);
     call_sprite_setColorShader(shader, sprite);
-    return script + 3;
+    return script + NPC_SET_COLOR_SHADER_COMMAND_BYTES;
 }
 
-/* NPCCommand_set_color_shader(r5 = sprite, r6 = script pointer) -> r6 = next command */
+/* NPCCommand_set_color_shader(sprite, script pointer) -> next command */
 Next NPCCommand_set_color_shader(void) {
     R6 = npc_set_color_shader(R6, R5);
     RETURN_TO_CALLER();
@@ -2361,7 +2372,18 @@ static inline u32 call_ReadNPCScriptHalfword_NPCCommand_play_music(u32 addr) {
     return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMusic_result;
+/* Field names are the callee's role where known: `cursor` is the script cursor it passes back.
+ * The others have no known meaning yet, so they are named by position only. */
+typedef struct {
+    u32 status;
+    u32 echoed_arg;
+    u32 scratch_a;
+    u32 scratch_b;
+    u32 kept_context;
+    u32 cursor;
+    u32 scratch_c;
+    u32 toolkit;
+} call_PlayMusic_result;
 /* register form: generated wrapper: PlayMusic has no typed C interface yet */
 static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
     R0 = r0;
@@ -2373,37 +2395,27 @@ static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
 /* NPCCommand_play_music: 0809F36E-0809F37E THUMB, bn6f npc.s:2780
  *
  * Script command: reads a halfword from the NPC script at (cursor + 1) and
- * plays it as a song, then advances the script cursor by 3 bytes.
- * Returns the callee's r2, r5, r10 and the advanced cursor in r6.
+ * plays it as a song, then advances the script cursor past the command.
+ * Returns the advanced cursor. The callee's other outputs are left in place
+ * by the adapter, as the original leaves them.
  */
-typedef struct {
-    u32 r2;
-    u32 r5;
-    u32 r6;
-    u32 r10;
-} NPCPlayMusicResult;
+enum {
+    NPC_PLAY_MUSIC_COMMAND_BYTES = 3   /* size of the play-music command in the script */
+};
 
-static NPCPlayMusicResult npc_command_play_music(u32 script_cursor, u32 arg2) {
+static u32 npc_command_play_music(u32 script_cursor, u32 arg2) {
     /* The song is the halfword that follows the command byte. */
     u32 song = call_ReadNPCScriptHalfword_NPCCommand_play_music(script_cursor + 1);
 
     /* PlayMusic takes the song as a u8, so only the low byte is used there. */
     call_PlayMusic_result played = call_PlayMusic(song, arg2);
 
-    NPCPlayMusicResult out;
-    out.r2 = played.r2;
-    out.r5 = played.r5;
-    out.r6 = played.r6 + 3;   /* skip the 3-byte command */
-    out.r10 = played.r10;
-    return out;
+    /* Skip the whole command. */
+    return played.cursor + NPC_PLAY_MUSIC_COMMAND_BYTES;
 }
 
 Next NPCCommand_play_music(void) {
-    NPCPlayMusicResult res = npc_command_play_music(R6, R2);
-    R2 = res.r2;
-    R5 = res.r5;
-    R6 = res.r6;
-    R10 = res.r10;
+    R6 = npc_command_play_music(R6, R2);
     RETURN_TO_CALLER();
 }
 

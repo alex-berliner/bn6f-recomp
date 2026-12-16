@@ -10,7 +10,7 @@
 
 /* ── sub_80950B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result;
+typedef struct { u32 entry_address, lookup_scratch_a, lookup_scratch_b; } call_getIndexed20ByteTableEntry_80355DE_result;
 /* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
 static inline call_getIndexed20ByteTableEntry_80355DE_result call_getIndexed20ByteTableEntry_80355DE(u32 r0) {
     R0 = r0;
@@ -18,19 +18,23 @@ static inline call_getIndexed20ByteTableEntry_80355DE_result call_getIndexed20By
     return (call_getIndexed20ByteTableEntry_80355DE_result){ R0, R1, R2 };
 }
 
-/* Look up entry 0x19 of the 20-byte-entry table and store the resulting word
- * at offset 0x34 of the caller's object.
- * r1 and r2 are left as the table lookup returns them. */
-static void load_table_entry_0x19(u32 object) {
-    call_getIndexed20ByteTableEntry_80355DE_result entry =
-        call_getIndexed20ByteTableEntry_80355DE(0x19);
+enum {
+    DEFAULT_SCRIPT_TABLE_INDEX = 0x19    /* which 20-byte table entry this cutscene uses */
+};
 
-    ST32(object + 0x34, entry.r0);
+/* Point the cutscene's default script table at its entry in the 20-byte-entry table.
+ * The object is taken to be the cutscene state: inferred from the routine's
+ * cutscene role and the field at this position, not confirmed by the symbols. */
+static void load_default_script_table(CutsceneState *cutscene) {
+    call_getIndexed20ByteTableEntry_80355DE_result entry =
+        call_getIndexed20ByteTableEntry_80355DE(DEFAULT_SCRIPT_TABLE_INDEX);
+
+    cutscene->DefaultScriptTable = entry.entry_address;
 }
 
-/* sub_80950B8(r5 = object) -> flags of 0 (Z set), r1/r2 from the table lookup */
+/* sub_80950B8(r5 = cutscene state) -> flags of 0 (Z set), r1/r2 from the table lookup */
 Next sub_80950B8(void) {
-    load_table_entry_0x19(R5);
+    load_default_script_table(G(CutsceneState, R5));
     SET_FLAGS_NZ(0);    /* the original ends with `mov r0, #0` */
     RETURN_TO_CALLER();
 }
@@ -86,7 +90,7 @@ Next copy_setHeaderTemplateRow1(void) {
 
 /* ── sub_80958BC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80958BC;
+typedef struct { u32 EntryPtr, Aux1, Aux2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80958BC;
 /* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
 static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80958BC call_getIndexed20ByteTableEntry_80355DE_sub_80958BC(u32 r0) {
     R0 = r0;
@@ -95,20 +99,18 @@ static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80958BC call_ge
 }
 
 #define TABLE_ENTRY_INDEX 0x1B
-/* Field of the caller's struct (r5) that holds the looked-up entry. */
-#define OBJECT_TABLE_ENTRY_OFFSET 0x34
 
-/* Look up entry 0x1B of the 20-byte-entry table and store its first result word in the object. */
-static void load_table_entry_1b(u32 object) {
+/* Look up entry 0x1B of the 20-byte-entry table and store its entry pointer in the cutscene state. */
+static void load_table_entry_1b(CutsceneState *cutscene) {
     call_getIndexed20ByteTableEntry_80355DE_result_sub_80958BC entry =
         call_getIndexed20ByteTableEntry_80355DE_sub_80958BC(TABLE_ENTRY_INDEX);
 
-    ST32(object + OBJECT_TABLE_ENTRY_OFFSET, entry.r0);
+    cutscene->DefaultScriptTable = entry.EntryPtr;
 }
 
-/* sub_80958BC(r5 = object) -> r1, r2 as left by the table lookup; Z set */
+/* sub_80958BC(cutscene state = R5) -> R1, R2 as left by the table lookup; Z set */
 Next sub_80958BC(void) {
-    load_table_entry_1b(R5);
+    load_table_entry_1b(G(CutsceneState, R5));
     SET_FLAGS_NZ(0);    /* the original ends with `mov r0, #0` */
     RETURN_TO_CALLER();
 }
