@@ -2644,7 +2644,7 @@ Next navicust_NCP_SneakRun(void) {
 
 /* ── navicust_NCP_OilBody ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_OilBody;
+typedef struct { u32 result_a, result_b, result_c, result_d; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_OilBody;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_OilBody call_SetCurPETNaviStatsByte_navicust_NCP_OilBody(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2654,9 +2654,14 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_OilBody call_SetCu
     return (call_SetCurPETNaviStatsByte_result_navicust_NCP_OilBody){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+enum {
+    NAVI_STATS_OIL_BODY_BYTE_OFFSET = 0x27, /* NaviStats byte written by the OilBody program */
+    NAVI_STATS_OIL_BODY_VALUE = 2,          /* value written into that byte */
+};
+
 /* NaviCust program "OilBody": sets byte 0x27 of the current PET Navi's stats to 2. */
 static void apply_oil_body(void) {
-    call_SetCurPETNaviStatsByte_navicust_NCP_OilBody(0, 0x27, 2);
+    call_SetCurPETNaviStatsByte_navicust_NCP_OilBody(0, NAVI_STATS_OIL_BODY_BYTE_OFFSET, NAVI_STATS_OIL_BODY_VALUE);
 }
 
 Next navicust_NCP_OilBody(void) {

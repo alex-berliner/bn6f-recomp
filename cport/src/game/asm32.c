@@ -9867,7 +9867,7 @@ Next ai_pickRandomPanelEffectCheck(void) {
 
 /* ── battle_pickAllianceParamPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel;
+typedef struct { u32 param_word, args_ptr; } call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel call_GetAllianceDependentPanelParamArgs_battle_pickAllianceParamPanel(u32 r3, u32 r5) {
     R3 = r3;
@@ -9876,7 +9876,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickAlliance
     return (call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1; } call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel;
+typedef struct { u32 chosen_panel, search_status; } call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel;
 /* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
 static inline call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel call_panelFlagCheck_8015D80_battle_pickAllianceParamPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -9890,27 +9890,30 @@ static inline call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel c
 }
 
 /* Pick a panel for the battle object, searching with the panel-flag parameters
- * that match its alliance. Returns the search's r0/r1 results. */
-static call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel pick_alliance_param_panel(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * that match its alliance. Returns the search's two results.
+ * The wrappers take the object's guest address as a number, so it is taken back
+ * from the pointer here; check that this round trip matches G() on the test build. */
+static call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel pick_alliance_param_panel(BattleObject *object) {
+    u32 object_address = (u32)(uintptr_t)object;
     u32 panel_x = object->PanelX;
     u32 panel_y = object->PanelY;
 
     /* choose the parameter arguments according to the object's alliance */
     call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel params =
-        call_GetAllianceDependentPanelParamArgs_battle_pickAllianceParamPanel(A_byte_8114160, object_addr);
+        call_GetAllianceDependentPanelParamArgs_battle_pickAllianceParamPanel(A_byte_8114160, object_address);
 
-    return call_panelFlagCheck_8015D80_battle_pickAllianceParamPanel(panel_x, panel_y, params.r2, params.r3,
-                                       A_byte_8114150, object_addr);
+    return call_panelFlagCheck_8015D80_battle_pickAllianceParamPanel(panel_x, panel_y, params.param_word, params.args_ptr,
+                                       A_byte_8114150, object_address);
 }
 
-/* battle_pickAllianceParamPanel(r5 = battle object) -> r0, r1 */
+/* battle_pickAllianceParamPanel: picks a panel for the battle object in the adapter's input */
 Next battle_pickAllianceParamPanel(void) {
-    u32 saved_r4 = R4;   /* r4 carries a table to the panel search; the caller's value is kept */
-    call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel result = pick_alliance_param_panel(R5);
-    R0 = result.r0;
-    R1 = result.r1;
-    R4 = saved_r4;
+    u32 preserved_table = R4;   /* the caller's table pointer is kept */
+    call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel result =
+        pick_alliance_param_panel(G(BattleObject, R5));
+    R0 = result.chosen_panel;
+    R1 = result.search_status;
+    R4 = preserved_table;
     RETURN_TO_CALLER();
 }
 
@@ -10841,45 +10844,43 @@ Next battle_advanceAttackAnimStep_8115404(void) {
 
 /* ── ai_attackVarsTimerTick16 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r5, r7; } call_ai_spawnHopRearEffect_result;
+typedef struct { u32 effect_result, actor, attack_vars; } call_ai_spawnHopRearEffect_result;
 /* register form: generated wrapper: ai_spawnHopRearEffect has no typed C interface yet */
-static inline call_ai_spawnHopRearEffect_result call_ai_spawnHopRearEffect(u32 r5) {
-    R5 = r5;
+static inline call_ai_spawnHopRearEffect_result call_ai_spawnHopRearEffect(u32 actor) {
+    R5 = actor;
     GUEST_CALL(ai_spawnHopRearEffect);
     return (call_ai_spawnHopRearEffect_result){ R1, R5, R7 };
 }
 
-/* Countdown timer in the AI attack-vars block: each tick decrements the byte at
- * oAIAttackVars_TimerOrCycles; when it reaches 0 it is reloaded to 0x10 and
- * ai_spawnHopRearEffect runs (which may update r1, r5 and r7). On the plain
- * countdown path the original leaves r1, r5 and r7 untouched, so r1 is passed
- * in and returned unchanged on that path. */
+/* Frames between hop-rear effect spawns: the countdown restarts from this value. */
+#define HOP_REAR_PERIOD_FRAMES 0x10
+
+/* Countdown timer in the AI attack-vars block: each tick decrements TimerOrCycles;
+ * when it reaches 0 it is reloaded to HOP_REAR_PERIOD_FRAMES and
+ * ai_spawnHopRearEffect runs (which may update effect_result, actor and attack_vars).
+ * On the plain countdown path the original leaves the effect result and the actor
+ * untouched, so they are passed in and returned unchanged on that path. */
 typedef struct {
-    u32 r1;
-    u32 r5;
-    u32 r7;
+    u32 effect_result;
+    u32 actor;
+    u32 attack_vars;
 } AttackVarsTickResult;
 
-static AttackVarsTickResult ai_attackVarsTimerTick16_tick(u32 r1, u32 r5, AIAttackVars *vars) {
-    u32 timer = vars->TimerOrCycles;
+static AttackVarsTickResult ai_attackVarsTimerTick16_tick(u32 effect_result, u32 actor, AIAttackVars *vars) {
+    if (--vars->TimerOrCycles != 0)     /* still counting down */
+        return (AttackVarsTickResult){ effect_result, actor, (uintptr_t)vars };
 
-    timer -= 1;
-    vars->TimerOrCycles = timer;
-
-    if (timer != 0)                      /* still counting down */
-        return (AttackVarsTickResult){ r1, r5, (uintptr_t)vars };
-
-    vars->TimerOrCycles = 0x10;   /* reload the timer */
-    call_ai_spawnHopRearEffect_result fx = call_ai_spawnHopRearEffect(r5);
-    return (AttackVarsTickResult){ fx.r1, fx.r5, fx.r7 };
+    vars->TimerOrCycles = HOP_REAR_PERIOD_FRAMES;   /* reload the timer */
+    call_ai_spawnHopRearEffect_result fx = call_ai_spawnHopRearEffect(actor);
+    return (AttackVarsTickResult){ fx.effect_result, fx.actor, fx.attack_vars };
 }
 
-/* ai_attackVarsTimerTick16(r5 = ?, r7 = attack vars, lr = return) -> r1 r5 r7 */
+/* (actor, attack vars, return address) -> effect result, actor, attack vars */
 Next ai_attackVarsTimerTick16(void) {
     AttackVarsTickResult res = ai_attackVarsTimerTick16_tick(R1, R5, G(AIAttackVars, R7));
-    R1 = res.r1;
-    R5 = res.r5;
-    R7 = res.r7;
+    R1 = res.effect_result;
+    R5 = res.actor;
+    R7 = res.attack_vars;
     RETURN_TO_CALLER();
 }
 
@@ -12456,25 +12457,26 @@ Next battle_reloadObjectSprite_8116A04(void) {
 
 /* ── battleObject_setCurStateAndQueueOamForShadow_8116A28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result;
+typedef struct { u32 battle_object; } call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result;
 /* register form: generated wrapper: battle_queueOamEntriesForBattleObjectStateShadow_8116A44 has no typed C interface yet */
 static inline call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44(void) {
     GUEST_CALL(battle_queueOamEntriesForBattleObjectStateShadow_8116A44);
     return (call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result){ R5 };
 }
 
-/* Store state 8 into the object's byte at +8 when the byte at statePtr is 8,
- * then queue the shadow's OAM entries. Returns r5 as the queueing call leaves it. */
-static u32 set_cur_state_and_queue_shadow_oam(u32 battleObject, u32 statePtr) {
-    if (LD8(statePtr) == 8)
-        ST8(battleObject + 8, 8);
-    return call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44().r5;
+/* Set the object's CurState to destroy when the state byte the caller points at
+ * already says destroy, then queue the shadow's OAM entries.
+ * Returns the battle object as the queueing call leaves it. */
+static u32 set_cur_state_and_queue_shadow_oam(BattleObject *battle_object, u8 *state_byte) {
+    if (*state_byte == CUR_STATE_DESTROY)
+        battle_object->CurState = CUR_STATE_DESTROY;
+    return call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44().battle_object;
 }
 
 /* battleObject_setCurStateAndQueueOamForShadow_8116A28 (08116A28):
  * inputs r5 = battle object, r7 = pointer to its state byte; output r5. */
 Next battleObject_setCurStateAndQueueOamForShadow_8116A28(void) {
-    R5 = set_cur_state_and_queue_shadow_oam(R5, R7);
+    R5 = set_cur_state_and_queue_shadow_oam(G(BattleObject, R5), G(u8, R7));
     RETURN_TO_CALLER();
 }
 
@@ -15140,7 +15142,7 @@ Next sub_8117A84(void) {
 
 /* ── folder_CountChipsOfCodeOrSkipEntry_8117AA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_GetChipCountOfCode_result;
+typedef struct { u32 chip_count, count_work_a, count_work_b, count_state_a, count_state_b, row_position, count_work_c; } call_GetChipCountOfCode_result;
 /* register form: generated wrapper: GetChipCountOfCode has no typed C interface yet */
 static inline call_GetChipCountOfCode_result call_GetChipCountOfCode(u32 r0, u32 r1) {
     R0 = r0;
@@ -15149,7 +15151,7 @@ static inline call_GetChipCountOfCode_result call_GetChipCountOfCode(u32 r0, u32
     return (call_GetChipCountOfCode_result){ R0, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r6, r7; } call_copyTwoDigitNumberTiles_8117B94_result_folder_CountChipsOfCodeOrSkipEntry_8117AA0;
+typedef struct { u32 digit_work_a, row_position, digit_work_b; } call_copyTwoDigitNumberTiles_8117B94_result_folder_CountChipsOfCodeOrSkipEntry_8117AA0;
 /* register form: generated wrapper: copyTwoDigitNumberTiles_8117B94 has no typed C interface yet */
 static inline call_copyTwoDigitNumberTiles_8117B94_result_folder_CountChipsOfCodeOrSkipEntry_8117AA0 call_copyTwoDigitNumberTiles_8117B94_folder_CountChipsOfCodeOrSkipEntry_8117AA0(u32 r0, u32 r6) {
     R0 = r0;
@@ -15160,45 +15162,51 @@ static inline call_copyTwoDigitNumberTiles_8117B94_result_folder_CountChipsOfCod
 
 /* folder_CountChipsOfCodeOrSkipEntry_8117AA0 (08117AA0, THUMB, bn6f asm32.s:20397)
  *
- * If the chip code (r1) is 0x1A or below, count the chips of that code and
- * draw the two-digit count. Otherwise skip the entry by advancing r6 by 0x40.
- * r4 and r5 are returned unchanged on the skip path. */
+ * If the chip code is LAST_COUNTED_CHIP_CODE or below, count the chips of that
+ * code and draw the two-digit count. Otherwise skip the entry by advancing the
+ * row position by one folder entry. state_a and state_b are returned unchanged
+ * on the skip path. */
+
+enum {
+    LAST_COUNTED_CHIP_CODE = 0x1A,
+    FOLDER_ENTRY_BYTES = 0x40,
+};
 
 typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
+    u32 state_a;
+    u32 state_b;
+    u32 row_position;
 } ChipCountResult;
 
-static ChipCountResult count_chips_or_skip_entry(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6) {
+static ChipCountResult count_chips_or_skip_entry(u32 search_bag_index, u32 chip_code, u32 state_a, u32 state_b, u32 row_position) {
     ChipCountResult res;
 
-    /* Codes above 0x1A are not counted: just move on to the next folder row. */
-    if ((s32)r1 > (s32)0x1A) {
-        res.r4 = r4;
-        res.r5 = r5;
-        res.r6 = r6 + 0x40;
+    /* Codes above the last counted code are not counted: move on to the next folder row. */
+    if ((s32)chip_code > LAST_COUNTED_CHIP_CODE) {
+        res.state_a = state_a;
+        res.state_b = state_b;
+        res.row_position = row_position + FOLDER_ENTRY_BYTES;
         return res;
     }
 
-    /* GetChipCountOfCode returns the count in r0 and the row position in r6. */
-    call_GetChipCountOfCode_result count = call_GetChipCountOfCode(r0, r1);
+    /* GetChipCountOfCode returns the chip count and the row position to draw at. */
+    call_GetChipCountOfCode_result count = call_GetChipCountOfCode(search_bag_index, chip_code);
 
     /* Draw the count at the row position. */
     call_copyTwoDigitNumberTiles_8117B94_result_folder_CountChipsOfCodeOrSkipEntry_8117AA0 drawn =
-        call_copyTwoDigitNumberTiles_8117B94_folder_CountChipsOfCodeOrSkipEntry_8117AA0(count.r0, count.r6);
+        call_copyTwoDigitNumberTiles_8117B94_folder_CountChipsOfCodeOrSkipEntry_8117AA0(count.chip_count, count.row_position);
 
-    res.r4 = count.r4;
-    res.r5 = count.r5;
-    res.r6 = drawn.r6;
+    res.state_a = count.count_state_a;
+    res.state_b = count.count_state_b;
+    res.row_position = drawn.row_position;
     return res;
 }
 
 Next folder_CountChipsOfCodeOrSkipEntry_8117AA0(void) {
     ChipCountResult res = count_chips_or_skip_entry(R0, R1, R4, R5, R6);
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
+    R4 = res.state_a;
+    R5 = res.state_b;
+    R6 = res.row_position;
     RETURN_TO_CALLER();
 }
 

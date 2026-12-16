@@ -1924,28 +1924,31 @@ Next battle_beastSpUpdateStep_8086EA8(void) {
 }
 
 /* ── battle_spawnType6MapObject_8086ED8 ── */
+/* Map object type that battle_spawnType6MapObject_8086ED8 spawns. */
+enum { BATTLE_SPAWN_MAP_OBJECT_TYPE = 6 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline void call_SpawnOverworldMapObject_sub_8086ED8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
+static inline void call_SpawnOverworldMapObject_sub_8086ED8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
+    R0 = arg0;
+    R1 = arg1;
+    R2 = arg2;
+    R3 = arg3;
+    R4 = arg4;
     GUEST_CALL(SpawnOverworldMapObject);
 }
 
-/* Spawn overworld map object type 6 with all-zero parameters. The caller's r4
- * is passed through to the spawner unchanged.
- * The spawner overwrites r5, which the original saves and restores around the
- * call. This function takes the caller's r5 value and returns it so the
- * adapter can write it back. */
-static u32 spawn_map_object_type6(u32 spawn_arg, u32 saved_r5) {
-    call_SpawnOverworldMapObject_sub_8086ED8(6, 0, 0, 0, spawn_arg);
-    return saved_r5;
+/* Spawn an overworld map object of the battle spawn type with all-zero
+ * parameters. The caller's object ID is passed to the spawner unchanged.
+ * The spawner also returns the new object's slot in the register that holds
+ * the caller's value, so the caller's value is passed in and returned here
+ * for the adapter to write back. */
+static u32 spawn_map_object_type6(u32 object_id, u32 caller_value) {
+    call_SpawnOverworldMapObject_sub_8086ED8(BATTLE_SPAWN_MAP_OBJECT_TYPE, 0, 0, 0, object_id);
+    return caller_value;
 }
 
-/* battle_spawnType6MapObject_8086ED8(r4 = spawn argument); r4-r7 end as on entry */
+/* battle_spawnType6MapObject_8086ED8(object ID in, caller value preserved) */
 Next battle_spawnType6MapObject_8086ED8(void) {
     R5 = spawn_map_object_type6(R4, R5);
     RETURN_TO_CALLER();

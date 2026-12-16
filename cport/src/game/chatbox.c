@@ -2252,7 +2252,7 @@ Next chatbox_8041090(void) {
 
 /* ── chatbox_closeAndReset_80410F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_chatbox_clearFlags_3e_result_chatbox_closeAndReset_80410F8;
+typedef struct { u32 flagsAfterClear; } call_chatbox_clearFlags_3e_result_chatbox_closeAndReset_80410F8;
 /* register form: generated wrapper: chatbox_clearFlags_3e has no typed C interface yet */
 static inline call_chatbox_clearFlags_3e_result_chatbox_closeAndReset_80410F8 call_chatbox_clearFlags_3e_chatbox_closeAndReset_80410F8(u32 r0, u32 r5) {
     R0 = r0;
@@ -2261,18 +2261,24 @@ static inline call_chatbox_clearFlags_3e_result_chatbox_closeAndReset_80410F8 ca
     return (call_chatbox_clearFlags_3e_result_chatbox_closeAndReset_80410F8){ R1 };
 }
 
+/* Flags cleared on close: the "window open" and "text finished" bits. */
+#define CHATBOX_CLOSE_CLEAR_MASK 0x101
+/* Open state after close: fully closed. */
+#define CHATBOX_STATE_CLOSED 3
+
 /* chatbox_closeAndReset_80410F8: 080410F8-0804110C THUMB, bn6f chatbox.s:2922.
  * Clears the chatbox flags (mask 0x101), marks the chatbox as closed (state 3),
- * and returns 1 in r0. Flags are not outputs; callers do not read them. */
-static u32 chatbox_close_and_reset(u32 chatbox) {
-    call_chatbox_clearFlags_3e_chatbox_closeAndReset_80410F8(0x101, chatbox);
-    ST8(chatbox + oChatbox_OpenState_10, 3);
+ * and returns 1 in r0. Flags are not outputs; callers do not read them.
+ * The flag-clear wrapper takes the chatbox's guest address, so it is passed too. */
+static u32 chatbox_close_and_reset(struct Chatbox *box, u32 chatboxAddr) {
+    call_chatbox_clearFlags_3e_chatbox_closeAndReset_80410F8(CHATBOX_CLOSE_CLEAR_MASK, chatboxAddr);
+    box->OpenState_10 = CHATBOX_STATE_CLOSED;
     return 1;
 }
 
 /* inputs: r5 (chatbox), lr. outputs: r0. preserved: r1. */
 Next chatbox_closeAndReset_80410F8(void) {
-    R0 = chatbox_close_and_reset(R5);
+    R0 = chatbox_close_and_reset(G(struct Chatbox, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -2462,7 +2468,7 @@ Next chatbox_ClearEntryWaitFlagAndAdvanceEntry_80411BC(void) {
 
 /* ── chatbox_cmdSetEventFlag_8041218 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_SetEventFlag_result;
+typedef struct { u32 leftover_value, leftover_scratch, leftover_pointer; } call_SetEventFlag_result;
 /* register form: generated wrapper: SetEventFlag has no typed C interface yet */
 static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
     R0 = r0;
@@ -2470,23 +2476,24 @@ static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
     return (call_SetEventFlag_result){ R0, R1, R3 };
 }
 
-/* Event-flag table: word entries start at +0x4C from the table base, indexed by the command's flag byte. */
-#define CHATBOX_EVENT_FLAG_TABLE_OFFSET 0x4C
+/* Layout of the "set event flag" script command. */
+enum {
+    SET_EVENT_FLAG_CMD_PARAM_POS = 2, /* byte naming which text parameter holds the flag */
+    SET_EVENT_FLAG_CMD_SIZE = 3
+};
 
-/* Read the flag index from the command (byte at +2), look up its word in the table
- * at r5, and set that event flag. Returns the command pointer advanced past this
- * 3-byte command. */
-static u32 chatbox_cmd_set_event_flag(u32 cmd_ptr, u32 table_base) {
-    u32 index = (u32)LD8(cmd_ptr + 2);
-    u32 entry_addr = table_base + (index << 2) + CHATBOX_EVENT_FLAG_TABLE_OFFSET;
-    call_SetEventFlag(LD32(entry_addr));
-    return cmd_ptr + 3;
+/* Set the event flag whose number is stored in the chatbox text parameter chosen
+ * by the command. Returns the command's length so the script can move past it. */
+static u32 chatbox_cmd_set_event_flag(const u8 *cmd, const Chatbox *chatbox) {
+    u32 param_index = cmd[SET_EVENT_FLAG_CMD_PARAM_POS];
+    call_SetEventFlag((&chatbox->TextParam1)[param_index]);
+    return SET_EVENT_FLAG_CMD_SIZE;
 }
 
-/* chatbox_cmdSetEventFlag_8041218: r4 = command pointer, r5 = table base -> r4 advanced by 3.
+/* chatbox_cmdSetEventFlag_8041218: r4 = command pointer, r5 = chatbox -> r4 advanced past the command.
  * r3 is left as SetEventFlag returns it. */
 Next chatbox_cmdSetEventFlag_8041218(void) {
-    R4 = chatbox_cmd_set_event_flag(R4, R5);
+    R4 += chatbox_cmd_set_event_flag(G(u8, R4), G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4842,7 +4849,7 @@ Next chatbox_FD_sound(void) {
 
 /* ── chatbox_PlayScriptSoundCue_80422D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_PlayScriptSoundCue_80422D4;
+typedef struct { u32 scratch_a, sound_param, scratch_b, script_cursor, kept_a, kept_b, kept_c, toolkit; } call_PlaySoundEffect_result_chatbox_PlayScriptSoundCue_80422D4;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_chatbox_PlayScriptSoundCue_80422D4 call_PlaySoundEffect_chatbox_PlayScriptSoundCue_80422D4(u32 r0, u32 r2) {
     R0 = r0;
@@ -4851,33 +4858,37 @@ static inline call_PlaySoundEffect_result_chatbox_PlayScriptSoundCue_80422D4 cal
     return (call_PlaySoundEffect_result_chatbox_PlayScriptSoundCue_80422D4){ R1, R2, R3, R4, R5, R6, R7, R10 };
 }
 
-/* chatbox_PlayScriptSoundCue_80422D4 (080422D4): the script command's sound id is
- * the little-endian 16-bit value at cursor+2. Play it, then advance the cursor
- * past the 4-byte command. Returns the new cursor.
- *
- * r2 is not touched before the call, so the value it had on entry is passed to
- * PlaySoundEffect unchanged, as the generated wrapper expects. The r1 the original
- * sets for the call is not among the wrapper's inputs, so it is not forwarded. */
-static u32 play_script_sound_cue(u32 script_cursor, u32 entry_r2) {
-    u32 low_byte = (u32)LD8(script_cursor + 2);
-    u32 high_byte = (u32)LD8(script_cursor + 3);
-    u32 sound_id = low_byte | (high_byte << 8);
+/* Byte layout of the chatbox script's sound cue command. */
+enum {
+    SOUND_CUE_ID_LOW_BYTE = 2,
+    SOUND_CUE_ID_HIGH_BYTE = 3,
+    SOUND_CUE_COMMAND_SIZE = 4
+};
 
-    /* The callee's r4 comes back in the result, and the script cursor advances from it. */
-    call_PlaySoundEffect_result_chatbox_PlayScriptSoundCue_80422D4 played = call_PlaySoundEffect_chatbox_PlayScriptSoundCue_80422D4(sound_id, entry_r2);
-    return played.r4 + 4;
+/* chatbox_PlayScriptSoundCue_80422D4 (080422D4): play the sound effect named by the
+ * script command (a little-endian 16-bit id), then return the script cursor advanced
+ * past the command. The sound parameter is handed to PlaySoundEffect unchanged. */
+static u32 play_script_sound_cue(const u8 *command, u32 sound_param) {
+    u32 id_low = command[SOUND_CUE_ID_LOW_BYTE];
+    u32 id_high = command[SOUND_CUE_ID_HIGH_BYTE];
+    u32 sound_id = id_low | (id_high << 8);
+
+    /* The cursor advances from the value the sound call hands back. */
+    call_PlaySoundEffect_result_chatbox_PlayScriptSoundCue_80422D4 played =
+        call_PlaySoundEffect_chatbox_PlayScriptSoundCue_80422D4(sound_id, sound_param);
+    return played.script_cursor + SOUND_CUE_COMMAND_SIZE;
 }
 
 /* chatbox_PlayScriptSoundCue_80422D4: r4 = script cursor, r2 = entry value -> r0 = 1, r4 = next cursor */
 Next chatbox_PlayScriptSoundCue_80422D4(void) {
-    R4 = play_script_sound_cue(R4, R2);
+    R4 = play_script_sound_cue(G(u8, R4), R2);
     R0 = 1;
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_cmdPlayMusic_80422E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMusic_result;
+typedef struct { u32 scratch, leftover_a, leftover_b, script_addr, saved_a, saved_b, saved_c, toolkit; } call_PlayMusic_result;
 /* register form: generated wrapper: PlayMusic has no typed C interface yet */
 static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
     R0 = r0;
@@ -4886,34 +4897,35 @@ static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
     return (call_PlayMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
 }
 
-/* Register results of chatbox_cmdPlayMusic_80422E8 (r0 r2 r3 r4 r5 r6 r7 r10). */
+/* Byte layout of the "play music" script command. */
+enum {
+    PLAY_MUSIC_SONG_LOW = 2,  /* song index, low byte */
+    PLAY_MUSIC_SONG_HIGH = 3, /* song index, high byte */
+    PLAY_MUSIC_LENGTH = 4     /* size of the whole command */
+};
+
 typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r10;
-} ChatboxMusicRegs;
+    u32 completed;        /* 1: the command is done */
+    u32 next_script_addr; /* address of the following command */
+} PlayMusicCommandResult;
 
-/* Play the 16-bit song index stored at script_ptr+2 (low byte) and script_ptr+3 (high byte).
- * Advances the script pointer past this 4-byte command and reports success (1). */
-static ChatboxMusicRegs chatbox_cmd_play_music(u32 script_ptr, u32 r2_in) {
-    u32 song = LD8(script_ptr + 2) | (LD8(script_ptr + 3) << 8);
-    call_PlayMusic_result played = call_PlayMusic(song, r2_in);
+/* Play the song named by the script command and advance the script past it.
+ * inherited_value is handed on to PlayMusic unchanged. */
+static PlayMusicCommandResult chatbox_cmd_play_music(const u8 *script, u32 inherited_value) {
+    u32 song = script[PLAY_MUSIC_SONG_LOW] | (script[PLAY_MUSIC_SONG_HIGH] << 8);
+    call_PlayMusic_result played = call_PlayMusic(song, inherited_value);
 
-    ChatboxMusicRegs out;
-    out.r0 = 1;                      /* command completed */
-    out.r2 = played.r2;
-    out.r3 = played.r3;
-    out.r4 = played.r4 + 4;          /* skip the 4-byte command */
-    out.r5 = played.r5;
-    out.r6 = played.r6;
-    out.r7 = played.r7;
-    out.r10 = played.r10;
-    return out;
+    PlayMusicCommandResult result;
+    result.completed = 1;
+    result.next_script_addr = played.script_addr + PLAY_MUSIC_LENGTH;
+    return result;
 }
 
 /* chatbox_cmdPlayMusic_80422E8: 080422E8-080422FC THUMB, bn6f chatbox.s:5554 */
 Next chatbox_cmdPlayMusic_80422E8(void) {
-    ChatboxMusicRegs out = chatbox_cmd_play_music(R4, R2);
-    R0 = out.r0, R2 = out.r2, R3 = out.r3, R4 = out.r4;
-    R5 = out.r5, R6 = out.r6, R7 = out.r7, R10 = out.r10;
+    PlayMusicCommandResult out = chatbox_cmd_play_music(G(u8, R4), R2);
+    R0 = out.completed;
+    R4 = out.next_script_addr;
     RETURN_TO_CALLER();
 }
 
@@ -5763,7 +5775,7 @@ Next chatbox_80426A8(void) {
 
 /* ── chatbox_setFlag0x1000AndAdvanceStep_80426E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_chatbox_setflags_3e_result_chatbox_setFlag0x1000AndAdvanceStep_80426E0;
+typedef struct { u32 FlagWord; } call_chatbox_setflags_3e_result_chatbox_setFlag0x1000AndAdvanceStep_80426E0;
 /* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
 static inline call_chatbox_setflags_3e_result_chatbox_setFlag0x1000AndAdvanceStep_80426E0 call_chatbox_setflags_3e_chatbox_setFlag0x1000AndAdvanceStep_80426E0(u32 r0, u32 r5) {
     R0 = r0;
@@ -5772,17 +5784,36 @@ static inline call_chatbox_setflags_3e_result_chatbox_setFlag0x1000AndAdvanceSte
     return (call_chatbox_setflags_3e_result_chatbox_setFlag0x1000AndAdvanceStep_80426E0){ R1 };
 }
 
-/* chatbox_setFlag0x1000AndAdvanceStep_80426E0: sets flag mask 0x1000 via
- * chatbox_setflags_3e (r5 passed through), then advances the step counter by 2.
- * Returns the advanced step; the caller gets r0 = 1. */
-static u32 chatbox_set_flag_and_advance(u32 step, u32 extra) {
-    call_chatbox_setflags_3e_chatbox_setFlag0x1000AndAdvanceStep_80426E0(0x1000, extra);
-    return step + 2;
+/* Constants of the chatbox step handler. */
+enum {
+    CHATBOX_STEP_FLAG = 0x1000,  /* chatbox flag word bit raised by this step */
+    CHATBOX_STEP_ADVANCE = 2     /* amount the step pointer moves forward */
+};
+
+/* Result of the step: the advanced step and the flag word the callee returned.
+ * The adapter writes the flag word back to the guest register the callee left it in. */
+typedef struct {
+    u32 step;
+    u32 flag_word;
+} ChatboxStepResult_chatbox_setFlag0x1000AndAdvanceStep_80426E0;
+
+/* Raises the step flag through chatbox_setflags_3e (flag_param passed through),
+ * then advances the step by CHATBOX_STEP_ADVANCE. */
+static ChatboxStepResult_chatbox_setFlag0x1000AndAdvanceStep_80426E0 chatbox_set_flag_and_advance(u32 step, u32 flag_param) {
+    call_chatbox_setflags_3e_result_chatbox_setFlag0x1000AndAdvanceStep_80426E0 set_result =
+        call_chatbox_setflags_3e_chatbox_setFlag0x1000AndAdvanceStep_80426E0(CHATBOX_STEP_FLAG, flag_param);
+    ChatboxStepResult_chatbox_setFlag0x1000AndAdvanceStep_80426E0 result;
+    result.step = step + CHATBOX_STEP_ADVANCE;
+    result.flag_word = set_result.FlagWord;
+    return result;
 }
 
-/* r4 = step, r5 = extra argument -> r0 = 1, r4 = advanced step */
+/* step = current step, flag_param = argument for chatbox_setflags_3e
+ * -> returns 1 (continue), step advanced, flag word as left by the callee */
 Next chatbox_setFlag0x1000AndAdvanceStep_80426E0(void) {
-    R4 = chatbox_set_flag_and_advance(R4, R5);
+    ChatboxStepResult_chatbox_setFlag0x1000AndAdvanceStep_80426E0 result = chatbox_set_flag_and_advance(R4, R5);
+    R4 = result.step;
+    R1 = result.flag_word;
     R0 = 1;
     RETURN_TO_CALLER();
 }

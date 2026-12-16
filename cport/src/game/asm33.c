@@ -861,40 +861,44 @@ Next sub_812365C(void) {
 }
 
 /* ── battleObject_advanceStateIfSpriteFlagged_8123678 ── */
+/* Object state written by the sprite-flag check: the object is advanced. */
+enum { OBJECT_STATE_ADVANCED = 4 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; bool z, n; } call_sprite_testFrameParamsMaskC0_81190F8_result;
+typedef struct { BattleObject *object; bool z, n; } call_sprite_testFrameParamsMaskC0_81190F8_result;
 /* register form: generated wrapper: sprite_testFrameParamsMaskC0_81190F8 has no typed C interface yet */
 static inline call_sprite_testFrameParamsMaskC0_81190F8_result call_sprite_testFrameParamsMaskC0_81190F8(u32 r0) {
     R0 = r0;
     GUEST_CALL(sprite_testFrameParamsMaskC0_81190F8);
-    return (call_sprite_testFrameParamsMaskC0_81190F8_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_sprite_testFrameParamsMaskC0_81190F8_result){ G(BattleObject, R5), ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r5; } call_sub_8123D70_result;
+typedef struct { BattleObject *object; } call_sub_8123D70_result;
 /* register form: generated wrapper: battleObject_refreshSlotForStatusIndex_8123D70 has no typed C interface yet */
-static inline call_sub_8123D70_result call_sub_8123D70(u32 r5) {
-    R5 = r5;
+static inline call_sub_8123D70_result call_sub_8123D70(BattleObject *object) {
+    R5 = (u32)(uintptr_t)object;   /* guest address of the object */
     GUEST_CALL(battleObject_refreshSlotForStatusIndex_8123D70);
-    return (call_sub_8123D70_result){ R5 };
+    return (call_sub_8123D70_result){ G(BattleObject, R5) };
 }
 
-/* battleObject_advanceStateIfSpriteFlagged_8123678: if sprite_testFrameParamsMaskC0_81190F8(0) sets Z, return its r5 unchanged.
- * Otherwise set the byte at r5+3 to 4 and return the result of battleObject_refreshSlotForStatusIndex_8123D70(r5).
- * Returns the new r5 value. */
-static u32 run_sprite_if_flagged(void) {
+/* battleObject_advanceStateIfSpriteFlagged_8123678: if the sprite test reports the object as not flagged,
+ * return the object unchanged. Otherwise set the object's ListIndex byte to the advanced state
+ * and return the object returned by battleObject_refreshSlotForStatusIndex_8123D70.
+ * Returns the object. */
+static BattleObject *run_sprite_if_flagged(void) {
     call_sprite_testFrameParamsMaskC0_81190F8_result test =
         call_sprite_testFrameParamsMaskC0_81190F8(0);
 
     if (test.z)
-        return test.r5;
+        return test.object;
 
-    ST8(test.r5 + 3, 4);
-    return call_sub_8123D70(test.r5).r5;
+    test.object->ListIndex = OBJECT_STATE_ADVANCED;
+    return call_sub_8123D70(test.object).object;
 }
 
 /* battleObject_advanceStateIfSpriteFlagged_8123678(r5 r10 lr) -> r5 */
 Next battleObject_advanceStateIfSpriteFlagged_8123678(void) {
-    R5 = run_sprite_if_flagged();
+    R5 = (u32)(uintptr_t)run_sprite_if_flagged();
     RETURN_TO_CALLER();
 }
 

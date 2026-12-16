@@ -2162,28 +2162,32 @@ Next battle_confirmSpawnPanelWrap(void) {
 }
 
 /* ── sub_81335D8 ── */
+/* Chatbox event flag bit tested before updating an object (bit of eFlags2009F38). */
+static const u32 CHATBOX_EVENT_FLAG = 0x80;
+/* Object state set while the chatbox flag is up. */
+static const u8 OBJECT_STATE_CHATBOX = 4;
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81335D8;
+typedef struct { u32 flag_bits, aux; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81335D8;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_81335D8 call_chatbox_mask_eFlags2009F38_sub_81335D8(u32 r0) {
-    R0 = r0;
+static inline call_chatbox_mask_eFlags2009F38_result_sub_81335D8 call_chatbox_mask_eFlags2009F38_sub_81335D8(u32 flag_mask) {
+    R0 = flag_mask;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
     return (call_chatbox_mask_eFlags2009F38_result_sub_81335D8){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* sub_81335D8: if chatbox_mask_eFlags2009F38(0x80) reports the flag clear
- * (Z clear), do nothing. Otherwise set the byte at obj+2 to 4 and copy the
- * byte at obj+0xD into obj+3. */
-static void update_chatbox_state_fields(u32 obj) {
-    if (!call_chatbox_mask_eFlags2009F38_sub_81335D8(0x80).z)
+/* If the chatbox flag is clear, do nothing. Otherwise set the object's
+ * state to the chatbox state and copy its move sub-state into the list index. */
+static void update_chatbox_state_fields(BattleObject *obj) {
+    if (!call_chatbox_mask_eFlags2009F38_sub_81335D8(CHATBOX_EVENT_FLAG).z)
         return;
-    ST8(obj + 2, 4);
-    ST8(obj + 3, LD8(obj + 0xD));
+    obj->Type = OBJECT_STATE_CHATBOX;
+    obj->ListIndex = obj->MoveSubState;
 }
 
 /* sub_81335D8(r5 = object) */
 Next sub_81335D8(void) {
-    update_chatbox_state_fields(R5);
+    update_chatbox_state_fields(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4778,7 +4782,7 @@ Next battleObject_runActionShieldOrStatusEffect_81345D4(void) {
 
 /* ── battle_spawnFixedArgEffect_wrapper_81345E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_battleObject_updateShieldOrStatusEffect_813468C_result;
+typedef struct { u32 first, second, third; } call_battleObject_updateShieldOrStatusEffect_813468C_result;
 /* register form: generated wrapper: battleObject_updateShieldOrStatusEffect_813468C has no typed C interface yet */
 static inline call_battleObject_updateShieldOrStatusEffect_813468C_result call_battleObject_updateShieldOrStatusEffect_813468C_battle_spawnFixedArgEffect_wrapper_81345E8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -4792,48 +4796,61 @@ static inline call_battleObject_updateShieldOrStatusEffect_813468C_result call_b
     return (call_battleObject_updateShieldOrStatusEffect_813468C_result){ R1, R2, R3 };
 }
 
-/* Result of battle_spawnFixedArgEffect_wrapper_81345E8: the callee's r1-r3, plus the
- * caller's r4-r6, which the original restores from its stack pop. */
+/* Fixed spawn position (x, y), the two effect parameters and the flag word passed with this effect.
+ * The effect parameters are not named in the game data yet (42 and 19 in the summary). */
+enum {
+    EFFECT_SPAWN_X = 0xF0,
+    EFFECT_SPAWN_Y = 0x20,
+    EFFECT_PARAM_FIRST = 0x2A,
+    EFFECT_PARAM_SECOND = 0x13,
+    EFFECT_FLAG_BIT30 = 0x40000000,
+};
+
+/* Result of battle_spawnFixedArgEffect_wrapper: the callee's three results, plus the
+ * three values the caller keeps, which the original restores from its stack pop. */
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6;
+    u32 first, second, third;
+    u32 kept_a, kept_b, kept_c;
 } spawn_fixed_arg_result;
 
 /* Spawn the fixed-argument battle effect. Calls the shield/status-effect updater with
- * fixed position and effect parameters, the effect table byte_81331F4, the caller's r5,
- * and the flag word 0x40000000. The caller's r4, r5 and r6 are restored by the original's
- * pop, so they are passed in and returned unchanged; only the callee's r1-r3 are results.
- * Note: the disassembly comment on the r6 literal reads =0x0, but the translation uses
- * 0x40000000. Kept as before; verify against the ROM. */
-static spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 r4_entry, u32 r5_entry, u32 r6_entry) {
+ * the fixed spawn position and parameters, the effect table byte_81331F4, the
+ * caller's effect context, and the flag word. The three kept values are passed in and
+ * returned unchanged; only the callee's three results are new. The disassembly comment
+ * on the flag literal reads 0, but the translation uses bit 30. Kept as before; verify
+ * against the ROM. */
+static spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u32 effect_context, u32 kept_c) {
     call_battleObject_updateShieldOrStatusEffect_813468C_result fx =
         call_battleObject_updateShieldOrStatusEffect_813468C_battle_spawnFixedArgEffect_wrapper_81345E8(
-            0xF0, 0x20, 0x2A, 0x13, A_byte_81331F4, r5_entry, 0x40000000);
+            EFFECT_SPAWN_X, EFFECT_SPAWN_Y,
+            EFFECT_PARAM_FIRST, EFFECT_PARAM_SECOND,
+            A_byte_81331F4, effect_context, EFFECT_FLAG_BIT30);
 
     spawn_fixed_arg_result out;
-    out.r1 = fx.r1;
-    out.r2 = fx.r2;
-    out.r3 = fx.r3;
-    out.r4 = r4_entry;
-    out.r5 = r5_entry;
-    out.r6 = r6_entry;
+    out.first = fx.first;
+    out.second = fx.second;
+    out.third = fx.third;
+    out.kept_a = kept_a;
+    out.kept_b = effect_context;
+    out.kept_c = kept_c;
     return out;
 }
 
-/* battle_spawnFixedArgEffect_wrapper_81345E8: r5 r10 lr -> r1 r2 r3 (r4-r7 preserved) */
+/* Entry point: the typed inputs come from the original's registers and the results go back to them. */
 Next battle_spawnFixedArgEffect_wrapper_81345E8(void) {
     spawn_fixed_arg_result res = battle_spawnFixedArgEffect_wrapper(R4, R5, R6);
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
+    R1 = res.first;
+    R2 = res.second;
+    R3 = res.third;
+    R4 = res.kept_a;
+    R5 = res.kept_b;
+    R6 = res.kept_c;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_applyShieldStatusEffect_81345FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_813468C_result;
+typedef struct { u32 result, out1, out2, out3; bool z, n, c, v; } call_sub_813468C_result;
 /* register form: generated wrapper: battleObject_updateShieldOrStatusEffect_813468C has no typed C interface yet */
 static inline call_sub_813468C_result call_sub_813468C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -4847,17 +4864,28 @@ static inline call_sub_813468C_result call_sub_813468C(u32 r0, u32 r1, u32 r2, u
     return (call_sub_813468C_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battleObject_applyShieldStatusEffect_81345FC: fixed-argument front end for battleObject_updateShieldOrStatusEffect_813468C.
+/* Fixed arguments of the shield/status effect update. The roles are not yet
+ * known from the code, so they are named by position. */
+enum {
+    SHIELD_EFFECT_ARG_1 = 0x5A,
+    SHIELD_EFFECT_ARG_2 = 0x20,
+    SHIELD_EFFECT_ARG_3 = 0x20,
+    SHIELD_EFFECT_ARG_4 = 0x13,
+};
+
+/* Flag word passed to the update: bit 30 set. */
+static const u32 SHIELD_EFFECT_FLAG_WORD = 1u << 30;
+
+/* battleObject_applyShieldStatusEffect_81345FC: fixed-argument front end for
+ * battleObject_updateShieldOrStatusEffect_813468C.
  *
- * It always invokes the callee with r0=0x5A, r1=r2=0x20, r3=0x13,
- * r4=&byte_81331F4 (data table address) and r6=0x40000000 (the literal
- * pooled at byte_81346FC), forwarding the caller's r5 untouched.  Everything
- * the caller sees afterwards - r0-r3 and the NZCV flags - is whatever
- * battleObject_updateShieldOrStatusEffect_813468C left behind.
+ * It calls the shield/status effect update with the same fixed argument
+ * set, the data table byte_81331F4, the flag word above, and the caller's
+ * sixth argument forwarded untouched. The results and condition flags the
+ * caller sees afterwards are whatever the callee left behind.
  *
- * The original keeps the caller's own r4-r7 alive across the call with
- * push {r4-r7} / pop {r4-r7}, because r4 and r6 are reused to carry the
- * callee's arguments, so the caller's values have to be put back afterwards. */
+ * The caller's four saved values are kept aside across the call and handed
+ * back afterwards, because the callee's arguments overwrite them. */
 
 /* register form: the original's pop {r4-r7} restores the caller's r4-r7
  * after the call; typed C may not assign guest registers outside the
@@ -4869,13 +4897,20 @@ static void pop_saved_r4_to_r7(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 sav
     R7 = saved_r7;
 }
 
-static void run_sub_81345FC_body(u32 caller_r4, u32 caller_r5, u32 caller_r6, u32 caller_r7) {
-    /* bl battleObject_updateShieldOrStatusEffect_813468C with the fixed argument set; r0-r3 and the flags come
-     * straight back from the callee, so nothing is copied here. */
-    call_sub_813468C(0x5A, 0x20, 0x20, 0x13, A_byte_81331F4, caller_r5, 0x40000000);
+static void run_sub_81345FC_body(u32 caller_saved_a, u32 forwarded_arg, u32 caller_saved_b, u32 caller_saved_c) {
+    /* call battleObject_updateShieldOrStatusEffect_813468C with the fixed argument set; its results and
+     * condition flags are left as the callee leaves them, so nothing is copied here. */
+    call_sub_813468C(
+        SHIELD_EFFECT_ARG_1,
+        SHIELD_EFFECT_ARG_2,
+        SHIELD_EFFECT_ARG_3,
+        SHIELD_EFFECT_ARG_4,
+        A_byte_81331F4,       /* data table of the shield/status effect */
+        forwarded_arg,        /* forwarded from the caller */
+        SHIELD_EFFECT_FLAG_WORD);
 
-    /* pop {r4-r7}: hand the caller's registers back unchanged. */
-    pop_saved_r4_to_r7(caller_r4, caller_r5, caller_r6, caller_r7);
+    /* hand the caller's saved values back unchanged. */
+    pop_saved_r4_to_r7(caller_saved_a, forwarded_arg, caller_saved_b, caller_saved_c);
 }
 
 /* battleObject_applyShieldStatusEffect_81345FC(r5 forwarded, r10 untouched) -> r0 r1 r2 r3 nz c v lr from the callee */
@@ -7147,7 +7182,7 @@ Next battle_setupPETNavis_8135314(void) {
 
 /* ── battleObject_alignRowOffsetCheckSN3_81353DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5; } call_battle_alignRowCheck_81348DC_result;
+typedef struct { u32 check_result, check_context; } call_battle_alignRowCheck_81348DC_result;
 /* register form: generated wrapper: battle_alignRowCheck_81348DC has no typed C interface yet */
 static inline call_battle_alignRowCheck_81348DC_result call_battle_alignRowCheck_81348DC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -7160,38 +7195,59 @@ static inline call_battle_alignRowCheck_81348DC_result call_battle_alignRowCheck
     return (call_battle_alignRowCheck_81348DC_result){ R2, R5 };
 }
 
+/* Fixed arguments of the row-alignment check. Their game meanings are not known yet,
+ * so they are named by position and keep the original's values. */
+enum {
+    ALIGN_CHECK_ARG_FIRST = 0x24,
+    ALIGN_CHECK_ARG_SECOND = 0xA5,
+    ALIGN_CHECK_ARG_THIRD = 0x28,
+    ALIGN_CHECK_ARG_FOURTH = 4,
+    ALIGN_PANEL_COLUMN = 6,
+};
+
 /* battleObject_alignRowOffsetCheckSN3_81353DC: 081353DC-081353F0 THUMB, bn6f asm36.s:11230
- * Calls battle_alignRowCheck_81348DC with fixed arguments (0x24, 0xA5, 0x28, 4, 6, r5).
- * The original pops its saved r4 on return, so r4 comes back as it was on entry. */
+ * Calls battle_alignRowCheck_81348DC with fixed arguments and the panel column 6.
+ * The original pops its saved value on return, so the caller's value comes back as it was on entry. */
 typedef struct {
-    u32 r2;
-    u32 r4;
-    u32 r5;
+    u32 check_result;
+    u32 preserved_value;
+    u32 check_context;
 } align_row_offset_result;
 
-static align_row_offset_result battleObject_alignRowOffsetCheckSN3(u32 entry_r4, u32 r5_in) {
+static align_row_offset_result battleObject_alignRowOffsetCheckSN3(u32 preserved_value, u32 check_context_in) {
     call_battle_alignRowCheck_81348DC_result res =
-        call_battle_alignRowCheck_81348DC(0x24, 0xA5, 0x28, 4, 6, r5_in);
+        call_battle_alignRowCheck_81348DC(ALIGN_CHECK_ARG_FIRST, ALIGN_CHECK_ARG_SECOND,
+                                          ALIGN_CHECK_ARG_THIRD, ALIGN_CHECK_ARG_FOURTH,
+                                          ALIGN_PANEL_COLUMN, check_context_in);
 
     align_row_offset_result out;
-    out.r2 = res.r2;
-    out.r4 = entry_r4;   /* restored from the stack by the original's pop {r4,pc} */
-    out.r5 = res.r5;
+    out.check_result = res.check_result;
+    out.preserved_value = preserved_value;   /* restored from the stack by the original's pop */
+    out.check_context = res.check_context;
     return out;
 }
 
 /* battleObject_alignRowOffsetCheckSN3_81353DC: inputs r5 lr, outputs r2 r4 r5 */
 Next battleObject_alignRowOffsetCheckSN3_81353DC(void) {
     align_row_offset_result res = battleObject_alignRowOffsetCheckSN3(R4, R5);
-    R2 = res.r2;
-    R4 = res.r4;
-    R5 = res.r5;
+    R2 = res.check_result;
+    R4 = res.preserved_value;
+    R5 = res.check_context;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_aiRunTurnHandler_81353F0 ── */
+/* Panel-range routine arguments. Their game meaning is not yet known, so they are
+ * named by position. PANEL_RANGE_COUNT is the number of panels the routine checks. */
+enum {
+    PANEL_RANGE_ARG_0 = 0x24,
+    PANEL_RANGE_ARG_1 = 0xA5,
+    PANEL_RANGE_ARG_2 = 0x28,
+    PANEL_RANGE_COUNT = 6
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_battle_aiCheckPanelRangeAndDoAttack_8134930_result_battle_aiRunTurnHandler_81353F0;
+typedef struct { u32 result; } call_battle_aiCheckPanelRangeAndDoAttack_8134930_result_battle_aiRunTurnHandler_81353F0;
 /* register form: generated wrapper: battle_aiCheckPanelRangeAndDoAttack_8134930 has no typed C interface yet */
 static inline call_battle_aiCheckPanelRangeAndDoAttack_8134930_result_battle_aiRunTurnHandler_81353F0 call_battle_aiCheckPanelRangeAndDoAttack_8134930_battle_aiRunTurnHandler_81353F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
     R0 = r0;
@@ -7205,11 +7261,18 @@ static inline call_battle_aiCheckPanelRangeAndDoAttack_8134930_result_battle_aiR
     return (call_battle_aiCheckPanelRangeAndDoAttack_8134930_result_battle_aiRunTurnHandler_81353F0){ R2 };
 }
 
-/* Forwards the turn to the panel-range attack routine with fixed parameters
- * (0x24, 0xA5, 0x28, count 6). Returns the routine's r2. */
-static u32 battle_ai_run_turn(u32 panel_context, u32 arg_r1, u32 arg_r5) {
+/* Forwards the turn to the panel-range attack routine. The first three arguments are
+ * fixed (PANEL_RANGE_ARG_0..2), then the sub-mode, the panel count and the turn argument.
+ * Returns the routine's result. */
+static u32 battle_ai_run_turn(u32 panel_context, u32 sub_mode, u32 turn_arg) {
     return call_battle_aiCheckPanelRangeAndDoAttack_8134930_battle_aiRunTurnHandler_81353F0(
-        0x24, 0xA5, 0x28, arg_r1, 6, arg_r5, panel_context).r2;
+        PANEL_RANGE_ARG_0,
+        PANEL_RANGE_ARG_1,
+        PANEL_RANGE_ARG_2,
+        sub_mode,
+        PANEL_RANGE_COUNT,
+        turn_arg,
+        panel_context).result;
 }
 
 /* battle_aiRunTurnHandler_81353F0 (r0 = panel context, r1 = arg, r5 = arg) -> r2.
@@ -13988,6 +14051,9 @@ Next isFolderSlotInUse_81377EC(void) {
 }
 
 /* ── clearChipGiftRecordAndTakeChipsSlot0_8137808 ── */
+/* Size in bytes of the chip gift record at unk_20018EC. */
+enum { CHIP_GIFT_RECORD_BYTES = 4 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
 static inline void call_ZeroFillByByte_clearChipGiftRecordAndTakeChipsSlot0_8137808(u32 r0, u32 r1) {
@@ -13996,7 +14062,8 @@ static inline void call_ZeroFillByByte_clearChipGiftRecordAndTakeChipsSlot0_8137
     GUEST_CALL(ZeroFillByByte);
 }
 
-typedef struct { u32 r6, r7; } call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_result_clearChipGiftRecordAndTakeChipsSlot0_8137808;
+/* The summary does not yet say what the two results hold, so they keep neutral names. */
+typedef struct { u32 ResultA, ResultB; } call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_result_clearChipGiftRecordAndTakeChipsSlot0_8137808;
 /* register form: generated wrapper: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C has no typed C interface yet */
 static inline call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_result_clearChipGiftRecordAndTakeChipsSlot0_8137808 call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_clearChipGiftRecordAndTakeChipsSlot0_8137808(u32 r0) {
     R0 = r0;
@@ -14005,12 +14072,12 @@ static inline call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_resul
 }
 
 /* clearChipGiftRecordAndTakeChipsSlot0_8137808 (0x08137808):
- * Zero the 4-byte chip gift record at unk_20018EC, then run the
- * chip-take routine with argument 0. The callee's r6/r7 results are
+ * Zero the chip gift record at unk_20018EC, then run the
+ * chip-take routine with argument 0. The callee's results are
  * left in place as the original leaves them; r4 is restored by the
  * original's pop, so it is not written here. */
 static void clear_chip_gift_record_and_take_slot0(void) {
-    call_ZeroFillByByte_clearChipGiftRecordAndTakeChipsSlot0_8137808(A_unk_20018EC, 4);
+    call_ZeroFillByByte_clearChipGiftRecordAndTakeChipsSlot0_8137808(A_unk_20018EC, CHIP_GIFT_RECORD_BYTES);
     call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_clearChipGiftRecordAndTakeChipsSlot0_8137808(0);
 }
 

@@ -7377,34 +7377,41 @@ Next battle_dispatchAiSubState_8129658(void) {
 }
 
 /* ── chatbox_waitFadeThenAdvance_812968C ── */
+/* Chatbox flag bit cleared once the screen fade has finished, and the sub-state the chatbox advances to. */
+enum {
+    CHATBOX_FLAG_FADE_WAIT = 0x40,
+    CHATBOX_SUBSTATE_AFTER_FADE = 4,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_812968C;
+typedef struct { u32 fade_slot_active, fade_slot_aux1, fade_slot_aux3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_812968C;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_sub_812968C call_IsScreenFadeActive_sub_812968C(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result_sub_812968C){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_chatbox_clear_eFlags2009F38_result;
+typedef struct { u32 remaining_flags, scratch2; } call_chatbox_clear_eFlags2009F38_result;
 /* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2009F38(u32 r0) {
-    R0 = r0;
+static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2009F38(u32 flag_mask) {
+    R0 = flag_mask;
     GUEST_CALL(chatbox_clear_eFlags2009F38);
     return (call_chatbox_clear_eFlags2009F38_result){ R1, R2 };
 }
 
-/* Clears the chatbox flags and marks the object at 'object' (r5) when no screen fade
- * is in progress. Z set from IsScreenFadeActive means the original's beq skips the work. */
-static void clear_chatbox_after_fade(u32 object) {
+/* Clears the chatbox fade-wait flag and moves the chatbox to its advance sub-state
+ * when no screen fade is in progress. Z set from IsScreenFadeActive means the
+ * fade is still running, so nothing is done. */
+static void clear_chatbox_after_fade(Chatbox *chatbox) {
     if (call_IsScreenFadeActive_sub_812968C().z)
         return;
-    call_chatbox_clear_eFlags2009F38(0x40);
-    ST8(object + 3, 4);
+    call_chatbox_clear_eFlags2009F38(CHATBOX_FLAG_FADE_WAIT);
+    chatbox->SubState = CHATBOX_SUBSTATE_AFTER_FADE;
 }
 
-/* chatbox_waitFadeThenAdvance_812968C(r5 = object) -> none */
+/* chatbox_waitFadeThenAdvance_812968C(chatbox = R5) -> none */
 Next chatbox_waitFadeThenAdvance_812968C(void) {
-    clear_chatbox_after_fade(R5);
+    clear_chatbox_after_fade(G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
