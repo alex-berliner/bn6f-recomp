@@ -74974,7 +74974,7 @@ Next aiAttack_reservePanelAndWindupStep_81059C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8105A2C ── */
+/* ── aiAttack_startMoveAndArmHitTimer_8105A2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_object_removePanelReserve_result_sub_8105A2C;
 /* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
@@ -75055,8 +75055,8 @@ static void run_attack_step_sub_8105A2C(u32 object, u32 attackVars) {
         tick_attack_timer_sub_8105A2C(attackVars);
 }
 
-/* sub_8105A2C(r5 = battle object, r7 = AI attack vars); outputs r1 r3 are left by the calls */
-Next sub_8105A2C(void) {
+/* aiAttack_startMoveAndArmHitTimer_8105A2C(r5 = battle object, r7 = AI attack vars); outputs r1 r3 are left by the calls */
+Next aiAttack_startMoveAndArmHitTimer_8105A2C(void) {
     run_attack_step_sub_8105A2C(R5, R7);
     RETURN_TO_CALLER();
 }
