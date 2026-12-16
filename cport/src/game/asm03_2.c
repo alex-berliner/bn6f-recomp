@@ -5174,27 +5174,30 @@ Next packShopChipLists_8048DF8(void) {
 
 /* ── shop_addStockEntry_kind4_8048F88 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r12; bool z, n, c, v; } call_shop_addItemStockEntry_result;
+typedef struct { u32 result, stock_cursor, stock_end, items_left, aux_8, aux_9, aux_12; bool z, n, c, v; } call_shop_addItemStockEntry_result;
 /* register form: generated wrapper: shop_addItemStockEntry has no typed C interface yet */
-static inline call_shop_addItemStockEntry_result call_shop_addItemStockEntry(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_shop_addItemStockEntry_result call_shop_addItemStockEntry(u32 entry_kind, u32 item_table) {
+    R0 = entry_kind;
+    R1 = item_table;
     GUEST_CALL(shop_addItemStockEntry);
     return (call_shop_addItemStockEntry_result){ R0, R1, R2, R3, R8, R9, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Stock entry kind for an item described by an item table. */
+enum { STOCK_ENTRY_KIND_ITEM_TABLE = 4 };
+
 /* shop_addStockEntry_kind4_8048F88 — shop stock setup: register one stock entry for the item
  * described by the table at byte_8048BE4 (entry kind 4), then return.
  *
- * Everything the caller observes — r0-r3, r8, r9, r12 and the NZCV flags —
- * is exactly what shop_addItemStockEntry leaves behind, and the wrapper's
- * guest execution already put those values in place, so nothing is written
- * back here. lr likewise keeps whatever shop_addItemStockEntry's own bls
- * left in it (the original's pop {pc} does not touch lr), so it must NOT be
- * overwritten with this function's own bl return address. r4-r7 are pushed
+ * Everything the caller observes (the result values, the stock cursor and end values,
+ * the auxiliary values and the condition flags) is exactly what shop_addItemStockEntry
+ * leaves behind, and the wrapper's guest execution already put those values in place,
+ * so nothing is written back here. The link value also keeps whatever
+ * shop_addItemStockEntry's own branch-with-link left in it, so it must NOT be
+ * overwritten with this function's own return address. The saved registers are pushed
  * and popped untouched by the original and are preserved the same way. */
 void add_stock_entry_kind4(void) {
-    call_shop_addItemStockEntry(4u /* entry kind */, A_byte_8048BE4 /* item table */);
+    call_shop_addItemStockEntry(STOCK_ENTRY_KIND_ITEM_TABLE, A_byte_8048BE4);
 }
 
 Next shop_addStockEntry_kind4_8048F88(void) {

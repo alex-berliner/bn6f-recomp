@@ -3248,7 +3248,11 @@ Next GiveBugfrags(void) {
 
 /* ── bugfrags_syncProtectedCounters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_encryption_bugfrags_8006fd0_result;
+typedef struct {
+    u32 protectedBugfrags;                 /* the protected BugFrag count the check returns */
+    u32 extra1, extra2, extra3, extra4, extra5, extra6, extra7;   /* other check outputs, not used here */
+    bool z, n, c, v;
+} call_encryption_bugfrags_8006fd0_result;
 /* register form: generated wrapper: encryption_bugfrags_8006fd0 has no typed C interface yet */
 static inline call_encryption_bugfrags_8006fd0_result call_encryption_bugfrags_8006fd0(void) {
     GUEST_CALL(encryption_bugfrags_8006fd0);
@@ -3263,20 +3267,20 @@ static inline void call_encryption_bugfrags_8006fac(void) {
 
 /* If the protected bugfrag counter passes its check, copy the value it returns
  * into the game state, then run the counter's follow-up routine (8006fac).
- * r0, r2, r3, r6 and r7 are left as the last callee set them. */
-static void sync_protected_bugfrags(u32 toolkit) {
-    call_encryption_bugfrags_8006fd0_result counter = call_encryption_bugfrags_8006fd0();
+ * The outputs left by the last callee are kept as they are. */
+static void sync_protected_bugfrags(void) {
+    call_encryption_bugfrags_8006fd0_result check = call_encryption_bugfrags_8006fd0();
 
-    if (!counter.z)   /* Z clear: the check failed, leave the saved value alone */
+    if (!check.z)   /* Z clear: the check failed, leave the saved value alone */
         return;
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST32(gameState + oGameState_ProtectedBugfrags, counter.r0);
+    GameState *state = eToolkit.GameStatePtr;
+    state->ProtectedBugfrags = check.protectedBugfrags;
     call_encryption_bugfrags_8006fac();
 }
 
 Next bugfrags_syncProtectedCounters(void) {
-    sync_protected_bugfrags(R10);
+    sync_protected_bugfrags();
     RETURN_TO_CALLER();
 }
 
@@ -5009,6 +5013,9 @@ Next resetAndInitStruct200BC30_803EBC8(void) {
 }
 
 /* ── sub_803EF60 ── */
+/* Byte size of the state buffer that sub_803EF7C returns. */
+enum { STATE_BUFFER_BYTES = 0x100 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_link_state_word_34(void);
 /* generated wrapper: sub_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
@@ -5016,7 +5023,7 @@ static inline u32 call_sub_803EF7C(void) {
     return read_link_state_word_34();
 }
 
-typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_ZeroFillByEightWords_result;
+typedef struct { u32 dest_end, fill_word, leftover; bool z, n, c, v; } call_ZeroFillByEightWords_result;
 /* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
 static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
     R0 = r0;
@@ -5025,12 +5032,11 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
     return (call_ZeroFillByEightWords_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_803EF60: calls sub_803EF7C, then zero-fills with count 0x100, using
- * sub_803EF7C's r0 result as the first argument. The wrappers leave r1-r3
- * and the C/V flags as the callee set them, so nothing is returned. */
+/* sub_803EF60: resets the link state, then zero-fills the buffer that
+ * sub_803EF7C returns. The fill's extra results and flags are not used. */
 void zero_fill_after_setup(void) {
-    u32 fill_target = call_sub_803EF7C();
-    call_ZeroFillByEightWords(fill_target, 0x100);
+    u32 state_buffer = call_sub_803EF7C();
+    call_ZeroFillByEightWords(state_buffer, STATE_BUFFER_BYTES);
 }
 
 /* sub_803EF60: push {lr}; bl sub_803EF7C; ldr r1, =0x100; bl ZeroFillByEightWords; pop {pc} */

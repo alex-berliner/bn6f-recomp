@@ -24633,7 +24633,7 @@ Next battle_spawnEffectOnRandomEnemyPanel(void) {
 
 /* ── sprite_setShaderFromDirectionAngle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result_sprite_setShaderFromDirectionAngle;
+typedef struct { u32 result; bool z, n, c, v; } call_sprite_setColorShader_result_sprite_setShaderFromDirectionAngle;
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
 static inline call_sprite_setColorShader_result_sprite_setShaderFromDirectionAngle call_sprite_setColorShader_sprite_setShaderFromDirectionAngle(u32 r0, u32 r5) {
     R0 = r0;
@@ -24652,8 +24652,7 @@ typedef struct {
 
 /* Tint the object's sprite with a grey shader whose brightness comes from the
  * object's DirectionAngle byte (the same level in all three colour channels). */
-static DirectionAngleShader set_shader_from_direction_angle(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static DirectionAngleShader set_shader_from_direction_angle(BattleObject *object, u32 object_addr) {
     DirectionAngleShader shader;
 
     shader.level = object->DirectionAngle;
@@ -24665,7 +24664,7 @@ static DirectionAngleShader set_shader_from_direction_angle(u32 object_addr) {
 /* sprite_setShaderFromDirectionAngle(r5 = battle object) -> r0 = colour, r1 = level;
  * r3 and the flags are left as sprite_setColorShader sets them. */
 Next sprite_setShaderFromDirectionAngle(void) {
-    DirectionAngleShader shader = set_shader_from_direction_angle(R5);
+    DirectionAngleShader shader = set_shader_from_direction_angle(G(BattleObject, R5), R5);
     R0 = shader.color;
     R1 = shader.level;
     RETURN_TO_CALLER();

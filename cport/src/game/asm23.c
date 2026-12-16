@@ -598,7 +598,7 @@ static inline call_battle_tickChipLockout_8089CB4_result call_battle_tickChipLoc
     return (call_battle_tickChipLockout_8089CB4_result){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r10; } call_sub_8142BB6_result;
+typedef struct { u32 scratch, cursor_arg_a, cursor_arg_b, battle_work, toolkit; } call_sub_8142BB6_result;
 /* register form: generated wrapper: sub_8142BB6 has no typed C interface yet */
 static inline call_sub_8142BB6_result call_sub_8142BB6(u32 r2, u32 r3) {
     R2 = r2;
@@ -608,50 +608,25 @@ static inline call_sub_8142BB6_result call_sub_8142BB6(u32 r2, u32 r3) {
 }
 
 /* battle_chipLockoutExpiredSetState (0x08089826)
- * Ticks the chip lockout on the object at r5. If the tick leaves Z set (the original's beq),
- * nothing else happens. Otherwise sub_8142BB6 runs and the object's state byte at r5 is set to 0x2C.
- * r0 always returns 1. r1, r2, r3 and r10 come from sub_8142BB6 when it runs, and are unchanged otherwise.
- * r1 is not an input of the caller contract, but it is passed through so the skip path returns it unchanged. */
+ * Ticks the chip-use lockout timer. If the tick reports Z set, nothing else happens.
+ * Otherwise the soul weapon cursor slots are ticked and the battle work state byte is set.
+ * The cursor tick keeps the battle work pointer unchanged, so the byte is written through the
+ * same pointer the timer tick was given.
+ * Always returns 1. */
 
 #define CHIP_LOCKOUT_EXPIRED_STATE 0x2C
 
-typedef struct {
-    u32 r0, r1, r2, r3, r10;
-} ChipLockoutResult;
-
-static ChipLockoutResult chip_lockout_expired_set_state(u32 r1, u32 r2, u32 r3, u32 r5, u32 r10) {
-    ChipLockoutResult out;
-    out.r0 = 1;
-    out.r1 = r1;
-    out.r2 = r2;
-    out.r3 = r3;
-    out.r10 = r10;
-
-    /* Z set after the tick: skip the state write, return the inputs unchanged. */
-    if (call_battle_tickChipLockout_8089CB4(r5).z)
-        return out;
-
-    /* Lockout still active: run the follow-up routine, then mark the object's state byte.
-     * The store goes through the r5 returned by the callee, as in the original. */
-    {
-        call_sub_8142BB6_result sub = call_sub_8142BB6(r2, r3);
-        ST8(sub.r5, CHIP_LOCKOUT_EXPIRED_STATE);
-        out.r1 = sub.r1;
-        out.r2 = sub.r2;
-        out.r3 = sub.r3;
-        out.r10 = sub.r10;
+static u32 chip_lockout_expired_set_state(u32 cursor_arg_a, u32 cursor_arg_b, u32 battle_work, u8 *battle_state) {
+    if (!call_battle_tickChipLockout_8089CB4(battle_work).z) {
+        call_sub_8142BB6(cursor_arg_a, cursor_arg_b);
+        *battle_state = CHIP_LOCKOUT_EXPIRED_STATE;
     }
-    return out;
+    return 1;
 }
 
-/* sub_8089826(r1, r2, r3, r5, r10) -> r0, r1, r2, r3, r10 */
+/* sub_8089826(r2, r3, r5) -> r0; r1, r2, r3 and r10 are left as the callees leave them */
 Next battle_chipLockoutExpiredSetState(void) {
-    ChipLockoutResult res = chip_lockout_expired_set_state(R1, R2, R3, R5, R10);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R10 = res.r10;
+    R0 = chip_lockout_expired_set_state(R2, R3, R5, G(u8, R5));
     RETURN_TO_CALLER();
 }
 

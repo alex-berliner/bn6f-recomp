@@ -74828,7 +74828,7 @@ Next battleObject_hitFrontPanelTargetsPhase_80DA290(void) {
 
 /* ── battle_setVictoryAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_setVictoryAction;
+typedef struct { u32 status, aux_value_1, aux_value_2; } call_battle_isBattleOver_result_battle_setVictoryAction;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_battle_setVictoryAction call_battle_isBattleOver_battle_setVictoryAction(void) {
     GUEST_CALL(battle_isBattleOver);
@@ -74839,10 +74839,9 @@ static inline call_battle_isBattleOver_result_battle_setVictoryAction call_battl
 #define BATTLE_OBJECT_ACTION_VICTORY 2
 
 /* Once the battle is over, move the object to its victory action and restart
- * that action's phase. Always returns 0, which is what the original leaves in r0. */
-static u32 set_victory_action_if_battle_over(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    if (call_battle_isBattleOver_battle_setVictoryAction().r0 != 0) {
+ * that action's phase. Always returns 0. */
+static u32 set_victory_action_if_battle_over(BattleObject *object) {
+    if (call_battle_isBattleOver_battle_setVictoryAction().status != 0) {
         object->CurAction = BATTLE_OBJECT_ACTION_VICTORY;
         /* clears both CurPhase and PhaseInitialized */
         object->CurPhaseAndPhaseInitialized = 0;
@@ -74852,7 +74851,7 @@ static u32 set_victory_action_if_battle_over(u32 object_addr) {
 
 /* battle_setVictoryAction(r5 = battle object) -> r0 = 0, Z set */
 Next battle_setVictoryAction(void) {
-    R0 = set_victory_action_if_battle_over(R5);
+    R0 = set_victory_action_if_battle_over(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -81616,10 +81615,10 @@ Next battle_objectFallingLandUpdate(void) {
 
 /* ── object_beginDestroy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_object_clearCollisionRegion_result_object_beginDestroy;
+typedef struct { u32 cleared_region; } call_object_clearCollisionRegion_result_object_beginDestroy;
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline call_object_clearCollisionRegion_result_object_beginDestroy call_object_clearCollisionRegion_object_beginDestroy(u32 r5) {
-    R5 = r5;
+static inline call_object_clearCollisionRegion_result_object_beginDestroy call_object_clearCollisionRegion_object_beginDestroy(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(object_clearCollisionRegion);
     return (call_object_clearCollisionRegion_result_object_beginDestroy){ R1 };
 }
@@ -81630,12 +81629,12 @@ static inline call_object_clearCollisionRegion_result_object_beginDestroy call_o
 /* Start destroying a battle object: hide it, drop its collision region and
  * switch it to the destroy state (action, phase and phase-initialized all reset).
  * Returns the state word written. */
-static u32 begin_object_destroy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 begin_object_destroy(BattleObject *object) {
     u8 flags = object->Flags;
     object->Flags = flags & ~BEGIN_DESTROY_FLAG_VISIBLE;
 
-    call_object_clearCollisionRegion_object_beginDestroy(object_addr);
+    /* the collision wrapper takes the object's guest address */
+    call_object_clearCollisionRegion_object_beginDestroy((u32)(uintptr_t)object);
 
     u32 state = CUR_STATE_DESTROY;
     object->CurStateActionPhaseAndPhaseInitialized = state;
@@ -81644,7 +81643,7 @@ static u32 begin_object_destroy(u32 object_addr) {
 
 /* object_beginDestroy(r5 = object) -> r0 = new state word; r1 is left by the callee */
 Next object_beginDestroy(void) {
-    R0 = begin_object_destroy(R5);
+    R0 = begin_object_destroy(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -86353,7 +86352,8 @@ Next battle_spawnObjectC1(void) {
 
 /* ── battle_setObjectFlag10AtPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; } call_battle_spawnObjectC1_result;
+/* The spawner's first result is the new object's header, so it is typed as a pointer. */
+typedef struct { ObjectHeader *object; u32 leftover_a, leftover_b, leftover_c, related_object; } call_battle_spawnObjectC1_result;
 /* register form: generated wrapper: battle_spawnObjectC1 has no typed C interface yet */
 static inline call_battle_spawnObjectC1_result call_battle_spawnObjectC1(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -86364,31 +86364,32 @@ static inline call_battle_spawnObjectC1_result call_battle_spawnObjectC1(u32 r0,
     R5 = r5;
     R6 = r6;
     GUEST_CALL(battle_spawnObjectC1);
-    return (call_battle_spawnObjectC1_result){ R0, R1, R2, R3, R5 };
+    return (call_battle_spawnObjectC1_result){ G(ObjectHeader, R0), R1, R2, R3, R5 };
 }
 
 /* Object header flag set on the newly spawned object (named only by its bit value). */
 #define SPAWNED_OBJECT_FLAG_10 0x10
 
 typedef struct {
-    u32 object;  /* the spawned object, or 0 if the spawn failed */
-    u32 r1;      /* the object's new flags byte, else what the spawn left in r1 */
-    u32 r2;      /* the flag mask, else what the spawn left in r2 */
+    ObjectHeader *object;  /* the spawned object, or NULL if the spawn failed */
+    u32 flags_left;        /* the object's new flags byte, else the spawner's leftover value */
+    u32 mask_left;         /* the flag mask, else the spawner's leftover value */
 } SpawnFlag10Result;
 
 /* Spawn a C1 battle object (the arguments are passed straight to the spawner)
  * and, if one was created, set flag 0x10 in its header. */
-static SpawnFlag10Result spawn_object_with_flag10(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
-                                                  u32 arg4, u32 arg5, u32 arg6) {
+static SpawnFlag10Result spawn_object_with_flag10(u32 panel_x, u32 panel_y, u32 element, u32 spawn_arg,
+                                                  u32 spawn_params, u32 related_object, u32 damage_and_stamina) {
     call_battle_spawnObjectC1_result spawn =
-        call_battle_spawnObjectC1(arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-    SpawnFlag10Result result = { spawn.r0, spawn.r1, spawn.r2 };
+        call_battle_spawnObjectC1(panel_x, panel_y, element, spawn_arg,
+                                  spawn_params, related_object, damage_and_stamina);
+    SpawnFlag10Result result = { spawn.object, spawn.leftover_a, spawn.leftover_b };
 
-    if (result.object != 0) {
-        u32 flags = LD8(result.object + oObjectHeader_Flags) | SPAWNED_OBJECT_FLAG_10;
-        ST8(result.object + oObjectHeader_Flags, flags);
-        result.r1 = flags;
-        result.r2 = SPAWNED_OBJECT_FLAG_10;
+    if (result.object != NULL) {
+        u8 flags = result.object->Flags | SPAWNED_OBJECT_FLAG_10;
+        result.object->Flags = flags;
+        result.flags_left = flags;
+        result.mask_left = SPAWNED_OBJECT_FLAG_10;
     }
     return result;
 }
@@ -86397,9 +86398,9 @@ static SpawnFlag10Result spawn_object_with_flag10(u32 arg0, u32 arg1, u32 arg2, 
  * r3 and r5 are left as the spawner returns them. */
 Next battle_setObjectFlag10AtPanel(void) {
     SpawnFlag10Result result = spawn_object_with_flag10(R0, R1, R2, R3, R4, R5, R6);
-    R0 = result.object;
-    R1 = result.r1;
-    R2 = result.r2;
+    R0 = (u32)(uintptr_t)result.object;
+    R1 = result.flags_left;
+    R2 = result.mask_left;
     RETURN_TO_CALLER();
 }
 

@@ -21638,18 +21638,17 @@ Next battleObject_tickPeriodicDamageUnlessStopped_80E829E(void) {
 
 /* ── battle_stateInitPeriodicElementDamage ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_battle_statePeriodicElementDamage_result;
+typedef struct { u32 result, out1, out2, out3, out4, object, out6, out7, toolkit; bool zero, negative, carry, overflow; } call_battle_statePeriodicElementDamage_result;
 /* register form: generated wrapper: battle_statePeriodicElementDamage has no typed C interface yet */
-static inline call_battle_statePeriodicElementDamage_result call_battle_statePeriodicElementDamage(u32 r5) {
-    R5 = r5;
+static inline call_battle_statePeriodicElementDamage_result call_battle_statePeriodicElementDamage(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(battle_statePeriodicElementDamage);
     return (call_battle_statePeriodicElementDamage_result){ R0, R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Start the periodic element damage state: set its two timers and phase,
  * then run the state's first frame right away. */
-static void init_periodic_element_damage(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void init_periodic_element_damage(BattleObject *object, u32 object_addr) {
     object->Timer2 = BATTLE_OBJ_TIMER2_PERIODIC_TICK;
     object->Timer = BATTLE_OBJECT_TIMER_ATTACK_DELAY;
     object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
@@ -21660,7 +21659,7 @@ static void init_periodic_element_damage(u32 object_addr) {
 
 /* battle_stateInitPeriodicElementDamage(r5 = battle object) */
 Next battle_stateInitPeriodicElementDamage(void) {
-    init_periodic_element_damage(R5);
+    init_periodic_element_damage(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

@@ -17,19 +17,19 @@ static inline void call_ZeroFillByEightWords(u32 r0, u32 r1) {
     GUEST_CALL(ZeroFillByEightWords);
 }
 
-/* Second argument to ZeroFillByEightWords for the Unk2004348 buffer (0x480 in the literal pool). */
+/* Second argument to ZeroFillByEightWords for the Unk2004348 buffer: its size in bytes. */
 #define UNK2004348_FILL_ARG 0x480
 
-/* Clear the work buffer that the toolkit points to at oToolkit_Unk2004348_Ptr.
- * The callee preserves r4-r7, so nothing needs to be returned. */
-static void clear_unk2004348_buffer(u32 toolkit) {
-    u32 buffer = LD32(toolkit + oToolkit_Unk2004348_Ptr);
+/* Clear the work buffer that the toolkit points to at Unk2004348_Ptr.
+ * The callee preserves the saved registers, so nothing needs to be returned. */
+static void clear_unk2004348_buffer(void) {
+    u32 buffer = eToolkit.Unk2004348_Ptr;
     call_ZeroFillByEightWords(buffer, UNK2004348_FILL_ARG);
 }
 
-/* zeroFill_e2004348(r10 = toolkit) -> nothing; r4 r5 r7 are left as the callee preserves them. */
+/* zeroFill_e2004348: zero-fills the 0x480-byte struct pointed to by the toolkit's Unk2004348 pointer. */
 Next zeroFill_e2004348(void) {
-    clear_unk2004348_buffer(R10);
+    clear_unk2004348_buffer();
     RETURN_TO_CALLER();
 }
 

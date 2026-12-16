@@ -10883,23 +10883,21 @@ static inline void call_sprite_loadAnimationData_sprite_changeAnimation(u32 r5) 
     GUEST_CALL(sprite_loadAnimationData);
 }
 
-/* Byte of the object (r5) that remembers which animation it last switched to. */
-#define OBJECT_ANIMATION_OFFSET 7
-
 /* Switch the object's sprite to `animation`, unless it is already the current one
- * (so a running animation is not restarted). */
-static void change_sprite_animation(u32 animation, u32 object) {
-    if (animation == LD8(object + OBJECT_ANIMATION_OFFSET))
+ * (so a running animation is not restarted). Param4 remembers which animation
+ * the object last switched to. */
+static void change_sprite_animation(u32 animation, BattleObject *object) {
+    if (animation == object->Param4)
         return;
 
-    ST8(object + OBJECT_ANIMATION_OFFSET, animation);
-    call_sprite_setAnimation_sprite_changeAnimation(animation, object);
-    call_sprite_loadAnimationData_sprite_changeAnimation(object);
+    object->Param4 = animation;
+    call_sprite_setAnimation_sprite_changeAnimation(animation, (u32)(uintptr_t)object);
+    call_sprite_loadAnimationData_sprite_changeAnimation((u32)(uintptr_t)object);
 }
 
 /* sprite_changeAnimation(r0 = animation, r5 = object); r5 is left unchanged */
 Next sprite_changeAnimation(void) {
-    change_sprite_animation(R0, R5);
+    change_sprite_animation(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -16808,7 +16806,7 @@ Next battle_checkVersionBossSpawn(void) {
 
 /* ── isEventFlag212Set_80AA764 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_isEventFlag212Set_80AA764;
+typedef struct { u32 value, aux; bool z, n; } call_TestEventFlagFromImmediate_result_isEventFlag212Set_80AA764;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_isEventFlag212Set_80AA764 call_TestEventFlagFromImmediate_isEventFlag212Set_80AA764(u32 r0, u32 r1) {
     R0 = r0;
@@ -16817,11 +16815,17 @@ static inline call_TestEventFlagFromImmediate_result_isEventFlag212Set_80AA764 c
     return (call_TestEventFlagFromImmediate_result_isEventFlag212Set_80AA764){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
+/* Event flag 0x212 is passed to TestEventFlagFromImmediate as two bytes. */
+enum {
+    EVENT_212_FLAG_HIGH_BYTE = 0x2,
+    EVENT_212_FLAG_LOW_BYTE = 0x12,
+};
+
 /* isEventFlag212Set_80AA764: returns 1 if event flag 0x212 is set, else 0.
  * TestEventFlagFromImmediate sets Z when the flag is clear. The original
  * pops r4 back to its entry value, so r4 is never written here. */
 static u32 is_event_flag_212_set(void) {
-    if (call_TestEventFlagFromImmediate_isEventFlag212Set_80AA764(0x2, 0x12).z)
+    if (call_TestEventFlagFromImmediate_isEventFlag212Set_80AA764(EVENT_212_FLAG_HIGH_BYTE, EVENT_212_FLAG_LOW_BYTE).z)
         return 0;
     return 1;
 }
@@ -16833,21 +16837,26 @@ Next isEventFlag212Set_80AA764(void) {
 }
 
 /* ── isEventFlag213Set_80AA778 ── */
+/* Event flag EVENT_213 as TestEventFlagFromImmediate takes it: bank and index. */
+enum {
+    EVENT_213_FLAG_BANK = 2,
+    EVENT_213_FLAG_INDEX = 0x13,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_sub_80AA778;
+typedef struct { u32 flag_byte, flag_bit; bool z, n; } call_TestEventFlagFromImmediate_result_sub_80AA778;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_80AA778 call_TestEventFlagFromImmediate_sub_80AA778(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_TestEventFlagFromImmediate_result_sub_80AA778 call_TestEventFlagFromImmediate_sub_80AA778(u32 flag_bank, u32 flag_index) {
+    R0 = flag_bank;
+    R1 = flag_index;
     GUEST_CALL(TestEventFlagFromImmediate);
     return (call_TestEventFlagFromImmediate_result_sub_80AA778){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* Returns 1 if event flag EVENT_213 is set, else 0.
- * (movflag EVENT_213 encodes the flag as bank 2, index 0x13 for
- * TestEventFlagFromImmediate; Z is clear when the flag is set.) */
+ * (Z is clear when the flag is set.) */
 static u32 check_event_213(void) {
-    if (!call_TestEventFlagFromImmediate_sub_80AA778(2, 0x13).z)
+    if (!call_TestEventFlagFromImmediate_sub_80AA778(EVENT_213_FLAG_BANK, EVENT_213_FLAG_INDEX).z)
         return 1;                       /* flag set */
     return 0;                           /* flag clear */
 }
@@ -16928,7 +16937,7 @@ Next get_eventFlag215AsBool(void) {
 
 /* ── isEventFlag216Set ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_isEventFlag216Set;
+typedef struct { u32 flag_byte, flag_bit_mask; bool z, n; } call_TestEventFlagFromImmediate_result_isEventFlag216Set;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_isEventFlag216Set call_TestEventFlagFromImmediate_isEventFlag216Set(u32 r0, u32 r1) {
     R0 = r0;
@@ -16938,29 +16947,33 @@ static inline call_TestEventFlagFromImmediate_result_isEventFlag216Set call_Test
 }
 
 /* EVENT_216 is flag bank 2, index 0x16 (the "movflag EVENT_216" of the original). */
+enum {
+    EVENT_216_BANK = 2,
+    EVENT_216_INDEX = 0x16,
+};
 
 typedef struct {
-    u32 r0;   /* 1 if the flag is set, else 0 */
-    u32 r4;   /* passed through unchanged (the original only borrows r4) */
+    u32 is_set;       /* 1 if the flag is set, else 0 */
+    u32 passthrough;  /* passed through unchanged (the original only borrows this register) */
 } EventFlag216Result;
 
 /* Returns whether event flag 216 is currently set. */
-static EventFlag216Result check_event_flag_216(u32 saved_r4) {
+static EventFlag216Result check_event_flag_216(u32 passthrough) {
     EventFlag216Result result;
 
     /* TestEventFlagFromImmediate: Z is clear when the flag is set. */
-    bool is_set = !call_TestEventFlagFromImmediate_isEventFlag216Set(2, 0x16).z;
+    bool is_set = !call_TestEventFlagFromImmediate_isEventFlag216Set(EVENT_216_BANK, EVENT_216_INDEX).z;
 
-    result.r0 = is_set ? 1u : 0u;
-    result.r4 = saved_r4;
+    result.is_set = is_set ? 1u : 0u;
+    result.passthrough = passthrough;
     return result;
 }
 
 /* isEventFlag216Set() -> r0 = flag state, r4 = passthrough */
 Next isEventFlag216Set(void) {
     EventFlag216Result result = check_event_flag_216(R4);
-    R0 = result.r0;
-    R4 = result.r4;
+    R0 = result.is_set;
+    R4 = result.passthrough;
     RETURN_TO_CALLER();
 }
 
