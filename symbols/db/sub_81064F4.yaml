@@ -3,13 +3,30 @@ address: '0x081064F4'
 kind: function
 previous_names: []
 status: probable
-summary: 'Falzar picker (second): GetPositiveSignedRNG % count (svc 6) over the candidates.'
+summary: 'Proposed name: aiAttack_pickRandomTargetPanel_81064F4. Falzar picker (second): GetPositiveSignedRNG
+  % count (svc 6) over the candidates.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_81064F4:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / svc 6 at body lines 47-49
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: ai_falzarAttackRandomPanelStep is described as a per-frame step that repeatedly picks a random
+    target panel, and this function is one of its direct callees with the same purpose.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81064F4|aiAttack_pickRandomTargetPanel_81064F4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: The code checks the target panel with object_checkPanelParameters, reserves it with object_reservePanel,
+    gathers candidate panels with object_getPanelsExceptCurrentFiltered, releases the reserve with object_removePanelReserve,
+    then calls GetPositiveSignedRNG and a modulo (svc 6) to index the candidate list.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

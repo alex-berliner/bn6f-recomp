@@ -3,13 +3,30 @@ address: '0x08106718'
 kind: function
 previous_names: []
 status: probable
-summary: 'Falzar step: GetPositiveSignedRNG & 1 (kept in r4) feeds the alliance-dependent choice.'
+summary: 'Proposed name: aiAttack_lookupTargetPanelByMode_8106718. Falzar step: GetPositiveSignedRNG &
+  1 (kept in r4) feeds the alliance-dependent choice.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_8106718:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / mov r4,#1 / and r4,r0, then Alliance byte load
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: aiAttack_pickPanelAndHighlightRegion_810629C uses this function to get a target panel, based
+    on the stored TimerOrCycles value, before it moves the object onto that panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106718|aiAttack_lookupTargetPanelByMode_8106718'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: The function draws one RNG bit first. It then reads a per-alliance value from dword_810675C
+    indexed by mode. For mode 0 it reads the target state, clamps it to 1 to 3 (otherwise 2), and reads
+    byte_8106764 with the random bit. For a nonzero mode it reads the panel row from dword_8106770.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
