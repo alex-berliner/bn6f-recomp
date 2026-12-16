@@ -9645,7 +9645,7 @@
 0x080FD2E4	thumb	sub_80FD2E4
 0x080FD2F8	thumb	ai_blastManAttackInterval
 0x080FD31C	thumb	battle_isPlayerThreatenedByEnemyAttack_80FD31C
-0x080FD376	thumb	sub_80FD376
+0x080FD376	thumb	aiAttack_rollDifficultyWeightedValue_80FD376
 0x080FD3CC	thumb	aiAttack_storeDamageFromTables_80FD3CC
 0x080FD444	thumb	battle_aiGetVersionedParamPair
 0x080FD4C8	thumb	aiAttack_dispatchEnemyAttack_80FD4C8
@@ -9678,7 +9678,7 @@
 0x080FDA62	thumb	aiAttack_pickRandomPanelTarget_80FDA62
 0x080FDAC4	thumb	aiBlastMan_pickTargetPanel_80FDAC4
 0x080FDB84	thumb	aiBlastMan_pickRowPanel_80FDB84
-0x080FDBCC	thumb	sub_80FDBCC
+0x080FDBCC	thumb	battleObject_pickRandomColumnPanel_80FDBCC
 0x080FDC2A	thumb	ai_attackVolley
 0x080FDCA4	thumb	object_highlightFrontPanelRow_80FDCA4
 0x080FDDE4	thumb	sub_80FDDE4
