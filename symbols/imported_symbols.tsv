@@ -9405,7 +9405,7 @@
 0x080F8FE0	thumb	ai_tenguRunScriptStateStep_80F8FE0
 0x080F9000	thumb	sub_80F9000
 0x080F9088	thumb	sub_80F9088
-0x080F90BA	thumb	sub_80F90BA
+0x080F90BA	thumb	ai_tenguPickAnimationIndex_80F90BA
 0x080F9104	thumb	sub_80F9104
 0x080F9118	thumb	ai_tenguRollAttackDuration
 0x080F912C	thumb	ai_tenguRollAttackBoost
