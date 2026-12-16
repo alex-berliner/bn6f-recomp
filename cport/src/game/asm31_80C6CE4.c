@@ -54468,7 +54468,7 @@ Next sub_80D4C0A(void) {
 /* ── sub_80D4C34 ── */
 /* Set the word at +0x08 of the given structure to 8.
  * Returns the value written, which callers receive in r1 (with its N/Z flags). */
-static u32 set_field_08_to_8(u32 object) {
+u32 set_field_08_to_8(u32 object) {
     const u32 value = 8;
 
     ST32(object + 0x08, value);

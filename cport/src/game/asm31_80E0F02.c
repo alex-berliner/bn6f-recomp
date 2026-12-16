@@ -5766,20 +5766,23 @@ Next t4_0x24_80E2F56(void) {
 
 /* ── battle_shuffleParamByteArray ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_ShuffleByteList_PrimaryRNG_result;
+/* Values the shuffle leaves in registers; the caller does not use them. */
+typedef struct {
+    u32 rng_seed, swap_count, swap_index, swap_target, swap_byte, swap_other_byte, list_index;
+} call_ShuffleByteList_PrimaryRNG_result;
 /* register form: generated wrapper: ShuffleByteList_PrimaryRNG has no typed C interface yet */
-static inline call_ShuffleByteList_PrimaryRNG_result call_ShuffleByteList_PrimaryRNG(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_ShuffleByteList_PrimaryRNG_result call_ShuffleByteList_PrimaryRNG(u32 list_addr, u32 swap_count_in, u32 swap_count_copy) {
+    R0 = list_addr;
+    R1 = swap_count_in;
+    R2 = swap_count_copy;
     GUEST_CALL(ShuffleByteList_PrimaryRNG);
     return (call_ShuffleByteList_PrimaryRNG_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r10; } call_battle_runRepeatingPanelEffect_result;
+typedef struct { u32 object_addr, toolkit_addr; } call_battle_runRepeatingPanelEffect_result;
 /* register form: generated wrapper: battle_runRepeatingPanelEffect has no typed C interface yet */
-static inline call_battle_runRepeatingPanelEffect_result call_battle_runRepeatingPanelEffect(u32 r5) {
-    R5 = r5;
+static inline call_battle_runRepeatingPanelEffect_result call_battle_runRepeatingPanelEffect(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(battle_runRepeatingPanelEffect);
     return (call_battle_runRepeatingPanelEffect_result){ R5, R10 };
 }
@@ -5788,9 +5791,9 @@ static inline call_battle_runRepeatingPanelEffect_result call_battle_runRepeatin
 enum { SHUFFLE_LIST_OFFSET = 0x60 };
 
 /* Shuffle the object's byte list (Param2 entries) with the primary RNG, move the
- * object to its update state, then run the repeating panel effect right away. */
-static void shuffle_param_byte_array(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * object to its update state, then run the repeating panel effect right away.
+ * object is the battle object at object_addr. */
+static void shuffle_param_byte_array(BattleObject *object, u32 object_addr) {
     u32 count = object->Param2;
 
     call_ShuffleByteList_PrimaryRNG(object_addr + SHUFFLE_LIST_OFFSET, count, count);
@@ -5800,7 +5803,7 @@ static void shuffle_param_byte_array(u32 object_addr) {
 
 /* battle_shuffleParamByteArray(r5 = battle object) */
 Next battle_shuffleParamByteArray(void) {
-    shuffle_param_byte_array(R5);
+    shuffle_param_byte_array(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -19461,14 +19464,14 @@ Next battleObject_setupTimedSpriteState_80E78E0(void) {
 
 /* ── battle_updateTimedDespawn ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_updateTimedDespawn;
+typedef struct { u32 battleStatus, spare_a, spare_c; } call_battle_isBattleOver_result_battle_updateTimedDespawn;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_battle_updateTimedDespawn call_battle_isBattleOver_battle_updateTimedDespawn(void) {
     GUEST_CALL(battle_isBattleOver);
     return (call_battle_isBattleOver_result_battle_updateTimedDespawn){ R0, R1, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_updateTimedDespawn;
+typedef struct { u32 value, spare_a, spare_b, spare_c, spare_d; bool z, n, c, v; } call_object_freeMemory_result_battle_updateTimedDespawn;
 /* register form: generated wrapper: object_freeMemory has no typed C interface yet */
 static inline call_object_freeMemory_result_battle_updateTimedDespawn call_object_freeMemory_battle_updateTimedDespawn(u32 r5) {
     R5 = r5;
@@ -19479,22 +19482,27 @@ static inline call_object_freeMemory_result_battle_updateTimedDespawn call_objec
 /* r0 plus the exit flags, encoded so the adapter can set them without branching:
  * C and V are those of (addA + addB), N and Z are those of nzValue. */
 typedef struct {
-    u32 r0;
+    u32 value;
     u32 nzValue;
     u32 addA;
     u32 addB;
 } TimedDespawnResult;
 
+/* Operand values used to build the carry and overflow flags. */
+static const u32 U32_SIGN_BIT = 0x80000000;
+static const u32 U32_ALL_ONES_battle_updateTimedDespawn = 0xFFFFFFFF;
+static const u32 S32_MAX_VALUE_battle_updateTimedDespawn = 0x7FFFFFFF;
+
 /* Operand pair whose ADD produces the given carry and overflow flags. */
 static void encode_carry_overflow_battle_updateTimedDespawn(TimedDespawnResult *result, bool carry, bool overflow) {
     if (carry && overflow) {
-        result->addA = 0x80000000;
-        result->addB = 0x80000000;
+        result->addA = U32_SIGN_BIT;
+        result->addB = U32_SIGN_BIT;
     } else if (carry) {
-        result->addA = 0xFFFFFFFF;
+        result->addA = U32_ALL_ONES_battle_updateTimedDespawn;
         result->addB = 1;
     } else if (overflow) {
-        result->addA = 0x7FFFFFFF;
+        result->addA = S32_MAX_VALUE_battle_updateTimedDespawn;
         result->addB = 1;
     } else {
         result->addA = 0;
@@ -19504,30 +19512,29 @@ static void encode_carry_overflow_battle_updateTimedDespawn(TimedDespawnResult *
 
 /* Count down a battle object's lifetime and free it once the timer runs out,
  * or immediately if the battle is over. */
-static TimedDespawnResult update_timed_despawn(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static TimedDespawnResult update_timed_despawn(BattleObject *object, u32 object_addr) {
     TimedDespawnResult result;
 
-    if (call_battle_isBattleOver_battle_updateTimedDespawn().r0 == 0) {
+    if (call_battle_isBattleOver_battle_updateTimedDespawn().battleStatus == 0) {
         u32 timeLeft = object->Timer - 1;
         object->Timer = timeLeft;
 
         if ((s32)timeLeft > 0) {
             /* Still alive: flags are those of the decrement (no borrow, no overflow). */
-            result.r0 = timeLeft;
+            result.value = timeLeft;
             result.nzValue = timeLeft;
             encode_carry_overflow_battle_updateTimedDespawn(&result, true, false);
             return result;
         }
     }
 
-    /* Despawn: r0 and flags are whatever freeing the object left behind. */
+    /* Despawn: the value and flags are whatever freeing the object left behind. */
     call_object_freeMemory_result_battle_updateTimedDespawn freed = call_object_freeMemory_battle_updateTimedDespawn(object_addr);
-    result.r0 = freed.r0;
+    result.value = freed.value;
     if (freed.z)
         result.nzValue = 0;
     else if (freed.n)
-        result.nzValue = 0x80000000;
+        result.nzValue = U32_SIGN_BIT;
     else
         result.nzValue = 1;
     encode_carry_overflow_battle_updateTimedDespawn(&result, freed.c, freed.v);
@@ -19536,8 +19543,8 @@ static TimedDespawnResult update_timed_despawn(u32 object_addr) {
 
 /* battle_updateTimedDespawn(r5 = battle object) -> r0, nz, c, v */
 Next battle_updateTimedDespawn(void) {
-    TimedDespawnResult result = update_timed_despawn(R5);
-    R0 = result.r0;
+    TimedDespawnResult result = update_timed_despawn(G(BattleObject, R5), R5);
+    R0 = result.value;
     SET_FLAGS_ADD(result.addA, result.addB);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();

@@ -328,7 +328,7 @@ Next bg_copyTilePatchBlock2_81264E4(void) {
 
 /* ── sub_81264F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_battle_queueAnimatedOamEntry_result_sub_81264F4;
+typedef struct { u32 entry_index, entry_extra; } call_battle_queueAnimatedOamEntry_result_sub_81264F4;
 /* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
 static inline call_battle_queueAnimatedOamEntry_result_sub_81264F4 call_battle_queueAnimatedOamEntry_sub_81264F4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -343,30 +343,45 @@ static inline call_battle_queueAnimatedOamEntry_result_sub_81264F4 call_battle_q
     return (call_battle_queueAnimatedOamEntry_result_sub_81264F4){ R2, R3 };
 }
 
-/* Result of the fixed queue call: r2 comes from battle_queueAnimatedOamEntry,
- * r5 and r7 are the values the function leaves behind on return. */
+/* Fixed parameters of the battle_queueAnimatedOamEntry call. The meaning of
+ * each value is inferred from the routine's summary (screen position, size and
+ * a fixed flag); the exact role of each argument is not confirmed. */
+enum {
+    FIXED_OAM_SCREEN_X = 0x5A,      /* screen X position */
+    FIXED_OAM_SIZE = 0x20,          /* sprite size */
+    FIXED_OAM_SCREEN_Y = 0x14,      /* screen Y position */
+    FIXED_OAM_OFFSET = 0xC,         /* offset argument */
+    FIXED_OAM_PARAM_FLAG = 0x40000000 /* fixed flag argument */
+};
+
+/* Result of the fixed queue call: entry_index comes from battle_queueAnimatedOamEntry,
+ * element_buffer and extra_arg are the values the function leaves behind on return. */
 typedef struct {
-    u32 r2;
-    u32 r5;
-    u32 r7;
+    u32 entry_index;
+    u32 element_buffer;
+    u32 extra_arg;
 } queue_fixed_oam_result;
 
 /* Queue one animated OAM entry with fixed size/position parameters, the
- * byte_8124A84 and dword_8124A94 tables, and the constant 0x40000000.
- * entry_r5 and entry_r7 are passed through: r5 is only an argument here, and
- * the original restores r7 from its stack save, so both come back unchanged. */
-static queue_fixed_oam_result queue_fixed_animated_oam(u32 entry_r5, u32 entry_r7) {
+ * byte_8124A84 and dword_8124A94 tables, and the fixed flag argument.
+ * element_buffer and extra_arg are passed through unchanged: the element
+ * buffer is only an argument here, and the extra argument is restored from
+ * the caller's saved state, so both come back unchanged. */
+static queue_fixed_oam_result queue_fixed_animated_oam(u32 element_buffer, u32 extra_arg) {
     call_battle_queueAnimatedOamEntry_result_sub_81264F4 queued =
-        call_battle_queueAnimatedOamEntry_sub_81264F4(0x5A, 0x20, 0x14, 0xC,
+        call_battle_queueAnimatedOamEntry_sub_81264F4(FIXED_OAM_SCREEN_X,
+                                          FIXED_OAM_SIZE,
+                                          FIXED_OAM_SCREEN_Y,
+                                          FIXED_OAM_OFFSET,
                                           A_byte_8124A84,
-                                          entry_r5,
-                                          0x40000000,
+                                          element_buffer,
+                                          FIXED_OAM_PARAM_FLAG,
                                           A_dword_8124A94);
 
     queue_fixed_oam_result out;
-    out.r2 = queued.r2;
-    out.r5 = entry_r5;
-    out.r7 = entry_r7;
+    out.entry_index = queued.entry_index;
+    out.element_buffer = element_buffer;
+    out.extra_arg = extra_arg;
     return out;
 }
 
@@ -375,11 +390,11 @@ Next sub_81264F4(void) {
     /* The original pops r4 and r6 back from its stack save, so keep their entry values. */
     u32 entry_r4 = R4, entry_r6 = R6;
     queue_fixed_oam_result res = queue_fixed_animated_oam(R5, R7);
-    R2 = res.r2;
+    R2 = res.entry_index;
     R4 = entry_r4;
     R6 = entry_r6;
-    R5 = res.r5;
-    R7 = res.r7;
+    R5 = res.element_buffer;
+    R7 = res.extra_arg;
     RETURN_TO_CALLER();
 }
 
@@ -1696,6 +1711,12 @@ Next battle_petNaviDisplayUpdate_8126CC0(void) {
 }
 
 /* ── chatbox_fadeGuardThenRunState_8126DF8 ── */
+/* Chatbox constants: the EFlag bit cleared on fade, and the hidden state value. */
+enum {
+    CHATBOX_FADE_EFLAG_MASK = 0x40,
+    CHATBOX_STATE_HIDDEN = 4,
+};
+
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
 static bool screen_fade_active_sub_8126DF8(void) {
     GUEST_CALL(IsScreenFadeActive);
@@ -1714,17 +1735,17 @@ static void tail_call_sub_81272C4(void) {
 }
 
 /* Clear chatbox state when a screen fade is active, then jump to the battle-state handler. */
-static void fade_chatbox_guard(u32 chatbox_struct_addr) {
+static void fade_chatbox_guard(Chatbox *chatbox) {
     if (screen_fade_active_sub_8126DF8()) {
-        clear_chatbox_eflags_sub_8126DF8(0x40);
-        ST8(chatbox_struct_addr + 2, 4); /* set chatbox state byte to "hidden" */
+        clear_chatbox_eflags_sub_8126DF8(CHATBOX_FADE_EFLAG_MASK);
+        chatbox->CurrLine = CHATBOX_STATE_HIDDEN; /* chatbox state byte: hidden */
     }
-    tail_call_sub_81272C4(); /* sets r0-r7, lr, nz/c/v; reads r2, r4, r5, r10 */
+    tail_call_sub_81272C4(); /* the battle-state handler takes over the caller's context */
 }
 
-/* chatbox_fadeGuardThenRunState_8126DF8(r5 = chatbox struct ptr, r2/r4/r10 = context passed through to battle_dispatchNextCmd_81272C4) */
+/* chatbox_fadeGuardThenRunState_8126DF8(r5 = chatbox struct ptr); the battle-state handler gets the rest of the context unchanged */
 Next chatbox_fadeGuardThenRunState_8126DF8(void) {
-    fade_chatbox_guard(R5);
+    fade_chatbox_guard(G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5035,7 +5056,12 @@ Next battle_buildArenaObjectList_81283A0(void) {
 
 /* ── sub_812848C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_CopyBackgroundTiles_result_sub_812848C;
+typedef struct {
+    u32 first_result, second_result, third_result, fourth_result;
+    u32 kept_for_caller_a, kept_for_caller_b;
+    bool z, n, c, v;
+} call_CopyBackgroundTiles_result_sub_812848C;
+
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_sub_812848C call_CopyBackgroundTiles_sub_812848C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -5048,14 +5074,22 @@ static inline call_CopyBackgroundTiles_result_sub_812848C call_CopyBackgroundTil
     return (call_CopyBackgroundTiles_result_sub_812848C){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Email sort menu tile block: column 9, row 1, 8 tiles wide, 11 tiles high. */
+enum {
+    SORT_MENU_BLOCK_COLUMN = 9,
+    SORT_MENU_BLOCK_ROW = 1,
+    SORT_MENU_BLOCK_WIDTH = 8,
+    SORT_MENU_BLOCK_HEIGHT = 0xB,
+};
+
 /* Copy the 8x11-tile block at unk_2028590 to column 9, row 1 of BG tile block 0. */
 static void draw_tile_block_2028590(void) {
-    call_CopyBackgroundTiles_sub_812848C(9,                /* j */
-                             1,                /* i */
-                             0,                /* 32x32 tile block */
-                             A_unk_2028590,    /* tile ids */
-                             8,                /* j size */
-                             0xB);             /* i size */
+    call_CopyBackgroundTiles_sub_812848C(SORT_MENU_BLOCK_COLUMN,
+                                         SORT_MENU_BLOCK_ROW,
+                                         0,                      /* 32x32 tile block */
+                                         A_unk_2028590,          /* tile ids */
+                                         SORT_MENU_BLOCK_WIDTH,
+                                         SORT_MENU_BLOCK_HEIGHT);
 }
 
 Next sub_812848C(void) {
@@ -6017,7 +6051,7 @@ Next sprite_buildStagingTileIdTable_8128AB0(void) {
 
 /* ── sprite_copyStagingTilesToBg_8128B34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
+typedef struct { u32 first, second, third, fourth; bool z, n, c, v; } call_CopyBackgroundTiles_result;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -6030,11 +6064,22 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
     return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Layout of the staging copy: the 32x32 background tile block 2, starting at
+ * column 4, row 3, receives a 0x17 x 8 region of tile IDs. */
+enum {
+    STAGING_BG_COLUMN = 4,
+    STAGING_BG_ROW = 3,
+    STAGING_BG_TILE_BLOCK = 2,
+    STAGING_TILE_COLUMNS = 0x17,
+    STAGING_TILE_ROWS = 8,
+};
+
 /* Copy the sprite staging tile IDs into background tile block 2 of the 32x32 map
- * at (4, 3), a 0x17 x 8 tile region. The call wrapper overwrites r4 and r5 with
- * its size arguments, so the adapter restores their entry values afterwards. */
+ * at (4, 3), a 0x17 x 8 tile region. The call overwrites its argument registers,
+ * so the adapter restores their entry values afterwards. */
 static void copy_sprite_staging_tiles(void) {
-    call_CopyBackgroundTiles(4, 3, 2, A_SpriteStagingTileIds, 0x17, 8);
+    call_CopyBackgroundTiles(STAGING_BG_COLUMN, STAGING_BG_ROW, STAGING_BG_TILE_BLOCK,
+                             A_SpriteStagingTileIds, STAGING_TILE_COLUMNS, STAGING_TILE_ROWS);
 }
 
 /* sprite_copyStagingTilesToBg_8128B34(r10 = ..., lr = return) -> r5 (unchanged from entry).
@@ -9860,7 +9905,7 @@ Next battle_object_updateDispatcher_812AEE0(void) {
 
 /* ── chatbox_checkMaskPollInputs_812AEFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_812AEFC;
+typedef struct { u32 flag_bits, scratch1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_812AEFC;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_sub_812AEFC call_chatbox_mask_eFlags2009F38_sub_812AEFC(u32 r0) {
     R0 = r0;
@@ -9868,7 +9913,10 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_812AEFC call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_812AEFC){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_8132614_result;
+typedef struct {
+    u32 scratch0, scratch1, scratch2, scratch3, scratch4, menu_record, aux_a, scratch7, scratch8, scratch9, toolkit_out, aux_b, scratch12;
+    bool z, n, c, v;
+} call_sub_8132614_result;
 /* register form: generated wrapper: sub_8132614 has no typed C interface yet */
 static inline call_sub_8132614_result call_sub_8132614(u32 r5) {
     R5 = r5;
@@ -9876,37 +9924,40 @@ static inline call_sub_8132614_result call_sub_8132614(u32 r5) {
     return (call_sub_8132614_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Typed result: the registers the original leaves behind on the two exit paths. */
+/* Bits of the chatbox event word (eFlags2009F38) that the poll reads. */
+enum {
+    CHATBOX_FLAG_GATE = 0x80,  /* when set, the skip flag is checked too */
+    CHATBOX_FLAG_SKIP = 0x08,  /* when set together with the gate, the step is skipped */
+};
+
+/* Values the poll leaves behind: the menu record and the two auxiliary values. */
 typedef struct {
-    u32 r5, r6, r10, r11;
+    u32 menu_record;
+    u32 aux_a;
+    u32 aux_b;
 } ChatboxRegs;
 
-/* Runs the chatbox step (sub_8132614) unless both mask flags are checked and
- * the 0x08 flag is clear while the 0x80 flag is set. Returns the registers
- * unchanged when it skips the step. */
-static ChatboxRegs run_chatbox_step(u32 r5, u32 r6, u32 r10, u32 r11) {
-    ChatboxRegs out = { r5, r6, r10, r11 };
+/* Runs the chatbox step (sub_8132614) unless the gate flag is set and the skip
+ * flag is clear. Returns the values unchanged when it skips the step. */
+static ChatboxRegs run_chatbox_step(u32 menu_record, u32 aux_a, u32 aux_b) {
+    /* Gate flag set (result nonzero) means we also test the skip flag. */
+    bool gate_set = !call_chatbox_mask_eFlags2009F38_sub_812AEFC(CHATBOX_FLAG_GATE).z;
+    if (gate_set && call_chatbox_mask_eFlags2009F38_sub_812AEFC(CHATBOX_FLAG_SKIP).z) {
+        ChatboxRegs unchanged = { menu_record, aux_a, aux_b };
+        return unchanged;
+    }
 
-    /* Flag 0x80 set (result nonzero) means we also test flag 0x08. */
-    bool flag_0x80_set = !call_chatbox_mask_eFlags2009F38_sub_812AEFC(0x80).z;
-    if (flag_0x80_set && call_chatbox_mask_eFlags2009F38_sub_812AEFC(0x08).z)
-        return out;
-
-    call_sub_8132614_result step = call_sub_8132614(r5);
-    out.r5 = step.r5;
-    out.r6 = step.r6;
-    out.r10 = step.r10;
-    out.r11 = step.r11;
+    call_sub_8132614_result step = call_sub_8132614(menu_record);
+    ChatboxRegs out = { step.menu_record, step.aux_a, step.aux_b };
     return out;
 }
 
-/* chatbox_checkMaskPollInputs_812AEFC: r5 in; r5 r6 r10 r11 out */
+/* chatbox_checkMaskPollInputs_812AEFC: passes the menu record and two auxiliary values through the poll */
 Next chatbox_checkMaskPollInputs_812AEFC(void) {
-    ChatboxRegs out = run_chatbox_step(R5, R6, R10, R11);
-    R5 = out.r5;
-    R6 = out.r6;
-    R10 = out.r10;
-    R11 = out.r11;
+    ChatboxRegs out = run_chatbox_step(R5, R6, R11);
+    R5 = out.menu_record;
+    R6 = out.aux_a;
+    R11 = out.aux_b;
     RETURN_TO_CALLER();
 }
 
@@ -10159,7 +10210,7 @@ Next sprite_decompressInitRefAssets_812AFA4(void) {
 
 /* ── bg_LoadFullScreenTilesAndSetup_812AFB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_result_bg_LoadFullScreenTilesAndSetup_812AFB0;
+typedef struct { u32 out_a, out_b, kept_c, kept_d; } call_CopyBackgroundTiles_result_bg_LoadFullScreenTilesAndSetup_812AFB0;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_bg_LoadFullScreenTilesAndSetup_812AFB0 call_CopyBackgroundTiles_bg_LoadFullScreenTilesAndSetup_812AFB0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -10177,29 +10228,35 @@ static inline void call_battle_submenuOpenTextWindows_812B4AC(void) {
     GUEST_CALL(battle_submenuOpenTextWindows_812B4AC);
 }
 
-/* bg_LoadFullScreenTilesAndSetup_812AFB0: copies the full 30x20 screen of
- * tile IDs into the 32x32 background block 1, then runs the setup routine.
- * r4, r5 and r6 are restored to their entry values, so they are passed in
- * and returned unchanged. */
-typedef struct {
-    u32 r4, r5, r6;
-} BgLoadRegs;
+/* Size of the background screen in 8x8 tiles */
+enum {
+    SCREEN_TILE_COLUMNS = 30,
+    SCREEN_TILE_ROWS = 20,
+};
 
-static BgLoadRegs bg_LoadFullScreenTilesAndSetup(u32 r4, u32 r5, u32 r6) {
-    /* Copy a 30x20 tile region starting at (0,0) from the tile ID buffer */
-    call_CopyBackgroundTiles_bg_LoadFullScreenTilesAndSetup_812AFB0(0, 0, 1, A_unk_201FDA0, 0x1E, 0x14);
+/* bg_LoadFullScreenTilesAndSetup_812AFB0: copies the full screen of tile IDs
+ * into background block 1, then runs the setup routine. The three values the
+ * caller keeps are passed in and returned unchanged, because the calls below
+ * overwrite the registers they live in. */
+typedef struct {
+    u32 kept_first, kept_second, kept_third;
+} BgLoadSavedValues;
+
+static BgLoadSavedValues bg_LoadFullScreenTilesAndSetup(u32 kept_first, u32 kept_second, u32 kept_third) {
+    /* Copy the whole screen of tile IDs, starting at (0,0), into block 1 */
+    call_CopyBackgroundTiles_bg_LoadFullScreenTilesAndSetup_812AFB0(0, 0, 1, A_unk_201FDA0, SCREEN_TILE_COLUMNS, SCREEN_TILE_ROWS);
     call_battle_submenuOpenTextWindows_812B4AC();
 
-    BgLoadRegs out = { r4, r5, r6 };
-    return out;
+    BgLoadSavedValues saved = { kept_first, kept_second, kept_third };
+    return saved;
 }
 
-/* bg_LoadFullScreenTilesAndSetup_812AFB0: no arguments; r4-r6 are preserved */
+/* bg_LoadFullScreenTilesAndSetup_812AFB0: no arguments; the caller's three saved values are kept */
 Next bg_LoadFullScreenTilesAndSetup_812AFB0(void) {
-    BgLoadRegs regs = bg_LoadFullScreenTilesAndSetup(R4, R5, R6);
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
+    BgLoadSavedValues saved = bg_LoadFullScreenTilesAndSetup(R4, R5, R6);
+    R4 = saved.kept_first;
+    R5 = saved.kept_second;
+    R6 = saved.kept_third;
     RETURN_TO_CALLER();
 }
 

@@ -5322,7 +5322,7 @@ Next ai_dispatchHitElementAttack_8111B4A(void) {
 
 /* ── ai_beginChargeAttack_8111B70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_8111B70;
+typedef struct { u32 FlagsWord; u32 Aux; } call_object_setFlag1_result_sub_8111B70;
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_sub_8111B70 call_object_setFlag1_sub_8111B70(u32 r0, u32 r5) {
     R0 = r0;
@@ -5331,20 +5331,26 @@ static inline call_object_setFlag1_result_sub_8111B70 call_object_setFlag1_sub_8
     return (call_object_setFlag1_result_sub_8111B70){ R1, R2 };
 }
 
+/* Charge timer length in AI cycles. */
+enum { CHARGE_ATTACK_CYCLES = 30 };
+
 /* Boss AI: begin charging an attack.
  * Switches the battle object to animation 4, sets the charge timer to 30
  * cycles, marks the object's charge flag, and records hit element 4 in the
- * AI attack variables. Returns the value object_setFlag1 left in r1. */
+ * AI attack variables. Returns the flags word object_setFlag1 left behind. */
 static u32 ai_begin_charge(BattleObject *object, AIAttackVars *attack_vars)
 {
     object->CurAnim = CUR_ANIM_DESPAWN;
-    attack_vars->ChargeCycles = 0x1E;
+    attack_vars->ChargeCycles = CHARGE_ATTACK_CYCLES;
 
     call_object_setFlag1_result_sub_8111B70 set =
         call_object_setFlag1_sub_8111B70(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, (uintptr_t)object);
 
-    ST16(attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
-    return set.r1;
+    /* The original's 16-bit store at offset 0 covers HitElement (low byte)
+     * and AttackElement (high byte); written as two byte stores, low first. */
+    attack_vars->HitElement = AI_ATTACK_STEP_START;
+    attack_vars->AttackElement = AI_ATTACK_STEP_START >> 8;
+    return set.FlagsWord;
 }
 
 /* ai_beginChargeAttack_8111B70(r5 = battle object, r7 = AI attack vars, lr) -> r1
@@ -12833,7 +12839,7 @@ Next sprite_fallingObjectStepDown_8116BC0(void) {
 
 /* ── battleObject_sprOutWindTick_8116BFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_record_adjustNthSubRecordFieldC_8116C40_result;
+typedef struct { u32 object; } call_record_adjustNthSubRecordFieldC_8116C40_result;
 /* register form: generated wrapper: record_adjustNthSubRecordFieldC_8116C40 has no typed C interface yet */
 static inline call_record_adjustNthSubRecordFieldC_8116C40_result call_record_adjustNthSubRecordFieldC_8116C40(u32 r5, u32 r7) {
     R5 = r5;
@@ -12842,7 +12848,7 @@ static inline call_record_adjustNthSubRecordFieldC_8116C40_result call_record_ad
     return (call_record_adjustNthSubRecordFieldC_8116C40_result){ R5 };
 }
 
-typedef struct { u32 r5; } call_sprite_tickMatchPaletteAnim_8116C78_result;
+typedef struct { u32 object; } call_sprite_tickMatchPaletteAnim_8116C78_result;
 /* register form: generated wrapper: sprite_tickMatchPaletteAnim_8116C78 has no typed C interface yet */
 static inline call_sprite_tickMatchPaletteAnim_8116C78_result call_sprite_tickMatchPaletteAnim_8116C78(u32 r5, u32 r7) {
     R5 = r5;
@@ -12851,24 +12857,36 @@ static inline call_sprite_tickMatchPaletteAnim_8116C78_result call_sprite_tickMa
     return (call_sprite_tickMatchPaletteAnim_8116C78_result){ R5 };
 }
 
-/* Advance the sprite-out wind effect of a battle object by one tick.
- * Both sub-steps run first and may pass back a changed object pointer in r5.
- * If the byte at r7 is 8 (the wind-out animation has finished), the object's
- * byte at +9 is set to 8. Returns the object pointer, unchanged unless a
- * sub-step changed it. */
-static u32 battleObject_sprOutWindTick(u32 object, u32 animStatePtr) {
-    object = call_record_adjustNthSubRecordFieldC_8116C40(object, animStatePtr).r5;
-    object = call_sprite_tickMatchPaletteAnim_8116C78(object, animStatePtr).r5;
+enum {
+    WIND_STATE_EXPIRED = 8 /* wind state byte once the wind-out has fully run */
+};
 
-    if (LD8(animStatePtr) == 8)
-        ST8(object + 9, 8);
+/* Advance the sprite-out wind effect of a battle object by one tick:
+ * nudge the wind sub-record, then step the palette animation. Once the wind
+ * has expired, queue the object for destruction.
+ * Returns the object's address as the two steps leave it, and passes the wind
+ * state's address back through windStateAddrOut. */
+static u32 battleObject_sprOutWindTick(BattleObject *obj, const u8 *windState, u32 *windStateAddrOut) {
+    u32 windStateAddr = (u32)(uintptr_t)windState;
+    u32 objectAddr = (u32)(uintptr_t)obj;
 
-    return object;
+    objectAddr = call_record_adjustNthSubRecordFieldC_8116C40(objectAddr, windStateAddr).object;
+    objectAddr = call_sprite_tickMatchPaletteAnim_8116C78(objectAddr, windStateAddr).object;
+
+    if (*windState == WIND_STATE_EXPIRED) {
+        obj = (BattleObject *)(uintptr_t)objectAddr;
+        obj->CurAction = CUR_STATE_DESTROY;
+    }
+
+    *windStateAddrOut = windStateAddr;
+    return objectAddr;
 }
 
-/* battleObject_sprOutWindTick_8116BFC(r5 = object, r7 = animStatePtr) -> r5 */
+/* battleObject_sprOutWindTick_8116BFC(r5 = object, r7 = windState) -> r5, r7 */
 Next battleObject_sprOutWindTick_8116BFC(void) {
-    R5 = battleObject_sprOutWindTick(R5, R7);
+    u32 windStateAddr;
+    R5 = battleObject_sprOutWindTick(G(BattleObject, R5), G(u8, R7), &windStateAddr);
+    R7 = windStateAddr;
     RETURN_TO_CALLER();
 }
 
@@ -14207,7 +14225,7 @@ Next battleObject_initBeastOut_8117130(void) {
 
 /* ── battleObject_setBeastOutAnim ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_setBeastOutAnim;
+typedef struct { u32 result0, result1, result2, result3, result4, object; bool zero, negative, carry, overflow; } call_sprite_update_result_battleObject_setBeastOutAnim;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_battleObject_setBeastOutAnim call_sprite_update_battleObject_setBeastOutAnim(u32 r5) {
     R5 = r5;
@@ -14215,18 +14233,22 @@ static inline call_sprite_update_result_battleObject_setBeastOutAnim call_sprite
     return (call_sprite_update_result_battleObject_setBeastOutAnim){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battleObject_setBeastOutAnim: sets the object's animation byte at +0 to 0x23 when
- * bit 1 of the flags byte at +6 is set, otherwise to 1, then updates the sprite. */
-static void set_beast_out_anim(u32 obj) {
-    u8 flags = LD8(obj + 6);
-    u8 anim = (flags & 2) ? 0x23 : 1;
-    ST8(obj, anim);
-    (void)call_sprite_update_battleObject_setBeastOutAnim(obj);
+enum {
+    PARAM3_BEAST_OUT_ALT = 1 << 1,      /* Param3 bit that selects the alternate value */
+    BEAST_OUT_ALT_OBJECT_FLAGS = 0x23   /* header flags stored when that bit is set */
+};
+
+/* Sets the object's header flags for Beast Out according to its third parameter,
+ * then updates its sprite. */
+static void set_beast_out_anim(BattleObject *obj, u32 object_addr) {
+    u8 object_flags = (obj->Param3 & PARAM3_BEAST_OUT_ALT) ? BEAST_OUT_ALT_OBJECT_FLAGS : OBJECT_FLAG_ACTIVE;
+    obj->Flags = object_flags;
+    (void)call_sprite_update_battleObject_setBeastOutAnim(object_addr);
 }
 
 /* battleObject_setBeastOutAnim(r5 = object) -> r2 r3 r5 left by sprite_update */
 Next battleObject_setBeastOutAnim(void) {
-    set_beast_out_anim(R5);
+    set_beast_out_anim(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -17166,7 +17188,7 @@ Next beastOutOrProgramAdvanceSetTransform_811842C(void) {
 
 /* ── sub_81184A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6; } call_sub_8118744_result;
+typedef struct { u32 battle_object, sprite_arg; } call_sub_8118744_result;
 /* register form: generated wrapper: battle_easeSubRecordFieldsStep_8118744 has no typed C interface yet */
 static inline call_sub_8118744_result call_sub_8118744(u32 r5, u32 r6) {
     R5 = r5;
@@ -17182,7 +17204,7 @@ static inline void call_battleObject_setPaletteFromOffsetTable_81185E4_sub_81184
     GUEST_CALL(battleObject_setPaletteFromOffsetTable_81185E4);
 }
 
-typedef struct { u32 r5, r6, r10, r11; } call_battle_beastSpBuildSpriteMaskFromFlagTable_result_sub_81184A8;
+typedef struct { u32 battle_object, sprite_arg, toolkit, scratch; } call_battle_beastSpBuildSpriteMaskFromFlagTable_result_sub_81184A8;
 /* register form: generated wrapper: battle_beastSpBuildSpriteMaskFromFlagTable has no typed C interface yet */
 static inline call_battle_beastSpBuildSpriteMaskFromFlagTable_result_sub_81184A8 call_battle_beastSpBuildSpriteMaskFromFlagTable_sub_81184A8(u32 r5, u32 r6) {
     R5 = r5;
@@ -17191,21 +17213,24 @@ static inline call_battle_beastSpBuildSpriteMaskFromFlagTable_result_sub_81184A8
     return (call_battle_beastSpBuildSpriteMaskFromFlagTable_result_sub_81184A8){ R5, R6, R10, R11 };
 }
 
-/* Start up the effect/state block: mark it active, clear the byte at +0xC, run its
- * setup routine, load its palette and build the Beast/SP sprite mask.
- * The final r5, r6, r10 and r11 are whatever the callees leave in those registers. */
-static void init_state_and_sprite(u32 state, u32 object) {
-    ST8(state, 1);
-    ST8(state + 0xC, 0);
+/* Beast-out start: mark the actor active, reset its direction angle, run the easing
+ * step, load its palette and build the Beast/SP sprite mask.
+ * `actor` and `actor_addr` are the same object (struct view and guest address).
+ * Returns the object address as the mask builder leaves it. */
+static u32 init_state_and_sprite(BattleObject *actor, u32 actor_addr, u32 sprite_arg) {
+    actor->Flags = OBJECT_FLAG_ACTIVE;
+    actor->DirectionAngle = 0;
 
-    call_sub_8118744_result setup = call_sub_8118744(state, object);
-    call_battleObject_setPaletteFromOffsetTable_81185E4_sub_81184A8(setup.r5, setup.r6);
-    call_battle_beastSpBuildSpriteMaskFromFlagTable_sub_81184A8(setup.r5, setup.r6);
+    call_sub_8118744_result eased = call_sub_8118744(actor_addr, sprite_arg);
+    call_battleObject_setPaletteFromOffsetTable_81185E4_sub_81184A8(eased.battle_object, eased.sprite_arg);
+    call_battle_beastSpBuildSpriteMaskFromFlagTable_result_sub_81184A8 masked =
+        call_battle_beastSpBuildSpriteMaskFromFlagTable_sub_81184A8(eased.battle_object, eased.sprite_arg);
+    return masked.battle_object;
 }
 
-/* sub_81184A8(r5 = state block, r6 = object) */
+/* sub_81184A8(r5 = battle object, r6 = sprite argument) -> r5 */
 Next sub_81184A8(void) {
-    init_state_and_sprite(R5, R6);
+    R5 = init_state_and_sprite(G(BattleObject, R5), R5, R6);
     RETURN_TO_CALLER();
 }
 

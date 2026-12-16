@@ -55688,7 +55688,16 @@ Next object_spawnCollisionRegion(void) {
 
 /* ── object_spawnDimmingCollisionRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_object_spawnCollisionRegion_result;
+typedef struct {
+    ObjectHeader *region;  /* region object returned by object_spawnCollisionRegion, or NULL */
+    u32 aux1;              /* callee's second result register, unnamed in the summary */
+    u32 aux2;              /* callee's third result register, unnamed in the summary */
+    u32 aux3;
+    u32 aux4;
+    u32 aux5;
+    u32 aux6;
+    u32 aux7;
+} call_object_spawnCollisionRegion_result;
 /* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
 static inline call_object_spawnCollisionRegion_result call_object_spawnCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -55700,41 +55709,42 @@ static inline call_object_spawnCollisionRegion_result call_object_spawnCollision
     R6 = r6;
     R7 = r7;
     GUEST_CALL(object_spawnCollisionRegion);
-    return (call_object_spawnCollisionRegion_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+    return (call_object_spawnCollisionRegion_result){ G(ObjectHeader, R0), R1, R2, R3, R4, R5, R6, R7 };
 }
 
 /* object_spawnDimmingCollisionRegion: spawn a collision region and, if one was
  * created, flag it to keep updating during time-stop. */
 
 typedef struct {
-    u32 r0;   /* region pointer, or 0 if the spawn failed */
-    u32 r1;   /* new flags byte if flagged, else the callee's r1 */
-    u32 r2;   /* OBJECT_FLAG_UPDATE_DURING_TIMESTOP if flagged, else the callee's r2 */
-    u32 cmp;  /* value the original's last flag-setting compare or orr saw:
-                 0 when no region, otherwise the new flags byte */
+    ObjectHeader *region;  /* region object, or NULL if the spawn failed */
+    u32 aux1;              /* new flags byte if flagged, else the callee's aux1 */
+    u32 aux2;              /* OBJECT_FLAG_UPDATE_DURING_TIMESTOP if flagged, else the callee's aux2 */
+    u32 cmp;               /* value the original's last flag-setting compare or orr saw:
+                              0 when no region, otherwise the new flags byte */
 } DimmingRegionResult;
 
-static DimmingRegionResult spawn_dimming_region(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                u32 r4, u32 r5, u32 r6, u32 r7) {
+static DimmingRegionResult spawn_dimming_region(u32 spawn_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3,
+                                                u32 spawn_arg4, u32 spawn_arg5, u32 spawn_arg6, u32 spawn_arg7) {
     call_object_spawnCollisionRegion_result spawned =
-        call_object_spawnCollisionRegion(r0, r1, r2, r3, r4, r5, r6, r7);
+        call_object_spawnCollisionRegion(spawn_arg0, spawn_arg1, spawn_arg2, spawn_arg3,
+                                         spawn_arg4, spawn_arg5, spawn_arg6, spawn_arg7);
 
     DimmingRegionResult result;
-    result.r0 = spawned.r0;
-    result.r1 = spawned.r1;
-    result.r2 = spawned.r2;
+    result.region = spawned.region;
+    result.aux1 = spawned.aux1;
+    result.aux2 = spawned.aux2;
     result.cmp = 0;
 
     /* No region: everything stays as the callee returned it. */
-    if (spawned.r0 == 0)
+    if (spawned.region == NULL)
         return result;
 
     /* Region created: set the time-stop flag in its header, keeping the other flags. */
-    u32 flags = LD8(spawned.r0 + oObjectHeader_Flags) | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
-    ST8(spawned.r0 + oObjectHeader_Flags, flags);
+    u32 flags = spawned.region->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
+    spawned.region->Flags = flags;
 
-    result.r1 = flags;
-    result.r2 = OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
+    result.aux1 = flags;
+    result.aux2 = OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     result.cmp = flags;
     return result;
 }
@@ -55742,9 +55752,9 @@ static DimmingRegionResult spawn_dimming_region(u32 r0, u32 r1, u32 r2, u32 r3,
 /* object_spawnDimmingCollisionRegion(r0..r7) -> r0 r1 r2, flags set from the last compare */
 Next object_spawnDimmingCollisionRegion(void) {
     DimmingRegionResult result = spawn_dimming_region(R0, R1, R2, R3, R4, R5, R6, R7);
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
+    R0 = (u32)(uintptr_t)result.region;
+    R1 = result.aux1;
+    R2 = result.aux2;
     SET_FLAGS_CMP(result.cmp, 0);
     RETURN_TO_CALLER();
 }
