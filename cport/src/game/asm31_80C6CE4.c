@@ -23901,7 +23901,7 @@ Next object_setCurAnimAndAction(void) {
 
 /* ── battleObject_destroyWhenAnimEnds_80CCD30 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_sub_80CCD30;
+typedef struct { u32 frame_flags, flip_disabled, attr_byte; bool c, v; } call_sprite_getFrameParameters_result_sub_80CCD30;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_sub_80CCD30 call_sprite_getFrameParameters_sub_80CCD30(u32 r5) {
     R5 = r5;
@@ -23914,9 +23914,8 @@ static inline call_sprite_getFrameParameters_result_sub_80CCD30 call_sprite_getF
 
 /* Move a battle object to the destroy state once its animation has finished.
  * Returns CUR_STATE_DESTROY if it did, else 0. */
-static u32 destroy_when_animation_ends(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 anim_ended = call_sprite_getFrameParameters_sub_80CCD30(object_addr).r0 & FRAME_FLAG_ANIM_END;
+static u32 destroy_when_animation_ends(u32 object_addr, BattleObject *object) {
+    u32 anim_ended = call_sprite_getFrameParameters_sub_80CCD30(object_addr).frame_flags & FRAME_FLAG_ANIM_END;
 
     if (!anim_ended)
         return 0;
@@ -23925,11 +23924,12 @@ static u32 destroy_when_animation_ends(u32 object_addr) {
     return CUR_STATE_DESTROY;
 }
 
-/* battleObject_destroyWhenAnimEnds_80CCD30(r5 = battle object) -> r0, r1, NZ (from r0); r2, r3, C, V as
- * sprite_getFrameParameters leaves them */
+/* Returns the destroy state (or 0) as the first result. The second result holds the
+ * animation-end mask; the flags come from the first result. The other registers are
+ * left as sprite_getFrameParameters leaves them. */
 Next battleObject_destroyWhenAnimEnds_80CCD30(void) {
-    R0 = destroy_when_animation_ends(R5);
-    R1 = FRAME_FLAG_ANIM_END;   /* the mask is left behind in r1 */
+    R0 = destroy_when_animation_ends(R5, G(BattleObject, R5));
+    R1 = FRAME_FLAG_ANIM_END;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -85573,7 +85573,7 @@ Next t3_0xc1_80DD34C(void) {
 
 /* ── object_destroyOnFrameFlag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_object_destroyOnFrameFlag;
+typedef struct { u32 frameParams, frameWord2, frameWord3; bool c, v; } call_sprite_getFrameParameters_result_object_destroyOnFrameFlag;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_object_destroyOnFrameFlag call_sprite_getFrameParameters_object_destroyOnFrameFlag(u32 r5) {
     R5 = r5;
@@ -85581,7 +85581,7 @@ static inline call_sprite_getFrameParameters_result_object_destroyOnFrameFlag ca
     return (call_sprite_getFrameParameters_result_object_destroyOnFrameFlag){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_object_destroyOnFrameFlag;
+typedef struct { u32 value, mask, leftover2, leftover3, object, leftover6, leftover7; bool z, n, c, v; } call_object_genericDestroy_result_object_destroyOnFrameFlag;
 /* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
 static inline call_object_genericDestroy_result_object_destroyOnFrameFlag call_object_genericDestroy_object_destroyOnFrameFlag(u32 r5) {
     R5 = r5;
@@ -85591,29 +85591,37 @@ static inline call_object_genericDestroy_result_object_destroyOnFrameFlag call_o
 
 /* Animation frame flag that marks the object's last frame. */
 #define FRAME_FLAG_DESTROY 0x80
+/* Value whose N flag is set (bit 31). */
+#define NEGATIVE_FLAG_VALUE 0x80000000u
 
 typedef struct {
-    u32 r0;      /* frame parameters, or what the destroy routine left */
-    u32 r1;      /* the tested flag mask, or what the destroy routine left */
-    u32 nzValue; /* value whose N/Z flags match the original's on return */
+    u32 value;    /* frame parameters, or what the destroy routine left */
+    u32 mask;     /* the tested flag mask, or what the destroy routine left */
+    u32 object;   /* the object pointer on return, as the original leaves it */
+    u32 nzValue;  /* value whose N/Z flags match the original's on return */
 } DestroyOnFrameResult;
 
 /* Destroy the object once its current sprite frame carries the destroy flag. */
 static DestroyOnFrameResult destroy_on_frame_flag(u32 object) {
     DestroyOnFrameResult result;
-    u32 frameParams = call_sprite_getFrameParameters_object_destroyOnFrameFlag(object).r0;
+    u32 frameParams = call_sprite_getFrameParameters_object_destroyOnFrameFlag(object).frameParams;
 
-    result.r0 = frameParams;
-    result.r1 = FRAME_FLAG_DESTROY;
+    result.value = frameParams;
+    result.mask = FRAME_FLAG_DESTROY;
+    result.object = object;
     result.nzValue = frameParams & FRAME_FLAG_DESTROY;
 
     if (result.nzValue != 0) {
         call_object_genericDestroy_result_object_destroyOnFrameFlag destroyed = call_object_genericDestroy_object_destroyOnFrameFlag(object);
 
-        result.r0 = destroyed.r0;
-        result.r1 = destroyed.r1;
+        result.value = destroyed.value;
+        result.mask = destroyed.mask;
+        result.object = destroyed.object;
         /* keep the destroy routine's N and Z */
-        result.nzValue = destroyed.n ? 0x80000000u : !destroyed.z;
+        if (destroyed.n)
+            result.nzValue = NEGATIVE_FLAG_VALUE;
+        else
+            result.nzValue = !destroyed.z;
     }
     return result;
 }
@@ -85621,8 +85629,9 @@ static DestroyOnFrameResult destroy_on_frame_flag(u32 object) {
 /* object_destroyOnFrameFlag(r5 = object) */
 Next object_destroyOnFrameFlag(void) {
     DestroyOnFrameResult result = destroy_on_frame_flag(R5);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.value;
+    R1 = result.mask;
+    R5 = result.object;
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }

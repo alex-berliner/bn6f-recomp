@@ -6142,7 +6142,17 @@ Next nullsub_14(void) {
 
 /* ── battle_queueGfxVariant ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant;
+#define GFX_VARIANT_BYTES 0x100   /* one graphics variant: 0x100 bytes of tiles */
+
+typedef struct {
+    u32 queue_entry_ptr;   /* was r3: transfer queue entry the copy was placed in */
+    u32 queue_next;        /* was r4: queue position after the copy was added */
+    u32 queue_flags;       /* was r5 */
+    u32 queue_index;       /* was r6 */
+    u32 queue_state;       /* was r7 */
+    bool z, n, c, v;
+} call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant;
+
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant call_QueueEightWordAlignedGFXTransfer_battle_queueGfxVariant(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -6154,28 +6164,27 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVarian
 
 /* battle_queueGfxVariant (0x080282AE)
  * Queues a 0x100-byte graphics transfer for a battle object. The source is
- * byte_86E79CC, or byte_86E79CC+0x100 when the object's byte at +7 is nonzero
- * (the object uses the second variant of the graphics). The destination
- * pointer arrives in r1; r4 points to the battle object.
+ * byte_86E79CC, or byte_86E79CC plus one variant when the object's Param4
+ * field is nonzero (the object uses the second variant of the graphics).
  * Everything except the source selection is delegated to
- * QueueEightWordAlignedGFXTransfer, whose r3/r4/r7 results and flags are the
+ * QueueEightWordAlignedGFXTransfer, whose queue results and flags are the
  * outputs of this function as well. */
-static call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant queue_battle_gfx(u32 dest, u32 object) {
+static call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant queue_battle_gfx(u32 dest, BattleObject *object) {
     u32 src = A_byte_86E79CC;
 
-    if (LD8(object + 7) != 0)
-        src += 0x100;
+    if (object->Param4 != 0)
+        src += GFX_VARIANT_BYTES;
 
-    return call_QueueEightWordAlignedGFXTransfer_battle_queueGfxVariant(src, dest, 0x100);
+    return call_QueueEightWordAlignedGFXTransfer_battle_queueGfxVariant(src, dest, GFX_VARIANT_BYTES);
 }
 
-/* battle_queueGfxVariant(r1 = dest, r4 = battle object, lr) -> r3 r4 r7 (+ nz c v) */
+/* battle_queueGfxVariant(dest, battle object, lr) -> queue results (+ nz c v) */
 Next battle_queueGfxVariant(void) {
-    call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant queued = queue_battle_gfx(R1, R4);
+    call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant queued = queue_battle_gfx(R1, G(BattleObject, R4));
 
-    R3 = queued.r3;
-    R4 = queued.r4;
-    R7 = queued.r7;
+    R3 = queued.queue_entry_ptr;
+    R4 = queued.queue_next;
+    R7 = queued.queue_state;
     /* nz/c/v are whatever QueueEightWordAlignedGFXTransfer left behind; the
      * wrapper call above already produced them, so nothing to set here. */
     RETURN_TO_CALLER();

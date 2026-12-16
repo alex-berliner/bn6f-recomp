@@ -3854,7 +3854,7 @@ Next battle_lookupAllianceTableEntry_8010368(void) {
 
 /* ── battle_GetAllianceFactionFromBattleObject_80103A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_GetAllianceFactionFromBattleObject_80103A8;
+typedef struct { u32 allianceByte, calleeLeftover; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_GetAllianceFactionFromBattleObject_80103A8;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_GetAllianceFactionFromBattleObject_80103A8 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_GetAllianceFactionFromBattleObject_80103A8(u32 r1, u32 r5) {
     R1 = r1;
@@ -3863,19 +3863,22 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_GetAllianceFactionFromBattleObject_80103A8){ R0, R6 };
 }
 
-/* Stat index that GetBattleNaviStatsByte_AllianceFromBattleObject reads (passed in r1). */
+/* Stat index that GetBattleNaviStatsByte_AllianceFromBattleObject reads. */
 #define NAVI_STAT_ALLIANCE_BYTE 0x31
 
-/* Maps a battle object's alliance byte to a faction: 0 if the byte is zero, 3 otherwise. */
+/* Faction value for a battle object that has an alliance set. */
+#define FACTION_ALLIANCE_SET 3
+
+/* Maps a battle object's alliance byte to a faction: 0 if the byte is zero, FACTION_ALLIANCE_SET otherwise. */
 u32 alliance_faction_from_battle_object(u32 battleObject) {
-    u32 allianceByte = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_GetAllianceFactionFromBattleObject_80103A8(NAVI_STAT_ALLIANCE_BYTE, battleObject).r0;
+    u32 allianceByte = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_GetAllianceFactionFromBattleObject_80103A8(NAVI_STAT_ALLIANCE_BYTE, battleObject).allianceByte;
     if (allianceByte == 0)
         return 0;
-    return 3;
+    return FACTION_ALLIANCE_SET;
 }
 
-/* battle_GetAllianceFactionFromBattleObject_80103A8(r5 = battle object) -> r0 = faction.
- * r6 is only left behind by the callee, so it is not written here. */
+/* battle_GetAllianceFactionFromBattleObject_80103A8(battle object in R5) -> faction in R0.
+ * The callee's second output is only left behind, so it is not written here. */
 Next battle_GetAllianceFactionFromBattleObject_80103A8(void) {
     R0 = alliance_faction_from_battle_object(R5);
     RETURN_TO_CALLER();

@@ -1100,7 +1100,7 @@ Next battle_getObjPanelXy(void) {
 
 /* ── battle_pickRandomPanelForObject_810EB86 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86;
+typedef struct { u32 param_word, args; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86 call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelForObject_810EB86(u32 r3, u32 r5) {
     R3 = r3;
@@ -1109,7 +1109,8 @@ static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPa
     return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86;
+/* picker results: the chosen panel, then the picker's other three outputs */
+typedef struct { u32 panel, picked_index, picked_arg, picked_extra; bool c, v; } call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86;
 /* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
 static inline call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86 call_sub_8015C94_battle_pickRandomPanelForObject_810EB86(u32 r2, u32 r3, u32 r5) {
     R2 = r2;
@@ -1119,30 +1120,30 @@ static inline call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86 ca
     return (call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Battle panel pick: fetch the alliance-dependent panel parameters from the
- * table at byte_810EBA0, then run the panel picker with them and the
- * caller's r5. Returns the picker's r0..r3. */
+/* Battle panel pick: look up the object's alliance-dependent panel parameters
+ * in the table at byte_810EBA0, then run the random panel picker with those
+ * parameters and the object. Returns the picker's four results. */
 typedef struct {
-    u32 r0, r1, r2, r3;
+    u32 panel, picked_index, picked_arg, picked_extra;
 } PanelPickResult_battle_pickRandomPanelForObject_810EB86;
 
-static PanelPickResult_battle_pickRandomPanelForObject_810EB86 pick_random_panel_for_object(u32 r5) {
+static PanelPickResult_battle_pickRandomPanelForObject_810EB86 pick_random_panel_for_object(u32 object) {
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86 params =
-        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelForObject_810EB86(A_byte_810EBA0, r5);
+        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelForObject_810EB86(A_byte_810EBA0, object);
     call_sub_8015C94_result_battle_pickRandomPanelForObject_810EB86 picked =
-        call_sub_8015C94_battle_pickRandomPanelForObject_810EB86(params.r2, params.r3, r5);
+        call_sub_8015C94_battle_pickRandomPanelForObject_810EB86(params.param_word, params.args, object);
 
-    PanelPickResult_battle_pickRandomPanelForObject_810EB86 result = { picked.r0, picked.r1, picked.r2, picked.r3 };
+    PanelPickResult_battle_pickRandomPanelForObject_810EB86 result = { picked.panel, picked.picked_index, picked.picked_arg, picked.picked_extra };
     return result;
 }
 
-/* battle_pickRandomPanelForObject_810EB86: r5 -> r0 r1 r2 r3 (r5 unchanged). */
+/* battle_pickRandomPanelForObject_810EB86: object -> panel results (object is unchanged). */
 Next battle_pickRandomPanelForObject_810EB86(void) {
     PanelPickResult_battle_pickRandomPanelForObject_810EB86 picked = pick_random_panel_for_object(R5);
-    R0 = picked.r0;
-    R1 = picked.r1;
-    R2 = picked.r2;
-    R3 = picked.r3;
+    R0 = picked.panel;
+    R1 = picked.picked_index;
+    R2 = picked.picked_arg;
+    R3 = picked.picked_extra;
     RETURN_TO_CALLER();
 }
 
@@ -11722,35 +11723,39 @@ Next battle_objectClearFlagAndRestartAction(void) {
 
 /* ── battle_destroyActor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: relatedToIsBattleOver_800A11C has no typed C interface yet */
-static inline void call_relatedToIsBattleOver_800A11C_battle_destroyActor(u32 r5) {
-    R5 = r5;
+/* register form: generated wrapper: relatedToIsBattleOver_800A11C has no typed C interface yet.
+ * Its only output is R5, which it leaves as the caller set it, so the typed function
+ * returns the actor address and the adapter writes it back to R5. */
+static inline void call_relatedToIsBattleOver_800A11C_battle_destroyActor(u32 actor_addr) {
+    R5 = actor_addr;
     GUEST_CALL(relatedToIsBattleOver_800A11C);
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_RemoveGivenAliveBattleActorFromList_result_battle_destroyActor;
+typedef struct { u32 slot_addr, slot_index, slot_value; bool carry, overflow; } call_RemoveGivenAliveBattleActorFromList_result_battle_destroyActor;
 /* register form: generated wrapper: RemoveGivenAliveBattleActorFromList has no typed C interface yet */
-static inline call_RemoveGivenAliveBattleActorFromList_result_battle_destroyActor call_RemoveGivenAliveBattleActorFromList_battle_destroyActor(u32 r0) {
-    R0 = r0;
+static inline call_RemoveGivenAliveBattleActorFromList_result_battle_destroyActor call_RemoveGivenAliveBattleActorFromList_battle_destroyActor(u32 actor_addr) {
+    R0 = actor_addr;
     GUEST_CALL(RemoveGivenAliveBattleActorFromList);
     return (call_RemoveGivenAliveBattleActorFromList_result_battle_destroyActor){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Take a defeated actor out of the battle: run the battle-over bookkeeping, drop it
- * from the list of living actors and switch the object to its destroy state. */
-static void destroy_battle_actor(u32 actor_addr) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+ * from the list of living actors and switch the object to its destroy state.
+ * Returns the actor's address unchanged. */
+static u32 destroy_battle_actor(u32 actor_addr, BattleObject *actor) {
     call_relatedToIsBattleOver_800A11C_battle_destroyActor(actor_addr);
     call_RemoveGivenAliveBattleActorFromList_battle_destroyActor(actor_addr);
 
     /* One word write: sets the state to "destroy" and resets action, phase and
      * phase-initialized to 0. */
     actor->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
+    return actor_addr;
 }
 
-/* battle_destroyActor(r5 = battle object); r1 and r3 are left as the list removal sets them */
+/* battle_destroyActor(r5 = battle object); the actor address is written back to R5 unchanged,
+ * and the list removal's results (r1-r3) are left as they are */
 Next battle_destroyActor(void) {
-    destroy_battle_actor(R5);
+    R5 = destroy_battle_actor(R5, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11789,34 +11794,43 @@ Next ai_clearFlagAndSetCurAction(void) {
 }
 
 /* ── battle_deleteBattleObject ── */
+/* Not finished: the register-free call and the R5 output.
+ * relatedToIsBattleOver_800A11C has no typed interface yet, so its wrapper
+ * returns nothing and the typed function cannot return the value it leaves in
+ * the object register. The wrapper call stays, and the adapter writes no R5;
+ * the callee's value still reaches the caller, as in the original.
+ * The task names the callee remove_actor_from_battle, but the symbol is
+ * relatedToIsBattleOver_800A11C, so the signature is not guessed here.
+ * The list entry, value and index names below are inferred from the
+ * RemoveGivenAliveBattleActorFromList summary; its result is not used. */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: relatedToIsBattleOver_800A11C has no typed C interface yet */
-static inline void call_relatedToIsBattleOver_800A11C(u32 r5) {
-    R5 = r5;
+static inline void call_relatedToIsBattleOver_800A11C(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(relatedToIsBattleOver_800A11C);
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_RemoveGivenAliveBattleActorFromList_result;
+typedef struct { u32 list_entry, list_value, list_index; bool carry, overflow; } call_RemoveGivenAliveBattleActorFromList_result;
 /* register form: generated wrapper: RemoveGivenAliveBattleActorFromList has no typed C interface yet */
-static inline call_RemoveGivenAliveBattleActorFromList_result call_RemoveGivenAliveBattleActorFromList(u32 r0) {
-    R0 = r0;
+static inline call_RemoveGivenAliveBattleActorFromList_result call_RemoveGivenAliveBattleActorFromList(u32 object_addr) {
+    R0 = object_addr;
     GUEST_CALL(RemoveGivenAliveBattleActorFromList);
     return (call_RemoveGivenAliveBattleActorFromList_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Delete a battle object: run the battle-over bookkeeping check, unlink the
  * object from the alive-actor list, then mark its state as "destroyed".
- * r1 on exit is whatever RemoveGivenAliveBattleActorFromList leaves there. */
-static void delete_battle_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * object_addr is the object's guest address, which the wrappers need. */
+static void delete_battle_object(BattleObject *object, u32 object_addr) {
     call_relatedToIsBattleOver_800A11C(object_addr);
-    (void)call_RemoveGivenAliveBattleActorFromList(object_addr);
+    call_RemoveGivenAliveBattleActorFromList(object_addr);
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
-/* battle_deleteBattleObject(r5 = object, r10 = battle state) -> r1 */
+/* battle_deleteBattleObject: the object's guest address arrives in the first argument register. */
 Next battle_deleteBattleObject(void) {
-    delete_battle_object(R5);
+    delete_battle_object(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

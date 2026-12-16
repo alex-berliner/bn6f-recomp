@@ -590,7 +590,7 @@ Next chatbox_countChipAcrossFolders(void) {
 
 /* ── zeroFill_e2002230 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ZeroFillByWord_result;
+typedef struct { u32 fill_result; } call_ZeroFillByWord_result;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
     R0 = r0;
@@ -601,17 +601,15 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 
 #define ZERO_FILL_BYTES 0xF00u
 
-/* Zero the toolkit's Unk2002230 buffer (ZERO_FILL_BYTES bytes).
- * toolkit: pointer to the toolkit struct (passed in r10 by callers). */
-static void zero_toolkit_buffer(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 buffer = toolkit->Unk2002230_Ptr;
+/* Zero the toolkit's Unk2002230 buffer (ZERO_FILL_BYTES bytes). */
+static void zero_toolkit_buffer(void) {
+    u32 buffer = eToolkit.Unk2002230_Ptr;
     call_ZeroFillByWord(buffer, ZERO_FILL_BYTES);
 }
 
 /* zeroFill_e2002230(r10 = toolkit) -> no results */
 Next zeroFill_e2002230(void) {
-    zero_toolkit_buffer(R10);
+    zero_toolkit_buffer();
     RETURN_TO_CALLER();
 }
 

@@ -10510,19 +10510,22 @@ Next battleObject_tickAITimerFlags_802E4E4(void) {
 
 /* ── zeroFill_802E544 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByByte_result;
+typedef struct { u32 fill_state; } call_ZeroFillByByte_result;
 /* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
-static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 start_addr, u32 byte_count) {
+    R0 = start_addr;
+    R1 = byte_count;
     GUEST_CALL(ZeroFillByByte);
     return (call_ZeroFillByByte_result){ R2 };
 }
 
-/* Clear the 0x170-byte work buffer at unk_20000A0 (0x71 + 0xFF bytes).
+/* Size of the fixed work buffer at unk_20000A0 (0x71 + 0xFF bytes). */
+enum { WORK_BUFFER_BYTES = 0x170 };
+
+/* Clear the 0x170-byte work buffer at unk_20000A0.
  * Writes only guest memory, through ZeroFillByByte; no results are returned. */
 void clear_work_buffer_20000A0(void) {
-    call_ZeroFillByByte(A_unk_20000A0, 0x71 + 0xFF);
+    call_ZeroFillByByte(A_unk_20000A0, WORK_BUFFER_BYTES);
 }
 
 /* zeroFill_802E544: no arguments, leaves r2 as ZeroFillByByte left it. */
@@ -10595,7 +10598,7 @@ Next battle_dispatchDestroyEvents_802EF5C(void) {
 
 /* ── toolkit_ClearAllEventFlags_802F0C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByHalfword_result_toolkit_ClearAllEventFlags_802F0C4;
+typedef struct { u32 fill_value, fill_end; } call_ZeroFillByHalfword_result_toolkit_ClearAllEventFlags_802F0C4;
 /* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
 static inline call_ZeroFillByHalfword_result_toolkit_ClearAllEventFlags_802F0C4 call_ZeroFillByHalfword_toolkit_ClearAllEventFlags_802F0C4(u32 r0, u32 r1) {
     R0 = r0;
@@ -10607,15 +10610,15 @@ static inline call_ZeroFillByHalfword_result_toolkit_ClearAllEventFlags_802F0C4 
 /* Size of the event-flag block in bytes: 630 halfwords. */
 #define EVENT_FLAG_BLOCK_BYTES (630 * 2)
 
-/* Zero the whole event-flag block that the toolkit struct points to. */
-static void clear_all_event_flags(u32 toolkit) {
-    u32 flags_ptr = LD32(toolkit + oToolkit_EventFlagsPtr);
-    call_ZeroFillByHalfword_toolkit_ClearAllEventFlags_802F0C4(flags_ptr, EVENT_FLAG_BLOCK_BYTES);
+/* Zero the whole event-flag block of the toolkit. */
+static void clear_all_event_flags(void) {
+    u32 event_flags = eToolkit.EventFlagsPtr;
+    call_ZeroFillByHalfword_toolkit_ClearAllEventFlags_802F0C4(event_flags, EVENT_FLAG_BLOCK_BYTES);
 }
 
-/* toolkit_ClearAllEventFlags_802F0C4(r10 = toolkit) -> no outputs */
+/* toolkit_ClearAllEventFlags_802F0C4 -> no outputs */
 Next toolkit_ClearAllEventFlags_802F0C4(void) {
-    clear_all_event_flags(R10);
+    clear_all_event_flags();
     RETURN_TO_CALLER();
 }
 

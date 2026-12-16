@@ -47144,7 +47144,7 @@ Next battleObject_releaseOwnerFlagAndFree_80C2A2C(void) {
 
 /* ── battle_applyObjectColorShader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result_battle_applyObjectColorShader;
+typedef struct { u32 result; bool z, n, c, v; } call_sprite_setColorShader_result_battle_applyObjectColorShader;
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
 static inline call_sprite_setColorShader_result_battle_applyObjectColorShader call_sprite_setColorShader_battle_applyObjectColorShader(u32 r0, u32 r5) {
     R0 = r0;
@@ -47157,19 +47157,18 @@ static inline call_sprite_setColorShader_result_battle_applyObjectColorShader ca
 #define COLOR_SHADER_GRAY_STEP 0x421
 
 /* Tint the object's sprite with a gray shade whose intensity is its effect timer.
- * Returns the timer value, which the original leaves in r1. */
-static u32 apply_object_color_shader(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * Returns the timer value to the caller. */
+static u32 apply_object_color_shader(BattleObject *object, u32 object_addr) {
     u32 intensity = object->WobbleOrEffectTimer;
 
-    /* sprite_setColorShader finds the sprite through r5, the object itself */
+    /* sprite_setColorShader finds the sprite from the object itself */
     call_sprite_setColorShader_battle_applyObjectColorShader(intensity * COLOR_SHADER_GRAY_STEP, object_addr);
     return intensity;
 }
 
-/* battle_applyObjectColorShader(r5 = battle object) */
+/* Applies the gray colour shader to the battle object passed in the object register. */
 Next battle_applyObjectColorShader(void) {
-    R1 = apply_object_color_shader(R5);
+    R1 = apply_object_color_shader(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -48351,7 +48350,7 @@ Next battleObject_despawnAndFree_80C2F76(void) {
 
 /* ── battleObject_applyTimerGreyShader_80C2F84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result_sub_80C2F84;
+typedef struct { u32 shader_id; bool z, n, c, v; } call_sprite_setColorShader_result_sub_80C2F84;
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
 static inline call_sprite_setColorShader_result_sub_80C2F84 call_sprite_setColorShader_sub_80C2F84(u32 r0, u32 r5) {
     R0 = r0;
@@ -48369,9 +48368,8 @@ typedef struct {
 } TimerShade;
 
 /* Tint the object's sprite with a grey shade whose brightness is its wobble/effect timer.
- * r3 and the flags are left as sprite_setColorShader sets them. */
-static TimerShade apply_timer_grey_shader(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * The flags after the call are the ones sprite_setColorShader leaves. */
+static TimerShade apply_timer_grey_shader(BattleObject *obj, u32 obj_addr) {
     TimerShade shade;
 
     shade.level = obj->WobbleOrEffectTimer;
@@ -48380,9 +48378,10 @@ static TimerShade apply_timer_grey_shader(u32 obj_addr) {
     return shade;
 }
 
-/* battleObject_applyTimerGreyShader_80C2F84(r5 = battle object) -> r0 = shader colour, r1 = timer, r3/nzcv from the callee */
+/* battleObject_applyTimerGreyShader_80C2F84(R5 = battle object) -> R0 = shader colour, R1 = timer;
+ * the callee's R3 and flags are left as sprite_setColorShader sets them. */
 Next battleObject_applyTimerGreyShader_80C2F84(void) {
-    TimerShade shade = apply_timer_grey_shader(R5);
+    TimerShade shade = apply_timer_grey_shader(G(BattleObject, R5), R5);
     R0 = shade.shader_color;
     R1 = shade.level;
     RETURN_TO_CALLER();
@@ -59581,7 +59580,10 @@ Next object_landAndClaimPanel(void) {
 
 /* ── battleObject_PlayHurtAnimAndSetAction8_80C6524 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battleObject_PlayHurtAnimAndSetAction8_80C6524;
+typedef struct {
+    u32 result_a, result_b, result_c, result_d, result_e, result_f, result_g, result_h;
+    bool carry, overflow;
+} call_PlaySoundEffect_result_battleObject_PlayHurtAnimAndSetAction8_80C6524;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_battleObject_PlayHurtAnimAndSetAction8_80C6524 call_PlaySoundEffect_battleObject_PlayHurtAnimAndSetAction8_80C6524(u32 r0, u32 r2) {
     R0 = r0;
@@ -59590,23 +59592,34 @@ static inline call_PlaySoundEffect_result_battleObject_PlayHurtAnimAndSetAction8
     return (call_PlaySoundEffect_result_battleObject_PlayHurtAnimAndSetAction8_80C6524){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Start the hurt animation on a battle object: set its current animation to 1,
- * play hurt sound effect 0xA2, then set its current action to 8 (hurt). */
-static void play_hurt_anim_and_set_action(u32 battle_object, u32 sfx_arg) {
-    ST8(battle_object + oBattleObject_CurAnim, 1);
-    call_PlaySoundEffect_battleObject_PlayHurtAnimAndSetAction8_80C6524(0xA2, sfx_arg);
-    ST8(battle_object + oBattleObject_CurAction, 8);
+/* IDs used by the hurt reaction */
+enum {
+    ANIM_HURT = 1,       /* animation: hurt */
+    SFX_HURT = 0xA2,     /* sound effect: hurt */
+    ACTION_HURT = 8      /* action: hurt */
+};
+
+/* Start the hurt animation on a battle object: set its current animation to hurt,
+ * play the hurt sound effect, then set its current action to hurt. */
+static void play_hurt_anim_and_set_action(BattleObject *battle_object, u32 sfx_arg) {
+    battle_object->CurAnim = ANIM_HURT;
+    call_PlaySoundEffect_battleObject_PlayHurtAnimAndSetAction8_80C6524(SFX_HURT, sfx_arg);
+    battle_object->CurAction = ACTION_HURT;
 }
 
-/* battleObject_PlayHurtAnimAndSetAction8_80C6524: r5 = battle object, r2 = sound argument */
+/* battleObject_PlayHurtAnimAndSetAction8_80C6524: battle object pointer and sound argument */
 Next battleObject_PlayHurtAnimAndSetAction8_80C6524(void) {
-    play_hurt_anim_and_set_action(R5, R2);
+    play_hurt_anim_and_set_action(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_destroyObjectOnFrameFlag_80C6536 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_destroyObjectOnFrameFlag_80C6536;
+
+/* Frame flag bit 7: the frame asks the object to destroy itself. */
+enum { FRAME_FLAG_SELF_DESTRUCT = 0x80 };
+
+typedef struct { u32 frame_flags, tile_index, flip_disable; bool c, v; } call_sprite_getFrameParameters_result_battle_destroyObjectOnFrameFlag_80C6536;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_battle_destroyObjectOnFrameFlag_80C6536 call_sprite_getFrameParameters_battle_destroyObjectOnFrameFlag_80C6536(u32 r5) {
     R5 = r5;
@@ -59615,16 +59628,16 @@ static inline call_sprite_getFrameParameters_result_battle_destroyObjectOnFrameF
 }
 
 /* Destroy the object when bit 7 of its current frame parameters is set. */
-static void destroy_object_if_frame_flag(u32 object) {
-    u32 frame_params = call_sprite_getFrameParameters_battle_destroyObjectOnFrameFlag_80C6536(object).r0;
+static void destroy_object_if_frame_flag(BattleObject *obj) {
+    u32 frame_flags = call_sprite_getFrameParameters_battle_destroyObjectOnFrameFlag_80C6536((u32)obj).frame_flags;
 
-    if (frame_params & 0x80)
-        ST8(object + oBattleObject_CurState, CUR_STATE_DESTROY);
+    if (frame_flags & FRAME_FLAG_SELF_DESTRUCT)
+        obj->CurState = CUR_STATE_DESTROY;
 }
 
 /* battle_destroyObjectOnFrameFlag_80C6536(r5 = battle object) */
 Next battle_destroyObjectOnFrameFlag_80C6536(void) {
-    destroy_object_if_frame_flag(R5);
+    destroy_object_if_frame_flag(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

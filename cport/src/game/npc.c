@@ -858,15 +858,11 @@ Next NPCCommand_jump_if_flag_clear(void) {
 
 /* ── NPCCommand_set_event_flag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_ReadNPCScriptHalfword_result_NPCCommand_set_event_flag;
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline call_ReadNPCScriptHalfword_result_NPCCommand_set_event_flag call_ReadNPCScriptHalfword_NPCCommand_set_event_flag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return (call_ReadNPCScriptHalfword_result_NPCCommand_set_event_flag){ R0 };
-}
 
-typedef struct { u32 r0, r1, r3; } call_SetEventFlag_result;
+/* ReadNPCScriptHalfword: reads the little-endian halfword at addr, cursor unchanged */
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
+
+typedef struct { u32 result; u32 unused_second; u32 unused_third; } call_SetEventFlag_result;
 /* register form: generated wrapper: SetEventFlag has no typed C interface yet */
 static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
     R0 = r0;
@@ -875,16 +871,18 @@ static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
 }
 
 /* NPCCommand_set_event_flag (0x0809EDEE):
- * Script command "set event flag". The NPC script pointer (r6) points at the
+ * Script command "set event flag". The NPC script pointer points at the
  * opcode byte; the next halfword is the flag id. Read it, set the flag, and
- * advance the script pointer past opcode + halfword (3 bytes). */
+ * advance the script pointer past opcode + halfword. */
+
+#define SET_EVENT_FLAG_CMD_BYTES 3  /* opcode byte + flag id halfword */
 
 static u32 set_event_flag_from_script(u32 script_ptr) {
-    u32 flag_id = call_ReadNPCScriptHalfword_NPCCommand_set_event_flag(script_ptr + 1).r0;
+    u32 flag_id = read_npc_script_halfword_ReadNPCScriptHalfword(script_ptr + 1);
 
     call_SetEventFlag(flag_id);
 
-    return script_ptr + 3;
+    return script_ptr + SET_EVENT_FLAG_CMD_BYTES;
 }
 
 Next NPCCommand_set_event_flag(void) {
@@ -893,16 +891,12 @@ Next NPCCommand_set_event_flag(void) {
 }
 
 /* ── NPCCommand_clear_event_flag ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_ReadNPCScriptHalfword_result_NPCCommand_clear_event_flag;
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline call_ReadNPCScriptHalfword_result_NPCCommand_clear_event_flag call_ReadNPCScriptHalfword_NPCCommand_clear_event_flag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return (call_ReadNPCScriptHalfword_result_NPCCommand_clear_event_flag){ R0 };
-}
+/* prototype of the typed NPC script reader (ReadNPCScriptHalfword): returns the little-endian
+ * 16-bit operand at addr without moving the script cursor */
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
 
-typedef struct { u32 r0, r1, r3; } call_ClearEventFlag_result;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 result_value, scratch_value, scratch_addr; } call_ClearEventFlag_result;
 /* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
 static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
     R0 = r0;
@@ -910,13 +904,17 @@ static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
     return (call_ClearEventFlag_result){ R0, R1, R3 };
 }
 
-/* NPCCommand_clear_event_flag: read the 16-bit flag bitfield that follows the
- * opcode in the NPC script (at r6+1), clear every flag named in it, and
- * advance the script pointer past the opcode and the bitfield (r6 += 3). */
+/* Size of the "clear event flag" command: the opcode byte plus the 16-bit flag bitfield. */
+enum { NPC_CLEAR_EVENT_FLAG_CMD_SIZE = 3 };
+
+/* NPCCommand_clear_event_flag: read the 16-bit flag bitfield that follows the opcode
+ * in the NPC script, clear every event flag named in it, and advance the script
+ * pointer past the opcode and the bitfield. */
 static u32 clear_event_flag_advance(u32 script_ptr) {
-    u16 flag_bits = call_ReadNPCScriptHalfword_NPCCommand_clear_event_flag(script_ptr + 1).r0;
+    u32 bitfield_addr = script_ptr + 1;
+    u16 flag_bits = read_npc_script_halfword_ReadNPCScriptHalfword(bitfield_addr);
     call_ClearEventFlag(flag_bits);
-    return script_ptr + 3;
+    return script_ptr + NPC_CLEAR_EVENT_FLAG_CMD_SIZE;
 }
 
 /* inputs: r6 (script pointer), r10 (flag context for ClearEventFlag), lr
@@ -1357,7 +1355,7 @@ Next NPCCommand_disable_collision(void) {
 
 /* ── NPCCommand_give_attached_shadow ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_sprite_noShadow_result;
+typedef struct { u32 result, extra1, extra3; } call_sprite_noShadow_result;
 /* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
 static inline call_sprite_noShadow_result call_sprite_noShadow(u32 r5) {
     R5 = r5;
@@ -1365,25 +1363,28 @@ static inline call_sprite_noShadow_result call_sprite_noShadow(u32 r5) {
     return (call_sprite_noShadow_result){ R0, R1, R3 };
 }
 
-/* NPCCommand_give_attached_shadow: clears the shadow flag on the NPC, hides its
- * shadow sprite, and advances the script position (r6) by one. */
-static u32 give_attached_shadow(u32 npc, u32 script_pos) {
-    u32 unk_flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60,
-         unk_flags & ~(u32)OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80);
-    call_sprite_noShadow(npc);
+/* Clears the shadow flag on the NPC and hides its attached shadow sprite,
+ * then returns the script position advanced by one. npc_addr is the guest
+ * address of the same NPC object, which the sprite call needs. */
+static u32 give_attached_shadow(OverworldNPCObject *npc, u32 npc_addr, u32 script_pos) {
+    npc->UnkFlags_60 &= ~OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
+    call_sprite_noShadow(npc_addr);
     return script_pos + 1;
 }
 
-/* NPCCommand_give_attached_shadow(r5 = npc, r6 = script position) -> r6 */
+/* NPCCommand_give_attached_shadow(npc = object, script position) -> script position */
 Next NPCCommand_give_attached_shadow(void) {
-    R6 = give_attached_shadow(R5, R6);
+    R6 = give_attached_shadow(G(OverworldNPCObject, R5), R5, R6);
     RETURN_TO_CALLER();
 }
 
 /* ── NPCCommand_give_detatched_shadow ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_sprite_hasShadow_result;
+typedef struct {
+    u32 shadow_flag;    /* sprite_hasShadow result 0 (unused by the caller) */
+    u32 sprite_state;   /* sprite_hasShadow result 1 (unused by the caller) */
+    u32 shadow_slot;    /* sprite_hasShadow result 3 (unused by the caller) */
+} call_sprite_hasShadow_result;
 /* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
 static inline call_sprite_hasShadow_result call_sprite_hasShadow(u32 r5) {
     R5 = r5;
@@ -1393,21 +1394,20 @@ static inline call_sprite_hasShadow_result call_sprite_hasShadow(u32 r5) {
 
 /* NPCCommand_give_detatched_shadow: sets the shadow flags on an overworld NPC,
  * checks its sprite for a shadow (the result is not used here), and advances
- * the command counter in r6.
+ * the command counter.
  * Returns the incremented counter. */
-static u32 give_detatched_shadow(u32 npc, u32 counter) {
-    u32 unk_flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60,
-         unk_flags | OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x100 | OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80);
+static u32 give_detatched_shadow(OverworldNPCObject *npc, u32 command_counter) {
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x100
+                      | OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
 
-    call_sprite_hasShadow(npc);     /* sprite_hasShadow(npc); its results are discarded */
+    call_sprite_hasShadow((u32)(uintptr_t)npc);   /* sprite_hasShadow(npc); its results are discarded */
 
-    return counter + 1;
+    return command_counter + 1;
 }
 
 /* NPCCommand_give_detatched_shadow(r5 = npc, r6 = counter) -> r6 */
 Next NPCCommand_give_detatched_shadow(void) {
-    R6 = give_detatched_shadow(R5, R6);
+    R6 = give_detatched_shadow(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -2041,7 +2041,7 @@ Next NPCCommand_init_native_callback(void) {
 
 /* ── NPCCommand_jump_with_link ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result_NPCCommand_jump_with_link;
+typedef struct { u32 word, other1, other2, other3; } call_ReadNPCScriptWord_result_NPCCommand_jump_with_link;
 /* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
 static inline call_ReadNPCScriptWord_result_NPCCommand_jump_with_link call_ReadNPCScriptWord_NPCCommand_jump_with_link(u32 r0) {
     R0 = r0;
@@ -2049,17 +2049,21 @@ static inline call_ReadNPCScriptWord_result_NPCCommand_jump_with_link call_ReadN
     return (call_ReadNPCScriptWord_result_NPCCommand_jump_with_link){ R0, R1, R2, R3 };
 }
 
+/* Size of the call-subroutine command: the opcode byte plus a 32-bit target. */
+enum { CALL_SUBROUTINE_COMMAND_BYTES = 5 };
+
 /* NPCCommand_jump_with_link: save the return point in the NPC's link register,
  * then read the jump target word that follows the command byte.
  * Returns the jump target (the new script position). */
-static u32 npc_command_jump_with_link(u32 npc, u32 script_pos) {
-    ST32(npc + oOverworldNPCObject_LinkRegister, script_pos + 5);
-    return call_ReadNPCScriptWord_NPCCommand_jump_with_link(script_pos + 1).r0;
+static u32 npc_command_jump_with_link(OverworldNPCObject *npc, u32 script_pos) {
+    npc->LinkRegister = script_pos + CALL_SUBROUTINE_COMMAND_BYTES;
+    /* skip the opcode byte to reach the target word */
+    return call_ReadNPCScriptWord_NPCCommand_jump_with_link(script_pos + 1).word;
 }
 
 /* NPCCommand_jump_with_link(r5 = NPC object, r6 = script position) -> r6 */
 Next NPCCommand_jump_with_link(void) {
-    R6 = npc_command_jump_with_link(R5, R6);
+    R6 = npc_command_jump_with_link(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
