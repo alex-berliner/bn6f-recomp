@@ -95,6 +95,18 @@ def limit_5h() -> int:
 # Day I counts from the week's start (the reset tools/claude_usage.sh prints, minus 7 days); at the day's budget the
 # loop waits for the next day instead of stopping. LIMIT stays the hard stop.
 WEEKLY_PACE = os.environ.get("WEEKLY_PACE", "") == "1"
+# the rung that names converted functions (tools/name_data.py functions --model): the batch's Codex rung while
+# its ladder has one (the naming pilot of 2026-12-16: Codex promoted 5 of 30 data labels, each checked against
+# the assembly, Haiku 1 of the same 30), else NAMING_MODEL (docs/PROCESS.md §4, "Models")
+NAMING_MODEL = os.environ.get("NAMING_MODEL", "haiku")
+LADDER = ""     # the current batch's ladder (plan())
+
+
+def wait_quota_claude_out() -> bool:
+    """True when Claude has no room now (the 5-hour or weekly meter, WEEKLY_PACE): Claude-only steps skip."""
+    s, w, line = usage()
+    budget = weekly_budget(line) if WEEKLY_PACE else None
+    return s < 0 or w >= LIMIT or (budget is not None and w >= budget) or s >= limit_5h()
 MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
 
 
@@ -237,9 +249,33 @@ def usage() -> tuple[int, int, str]:
     return (int(m[1]), int(m[2]), line) if m else (-1, -1, line)
 
 
-def wait_quota() -> tuple[int, int]:
-    """Wait while the 5-hour meter is at LIMIT percent or more; the weekly meter at LIMIT ends the run."""
+def codex_room(rung: str) -> tuple[bool, str]:
+    """(may the batch use the Codex rung RUNG, why): its 5-hour meter under limit_5h(), its weekly meter under
+    LIMIT and, with WEEKLY_PACE, under the day's share of its own week (I/7 by the end of day I; the Codex week
+    resets at its own time). An unreadable meter is no room."""
+    import models as backends
+    try:
+        c = backends.codex_usage()
+    except Exception as e:   # noqa: BLE001  the app server can fail; Claude still runs the batch
+        return False, f"codex meter unreadable ({str(e)[:80]})"
+    budget = 100.0
+    if WEEKLY_PACE:
+        start = c["weekly_resets"] - 7 * 86400
+        day = min(7, max(1, int((time.time() - start) // 86400) + 1))
+        budget = 100.0 * day / 7
+    why = f"codex 5-hour {c['five_hour']}%, weekly {c['weekly']}% (budget {budget:.0f}%)"
+    ok = c["five_hour"] < limit_5h() and c["weekly"] < min(LIMIT, budget)
+    return ok, why
+
+
+def wait_quota(a: Any = None) -> tuple[int, int, str]:
+    """Wait until a backend has room; returns the Claude meters and the batch's ladder (tools/models.py rungs).
+    Claude has room while its 5-hour meter is under limit_5h() and its weekly meter under LIMIT and, with
+    WEEKLY_PACE, under the day's budget; --codex RUNG goes first in the ladder while codex_room() allows it, and
+    with Claude out the batch runs on Codex alone. The weekly Claude meter at LIMIT with no Codex rung ends the run."""
     unreadable = 0
+    codex = getattr(a, "codex", "") if a is not None else ""
+    claude_models = getattr(a, "models", "") or "haiku,sonnet"
     while True:
         s, w, line = usage()
         if s < 0:
@@ -249,18 +285,25 @@ def wait_quota() -> tuple[int, int]:
                 raise Stop("tools/claude_usage.sh cannot be read")
             time.sleep(120)
             continue
-        if w >= LIMIT:
+        if w >= LIMIT and not codex:
             raise Stop(f"weekly meter at {w}% (limit {LIMIT}%)")
         budget = weekly_budget(line) if WEEKLY_PACE else None
-        if budget is not None and w >= budget:
-            say(f"weekly meter at {w}%, today's budget {budget:.0f}% (WEEKLY_PACE): waiting 30 minutes")
-            time.sleep(1800)
-            continue
-        if s >= limit_5h():
-            say(f"5-hour meter at {s}% (limit {limit_5h()}%): waiting 10 minutes")
-            time.sleep(600)
-            continue
-        return s, w
+        claude_why = ""
+        if w >= LIMIT:
+            claude_why = f"weekly meter at {w}% (limit {LIMIT}%)"
+        elif budget is not None and w >= budget:
+            claude_why = f"weekly meter at {w}%, today's budget {budget:.0f}% (WEEKLY_PACE)"
+        elif s >= limit_5h():
+            claude_why = f"5-hour meter at {s}% (limit {limit_5h()}%)"
+        codex_ok, codex_why = codex_room(codex) if codex else (False, "")
+        rungs = ([codex] if codex_ok else []) + ([] if claude_why else claude_models.split(","))
+        if rungs:
+            if codex:
+                say(f"ladder {','.join(rungs)} ({codex_why}{'; claude: ' + claude_why if claude_why else ''})")
+            return s, w, ",".join(rungs)
+        say(f"{claude_why}{'; ' + codex_why if codex_why else ''}: waiting "
+            f"{'30' if 'weekly' in claude_why else '10'} minutes")
+        time.sleep(1800 if "weekly" in claude_why else 600)
 
 
 # ── claude_convert calls ──────────────────────────────────────────────────────────────────────────────────
@@ -286,7 +329,8 @@ def convert(names: list[str], retype: bool, a: Any) -> None:
         chunk = todo[i:i + 40]
         idiom = bool(chunk) and chunk[0] in IDIOM
         extra = ["--idiomatic"] if idiom else ["--retype"] if retype else []
-        r = cc("run", *chunk, *extra, "-j", str(a.jobs), "--models", a.models, timeout=4000, blocked=a.blocked)
+        r = cc("run", *chunk, *extra, "-j", str(a.jobs), "--models", getattr(a, "ladder", "") or a.models,
+               timeout=4000, blocked=a.blocked)
         say(f"run {len(chunk)} {'idiomatic' if idiom else 'retype' if retype else 'new'}:", r.stdout.strip().splitlines()[-1:] or r.stderr[-200:])
 
 
@@ -776,7 +820,8 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
     msg = (f"{kind.capitalize()} batch {p['N']}: {what}{flips} " +
            (f"(no model call: the callees' adapters are the call; their typed functions were tested by their own batches); " if n_un == len(ins) else
            f"(no model call: each part passed farm.py's test on the rewritten text before it was installed); " if n_st == len(ins) or n_sg == len(ins) or n_ca == len(ins) or n_co == len(ins) or n_pt == len(ins) else
-           f"({pas} of {att} passed farm.py's test; haiku first, sonnet if it failed); ") +
+           f"({pas} of {att} passed farm.py's test; ladder {', '.join(p.get('ladder', 'haiku,sonnet').split(','))}, "
+           f"the first rung that passes ends it); ") +
            f"route suite on the spare, "
            f"clean build, tools/verify/suite.sh -j 14 --tag {tag}: 123 of 123 routes passed; {after}\n\n{ATTRIBUTION}")
     mf = STATE_DIR / "msg.txt"
@@ -894,7 +939,11 @@ def name_converted(names: list[str]) -> None:
     todo = [n for n in names if re.match(r"(sub|loc|thumb)_[0-9A-Fa-f]{6,8}$", n)]
     if not todo:
         return
-    r = sh([sys.executable, "tools/name_data.py", "functions", *todo], 3600)
+    model = next((r for r in LADDER.split(",") if r.startswith("codex:")), NAMING_MODEL)
+    if not model.startswith("codex:") and wait_quota_claude_out():
+        say("names: skipped,", len(todo), "converted functions wait for Claude room (the naming model is", model + ")")
+        return
+    r = sh([sys.executable, "tools/name_data.py", "functions", *todo, "--model", model], 3600)
     say("names: proposed for", len(todo), "converted functions:", (r.stdout.strip().splitlines() or [r.stderr[-200:]])[-1][:200])
 
 
@@ -1080,8 +1129,10 @@ def pick_ranked(cands: Iterable[Cand], usable: Callable[[Cand], bool], take: Cal
 
 def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
     """Choose the batch's functions (new picks are converted later; stock and named ones may already be)."""
-    s, w = (0, 0) if PLAN_ONLY else wait_quota()
-    p: dict[str, Any] = {"N": st["next_batch"], "quota_before": f"{s}% / {w}%", "names": [], "retype_n": 0, "new_n": 0,
+    s, w, ladder = (0, 0, a.models) if PLAN_ONLY else wait_quota(a)
+    global LADDER
+    a.ladder = LADDER = ladder
+    p: dict[str, Any] = {"N": st["next_batch"], "quota_before": f"{s}% / {w}%", "ladder": ladder, "names": [], "retype_n": 0, "new_n": 0,
                          "convert_retype": [], "convert_new": [], "convert_idiomatic": [], "parts": []}
     if a.names or a.names_file:
         names = list(a.names)

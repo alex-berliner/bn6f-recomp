@@ -1265,7 +1265,9 @@ def main() -> None:
     p.add_argument("--max-bytes", type=int, default=400)
     p.add_argument("--order", choices=("unlock", "address"), default="unlock", help="see pick --order")
     p.add_argument("-j", "--jobs", type=int, default=8)
-    p.add_argument("--models", default=",".join(DEFAULT_MODELS))
+    p.add_argument("--models", default=",".join(DEFAULT_MODELS), help="the Claude rungs, tried in order")
+    p.add_argument("--codex", default="", help="a Codex rung (tools/models.py, e.g. codex:gpt-6.3-astra:low) tried "
+                   "first while the Codex meters have room; with Claude out of room the batch runs on it alone")
     p.add_argument("--plan-only", action="store_true", help="plan one batch, print it, save no state (the mechanical steps still write their results/ files)")
     p.add_argument("--plan-workers", type=int, default=0, help="processes that prepare the mechanical steps' candidates (default: cores - 2; 1: one by one)")
     p.add_argument("--no-reuse", action="store_true", help="prepare candidates again even when a passed result of the same text exists")

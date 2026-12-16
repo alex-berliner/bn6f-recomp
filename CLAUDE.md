@@ -11,9 +11,13 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
   conversion batch needs coverage it lacks.
 
 ## Models and quota
-- Claude only: no outside model APIs (`tools/llm.py` and its providers are archived: tag `archive-2026-12`).
-- Use the cheapest Claude model that fits the task.
-- Pause at 80% of the 5-hour or weekly quota: `tools/claude_usage.sh`.
+- Two subscriptions: Claude and Codex (user, 2026-12-16). No other outside APIs (`tools/llm.py` and its
+  providers are archived: tag `archive-2026-12`). Every model call goes through `tools/models.py` (rungs:
+  `haiku`, `sonnet`, `codex:MODEL:EFFORT`).
+- The batch loop's ladder is `codex:gpt-6.3-astra:low,haiku,sonnet` (`--codex`); a subscription joins it only
+  while its meters have room. Use the cheapest rung that fits the task.
+- Each subscription pauses at 80% of its 5-hour window and paces its week (I/7 by the end of day I):
+  `python3 tools/models.py usage`.
 
 ## Machines
 - Heavy runs (suites, intervene, captures) go to the spare box: `ssh alex@10.67.1.167`, repo `~/recomp`,
