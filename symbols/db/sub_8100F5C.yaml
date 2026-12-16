@@ -3,13 +3,30 @@ address: '0x08100F5C'
 kind: function
 previous_names: []
 status: probable
-summary: 'ElementMan picker: GetPositiveSignedRNG % count (svc 6) over the candidates.'
+summary: 'Proposed name: aiAttack_pickRandomPanelTarget_8100F5C. ElementMan picker: GetPositiveSignedRNG
+  % count (svc 6) over the candidates.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_8100F5C:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / svc 6 at body lines 10-12
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: aiAttack_setupPanelPickerAttack_810055C stores this as the random panel picker callback for
+    a panel-picker boss attack, so it chooses the attack's target panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F5C|aiAttack_pickRandomPanelTarget_8100F5C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: It calls object_getPanelsIgnoreColumnFiltered to fill a list, then uses GetPositiveSignedRNG
+    modulo the list length to select one entry. With an empty list it returns the object's two stored
+    panel bytes instead.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

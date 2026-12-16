@@ -3,13 +3,31 @@ address: '0x0810102A'
 kind: function
 previous_names: []
 status: probable
-summary: 'ElementMan picker (third): GetPositiveSignedRNG % count (svc 6) over the candidates.'
+summary: 'Proposed name: aiAttack_pickReservedColumnPanel_810102A. ElementMan picker (third): GetPositiveSignedRNG
+  % count (svc 6) over the candidates.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_810102A:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / svc 6 at body lines 22-24
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: sub_8100614 sets up boss AI attack variables for a turn, which matches a helper that picks a
+    panel for a boss attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810102A|aiAttack_pickReservedColumnPanel_810102A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: It calls object_reservePanel on the object's panel, scans a column chosen by the object alliance
+    with object_getPanelsInColumnFiltered, picks a random entry with GetPositiveSignedRNG, and finally
+    calls object_removePanelReserve. If the list is empty it falls back to the object's own panel when
+    it lies in that column.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
