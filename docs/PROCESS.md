@@ -1244,6 +1244,47 @@ Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, co
 `python3 tools/north_star.py --dry` (the north star); `python3 tools/sig/rank_meaning.py` (the meaning score);
 the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
+- **Goal of 2026-12-15 (start 46.6%: symbols 55.2%, C 38.0%; deadline the weekly reset 2026-12-22 02:00):** the
+  north star reached 48.0% at 2026-12-15 19:57, row `2026-12-15 19:57  48.04  57.07  39.02` of
+  build/north-star-levels.tsv (north star, symbols, C). Repro: `awk -F'\t' '$2>=48.0 && $1>"2026-12-15"{print; exit}'
+  build/north-star-levels.tsv`. The batch loop keeps running after this (`WEEKLY_PACE=1 LIMIT=99 LIMIT_5H=80`).
+  - **North star** (`python3 tools/north_star.py --dry`, 2026-12-15 20:02, after batch 207, bf6b4c9f7): overall
+    48.0%; symbols 57.1% (functions 67.1%: none 277, hypothesis 2,274, probable 8,146, confirmed 2,994; struct fields
+    48.7%: none 0, hypothesis 619, probable 522, confirmed 2; data labels 45.8%: none 6, hypothesis 7,069, probable
+    4,208, confirmed 7); C conversion 39.0% (lifted only 5,795, register form 198, typed 7,266, idiomatic 432). Past
+    24 h: north star +1.63, symbols +1.88, C +1.38 against 2026-12-14 19:35 (46.41%). Strict idiomatic check: 15 of
+    448 parts that pass the other criteria fail the cast criterion (idiomatic 433). The earlier measure ("before
+    levels" line): 61.0% (symbols 65.8%, C 56.2%).
+  - **Conversion** (item 2): batches 188 to 207 committed, each after a full suite on the spare and with a row in
+    docs/reviews/2026-12-conversion-log.md (`git log --oneline 7dfb5c66..HEAD | grep -cE "batch [0-9]+:"` is 20).
+    Two batches failed routes and were bisected: 197 (saveMenuTextGfx_8132F4C, 26 routes; its direct call reached a
+    callee whose typed function passes r2 to r7 on through GUEST_CALL_ADDR; tools/unwrap.py now follows the calls
+    of the typed function, e5d4caf8b) and 206 (battleObject_dispatchFreezeStateVariant_80E7280 on scn_w5b_r11_life).
+    From batch 188 to 203 the loop ran without `--new`, so C stayed at 38.26%; from batch 204 (2026-12-15 16:20) it
+    converts 40 executed lifted-only functions a batch (`--new 40 --source auto`), +0.20 C per batch.
+  - **Install and unwrap** (item 3): replace_parts gives installed rewrites the unwrap step's direct calls
+    (e263331fb), and install() gives them to new conversions too (a1666e2e7; batch 205 had left 4 wrappers). Batch
+    208's unwrap step found 0 parts after batch 207 installed 40 new functions (`grep "batch 208:"
+    build-claude-convert/_batch/batch.log`).
+  - **Symbols** (item 4, 55.2% to 57.07%): 643 function entries promoted to probable (76256806f; its message says
+    data-label entries, but all 643 are kind function), 458 function entries from naming retries (b6208960f), runtime
+    evidence (tools/runtime_judge.py: `./wf intervene-pilot` null, skip, return:0 and return:1 on a route, Claude
+    Haiku judges the compare PNGs, the orchestrator checks every confirmed one; a35e27d8a, 8959d6f57, 6d892f088,
+    8e1f2ed3b, c23df5333, a4df27df0: 3 confirmed and about 70 probable; scenario routes rarely show a difference, so
+    pick prefers short plain routes), 34 struct-field entries from a field-judge rejudge with the C written since
+    2026-12-11 (791ed2bec), and 82 function entries from promote-functions over entries not tried before (48dad6cc5).
+    The data-label pass with one referencing function (4fc66ec16) promoted 0 of 201. Repro: `git log
+    --since="2026-12-15 02:37" --format="%h %s" -- symbols/db`.
+  - **Shared constants** (item 6): idiomatic prompts list bn6f's struct_const names, the OR of its bit names and the
+    recomp groups for the fields a part assigns or compares (a65713a80, 007a88c27, 076a8ab02); tools/dedup_constants.py
+    replaced 88 duplicate local names on single-meaning fields with the shared name, 0 left, suite dedup-0-529 123 of
+    123 (98bed6bb9; `python3 tools/dedup_constants.py count`). AI attack step ids wait for evidence from the AI state
+    table (6c).
+  - **Meaning score** (Claude Haiku, `python3 tools/sig/rank_meaning.py`): start 36.51% (2026-12-15 02:37; functions
+    57.76%, data 20.08%); end 37.73% (2026-12-15 20:02; 31 model calls, 1,504 changed texts rescored; 31,319 of 31,419
+    rated: functions 60.43%, data 20.13%; written to symbols/meaning_scores.tsv).
+  - **bn6f**: master's bn6f is 0f5ca2a2 on recomp-fixes; bn6f.gba sha1 0676ecd4d58a976af3346caebb44b9b6489ad099
+    (`sha1sum bn6f/bn6f.gba`). `python3 tools/symdb.py check`: 26,121 entries, 0 problems.
 - **Goal of 2026-12-11 (set 07:15; target reached 2026-12-11 14:42; conversion stopped at the weekly 80% meter on
   2026-12-12 23:07 after batch 169; the user raised the stop to 95% on 2026-12-14, and the run ended when that week's
   meter reset at 2026-12-15 02:00 with it at 91%, after batch 187, 7dfb5c66):** baseline 38.45% (recounted under the
