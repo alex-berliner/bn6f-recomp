@@ -3,13 +3,33 @@ address: '0x080F9992'
 kind: function
 previous_names: []
 status: probable
-summary: 'TenguMan picker (second): GetPositiveSignedRNG % count (svc 6) over the candidates.'
+summary: 'Proposed name: ai_tenguPickRandomBackPanelOffTargetRow_80F9992. TenguMan picker (second): GetPositiveSignedRNG
+  % count (svc 6) over the candidates.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80F9992:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / svc 6 at body lines 17-19
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: The alliance determines whether the search uses column 1 or 6. The search excludes the target's
+    row at offset 0x13.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: The RNG remainder selects a matching panel. The function returns zero in r0 if no panel qualifies.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: Both referrers belong to TenguMan's AI.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9992|ai_tenguPickRandomBackPanelOffTargetRow_80F9992'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
