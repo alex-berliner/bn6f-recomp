@@ -1,13 +1,13 @@
 # what tools/lifter writes for these inputs (tools/lifter/golden.py update, 2026-12-16)
-# bn6f	60ce20f0083b	686234fa949fbe4d1ad7ef2069a38d158b05b6ce
+# bn6f	d7a28e812b54	a552621bcf8e286b9d776127ecefe4ac3cb97a05
 # edges	17 files 10d84c9b17c0c41b
-# overrides	8406	golden/overrides.txt
+# overrides	8440	golden/overrides.txt
 # sha1	lines	path
 c87dd192d99610dabd6f9e49a7c4863b82e1419c	42223	include/bn6f_equates.h
 5d2f435b9dbb6bb8b8514924b8fb270ed54658c8	7528	include/bn6f_syms.h
-df716a3df6d9180bc82a82139aee1365afc6f8d0	8410	include/difftest_pairs.h
-327e2102d73805e6a73105599bcc298c15e33838	14702	include/lifted.h
-ca807ebf047d2f655d65a18e4bc38df2dc295ac5	8412	include/lifted_originals.h
+1e8f33d29c62e94cedab59e2539db5f5c2297954	8444	include/difftest_pairs.h
+68e6ca713596ea3ff2c1230595b068a8df7d0909	14702	include/lifted.h
+56a5091ea725d3b437604c5ae8114828a217ac88	8446	include/lifted_originals.h
 2786706dabbe0a455db9b3d93eee3c154ce240a3	4583	src/lifted/asm00_0.c
 82e866b6c4f31b593825266245189ffc91c4f93e	8320	src/lifted/asm00_1_00.c
 131779e4cd0bd94130315f2f17d3490ab7ff7dd5	3397	src/lifted/asm00_1_01.c
@@ -49,7 +49,7 @@ b6e94c85b9af141351118f5ea3cfd652c9ed7662	9006	src/lifted/asm31_12.c
 6a63b3663276bfc8ff70ae8e2b4bcb8ae583ee69	4047	src/lifted/asm31_13.c
 100f50f80bd2c65aed0e1bd9f588a3eb6437ec28	3572	src/lifted/asm31_14.c
 97b7508f7c36b743d873f51efbab158a0a5221e0	8583	src/lifted/asm31_15.c
-5c63155df2fd43b960cb09ca53fe18756ecd12f7	18521	src/lifted/asm31_16.c
+30972fc4c75de0e73c604de7ed25267c4cb1203c	15682	src/lifted/asm31_16.c
 dfb83dfa21f93dd4d3d856495d40e71245db21c8	12975	src/lifted/asm31_17.c
 b3af5554fd27b41818ba0cc3d930f30215cf5a61	12278	src/lifted/asm32_00.c
 a5c19c0b5ed832f9b73cb5ff58871b66c3b5494c	12861	src/lifted/asm32_01.c
@@ -78,8 +78,8 @@ b9bc6f554d686c088a8a0ce9957fef9b3ed93af7	4582	src/lifted/dat35.c
 391ee04f0a34b5b70567f3a972fbde995bea88ce	826	src/lifted/data.c
 aab421cd5cc41f146090257e55241d845bf26ab6	73114	src/lifted/difftest_lifted_00.c
 f8cc8ddc301b7129ed2aea69767d71987a95ace5	82055	src/lifted/difftest_lifted_01.c
-4ce4b7cff741d403d530b99edf7ffce5926fca84	432361	src/lifted/difftest_lifted_02.c
-cc82d9a9eab0cf1481fba49b1a0075b6afe5741f	14699	src/lifted/dispatch_table.c
+3f1328243bb461147e0deeca166c0bc6ead75438	435200	src/lifted/difftest_lifted_02.c
+0abd2fef3e651da12d6446c580ed76d7b2fd6571	14699	src/lifted/dispatch_table.c
 d84c3a9ebb1fecfc8593380733eac1a9cf945a33	19561	src/lifted/libs_00.c
 d4e84e755decf17cc0ca16b4f35d53384d2fc383	17057	src/lifted/libs_01.c
 734772df12f560f1dc820ebf434fdc92da8fcbc0	1349	src/lifted/libs_02.c

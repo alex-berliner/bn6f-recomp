@@ -690,6 +690,7 @@ aiAttack_playWindupAnimThenAdvance_80FB4DA
 aiAttack_quakeAdjacentPanelsStep_80F32BC
 aiAttack_recoverCommit_80FD548
 aiAttack_reserveAdjacentPanelAndStartMove_80F42F6
+aiAttack_reservePanelAndWindupStep_81059C0
 aiAttack_reserveTargetPanelStep_80F9716
 aiAttack_resetAttackVarsDefault_80121BC
 aiAttack_resetAttackVarsTier3_801216E
@@ -883,11 +884,13 @@ ai_attackJumpStep
 ai_attackLand
 ai_attackLandOnTargetStep
 ai_attackLaunch
+ai_attackLeapToTargetPanel
 ai_attackLungeBreakPanels
 ai_attackLungeStep
 ai_attackLungeStep_811523C
 ai_attackMeleeInitOrTick
 ai_attackMoveStep
+ai_attackMoveToChosenPanel
 ai_attackMoveToPanel
 ai_attackMoveToPanelStep
 ai_attackNextStep_80F8A9C
@@ -935,6 +938,7 @@ ai_attackStepAdvance
 ai_attackStepAdvanceFuture3
 ai_attackStepAdvancePanel
 ai_attackStepArrive
+ai_attackStepBoost2SeedExit
 ai_attackStepChooseFrontPanel
 ai_attackStepChoosePanelAndCharge
 ai_attackStepCommit
@@ -945,6 +949,7 @@ ai_attackStepDispatch_80F79F0
 ai_attackStepDispatch_81151A0
 ai_attackStepDurationIdleExit
 ai_attackStepDurationSeedExit
+ai_attackStepElem4
 ai_attackStepElement4
 ai_attackStepExitOnScratch
 ai_attackStepFire
@@ -953,6 +958,7 @@ ai_attackStepHighlightFrontPanel_8115492
 ai_attackStepHoldForDuration_8103682
 ai_attackStepLand
 ai_attackStepMeleeWindup
+ai_attackStepMoveAndCharge
 ai_attackStepMoveIntoPanel
 ai_attackStepMoveToTarget
 ai_attackStepMovement
@@ -981,6 +987,7 @@ ai_attackStepWaitByDuration
 ai_attackStepWaitCurAnim0
 ai_attackStepWaitCurAnim14
 ai_attackStepWaitForObject
+ai_attackStepWaitRevertIdle
 ai_attackStepWindupAnim3Hit8
 ai_attackStepWood
 ai_attackStep_80FFD20
@@ -998,6 +1005,7 @@ ai_attackTeleportToTargetStep
 ai_attackTickDelayTimer_80EC90E
 ai_attackTickDispatchByHitElement
 ai_attackTickDown_timerEndExit_8109DBA
+ai_attackTickElement4
 ai_attackTickEndOnTimer
 ai_attackTimedStep
 ai_attackTimeoutExit
@@ -1033,6 +1041,7 @@ ai_attack_dispatchByHitElement_80F870C
 ai_attack_dispatch_80ED13E
 ai_attack_stepTick_80EDD5C
 ai_barrageSpawnStep
+ai_battlesweepStep
 ai_battlesweepTargetPanelStep
 ai_battlesweepTick
 ai_beastSpAtkInit
@@ -1113,6 +1122,7 @@ ai_dispatchAttackPhase
 ai_dispatchAttackStateHandler_811348E
 ai_dispatchAttackState_80F7AD2
 ai_dispatchAttackStep
+ai_dispatchAttackStepByHitElement_8103476
 ai_dispatchAttackStep_80F153C
 ai_dispatchAttackStep_80F15CE
 ai_dispatchAttackStep_80F8996
@@ -1236,6 +1246,7 @@ ai_pickRandomOffRowPanelForIndex_8111750
 ai_pickRandomPanelEffectCheck
 ai_pickRandomPanelNearEnemyPanel
 ai_pickRandomPanelNearEnemyPanelThunk
+ai_pickRandomPanelScanningColumns
 ai_pickRandomPanelTarget
 ai_pickTargetObjectFromRow
 ai_pickTargetPanelAndStartAttack
@@ -1258,6 +1269,7 @@ ai_resetAttackTimerAheadPanel
 ai_resetAttackVars
 ai_restartAttackAnimOnLoop
 ai_rollAttackTimerCycles
+ai_runAttackByTimer
 ai_runAttackFromVars
 ai_runAttackTimer
 ai_runChipAttackState
@@ -1297,6 +1309,7 @@ ai_spawnAttackCollision
 ai_spawnAttackEffect
 ai_spawnAttackFromVars
 ai_spawnAttackHitboxAtPanel
+ai_spawnAttackOnFacingTile
 ai_spawnAttackOnShuffledPanels_80FAC34
 ai_spawnAttackPanelPair
 ai_spawnAttackShot
@@ -1322,10 +1335,12 @@ ai_spawnStrikeAttackChild_80CCFAC
 ai_spawnStrikeAttackObject
 ai_spawnStrikePanelPattern
 ai_spawnSubObject
+ai_spawnSweepHitbox
 ai_spawnTierScaledAttack
 ai_spawnType6aPanelStrike
 ai_startChatScriptAtScenarioState2_8089792
 ai_startPanelLunge
+ai_stepAttackArrive
 ai_stepAttackLunge
 ai_stepAttackUpdate
 ai_stepAttackWindup
@@ -1333,7 +1348,9 @@ ai_stepBurrowUndergroundAttack
 ai_stepDelayedAttackStrike
 ai_stepForwardAttackUpdate
 ai_stepMoveAttackToTargetPanel
+ai_stepMoveTick
 ai_stepMoveToPanel
+ai_stepMultiShotAttack
 ai_stepMultishotAttack
 ai_stepPanelAttack
 ai_stepQuakeAttack
@@ -2441,6 +2458,7 @@ battle_aiEntry_updateStateFromLevel_80A7EBE
 battle_aiGetAttack4Timing
 battle_aiGetAttackBoostValue
 battle_aiGetAttackIndex
+battle_aiGetAttackTimings
 battle_aiGetCurActionPanelY_8087140
 battle_aiGetIndexedParamPair
 battle_aiGetVersionedTableEntry_800FE12
@@ -2451,6 +2469,7 @@ battle_aiIndexToActorCount_8031980
 battle_aiIterateOverBattleObjectsByRow_80E1704
 battle_aiLoadAttackDamage
 battle_aiLoadAttackParamPair
+battle_aiLoadAttackParams
 battle_aiLoadAttackVarsFromTables
 battle_aiLoadVersionedAttackPair
 battle_aiMenuRunPhaseStep_8129A98
@@ -3000,6 +3019,7 @@ battle_getAIHandlerSlot_80ECC86
 battle_getActorEmotion_802A564
 battle_getAiAttackBoost2
 battle_getAiAttackDuration
+battle_getAiAttackStats
 battle_getAiDifficultyTier_800FE36
 battle_getAiIndexFlag_80EBD68
 battle_getAllianceEntryStatus_802E4B8
@@ -3092,6 +3112,7 @@ battle_highlightObjectPanelGroup
 battle_highlightPanelsBehind
 battle_highlightPatternPanels
 battle_highlightRowPanels3
+battle_highlightSweepPanel
 battle_highlightSweepPanels
 battle_highlightTargetColumns
 battle_highlightTwoVerticalPanels
@@ -3133,6 +3154,7 @@ battle_initBeastOutForm
 battle_initBeastPwrAttackVars_8011C88
 battle_initBeastSpAIChipQueues
 battle_initBehindFacingSprite
+battle_initBigEnemyHpAndHidePanels
 battle_initChargeAttackVars_8011D54
 battle_initChipSelectState
 battle_initChipSelect_802BD60
@@ -3891,6 +3913,7 @@ battle_snapshotPlayerHP_800FAE0
 battle_sortPanelCoords
 battle_spawnAdjacentPanelHits_80C92F4
 battle_spawnAdvancingAttacker
+battle_spawnAlliancePanelEffect
 battle_spawnAlliedLinkedObject
 battle_spawnAndConfigureNextObject_80CB080
 battle_spawnAndInitObject0x33_80CA686
@@ -5704,6 +5727,7 @@ object_checkPanelBehindObject
 object_checkPanelDespawn
 object_checkPanelOppositeFacing
 object_checkPanelParameters
+object_checkPanelTwoBehind
 object_checkPanelTypeMatchesValue_800D618
 object_checkStatePanel
 object_checkStatusFlag_811BE90
@@ -5933,6 +5957,7 @@ object_phaseWaitParam4Zero
 object_pickFilteredPanel
 object_pickFilteredPanelFacingOrRandom
 object_pickRandomAdjacentPanel
+object_pickRandomFilteredPanel
 object_pickRandomFilteredPanelInRow
 object_pickRandomPanelAvoidingColumn
 object_pickRandomTargetPanels
@@ -7778,8 +7803,17 @@ sub_810313C
 sub_8103176
 sub_81031A0
 sub_81032D0
+sub_810354A
+sub_810359E
+sub_81036F0
+sub_81038FE
+sub_8103A20
+sub_8103B20
 sub_8105648
+sub_810565C
+sub_81056A4
 sub_8105970
+sub_8105994
 sub_81064C4
 sub_81064DC
 sub_8106A84

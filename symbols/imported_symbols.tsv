@@ -10154,7 +10154,7 @@
 0x0810588E	thumb	battle_aiLoadAttackParams
 0x08105970	thumb	sub_8105970
 0x08105994	thumb	sub_8105994
-0x081059C0	thumb	sub_81059C0
+0x081059C0	thumb	aiAttack_reservePanelAndWindupStep_81059C0
 0x08105A2C	thumb	sub_8105A2C
 0x08105A72	thumb	ai_attackStepWaitCurAnim14
 0x08105A96	thumb	ai_attackDispatchStep
