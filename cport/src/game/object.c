@@ -3578,7 +3578,7 @@ Next object_getPanelsInRowFiltered(void) {
 
 /* ── object_getClosestPanelMatchingRowFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getAllianceDirection_result;
+typedef struct { u32 direction; } call_object_getAllianceDirection_result;
 /* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
 static inline call_object_getAllianceDirection_result call_object_getAllianceDirection(u32 r0) {
     R0 = r0;
@@ -3586,7 +3586,7 @@ static inline call_object_getAllianceDirection_result call_object_getAllianceDir
     return (call_object_getAllianceDirection_result){ R0 };
 }
 
-typedef struct { u32 r0, r4, r5; bool c, v; } call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered;
+typedef struct { u32 matches, extraA, extraB; bool c, v; } call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered call_object_checkPanelParameters_object_getClosestPanelMatchingRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -3597,7 +3597,7 @@ static inline call_object_checkPanelParameters_result_object_getClosestPanelMatc
     return (call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered){ R0, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; bool c, v; } call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered;
+typedef struct { u32 isValid; bool c, v; } call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered;
 /* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
 static inline call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered call_object_isValidPanel_object_getClosestPanelMatchingRowFiltered(u32 r0, u32 r1) {
     R0 = r0;
@@ -3606,51 +3606,58 @@ static inline call_object_isValidPanel_result_object_getClosestPanelMatchingRowF
     return (call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Result of the panel search. Besides the position and the flag source, it
- * carries the entry values of r1..r5, which the original restores on every path. */
+/* The search's start panel is START_PANEL_BASE - START_PANEL_SIDE_STEP * object. */
+enum {
+    START_PANEL_BASE = 6,
+    START_PANEL_SIDE_STEP = 5,
+};
+
+/* Result of the panel search. The filter arguments and the two caller values
+ * are carried through because the original restores them on every path. */
 typedef struct {
     u32 position;
     u32 flagValue;   /* Z is clear when a panel was found */
-    u32 r1, r2, r3, r4, r5;
+    u32 filterArg1, filterArg2, filterArg3;
+    u32 callerValueA, callerValueB;
 } PanelSearchResult;
 
 /* Walks outward from the object's row, stepping by the negated alliance
  * direction, until checkPanelParameters reports a match. Returns the matching
  * position, or 0 once isValidPanel reports the search has ended. */
-static PanelSearchResult find_closest_panel(u32 object, u32 arg1, u32 arg2, u32 arg3,
-                                            u32 savedR4, u32 savedR5) {
-    /* The step stays -direction for the whole search: the original never reloads
-     * r5 from the check call's result. */
-    u32 step = 0 - call_object_getAllianceDirection(object).r0;
-    u32 pos = 6 - 5 * object;
+static PanelSearchResult find_closest_panel(u32 object, u32 filterArg1, u32 filterArg2, u32 filterArg3,
+                                            u32 callerValueA, u32 callerValueB) {
+    /* The step stays negated for the whole search: the match call's result
+     * never replaces it. */
+    u32 step = -call_object_getAllianceDirection(object).direction;
+    u32 pos = START_PANEL_BASE - START_PANEL_SIDE_STEP * object;
     u32 position = 0;
     u32 flagValue = 0;
 
     for (;;) {
-        call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered check =
-            call_object_checkPanelParameters_object_getClosestPanelMatchingRowFiltered(pos, arg1, arg2, arg3);
-        if (check.r0 != 0) {
+        call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered panelCheck =
+            call_object_checkPanelParameters_object_getClosestPanelMatchingRowFiltered(pos, filterArg1, filterArg2, filterArg3);
+        if (panelCheck.matches != 0) {
             position = pos;
-            flagValue = check.r0;
+            flagValue = panelCheck.matches;
             break;
         }
 
         pos += step;
-        if (call_object_isValidPanel_object_getClosestPanelMatchingRowFiltered(pos, arg1).r0 == 0)
+        if (call_object_isValidPanel_object_getClosestPanelMatchingRowFiltered(pos, filterArg1).isValid == 0)
             break;   /* search over: not found, so position and flagValue stay 0 */
     }
 
-    PanelSearchResult result = { position, flagValue, arg1, arg2, arg3, savedR4, savedR5 };
+    PanelSearchResult result = { position, flagValue, filterArg1, filterArg2, filterArg3, callerValueA, callerValueB };
     return result;
 }
 
-/* object_getClosestPanelMatchingRowFiltered(r0 = object, r1..r3 = filter args) -> r0
+/* object_getClosestPanelMatchingRowFiltered(object, filter args) -> position
  * Z is clear when a panel was found. c and v are left by the last wrapper call,
- * as in the original. r1..r5 are restored to their entry values. */
+ * as in the original. The filter arguments and caller values are restored. */
 Next object_getClosestPanelMatchingRowFiltered(void) {
     PanelSearchResult found = find_closest_panel(R0, R1, R2, R3, R4, R5);
     R0 = found.position;
-    R1 = found.r1, R2 = found.r2, R3 = found.r3, R4 = found.r4, R5 = found.r5;
+    R1 = found.filterArg1, R2 = found.filterArg2, R3 = found.filterArg3, R4 = found.callerValueA, R5 = found.callerValueB;
     SET_FLAGS_NZ(found.flagValue);
     RETURN_TO_CALLER();
 }

@@ -16245,7 +16245,7 @@ Next battle_applyVelocityAndCullOffField(void) {
 
 /* ── battleObject_spawnType3AndInit_80CA90E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_sub_80CA90E;
+typedef struct { u32 spare_a, object, element, spare_b; } call_object_spawnType3_result_sub_80CA90E;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_sub_80CA90E call_object_spawnType3_sub_80CA90E(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -16257,7 +16257,7 @@ static inline call_object_spawnType3_result_sub_80CA90E call_object_spawnType3_s
     return (call_object_spawnType3_result_sub_80CA90E){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result_sub_80CA90E;
+typedef struct { u32 x; } call_BasicBattleObjectInitialize_result_sub_80CA90E;
 /* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
 static inline call_BasicBattleObjectInitialize_result_sub_80CA90E call_BasicBattleObjectInitialize_sub_80CA90E(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
     R0 = r0;
@@ -16272,9 +16272,9 @@ static inline call_BasicBattleObjectInitialize_result_sub_80CA90E call_BasicBatt
 
 #define SPAWN_TYPE3_OBJECT_ID_sub_80CA90E 0x34
 
-/* Register values left behind for the caller. */
+/* Position and parent object handed back to the caller. */
 typedef struct {
-    u32 r1, r2, r3, parent;
+    u32 x, y, z, parent;
 } SpawnEffect34Result;
 
 /* Spawn type-3 battle object #0x34 at (x, y, z) and give it its basic setup
@@ -16283,22 +16283,22 @@ static SpawnEffect34Result spawn_type3_object_34(u32 x, u32 y, u32 z, u32 spawn_
                                                  u32 spawn_params, u32 parent) {
     call_object_spawnType3_result_sub_80CA90E spawned =
         call_object_spawnType3_sub_80CA90E(SPAWN_TYPE3_OBJECT_ID_sub_80CA90E, y, z, spawn_arg3, spawn_params);
-    u32 object = spawned.r5;
-    /* The position moves up one register (r0-r2 -> r1-r3) for the initializer. */
+    u32 object = spawned.object;
+    /* The position moves up one slot (x, y, z -> first, second, third argument) for the initializer. */
     SpawnEffect34Result result = { x, y, z, parent };
 
     if (object != 0)
-        result.r1 = call_BasicBattleObjectInitialize_sub_80CA90E(object, x, y, z, parent, spawned.r6).r1;
+        result.x = call_BasicBattleObjectInitialize_sub_80CA90E(object, x, y, z, parent, spawned.element).x;
 
     return result;
 }
 
-/* battleObject_spawnType3AndInit_80CA90E(r0 = x, r1 = y, r2 = z, r3, r4 = spawn params, r5 = parent object) */
+/* battleObject_spawnType3AndInit_80CA90E(x, y, z, spawn arg, spawn params, parent object) */
 Next battleObject_spawnType3AndInit_80CA90E(void) {
     SpawnEffect34Result result = spawn_type3_object_34(R0, R1, R2, R3, R4, R5);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.x;
+    R2 = result.y;
+    R3 = result.z;
     R5 = result.parent;
     RETURN_TO_CALLER();
 }
@@ -22506,7 +22506,7 @@ Next battleObject_advanceWaveFlightFrame_80CC6E8(void) {
 
 /* ── battleObject_spawnType3Child_80CC73C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_sub_80CC73C;
+typedef struct { u32 spawn_status, new_object, init_arg, spawn_extra; } call_object_spawnType3_result_sub_80CC73C;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_sub_80CC73C call_object_spawnType3_sub_80CC73C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -22518,7 +22518,7 @@ static inline call_object_spawnType3_result_sub_80CC73C call_object_spawnType3_s
     return (call_object_spawnType3_result_sub_80CC73C){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result_sub_80CC73C;
+typedef struct { u32 init_result; } call_BasicBattleObjectInitialize_result_sub_80CC73C;
 /* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
 static inline call_BasicBattleObjectInitialize_result_sub_80CC73C call_BasicBattleObjectInitialize_sub_80CC73C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
     R0 = r0;
@@ -22535,29 +22535,29 @@ static inline call_BasicBattleObjectInitialize_result_sub_80CC73C call_BasicBatt
 #define SPAWNED_TYPE3_INDEX_sub_80CC73C 0x42
 
 typedef struct {
-    u32 r1;     /* BasicBattleObjectInitialize's r1, or the x argument if nothing spawned */
-    u32 y;      /* left in r2 */
-    u32 z;      /* left in r3 */
-    u32 parent; /* the caller's r5, restored */
+    u32 first_result; /* BasicBattleObjectInitialize's result, or the x argument if nothing spawned */
+    u32 y;            /* passed through unchanged */
+    u32 z;            /* passed through unchanged */
+    u32 parent;       /* the parent object, restored */
 } SpawnType3Object42Result;
 
 /* Spawn type 3 battle object #0x42 and, if a slot was free, initialize it
  * at (x, y, z) on behalf of the parent object.
- * spawn_r1..spawn_r3 and params are handed to the spawner as they came in. */
+ * spawn_extra and params are handed to the spawner as they came in. */
 static SpawnType3Object42Result spawn_type3_object_42(u32 x, u32 y, u32 z,
-                                                      u32 spawn_r3, u32 params,
+                                                      u32 spawn_extra, u32 params,
                                                       u32 parent) {
     SpawnType3Object42Result result = { x, y, z, parent };
 
-    /* the spawner sees the incoming r1-r3, i.e. y, z and the fourth argument */
+    /* the spawner receives y, z and the extra argument along with the index */
     call_object_spawnType3_result_sub_80CC73C spawned =
-        call_object_spawnType3_sub_80CC73C(SPAWNED_TYPE3_INDEX_sub_80CC73C, y, z, spawn_r3, params);
+        call_object_spawnType3_sub_80CC73C(SPAWNED_TYPE3_INDEX_sub_80CC73C, y, z, spawn_extra, params);
 
-    /* r5 holds the new object, or 0 when the spawn failed */
-    if (spawned.r5 != 0) {
-        /* the position moves up one register: x, y, z go in r1, r2, r3 */
-        result.r1 = call_BasicBattleObjectInitialize_sub_80CC73C(spawned.r5, x, y, z,
-                                                     parent, spawned.r6).r1;
+    /* new_object is the new object, or 0 when the spawn failed */
+    if (spawned.new_object != 0) {
+        /* the position moves up one slot: x, y, z are passed in order */
+        result.first_result = call_BasicBattleObjectInitialize_sub_80CC73C(spawned.new_object, x, y, z,
+                                                                           parent, spawned.init_arg).init_result;
     }
     return result;
 }
@@ -22565,7 +22565,7 @@ static SpawnType3Object42Result spawn_type3_object_42(u32 x, u32 y, u32 z,
 /* battleObject_spawnType3Child_80CC73C(r0 = x, r1 = y, r2 = z, r3, r4 = spawn params, r5 = parent object, r6) */
 Next battleObject_spawnType3Child_80CC73C(void) {
     SpawnType3Object42Result result = spawn_type3_object_42(R0, R1, R2, R3, R4, R5);
-    R1 = result.r1;
+    R1 = result.first_result;
     R2 = result.y;
     R3 = result.z;
     R5 = result.parent;
@@ -67096,7 +67096,12 @@ Next battle_tickDespawnTimer(void) {
 
 /* ── sub_80D75D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_sub_80D75D4;
+typedef struct {
+    u32 spawnAux;    /* object_spawnType3 result, not read by this part */
+    u32 object;      /* the spawned battle object, 0 if no slot was free */
+    u32 setupValue;  /* passed on to the battle object initializer */
+    u32 spawnExtra;  /* object_spawnType3 result, not read by this part */
+} call_object_spawnType3_result_sub_80D75D4;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_sub_80D75D4 call_object_spawnType3_sub_80D75D4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -67122,15 +67127,15 @@ static inline void call_BasicBattleObjectInitialize_sub_80D75D4(u32 r0, u32 r1, 
 enum { SPAWNED_OBJECT_ID_sub_80D75D4 = 0x92 };
 
 /* Spawn type-3 battle object #0x92 and, if a slot was free, give it its basic
- * battle setup. The setup takes the caller's r0-r2 as its three parameters. */
-static void spawn_object_92(u32 param1, u32 param2, u32 param3, u32 spawnR3,
-                            u32 spawnR4, u32 parent) {
+ * battle setup. The setup takes the three setup parameters of the caller. */
+static void spawn_object_92(u32 setupParam1, u32 setupParam2, u32 setupParam3,
+                            u32 spawnArg3, u32 spawnArg4, u32 parent) {
     call_object_spawnType3_result_sub_80D75D4 spawned =
-        call_object_spawnType3_sub_80D75D4(SPAWNED_OBJECT_ID_sub_80D75D4, param2, param3, spawnR3, spawnR4);
-    u32 object = spawned.r5;
+        call_object_spawnType3_sub_80D75D4(SPAWNED_OBJECT_ID_sub_80D75D4, setupParam2, setupParam3, spawnArg3, spawnArg4);
+    u32 object = spawned.object;
 
     if (object != 0)
-        call_BasicBattleObjectInitialize_sub_80D75D4(object, param1, param2, param3, parent, spawned.r6);
+        call_BasicBattleObjectInitialize_sub_80D75D4(object, setupParam1, setupParam2, setupParam3, parent, spawned.setupValue);
 }
 
 /* sub_80D75D4(r0-r2 = setup parameters, r3, r4 = spawn arguments, r5 = caller's object)

@@ -10276,48 +10276,48 @@ Next battleToolkit_initHud_804C08C(void) {
 
 /* ── chatbox_stepIfGatesOpen_804C11C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result;
+typedef struct { u32 flagAux, flagValue; bool z, n; } call_TestPETMenuDataFlag_result;
 /* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
-static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 r0) {
-    R0 = r0;
+static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 flagBit) {
+    R0 = flagBit;
     GUEST_CALL(TestPETMenuDataFlag);
     return (call_TestPETMenuDataFlag_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result;
+typedef struct { u32 scriptPos; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result;
 /* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 has no typed C interface yet */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result call_cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
     GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F40);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
+typedef struct { u32 scriptPos; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
 /* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
     GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C;
+typedef struct { u32 flagBits, flagAux; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C call_chatbox_mask_eFlags2009F38_chatbox_stepIfGatesOpen_804C11C(u32 r0) {
-    R0 = r0;
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C call_chatbox_mask_eFlags2009F38_chatbox_stepIfGatesOpen_804C11C(u32 eventMask) {
+    R0 = eventMask;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
     return (call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r5; } call_sub_804C144_result;
+typedef struct { u32 navi; } call_sub_804C144_result;
 /* register form: generated wrapper: battle_runScreenFlashEffect_804C144 has no typed C interface yet */
-static inline call_sub_804C144_result call_sub_804C144(u32 r5) {
-    R5 = r5;
+static inline call_sub_804C144_result call_sub_804C144(u32 naviArg) {
+    R5 = naviArg;
     GUEST_CALL(battle_runScreenFlashEffect_804C144);
     return (call_sub_804C144_result){ R5 };
 }
 
-typedef struct { u32 r2; } call_chatbox_copyNaviSpriteState_804C298_result;
+typedef struct { u32 copyResult; } call_chatbox_copyNaviSpriteState_804C298_result;
 /* register form: generated wrapper: chatbox_copyNaviSpriteState_804C298 has no typed C interface yet */
-static inline call_chatbox_copyNaviSpriteState_804C298_result call_chatbox_copyNaviSpriteState_804C298(u32 r5) {
-    R5 = r5;
+static inline call_chatbox_copyNaviSpriteState_804C298_result call_chatbox_copyNaviSpriteState_804C298(u32 naviArg) {
+    R5 = naviArg;
     GUEST_CALL(chatbox_copyNaviSpriteState_804C298);
     return (call_chatbox_copyNaviSpriteState_804C298_result){ R2 };
 }
@@ -10326,40 +10326,48 @@ static inline call_chatbox_copyNaviSpriteState_804C298_result call_chatbox_copyN
 #define CHATBOX_PET_MENU_FLAG  1     /* TestPETMenuDataFlag argument */
 #define CHATBOX_MASK_EVENT     0x80  /* chatbox_mask_eFlags2009F38 argument */
 
+/* What the gate step hands back: the value of the last call made, and the navi state. */
+typedef struct { u32 lastValue; u32 naviState; } ChatboxGateResult;
+
 /* Runs the chatbox gate checks in order. Each check passes when its wrapper
  * reports Z set; the first failing check ends the call. The navi sprite state
  * is copied only when every gate is open.
- * Returns r2 as the last callee left it. The original keeps that value on the
- * early-exit paths. */
-static u32 chatbox_stepIfGatesOpen(u32 naviArg) {
+ * Returns the value of the last call made and the navi state. The original
+ * keeps both on the early-exit paths. */
+static ChatboxGateResult chatbox_stepIfGatesOpen(u32 naviArg) {
     call_TestPETMenuDataFlag_result petMenu =
         call_TestPETMenuDataFlag(CHATBOX_PET_MENU_FLAG);
     if (!petMenu.z)
-        return petMenu.r2;
+        return (ChatboxGateResult){ petMenu.flagValue, naviArg };
 
     call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result cutsceneA =
         call_cutscene_checkOriginalCutsceneScriptPos_8036F40();
     if (!cutsceneA.z)
-        return cutsceneA.r2;
+        return (ChatboxGateResult){ cutsceneA.scriptPos, naviArg };
 
     call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result cutsceneB =
         call_cutscene_checkOriginalCutsceneScriptPos_8036F58();
     if (!cutsceneB.z)
-        return cutsceneB.r2;
+        return (ChatboxGateResult){ cutsceneB.scriptPos, naviArg };
 
-    /* The mask call does not write r2, so the value from cutsceneB still stands. */
+    /* The mask call does not change the value from cutsceneB, so that value still stands. */
     call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C eventMask =
         call_chatbox_mask_eFlags2009F38_chatbox_stepIfGatesOpen_804C11C(CHATBOX_MASK_EVENT);
     if (!eventMask.z)
-        return cutsceneB.r2;
+        return (ChatboxGateResult){ cutsceneB.scriptPos, naviArg };
 
-    /* The copy uses the r5 that battle_runScreenFlashEffect_804C144 returns. */
-    naviArg = call_sub_804C144(naviArg).r5;
-    return call_chatbox_copyNaviSpriteState_804C298(naviArg).r2;
+    /* The copy uses the navi state that battle_runScreenFlashEffect_804C144 returns,
+     * and it leaves that state unchanged. */
+    naviArg = call_sub_804C144(naviArg).navi;
+    call_chatbox_copyNaviSpriteState_804C298_result copied =
+        call_chatbox_copyNaviSpriteState_804C298(naviArg);
+    return (ChatboxGateResult){ copied.copyResult, naviArg };
 }
 
 Next chatbox_stepIfGatesOpen_804C11C(void) {
-    R2 = chatbox_stepIfGatesOpen(R5);
+    ChatboxGateResult gate = chatbox_stepIfGatesOpen(R5);
+    R2 = gate.lastValue;
+    R5 = gate.naviState;
     RETURN_TO_CALLER();
 }
 

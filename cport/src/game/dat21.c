@@ -1215,7 +1215,7 @@ Next sub_80841B0(void) {
 
 /* ── ow_spawnFiveMapObjectSet_80841F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4, r5; } call_sub_8084258_result;
+typedef struct { u32 x, y, aux, context; } call_sub_8084258_result;
 /* register form: generated wrapper: ow_computeAdjacentPointForObject_8084258 has no typed C interface yet */
 static inline call_sub_8084258_result call_sub_8084258(u32 r0, u32 r5) {
     R0 = r0;
@@ -1224,7 +1224,7 @@ static inline call_sub_8084258_result call_sub_8084258(u32 r0, u32 r5) {
     return (call_sub_8084258_result){ R0, R1, R4, R5 };
 }
 
-typedef struct { u32 r2, r3, r4, r6; } call_SpawnOverworldMapObject_result_sub_80841F0;
+typedef struct { u32 out0, out1, out2, out_slot; } call_SpawnOverworldMapObject_result_sub_80841F0;
 /* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
 static inline call_SpawnOverworldMapObject_result_sub_80841F0 call_SpawnOverworldMapObject_sub_80841F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -1240,16 +1240,16 @@ static inline call_SpawnOverworldMapObject_result_sub_80841F0 call_SpawnOverworl
 #define MAP_OBJECT_TYPE   5
 #define MAP_OBJECT_Z      (0x10 << 16)   /* 16.0 in 16.16 fixed point */
 
-/* Spawn the five map objects of type 5, each at the position ow_computeAdjacentPointForObject_8084258 gives for its index.
- * r5 is the caller's context pointer, carried across the spawns; returns it. */
-static u32 spawn_map_object_set(u32 r5) {
+/* Spawn the five map objects of type 5, each at the point ow_computeAdjacentPointForObject_8084258 gives for its index.
+ * The context pointer is carried across the spawns; returns it. */
+static u32 spawn_map_object_set(u32 context) {
     for (s32 index = 0; index < MAP_OBJECT_COUNT; index++) {
-        call_sub_8084258_result position = call_sub_8084258(index, r5);   /* r0 = x, r1 = y */
-        r5 = position.r5;
-        call_SpawnOverworldMapObject_sub_80841F0(MAP_OBJECT_TYPE, position.r0, position.r1,
+        call_sub_8084258_result point = call_sub_8084258(index, context);
+        context = point.context;
+        call_SpawnOverworldMapObject_sub_80841F0(MAP_OBJECT_TYPE, point.x, point.y,
                                      MAP_OBJECT_Z, index);
     }
-    return r5;
+    return context;
 }
 
 /* ow_spawnFiveMapObjectSet_80841F0(r5) -> r2, r3 (as left by the last spawn), r4 (unchanged), r5 */

@@ -2502,20 +2502,20 @@ Next setSlotFieldsFromStartTo3_811A1F4(void) {
 
 /* ── sprite_moveSlotGroupXY_811A220 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220;
+typedef struct { u32 entry, aux_value; bool z, n; } call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220 call_getStructFrom2008450_sprite_moveSlotGroupXY_811A220(u32 r0) {
-    R0 = r0;
+static inline call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220 call_getStructFrom2008450_sprite_moveSlotGroupXY_811A220(u32 slot_index) {
+    R0 = slot_index;
     GUEST_CALL(getStructFrom2008450);
     return (call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220;
+typedef struct { u32 result; } call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220 call_sprite_setCoordinates_sprite_moveSlotGroupXY_811A220(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
+static inline call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220 call_sprite_setCoordinates_sprite_moveSlotGroupXY_811A220(u32 x, u32 y, u32 slot_entry) {
+    R0 = x;
+    R1 = y;
+    R5 = slot_entry;
     GUEST_CALL(sprite_setCoordinates);
     return (call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220){ R3 };
 }
@@ -2525,8 +2525,7 @@ static inline call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220 c
 
 /* Move every live slot in a group of SPRITE_GROUP_SLOT_COUNT slots, starting at
  * first_slot, to (x, y). Slots that getStructFrom2008450 reports as empty (Z set)
- * are skipped. The original's stack spills of r0-r2 are just the loop's inputs,
- * so the parameters replace them. Result registers come from the callees. */
+ * are skipped. The slot loop's inputs are plain parameters, so no spill is needed. */
 static void move_slot_group_xy(u32 x, u32 y, u32 first_slot) {
     s32 slot = first_slot;
     s32 end = (s32)first_slot + SPRITE_GROUP_SLOT_COUNT;
@@ -2534,19 +2533,19 @@ static void move_slot_group_xy(u32 x, u32 y, u32 first_slot) {
     do {
         call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220 found = call_getStructFrom2008450_sprite_moveSlotGroupXY_811A220(slot);
         if (!found.z) {
-            call_sprite_setCoordinates_sprite_moveSlotGroupXY_811A220(x, y, found.r1);
+            call_sprite_setCoordinates_sprite_moveSlotGroupXY_811A220(x, y, found.entry);
         }
         slot++;
     } while (slot < end);
 }
 
-/* sprite_moveSlotGroupXY_811A220(r0 = x, r1 = y, r2 = first slot); r3 is left by the callees.
- * r5 is a preserved register: the callees overwrite it with the slot pointer, so the
- * entry value is saved here and restored before returning, as the original's pop does. */
+/* sprite_moveSlotGroupXY_811A220(x, y, first slot); the callees leave the second result unused.
+ * The callees overwrite the object pointer register, so its entry value is saved here
+ * and restored before returning, as the original's pop does. */
 Next sprite_moveSlotGroupXY_811A220(void) {
-    u32 entry_r5 = R5;
+    u32 saved_object_ptr = R5;
     move_slot_group_xy(R0, R1, R2);
-    R5 = entry_r5;
+    R5 = saved_object_ptr;
     RETURN_TO_CALLER();
 }
 

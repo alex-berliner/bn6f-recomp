@@ -4941,14 +4941,14 @@ Next battle_checkNaviFreeze_800A1D0(void) {
 
 /* ── battle_isCustGaugeFull_800A21C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C;
+typedef struct { u32 stopState; bool z, n; } call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C call_battle_isTimeStop_battle_isCustGaugeFull_800A21C(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C;
+typedef struct { u32 overStatus, overValue, overExtra; } call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C call_battle_isBattleOver_battle_isCustGaugeFull_800A21C(void) {
     GUEST_CALL(battle_isBattleOver);
@@ -4961,44 +4961,45 @@ static inline u32 call_GetCustGauge(void) {
     return getCustGauge();
 }
 
-/* battle_isCustGaugeFull_800A21C: returns 1 in r0 when the Cust gauge is full
- * (GetCustGauge == 0x4000) and no time stop or battle end is in effect, else 0.
- * r1 is 0x4000 once the gauge is read. On early exits it keeps the value the
- * last callee left in r1. */
+/* battle_isCustGaugeFull_800A21C: reports whether the Cust gauge is full
+ * (GetCustGauge == 0x4000) while no time stop or battle end is in effect.
+ * isFull is 1 when the gauge is full, else 0. gaugeValue is 0x4000 once the
+ * gauge is read; on early exits it keeps the value the time-stop or
+ * battle-over check returned. */
 #define CUST_GAUGE_FULL_VALUE 0x4000
 
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 isFull;
+    u32 gaugeValue;
 } cust_gauge_check;
 
 static cust_gauge_check check_cust_gauge_full(void) {
     call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C stop = call_battle_isTimeStop_battle_isCustGaugeFull_800A21C();
     if (!stop.z) {                              /* time stop active: not full */
-        return (cust_gauge_check){0, stop.r1};
+        return (cust_gauge_check){0, stop.stopState};
     }
 
     call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C over = call_battle_isBattleOver_battle_isCustGaugeFull_800A21C();
-    if (over.r0 != 0) {                         /* battle is over: not full */
-        return (cust_gauge_check){0, over.r1};
+    if (over.overStatus != 0) {                 /* battle is over: not full */
+        return (cust_gauge_check){0, over.overValue};
     }
 
     u32 gauge = call_GetCustGauge();
     cust_gauge_check res;
     if (gauge == CUST_GAUGE_FULL_VALUE) {
-        res.r0 = 1;
+        res.isFull = 1;
     } else {
-        res.r0 = 0;
+        res.isFull = 0;
     }
-    res.r1 = CUST_GAUGE_FULL_VALUE;
+    res.gaugeValue = CUST_GAUGE_FULL_VALUE;
     return res;
 }
 
 /* battle_isCustGaugeFull_800A21C(-> r0 r1 r3 lr) */
 Next battle_isCustGaugeFull_800A21C(void) {
     cust_gauge_check res = check_cust_gauge_full();
-    R0 = res.r0;
-    R1 = res.r1;
+    R0 = res.isFull;
+    R1 = res.gaugeValue;
     RETURN_TO_CALLER();
 }
 
@@ -5235,20 +5236,21 @@ static inline u32 call_GetBattleMode_pet_getCurNaviChainedLookup_800A4E0(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_pet_getCurNaviChainedLookup_800A4E0;
+typedef struct { u32 navi; u32 gameStatePtr; } call_GetCurPETNavi_result_pet_getCurNaviChainedLookup_800A4E0;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_pet_getCurNaviChainedLookup_800A4E0 call_GetCurPETNavi_pet_getCurNaviChainedLookup_800A4E0(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_pet_getCurNaviChainedLookup_800A4E0){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3, r4, r6; } call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviChainedLookup_800A4E0;
-/* register form: generated wrapper: battle_getNaviStatsByte_800A540 has no typed C interface yet */
-static inline call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviChainedLookup_800A4E0 call_battle_getNaviStatsByte_800A540_pet_getCurNaviChainedLookup_800A4E0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+/* register form: battle_getNaviStatsByte_800A540 has no typed C body yet, so it is
+ * called through its guest entry. Reads one byte of the navi's stats:
+ * battle_getNaviStatsByte_pet_getCurNaviChainedLookup_800A4E0(naviSlot, statIndex) -> stat byte */
+static u32 battle_getNaviStatsByte_pet_getCurNaviChainedLookup_800A4E0(u32 naviSlot, u32 statIndex) {
+    R0 = naviSlot;
+    R1 = statIndex;
     GUEST_CALL(battle_getNaviStatsByte_800A540);
-    return (call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviChainedLookup_800A4E0){ R0, R3, R4, R6 };
+    return R0;
 }
 
 /* Battle mode value in which the current navi lookup is skipped. */
@@ -5267,9 +5269,9 @@ static u32 get_cur_navi_chained_stat(void) {
     if (call_GetBattleMode_pet_getCurNaviChainedLookup_800A4E0() == BATTLE_MODE_NO_NAVI_LOOKUP)
         return NAVI_LOOKUP_NONE;
 
-    u32 navi = call_GetCurPETNavi_pet_getCurNaviChainedLookup_800A4E0().r0;
-    u32 chainOffset = call_battle_getNaviStatsByte_800A540_pet_getCurNaviChainedLookup_800A4E0(navi, NAVI_STAT_CHAIN_OFFSET).r0;
-    return call_battle_getNaviStatsByte_800A540_pet_getCurNaviChainedLookup_800A4E0(navi, NAVI_STAT_CHAIN_BASE + chainOffset).r0;
+    u32 navi = call_GetCurPETNavi_pet_getCurNaviChainedLookup_800A4E0().navi;
+    u32 chainOffset = battle_getNaviStatsByte_pet_getCurNaviChainedLookup_800A4E0(navi, NAVI_STAT_CHAIN_OFFSET);
+    return battle_getNaviStatsByte_pet_getCurNaviChainedLookup_800A4E0(navi, NAVI_STAT_CHAIN_BASE + chainOffset);
 }
 
 /* pet_getCurNaviChainedLookup_800A4E0() -> r0 */
@@ -5369,7 +5371,7 @@ static inline u32 call_GetNaviStats203CCE0Byte(u32 r1) {
     return R0;
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result;
+typedef struct { u32 statByte; u32 leftover; } call_GetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0, u32 r1) {
     R0 = r0;
@@ -5384,17 +5386,19 @@ static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32
 /* Navi stat lookup. If the battle effect bit is set, read the stat through
  * GetNaviStats203CCE0Byte (stat index only). Otherwise read it from the current
  * PET's navi stats for the given slot. Returns the stat byte.
- * The original leaves r3 as the callee left it, so only the result is returned. */
+ * The second result of the PET read is left as the callee set it, so only the
+ * stat byte is returned. */
 static u32 battle_getNaviStatsByte(u32 naviSlot, u32 statIndex) {
     u32 battleEffects = call_GetBattleEffects_battle_getNaviStatsByte_800A540();
 
     if (battleEffects & BATTLE_EFFECT_BIT_200000)
         return call_GetNaviStats203CCE0Byte(statIndex);
 
-    return call_GetCurPETNaviStatsByte(naviSlot, statIndex).r0;
+    return call_GetCurPETNaviStatsByte(naviSlot, statIndex).statByte;
 }
 
-/* battle_getNaviStatsByte_800A540(r0 = naviSlot, r1 = statIndex) -> r0 */
+/* Adapter: naviSlot and statIndex come in the argument registers, the stat byte
+ * goes back in the result register. */
 Next battle_getNaviStatsByte_800A540(void) {
     R0 = battle_getNaviStatsByte(R0, R1);
     RETURN_TO_CALLER();

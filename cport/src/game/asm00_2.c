@@ -4131,7 +4131,7 @@ enum { SOUND_BATTLE_INVISIBLE = 0x93 };
 
 /* Make a battle object invisible: start its flashing-invisibility timer,
  * set its invisible flag and play the sound effect. */
-static void start_object_invisible(u32 timer, u32 object_addr) {
+void start_object_invisible(u32 timer, u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     collision->FlashingInvisTimer = timer;

@@ -1446,7 +1446,7 @@ Next battleObject_spawnPanelEffects_801BD3C(void) {
 
 /* ── AddRandomVarianceToTwoCoords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetRNG_result;
+typedef struct { u32 rng_value; } call_GetRNG_result;
 /* register form: generated wrapper: GetRNG has no typed C interface yet */
 static inline call_GetRNG_result call_GetRNG(void) {
     GUEST_CALL(GetRNG);
@@ -1457,29 +1457,30 @@ static inline call_GetRNG_result call_GetRNG(void) {
  * The RNG value is ANDed with mask (low half for x, high half for y), and
  * half of mask is subtracted, so each offset lies in [-(mask>>1), mask-(mask>>1)].
  * Each offset is shifted into the high 16 bits before it is added.
- * r2, r4, r6 and r7 are preserved: they are passed in and returned unchanged,
- * because the GetRNG call may leave them modified. */
+ * The four kept values are passed in and returned unchanged, because the
+ * GetRNG call may leave the caller's values modified. */
 typedef struct {
     u32 x;
     u32 y;
-    u32 r2;
-    u32 r4;
-    u32 r6;
-    u32 r7;
+    u32 kept_a;
+    u32 kept_b;
+    u32 kept_c;
+    u32 kept_d;
 } VarianceResult;
 
 static VarianceResult add_random_variance_to_two_coords(u32 x, u32 y, u32 mask,
-                                                        u32 r2, u32 r4, u32 r6, u32 r7) {
-    u32 rng = call_GetRNG().r0;
+                                                        u32 kept_a, u32 kept_b,
+                                                        u32 kept_c, u32 kept_d) {
+    u32 rng = call_GetRNG().rng_value;
     u32 half = mask >> 1;
 
     VarianceResult out;
     out.x = x + ((((rng & mask) - half)) << 16);
     out.y = y + ((((((rng >> 16) & mask) - half)) << 16));
-    out.r2 = r2;
-    out.r4 = r4;
-    out.r6 = r6;
-    out.r7 = r7;
+    out.kept_a = kept_a;
+    out.kept_b = kept_b;
+    out.kept_c = kept_c;
+    out.kept_d = kept_d;
     return out;
 }
 
@@ -1487,11 +1488,11 @@ static VarianceResult add_random_variance_to_two_coords(u32 x, u32 y, u32 mask,
 Next AddRandomVarianceToTwoCoords(void) {
     VarianceResult v = add_random_variance_to_two_coords(R1, R3, R0, R2, R4, R6, R7);
     R1 = v.x;
-    R2 = v.r2;
+    R2 = v.kept_a;
     R3 = v.y;
-    R4 = v.r4;
-    R6 = v.r6;
-    R7 = v.r7;
+    R4 = v.kept_b;
+    R6 = v.kept_c;
+    R7 = v.kept_d;
     RETURN_TO_CALLER();
 }
 
@@ -6892,7 +6893,7 @@ Next battle_initSceneStart_801E5F8(void) {
 #define HUD_FLAG_OFFSET 0x1E
 
 /* Clear the battle HUD flag. */
-static void clear_battle_hud_flag(void) {
+void clear_battle_hud_flag(void) {
     ST8(A_eStruct2035280 + HUD_FLAG_OFFSET, 0);
 }
 

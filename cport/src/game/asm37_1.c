@@ -2441,18 +2441,18 @@ Next battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
 
 /* ── ow_countPanelChipsAtPlayerPos_8142A84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84;
+typedef struct { u32 chip_id, out1, out2, out3, out4, out5, out6, out7; bool z, n; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84;
 /* register form: generated wrapper: battleObject_getPanelChipByIndexAtPlayerPos_8142B28 has no typed C interface yet */
-static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84 call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_sub_8142A84(u32 r5) {
-    R5 = r5;
+static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84 call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_sub_8142A84(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(battleObject_getPanelChipByIndexAtPlayerPos_8142B28);
     return (call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r4, r5, r6; bool z, n; } call_sub_81421E8_result;
+typedef struct { u32 matched_value, out4, out5, out6; bool z, n; } call_sub_81421E8_result;
 /* register form: generated wrapper: scenarioEffect_isEntryRegistered_81421E8 has no typed C interface yet */
-static inline call_sub_81421E8_result call_sub_81421E8(u32 r0) {
-    R0 = r0;
+static inline call_sub_81421E8_result call_sub_81421E8(u32 chip_id) {
+    R0 = chip_id;
     GUEST_CALL(scenarioEffect_isEntryRegistered_81421E8);
     return (call_sub_81421E8_result){ R1, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -2472,7 +2472,7 @@ static u32 count_matching_overworld_objects(void) {
 
         if (!panel.z) {
             /* A chip was found: run the follow-up check on it. */
-            call_sub_81421E8_result check = call_sub_81421E8(panel.r0);
+            call_sub_81421E8_result check = call_sub_81421E8(panel.chip_id);
             if (!check.z)
                 count++;
         }
@@ -2482,7 +2482,7 @@ static u32 count_matching_overworld_objects(void) {
     return count;
 }
 
-/* ow_countPanelChipsAtPlayerPos_8142A84(r10 passed through) -> r0 = count; r4-r7 restored to entry values */
+/* ow_countPanelChipsAtPlayerPos_8142A84 -> r0 = count; saved callee registers restored to entry values */
 Next ow_countPanelChipsAtPlayerPos_8142A84(void) {
     /* The callees clobber r4-r7; the original restores them with pop. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
@@ -2569,7 +2569,7 @@ Next ow_countEntriesAdjacentToPlayer_8142ADA(void) {
 
 /* ── owMapObject_countByChipOrSomething_8142B04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result;
+typedef struct { u32 panel_chip, unk1, unk2, unk3, unk4, unk5, unk6, unk7; bool z, n; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result;
 /* register form: generated wrapper: battleObject_getPanelChipByIndexAtPlayerPos_8142B28 has no typed C interface yet */
 static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(u32 r5) {
     R5 = r5;
@@ -2580,16 +2580,16 @@ static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result ca
 #define OW_MAP_OBJECT_COUNT 0x38
 #define OW_MAP_OBJECT_SIZE  0x78
 
-/* The match count, plus the caller's r4/r5, which come back unchanged. */
+/* The match count, plus the caller's two preserved values, which come back unchanged. */
 typedef struct {
     u32 count;
-    u32 r4;
-    u32 r5;
+    u32 saved_first;
+    u32 saved_second;
 } MapObjectChipCount;
 
 /* Count the overworld map objects whose panel chip equals chip. */
-static MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_r4, u32 saved_r5) {
-    MapObjectChipCount result = { 0, saved_r4, saved_r5 };
+static MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_first, u32 saved_second) {
+    MapObjectChipCount result = { 0, saved_first, saved_second };
     u32 object = A_eOverworldMapObjects;
 
     for (s32 i = 0; i < OW_MAP_OBJECT_COUNT; i++) {
@@ -2597,7 +2597,7 @@ static MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_r4, u3
             call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(object);
 
         /* Z set means this object has no chip to compare */
-        if (!panel.z && panel.r0 == chip)
+        if (!panel.z && panel.panel_chip == chip)
             result.count++;
 
         object += OW_MAP_OBJECT_SIZE;
@@ -2609,8 +2609,8 @@ static MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_r4, u3
 Next owMapObject_countByChipOrSomething_8142B04(void) {
     MapObjectChipCount result = count_map_objects_with_chip(R0, R4, R5);
     R0 = result.count;
-    R4 = result.r4;
-    R5 = result.r5;
+    R4 = result.saved_first;
+    R5 = result.saved_second;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

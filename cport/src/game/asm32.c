@@ -15354,7 +15354,7 @@ Next sprite_initGuiSlotA_8117BE8(void) {
 
 /* ── sprite_runSubStateHandlerAndUpdate_8117C4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_8117C4C;
+typedef struct { u32 first, second, result_a, result_b, scratch, sprite; bool z, n, c, v; } call_sprite_update_result_sub_8117C4C;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_sub_8117C4C call_sprite_update_sub_8117C4C(u32 r5) {
     R5 = r5;
@@ -15373,12 +15373,12 @@ static inline call_sprite_update_result_sub_8117C4C call_sprite_update_sub_8117C
 #define SUB_STATE_TABLE A_off_8117C64
 
 /* State the sub-state handler leaves behind that later code still needs:
- * the sprite pointer for sprite_update, and the callee-saved r10/r11 that
- * sprite_runSubStateHandlerAndUpdate_8117C4C passes through to its caller untouched. */
+ * the sprite pointer for sprite_update, and the two callee-saved values
+ * that this function passes through to its caller untouched. */
 struct handler_exit_state {
-    u32 sprite;   /* r5 after the handler */
-    u32 r10;
-    u32 r11;
+    u32 sprite;             /* the sprite after the handler */
+    u32 callee_saved_a;     /* passed through to the caller */
+    u32 callee_saved_b;     /* passed through to the caller */
 };
 
 /* Register form: the handler is reached through a code address (mov lr, pc;
@@ -15397,35 +15397,36 @@ static struct handler_exit_state run_sub_state_handler(u32 sprite) {
     return state;
 }
 
-/* Everything sprite_runSubStateHandlerAndUpdate_8117C4C leaves in its output registers. */
+/* Everything sprite_runSubStateHandlerAndUpdate_8117C4C hands back to its caller. */
 struct sub_state_result {
-    u32 r2;
-    u32 r3;
-    u32 r5;
-    u32 r10;
-    u32 r11;
+    u32 result_a;
+    u32 result_b;
+    u32 sprite;
+    u32 callee_saved_a;
+    u32 callee_saved_b;
 };
 
 /* Dispatch the sub-state handler, then run the shared sprite_update on the
- * sprite pointer the handler left in r5; sprite_update supplies the r2/r3/r5
- * the caller sees, while r10/r11 come straight from the handler. */
+ * sprite pointer the handler left behind; sprite_update supplies the first
+ * two results and the sprite pointer the caller sees, while the two
+ * callee-saved values come straight from the handler. */
 static struct sub_state_result sprite_state_tick(u32 sprite) {
     struct handler_exit_state after_handler = run_sub_state_handler(sprite);
     call_sprite_update_result_sub_8117C4C updated = call_sprite_update_sub_8117C4C(after_handler.sprite);
     struct sub_state_result result = {
-        updated.r2, updated.r3, updated.r5, after_handler.r10, after_handler.r11
+        updated.result_a, updated.result_b, updated.sprite, after_handler.callee_saved_a, after_handler.callee_saved_b
     };
     return result;
 }
 
-/* sprite_runSubStateHandlerAndUpdate_8117C4C(r5 = sprite) -> r2 r3 r5 r10 r11 (flags are clobbered) */
+/* sprite_runSubStateHandlerAndUpdate_8117C4C(sprite) -> two results, the sprite, two callee-saved values (flags are clobbered) */
 Next sprite_runSubStateHandlerAndUpdate_8117C4C(void) {
     struct sub_state_result result = sprite_state_tick(R5);
-    R2 = result.r2;
-    R3 = result.r3;
-    R5 = result.r5;
-    R10 = result.r10;
-    R11 = result.r11;
+    R2 = result.result_a;
+    R3 = result.result_b;
+    R5 = result.sprite;
+    R10 = result.callee_saved_a;
+    R11 = result.callee_saved_b;
     RETURN_TO_CALLER();
 }
 
