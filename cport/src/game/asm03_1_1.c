@@ -6277,7 +6277,7 @@ Next copyTileData_803FC64(void) {
 
 /* ── clearChatboxAndEvent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_clearChatboxAndEvent;
+typedef struct { u32 end_address; u32 transfer_control; u32 leftover; bool carry, overflow; } call_ZeroFillByWord_result_clearChatboxAndEvent;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_clearChatboxAndEvent call_ZeroFillByWord_clearChatboxAndEvent(u32 r0, u32 r1) {
     R0 = r0;
@@ -6286,7 +6286,7 @@ static inline call_ZeroFillByWord_result_clearChatboxAndEvent call_ZeroFillByWor
     return (call_ZeroFillByWord_result_clearChatboxAndEvent){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2; } call_chatbox_clear_eFlags2009F38_result;
+typedef struct { u32 event_flags; } call_chatbox_clear_eFlags2009F38_result;
 /* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2009F38(u32 r0) {
     R0 = r0;
@@ -6301,15 +6301,14 @@ static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2
 #define CHATBOX_CLEAR_EVENT_ID 0xC8
 
 /* Zero the chatbox buffer of the toolkit, then clear the chatbox event. */
-static void clear_chatbox_and_event(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    Chatbox *chatbox = toolkit->ChatboxPtr;
+static void clear_chatbox_and_event(void) {
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
     call_ZeroFillByWord_clearChatboxAndEvent((uintptr_t)chatbox, CHATBOX_BUFFER_BYTES);
     call_chatbox_clear_eFlags2009F38(CHATBOX_CLEAR_EVENT_ID);
 }
 
 /* clearChatboxAndEvent(r10 = toolkit) -> nothing */
 Next clearChatboxAndEvent(void) {
-    clear_chatbox_and_event(R10);
+    clear_chatbox_and_event();
     RETURN_TO_CALLER();
 }

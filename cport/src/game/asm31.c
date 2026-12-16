@@ -36117,7 +36117,7 @@ Next battle_spawnObj26(void) {
 
 /* ── sprite_updateFlipFromDirection ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_setFlip_result_sprite_updateFlipFromDirection;
+typedef struct { u32 Result, Extra1, Extra2, Extra3; bool Zero, Negative, Carry, Overflow; } call_sprite_setFlip_result_sprite_updateFlipFromDirection;
 /* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
 static inline call_sprite_setFlip_result_sprite_updateFlipFromDirection call_sprite_setFlip_sprite_updateFlipFromDirection(u32 r0, u32 r5) {
     R0 = r0;
@@ -36126,29 +36126,32 @@ static inline call_sprite_setFlip_result_sprite_updateFlipFromDirection call_spr
     return (call_sprite_setFlip_result_sprite_updateFlipFromDirection){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Result value whose N flag is set (the sign bit). */
+#define RESULT_NEGATIVE_FLAG 0x80000000u
+
 /* Face the object's sprite according to its side of the field and its direction flip.
  * Does nothing for a null object.
  * Returns a value whose N/Z flags match the ones the original leaves: zero for a null
  * object, otherwise whatever sprite_setFlip reported. */
-static u32 update_flip_from_direction(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 update_flip_from_direction(BattleObject *object, u32 object_addr) {
     if (object_addr == 0)
         return 0;
 
     u32 flip = object->Alliance
              ^ object->DirectionFlip
              ^ 1;
-    call_sprite_setFlip_result_sprite_updateFlipFromDirection result = call_sprite_setFlip_sprite_updateFlipFromDirection(flip, object_addr);
+    call_sprite_setFlip_result_sprite_updateFlipFromDirection result =
+        call_sprite_setFlip_sprite_updateFlipFromDirection(flip, object_addr);
 
-    if (result.z)
+    if (result.Zero)
         return 0;
-    return result.n ? 0x80000000u : 1u;
+    return result.Negative ? RESULT_NEGATIVE_FLAG : 1u;
 }
 
-/* sprite_updateFlipFromDirection(r0 = battle object or null) */
+/* sprite_updateFlipFromDirection: the battle object or null */
 Next sprite_updateFlipFromDirection(void) {
-    u32 callerR5 = R5;    /* sprite_setFlip takes the object in r5 */
-    u32 flags = update_flip_from_direction(R0);
+    u32 callerR5 = R5;    /* the callee takes the object in the R5 register */
+    u32 flags = update_flip_from_direction(G(BattleObject, R0), R0);
     R5 = callerR5;
     SET_FLAGS_NZ(flags);  /* C and V are left as the callee (or caller) had them */
     RETURN_TO_CALLER();
@@ -38889,7 +38892,10 @@ Next object_findNearestFrontPanelTarget(void) {
 
 /* ── battleObject_spawnDimmingCollisionRegion_80C0D98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_spawnDimmingCollisionRegion_result;
+typedef struct {
+    u32 result0, result1, result2, result3, result4, result5, result6, result7;
+    bool zero, negative, carry, overflow;
+} call_object_spawnDimmingCollisionRegion_result;
 /* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
 static inline call_object_spawnDimmingCollisionRegion_result call_object_spawnDimmingCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -38904,19 +38910,29 @@ static inline call_object_spawnDimmingCollisionRegion_result call_object_spawnDi
     return (call_object_spawnDimmingCollisionRegion_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Collision region type for a dimming region. */
+enum { COLLISION_REGION_TYPE_DIMMING = 3 };
+/* Region parameters passed unchanged to the spawn routine (meaning not yet known). */
+static const u32 DIMMING_REGION_PARAM_HIGH = 0x140000;
+static const u32 DIMMING_REGION_PARAM_FLAGS = 0x4050001;
+
 /* Spawns the dimming collision region for a battle object. The region
  * parameters are fixed; the object's damage-counter disabler is read
- * from the object and passed along. The callee's r5 is left in place. */
-static void spawn_dimming_collision_region(u32 arg0, u32 arg1, u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+ * from the object and passed along. The object's address is passed on
+ * as the callee leaves it. */
+static void spawn_dimming_collision_region(u32 regionParamA, u32 regionParamB,
+                                           u32 battleObjectAddr, BattleObject *battleObject) {
     u32 counterDisabler = battleObject->DamageAndStaminaDamageCounterDisabler;
-    call_object_spawnDimmingCollisionRegion(arg0, arg1, 0, 0x140000, 0x4050001,
-                                            battleObject_addr, counterDisabler, 3);
+    call_object_spawnDimmingCollisionRegion(regionParamA, regionParamB, 0,
+                                            DIMMING_REGION_PARAM_HIGH,
+                                            DIMMING_REGION_PARAM_FLAGS,
+                                            battleObjectAddr, counterDisabler,
+                                            COLLISION_REGION_TYPE_DIMMING);
 }
 
 /* battleObject_spawnDimmingCollisionRegion_80C0D98(r0, r1, r5 = battle object); r5 is left as the callee leaves it. */
 Next battleObject_spawnDimmingCollisionRegion_80C0D98(void) {
-    spawn_dimming_collision_region(R0, R1, R5);
+    spawn_dimming_collision_region(R0, R1, R5, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

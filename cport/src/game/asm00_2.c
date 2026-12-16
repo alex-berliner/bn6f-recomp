@@ -6628,36 +6628,41 @@ Next battle_releaseRelatedObject2_801140E(void) {
 
 /* ── sub_8011420 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011268_result;
+typedef struct { u32 work_a, work_b, work_c, work_d, work_e, work_f, work_g, work_h, work_i; } call_dispatchMode_8011268_result;
 /* register form: generated wrapper: dispatchMode_8011268 has no typed C interface yet */
-static inline call_sub_8011268_result call_sub_8011268(u32 r0, u32 r3, u32 r5) {
+static inline call_dispatchMode_8011268_result call_dispatchMode_8011268(u32 r0, u32 r3, u32 r5) {
     R0 = r0;
     R3 = r3;
     R5 = r5;
     GUEST_CALL(dispatchMode_8011268);
-    return (call_sub_8011268_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_dispatchMode_8011268_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result;
+typedef struct { u32 work_a, work_b, work_c, work_d, work_e, work_f, work_g, work_h, work_i, work_j, work_k; bool carry, overflow; } call_battle_dispatchSpawnHelperByKind_8010DF6_result;
 /* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
-static inline call_sub_8010DF6_result call_sub_8010DF6(u32 r0, u32 r1, u32 r2, u32 r5) {
+static inline call_battle_dispatchSpawnHelperByKind_8010DF6_result call_battle_dispatchSpawnHelperByKind_8010DF6(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
     GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
-    return (call_sub_8010DF6_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_dispatchSpawnHelperByKind_8010DF6_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_8011420: a zero selector (r0) passes arg1 (r1) to dispatchMode_8011268 as its
- * first argument. Otherwise, mode 2 goes in r0, the selector goes in r1, and
- * battle_dispatchSpawnHelperByKind_8010DF6 runs. Both callees leave their results in r5-r12 through their
- * wrappers, so this function writes no outputs itself. */
-static void sub_8011420_dispatch(u32 selector, u32 arg1, u32 arg2, u32 arg3, u32 arg5) {
+/* Spawn category passed as the first argument of battle_dispatchSpawnHelperByKind_8010DF6:
+ * the helper category table selected by the "by kind" dispatch. */
+enum { SPAWN_CATEGORY_HELPER = 2 };
+
+/* Menu/UI dispatch: a zero selector forwards mode_value to dispatchMode_8011268 as its
+ * mode argument, with handler_arg and context alongside it. Any other selector runs
+ * battle_dispatchSpawnHelperByKind_8010DF6 for the helper spawn category, using the selector as
+ * the subtype and helper_arg as its argument. The callees leave their results in the
+ * values their wrappers return, so this function returns nothing itself. */
+static void sub_8011420_dispatch(u32 selector, u32 mode_value, u32 helper_arg, u32 handler_arg, u32 context) {
     if (selector == 0) {
-        call_sub_8011268(arg1, arg3, arg5);
+        call_dispatchMode_8011268(mode_value, handler_arg, context);
     } else {
-        call_sub_8010DF6(2, selector, arg2, arg5);
+        call_battle_dispatchSpawnHelperByKind_8010DF6(SPAWN_CATEGORY_HELPER, selector, helper_arg, context);
     }
 }
 
@@ -7688,7 +7693,7 @@ Next battle_setupAIAttackVars_8011AF2(void) {
 
 /* ── ai_setupBeastOutAttackDamage ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeastOutAttackDamage;
+typedef struct { u32 Total, Scratch1, Scratch2, Scratch3, Scratch4, Scratch5, Scratch6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeastOutAttackDamage;
 /* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
 static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeastOutAttackDamage call_battle_beastPwrAtk_addScaledBase_8012642_ai_setupBeastOutAttackDamage(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -7708,10 +7713,9 @@ enum {
 /* Fill in the AI attack variables for the Beast Out attack: damage is the
  * Beast power attack value scaled from the base, plus the fixed extra damage
  * field and init flag. Returns 0x3A to the caller. */
-static u32 setup_beast_out_attack_damage(u32 battle_object, u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 setup_beast_out_attack_damage(u32 battle_object, AIAttackVars *attack_vars) {
     u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_setupBeastOutAttackDamage(
-        BEAST_OUT_ATTACK_POWER_BASE, BEAST_OUT_ATTACK_POWER_BASE, battle_object).r0;
+        BEAST_OUT_ATTACK_POWER_BASE, BEAST_OUT_ATTACK_POWER_BASE, battle_object).Total;
 
     attack_vars->Damage = damage;
     attack_vars->ExtraDamage = BEAST_OUT_ATTACK_EXTRA_DAMAGE;
@@ -7721,7 +7725,7 @@ static u32 setup_beast_out_attack_damage(u32 battle_object, u32 attack_vars_addr
 
 /* ai_setupBeastOutAttackDamage(r5 = battle object, r7 = AI attack vars) -> r0 */
 Next ai_setupBeastOutAttackDamage(void) {
-    R0 = setup_beast_out_attack_damage(R5, R7);
+    R0 = setup_beast_out_attack_damage(R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

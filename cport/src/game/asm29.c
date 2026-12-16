@@ -12047,8 +12047,26 @@ Next owMapObject_weatherTornado_loadHome_80A90B0(void) {
 }
 
 /* ── owMapObject_weatherTornado_isBlocked_80A90CC ── */
+/* Trigger value the coordinate table returns for a tile holding a tornado. */
+#define TORNADO_TRIGGER_VALUE 0xC0
+/* Distance in bytes from the object's coordinate to the probed tile. No struct is
+ * known for this coordinate in this part, so no oStruct_Field name is used. */
+#define TRIGGER_PROBE_DELTA 0xC
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result;
+typedef struct {
+    u32 triggerValue;   /* trigger value under the probed position */
+    u32 triggerType;    /* trigger type of the hit */
+    u32 leftoverA;      /* callee leftover, not used here */
+    u32 leftoverB;
+    u32 leftoverC;
+    u32 leftoverD;
+    u32 leftoverE;
+    u32 leftoverF;
+    u32 leftoverG;
+    u32 leftoverH;
+    u32 leftoverI;
+} call_checkCoordinateTrigger_8031a7a_result;
 /* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
 static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTrigger_8031a7a(u32 r0) {
     R0 = r0;
@@ -12057,18 +12075,17 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
 }
 
 /* Weather tornado map-object blocking check.
- * Asks the coordinate-trigger table about the tile at offset 0xC from the
- * object coordinate in r5; that trigger returns 0xC0 when a tornado is
- * standing there, which means the object's move is blocked.
- * Returns 1 (blocked) or 0 (free). r5/r6/r8-r12 end up holding whatever
- * checkCoordinateTrigger_8031a7a leaves in them, as in the original. */
-static u32 weather_tornado_is_blocked(u32 coordBase) {
-    u32 trigger = call_checkCoordinateTrigger_8031a7a(coordBase + 0xC).r0;
-    return trigger == 0xC0;
+ * Asks the coordinate-trigger table about the tile TRIGGER_PROBE_DELTA bytes
+ * past the object's coordinate; that trigger returns TORNADO_TRIGGER_VALUE when
+ * a tornado is standing there, which means the object's move is blocked.
+ * Returns 1 (blocked) or 0 (free). The callee's leftover values are not used. */
+static u32 weather_tornado_is_blocked(u32 objectCoord) {
+    u32 triggerValue = call_checkCoordinateTrigger_8031a7a(objectCoord + TRIGGER_PROBE_DELTA).triggerValue;
+    return triggerValue == TORNADO_TRIGGER_VALUE;
 }
 
-/* inputs: r5 (base coordinate), r10 (passed through to the trigger check)
- * outputs: r0 = 0/1, nz from that value; other outputs are callee leftovers */
+/* inputs: the object's base coordinate (passed through to the trigger check)
+ * outputs: 0/1 result, nz from that value */
 Next owMapObject_weatherTornado_isBlocked_80A90CC(void) {
     u32 blocked = weather_tornado_is_blocked(R5);
     R0 = blocked;

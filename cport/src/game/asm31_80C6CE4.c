@@ -25049,7 +25049,7 @@ Next object_dispatchPhase2(void) {
 
 /* ── battleObject_recordDropAndAdvancePhase_80CD114 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_80CD114;
+typedef struct { u32 sound_engine_a, sound_engine_b, sound_engine_c, toolkit; } call_PlaySoundEffect_result_sub_80CD114;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_80CD114 call_PlaySoundEffect_sub_80CD114(u32 r0, u32 r2) {
     R0 = r0;
@@ -25058,7 +25058,7 @@ static inline call_PlaySoundEffect_result_sub_80CD114 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_80CD114){ R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_battle_setDropEntry_result;
+typedef struct { u32 drop_array_ptr, drop_slot, drop_entry_ptr, drop_entry_value; bool carry, overflow; } call_battle_setDropEntry_result;
 /* register form: generated wrapper: battle_setDropEntry has no typed C interface yet */
 static inline call_battle_setDropEntry_result call_battle_setDropEntry(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -25071,11 +25071,15 @@ static inline call_battle_setDropEntry_result call_battle_setDropEntry(u32 r0, u
 /* Value for CurPhase = 4 with PhaseInitialized cleared (written as one halfword). */
 #define DROP_ENTRY_NEXT_PHASE 4
 
+/* Sound effect played when a drop entry is recorded. The ID is named from its use
+ * here; rename it once the sound effect table is identified. */
+#define SOUND_EFFECT_DROP_ENTRY_RECORDED 0xAD
+
 /* Play sound effect 0xAD, register a drop entry for this battle object under its
  * alliance, then move the object on to phase 4. Returns the phase value written. */
-static u32 record_drop_and_advance_phase(u32 object_addr, u32 sound_r2) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_PlaySoundEffect_sub_80CD114(0xAD, sound_r2);
+static u32 record_drop_and_advance_phase(u32 object_addr, BattleObject *object, u32 sound_param) {
+    /* sound effect: drop entry recorded */
+    call_PlaySoundEffect_sub_80CD114(SOUND_EFFECT_DROP_ENTRY_RECORDED, sound_param);
     call_battle_setDropEntry(object_addr, object->Alliance, 0);
     object->CurPhaseAndPhaseInitialized = DROP_ENTRY_NEXT_PHASE;
     return DROP_ENTRY_NEXT_PHASE;
@@ -25083,7 +25087,7 @@ static u32 record_drop_and_advance_phase(u32 object_addr, u32 sound_r2) {
 
 /* battleObject_recordDropAndAdvancePhase_80CD114(r5 = battle object, r2 = passed through to PlaySoundEffect) */
 Next battleObject_recordDropAndAdvancePhase_80CD114(void) {
-    R0 = record_drop_and_advance_phase(R5, R2);
+    R0 = record_drop_and_advance_phase(R5, G(BattleObject, R5), R2);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -50469,11 +50473,11 @@ Next battle_objectUpdateSetFlag2(void) {
 
 /* ── battle_setAnim1PlaySoundA9GotoPhase4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_setAnim1PlaySoundA9GotoPhase4;
+typedef struct { u32 result_a, result_b, result_c, result_d, result_e, result_f, result_g, result_h; bool c, v; } call_PlaySoundEffect_result_battle_setAnim1PlaySoundA9GotoPhase4;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_setAnim1PlaySoundA9GotoPhase4 call_PlaySoundEffect_battle_setAnim1PlaySoundA9GotoPhase4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
+static inline call_PlaySoundEffect_result_battle_setAnim1PlaySoundA9GotoPhase4 call_PlaySoundEffect_battle_setAnim1PlaySoundA9GotoPhase4(u32 sound_id, u32 sound_param) {
+    R0 = sound_id;
+    R2 = sound_param;
     GUEST_CALL(PlaySoundEffect);
     return (call_PlaySoundEffect_result_battle_setAnim1PlaySoundA9GotoPhase4){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -50487,22 +50491,22 @@ enum {
 
 /* Switch the battle object to animation 1, start a 30-frame timer, play
  * sound 0x1A9 and move on to phase 4 (with the phase not yet initialized).
- * Returns the new phase value, which is also left in r0. */
-static u32 set_anim1_play_sound_goto_phase4(u32 obj_addr, u32 sound_r2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * Returns the new phase value. */
+static u32 set_anim1_play_sound_goto_phase4(BattleObject *obj, u32 sound_param) {
     obj->CurAnim = ANIM_PHASE4;
     obj->Timer2 = PHASE4_TIMER;
 
-    call_PlaySoundEffect_battle_setAnim1PlaySoundA9GotoPhase4(SOUND_PHASE4, sound_r2);
+    call_PlaySoundEffect_battle_setAnim1PlaySoundA9GotoPhase4(SOUND_PHASE4, sound_param);
 
     obj->CurPhaseAndPhaseInitialized = NEXT_PHASE;
     return NEXT_PHASE;
 }
 
-/* battle_setAnim1PlaySoundA9GotoPhase4(r5 = battle object, r2 = passed to PlaySoundEffect)
+/* Adapter: the battle object comes in as the object pointer, the sound
+ * parameter is passed through to PlaySoundEffect.
  * C and V are left as PlaySoundEffect set them. */
 Next battle_setAnim1PlaySoundA9GotoPhase4(void) {
-    R0 = set_anim1_play_sound_goto_phase4(R5, R2);
+    R0 = set_anim1_play_sound_goto_phase4(G(BattleObject, R5), R2);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -80991,7 +80995,7 @@ Next battle_spawnObjectB4AtPanel(void) {
 
 /* ── battle_setObjectFlag10Param24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; } call_battle_spawnObjectB4AtPanel_result;
+typedef struct { u32 object; u32 spawn_out1; u32 spawn_out2; u32 spawn_out3; u32 spawn_out5; } call_battle_spawnObjectB4AtPanel_result;
 /* register form: generated wrapper: battle_spawnObjectB4AtPanel has no typed C interface yet */
 static inline call_battle_spawnObjectB4AtPanel_result call_battle_spawnObjectB4AtPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -81011,8 +81015,8 @@ static inline call_battle_spawnObjectB4AtPanel_result call_battle_spawnObjectB4A
 #define SPAWNED_OBJECT_PARAM2 4
 
 typedef struct {
-    u32 r1;
-    u32 r2;
+    u32 out_first;
+    u32 out_second;
 } SpawnFlag10Result_battle_setObjectFlag10Param24;
 
 /* Spawn a B4 object at a panel, then set header flag 0x10 and Param2 = 4 on it.
@@ -81021,30 +81025,30 @@ static SpawnFlag10Result_battle_setObjectFlag10Param24 spawn_b4_with_flag10(u32 
                                               u32 arg4, u32 arg5, u32 arg6) {
     call_battle_spawnObjectB4AtPanel_result spawned =
         call_battle_spawnObjectB4AtPanel(arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-    u32 object = spawned.r0;
+    ObjectHeader *header = (ObjectHeader *)(uintptr_t)spawned.object;
     SpawnFlag10Result_battle_setObjectFlag10Param24 result;
 
-    /* If nothing was spawned, r1 and r2 stay as the spawner left them */
-    result.r1 = spawned.r1;
-    result.r2 = spawned.r2;
+    /* If nothing was spawned, the spawner's two outputs pass through unchanged */
+    result.out_first = spawned.spawn_out1;
+    result.out_second = spawned.spawn_out2;
 
-    if (object != 0) {
-        u8 flags = G(ObjectHeader, object)->Flags;
+    if (header != NULL) {
+        BattleObject *battle = (BattleObject *)header;
 
-        G(ObjectHeader, object)->Flags = flags | SPAWNED_OBJECT_FLAG_battle_setObjectFlag10Param24;
-        G(BattleObject, object)->Param2 = SPAWNED_OBJECT_PARAM2;
+        header->Flags |= SPAWNED_OBJECT_FLAG_battle_setObjectFlag10Param24;
+        battle->Param2 = SPAWNED_OBJECT_PARAM2;
 
-        /* The original leaves its two working values in r1 and r2 */
-        result.r1 = SPAWNED_OBJECT_PARAM2;
-        result.r2 = SPAWNED_OBJECT_FLAG_battle_setObjectFlag10Param24;
+        /* The caller receives the Param2 value and the flag bits as its two results */
+        result.out_first = SPAWNED_OBJECT_PARAM2;
+        result.out_second = SPAWNED_OBJECT_FLAG_battle_setObjectFlag10Param24;
     }
     return result;
 }
 
 Next battle_setObjectFlag10Param24(void) {
     SpawnFlag10Result_battle_setObjectFlag10Param24 result = spawn_b4_with_flag10(R0, R1, R2, R3, R4, R5, R6);
-    R1 = result.r1;
-    R2 = result.r2;
+    R1 = result.out_first;
+    R2 = result.out_second;
     RETURN_TO_CALLER();
 }
 
@@ -94399,6 +94403,9 @@ Next battleObject_runScreenFadeTransition_80E0684(void) {
 }
 
 /* ── battle_object_teardownAndFree_80E06E0 ── */
+/* Object state flag set while a battle object is being torn down. */
+enum { STATE_FLAG_OBJECT_TEARDOWN = 2 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 count_alive_next_entries(u32 arg);
 /* generated wrapper: battle_countAliveNextEntries_800AA92 calls its typed function count_alive_next_entries directly (C values, no guest registers) */
@@ -94412,7 +94419,7 @@ static inline void call_battle_orStateFlags5c_8001382(u32 bits) {
     or_alliance_permission_flags(bits);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_object_teardownAndFree_80E06E0;
+typedef struct { u32 result, aux1, aux2, aux3, object; bool z, n, c, v; } call_object_freeMemory_result_battle_object_teardownAndFree_80E06E0;
 /* register form: generated wrapper: object_freeMemory has no typed C interface yet */
 static inline call_object_freeMemory_result_battle_object_teardownAndFree_80E06E0 call_object_freeMemory_battle_object_teardownAndFree_80E06E0(u32 r5) {
     R5 = r5;
@@ -94421,13 +94428,13 @@ static inline call_object_freeMemory_result_battle_object_teardownAndFree_80E06E
 }
 
 /* Tear down a battle object once no entries are still alive in its
- * next-entry list. Returns r5 (the object pointer), which is unchanged
- * when the teardown is skipped. */
+ * next-entry list. Returns the object, which is unchanged when the
+ * teardown is skipped. */
 static u32 battle_object_teardown_and_free(u32 object) {
     if (call_battle_countAliveNextEntries_800AA92(0) != 0)
-        return object;                       /* entries still alive: keep the object */
-    call_battle_orStateFlags5c_8001382(2);   /* flag the state before freeing */
-    return call_object_freeMemory_battle_object_teardownAndFree_80E06E0(object).r5;
+        return object;                              /* entries still alive: keep the object */
+    call_battle_orStateFlags5c_8001382(STATE_FLAG_OBJECT_TEARDOWN);   /* flag the state before freeing */
+    return call_object_freeMemory_battle_object_teardownAndFree_80E06E0(object).object;
 }
 
 /* battle_object_teardownAndFree_80E06E0(r5 = object, r10 = battle state) -> r5 */

@@ -10144,7 +10144,7 @@ Next chatbox_dispatchTable_804C058(void) {
 
 /* ── chatbox_clearEventAndRenderFlag_804C074 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool c, v; } call_ClearEventFlagFromImmediate_result;
+typedef struct { u32 result; bool c, v; } call_ClearEventFlagFromImmediate_result;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
@@ -10154,23 +10154,21 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 }
 
 /* Clear event flag EVENT_4FE, then clear bit 0x400 in the render-info
- * flags halfword of the toolkit. Returns 0x400, the mask the original
- * leaves in r2. */
+ * flags of the toolkit. Returns 0x400, the mask that was cleared. */
+#define EVENT_FLAG_RENDER_INFO_PENDING_HIGH_BYTE 4   /* high byte of flag 0x4FE */
 #define RENDER_INFO_FLAG_0400 0x400u
 
-static u32 clear_render_info_flag(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    /* movflag EVENT_4FE: flag 0x4FE, passed as r0 = 4, r1 = 0xFE */
-    call_ClearEventFlagFromImmediate(4, EVENT_FLAG_RENDER_INFO_PENDING);
+static u32 clear_render_info_flag(void) {
+    call_ClearEventFlagFromImmediate(EVENT_FLAG_RENDER_INFO_PENDING_HIGH_BYTE,
+                                     EVENT_FLAG_RENDER_INFO_PENDING);
 
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
-    u16 flags = render_info->LCDControl;
-    render_info->LCDControl = flags & ~RENDER_INFO_FLAG_0400;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
+    render_info->LCDControl &= ~RENDER_INFO_FLAG_0400;
     return RENDER_INFO_FLAG_0400;
 }
 
 Next chatbox_clearEventAndRenderFlag_804C074(void) {
-    R2 = clear_render_info_flag(R10);
+    R2 = clear_render_info_flag();
     RETURN_TO_CALLER();
 }
 

@@ -3547,7 +3547,7 @@ Next fillOamTileStripes_8001930(void) {
 
 /* ── SetBGScrollCallbacks ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetInterruptCallback_result;
+typedef struct { u32 previous_handler, extra_a, extra_b; } call_SetInterruptCallback_result;
 /* register form: generated wrapper: SetInterruptCallback has no typed C interface yet */
 static inline call_SetInterruptCallback_result call_SetInterruptCallback(u32 r0, u32 r1) {
     R0 = r0;
@@ -3556,37 +3556,42 @@ static inline call_SetInterruptCallback_result call_SetInterruptCallback(u32 r0,
     return (call_SetInterruptCallback_result){ R2, R3, R4 };
 }
 
-/* Registers the BG scroll callbacks and hooks the HBlank interrupt.
- * If callback0 is zero, nothing changes and the HBlank argument, r3 and r4 come back unchanged. */
-typedef struct {
-    u32 r2, r3, r4;
-} BGScrollRegs;
+/* Interrupt index of HBlank in the interrupt dispatch table. */
+enum { IRQ_SLOT_HBLANK = 4 };
 
-static BGScrollRegs set_bg_scroll_callbacks(u32 callback0, u32 callback1,
-                                            u32 hblank_callback, u32 r3_in, u32 r4_in) {
-    BGScrollRegs out = { hblank_callback, r3_in, r4_in };
-    call_SetInterruptCallback_result hblank;
+/* Registers the BG scroll callbacks and hooks the HBlank interrupt.
+ * If callback0 is zero, nothing changes and the HBlank argument and the two extra
+ * arguments come back unchanged. */
+typedef struct {
+    u32 previous_handler;   /* previous HBlank handler, or the HBlank argument when nothing is installed */
+    u32 extra_a;            /* unchanged input, or the interrupt call's second result */
+    u32 extra_b;            /* unchanged input, or the interrupt call's third result */
+} BGScrollResult;
+
+static BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1,
+                                              u32 hblank_callback, u32 extra_in_a, u32 extra_in_b) {
+    BGScrollResult result = { hblank_callback, extra_in_a, extra_in_b };
+    call_SetInterruptCallback_result installed;
 
     if (callback0 == 0)
-        return out;
+        return result;
 
     eBGScrollCallbacks.Callback0 = callback0;
     eBGScrollCallbacks.Callback1 = callback1;
     eBGScrollCallbacks.HBlankCallback = hblank_callback;
 
-    /* Interrupt 4 is HBlank. */
-    hblank = call_SetInterruptCallback(4, hblank_callback);
-    out.r2 = hblank.r2;
-    out.r3 = hblank.r3;
-    out.r4 = hblank.r4;
-    return out;
+    installed = call_SetInterruptCallback(IRQ_SLOT_HBLANK, hblank_callback);
+    result.previous_handler = installed.previous_handler;
+    result.extra_a = installed.extra_a;
+    result.extra_b = installed.extra_b;
+    return result;
 }
 
 Next SetBGScrollCallbacks(void) {
-    BGScrollRegs regs = set_bg_scroll_callbacks(R0, R1, R2, R3, R4);
-    R2 = regs.r2;
-    R3 = regs.r3;
-    R4 = regs.r4;
+    BGScrollResult regs = set_bg_scroll_callbacks(R0, R1, R2, R3, R4);
+    R2 = regs.previous_handler;
+    R3 = regs.extra_a;
+    R4 = regs.extra_b;
     RETURN_TO_CALLER();
 }
 

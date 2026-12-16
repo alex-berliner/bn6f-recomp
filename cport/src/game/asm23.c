@@ -1614,7 +1614,7 @@ Next ow_allocateThreeMapObjects_8089CF8(void) {
 
 /* ── ow_freeMapObjectTrio ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_FreeOverworldMapObject_result;
+typedef struct { u32 leftover_first, leftover_second, leftover_third; } call_FreeOverworldMapObject_result;
 /* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
 static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(u32 r5) {
     R5 = r5;
@@ -1622,22 +1622,24 @@ static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(u32
     return (call_FreeOverworldMapObject_result){ R1, R2, R3 };
 }
 
-/* Frees each non-zero entry of a three-slot table of overworld map object pointers.
- * saved_r5: the caller's r5, returned unchanged (the original's pop restores it).
- * table: guest address of the first slot. */
-static u32 free_map_object_trio(u32 saved_r5, u32 table) {
-    for (u32 slot = 0; slot < 3; slot++) {
-        u32 object = LD32(table + slot * 4);
+enum { MAP_OBJECT_TRIO_SLOTS = 3 };
+
+/* Frees each overworld map object listed in a three-slot array of object pointers; empty slots are skipped.
+ * caller_object: the caller's current object, handed back unchanged.
+ * objects: the caller-provided array of map object addresses. */
+static u32 free_map_object_trio(u32 caller_object, const u32 *objects) {
+    for (u32 slot = 0; slot < MAP_OBJECT_TRIO_SLOTS; slot++) {
+        u32 object = objects[slot];
         if (object != 0)
             call_FreeOverworldMapObject(object);
     }
-    return saved_r5;
+    return caller_object;
 }
 
-/* ow_freeMapObjectTrio(r5 = caller's r5, r7 = table) -> r5 unchanged.
+/* ow_freeMapObjectTrio(r5 = caller's r5, r7 = object array) -> r5 unchanged.
  * r4-r7 are preserved; the loop variables live in C locals. */
 Next ow_freeMapObjectTrio(void) {
-    R5 = free_map_object_trio(R5, R7);
+    R5 = free_map_object_trio(R5, G(u32, R7));
     RETURN_TO_CALLER();
 }
 

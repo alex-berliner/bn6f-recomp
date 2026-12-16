@@ -106,7 +106,10 @@ Next battleTutorial_getMessageId(void) {
 
 /* ── battle_tutorialCheckEmotionMsg ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6; } call_battle_getActorEmotion_802A564_result;
+/* The callee has no typed interface yet, so its generated wrapper stays. The
+ * wrapper's result fields have game-side names; the callee's r2/r4/r6 are not
+ * known, so they are spare. */
+typedef struct { u32 spareA, emotion, spareB, actorAddr, spareC; } call_battle_getActorEmotion_802A564_result;
 /* register form: generated wrapper: battle_getActorEmotion_802A564 has no typed C interface yet */
 static inline call_battle_getActorEmotion_802A564_result call_battle_getActorEmotion_802A564(u32 r5) {
     R5 = r5;
@@ -114,23 +117,46 @@ static inline call_battle_getActorEmotion_802A564_result call_battle_getActorEmo
     return (call_battle_getActorEmotion_802A564_result){ R2, R3, R4, R5, R6 };
 }
 
+/* Named constants for the tutorial check. */
+enum {
+    TUTORIAL_ACTOR_TYPE = 0x0B,       /* actor type byte (+7) that qualifies for the tutorial */
+    TUTORIAL_EMOTION_MSG_ID = 0x26    /* tutorial emotion message script id */
+};
+
+/* What the tutorial check hands back: the message id (0 when none applies)
+ * and the actor's object address, which the entry writes back to the actor register. */
+typedef struct { u32 message; u32 actorAddr; } TutorialEmotionCheck;
+
 /* Check whether a tutorial emotion message should be shown for the battle
- * actor whose object is in r5: only when its byte at +7 is 0x0B and
- * battle_getActorEmotion reports no current emotion (r3 == 0) does the
- * caller take the tutorial branch (returns 0x26, the message/script id);
- * otherwise it returns 0. r2/r4/r5/r6 are only ever produced by the callee
- * on the branch that calls it, so the wrapper leaves them in place. */
-static u32 tutorialCheckEmotionMsg(u32 actor) {
-    if (LD8(actor + 7) != 0xB)
-        return 0;
-    if (call_battle_getActorEmotion_802A564(actor).r3 != 0)
-        return 0;
-    return 0x26;
+ * actor: only when its type byte is TUTORIAL_ACTOR_TYPE and the actor currently
+ * shows no emotion does it return TUTORIAL_EMOTION_MSG_ID; otherwise it returns 0.
+ * The actor's address is returned unchanged unless the emotion lookup ran, in
+ * which case the lookup's value is returned. */
+static TutorialEmotionCheck tutorialCheckEmotionMsg(BattleObject *actor) {
+    TutorialEmotionCheck check;
+    u32 actorAddr = (u32)(uintptr_t)actor;
+    call_battle_getActorEmotion_802A564_result lookup;
+
+    check.message = 0;
+    check.actorAddr = actorAddr;
+    /* +7 is oBattleObject_Param4 (the type byte) */
+    if (actor->Param4 != TUTORIAL_ACTOR_TYPE)
+        return check;
+
+    lookup = call_battle_getActorEmotion_802A564(actorAddr);
+    check.actorAddr = lookup.actorAddr;
+    if (lookup.emotion != 0)
+        return check;
+
+    check.message = TUTORIAL_EMOTION_MSG_ID;
+    return check;
 }
 
-/* battle_tutorialCheckEmotionMsg(r5 = actor object, r10 = battle context) -> r0 */
+/* battle_tutorialCheckEmotionMsg(r5 = actor object, r10 = battle context) -> r0, r5 */
 Next battle_tutorialCheckEmotionMsg(void) {
-    R0 = tutorialCheckEmotionMsg(R5);
+    TutorialEmotionCheck check = tutorialCheckEmotionMsg(G(BattleObject, R5));
+    R0 = check.message;
+    R5 = check.actorAddr;
     RETURN_TO_CALLER();
 }
 
