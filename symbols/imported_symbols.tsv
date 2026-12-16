@@ -9437,9 +9437,9 @@
 0x080F97C0	thumb	aiAttack_launchAndMoveTick_80F97C0
 0x080F98C0	thumb	ai_panelMoveStep
 0x080F9932	thumb	aiAttack_endCurrentAttack_80F9932
-0x080F993A	thumb	sub_80F993A
+0x080F993A	thumb	ai_tenguPickRandomPanelPreferOtherRow_80F993A
 0x080F9980	thumb	battle_findPanelRowOppositeSide
-0x080F9992	thumb	sub_80F9992
+0x080F9992	thumb	ai_tenguPickRandomBackPanelOffTargetRow_80F9992
 0x080F99CA	thumb	ai_spawnForwardCollisionLine
 0x080F99FC	thumb	aiAttack_highlightPanelsInFront_80F99FC
 0x080F9A18	thumb	ai_spawnStrikePanelPattern
