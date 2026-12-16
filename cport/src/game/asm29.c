@@ -4285,7 +4285,7 @@ Next battleObject_loadListEntryScript_80A6D8A(void) {
 
 /* ── battleObject_resetActionStateForKind_80A6DAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_sub_80A6DAC;
+typedef struct { u32 previous_value; bool carry, overflow; } call_addToWordAt_80A6E70_result_sub_80A6DAC;
 /* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
 static inline call_addToWordAt_80A6E70_result_sub_80A6DAC call_addToWordAt_80A6E70_sub_80A6DAC(u32 r0, u32 r5, u32 r6) {
     R0 = r0;
@@ -4295,22 +4295,30 @@ static inline call_addToWordAt_80A6E70_result_sub_80A6DAC call_addToWordAt_80A6E
     return (call_addToWordAt_80A6E70_result_sub_80A6DAC){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Reset the byte at +5 and the word at +0x28 of the object. For kind 0x24, also
- * run addToWordAt_80A6E70 with 2. Returns true if that was done. */
-static bool reset_object_and_add_for_kind_24(u32 object, u32 kind) {
-    ST8(object + 5, 0);
-    ST32(object + 0x28, 0);
+/* Addend that the object-kind 0x24 path adds to its word. */
+enum { WORD_ADDEND_FOR_KIND_24 = 2 };
 
-    if (kind != 0x24)
+/* The one object kind that gets the extra word add. */
+enum { KIND_WITH_WORD_ADD = 0x24 };
+
+/* Reset the object's Param2 byte and NameIDAndChip word. For KIND_WITH_WORD_ADD,
+ * also add WORD_ADDEND_FOR_KIND_24 to the word at the object's address.
+ * Returns true if that was done. */
+static bool reset_object_and_add_for_kind_24(BattleObject *object, u32 object_addr, u32 kind) {
+    object->Param2 = 0;
+    object->NameIDAndChip = 0;
+
+    /* only this object kind gets the extra word add */
+    if (kind != KIND_WITH_WORD_ADD)
         return false;
 
-    call_addToWordAt_80A6E70_sub_80A6DAC(2, object, kind);
+    call_addToWordAt_80A6E70_sub_80A6DAC(WORD_ADDEND_FOR_KIND_24, object_addr, kind);
     return true;
 }
 
 /* battleObject_resetActionStateForKind_80A6DAC(r5 = object, r6 = kind) -> Z clear if the add was done */
 Next battleObject_resetActionStateForKind_80A6DAC(void) {
-    u32 added = reset_object_and_add_for_kind_24(R5, R6);
+    u32 added = reset_object_and_add_for_kind_24(G(BattleObject, R5), R5, R6);
     SET_FLAGS_NZ(added);
     RETURN_TO_CALLER();
 }
@@ -6791,7 +6799,7 @@ Next battle_beastspDelayCountdown(void) {
 
 /* ── battle_aiScript_storeOperandOffset_80A7AE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_readU32Unaligned_result;
+typedef struct { u32 value; } call_readU32Unaligned_result;
 /* register form: generated wrapper: readU32Unaligned has no typed C interface yet */
 static inline call_readU32Unaligned_result call_readU32Unaligned(u32 r0) {
     R0 = r0;
@@ -6799,7 +6807,7 @@ static inline call_readU32Unaligned_result call_readU32Unaligned(u32 r0) {
     return (call_readU32Unaligned_result){ R1 };
 }
 
-typedef struct { u32 r4, r6, r7; } call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0;
+typedef struct { u32 ai_entry, offset_addr, ai_base; } call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0;
 /* register form: generated wrapper: battle_getAIDataForEnemyIndex_8142050 has no typed C interface yet */
 static inline call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0 call_battle_getAIDataForEnemyIndex_8142050_sub_80A7AE0(u32 r0) {
     R0 = r0;
@@ -6814,22 +6822,22 @@ static inline void call_storeByteAt_r6_80A7B9E(u32 value, u32 address) {
 }
 
 /* Script command: read the 32-bit operand that follows the command byte, take
- * its offset from the r7 pointer of the enemy's AI data, and store that offset
- * as a byte in the AI data (through its r6 pointer). Always returns 1. */
-static u32 store_enemy_ai_operand_offset(u32 object, u32 script) {
-    u32 operand = call_readU32Unaligned(script + 1).r1;
-    u32 enemy_index = LD8(object + 4);
+ * its offset from the AI data base of the enemy, and store that offset as a
+ * byte at the enemy's AI offset slot. Always returns 1. */
+static u32 store_enemy_ai_operand_offset(BattleObject *object, u32 script) {
+    u32 operand = call_readU32Unaligned(script + 1).value;
+    u8 enemy_index = object->Param1;
     call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0 ai =
         call_battle_getAIDataForEnemyIndex_8142050_sub_80A7AE0(enemy_index);
 
-    call_storeByteAt_r6_80A7B9E(operand - ai.r7, ai.r6);
+    call_storeByteAt_r6_80A7B9E(operand - ai.ai_base, ai.offset_addr);
     return 1;
 }
 
 /* battle_aiScript_storeOperandOffset_80A7AE0(r5 = object, r7 = script pointer); r4, r6 and r7 are preserved */
 Next battle_aiScript_storeOperandOffset_80A7AE0(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R0 = store_enemy_ai_operand_offset(R5, R7);
+    R0 = store_enemy_ai_operand_offset(G(BattleObject, R5), R7);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;

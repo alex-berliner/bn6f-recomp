@@ -14850,7 +14850,7 @@ Next battle_spawnAnimEffectFromSource_80CA4D8(void) {
 
 /* ── battle_playSideVariantAnim ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_sub_80CA4D8_result;
+typedef struct { u32 spawn_out_a, spawn_out_b, spawn_out_c, spawn_out_d, spawn_out_e, spawn_out_f; } call_sub_80CA4D8_result;
 /* register form: generated wrapper: battle_spawnAnimEffectFromSource_80CA4D8 has no typed C interface yet */
 static inline call_sub_80CA4D8_result call_sub_80CA4D8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -14864,20 +14864,31 @@ static inline call_sub_80CA4D8_result call_sub_80CA4D8(u32 r0, u32 r1, u32 r2, u
     return (call_sub_80CA4D8_result){ R1, R2, R3, R5, R6, R7 };
 }
 
-/* Play the side-variant animation for a battle object.
- * The animation index is (Alliance XOR DirectionFlip) * 5 + 1, passed with table set 3
- * and the fixed parameter 0x100000. The callee sets r1, r3, r5 and r6 on return. */
-static void play_side_variant_anim(u32 battle_object_addr, u32 arg2, u32 arg4, u32 arg6) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+/* Side-variant animation: the index is (Alliance XOR DirectionFlip) * SIDE_VARIANT_STRIDE
+ * + SIDE_VARIANT_BASE, played from table set SIDE_VARIANT_TABLE_SET with the fixed parameter
+ * SIDE_VARIANT_FIXED_PARAM. */
+enum {
+    SIDE_VARIANT_STRIDE = 5,
+    SIDE_VARIANT_BASE = 1,
+    SIDE_VARIANT_TABLE_SET = 3,
+    SIDE_VARIANT_FIXED_PARAM = (0x10u << 16),
+};
+
+/* Play the side-variant animation for a battle object. battle_object_addr is the object's
+ * guest address, passed on to the effect spawner as its source. The effect_arg values are
+ * forwarded unchanged to the spawner. */
+static void play_side_variant_anim(BattleObject *battle_object, u32 battle_object_addr,
+                                   u32 effect_arg_a, u32 effect_arg_b, u32 effect_arg_c) {
     u32 alliance = battle_object->Alliance;
-    u32 dir_flip = battle_object->DirectionFlip;
-    u32 variant = (alliance ^ dir_flip) * 5 + 1;
-    (void)call_sub_80CA4D8(variant, 3, arg2, 0x10u << 16, arg4, battle_object_addr, arg6);
+    u32 direction_flip = battle_object->DirectionFlip;
+    u32 variant = (alliance ^ direction_flip) * SIDE_VARIANT_STRIDE + SIDE_VARIANT_BASE;
+    call_sub_80CA4D8(variant, SIDE_VARIANT_TABLE_SET, effect_arg_a, SIDE_VARIANT_FIXED_PARAM,
+                     effect_arg_b, battle_object_addr, effect_arg_c);
 }
 
-/* battle_playSideVariantAnim: r5 = battle object; r2, r4 and r6 are passed through. */
+/* battle_playSideVariantAnim: the object is at the address in the fifth argument register. */
 Next battle_playSideVariantAnim(void) {
-    play_side_variant_anim(R5, R2, R4, R6);
+    play_side_variant_anim(G(BattleObject, R5), R5, R2, R4, R6);
     RETURN_TO_CALLER();
 }
 
@@ -78769,7 +78780,7 @@ Next object_crackPanelsWithOffsetPattern(void) {
 
 /* ── sub_80DB4B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_initObjAE_result;
+typedef struct { u32 first, second, third, fourth, fifth, sixth, seventh, eighth; bool zero, negative, carry, overflow; } call_battle_initObjAE_result;
 /* register form: generated wrapper: battle_initObjAE has no typed C interface yet */
 static inline call_battle_initObjAE_result call_battle_initObjAE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -78783,21 +78794,30 @@ static inline call_battle_initObjAE_result call_battle_initObjAE(u32 r0, u32 r1,
     return (call_battle_initObjAE_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Spawn an AE object for the battle object at `obj`. The first parameter of
- * battle_initObjAE depends on which way the object faces: 5 when its alliance
- * and direction flip agree, 2 when they differ. r3, r4 and r6 are the caller's
- * values, passed straight through to the initializer. */
-static void spawn_facing_effect(u32 r3, u32 r4, u32 obj_addr, u32 r6) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 mirrored = obj->Alliance ^ obj->DirectionFlip;
-    u32 variant = 5 - 3 * mirrored;
+enum {
+    AE_VARIANT_BASE = 5,
+    AE_VARIANT_STEP = 3,
+    AE_EFFECT_KIND_FACING = 2,
+    AE_SPAWN_OFFSET = 0x10,
+};
 
-    call_battle_initObjAE(variant, 2, 0x10, r3, r4, obj_addr, r6);
+/* Spawn an AE object for the battle object `obj`. The first argument of
+ * battle_initObjAE depends on which way the object faces: AE_VARIANT_BASE when
+ * its alliance and direction flip agree, AE_VARIANT_BASE - AE_VARIANT_STEP when
+ * they differ. init_arg_a, init_arg_b and init_arg_c are the caller's values,
+ * passed straight through to the initializer. */
+static void spawn_facing_effect(u32 init_arg_a, u32 init_arg_b, BattleObject *obj, u32 obj_addr, u32 init_arg_c) {
+    u32 mirrored = obj->Alliance ^ obj->DirectionFlip;
+    u32 variant = AE_VARIANT_BASE - AE_VARIANT_STEP * mirrored;
+
+    call_battle_initObjAE(variant, AE_EFFECT_KIND_FACING, AE_SPAWN_OFFSET, init_arg_a, init_arg_b, obj_addr, init_arg_c);
 }
 
-/* sub_80DB4B4(r3, r4, r5 = battle object, r6); outputs are those of battle_initObjAE */
+/* Adapter for sub_80DB4B4: the battle object's address is passed both as a
+ * typed object and as the raw address the initializer needs. Outputs are those
+ * of battle_initObjAE. */
 Next sub_80DB4B4(void) {
-    spawn_facing_effect(R3, R4, R5, R6);
+    spawn_facing_effect(R3, R4, G(BattleObject, R5), R5, R6);
     RETURN_TO_CALLER();
 }
 

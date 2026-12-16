@@ -5386,7 +5386,7 @@ Next chip_queueVariantGfxCopy_802B9E4(void) {
 
 /* ── copy_queue8Bytes ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_copy_queue8Bytes;
+typedef struct { u32 queue_slot, queue_count, queue_tail, queue_state; } call_QueueEightWordAlignedGFXTransfer_result_copy_queue8Bytes;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_copy_queue8Bytes call_QueueEightWordAlignedGFXTransfer_copy_queue8Bytes(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -5396,10 +5396,16 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_copy_queue8Bytes call
     return (call_QueueEightWordAlignedGFXTransfer_result_copy_queue8Bytes){ R4, R5, R6, R7 };
 }
 
+/* Size of one entry in the ROM table byte_802BA48, in bytes. */
+enum { TABLE_ENTRY_BYTES = 8 };
+
+/* Number of bytes queued for each transfer into the buffer. */
+enum { COPY_TRANSFER_BYTES = 8 };
+
 /* Queue the transfer of one 8-byte entry of byte_802BA48 into the buffer at unk_3001AA0. */
 static void queue_8byte_entry_copy(u32 index) {
-    u32 source = A_byte_802BA48 + index * 8;
-    call_QueueEightWordAlignedGFXTransfer_copy_queue8Bytes(source, A_unk_3001AA0, 8);
+    u32 source = A_byte_802BA48 + index * TABLE_ENTRY_BYTES;
+    call_QueueEightWordAlignedGFXTransfer_copy_queue8Bytes(source, A_unk_3001AA0, COPY_TRANSFER_BYTES);
 }
 
 /* copy_queue8Bytes(r0 = entry index); r1-r3 are preserved, r4-r6 are left as the queue call sets them */

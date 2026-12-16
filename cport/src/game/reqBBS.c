@@ -2837,7 +2837,7 @@ Next reqBBS_81405C0(void) {
 
 /* ── reqBBS_81405E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_CopyBackgroundTiles_result;
+typedef struct { u32 leftover_first, leftover_second, leftover_third; } call_CopyBackgroundTiles_result;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -2850,42 +2850,36 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
     return (call_CopyBackgroundTiles_result){ R1, R2, R3 };
 }
 
-/* Draw the BBS (bulletin board) background: copy a fixed 8x2 block of tiles
- * from the tile id table at byte_813F32C into tile block 32x32 #2 at
- * position (j=10, i=0).
- *
- * The original pushes r4-r7 around the call because CopyBackgroundTiles
- * itself clobbers r4 (and r5) - its nested 8x2 tile loops leave r4 = 18 -
- * and then pops them, so r4-r7 come out unchanged. The wrapper call gives
- * us CopyBackgroundTiles's leftover register values, so the saved r4/r5
- * have to be carried through the call and written back. */
+/* Layout of the BBS (bulletin board) background block: an 8x2 run of tiles
+ * drawn into tile block 32x32 #2, starting at column 10, row 0. */
+enum {
+    BBS_TILE_BLOCK_32X32 = 2,
+    BBS_DEST_COLUMN = 10,
+    BBS_WIDTH_TILES = 8,
+    BBS_HEIGHT_TILES = 2,
+};
 
-typedef struct {
-    u32 r4;
-    u32 r5;
-} BbsSavedRegs;
-
-static BbsSavedRegs draw_bbs_background(u32 saved_r4, u32 saved_r5) {
-    /* CopyBackgroundTiles(j, i, which_tile_block_32x32, tile_ids, j_size, i_size) */
+/* Copy the BBS tile ids from the table at byte_813F32C into the background
+ * tile block. CopyBackgroundTiles changes the caller-visible registers it
+ * passes through, so the adapter saves and restores them around this call. */
+static void draw_bbs_background(void) {
     call_CopyBackgroundTiles(
-        0xA,             /* j: destination tile column */
-        0,               /* i: destination tile row */
-        2,               /* tileBlock32x32 */
-        A_byte_813F32C,  /* tileIds */
-        8,               /* j size */
-        2);              /* i size */
-
-    BbsSavedRegs kept;
-    kept.r4 = saved_r4;  /* restore what the original's pop {r4-r7} restores */
-    kept.r5 = saved_r5;  /* r5 is an output for callers: unchanged on exit */
-    return kept;
+        BBS_DEST_COLUMN,
+        0,                      /* destination row */
+        BBS_TILE_BLOCK_32X32,
+        A_byte_813F32C,         /* tileIds */
+        BBS_WIDTH_TILES,
+        BBS_HEIGHT_TILES);
 }
 
 /* reqBBS_81405E8(lr = return address, r10 = context) -> r5 unchanged */
 Next reqBBS_81405E8(void) {
-    BbsSavedRegs kept = draw_bbs_background(R4, R5);
-    R4 = kept.r4;
-    R5 = kept.r5;
+    /* The original pushes and pops r4-r5, so the caller gets them back unchanged. */
+    u32 caller_value_a = R4;
+    u32 caller_value_b = R5;
+    draw_bbs_background();
+    R4 = caller_value_a;
+    R5 = caller_value_b;
     RETURN_TO_CALLER();
 }
 

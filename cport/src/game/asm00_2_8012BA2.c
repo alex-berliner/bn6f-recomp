@@ -12339,14 +12339,13 @@ Next battle_applyStatusSpriteTint_80168C8(void) {
 
 /* ── object_applyTintIfFlag16_80168F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_object_applyTintIfFlag16_80168F0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_object_applyTintIfFlag16_80168F0(u32 object) {
+    return object_read_flags(object);
 }
 
-typedef struct { u32 r3; bool c, v; } call_sprite_setColorShader_result_object_applyTintIfFlag16_80168F0;
+typedef struct { u32 leftover; bool c, v; } call_sprite_setColorShader_result_object_applyTintIfFlag16_80168F0;
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
 static inline call_sprite_setColorShader_result_object_applyTintIfFlag16_80168F0 call_sprite_setColorShader_object_applyTintIfFlag16_80168F0(u32 r0, u32 r5) {
     R0 = r0;
@@ -12358,21 +12357,21 @@ static inline call_sprite_setColorShader_result_object_applyTintIfFlag16_80168F0
 /* object_getFlag returns a flag word; bit 16 selects the tint. */
 #define OBJECT_FLAG_TINT  (1u << 16)
 
-/* Literal-pool word holding the tint shader value (ROM address 0x08016908). */
-#define TINT_SHADER_LITERAL_ADDR  0x08016908u
+/* Fixed palette color shader used for the tint. */
+#define TINT_SHADER_ID  0x7E94
 
-/* Apply the tint shader to the object if its bit-16 flag is set. */
-static void apply_tint_if_flag16(u32 object) {
+/* Apply the tint shader to the object's sprites if its bit-16 flag is set.
+ * Returns the object, which the caller keeps using. */
+static u32 apply_tint_if_flag16(u32 object) {
     u32 flags = call_object_getFlag_object_applyTintIfFlag16_80168F0(object);
-    if ((flags & OBJECT_FLAG_TINT) == 0)
-        return;
-    u32 shader = LD32(TINT_SHADER_LITERAL_ADDR);
-    call_sprite_setColorShader_object_applyTintIfFlag16_80168F0(shader, object);
+    if (flags & OBJECT_FLAG_TINT)
+        call_sprite_setColorShader_object_applyTintIfFlag16_80168F0(TINT_SHADER_ID, object);
+    return object;
 }
 
-/* object_applyTintIfFlag16_80168F0(r5 = object) -> no results */
+/* object_applyTintIfFlag16_80168F0(r5 = object) -> r5 = object */
 Next object_applyTintIfFlag16_80168F0(void) {
-    apply_tint_if_flag16(R5);
+    R5 = apply_tint_if_flag16(R5);
     RETURN_TO_CALLER();
 }
 
@@ -14242,15 +14241,18 @@ Next battle_whiteFlashVanishHandler(void) {
 }
 
 /* ── object_stepOnFadeEnd ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool c, v; } call_IsScreenFadeActive_result;
+/* Fade status bit that makes the object flash white. */
+enum { FADE_STATUS_WHITE_FLASH_MASK = 2 };
+
+/* Fade status is the first result; the other two are kept for the callee's contract. */
+typedef struct { u32 fade_status, aux1, aux3; bool c, v; } call_IsScreenFadeActive_result;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_forceWhitePalette_result_object_stepOnFadeEnd;
+typedef struct { u32 result, aux1, aux2, aux3; bool z, n, c, v; } call_sprite_forceWhitePalette_result_object_stepOnFadeEnd;
 /* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
 static inline call_sprite_forceWhitePalette_result_object_stepOnFadeEnd call_sprite_forceWhitePalette_object_stepOnFadeEnd(u32 r5) {
     R5 = r5;
@@ -14259,10 +14261,10 @@ static inline call_sprite_forceWhitePalette_result_object_stepOnFadeEnd call_spr
 }
 
 /* While the screen fade is running, make the sprite flicker white. Once the fade
- * has ended, move the object into its destroy state. */
-static void step_on_fade_end(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 fade_status = call_IsScreenFadeActive().r0;
+ * has ended, move the object into its destroy state. object_addr is the guest
+ * address of the same object, which the palette helper takes as a number. */
+static void step_on_fade_end(BattleObject *object, u32 object_addr) {
+    u32 fade_status = call_IsScreenFadeActive().fade_status;
 
     if (fade_status == 0) {
         /* Sets the state and clears action, phase and phase-initialized in one write. */
@@ -14270,13 +14272,13 @@ static void step_on_fade_end(u32 object_addr) {
         return;
     }
 
-    /* Bit 1 of the fade status gates the white palette. */
-    if (fade_status & 2)
+    /* The flash-white bit of the fade status gates the white palette. */
+    if (fade_status & FADE_STATUS_WHITE_FLASH_MASK)
         call_sprite_forceWhitePalette_object_stepOnFadeEnd(object_addr);
 }
 
-/* object_stepOnFadeEnd(r5 = battle object); r1 and r3 are left as the callees set them. */
+/* object_stepOnFadeEnd(battle object); the callees' results are left as they set them. */
 Next object_stepOnFadeEnd(void) {
-    step_on_fade_end(R5);
+    step_on_fade_end(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }

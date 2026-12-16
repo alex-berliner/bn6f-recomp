@@ -2120,7 +2120,7 @@ Next pet_clampNaviStatToCap_80010EC(void) {
 
 /* ── scriptListRun_8001158 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result;
+typedef struct { u32 result_a, result_b, result_c, result_d; } call_sprite_queueOamEntryThunk_802FE28_result;
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
 static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -2131,29 +2131,31 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
     return (call_sprite_queueOamEntryThunk_802FE28_result){ R4, R5, R6, R7 };
 }
 
-/* Walks the list of 8-byte (word0, word1) entries starting at `list`, ending
- * at the first entry whose word0 is zero. Each entry queues one sprite OAM
- * entry with its two words as the first two arguments and zero for the last
- * two. Returns the address of the last entry processed, which the original's
- * final `add r7, #8` operated on (or `list` if the list is empty). */
-static u32 run_script_list(u32 list) {
-    u32 entry = list;
-    u32 last_entry = list;
-    while (LD32(entry) != 0) {
-        call_sprite_queueOamEntryThunk_802FE28(LD32(entry), LD32(entry + 4), 0, 0);
-        last_entry = entry;
-        entry += 8;
+enum {
+    SPRITE_ENTRY_WORDS = 2,                                   /* words per list entry */
+    SPRITE_ENTRY_BYTES = SPRITE_ENTRY_WORDS * sizeof(u32)
+};
+
+/* Walks a list of two-word sprite entries, ending at the first entry whose
+ * first word is zero. Each entry queues one sprite OAM entry with its two
+ * words as the first two arguments and zero for the last two. Returns the
+ * index of the last entry queued, or 0 if the list is empty. */
+static u32 run_script_list(const u32 *list) {
+    u32 queued_count = 0;
+    for (const u32 *entry = list; entry[0] != 0; entry += SPRITE_ENTRY_WORDS) {
+        call_sprite_queueOamEntryThunk_802FE28(entry[0], entry[1], 0, 0);
+        queued_count++;
     }
-    return last_entry;
+    return queued_count != 0 ? queued_count - 1 : 0;
 }
 
 /* scriptListRun_8001158(r0 = list pointer) -> C, V, r1, r2, r3, r5 */
 Next scriptListRun_8001158(void) {
-    u32 last_entry = run_script_list(R0);
-    /* The loop's final flag-setting instruction is `add r7, #8` on the last
-     * entry (the tst that ends the loop only sets N and Z), so C and V come
-     * from that addition. The callee's flags are overwritten by it. */
-    SET_FLAGS_ADD(last_entry, 8);
+    u32 list_address = R0;
+    u32 last_index = run_script_list(G(u32, list_address));
+    /* C and V come from the original's last pointer advance past the final
+     * entry; the terminator test after it only sets N and Z. */
+    SET_FLAGS_ADD(list_address + last_index * SPRITE_ENTRY_BYTES, SPRITE_ENTRY_BYTES);
     RETURN_TO_CALLER();
 }
 
@@ -4364,7 +4366,7 @@ Next copyStruct_64bytes_8002000(void) {
 
 /* ── sprite_gfxAnimState_GotoNext_8002310 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6; bool z, n, c, v; } call_sub_8002378_result;
+typedef struct { u32 slot, leftoverA, leftoverB; bool z, n, c, v; } call_sub_8002378_result;
 /* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
 static inline call_sub_8002378_result call_sub_8002378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -4376,28 +4378,29 @@ static inline call_sub_8002378_result call_sub_8002378(u32 r0, u32 r1, u32 r2, u
     return (call_sub_8002378_result){ R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sprite_gfxAnimState_GotoNext_8002310: advance a GFX animation state to its next step.
- * The next-step value comes from the GFXAnimDataNext block (top bit cleared) and is
- * passed to palette_fillSoftwareSlot_8002378 together with fields of the anim state.
- * palette_fillSoftwareSlot_8002378 leaves r4 holding the Param1 value, so the caller's r4 is passed in and
- * returned unchanged for the adapter to restore. */
-static u32 gfxAnimState_gotoNext(u32 animDataNext, u32 animState_addr, u32 savedR4) {
-    GFXAnimState *animState = G(GFXAnimState, animState_addr);
-    /* ParamNext sits at offset 0 of GFXAnimDataNext; the top bit is masked off */
-    u32 nextParam = LD32(animDataNext) & 0x7FFFFFFFu;
-    u32 param0 = LD8(animState_addr + oGFXAnimState_Param0);
+/* The top bit of the next-step word is not part of the value handed to the palette fill. */
+static const u32 NEXT_PARAM_VALUE_MASK = 0x7FFFFFFF;
+
+/* Advance a GFX animation state to its next step: take the next-step value from the
+ * first word of the next-animation data and fill the software palette slot chosen by
+ * the state's index, using the state's parameters.
+ * The caller's value is handed back unchanged, because the palette fill overwrites it
+ * and it has to be restored. */
+static u32 gfxAnimState_gotoNext(const u32 *animDataNext, const GFXAnimState *animState, u32 callerValue) {
+    u32 nextParam = *animDataNext & NEXT_PARAM_VALUE_MASK;
+    u32 param0 = (u8)animState->Param0;  /* only the low byte is used */
     u32 param2 = animState->Param2;
-    u32 index = animState->Index;
+    u32 slot = animState->Index;
     u32 param1 = animState->Param1;
 
-    call_sub_8002378(param0, nextParam, param2, index, param1);
-    return savedR4;
+    call_sub_8002378(param0, nextParam, param2, slot, param1);
+    return callerValue;
 }
 
 /* sprite_gfxAnimState_GotoNext_8002310 (r0 = GFXAnimDataNext, r7 = GFXAnimState; r4 preserved).
  * The callee's c/v flags are left as they are, so no flag setting is needed here. */
 Next sprite_gfxAnimState_GotoNext_8002310(void) {
-    R4 = gfxAnimState_gotoNext(R0, R7, R4);
+    R4 = gfxAnimState_gotoNext(G(u32, R0), G(GFXAnimState, R7), R4);
     RETURN_TO_CALLER();
 }
 
