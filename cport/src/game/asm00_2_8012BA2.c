@@ -2681,20 +2681,18 @@ static void run_shared_navi_init(u32 statsOffset, u32 arg, u32 naviStats) {
     GUEST_CALL(loc_8013B6E);
 }
 
-/* Select a navi's stats block (any nonzero selector means the second one)
- * and continue with the shared initialisation. */
-static void init_navi_by_side(u32 side, u32 arg, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 statsIndex = (side != 0) ? 1 : 0;
+/* Any nonzero side selects the second navi's stats block. */
+static void init_navi_by_side(u32 side, u32 arg) {
+    u32 statsIndex = side != 0 ? 1 : 0;
     u32 statsOffset = statsIndex * sizeof(NaviStats);
-    u32 naviStats = (uintptr_t)toolkit->NaviStatsPtr + statsOffset;
+    NaviStats *naviStats = &eToolkit.NaviStatsPtr[statsIndex];
 
-    run_shared_navi_init(statsOffset, arg, naviStats);
+    run_shared_navi_init(statsOffset, arg, (uintptr_t)naviStats);
 }
 
-/* init_8013B4E(r0 = navi selector, r1 = value handed on in r4, r10 = toolkit) */
+/* init_8013B4E(r0 = navi selector, r1 = value handed on in r4) */
 Next init_8013B4E(void) {
-    init_navi_by_side(R0, R1, R10);
+    init_navi_by_side(R0, R1);
     RETURN_TO_CALLER();
 }
 

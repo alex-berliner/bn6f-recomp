@@ -1870,7 +1870,7 @@ Next battle_spawnEStructVariantRecords_8123D54(void) {
 
 /* ── battleObject_refreshSlotForStatusIndex_8123D70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_sub_8123E08_result_sub_8123D70;
+typedef struct { u32 statusIndex; } call_sub_8123E08_result_sub_8123D70;
 /* register form: generated wrapper: battle_isObjectSlotFlag20Set_8123E08 has no typed C interface yet */
 static inline call_sub_8123E08_result_sub_8123D70 call_sub_8123E08_sub_8123D70(u32 r5) {
     R5 = r5;
@@ -1884,18 +1884,24 @@ static inline void call_sub_8123D98(u32 page, u32 offset, u32 table_idx, u32 slo
     refresh_spawn_slot(page, offset, table_idx, slot_off, fwd_r3, base, fwd_r4);
 }
 
-/* Table of two words at byte_8123D90, indexed by the result of battle_isObjectSlotFlag20Set_8123E08. */
-static u32 lookup_variant_word(u32 index) {
-    return LD32(A_byte_8123D90 + index * 4);
+enum {
+    SPAWN_TABLE_INDEX = 0x20,
+    SPAWN_SLOT_OFFSET = 0x12,
+    SPAWN_REFRESH_FLAG = 0x40000000
+};
+
+/* Select one of the two spawn offsets according to the object's slot status. */
+static u32 lookup_spawn_offset(const u32 *spawnOffsets, u32 statusIndex) {
+    return spawnOffsets[statusIndex];
 }
 
-/* Calls battle_refreshSpawnSlot_8123D98 with the looked-up word as r1. Returns r5 unchanged.
- * r4 and r6 are set for the callee; the caller restores them (see battleObject_refreshSlotForStatusIndex_8123D70). */
-static u32 run_sub_8123D70(u32 r5) {
-    u32 index = call_sub_8123E08_sub_8123D70(r5).r0;
-    u32 word = lookup_variant_word(index);
-    call_sub_8123D98(0, word, 0x20, 0x12, A_byte_81233CC, r5, 0x40000000);
-    return r5;
+static u32 refresh_slot_for_status_index(u32 objectAddr, const u32 *spawnOffsets) {
+    u32 statusIndex = call_sub_8123E08_sub_8123D70(objectAddr).statusIndex;
+    u32 spawnOffset = lookup_spawn_offset(spawnOffsets, statusIndex);
+
+    call_sub_8123D98(0, spawnOffset, SPAWN_TABLE_INDEX, SPAWN_SLOT_OFFSET,
+                     A_byte_81233CC, objectAddr, SPAWN_REFRESH_FLAG);
+    return objectAddr;
 }
 
 /* battleObject_refreshSlotForStatusIndex_8123D70: r5 in, r5 out. Returns through lr.
@@ -1905,7 +1911,7 @@ static u32 run_sub_8123D70(u32 r5) {
 Next battleObject_refreshSlotForStatusIndex_8123D70(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
-    R5 = run_sub_8123D70(R5);
+    R5 = refresh_slot_for_status_index(R5, G(u32, A_byte_8123D90));
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();

@@ -1621,7 +1621,10 @@ Next MapScriptCutsceneCmd_write_eStruct2001c04_byte(void) {
 
 /* ── MapScriptCutsceneCmd_load_gfx_anim ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim;
+typedef struct {
+    u32 word, offset, script;
+} call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim;
+
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anim(u32 r6, u32 r7) {
     R6 = r6;
@@ -1630,7 +1633,12 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim c
     return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim){ R4, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
+typedef struct {
+    u32 unused1, unused2, unused3, unused4, unused5, unused6;
+    u32 script;
+    u32 unused8, unused9, toolkit, unused11, unused12;
+} call_LoadGFXAnim_result;
+
 /* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
 static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
     R0 = r0;
@@ -1638,30 +1646,25 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
     return (call_LoadGFXAnim_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* MapScriptCutsceneCmd_load_gfx_anim: 08035F2A-08035F3E (bn6f map_script_cutscene.s:1259)
- * Reads a GFX animation script pointer from the map script, loads it, and skips
- * past the 5-byte command. Returns the advanced script pointer and r0 = 1. */
+enum {
+    LOAD_GFX_ANIM_CMD_SIZE = 5
+};
+
 typedef struct {
-    u32 script;   /* new script pointer (r7) */
-    u32 result;   /* always 1 (r0) */
+    u32 script;
+    u32 result;
 } GfxAnimCmdResult;
 
 static GfxAnimCmdResult load_gfx_anim_cmd(u32 script) {
-    GfxAnimCmdResult out;
+    /* Read the animation script pointer following the opcode. */
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim operand =
+        call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anim(1, script);
+    call_LoadGFXAnim_result anim = call_LoadGFXAnim(operand.word);
 
-    /* Read the GFX anim script pointer (1 word) from the map script. */
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim read = call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anim(1, script);
-
-    /* Load the animation; LoadGFXAnim leaves the advanced script pointer in r7. */
-    call_LoadGFXAnim_result anim = call_LoadGFXAnim(read.r4);
-
-    /* Skip the 5 bytes of this command after the loader has consumed its data. */
-    out.script = anim.r7 + 5;
-    out.result = 1;
-    return out;
+    /* Advance past the opcode and its four-byte operand. */
+    return (GfxAnimCmdResult){ anim.script + LOAD_GFX_ANIM_CMD_SIZE, 1 };
 }
 
-/* Adapter: r7 = script pointer -> r7 = advanced pointer, r0 = 1 (sets N/Z from r0). */
 Next MapScriptCutsceneCmd_load_gfx_anim(void) {
     GfxAnimCmdResult cmd = load_gfx_anim_cmd(R7);
     R7 = cmd.script;
@@ -1672,7 +1675,12 @@ Next MapScriptCutsceneCmd_load_gfx_anim(void) {
 
 /* ── MapScriptCutsceneCmd_load_gfx_anims ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims;
+typedef struct {
+    u32 word;
+    u32 nextOffset;
+    u32 scriptCursor;
+} call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims;
+
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anims(u32 r6, u32 r7) {
     R6 = r6;
@@ -1681,7 +1689,14 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims 
     return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims){ R4, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnims_result;
+typedef struct {
+    u32 unusedA, unusedB, unusedC, unusedD, unusedE, unusedF;
+    u32 scriptCursor;
+    u32 unusedG, unusedH;
+    u32 toolkit;
+    u32 unusedI, unusedJ;
+} call_LoadGFXAnims_result;
+
 /* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
 static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
     R0 = r0;
@@ -1689,14 +1704,13 @@ static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
     return (call_LoadGFXAnims_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* MapScriptCutsceneCmd_load_gfx_anims (08035F3E, bn6f map_script_cutscene.s:1281).
- * Reads one script word (the GFX anim data pointer), loads those anims, then
- * advances the script cursor past the 5-byte command. Returns the new cursor.
- * LoadGFXAnims leaves the cursor in r7, and the original adds 5 to that value. */
-static u32 cutscene_load_gfx_anims_step(u32 script_cursor) {
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims word = call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anims(1, script_cursor);
-    call_LoadGFXAnims_result anims = call_LoadGFXAnims(word.r4);
-    return anims.r7 + 5;
+enum { LOAD_GFX_ANIMS_CMD_SIZE = 5 };
+
+/* Load the animation bank following the opcode and advance to the next command. */
+static u32 cutscene_load_gfx_anims_step(u32 scriptCursor) {
+    u32 animBank = call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anims(1, scriptCursor).word;
+    call_LoadGFXAnims_result loaded = call_LoadGFXAnims(animBank);
+    return loaded.scriptCursor + LOAD_GFX_ANIMS_CMD_SIZE;
 }
 
 /* Thin adapter: r7 = script cursor in, r7 = advanced cursor out, r0 = 1 (flags NZ from r0). */
@@ -2449,28 +2463,25 @@ static bool check_screen_fade(u32 *r1_out) {
     return ZERO_FLAG();          /* Z=1 ⇒ fade is NOT active (original takes beq) */
 }
 
-typedef struct { u32 r1; u32 nz_val; } CutsceneSkipResult;
+typedef struct {
+    u32 button_mask;
+    u32 skip_pressed;
+} CutsceneSkipResult;
 
-/* Determine whether the player can skip the current cutscene.
- * Fade not running → r1 left by IsScreenFadeActive, Z=1 (nothing to skip).
- * Fade running     → r1 = SELECT, NZ from (pressed & SELECT). */
-static CutsceneSkipResult cutscene_skip_test(Toolkit *toolkit) {
-    u32 r1_fade;
-    if (check_screen_fade(&r1_fade)) {
-        CutsceneSkipResult skip_off = { r1_fade, 0 };
-        return skip_off;
-    }
-    Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
-    u16 pressed = joypad->Pressed;
-    CutsceneSkipResult skip_on = { JOYPAD_SELECT, (pressed & JOYPAD_SELECT) };
-    return skip_on;
+/* A cutscene can be skipped by pressing SELECT during a screen fade. */
+static CutsceneSkipResult cutscene_skip_test(void) {
+    u32 fade_status;
+    if (check_screen_fade(&fade_status))
+        return (CutsceneSkipResult){ fade_status, 0 };
+
+    u16 pressed = eToolkit.JoypadPtr->Pressed;
+    return (CutsceneSkipResult){ JOYPAD_SELECT, pressed & JOYPAD_SELECT };
 }
 
-/* TryCutsceneSkip(r10 = toolkit) -> r1, nz, c (r3/r4-r7 pass through) */
 Next TryCutsceneSkip(void) {
-    CutsceneSkipResult r = cutscene_skip_test(G(Toolkit, R10));
-    R1 = r.r1;
-    SET_FLAGS_NZ(r.nz_val);
+    CutsceneSkipResult result = cutscene_skip_test();
+    R1 = result.button_mask;
+    SET_FLAGS_NZ(result.skip_pressed);
     RETURN_TO_CALLER();
 }
 
@@ -5708,8 +5719,10 @@ Next CutsceneCmd_warp_cmd_8038040(void) {
 }
 
 /* ── MapScriptCutsceneCmd_play_sound ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound;
+typedef struct {
+    u32 sound_id, low_byte, script_ptr;
+} call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound;
+
 /* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
 static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound call_ReadMapScriptHalfword_MapScriptCutsceneCmd_play_sound(u32 r6, u32 r7) {
     R6 = r6;
@@ -5718,7 +5731,11 @@ static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound 
     return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound){ R4, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+typedef struct {
+    u32 saved_arg1, sound_arg, saved_arg3, sound_id;
+    u32 saved_context, low_byte, script_ptr, toolkit;
+} call_PlaySoundEffect_result;
+
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     R0 = r0;
@@ -5727,17 +5744,20 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
 }
 
-/* Advance the map script past a play-sound command. The sound id is a halfword
- * read from the script (r6 = 1 selects the halfword read). The command occupies
- * 3 bytes in total, so the returned script pointer is the callee's r7 plus 3. */
-static u32 cutscene_play_sound(u32 script_ptr, u32 sfx_arg2) {
-    call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound read = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_play_sound(1, script_ptr);
-    call_PlaySoundEffect_result sfx = call_PlaySoundEffect(read.r4, sfx_arg2);
-    return sfx.r7 + 3;
+enum {
+    PLAY_SOUND_COMMAND_SIZE = 3
+};
+
+/* Play the sound ID following the opcode and advance to the next command. */
+static u32 cutscene_play_sound(u32 script_ptr, u32 sound_arg) {
+    call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound operand =
+        call_ReadMapScriptHalfword_MapScriptCutsceneCmd_play_sound(1, script_ptr);
+    call_PlaySoundEffect_result playback =
+        call_PlaySoundEffect(operand.sound_id, sound_arg);
+
+    return playback.script_ptr + PLAY_SOUND_COMMAND_SIZE;
 }
 
-/* r2 is passed through to PlaySoundEffect; r7 in, new script pointer out.
- * The original's last flag-setting instruction is mov r0, #1, so the flags come from 1. */
 Next MapScriptCutsceneCmd_play_sound(void) {
     R7 = cutscene_play_sound(R7, R2);
     R0 = 1;
@@ -6398,7 +6418,11 @@ Next CutsceneCmd_terminate_bg_scroll_effect(void) {
 
 /* ── MapScriptCutsceneCmd_init_scenario_effect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_scenario_effect;
+typedef struct {
+    u32 value;
+    u32 scriptPos;
+} call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_scenario_effect;
+
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_scenario_effect call_ReadMapScriptByte_MapScriptCutsceneCmd_init_scenario_effect(u32 r6, u32 r7) {
     R6 = r6;
@@ -6407,7 +6431,16 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_scenario_e
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_scenario_effect){ R4, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_initScenarioEffect_8003914_result;
+typedef struct {
+    u32 unusedResult;
+    u32 preservedFirst;
+    u32 preservedSecond;
+    u32 unusedEffectResult;
+    u32 preservedThird;
+    u32 unusedTemporary;
+    u32 scriptPos;
+} call_initScenarioEffect_8003914_result;
+
 /* register form: generated wrapper: initScenarioEffect_8003914 has no typed C interface yet */
 static inline call_initScenarioEffect_8003914_result call_initScenarioEffect_8003914(u32 r0) {
     R0 = r0;
@@ -6415,34 +6448,23 @@ static inline call_initScenarioEffect_8003914_result call_initScenarioEffect_800
     return (call_initScenarioEffect_8003914_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-/* MapScriptCutsceneCmd_init_scenario_effect: run one "init scenario effect"
- * map-script cutscene command. The command consists of a single byte giving
- * the effect id; read it from the script (with flag 1, as the other cutscene
- * handlers do), pass it to the scenario-effect initializer, and advance the
- * script pointer in r7 past the 2-byte command. Returns the advanced pointer. */
-static u32 init_scenario_effect_cmd(u32 script_pos /* r7 on entry */)
+enum {
+    INIT_SCENARIO_EFFECT_CMD_SIZE = 2
+};
+
+/* Start the scenario effect specified by the byte after the opcode. */
+static u32 init_scenario_effect_cmd(u32 scriptPos)
 {
-    /* Read the effect id byte; ReadMapScriptByte also leaves its (possibly
-     * updated) r7 in the guest registers for the callee below to inherit. */
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_scenario_effect byte = call_ReadMapScriptByte_MapScriptCutsceneCmd_init_scenario_effect(1, script_pos);
+    u32 effectId = call_ReadMapScriptByte_MapScriptCutsceneCmd_init_scenario_effect(1, scriptPos).value;
+    call_initScenarioEffect_8003914_result effect = call_initScenarioEffect_8003914(effectId);
 
-    /* Initialize the scenario effect. It inherits the script pointer in r7
-     * and leaves r2/r3/r4/r5/r7 behind in the guest registers; r2, r3 and r5
-     * pass through unchanged, as in the original. */
-    call_initScenarioEffect_8003914_result effect = call_initScenarioEffect_8003914(byte.r4);
-
-    /* add r7, #2: skip past this command in the script. */
-    return effect.r7 + 2;
+    return effect.scriptPos + INIT_SCENARIO_EFFECT_CMD_SIZE;
 }
 
-/* MapScriptCutsceneCmd_init_scenario_effect (0x0803827A)
- * inputs: r7; outputs: nz r2 r3 r4 r5 r7.
- * r2/r3/r4/r5 are left exactly as the callees leave them, so the adapter
- * only writes the advanced script pointer and the flags. */
 Next MapScriptCutsceneCmd_init_scenario_effect(void)
 {
     R7 = init_scenario_effect_cmd(R7);
-    SET_FLAGS_NZ(1);   /* final "mov r0, #1" leaves Z clear, N clear */
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -6519,7 +6541,11 @@ Next MapScriptCutsceneCmd_end_scenario_effect(void) {
 
 /* ── MapScriptCutsceneCmd_init_minigame_effect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_minigame_effect;
+typedef struct {
+    u32 effect_id;
+    u32 script_cursor;
+} call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_minigame_effect;
+
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_minigame_effect call_ReadMapScriptByte_MapScriptCutsceneCmd_init_minigame_effect(u32 r6, u32 r7) {
     R6 = r6;
@@ -6528,7 +6554,16 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_minigame_e
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_minigame_effect){ R4, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_initMinigameEffect_8003a64_result;
+typedef struct {
+    u32 cleared_value;
+    u32 saved_argument;
+    u32 saved_context;
+    u32 effect_id;
+    u32 saved_object;
+    u32 operand_offset;
+    u32 script_cursor;
+} call_initMinigameEffect_8003a64_result;
+
 /* register form: generated wrapper: initMinigameEffect_8003a64 has no typed C interface yet */
 static inline call_initMinigameEffect_8003a64_result call_initMinigameEffect_8003a64(u32 r0) {
     R0 = r0;
@@ -6536,25 +6571,26 @@ static inline call_initMinigameEffect_8003a64_result call_initMinigameEffect_800
     return (call_initMinigameEffect_8003a64_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-/* Cutscene map-script command: read one byte operand and use it to start the
- * associated minigame effect, then skip past the operand in the script stream.
- * Always reports "command handled" (r0 = 1, flags from that value). */
-static u32 run_init_minigame_effect_cmd(u32 cursor) {
-    /* Read one byte with the fixed argument 1; ReadMapScriptByte also returns
-     * the advanced script cursor. */
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_minigame_effect read = call_ReadMapScriptByte_MapScriptCutsceneCmd_init_minigame_effect(1, cursor);
+enum {
+    MINIGAME_EFFECT_ID_OFFSET = 1,
+    MINIGAME_EFFECT_COMMAND_SIZE = 2
+};
 
-    /* Start the minigame effect for the byte that was read. Its leftover
-     * register results (r2-r5) stay as the callee leaves them. */
-    call_initMinigameEffect_8003a64(read.r4);
+/* Start the requested minigame effect and advance past the opcode and ID. */
+static u32 run_init_minigame_effect_cmd(u32 cursor, u32 *effect_id) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_minigame_effect operand =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_init_minigame_effect(
+            MINIGAME_EFFECT_ID_OFFSET, cursor);
 
-    /* Skip the operand: one byte consumed by the read, one more here. */
-    return read.r7 + 2;
+    *effect_id = operand.effect_id;
+    call_initMinigameEffect_8003a64(operand.effect_id);
+    return operand.script_cursor + MINIGAME_EFFECT_COMMAND_SIZE;
 }
 
-/* MapScriptCutsceneCmd_init_minigame_effect(r7 = script cursor) -> nz r2 r3 r4 r5 r7 */
 Next MapScriptCutsceneCmd_init_minigame_effect(void) {
-    R7 = run_init_minigame_effect_cmd(R7);
+    u32 effect_id;
+    R7 = run_init_minigame_effect_cmd(R7, &effect_id);
+    R4 = effect_id;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

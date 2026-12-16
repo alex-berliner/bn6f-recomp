@@ -1862,7 +1862,11 @@ Next NPCCommand_remove_transform(void) {
 
 /* ── NPCCommand_set_alpha ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_sprite_disableAlpha_result;
+typedef struct {
+    u32 sprite_flags;
+    u32 sprite_address;
+} call_sprite_disableAlpha_result;
+
 /* register form: generated wrapper: sprite_disableAlpha has no typed C interface yet */
 static inline call_sprite_disableAlpha_result call_sprite_disableAlpha(u32 r5) {
     R5 = r5;
@@ -1870,52 +1874,46 @@ static inline call_sprite_disableAlpha_result call_sprite_disableAlpha(u32 r5) {
     return (call_sprite_disableAlpha_result){ R1, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r7; } call_sprite_setAlpha_8002c7a_result;
-/* register form: generated wrapper: sprite_setAlpha_8002c7a has no typed C interface yet */
-static inline call_sprite_setAlpha_8002c7a_result call_sprite_setAlpha_8002c7a(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAlpha_8002c7a);
-    return (call_sprite_setAlpha_8002c7a_result){ R0, R1, R2, R3, R7 };
+typedef struct {
+    u32 alpha_level;
+    u32 sprite_flags;
+    u32 blend_value;
+    u32 sprite_address;
+    u32 blend_state;
+} call_sprite_setAlpha_8002c7a_result;
+
+void set_sprite_alpha_blend(u32 alpha_level, u32 object);
+/* generated wrapper: sprite_setAlpha_8002c7a calls its typed function set_sprite_alpha_blend directly (C values, no guest registers) */
+static inline void call_sprite_setAlpha_8002c7a(u32 alpha_level, u32 object) {
+    set_sprite_alpha_blend(alpha_level, object);
 }
 
-/* NPCCommand_set_alpha: 0809F15A-0809F16E THUMB, bn6f npc.s:2268
- *
- * NPC script command. Disables the sprite's alpha blending, then, if the
- * command's alpha byte (at script + 1) is nonzero, sets the sprite's alpha
- * to that value. Advances the script pointer past the 2-byte command.
- *
- * r2 is passed in and returned unchanged when no alpha is set. */
+enum {
+    NPC_SET_ALPHA_COMMAND_SIZE = 2
+};
 
 typedef struct {
-    u32 r2;          /* r2 after the call (callee's r2 if alpha was set) */
-    u32 script_ptr;  /* script pointer advanced past the command (r6) */
+    u32 object;
+    u32 command_size;
 } NPCSetAlphaResult;
 
-static NPCSetAlphaResult npc_command_set_alpha(u32 script_ptr, u32 sprite, u32 r2_in) {
-    NPCSetAlphaResult res;
-    u32 alpha;
+static NPCSetAlphaResult npc_command_set_alpha(const u8 *script, u32 object) {
+    /* Clear the previous blend effect. An alpha of zero leaves the NPC opaque. */
+    call_sprite_disableAlpha(object);
 
-    res.r2 = r2_in;
-
-    /* Always clear any existing alpha effect first. */
-    call_sprite_disableAlpha(sprite);
-
-    /* The alpha byte is the first argument byte of the command. */
-    alpha = LD8(script_ptr + 1);
+    u8 alpha = script[1];
     if (alpha != 0)
-        res.r2 = call_sprite_setAlpha_8002c7a(alpha, sprite).r2;
+        call_sprite_setAlpha_8002c7a(alpha, object);
 
-    /* Skip the 2-byte command. */
-    res.script_ptr = script_ptr + 2;
-    return res;
+    return (NPCSetAlphaResult){ object, NPC_SET_ALPHA_COMMAND_SIZE };
 }
 
-/* NPCCommand_set_alpha(r5 = sprite, r6 = script pointer, r2 = passed through) -> r2, r6 */
 Next NPCCommand_set_alpha(void) {
-    NPCSetAlphaResult res = npc_command_set_alpha(R6, R5, R2);
-    R2 = res.r2;
-    R6 = res.script_ptr;
+    u32 saved_r7 = R7;
+    NPCSetAlphaResult result = npc_command_set_alpha(G(u8, R6), R5);
+    R5 = result.object;
+    R6 += result.command_size;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

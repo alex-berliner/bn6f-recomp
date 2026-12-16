@@ -1564,8 +1564,12 @@ Next camera_startCutsceneScript(void) {
 }
 
 /* ── ow_allocateThreeMapObjects_8089CF8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5; } call_map_allocObject_8004822_result;
+typedef struct {
+    u32 allocArg1, allocArg2, allocArg3;
+    u32 slot;
+    u32 objectHandle;
+} call_map_allocObject_8004822_result;
+
 /* register form: generated wrapper: map_allocObject_8004822 has no typed C interface yet */
 static inline call_map_allocObject_8004822_result call_map_allocObject_8004822(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -1577,39 +1581,32 @@ static inline call_map_allocObject_8004822_result call_map_allocObject_8004822(u
     return (call_map_allocObject_8004822_result){ R1, R2, R3, R4, R5 };
 }
 
-/* Registers left by the last allocation: r1..r3 feed the next call. */
-typedef struct {
-    u32 r1, r2, r3;
-} AllocRegs;
+enum {
+    OVERWORLD_MAP_OBJECT_TYPE = 0x12,
+    MAP_OBJECT_COUNT = 3
+};
 
-/* Allocate three objects of type 0x12, storing each returned handle (r5)
- * into consecutive words starting at dst. The callee's r1..r3 results feed
- * the next call, and its r4 result drives the loop counter, as in the
- * original. Returns the r1..r3 values left by the last call. */
-static AllocRegs alloc_three_objects(u32 dst, u32 r1, u32 r2, u32 r3) {
+/* Store the three object handles in consecutive slots, including failed allocations. */
+static void alloc_three_objects(u32 *handles, u32 allocArg1, u32 allocArg2, u32 allocArg3) {
     u32 slot = 0;
-    call_map_allocObject_8004822_result res;
+
     do {
-        res = call_map_allocObject_8004822(0x12, r1, r2, r3, slot);
-        ST32(dst, res.r5);
-        dst += 4;
-        r1 = res.r1;
-        r2 = res.r2;
-        r3 = res.r3;
-        slot = res.r4 + 1;
-    } while ((s32)slot < 3);
-    return (AllocRegs){ r1, r2, r3 };
+        call_map_allocObject_8004822_result allocation =
+            call_map_allocObject_8004822(OVERWORLD_MAP_OBJECT_TYPE,
+                                         allocArg1, allocArg2, allocArg3, slot);
+        *handles++ = allocation.objectHandle;
+
+        /* Carry the allocator's returned arguments into the next allocation. */
+        allocArg1 = allocation.allocArg1;
+        allocArg2 = allocation.allocArg2;
+        allocArg3 = allocation.allocArg3;
+        slot = allocation.slot + 1;
+    } while ((s32)slot < MAP_OBJECT_COUNT);
 }
 
-/* ow_allocateThreeMapObjects_8089CF8(r1, r2, r3, r7 = dst) -> r1, r2, r3 from the last allocation.
- * The original's pop restores r4 and r5 to their entry values, and r6 and r7
- * are never modified here. */
 Next ow_allocateThreeMapObjects_8089CF8(void) {
     u32 entry_r4 = R4, entry_r5 = R5;
-    AllocRegs last = alloc_three_objects(R7, R1, R2, R3);
-    R1 = last.r1;
-    R2 = last.r2;
-    R3 = last.r3;
+    alloc_three_objects(G(u32, R7), R1, R2, R3);
     R4 = entry_r4;
     R5 = entry_r5;
     RETURN_TO_CALLER();

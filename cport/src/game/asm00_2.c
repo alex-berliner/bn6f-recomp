@@ -4987,50 +4987,62 @@ Next battle_lookupRankedChipValue_8010AE4(void) {
 }
 
 /* ── battle_getPlayerHpMod100 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_battle_getPlayerHpMod100;
+typedef struct {
+    BattleObject *player;
+    u32 searchSide, searchIndex;
+    u32 savedSearchState, savedObject, savedList;
+    bool c, v;
+} call_battle_findPlayer_result_battle_getPlayerHpMod100;
+
 /* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
 static inline call_battle_findPlayer_result_battle_getPlayerHpMod100 call_battle_findPlayer_battle_getPlayerHpMod100(u32 r0) {
     R0 = r0;
     GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_getPlayerHpMod100){ R0, R1, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_findPlayer_result_battle_getPlayerHpMod100){
+        R0 ? G(BattleObject, R0) : NULL, R1, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG()
+    };
 }
 
 #define SWI_DIV 6
+#define HP_DIGIT_MODULUS 100
+#define SIGN_BIT_32 0x80000000u
+#define UNSIGNED_MAX_32 0xFFFFFFFFu
+#define SIGNED_MAX_32 0x7FFFFFFFu
 
 typedef struct {
     u32 hpMod100;
-    /* addends whose sum yields the C and V flags the function exits with */
+    /* Addends that reproduce the carry and overflow flags. */
     u32 flagA, flagB;
 } PlayerHpMod100;
 
-/* BIOS Div: returns the remainder (also leaves the BIOS's r1 and r3 behind) */
-static u32 bios_mod(u32 number, u32 divisor) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
+/* BIOS Div: returns the remainder. */
+u32 bios_mod(u32 number, u32 divisor) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
     R0 = number;
     R1 = divisor;
     swi_call(SWI_DIV);
     return R1;
 }
 
-/* Last two decimal digits of the HP of the given side's player, or 0 if there is none. */
+/* Return the last two decimal digits of the player's HP, or zero if absent. */
 static PlayerHpMod100 get_player_hp_mod_100(u32 alliance) {
-    PlayerHpMod100 result = { 0, 0, 0 };    /* 0 + 0: C and V clear */
-    call_battle_findPlayer_result_battle_getPlayerHpMod100 player = call_battle_findPlayer_battle_getPlayerHpMod100(alliance);
+    PlayerHpMod100 result = { 0, 0, 0 };
+    call_battle_findPlayer_result_battle_getPlayerHpMod100 search =
+        call_battle_findPlayer_battle_getPlayerHpMod100(alliance);
 
-    if (player.r0 != 0) {
-        result.hpMod100 = bios_mod(LD16(player.r0 + oBattleObject_HP), 100);
+    if (search.player != NULL) {
+        result.hpMod100 = bios_mod(search.player->HP, HP_DIGIT_MODULUS);
         return result;
     }
 
-    /* no player: C and V stay as the search left them */
-    if (player.c && player.v) {
-        result.flagA = 0x80000000;
-        result.flagB = 0x80000000;
-    } else if (player.c) {
-        result.flagA = 0xFFFFFFFF;
+    /* A failed search preserves its carry and overflow flags. */
+    if (search.c && search.v) {
+        result.flagA = SIGN_BIT_32;
+        result.flagB = SIGN_BIT_32;
+    } else if (search.c) {
+        result.flagA = UNSIGNED_MAX_32;
         result.flagB = 1;
-    } else if (player.v) {
-        result.flagA = 0x7FFFFFFF;
+    } else if (search.v) {
+        result.flagA = SIGNED_MAX_32;
         result.flagB = 1;
     }
     return result;
@@ -5040,8 +5052,8 @@ static PlayerHpMod100 get_player_hp_mod_100(u32 alliance) {
 Next battle_getPlayerHpMod100(void) {
     PlayerHpMod100 result = get_player_hp_mod_100(R1);
     R0 = result.hpMod100;
-    SET_FLAGS_ADD(result.flagA, result.flagB);   /* C, V */
-    SET_FLAGS_NZ(result.hpMod100);               /* N, Z */
+    SET_FLAGS_ADD(result.flagA, result.flagB);
+    SET_FLAGS_NZ(result.hpMod100);
     RETURN_TO_CALLER();
 }
 

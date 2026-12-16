@@ -661,8 +661,10 @@ Next sprite_setupEffect_80A4BFC(void) {
 }
 
 /* ── sprite_tickWithFlagReset_80A4C46 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_sprite_getFrameParameters_result_sprite_tickWithFlagReset_80A4C46;
+typedef struct {
+    u32 frameParameters;
+} call_sprite_getFrameParameters_result_sprite_tickWithFlagReset_80A4C46;
+
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_sprite_tickWithFlagReset_80A4C46 call_sprite_getFrameParameters_sprite_tickWithFlagReset_80A4C46(u32 r5) {
     R5 = r5;
@@ -670,7 +672,11 @@ static inline call_sprite_getFrameParameters_result_sprite_tickWithFlagReset_80A
     return (call_sprite_getFrameParameters_result_sprite_tickWithFlagReset_80A4C46){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_tickWithFlagReset_80A4C46;
+typedef struct {
+    u32 updateResult, updateArg, updateData, updateScratch, spriteData, object;
+    bool z, n, c, v;
+} call_sprite_update_result_sprite_tickWithFlagReset_80A4C46;
+
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_sprite_tickWithFlagReset_80A4C46 call_sprite_update_sprite_tickWithFlagReset_80A4C46(u32 r5) {
     R5 = r5;
@@ -678,21 +684,24 @@ static inline call_sprite_update_result_sprite_tickWithFlagReset_80A4C46 call_sp
     return (call_sprite_update_result_sprite_tickWithFlagReset_80A4C46){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sprite_tickWithFlagReset_80A4C46: if the sprite's frame parameters have bit 0x80 set,
- * mark the sprite with state 8, then run the regular sprite update.
- * Input: sprite pointer (r5). The callee's registers are left as the update call leaves them. */
-static void sprite_tick_with_flag_reset(u32 sprite) {
-    u32 frame_params = call_sprite_getFrameParameters_sprite_tickWithFlagReset_80A4C46(sprite).r0;
+enum {
+    FRAME_PARAM_RESET_STATE = 0x80,
+    SPRITE_RESET_STATE = 8
+};
 
-    if (frame_params & 0x80)
-        ST8(sprite + 8, 8);        /* offset 8 of the sprite: set state to 8 */
+/* Reset the object's state on flagged frames before advancing its animation. */
+static void sprite_tick_with_flag_reset(BattleObject *obj, u32 objectAddress) {
+    u32 frameParams = call_sprite_getFrameParameters_sprite_tickWithFlagReset_80A4C46(objectAddress).frameParameters;
 
-    call_sprite_update_sprite_tickWithFlagReset_80A4C46(sprite);
+    if (frameParams & FRAME_PARAM_RESET_STATE)
+        obj->CurState_CurAction = SPRITE_RESET_STATE;
+
+    call_sprite_update_sprite_tickWithFlagReset_80A4C46(objectAddress);
 }
 
-/* sprite_tickWithFlagReset_80A4C46(r5 = sprite) -> r2 r4 r5 (left by sprite_update) */
+/* sprite_tickWithFlagReset_80A4C46(r5 = object) -> r2 r4 r5 (left by sprite_update) */
 Next sprite_tickWithFlagReset_80A4C46(void) {
-    sprite_tick_with_flag_reset(R5);
+    sprite_tick_with_flag_reset(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -5924,7 +5933,10 @@ Next sprite_setupObjectSprite(void) {
 
 /* ── sprite_tickAnimationWithEndEvent_80A77FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_sprite_getFrameParameters_result_sub_80A77FC;
+typedef struct {
+    u32 frameParameters;
+} call_sprite_getFrameParameters_result_sub_80A77FC;
+
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_sub_80A77FC call_sprite_getFrameParameters_sub_80A77FC(u32 r5) {
     R5 = r5;
@@ -5932,7 +5944,12 @@ static inline call_sprite_getFrameParameters_result_sub_80A77FC call_sprite_getF
     return (call_sprite_getFrameParameters_result_sub_80A77FC){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_80A77FC;
+typedef struct {
+    u32 updateResult, updateParameter, frameData, frameAttribute;
+    u32 savedContext, object;
+    bool z, n, c, v;
+} call_sprite_update_result_sub_80A77FC;
+
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_sub_80A77FC call_sprite_update_sub_80A77FC(u32 r5) {
     R5 = r5;
@@ -5940,47 +5957,26 @@ static inline call_sprite_update_result_sub_80A77FC call_sprite_update_sub_80A77
     return (call_sprite_update_result_sub_80A77FC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Advance one sprite's animation: query its frame parameters and, when the
- * "frame finished" bit is set, poke the event byte at sprite+8, then run the
- * sprite's per-frame update.
- *
- * Register contract (from the callers):
- *   inputs:  r5 (sprite work area)
- *   outputs: r2 r3 r4 r5 as left by sprite_update
- *   clobbers (unused by callers): nz c v r0 r1 lr
- *   preserved: r4 r5 */
+enum {
+    FRAME_FLAG_ANIMATION_END = 0x80,
+    SPRITE_EVENT_ANIMATION_END = 8
+};
 
-typedef struct {
-    u32 r2;
-    u32 r3;
-    u32 r4;
-    u32 r5;
-} SpriteTickRegs;
-
-static SpriteTickRegs sub_80A77FC_typed(u32 sprite)
+/* Signal the end of the animation cycle before updating the sprite. */
+static void tick_animation_with_end_event(BattleObject *obj, u32 objectAddress)
 {
-    /* Bit 7 of the frame parameters marks the end of the animation cycle. */
-    u32 params = call_sprite_getFrameParameters_sub_80A77FC(sprite).r0;
-    if (params & 0x80)
-        ST8(sprite + 8, 8);
+    u32 frameParameters =
+        call_sprite_getFrameParameters_sub_80A77FC(objectAddress).frameParameters;
 
-    call_sprite_update_result_sub_80A77FC upd = call_sprite_update_sub_80A77FC(sprite);
+    if (frameParameters & FRAME_FLAG_ANIMATION_END)
+        obj->CurState_CurAction = SPRITE_EVENT_ANIMATION_END;
 
-    SpriteTickRegs out;
-    out.r2 = upd.r2;
-    out.r3 = upd.r3;
-    out.r4 = upd.r4;
-    out.r5 = upd.r5;
-    return out;
+    call_sprite_update_sub_80A77FC(objectAddress);
 }
 
 Next sprite_tickAnimationWithEndEvent_80A77FC(void)
 {
-    SpriteTickRegs out = sub_80A77FC_typed(R5);
-    R2 = out.r2;
-    R3 = out.r3;
-    R4 = out.r4;
-    R5 = out.r5;
+    tick_animation_with_end_event(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -9693,7 +9689,7 @@ Next overworldObject_spawnFromScenarioEffectIndex_80A8748(void) {
 
 /* ── sprite_applyFrameAttrMode8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_sprite_getFrameParameters_result_sprite_applyFrameAttrMode8;
+typedef struct { u32 frameParams; } call_sprite_getFrameParameters_result_sprite_applyFrameAttrMode8;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_sprite_applyFrameAttrMode8 call_sprite_getFrameParameters_sprite_applyFrameAttrMode8(u32 r5) {
     R5 = r5;
@@ -9701,7 +9697,10 @@ static inline call_sprite_getFrameParameters_result_sprite_applyFrameAttrMode8 c
     return (call_sprite_getFrameParameters_result_sprite_applyFrameAttrMode8){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_sprite_applyFrameAttrMode8;
+typedef struct {
+    u32 updateResult, updateParam, updateOutput, updateStatus;
+    bool z, n, c, v;
+} call_sprite_update_result_sprite_applyFrameAttrMode8;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_sprite_applyFrameAttrMode8 call_sprite_update_sprite_applyFrameAttrMode8(u32 r5) {
     R5 = r5;
@@ -9709,21 +9708,25 @@ static inline call_sprite_update_result_sprite_applyFrameAttrMode8 call_sprite_u
     return (call_sprite_update_result_sprite_applyFrameAttrMode8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sprite_applyFrameAttrMode8(r5 = sprite): if the sprite's frame parameters have
- * bit 7 set, store mode 8 to the byte at sprite+8, then update the sprite.
- * r2 is left as sprite_update leaves it. */
-static void apply_frame_attr_mode8(u32 sprite) {
-    u32 frame_params = call_sprite_getFrameParameters_sprite_applyFrameAttrMode8(sprite).r0;
+enum {
+    FRAME_ATTR_APPLY_MODE8 = 0x80,
+    FRAME_ATTR_MODE = 8
+};
 
-    if ((frame_params & 0x80) != 0)
-        ST8(sprite + 8, 8);
+/* Apply the frame's requested action mode before updating the sprite. */
+static void apply_frame_attr_mode8(BattleObject *obj) {
+    u32 frameParams = call_sprite_getFrameParameters_sprite_applyFrameAttrMode8(
+        (u32)(uintptr_t)obj).frameParams;
 
-    call_sprite_update_sprite_applyFrameAttrMode8(sprite);
+    if (frameParams & FRAME_ATTR_APPLY_MODE8)
+        obj->CurState_CurAction = FRAME_ATTR_MODE;
+
+    call_sprite_update_sprite_applyFrameAttrMode8((u32)(uintptr_t)obj);
 }
 
-/* sprite_applyFrameAttrMode8: r5 = sprite -> r2 (from sprite_update) */
+/* sprite_applyFrameAttrMode8: r5 = object -> r2 (from sprite_update) */
 Next sprite_applyFrameAttrMode8(void) {
-    apply_frame_attr_mode8(R5);
+    apply_frame_attr_mode8(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

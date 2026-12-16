@@ -2266,7 +2266,11 @@ Next battleObject_updateChipCharge_814E168(void) {
 
 /* ── battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; bool c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C;
+typedef struct {
+    u32 object, nextPhase;
+    bool carry, overflow;
+} call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C;
+
 /* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
 static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(u32 r1) {
     R1 = r1;
@@ -2276,29 +2280,20 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_batt
 
 /* battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C: 0814E17C-0814E190 THUMB, bn6f libs.s:21926 */
 
-#define BATTLE_OBJECT_STEP_FIELD_OFFSET 0xA
-#define BATTLE_OBJECT_NEXT_STEP_FLAGS   0x0C   /* bits 2 and 3: set when advancing to the next step */
+enum { BATTLE_OBJECT_NEXT_STEP_FLAGS = 0x0C };
 
-/* Runs the object's update routine and advances its PC. Stores the routine's
- * step result in the object's step byte, then marks the object as ready for
- * its next step. */
-static void battleObject_applyUpdateStepAndAdvance(u32 object) {
+/* Run the update script, record the next phase and mark the object ready. */
+static void battleObject_applyUpdateStepAndAdvance(BattleObject *obj, u32 objectAddress) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(object);
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(objectAddress);
 
-    ST8(object + BATTLE_OBJECT_STEP_FIELD_OFFSET, update.r3);
-
-    u8 status = LD8(object);
-    status |= BATTLE_OBJECT_NEXT_STEP_FLAGS;
-    ST8(object, status);
+    obj->CurPhase = update.nextPhase;
+    obj->Flags |= BATTLE_OBJECT_NEXT_STEP_FLAGS;
 }
 
-/* sub_814E17C(r1 = battle object) -> nothing; returns to the caller.
- * The original saves the caller's lr in r12 (mov r12, lr) before the bl and
- * returns with bx r12, so r12 leaves the function holding that return address. */
 Next battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(void) {
     R12 = LR;
-    battleObject_applyUpdateStepAndAdvance(R1);
+    battleObject_applyUpdateStepAndAdvance(G(BattleObject, R1), R1);
     RETURN_TO_CALLER();
 }
 
@@ -2352,7 +2347,7 @@ Next loadNextQueuedParams_814E190(void) {
 
 /* ── battleObj_runUpdateAndSetActive_814E1C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; bool c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result;
+typedef struct { u32 status, resultByte; bool carry, overflow; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result;
 /* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
 static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(u32 r1) {
     R1 = r1;
@@ -2360,23 +2355,20 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result call
     return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battleObj_runUpdateAndSetActive_814E1C0: update the battle object through its
- * routine, store the routine's returned byte at +0x12, then set bits 0-1 of the
- * object's first byte. */
-static void battleObj_runUpdateAndSetActive(u32 battleObj) {
+/* Run the battle object's scripted update routine, store the byte it returns in
+ * the object, then mark the object active and visible. */
+static void battleObj_runUpdateAndSetActive(BattleObject *obj, u32 objAddr) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(battleObj);
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(objAddr);
 
-    ST8(battleObj + 0x12, update.r3);
-
-    u8 state = LD8(battleObj);
-    ST8(battleObj, state | 3);
+    obj->PanelX = update.resultByte;
+    obj->Flags |= OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 }
 
 /* battleObj_runUpdateAndSetActive_814E1C0: r1 = battle object. Returns to the caller in r12. */
 Next battleObj_runUpdateAndSetActive_814E1C0(void) {
     R12 = LR;
-    battleObj_runUpdateAndSetActive(R1);
+    battleObj_runUpdateAndSetActive(G(BattleObject, R1), R1);
     RETURN_TO_CALLER();
 }
 
@@ -2415,8 +2407,10 @@ Next sprite_moveYUp64AndMarkDirty_814E1D4(void) {
 }
 
 /* ── battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8;
+typedef struct {
+    u32 validationResult, commandByte;
+} call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8;
+
 /* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
 static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(u32 r1) {
     R1 = r1;
@@ -2424,25 +2418,23 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_batt
     return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8){ R0, R3 };
 }
 
-/* battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 (0814E1E8-0814E1FC):
- * Runs the object's update routine. The routine's r3 result minus 0x40 is stored
- * at object+0xE, and bits 0x0C are set in the object's flags byte at offset 0.
- * Returns the saved return address (the original jumps there with bx r12). */
-static u32 battleObject_clearElementAndSetFlags(u32 object, u32 return_addr) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(object);
+enum {
+    ELEMENT_COMMAND_BASE = 0x40,
+    UPDATE_FINISHED_FLAGS = 0x0C
+};
 
-    ST8(object + 0xE, update.r3 - 0x40);
-    ST8(object, LD8(object) | 0xC);
+/* Decode the element from the next script command and finish the update. */
+static u32 battleObject_clearElementAndSetFlags(BattleObject *object, u32 return_addr) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8((u32)(uintptr_t)object);
+
+    object->Element = update.commandByte - ELEMENT_COMMAND_BASE;
+    object->Flags |= UPDATE_FINISHED_FLAGS;
     return return_addr;
 }
 
-/* Thin adapter. The original returns with `bx r12`, so the saved return address
- * goes to both r12 and lr. RETURN_TO_CALLER() jumps through lr.
- * Caveat: the original leaves lr at the bl return address, so the lr output here
- * may not match it exactly. The porter should verify this against the test harness. */
 Next battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(void) {
-    u32 return_addr = battleObject_clearElementAndSetFlags(R1, LR);
+    u32 return_addr = battleObject_clearElementAndSetFlags(G(BattleObject, R1), LR);
     R12 = return_addr;
     LR = return_addr;
     RETURN_TO_CALLER();
@@ -2450,7 +2442,7 @@ Next battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(void) {
 
 /* ── battleObject_runUpdateRoutine_814E1FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; bool c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC;
+typedef struct { u32 actorType, updateResult; bool carry, overflow; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC;
 /* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
 static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutine_814E1FC(u32 r1) {
     R1 = r1;
@@ -2458,24 +2450,22 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_batt
     return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battleObject_runUpdateRoutine_814E1FC: 0814E1FC-0814E210 THUMB, bn6f libs.s:22024
- * Runs the object's update routine, stores its returned r3 at +0xF of the object,
- * then sets bits 2 and 3 (value 0xC) in the object's flags byte at +0x0.
- * The original keeps the object pointer in r1 across the call, so the typed
- * function uses the entry value of r1 for the stores. */
-static void battleObject_runUpdateRoutine(u32 battleObject) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutine_814E1FC(battleObject);
+enum {
+    OBJECT_UPDATE_FLAGS = 0x0C
+};
 
-    ST8(battleObject + 0xF, update.r3);                             /* store result byte */
-    ST8(battleObject, LD8(battleObject) | 0xC);                    /* set flags 0x0C */
+/* Run the next update command and record its result before setting the object flags. */
+static void battleObject_runUpdateRoutine(AIData *aiData, ObjectHeader *header, u32 objectAddress) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutine_814E1FC(objectAddress);
+
+    aiData->BeastOutLockoutTimer = update.updateResult;
+    header->Flags |= OBJECT_UPDATE_FLAGS;
 }
 
-/* Entry point: the original saves the return address in r12 (mov r12, lr) and
- * returns through it (bx r12). */
 Next battleObject_runUpdateRoutine_814E1FC(void) {
     u32 returnAddress = LR;
-    battleObject_runUpdateRoutine(R1);
+    battleObject_runUpdateRoutine(G(AIData, R1), G(ObjectHeader, R1), R1);
     R12 = returnAddress;
     RETURN_TO_CALLER();
 }
@@ -3157,8 +3147,7 @@ Next streamReadNextByte_814E7C0(void) {
 }
 
 /* ── battle_aiData_processStreamByte_814E7CC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_streamReadNextByte_814E7C0_result;
+typedef struct { u32 streamCursor, streamByte; } call_streamReadNextByte_814E7C0_result;
 /* register form: generated wrapper: streamReadNextByte_814E7C0 has no typed C interface yet */
 static inline call_streamReadNextByte_814E7C0_result call_streamReadNextByte_814E7C0(u32 r1) {
     R1 = r1;
@@ -3166,7 +3155,7 @@ static inline call_streamReadNextByte_814E7C0_result call_streamReadNextByte_814
     return (call_streamReadNextByte_814E7C0_result){ R2, R3 };
 }
 
-typedef struct { u32 r2, r3; bool z, n, c, v; } call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result;
+typedef struct { u32 beastOutMask, objectFlags; bool z, n, c, v; } call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result;
 /* register form: generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 has no typed C interface yet */
 static inline call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result call_battle_aiData_resetVersionAndChargeFlags_814E7A4(u32 r1) {
     R1 = r1;
@@ -3174,27 +3163,24 @@ static inline call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result call_
     return (call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Stores the next stream byte into the AI data record at +0x19. If that byte is zero,
- * also resets the version and charge flags. */
-static void battle_aiData_processStreamByte(u32 stream) {
-    u32 streamByte = call_streamReadNextByte_814E7C0(stream).r3;
-    ST8(stream + 0x19, streamByte);   /* record field at +0x19 (no named offset in the disassembly) */
-    if (streamByte == 0)
-        call_battle_aiData_resetVersionAndChargeFlags_814E7A4(stream);
+/* Read the chip lockout timer and reset version and charge flags if it is zero. */
+static void battle_aiData_processStreamByte(AIData *aiData, u32 aiDataAddress) {
+    u32 lockoutTimer = call_streamReadNextByte_814E7C0(aiDataAddress).streamByte;
+    aiData->ChipLockoutTimer = lockoutTimer;
+    if (lockoutTimer == 0)
+        call_battle_aiData_resetVersionAndChargeFlags_814E7A4(aiDataAddress);
 }
 
-/* battle_aiData_processStreamByte_814E7CC: r1 = AI data record. The original saves lr in r12
- * on entry and returns through r12, so the adapter restores r12 from the entry lr. */
 Next battle_aiData_processStreamByte_814E7CC(void) {
-    u32 returnAddress = LR;           /* entry lr, saved before any wrapper call changes it */
-    battle_aiData_processStreamByte(R1);
+    u32 returnAddress = LR;
+    battle_aiData_processStreamByte(G(AIData, R1), R1);
     R12 = returnAddress;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_aiData_readNextByteIntoVersion_814E7E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0;
+typedef struct { u32 cursor, value; } call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0;
 /* register form: generated wrapper: streamReadNextByte_814E7C0 has no typed C interface yet */
 static inline call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0 call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(u32 r1) {
     R1 = r1;
@@ -3202,7 +3188,7 @@ static inline call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteI
     return (call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0){ R2, R3 };
 }
 
-typedef struct { u32 r2, r3; bool z, n, c, v; } call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0;
+typedef struct { u32 flags, beast_out_mask; bool z, n, c, v; } call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0;
 /* register form: generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 has no typed C interface yet */
 static inline call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0 call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(u32 r1) {
     R1 = r1;
@@ -3210,24 +3196,20 @@ static inline call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battl
     return (call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battle_aiData_readNextByteIntoVersion_814E7E0: 0814E7E0-0814E7F4 THUMB, bn6f libs.s:22965
- * Reads the next byte of the AI data stream into the object's version field.
- * If that byte is zero, also resets the version and charge flags.
- * The original keeps its return address in r12 (saved from lr on entry) and
- * returns through it, so the typed function passes that address back out. */
-#define oBattleAiData_Version 0x17
+/* Read the AI version from the stream. A zero version also resets charge flags. */
+static u32 read_next_byte_into_version(AIData *ai_data, u32 ai_data_addr, u32 return_addr) {
+    u32 version = call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data_addr).value;
 
-static u32 read_next_byte_into_version(u32 ai_data, u32 return_addr) {
-    u32 version = call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data).r3;
-    ST8(ai_data + oBattleAiData_Version, version);
+    ai_data->Version_17 = version;
     if (version == 0)
-        call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data);
+        call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data_addr);
+
     return return_addr;
 }
 
 /* battle_aiData_readNextByteIntoVersion_814E7E0(r1 = ai_data, lr = return address) -> r12 */
 Next battle_aiData_readNextByteIntoVersion_814E7E0(void) {
-    R12 = read_next_byte_into_version(R1, LR);
+    R12 = read_next_byte_into_version(G(AIData, R1), R1, LR);
     RETURN_TO_CALLER();
 }
 

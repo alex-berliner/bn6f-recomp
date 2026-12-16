@@ -2218,7 +2218,7 @@ Next calcAngle_800117C(void) {
 
 /* ── battle_calcAngleOctant_800118A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_calcAngle_800117C_result;
+typedef struct { u32 angle, unused; } call_calcAngle_800117C_result;
 /* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
 static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
     R0 = r0;
@@ -2227,14 +2227,19 @@ static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r
     return (call_calcAngle_800117C_result){ R0, R2 };
 }
 
-/* Returns the 2-bit octant of the angle of (dx, dy), plus 1, so the result is 1..4.
- * For the zero vector, returns 0 (the original leaves r0 unchanged, and r0 is 0 there). */
+enum {
+    ANGLE_EIGHTH_TURN = 0x20,
+    DIRECTION_MASK = 3
+};
+
+/* Round the vector's angle to the nearest cardinal direction (1..4).
+ * A zero vector has no direction. */
 u32 angle_octant(u32 dx, u32 dy) {
     if ((dx | dy) == 0)
         return 0;
-    u32 angle = call_calcAngle_800117C(dx, dy).r0;
-    /* Bits 6-7 of (angle + 0x20), i.e. the top two bits of its low byte */
-    return (((angle + 0x20) >> 6) & 3) + 1;
+
+    u32 angle = call_calcAngle_800117C(dx, dy).angle;
+    return (((angle + ANGLE_EIGHTH_TURN) >> 6) & DIRECTION_MASK) + 1;
 }
 
 /* battle_calcAngleOctant_800118A(r0 = dx, r1 = dy) -> r0 */

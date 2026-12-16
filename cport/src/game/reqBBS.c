@@ -3325,8 +3325,7 @@ Next reqBBS_81408A0(void) {
 }
 
 /* ── reqBBS_81408B4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_SetEventFlag_result_reqBBS_81408B4;
+typedef struct { u32 flagMask, flagAddress; } call_SetEventFlag_result_reqBBS_81408B4;
 /* register form: generated wrapper: SetEventFlag has no typed C interface yet */
 static inline call_SetEventFlag_result_reqBBS_81408B4 call_SetEventFlag_reqBBS_81408B4(u32 r0) {
     R0 = r0;
@@ -3334,19 +3333,16 @@ static inline call_SetEventFlag_result_reqBBS_81408B4 call_SetEventFlag_reqBBS_8
     return (call_SetEventFlag_result_reqBBS_81408B4){ R1, R3 };
 }
 
-/* SetEventFlag wrapper: r10 must stay as on entry, which the wrapper guarantees. */
+enum { REQUEST_FLAG_BASE_ENTRY = 6 };
 
-/* reqBBS_81408B4: mark a BBS request as read. r0 holds the request's flag
- * index; the request-text table's entry at offset 0x18 supplies the base
- * value that is added to it before the flag is set.
- * Outputs r3/r4-r7: r4-r7 are preserved, r3 is whatever SetEventFlag left. */
-static void request_bbs_flag(u32 flagIndex) {
-    u32 flagBase = LD32(A_reqBBS_textualPointers + 0x18);
-    call_SetEventFlag_reqBBS_81408B4(flagIndex + flagBase);
+/* Mark the BBS request as read using the text table's event flag base. */
+static void mark_bbs_request_read(u32 flagIndex, const u32 *textTable) {
+    u32 flagBase = textTable[REQUEST_FLAG_BASE_ENTRY];
+    call_SetEventFlag_reqBBS_81408B4(flagBase + flagIndex);
 }
 
 Next reqBBS_81408B4(void) {
-    request_bbs_flag(R0);
+    mark_bbs_request_read(R0, G(u32, A_reqBBS_textualPointers));
     RETURN_TO_CALLER();
 }
 

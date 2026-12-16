@@ -10886,7 +10886,7 @@ Next ai_attackVarsTimerTick16(void) {
 
 /* ── ai_spawnHopRearEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_ai_spawnHopRearEffect;
+typedef struct { u32 direction; } call_object_getFrontDirection_result_ai_spawnHopRearEffect;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_ai_spawnHopRearEffect call_object_getFrontDirection_ai_spawnHopRearEffect(u32 r5) {
     R5 = r5;
@@ -10894,7 +10894,7 @@ static inline call_object_getFrontDirection_result_ai_spawnHopRearEffect call_ob
     return (call_object_getFrontDirection_result_ai_spawnHopRearEffect){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_spawn_t1_0x0_EffectObject_result_ai_spawnHopRearEffect;
+typedef struct { u32 x, y, z, object, scratch, leftover; bool carry, overflow; } call_spawn_t1_0x0_EffectObject_result_ai_spawnHopRearEffect;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result_ai_spawnHopRearEffect call_spawn_t1_0x0_EffectObject_ai_spawnHopRearEffect(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -10905,47 +10905,37 @@ static inline call_spawn_t1_0x0_EffectObject_result_ai_spawnHopRearEffect call_s
     return (call_spawn_t1_0x0_EffectObject_result_ai_spawnHopRearEffect){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* ai_spawnHopRearEffect: spawn the dust/landing effect behind the actor,
- * one hop-step (14 units, fixed point) toward its own rear, then a fixed
- * bump on the third spawn argument.
- *
- * r5 = actor object. The position triple lives at object+0x34 and is
- * loaded, adjusted, and passed to spawn_t1_0x0_EffectObject with kind = 1.
- * The caller-visible r1/r5/r7 are whatever the spawner leaves behind.
- * The original pushes/pops r4 around the calls, so r4 must end unchanged
- * even though the guest callees clobber it in the register file.
- */
-#define ACTOR_POS_OFFSET   0x34      /* x, y, extra at object+0x34/38/3C */
-#define HOP_STEP  (14 << 16)         /* one tile-step, signed fixed point */
-#define EXTRA_BUMP 0x80000           /* literal at byte_81154E8 */
+/* Distances in 16.16 fixed point. */
+#define HOP_STEP           (14 << 16)   /* how far behind the actor the effect appears */
+#define HOP_EFFECT_HEIGHT  (8 << 16)    /* how far the effect is raised above the actor */
 
 typedef struct {
-    u32 r1, r5, r7;                  /* registers the caller sees afterwards */
+    u32 x, object, leftover;            /* values the spawner leaves behind for the caller */
 } ai_spawnHopRearEffect_result;
 
-static ai_spawnHopRearEffect_result spawnHopRearEffect(u32 actor)
+/* Spawn the dust/landing effect (kind 1) one hop-step behind the actor. */
+static ai_spawnHopRearEffect_result spawnHopRearEffect(u32 actorAddr, const BattleObject *actor)
 {
-    /* Which way the actor faces: the effect goes behind it, so the step
-     * is 14 units scaled by the front direction (+1 / -1). */
-    u32 facing = call_object_getFrontDirection_ai_spawnHopRearEffect(actor).r0;
+    /* +1 or -1: the effect goes opposite to the way the actor faces. */
+    u32 facing = call_object_getFrontDirection_ai_spawnHopRearEffect(actorAddr).direction;
     u32 step = HOP_STEP * facing;
 
-    u32 pos = actor + ACTOR_POS_OFFSET;
-    u32 x = LD32(pos);
-    u32 y = LD32(pos + 4);
-    u32 extra = LD32(pos + 8);
+    /* Each coordinate is read as its whole fixed-point word. */
+    u32 x = *(const u32 *)&actor->X;
+    u32 y = *(const u32 *)&actor->Y;
+    u32 z = *(const u32 *)&actor->Z;
 
     x -= step;
-    extra += EXTRA_BUMP;
+    z += HOP_EFFECT_HEIGHT;
 
-    call_spawn_t1_0x0_EffectObject_result_ai_spawnHopRearEffect fx =
-        call_spawn_t1_0x0_EffectObject_ai_spawnHopRearEffect(x, y, extra, 1);
+    call_spawn_t1_0x0_EffectObject_result_ai_spawnHopRearEffect effect =
+        call_spawn_t1_0x0_EffectObject_ai_spawnHopRearEffect(x, y, z, 1);
 
-    ai_spawnHopRearEffect_result out;
-    out.r1 = fx.r1;
-    out.r5 = fx.r5;
-    out.r7 = fx.r7;
-    return out;
+    ai_spawnHopRearEffect_result result;
+    result.x = effect.x;
+    result.object = effect.object;
+    result.leftover = effect.leftover;
+    return result;
 }
 
 /* ai_spawnHopRearEffect(r5 = actor) -> r1 r5 r7 (as left by the spawner).
@@ -10954,11 +10944,11 @@ static ai_spawnHopRearEffect_result spawnHopRearEffect(u32 actor)
  * the adapter keeps the entry value and writes it back afterwards. */
 Next ai_spawnHopRearEffect(void) {
     u32 savedR4 = R4;
-    ai_spawnHopRearEffect_result out = spawnHopRearEffect(R5);
+    ai_spawnHopRearEffect_result out = spawnHopRearEffect(R5, G(BattleObject, R5));
     R4 = savedR4;
-    R1 = out.r1;
-    R5 = out.r5;
-    R7 = out.r7;
+    R1 = out.x;
+    R5 = out.object;
+    R7 = out.leftover;
     RETURN_TO_CALLER();
 }
 

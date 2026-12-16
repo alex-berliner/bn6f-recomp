@@ -471,15 +471,15 @@ static u32 chip_code_quantity_addr(u32 chip_idx, u32 search_item, u32 off) {
     return R0;                   /* pointer to the quantity byte for this code */
 }
 
-/* Return the owned quantity of a chip code, or 0 if the code is unrecognised. */
-static u8 get_chip_count_of_code(u32 chip_idx, u32 search_item, u32 off) {
-    if (!chip_code_is_valid(chip_idx, search_item))
+/* Return the number of copies owned with this chip code. */
+static u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset) {
+    if (!chip_code_is_valid(chip_id, code))
         return 0;
-    u32 addr = chip_code_quantity_addr(chip_idx, search_item, off);
-    return LD8(addr);
+
+    const u8 *quantity = (const u8 *)(uintptr_t)chip_code_quantity_addr(chip_id, code, quantity_offset);
+    return *quantity;
 }
 
-/* GetChipCountOfCode(r0 = chip_idx, r1 = search_item, r2 = off) -> r0 */
 Next GetChipCountOfCode(void) {
     R0 = get_chip_count_of_code(R0, R1, R2);
     RETURN_TO_CALLER();

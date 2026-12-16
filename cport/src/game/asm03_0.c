@@ -2045,8 +2045,11 @@ Next runBattleDialog_8026EC8(void) {
 }
 
 /* ── chip_advanceStateIfChatFlagClear ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear;
+typedef struct {
+    u32 masked_flags;
+    u32 chatbox_flags;
+} call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear;
+
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear call_chatbox_mask_eFlags2009F38_chip_advanceStateIfChatFlagClear(u32 r0) {
     R0 = r0;
@@ -2054,29 +2057,22 @@ static inline call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlag
     return (call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear){ R0, R1 };
 }
 
-/* Fields of the chip state block that r5 points to */
-#define CHIP_STATE_STEP    1   /* u8: current step of the state machine */
-#define CHIP_STATE_COUNTER 2   /* u16: per-step counter, reset on a step change */
-
-#define CHATBOX_FLAG_WAIT 0x80 /* chatbox flag bit that holds the chip back */
+#define CHATBOX_FLAG_WAIT 0x80
 #define CHIP_STEP_NEXT    4
 
-/* Move the chip on to step 4 once the chatbox flag 0x80 is clear.
- * Returns the masked chatbox flag (0 if the step was advanced). */
-static u32 advance_chip_state_if_chat_flag_clear(u32 state) {
-    u32 chat_flag = call_chatbox_mask_eFlags2009F38_chip_advanceStateIfChatFlagClear(CHATBOX_FLAG_WAIT).r0;
+/* Advance the chip and reset its counter when the chatbox releases it. */
+static u32 advance_chip_state_if_chat_flag_clear(u8 *state_bytes, u16 *state_halfwords) {
+    u32 chat_flag = call_chatbox_mask_eFlags2009F38_chip_advanceStateIfChatFlagClear(CHATBOX_FLAG_WAIT).masked_flags;
 
     if (chat_flag == 0) {
-        ST8(state + CHIP_STATE_STEP, CHIP_STEP_NEXT);
-        ST16(state + CHIP_STATE_COUNTER, 0);
+        state_bytes[1] = CHIP_STEP_NEXT;
+        state_halfwords[1] = 0;
     }
     return chat_flag;
 }
 
-/* chip_advanceStateIfChatFlagClear(r5 = chip state) -> r0, flags */
 Next chip_advanceStateIfChatFlagClear(void) {
-    R0 = advance_chip_state_if_chat_flag_clear(R5);
-    /* Both paths leave the flags of comparing the chat flag with 0 */
+    R0 = advance_chip_state_if_chat_flag_clear(G(u8, R5), G(u16, R5));
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }

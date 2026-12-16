@@ -3241,7 +3241,10 @@ Next SpawnBattleObjectUsingBattleEntityConfig_8007368(void) {
 
 /* ── spawnMegaMan_80073CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnNaviOnPanel_800753C_result;
+typedef struct {
+    u32 savedContext, savedObject, savedEnemySetup, savedBattleContext;
+} call_battle_spawnNaviOnPanel_800753C_result;
+
 /* register form: generated wrapper: battle_spawnNaviOnPanel_800753C has no typed C interface yet */
 static inline call_battle_spawnNaviOnPanel_800753C_result call_battle_spawnNaviOnPanel_800753C(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -3254,22 +3257,25 @@ static inline call_battle_spawnNaviOnPanel_800753C_result call_battle_spawnNaviO
 
 /* spawnMegaMan_80073CC: 080073CC-080073E2 THUMB, bn6f asm00_1.s:9260 */
 
-/* Reads the placement from the EnemySetup at enemy_setup and spawns Navi on that panel.
- * Byte 0, bit 0: alliance. Byte 1: high nibble = panel y, low 3 bits = panel x.
- * The original also passes r3 = 1 (the alliance mask it set up), so it is passed here too. */
-static void spawn_mega_man(u32 enemy_setup) {
-    u32 position_byte = LD8(enemy_setup + 1);
-    u32 panel_y = position_byte >> 4;
-    u32 panel_x = position_byte & 0x7;
-    u32 alliance = LD8(enemy_setup) & 1;
+enum {
+    ENEMY_SETUP_PANEL_X_MASK = 0x7,
+    ENEMY_SETUP_ALLIANCE_MASK = 1,
+};
 
-    /* The wrapper leaves r4-r7 as the callee returned them, so the result is not needed here. */
-    call_battle_spawnNaviOnPanel_800753C(panel_x, panel_y, alliance, 1);
+/* Spawn Mega Man on the panel and side encoded in his EnemySetup entry. */
+static void spawn_mega_man(const u8 enemy_setup[]) {
+    u32 position = enemy_setup[1];
+    u32 panel_y = position >> 4;
+    u32 panel_x = position & ENEMY_SETUP_PANEL_X_MASK;
+    u32 alliance = enemy_setup[0] & ENEMY_SETUP_ALLIANCE_MASK;
+
+    call_battle_spawnNaviOnPanel_800753C(panel_x, panel_y, alliance,
+                                         ENEMY_SETUP_ALLIANCE_MASK);
 }
 
 /* spawnMegaMan_80073CC(r6 = EnemySetup*) */
 Next spawnMegaMan_80073CC(void) {
-    spawn_mega_man(R6);
+    spawn_mega_man(G(u8, R6));
     RETURN_TO_CALLER();
 }
 

@@ -4206,7 +4206,10 @@ Next RunTextScriptDustManUndernetTut_8009E2C(void) {
 
 /* ── battle_forceStateCIfFlag80Clear ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_chatbox_mask_eFlags2009F38_result_battle_forceStateCIfFlag80Clear;
+typedef struct {
+    u32 masked_flags, chatbox_flags;
+} call_chatbox_mask_eFlags2009F38_result_battle_forceStateCIfFlag80Clear;
+
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_battle_forceStateCIfFlag80Clear call_chatbox_mask_eFlags2009F38_battle_forceStateCIfFlag80Clear(u32 r0) {
     R0 = r0;
@@ -4214,19 +4217,26 @@ static inline call_chatbox_mask_eFlags2009F38_result_battle_forceStateCIfFlag80C
     return (call_chatbox_mask_eFlags2009F38_result_battle_forceStateCIfFlag80Clear){ R0, R1 };
 }
 
-/* Move the battle to state 0xC (restarting its phase) unless chatbox flag 0x80 is set. */
-static void force_state_c_if_flag80_clear(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
-    if (call_chatbox_mask_eFlags2009F38_battle_forceStateCIfFlag80Clear(0x80).r0 != 0)
+enum {
+    CHATBOX_FLAG_BLOCK_BATTLE_TRANSITION = 0x80,
+    BATTLE_STATE_AFTER_CHATBOX = 0xC
+};
+
+/* Restart the target battle state once the chatbox permits the transition. */
+static void force_state_c_if_flag80_clear(BattleState *battle_state) {
+    if (call_chatbox_mask_eFlags2009F38_battle_forceStateCIfFlag80Clear(
+            CHATBOX_FLAG_BLOCK_BATTLE_TRANSITION).masked_flags != 0)
         return;
 
-    battle_state->Index_01 = 0xC;
+    battle_state->Index_01 = BATTLE_STATE_AFTER_CHATBOX;
     battle_state->StatePhaseAndInitFlag = 0;
 }
 
 /* battle_forceStateCIfFlag80Clear(r5 = battle state) */
 Next battle_forceStateCIfFlag80Clear(void) {
-    force_state_c_if_flag80_clear(R5);
+    u32 saved_r1 = R1;
+    force_state_c_if_flag80_clear(G(BattleState, R5));
+    R1 = saved_r1;
     RETURN_TO_CALLER();
 }
 

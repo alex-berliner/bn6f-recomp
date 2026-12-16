@@ -2090,7 +2090,6 @@ Next fadeTimerTick_80342A4(void) {
 }
 
 /* ── ow_worldMapTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_IsScreenFadeActive_result;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
@@ -2098,7 +2097,9 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     return (call_IsScreenFadeActive_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80343B0_result_ow_worldMapTick;
+typedef struct {
+    u32 state, savedContextA, savedContextB, toolkit, updateContext, savedScratch;
+} call_sub_80343B0_result_ow_worldMapTick;
 /* register form: generated wrapper: ow_worldMapAnimTableAdvance_80343B0 has no typed C interface yet */
 static inline call_sub_80343B0_result_ow_worldMapTick call_sub_80343B0_ow_worldMapTick(u32 r5) {
     R5 = r5;
@@ -2106,21 +2107,20 @@ static inline call_sub_80343B0_result_ow_worldMapTick call_sub_80343B0_ow_worldM
     return (call_sub_80343B0_result_ow_worldMapTick){ R5, R8, R9, R10, R11, R12 };
 }
 
-/* ow_worldMapTick: while no screen fade is running, reset the overworld
- * state (byte 0 = 8, byte 1 = 0), then run the overworld update.
- * state = the overworld state pointer (r5). */
-static void world_map_tick(u32 state) {
+enum { WORLD_MAP_RESET_STATE = 8 };
+
+static void world_map_tick(ObjectHeader *state, u32 stateAddress) {
+    /* Reset the map state when the fade flag differs from 1. */
     if (!call_IsScreenFadeActive().z) {
-        ST8(state, 8);
-        ST8(state + 1, 0);
+        state->Flags = WORLD_MAP_RESET_STATE;
+        state->Index = 0;
     }
-    (void)call_sub_80343B0_ow_worldMapTick(state);
+
+    call_sub_80343B0_ow_worldMapTick(stateAddress);
 }
 
-/* ow_worldMapTick: r5 = state pointer, r10 passed through
- * -> r5 r8 r9 r10 r11 r12 (left by ow_worldMapAnimTableAdvance_80343B0) */
 Next ow_worldMapTick(void) {
-    world_map_tick(R5);
+    world_map_tick(G(ObjectHeader, R5), R5);
     RETURN_TO_CALLER();
 }
 
