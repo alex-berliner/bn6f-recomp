@@ -2558,17 +2558,19 @@ static void run_set_direction_anim_body(u32 direction, u32 animation) {
 }
 
 /* Re-apply the overworld player's current facing direction and animation
- * (stored at +0x24 / +0x28 of the player object) through the shared
- * set-direction-animation code. */
-static void owplayer_reapply_direction_anim(u32 player) {
-    u32 direction = LD32(player + 0x24);
-    u32 animation = LD32(player + 0x28);
+ * through the shared set-direction-animation code.
+ * The header names these two fields oOWPlayerObject_Z and oOWPlayerObject_NextX,
+ * which do not match a facing direction and an animation. The names are kept
+ * as the header has them; check them against the game before relying on them. */
+static void owplayer_reapply_direction_anim(OWPlayerObject *player) {
+    u32 direction = player->Z;
+    u32 animation = player->NextX;
     run_set_direction_anim_body(direction, animation);
 }
 
 /* owPlayer_setDirectionAnimThunk(r5 = overworld player object) */
 Next owPlayer_setDirectionAnimThunk(void) {
-    owplayer_reapply_direction_anim(R5);
+    owplayer_reapply_direction_anim(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 

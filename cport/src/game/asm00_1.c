@@ -2566,10 +2566,12 @@ static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_gameMode_sw
     GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
 }
 
-/* Switch the game to mode 2 by recording the palette count into its group slot.
- * The mode argument is 2, passed to the sprite routine in r0. */
+/* Index of the palette-count group slot that the mode 2 switch records into. */
+enum { PALETTE_GROUP_SLOT_MODE2 = 2 };
+
+/* Switch the game to mode 2 by recording the palette count into its group slot. */
 void switch_to_mode2(void) {
-    call_sprite_recordPaletteCountToGroupSlot_80028C0_gameMode_switchToMode2_80046F8(2);
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_gameMode_switchToMode2_80046F8(PALETTE_GROUP_SLOT_MODE2);
 }
 
 /* gameMode_switchToMode2_80046F8: inputs lr, no outputs */
@@ -2966,7 +2968,7 @@ Next owMapObject_queueSprites_8004934(void) {
 
 /* ── battleObject_finishQueuedSpriteGroup_80049B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_sprite_recordPaletteCountToGroupSlot_80028C0_result;
+typedef struct { u32 paletteCount; } call_sprite_recordPaletteCountToGroupSlot_80028C0_result;
 /* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
 static inline call_sprite_recordPaletteCountToGroupSlot_80028C0_result call_sprite_recordPaletteCountToGroupSlot_80028C0(u32 r0) {
     R0 = r0;
@@ -2974,10 +2976,13 @@ static inline call_sprite_recordPaletteCountToGroupSlot_80028C0_result call_spri
     return (call_sprite_recordPaletteCountToGroupSlot_80028C0_result){ R2 };
 }
 
+/* Index of the per-group palette count slot that a finished queued sprite group records into. */
+enum { PALETTE_COUNT_SLOT_QUEUED_GROUP = 5 };
+
 /* Finishes a queued sprite group by recording its palette count in group slot 5.
  * The result is left in r2 by the callee, so the adapter writes nothing itself. */
 void finish_queued_sprite_group(void) {
-    call_sprite_recordPaletteCountToGroupSlot_80028C0(5);
+    call_sprite_recordPaletteCountToGroupSlot_80028C0(PALETTE_COUNT_SLOT_QUEUED_GROUP);
 }
 
 /* battleObject_finishQueuedSpriteGroup_80049B0(lr) -> r2 (set by sprite_recordPaletteCountToGroupSlot_80028C0) */

@@ -410,7 +410,7 @@ Next battle_enemyAI_preCheckChipUsage_810DAF0(void) {
 
 /* ── aiStepPanelTowardTarget_810DB20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result;
+typedef struct { u32 paramWord, argsPtr; } call_GetAllianceDependentPanelParamArgs_result;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 r3, u32 r5) {
     R3 = r3;
@@ -419,7 +419,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDep
     return (call_GetAllianceDependentPanelParamArgs_result){ R2, R3 };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5; } call_object_checkPanelParameters_result;
+typedef struct { u32 valid, spare_a, spare_b, spare_c, spare_d; } call_object_checkPanelParameters_result;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result call_object_checkPanelParameters(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -432,13 +432,13 @@ static inline call_object_checkPanelParameters_result call_object_checkPanelPara
 
 /* aiStepPanelTowardTarget_810DB20: AI panel-step helper.
  *
- * Attempts to move a battle object one panel closer to its AI target (r6).
+ * Attempts to move a battle object one panel closer to its AI target.
  * Tries the Y axis first; if that yields a valid panel (checkPanelParameters
- * returns non-zero), returns the candidate (x, y).  Otherwise falls through
+ * reports non-zero), returns the candidate (x, y).  Otherwise falls through
  * to try the X axis.  If neither axis produces a valid step, returns (0, y).
  *
- * Inputs:  r5 = battle object pointer, r6 = AI state pointer.
- * Outputs: r0 = candidate X (or 0 if no valid move), r1 = candidate Y.
+ * Inputs:  the battle object pointer and the AI state pointer.
+ * Outputs: candidate X (or 0 if no valid move) and candidate Y.
  */
 
 typedef struct { u32 x; u32 y; } PanelStepResult;
@@ -457,9 +457,9 @@ static PanelStepResult ai_step_panel_toward_target(BattleObject *battle_obj, AIS
             call_GetAllianceDependentPanelParamArgs(A_byte_810DBF0, (uintptr_t)battle_obj);
 
         call_object_checkPanelParameters_result chk =
-            call_object_checkPanelParameters(cand_x, cand_y, gp.r2, gp.r3);
+            call_object_checkPanelParameters(cand_x, cand_y, gp.paramWord, gp.argsPtr);
 
-        if (chk.r0 != 0) {
+        if (chk.valid != 0) {
             PanelStepResult out = { cand_x, cand_y };
             return out;
         }
@@ -484,9 +484,9 @@ static PanelStepResult ai_step_panel_toward_target(BattleObject *battle_obj, AIS
         call_GetAllianceDependentPanelParamArgs(A_byte_810DBF0, (uintptr_t)battle_obj);
 
     call_object_checkPanelParameters_result chk =
-        call_object_checkPanelParameters(cand_x, cand_y, gp.r2, gp.r3);
+        call_object_checkPanelParameters(cand_x, cand_y, gp.paramWord, gp.argsPtr);
 
-    if (chk.r0 != 0) {
+    if (chk.valid != 0) {
         PanelStepResult out = { cand_x, cand_y };
         return out;
     }
@@ -8554,7 +8554,7 @@ static u32 sprite_frame_params(u32 anim) {
 }
 
 /* register form: calls object_exitAttackState outside this file, which has no typed C interface yet */
-static u32 exit_attack_state(u32 frames_left, u32 r1_in) {
+u32 exit_attack_state(u32 frames_left, u32 r1_in) {
     R0 = frames_left; /* the expired countdown, as the original passes it */
     R1 = r1_in;       /* the original's end-marker mask is still in r1 here */
     GUEST_CALL(object_exitAttackState);
@@ -8566,10 +8566,12 @@ static u32 exit_attack_state(u32 frames_left, u32 r1_in) {
  * and loads the duration from Unk_18 into the countdown at Unk_10.  Each frame,
  * a running animation is stopped once its frame parameters report the end
  * marker, and when the countdown expires the object leaves the attack state.
- * Returns the value to leave in r1 (an output of the original): the end-marker
- * mask once the animation check has run, otherwise the incoming r1 or whatever
- * the exit call left in it. */
-static u32 step_attack_state(BattleObject *object, AIAttackVars *attack, u32 r1) {
+ * Returns the value the caller reads back: the end-marker mask once the
+ * animation check has run, otherwise the carried-in value or whatever the
+ * exit call left behind. */
+static u32 step_attack_state(BattleObject *object, AIAttackVars *attack, u32 carried) {
+    u32 result = carried; /* what the caller reads back unless a step below sets it */
+
     if (attack->AttackElement == 0) {
         /* first frame of the attack */
         attack->AttackElement = 1;
@@ -8579,7 +8581,7 @@ static u32 step_attack_state(BattleObject *object, AIAttackVars *attack, u32 r1)
 
     u32 anim = object->CurAnim;
     if (anim != 0) {
-        r1 = ANIM_END_MARKER; /* the original builds its test mask in r1, which callers read */
+        result = ANIM_END_MARKER; /* the test mask the caller reads back */
         if (sprite_frame_params(anim) & ANIM_END_MARKER)
             object->CurAnim = 0; /* animation finished: stop it */
     }
@@ -8587,8 +8589,8 @@ static u32 step_attack_state(BattleObject *object, AIAttackVars *attack, u32 r1)
     u32 frames_left = attack->StepTimer - 1;
     attack->StepTimer = frames_left;
     if ((s32)frames_left <= 0)
-        r1 = exit_attack_state(frames_left, r1); /* countdown expired: leave the attack state */
-    return r1;
+        result = exit_attack_state(frames_left, result); /* countdown expired: leave the attack state */
+    return result;
 }
 
 /* ai_8113038(r5 = battle object, r7 = its AI attack vars) -> r1 */

@@ -3730,7 +3730,9 @@ Next object_getFirstPanelInDirectionFiltered(void) {
 
 /* ── battle_scanRowForLastMatchingPanel_800D120 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_sub_800D120;
+/* matched: 1 when the panel fits the required and forbidden flags. secondary and tertiary are
+ * the callee's other outputs, not yet identified. */
+typedef struct { u32 matched, secondary, tertiary; } call_object_checkPanelParameters_result_sub_800D120;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_sub_800D120 call_object_checkPanelParameters_sub_800D120(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -3741,7 +3743,8 @@ static inline call_object_checkPanelParameters_result_sub_800D120 call_object_ch
     return (call_object_checkPanelParameters_result_sub_800D120){ R0, R4, R5 };
 }
 
-typedef struct { u32 r0; } call_object_isValidPanel_result_sub_800D120;
+/* inGrid: nonzero when the (column, row) pair is inside the battle grid. */
+typedef struct { u32 inGrid; } call_object_isValidPanel_result_sub_800D120;
 /* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
 static inline call_object_isValidPanel_result_sub_800D120 call_object_isValidPanel_sub_800D120(u32 r0, u32 r1) {
     R0 = r0;
@@ -3759,10 +3762,10 @@ static u32 find_last_matching_panel_x(u32 startX, u32 startY, u32 requiredFlags,
     u32 lastMatchX = startX;
 
     do {
-        if (call_object_checkPanelParameters_sub_800D120(panelX, startY, requiredFlags, forbiddenFlags).r0 != 0)
+        if (call_object_checkPanelParameters_sub_800D120(panelX, startY, requiredFlags, forbiddenFlags).matched != 0)
             lastMatchX = panelX;
         panelX += xStep;
-    } while (call_object_isValidPanel_sub_800D120(panelX, startY).r0 != 0);
+    } while (call_object_isValidPanel_sub_800D120(panelX, startY).inGrid != 0);
 
     if (lastMatchX == startX)
         return 0;
@@ -3782,7 +3785,7 @@ Next battle_scanRowForLastMatchingPanel_800D120(void) {
 
 /* ── battle_scanPanelColumnForMatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch;
+typedef struct { u32 matches, rowStep, auxValue; } call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch call_object_checkPanelParameters_battle_scanPanelColumnForMatch(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -3793,7 +3796,7 @@ static inline call_object_checkPanelParameters_result_battle_scanPanelColumnForM
     return (call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch){ R0, R4, R5 };
 }
 
-typedef struct { u32 r0; } call_object_isValidPanel_result_battle_scanPanelColumnForMatch;
+typedef struct { u32 isValid; } call_object_isValidPanel_result_battle_scanPanelColumnForMatch;
 /* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
 static inline call_object_isValidPanel_result_battle_scanPanelColumnForMatch call_object_isValidPanel_battle_scanPanelColumnForMatch(u32 r0, u32 r1) {
     R0 = r0;
@@ -3808,9 +3811,9 @@ typedef struct {
     u32 row;
 } ColumnScanResult;
 
-/* Walk down a panel column from (panelX, startY), moving by the row step in r4, until leaving
- * the field. Remember the last panel that passes the parameter check. If that is still the
- * starting row (nothing further matched), the returned column is 0. */
+/* Walk down a panel column from (panelX, startY), moving by the row step reported by the
+ * parameter check, until leaving the field. Remember the last panel that passes the parameter
+ * check. If that is still the starting row (nothing further matched), the returned column is 0. */
 static ColumnScanResult scan_panel_column_battle_scanPanelColumnForMatch(u32 panelX, u32 startY, u32 requiredFlags, u32 forbiddenFlags) {
     ColumnScanResult result;
     u32 panelY = startY;
@@ -3819,10 +3822,10 @@ static ColumnScanResult scan_panel_column_battle_scanPanelColumnForMatch(u32 pan
     do {
         call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch check =
             call_object_checkPanelParameters_battle_scanPanelColumnForMatch(panelX, panelY, requiredFlags, forbiddenFlags);
-        if (check.r0 != 0)
+        if (check.matches != 0)
             matchY = panelY;
-        panelY += check.r4;    /* r4: row step, as left by the check */
-    } while (call_object_isValidPanel_battle_scanPanelColumnForMatch(panelX, panelY).r0 != 0);
+        panelY += check.rowStep;
+    } while (call_object_isValidPanel_battle_scanPanelColumnForMatch(panelX, panelY).isValid != 0);
 
     result.column = (matchY == startY) ? 0 : panelX;
     result.row = matchY;
@@ -6608,7 +6611,7 @@ Next battle_applyFlattenHitStatus_800EB26(void) {
 
 /* ── battle_findPlayerByAlliance_800EB6C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result;
+typedef struct { u32 flipped_alliance, unused_1, unused_2; } call_battle_networkInvert_result;
 /* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
 static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0) {
     R0 = r0;
@@ -6616,7 +6619,7 @@ static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0)
     return (call_battle_networkInvert_result){ R0, R1, R2 };
 }
 
-typedef struct { u32 r0, r1, r2, r4, r6; } call_battle_findPlayer_result;
+typedef struct { u32 player, unused_1, unused_2, unused_4, unused_6; } call_battle_findPlayer_result;
 /* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
 static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
     R0 = r0;
@@ -6635,15 +6638,15 @@ static inline u32 call_object_getFlag_battle_findPlayerByAlliance_800EB6C(u32 ob
 
 /* Returns 0 if the player object for this alliance is found and does not have
  * OBJ_FLAG_REJECT set. Returns 1 otherwise, including when the alliance has no
- * player object. battle_networkInvert decides whether the lookup flips the
- * alliance first. The original's load of oToolkit_BattleStatePtr into r4 is
- * dead (battle_findPlayer takes only r0), so it is omitted. */
+ * player object. The network invert result decides whether the lookup runs.
+ * The original also loads the toolkit's battle state pointer here, but nothing
+ * reads that value, so the load is dropped. */
 static u32 find_player_by_alliance(u32 alliance) {
-    u32 invert = call_battle_networkInvert(alliance).r0;
-    if (invert == 0)
+    u32 invert_result = call_battle_networkInvert(alliance).flipped_alliance;
+    if (invert_result == 0)
         return 1;
 
-    u32 player = call_battle_findPlayer(alliance ^ 1).r0;
+    u32 player = call_battle_findPlayer(alliance ^ 1).player;
     if (player == 0)
         return 1;
 
@@ -6653,10 +6656,10 @@ static u32 find_player_by_alliance(u32 alliance) {
     return 1;
 }
 
-/* battle_findPlayerByAlliance_800EB6C(r0 = alliance) -> r0
- * The original pops r4 and r5 on exit, so their entry values are restored here
- * after the callee wrappers have overwritten them. C and V are left by the
- * callee wrappers, and nz is clobbered, so no flags are set here. */
+/* battle_findPlayerByAlliance_800EB6C(alliance) -> result
+ * The original restores its saved callee registers on exit, so their entry values
+ * are put back here after the callee wrappers have overwritten them. C and V are
+ * left by the callee wrappers and nz is clobbered, so no flags are set here. */
 Next battle_findPlayerByAlliance_800EB6C(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;

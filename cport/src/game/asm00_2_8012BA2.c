@@ -4421,8 +4421,17 @@ Next battle_tickPoisonHpLoss_8014498(void) {
 }
 
 /* ── battle_beginTurnOpenProcess_80144C0 ── */
+/* Turn-open constants: the chip-hand bytes cleared at turn open, the AI data flag
+ * it clears, and the battle effect bit that inverts control. */
+enum {
+    CHIP_HAND_CLEAR_START = 0x26,
+    CHIP_HAND_CLEAR_SIZE = 0xC,
+    AI_DATA_FLAG_UNK48 = 0x20,
+    BATTLE_EFFECT_INVERT_CONTROL_BIT = 8,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r6, r7; } call_battle_beginTurnResetObject_result;
+typedef struct { u32 status, result_word, combat_flags, skip_ai_init; } call_battle_beginTurnResetObject_result;
 /* register form: generated wrapper: battle_beginTurnResetObject has no typed C interface yet */
 static inline call_battle_beginTurnResetObject_result call_battle_beginTurnResetObject(u32 r5, u32 r6, u32 r7) {
     R5 = r5;
@@ -4433,7 +4442,7 @@ static inline call_battle_beginTurnResetObject_result call_battle_beginTurnReset
 }
 
 /* register form: no generated wrapper covers this callee; r0 = alliance, returns the hand address */
-static u32 get_battle_hand_addr(u32 alliance) {
+u32 get_battle_hand_addr(u32 alliance) {
     R0 = alliance;
     GUEST_CALL(getBattleHandAddr_8010018);
     return R0;
@@ -4453,13 +4462,13 @@ static void clear_ai_data_flag(u32 flags) {
 }
 
 /* register form: no generated wrapper covers this callee; returns the battle effect bits */
-static u32 get_battle_effects(void) {
+u32 get_battle_effects(void) {
     GUEST_CALL(GetBattleEffects);
     return R0;
 }
 
 /* register form: no generated wrapper covers this callee; r0 = alliance */
-static u32 network_invert(u32 alliance) {
+u32 network_invert(u32 alliance) {
     R0 = alliance;
     GUEST_CALL(battle_networkInvert);
     return R0;
@@ -4487,13 +4496,13 @@ static u32 no_custom_plus_modifier(void) {
 }
 
 /* register form: no generated wrapper covers this callee; r0 = hit modifier */
-static void set_object_hit_modifier(u32 modifier) {
+void set_object_hit_modifier(u32 modifier) {
     R0 = modifier;
     GUEST_CALL(battle_SetObjectHitModifier_8019F86);
 }
 
 /* register form: no generated wrapper covers this callee; r0 = region */
-static void set_collision_region(u32 region) {
+void set_collision_region(u32 region) {
     R0 = region;
     GUEST_CALL(object_setCollisionRegion);
 }
@@ -4515,16 +4524,15 @@ static void finish_turn_open_setup(void) {
     GUEST_CALL(battle_applySelfDamageFromBattleEffect_80142C2);
 }
 
-/* Per-turn setup of a battle object (the callees work on the object in r5).
+/* Per-turn setup of a battle object.
  * A nonzero skip_ai_init leaves the AI data as it is. */
-static void run_turn_open_setup(u32 object_addr, u32 skip_ai_init) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void run_turn_open_setup(BattleObject *object, u32 skip_ai_init) {
     u32 hand = get_battle_hand_addr(object->Alliance);
-    zero_fill_by_halfword(hand + 0x26, 0xC);
-    clear_ai_data_flag(0x20);
+    zero_fill_by_halfword(hand + CHIP_HAND_CLEAR_START, CHIP_HAND_CLEAR_SIZE);
+    clear_ai_data_flag(AI_DATA_FLAG_UNK48);
 
-    /* Under battle effect bit 8, release the opposing player's slot */
-    if (get_battle_effects() & 8) {
+    /* Under the control-invert battle effect, release the opposing player's slot */
+    if (get_battle_effects() & BATTLE_EFFECT_INVERT_CONTROL_BIT) {
         if (network_invert(object->Alliance) == 0) {
             u32 opponent = find_player(object->Alliance ^ 1);
             if (opponent != 0)
@@ -4541,25 +4549,27 @@ static void run_turn_open_setup(u32 object_addr, u32 skip_ai_init) {
 }
 
 typedef struct {
-    u32 r4, r7;
+    u32 caller_scratch, caller_flags;
 } TurnOpenSavedRegs;
 
 /* Reset the battle object for a new turn, then run the turn-open setup.
- * r4 and r7 are handed back unchanged to the caller. */
-static TurnOpenSavedRegs begin_turn_open_process(u32 object, u32 r4, u32 r6, u32 r7) {
-    TurnOpenSavedRegs saved = { r4, r7 };
+ * The caller's scratch and flags values are handed back unchanged. */
+static TurnOpenSavedRegs begin_turn_open_process(BattleObject *object, u32 object_addr,
+                                                 u32 caller_scratch, u32 reset_arg,
+                                                 u32 caller_flags) {
+    TurnOpenSavedRegs saved = { caller_scratch, caller_flags };
     call_battle_beginTurnResetObject_result reset =
-        call_battle_beginTurnResetObject(object, r6, 0);
+        call_battle_beginTurnResetObject(object_addr, reset_arg, 0);
 
-    run_turn_open_setup(object, reset.r7);
+    run_turn_open_setup(object, reset.skip_ai_init);
     return saved;
 }
 
-/* battle_beginTurnOpenProcess_80144C0(r5 = battle object) */
+/* battle_beginTurnOpenProcess_80144C0(the battle object) */
 Next battle_beginTurnOpenProcess_80144C0(void) {
-    TurnOpenSavedRegs saved = begin_turn_open_process(R5, R4, R6, R7);
-    R4 = saved.r4;
-    R7 = saved.r7;
+    TurnOpenSavedRegs saved = begin_turn_open_process(G(BattleObject, R5), R5, R4, R6, R7);
+    R4 = saved.caller_scratch;
+    R7 = saved.caller_flags;
     RETURN_TO_CALLER();
 }
 

@@ -845,7 +845,11 @@ Next battle_beastJumpCheckFacingAndValidate_802670E(void) {
 
 /* ── battle_checkAnyAdjacentTile ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result;
+typedef struct {
+    u32 hit_result, candidate_x, candidate_y, table_index,
+        check_param1, check_param2, check_param3, check_param4;
+    bool z, n, c, v;
+} call_battle_checkFacingOffsets_result;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
 static inline call_battle_checkFacingOffsets_result call_battle_checkFacingOffsets(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -860,13 +864,13 @@ static inline call_battle_checkFacingOffsets_result call_battle_checkFacingOffse
 /* Run the facing-relative offset check over the eight tiles that surround the
  * origin tile. byte_80267D5 is a 0x7F-terminated list of signed offset pairs:
  * every neighbour, including the diagonals.
- * r4-r7 are the check's own parameters and are handed through unchanged. The
- * result registers and flags are the ones the check leaves behind. */
-static void check_any_adjacent_tile(u32 r4, u32 r5, u32 r6, u32 r7) {
-    call_battle_checkFacingOffsets(A_byte_80267D5, r4, r5, r6, r7);
+ * The four check parameters are handed through unchanged. The
+ * result values and flags are the ones the check leaves behind. */
+static void check_any_adjacent_tile(u32 check_param1, u32 check_param2, u32 check_param3, u32 check_param4) {
+    call_battle_checkFacingOffsets(A_byte_80267D5, check_param1, check_param2, check_param3, check_param4);
 }
 
-/* battle_checkAnyAdjacentTile(r4, r5, r6, r7) -> r0-r7, flags (from the check) */
+/* Adapter: passes the four check parameters through and returns the check's results and flags. */
 Next battle_checkAnyAdjacentTile(void) {
     check_any_adjacent_tile(R4, R5, R6, R7);
     RETURN_TO_CALLER();

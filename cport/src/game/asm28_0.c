@@ -1859,7 +1859,7 @@ static inline void call_scenario_initEffectState_8003962_sub_809AA04(void) {
     init_effect_state();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result;
+typedef struct { u32 leftover, scratch1, scratch2, scratch3, scratch4, scratch5; bool carry, overflow; } call_zeroFill_8003AB2_result;
 /* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
 static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2_sub_809AA04(void) {
     GUEST_CALL(zeroFill_8003AB2);
@@ -1877,7 +1877,7 @@ static inline void call_event_ackNewFlagByte_8003AEA_sub_809AA04(void) {
     GUEST_CALL(event_ackNewFlagByte_8003AEA);
 }
 
-typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_doPETEffect_8033fc0_result_sub_809AA04;
+typedef struct { u32 first, second, third, toolkit; bool carry, overflow; } call_doPETEffect_8033fc0_result_sub_809AA04;
 /* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
 static inline call_doPETEffect_8033fc0_result_sub_809AA04 call_doPETEffect_8033fc0_sub_809AA04(u32 r0, u32 r2) {
     R0 = r0;
@@ -1893,11 +1893,11 @@ static void reset_effect_state_and_start_pet_effect(void) {
     call_zeroFill_8003AB2_result fill = call_zeroFill_8003AB2_sub_809AA04();
     call_scenario_ClearEffectActiveFlag_800399A_sub_809AA04();
     call_event_ackNewFlagByte_8003AEA_sub_809AA04();
-    /* r2 is whatever the buffer clear left behind */
-    call_doPETEffect_8033fc0_sub_809AA04(1, fill.r2);
+    /* the buffer clear's leftover value is passed on to the effect start */
+    call_doPETEffect_8033fc0_sub_809AA04(1, fill.leftover);
 }
 
-/* scenario_resetEffectsAndStartPetEffect_809AA04() -> Z set (the original ends with r0 = 0); r4-r7 are kept for the caller */
+/* scenario_resetEffectsAndStartPetEffect_809AA04() -> Z set (the original ends with r0 = 0); the callee-saved registers are kept for the caller */
 Next scenario_resetEffectsAndStartPetEffect_809AA04(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
     reset_effect_state_and_start_pet_effect();
@@ -2677,7 +2677,7 @@ Next clearBeastOutState(void) {
 
 /* ── pet_exitToPetMenuReturnZero_809ADA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_pet_returnToPetMenu_result;
+typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g; } call_pet_returnToPetMenu_result;
 /* register form: generated wrapper: pet_returnToPetMenu has no typed C interface yet */
 static inline call_pet_returnToPetMenu_result call_pet_returnToPetMenu(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -2691,19 +2691,17 @@ static inline call_pet_returnToPetMenu_result call_pet_returnToPetMenu(u32 r4, u
     return (call_pet_returnToPetMenu_result){ R2, R3, R8, R9, R10, R11, R12 };
 }
 
-/* Forward everything to pet_returnToPetMenu and then report failure/success
- * as 0 in r0, like the original ("bl pet_returnToPetMenu; mov r0, #0").
- * pet_returnToPetMenu's own register results (r2, r3, r8-r12) are already in
- * the guest registers after the wrapper call, and r4-r7 are preserved, so
- * only r0 and the flags need to be produced here. */
-static u32 return_to_pet_menu(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    (void)call_pet_returnToPetMenu(r4, r5, r6, r7, r9, r11, r12);
+/* Forwards the caller's values unchanged to pet_returnToPetMenu, which ends the
+ * scenario and restores the PET menu. The menu's results are left in the
+ * machine state by the wrapper, so this function only reports success (0). */
+static u32 return_to_pet_menu(u32 forward_a, u32 forward_b, u32 forward_c, u32 forward_d,
+                              u32 forward_e, u32 forward_f, u32 forward_g) {
+    call_pet_returnToPetMenu(forward_a, forward_b, forward_c, forward_d, forward_e, forward_f, forward_g);
     return 0;
 }
 
 /* pet_exitToPetMenuReturnZero_809ADA8: leave the current screen and return to the PET menu.
- * inputs: r4 r5 r6 r7 r9 r10 r11 r12 (r10 is kept as on entry by the wrapper)
- * outputs: nz from the returned 0; r2 r3 r8-r12 come from pet_returnToPetMenu. */
+ * Always reports 0; the menu's own results come from pet_returnToPetMenu. */
 Next pet_exitToPetMenuReturnZero_809ADA8(void) {
     R0 = return_to_pet_menu(R4, R5, R6, R7, R9, R11, R12);
     SET_FLAGS_NZ(R0);

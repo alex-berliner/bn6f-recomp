@@ -6305,7 +6305,7 @@ Next battle_decodePanelTiles_8120618(void) {
 
 /* ── sprite_queueTwoSpritePairs_812068C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r6; bool z, n, c, v; } call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C;
+typedef struct { u32 packed_status, out_tile, out_position, out_extra, out_saved_first, out_saved_second; bool z, n, c, v; } call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C;
 /* register form: generated wrapper: sprite_queueTwoOamEntries_81205C0 has no typed C interface yet */
 static inline call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C call_sprite_queueTwoOamEntries_81205C0_sub_812068C(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -6316,7 +6316,7 @@ static inline call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C call_spr
     return (call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C){ R0, R1, R2, R3, R4, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C;
+typedef struct { u32 out_first, out_second, out_third, out_fourth; } call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C;
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
 static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C call_sprite_queueOamEntryThunk_802FE28_sub_812068C(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -6327,22 +6327,24 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C call_spr
     return (call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C){ R4, R5, R6, R7 };
 }
 
-#define FOLLOWUP_TILE_OFFSET 0x16   /* added to the tile argument for the extra OAM entry */
-#define SECOND_PAIR_STEP     8      /* added to the upper halfword of the packed position */
+enum {
+    FOLLOWUP_TILE_DELTA = 0x16,   /* added to the tile argument for the extra OAM entry */
+    SECOND_PAIR_STEP = 8          /* added to the upper halfword of the packed position */
+};
 
 /* Queue two sprite pairs side by side. The first pair uses first_gfx at the given
  * packed position. If it returns a non-negative value, one extra OAM entry is queued
  * with that value. The second pair uses second_gfx, placed from the same value with
  * its upper halfword moved on by 8.
- * The results (r0-r3 and flags) are those left by the last queue call. */
+ * The results and flags are those left by the last queue call. */
 static void queue_two_sprite_pairs(u32 first_gfx, u32 tile, u32 position, u32 second_gfx) {
-    u32 first_end = call_sprite_queueTwoOamEntries_81205C0_sub_812068C(first_gfx, tile, position, 1).r0;
+    u32 first_status = call_sprite_queueTwoOamEntries_81205C0_sub_812068C(first_gfx, tile, position, 1).packed_status;
 
-    if ((s32)first_end >= 0)
-        call_sprite_queueOamEntryThunk_802FE28_sub_812068C(first_end, tile + FOLLOWUP_TILE_OFFSET, 0, 1);
+    if ((s32)first_status >= 0)
+        call_sprite_queueOamEntryThunk_802FE28_sub_812068C(first_status, tile + FOLLOWUP_TILE_DELTA, 0, 1);
 
-    u32 low_half = first_end & 0xFFFF;
-    u32 high_half = ((s32)first_end >> 16) + SECOND_PAIR_STEP;
+    u32 low_half = first_status & 0xFFFF;
+    u32 high_half = (first_status >> 16) + SECOND_PAIR_STEP;
     u32 second_position = (high_half << 16) | low_half;
 
     call_sprite_queueTwoOamEntries_81205C0_sub_812068C(second_gfx, tile, second_position, 1);

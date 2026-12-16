@@ -14145,7 +14145,7 @@ Next battle_spawnPanelAheadIfSolid_80BAEDC(void) {
 
 /* ── battle_changeAllSolidPanelsEffect_80BAF06 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_object_isPanelSolid_result_sub_80BAF06;
+typedef struct { u32 solid, panel_params, panel_aux; } call_object_isPanelSolid_result_sub_80BAF06;
 /* register form: generated wrapper: object_isPanelSolid has no typed C interface yet */
 static inline call_object_isPanelSolid_result_sub_80BAF06 call_object_isPanelSolid_sub_80BAF06(u32 r0, u32 r1) {
     R0 = r0;
@@ -14154,7 +14154,7 @@ static inline call_object_isPanelSolid_result_sub_80BAF06 call_object_isPanelSol
     return (call_object_isPanelSolid_result_sub_80BAF06){ R0, R2, R3 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_object_setPanelType_result_sub_80BAF06;
+typedef struct { u32 type_out_a, type_out_b, type_out_c, type_out_d, panel_context; } call_object_setPanelType_result_sub_80BAF06;
 /* register form: generated wrapper: object_setPanelType has no typed C interface yet */
 static inline call_object_setPanelType_result_sub_80BAF06 call_object_setPanelType_sub_80BAF06(u32 r0, u32 r1, u32 r2, u32 r7) {
     R0 = r0;
@@ -14165,7 +14165,7 @@ static inline call_object_setPanelType_result_sub_80BAF06 call_object_setPanelTy
     return (call_object_setPanelType_result_sub_80BAF06){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_80BAF06;
+typedef struct { u32 pixel_x, pixel_y; } call_object_getCoordinatesForPanels_result_sub_80BAF06;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
 static inline call_object_getCoordinatesForPanels_result_sub_80BAF06 call_object_getCoordinatesForPanels_sub_80BAF06(u32 r0, u32 r1) {
     R0 = r0;
@@ -14174,7 +14174,7 @@ static inline call_object_getCoordinatesForPanels_result_sub_80BAF06 call_object
     return (call_object_getCoordinatesForPanels_result_sub_80BAF06){ R0, R1 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r7; } call_spawn_t1_0x0_EffectObject_result_sub_80BAF06;
+typedef struct { u32 spawned_object, spawn_out_a, spawn_out_b, spawn_out_c, panel_context; } call_spawn_t1_0x0_EffectObject_result_sub_80BAF06;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result_sub_80BAF06 call_spawn_t1_0x0_EffectObject_sub_80BAF06(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -14196,35 +14196,36 @@ enum {
 };
 
 /* Turn every solid panel of the field into panel type 6, with an effect on each one.
- * Returns the value left in r1: what the effect spawn left there if the last
- * panel was solid, otherwise that panel's row. */
-static u32 change_all_solid_panels(u32 r7) {
-    u32 last_r1 = 0;
+ * Returns the last value: the spawned effect object if the last panel was solid,
+ * otherwise that panel's row. */
+static u32 change_all_solid_panels(u32 panel_context) {
+    u32 last_value = 0;
 
     for (s32 x = FIRST_PANEL_X; x <= LAST_PANEL_X; x++) {
         for (s32 y = FIRST_PANEL_Y; y <= LAST_PANEL_Y; y++) {
-            last_r1 = y;
-            if (call_object_isPanelSolid_sub_80BAF06(x, y).r0 == 0)
+            last_value = y;
+            if (call_object_isPanelSolid_sub_80BAF06(x, y).solid == 0)
                 continue;
 
-            r7 = call_object_setPanelType_sub_80BAF06(x, y, NEW_PANEL_TYPE, r7).r7;
+            panel_context = call_object_setPanelType_sub_80BAF06(x, y, NEW_PANEL_TYPE, panel_context).panel_context;
 
             call_object_getCoordinatesForPanels_result_sub_80BAF06 pos =
                 call_object_getCoordinatesForPanels_sub_80BAF06(x, y);
             call_spawn_t1_0x0_EffectObject_result_sub_80BAF06 effect =
-                call_spawn_t1_0x0_EffectObject_sub_80BAF06(pos.r0, pos.r1, EFFECT_HEIGHT, EFFECT_PARAMS);
-            last_r1 = effect.r1;
-            r7 = effect.r7;
+                call_spawn_t1_0x0_EffectObject_sub_80BAF06(pos.pixel_x, pos.pixel_y, EFFECT_HEIGHT, EFFECT_PARAMS);
+            last_value = effect.spawned_object;
+            panel_context = effect.panel_context;
         }
     }
-    return last_r1;
+    return last_value;
 }
 
-/* battle_changeAllSolidPanelsEffect_80BAF06(r7, r10) -> r1; r2, r3, r5, r7 are left by the callees, r4 and r6 are kept */
+/* Adapter: the panel context comes in with the call, the result goes back out;
+ * the effect spawn's parameter slot is restored afterwards, and the toolkit is not passed on. */
 Next battle_changeAllSolidPanelsEffect_80BAF06(void) {
-    u32 saved_r4 = R4;   /* the effect spawn takes its parameters in r4 */
+    u32 saved_effect_param = R4;
     R1 = change_all_solid_panels(R7);
-    R4 = saved_r4;
+    R4 = saved_effect_param;
     RETURN_TO_CALLER();
 }
 
@@ -61333,7 +61334,7 @@ Next battle_refreshObjectCollisionFromExtraVars_80C6AB8(void) {
 
 /* ── spawn_t3_0x12_80C6ADA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_spawn_t3_0x12_80C6ADA;
+typedef struct { u32 spawn_extra_a, handle, spawn_extra_b, spawn_extra_c; } call_object_spawnType3_result_spawn_t3_0x12_80C6ADA;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_spawn_t3_0x12_80C6ADA call_object_spawnType3_spawn_t3_0x12_80C6ADA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -61345,7 +61346,7 @@ static inline call_object_spawnType3_result_spawn_t3_0x12_80C6ADA call_object_sp
     return (call_object_spawnType3_result_spawn_t3_0x12_80C6ADA){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result;
+typedef struct { u32 result; } call_BasicBattleObjectInitialize_result;
 /* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
 static inline call_BasicBattleObjectInitialize_result call_BasicBattleObjectInitialize(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
     R0 = r0;
@@ -61360,59 +61361,57 @@ static inline call_BasicBattleObjectInitialize_result call_BasicBattleObjectInit
 
 /* spawn_t3_0x12_80C6ADA (080C6ADA): spawn a type-3 object with ID 0x12, then
  * initialize it with BasicBattleObjectInitialize if the spawn returned a
- * nonzero handle in r5.
+ * nonzero handle.
  *
- * Entry: r0-r2 are saved and r3/r4 are passed through unchanged. After the spawn
- * the original restores r1-r3 and r5 from the stack, so r1 = entry r0,
- * r2 = entry r1, r3 = entry r2, r5 = entry r5, whatever the spawn returned. */
+ * The original saves its first three arguments and restores them after the
+ * spawn, so the outputs carry the entry values back, whatever the spawn
+ * returned. */
 
 #define OBJECT_SPAWN_TYPE3_ID 0x12
 
 typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    u32 r5;
-    u32 r7;
+    u32 out_first;
+    u32 out_second;
+    u32 out_third;
+    u32 out_init_arg;
+    u32 out_spawn_extra;
 } SpawnT3Result;
 
-static SpawnT3Result spawn_t3_then_init(u32 saved_r0, u32 saved_r1, u32 saved_r2,
-                                        u32 arg3, u32 arg4, u32 saved_r5) {
+static SpawnT3Result spawn_t3_then_init(u32 owner_obj, u32 spawn_a, u32 spawn_b,
+                                        u32 arg3, u32 arg4, u32 init_arg) {
     call_object_spawnType3_result_spawn_t3_0x12_80C6ADA spawned =
-        call_object_spawnType3_spawn_t3_0x12_80C6ADA(OBJECT_SPAWN_TYPE3_ID, saved_r1, saved_r2, arg3, arg4);
+        call_object_spawnType3_spawn_t3_0x12_80C6ADA(OBJECT_SPAWN_TYPE3_ID, spawn_a, spawn_b, arg3, arg4);
 
-    /* Values restored from the stack, which the spawn call does not change. */
+    /* Values restored from the saved arguments, which the spawn does not change. */
     SpawnT3Result out;
-    out.r1 = saved_r0;
-    out.r2 = saved_r1;
-    out.r3 = saved_r2;
-    out.r5 = saved_r5;
-    out.r7 = spawned.r7;
+    out.out_first = owner_obj;
+    out.out_second = spawn_a;
+    out.out_third = spawn_b;
+    out.out_init_arg = init_arg;
+    out.out_spawn_extra = spawned.spawn_extra_c;
 
-    /* The original branches on the flags from `mov r0, r5` (the spawn's r5).
-     * Zero means nothing was spawned, so skip the initialization. */
-    if (spawned.r5 != 0) {
-        /* r0 = spawn handle, r1-r3 = saved entry r0-r2, r5 = saved entry r5,
-         * r6 = r6 as returned by the spawn. */
+    /* Zero handle means nothing was spawned, so skip the initialization. */
+    if (spawned.handle != 0) {
+        /* Initialize the new object: handle first, then the saved arguments,
+         * then the extra value the spawn returned. */
         call_BasicBattleObjectInitialize_result init =
-            call_BasicBattleObjectInitialize(spawned.r5, saved_r0, saved_r1, saved_r2,
-                                             saved_r5, spawned.r6);
-        /* Only r1 is visible through the wrapper. The original's r2, r3, r5 and r7
-         * after this call are whatever BasicBattleObjectInitialize leaves, so
-         * they keep the values set above. */
-        out.r1 = init.r1;
+            call_BasicBattleObjectInitialize(spawned.handle, owner_obj, spawn_a, spawn_b,
+                                             init_arg, spawned.spawn_extra_b);
+        /* Only the first result is visible through the wrapper; the other
+         * outputs keep the values set above. */
+        out.out_first = init.result;
     }
     return out;
 }
 
-/* spawn_t3_0x12_80C6ADA: r0 r1 r2 r3 r4 r5 r6 lr in, r1 r2 r3 r5 r7 out */
+/* spawn_t3_0x12_80C6ADA: six arguments in, five results out */
 Next spawn_t3_0x12_80C6ADA(void) {
     SpawnT3Result out = spawn_t3_then_init(R0, R1, R2, R3, R4, R5);
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
-    R5 = out.r5;
-    R7 = out.r7;
+    R1 = out.out_first;
+    R2 = out.out_second;
+    R3 = out.out_third;
+    R5 = out.out_init_arg;
+    R7 = out.out_spawn_extra;
     RETURN_TO_CALLER();
 }
 

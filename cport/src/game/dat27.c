@@ -298,7 +298,7 @@ Next get_areAllKeyIconsEarned(void) {
 
 /* ── sub_8097580 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_clear_gameStateForNewScene_result;
+typedef struct { u32 value1, value2, value3, value4, value5, value7, value8, value9, value10, value11, value12; } call_clear_gameStateForNewScene_result;
 /* register form: generated wrapper: clear_gameStateForNewScene has no typed C interface yet */
 static inline call_clear_gameStateForNewScene_result call_clear_gameStateForNewScene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -311,13 +311,14 @@ static inline call_clear_gameStateForNewScene_result call_clear_gameStateForNewS
     return (call_clear_gameStateForNewScene_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
 }
 
-/* Reset the game state ahead of a new scene. Always returns 0 (so Z is set for the caller). */
-static u32 clear_state_for_new_scene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    call_clear_gameStateForNewScene(r4, r6, r7, r9, r11, r12);
+/* Reset the game state ahead of a new scene. Always returns 0 (so Z is set for the caller).
+ * The five scene arguments are forwarded unchanged; their meaning is not recorded yet. */
+static u32 clear_state_for_new_scene(u32 scene_arg0, u32 scene_arg1, u32 scene_arg2, u32 scene_arg3, u32 scene_arg4, u32 scene_arg5) {
+    call_clear_gameStateForNewScene(scene_arg0, scene_arg1, scene_arg2, scene_arg3, scene_arg4, scene_arg5);
     return 0;
 }
 
-/* sub_8097580(r4, r6, r7, r9, r11, r12: passed on to the clear routine) -> r0 = 0, flags from it */
+/* cutscene_resetGameStateForScene_8097580: passes its six scene arguments on to the clear routine -> r0 = 0, flags from it */
 Next sub_8097580(void) {
     R0 = clear_state_for_new_scene(R4, R6, R7, R9, R11, R12);
     SET_FLAGS_NZ(R0);

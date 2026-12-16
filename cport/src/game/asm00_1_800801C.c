@@ -4845,21 +4845,21 @@ Next battle_isBattleOver(void) {
 
 /* ── battle_checkNaviFreeze_800A1D0 ── */
 /* register form: calls battle_isTimeStop outside this file, which has no typed C interface yet */
-static bool time_is_stopped(u32 *r1_out) {
+bool time_is_stopped(u32 *r1_out) {
     GUEST_CALL(battle_isTimeStop);
     *r1_out = R1;                /* callee modifies r1; caller never overwrites before returning */
     return !ZERO_FLAG();         /* bne taken when Z=0 → time is stopped */
 }
 
 /* register form: calls battle_isBattleOver outside this file, which has no typed C interface yet */
-static bool battle_is_over(u32 *r1_out) {
+bool battle_is_over(u32 *r1_out) {
     GUEST_CALL(battle_isBattleOver);
     *r1_out = R1;
     return R0 != 0;             /* tst r0, r0; bne → non-zero means the battle ended */
 }
 
 /* register form: calls GetBattleNaviStatsByte outside this file, which has no typed C interface yet */
-static u32 get_navi_stat_byte(u32 navi, u32 offset) {
+u32 get_navi_stat_byte(u32 navi, u32 offset) {
     R0 = navi;
     R1 = offset;
     GUEST_CALL(GetBattleNaviStatsByte);
@@ -4883,48 +4883,46 @@ static u32 get_battle_flags(void) {
 
 struct FreezeResult {
     u32 active;   /* 1 = freeze/slowdown condition is in effect, 0 = not */
-    u32 mask;     /* r1: flag bit used, or callee-passthrough value on early exits */
+    u32 bit_mask; /* flag bit that was checked, or the last callee value on early exits */
 };
 
 /* Determine whether the battle navi freeze/slowdown condition is active.
  * Checks the player's and enemy's status byte (0x17 or 0x18 = frozen/stopped),
  * then verifies the corresponding battle flag bit.
- * r1_in is passed through on early-exit paths (callee overwrites it in practice). */
-static struct FreezeResult check_navi_freeze(u32 r1_in) {
-    u32 r1 = r1_in;
+ * The incoming value is passed through on early-exit paths when no callee replaces it. */
+static struct FreezeResult check_navi_freeze(u32 incoming_value) {
+    u32 last_value = incoming_value;
 
     /* If time is stopped, the freeze check is irrelevant – bail out. */
-    if (time_is_stopped(&r1))
-        return (struct FreezeResult){ 0, r1 };
+    if (time_is_stopped(&last_value))
+        return (struct FreezeResult){ 0, last_value };
 
     /* If the battle already ended, same early exit. */
-    if (battle_is_over(&r1))
-        return (struct FreezeResult){ 0, r1 };
+    if (battle_is_over(&last_value))
+        return (struct FreezeResult){ 0, last_value };
 
     /* Player navi (index 0) must have freeze status 0x17 or 0x18,
      * or else check enemy navi (index 1) for the same values.
      * Neither matching → skip the bit-2 check and go straight to bit-0x10 check. */
-    u32 pstat = get_navi_stat_byte(0, STAT_BYTE);
-    bool any_freeze = (pstat == STAT_FREEZE_1 || pstat == STAT_FREEZE_2);
+    u32 player_status = get_navi_stat_byte(0, STAT_BYTE);
+    bool any_freeze = (player_status == STAT_FREEZE_1 || player_status == STAT_FREEZE_2);
 
     if (!any_freeze) {
-        u32 estat = get_navi_stat_byte(1, STAT_BYTE);
-        any_freeze = (estat == STAT_FREEZE_1 || estat == STAT_FREEZE_2);
+        u32 enemy_status = get_navi_stat_byte(1, STAT_BYTE);
+        any_freeze = (enemy_status == STAT_FREEZE_1 || enemy_status == STAT_FREEZE_2);
     }
 
     /* Path A: at least one navi has freeze status – check FLAG_FREEZE (bit 1). */
     if (any_freeze) {
-        r1 = FLAG_FREEZE;
-        u32 flags = get_battle_flags();
-        if (flags & FLAG_FREEZE)
+        u32 freeze_flags = get_battle_flags();
+        if (freeze_flags & FLAG_FREEZE)
             return (struct FreezeResult){ 1, FLAG_FREEZE };
         /* Bit not set – fall through to the slowdown check. */
     }
 
     /* Path B: check FLAG_SLOWDOWN (bit 4). */
-    r1 = FLAG_SLOWDOWN;
-    u32 flags = get_battle_flags();
-    if (flags & FLAG_SLOWDOWN)
+    u32 slowdown_flags = get_battle_flags();
+    if (slowdown_flags & FLAG_SLOWDOWN)
         return (struct FreezeResult){ 1, FLAG_SLOWDOWN };
 
     return (struct FreezeResult){ 0, FLAG_SLOWDOWN };
@@ -4934,7 +4932,7 @@ static struct FreezeResult check_navi_freeze(u32 r1_in) {
 Next battle_checkNaviFreeze_800A1D0(void) {
     struct FreezeResult res = check_navi_freeze(R1);
     R0 = res.active;
-    R1 = res.mask;
+    R1 = res.bit_mask;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5288,14 +5286,14 @@ static inline u32 call_GetBattleMode_pet_getCurNaviStatusPair_800A506(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506;
+typedef struct { u32 navi, game_state; } call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506 call_GetCurPETNavi_pet_getCurNaviStatusPair_800A506(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3, r4, r6; } call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPair_800A506;
+typedef struct { u32 stat_value, scratch, kept_first, kept_second; } call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPair_800A506;
 /* register form: generated wrapper: battle_getNaviStatsByte_800A540 has no typed C interface yet */
 static inline call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPair_800A506 call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(u32 r0, u32 r1) {
     R0 = r0;
@@ -5306,14 +5304,14 @@ static inline call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPa
 
 /* pet_getCurNaviStatusPair_800A506: 0800A506-0800A540 THUMB, bn6f asm00_1.s:16760
  *
- * In battle mode 1 it returns 0xFF/0xFF. Otherwise it reads the navi's slot value
- * and returns two stat bytes taken from offsets derived from that slot.
+ * In battle mode 1 both status bytes are 0xFF. Otherwise it reads which status
+ * pair the current PET navi has selected and returns that pair's two stat bytes.
  *
- * Flags: N and Z follow the returned r1 on both paths. The original sets C and V
- * from `cmp r0, #1` only on the battle-mode-1 path. On the other path it leaves
- * whatever the last callee left in C and V, and that state is not visible here.
- * The adapter therefore sets C and V from the mode comparison, which is exact on
- * the battle-mode-1 path only. */
+ * Flags: N and Z follow the second status byte on both paths. The original sets
+ * C and V from the battle mode comparison only on the battle-mode-1 path. On the
+ * other path it leaves whatever the last callee left in C and V, and that state
+ * is not visible here. The adapter therefore sets C and V from the mode
+ * comparison, which is exact on the battle-mode-1 path only. */
 
 #define BATTLE_MODE_SPECIAL   1
 #define NO_NAVI_STAT          0xFF
@@ -5322,8 +5320,8 @@ static inline call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPa
 #define STAT_INDEX_PAIR_B     0x57
 
 struct navi_status_pair {
-    u32 r0;           /* first stat byte */
-    u32 r1;           /* second stat byte */
+    u32 low;          /* first stat byte */
+    u32 high;         /* second stat byte */
     u32 battle_mode;  /* GetBattleMode result, used for the C/V flags */
 };
 
@@ -5332,25 +5330,25 @@ static struct navi_status_pair get_navi_status_pair(void) {
 
     pair.battle_mode = call_GetBattleMode_pet_getCurNaviStatusPair_800A506();
     if (pair.battle_mode == BATTLE_MODE_SPECIAL) {
-        pair.r0 = NO_NAVI_STAT;
-        pair.r1 = NO_NAVI_STAT;
+        pair.low = NO_NAVI_STAT;
+        pair.high = NO_NAVI_STAT;
         return pair;
     }
 
-    u32 navi = call_GetCurPETNavi_pet_getCurNaviStatusPair_800A506().r0;
-    u32 slot = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_SLOT).r0;
-    u32 offset = slot << 1;
+    u32 navi = call_GetCurPETNavi_pet_getCurNaviStatusPair_800A506().navi;
+    u32 slot = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_SLOT).stat_value;
+    u32 offset = slot << 1;  /* each slot holds two stat bytes */
 
-    pair.r0 = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_PAIR_A + offset).r0;
-    pair.r1 = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_PAIR_B + offset).r0;
+    pair.low = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_PAIR_A + offset).stat_value;
+    pair.high = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_PAIR_B + offset).stat_value;
     return pair;
 }
 
 /* sub_800A506(r10 = context) -> r0, r1; flags from r1 */
 Next pet_getCurNaviStatusPair_800A506(void) {
     struct navi_status_pair pair = get_navi_status_pair();
-    R0 = pair.r0;
-    R1 = pair.r1;
+    R0 = pair.low;
+    R1 = pair.high;
     SET_FLAGS_CMP(pair.battle_mode, BATTLE_MODE_SPECIAL);
     SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();

@@ -11,8 +11,8 @@
 /* ── chatbox_uncompMapTextArchives_803FD08 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: chatbox_selectCompTextByMap_8040730 has no typed C interface yet */
-static inline u32 call_chatbox_selectCompTextByMap_8040730(u32 r0) {
-    R0 = r0;
+static inline u32 call_chatbox_selectCompTextByMap_8040730(u32 text_slot) {
+    R0 = text_slot;
     GUEST_CALL(chatbox_selectCompTextByMap_8040730);
     return R0;
 }
@@ -23,7 +23,7 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
     lz77_uncomp_read_normal_write8(src, dest);
 }
 
-typedef struct { u32 r0, r2, r3; } call_chatbox_selectCompTextByMap_8040794_result;
+typedef struct { u32 archive, progress_byte, table; } call_chatbox_selectCompTextByMap_8040794_result;
 /* register form: generated wrapper: chatbox_selectCompTextByMap_8040794 has no typed C interface yet */
 static inline call_chatbox_selectCompTextByMap_8040794_result call_chatbox_selectCompTextByMap_8040794(void) {
     GUEST_CALL(chatbox_selectCompTextByMap_8040794);
@@ -37,21 +37,21 @@ static inline u32 call_chatbox_selectCompTextByMap_80407C8(void) {
 }
 
 /* Decompress the three map text archives into their destination buffers.
- * The original never changes r5, so it is passed in and returned unchanged. */
-static u32 chatbox_uncomp_map_text_archives(u32 r5) {
-    /* Archive A: CompText for map index 0 -> eDecompressedTextArchive202DA00 */
+ * The original never changes the output value it is given, so it is passed in and returned unchanged. */
+static u32 chatbox_uncomp_map_text_archives(u32 unchanged_value) {
+    /* Archive A: CompText for slot 0 -> eDecompressedTextArchive202DA00 */
     u32 comp_text_a = call_chatbox_selectCompTextByMap_8040730(0);
     call_SWI_LZ77UnCompReadNormalWrite8bit(comp_text_a, A_eDecompressedTextArchive202DA00);
 
     /* Archive B: current CompText -> DecompressionBuf2033400 */
-    u32 comp_text_b = call_chatbox_selectCompTextByMap_8040794().r0;
+    u32 comp_text_b = call_chatbox_selectCompTextByMap_8040794().archive;
     call_SWI_LZ77UnCompReadNormalWrite8bit(comp_text_b, A_DecompressionBuf2033400);
 
     /* Archive C: text script archive -> eDecompressedTextArchive202FA00 */
     u32 comp_text_c = call_chatbox_selectCompTextByMap_80407C8();
     call_SWI_LZ77UnCompReadNormalWrite8bit(comp_text_c, A_eDecompressedTextArchive202FA00);
 
-    return r5;
+    return unchanged_value;
 }
 
 /* chatbox_uncompMapTextArchives_803FD08: 0803FD08-0803FD3C THUMB, bn6f chatbox.s:7

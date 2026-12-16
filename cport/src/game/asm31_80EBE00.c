@@ -19521,7 +19521,7 @@ Next battle_setAIAttackDamage_80FDFE4(void) {
 
 /* ── sub_80FE05C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_battle_aiGetVersionedTableEntry_800FE12_result_sub_80FE05C;
+typedef struct { u32 value, aux; } call_battle_aiGetVersionedTableEntry_800FE12_result_sub_80FE05C;
 /* register form: generated wrapper: battle_aiGetVersionedTableEntry_800FE12 has no typed C interface yet */
 static inline call_battle_aiGetVersionedTableEntry_800FE12_result_sub_80FE05C call_battle_aiGetVersionedTableEntry_800FE12_sub_80FE05C(u32 r0, u32 r5) {
     R0 = r0;
@@ -19538,9 +19538,9 @@ static inline call_battle_aiGetVersionedTableEntry_800FE12_result_sub_80FE05C ca
  * low halfword goes in the high half. */
 static u32 ai_lookup_packed(u32 index, u32 mode) {
     u32 first = call_battle_aiGetVersionedTableEntry_800FE12_sub_80FE05C(
-        A_byte_80FE090 + index * AI_ENTRY_SIZE, mode).r0;
+        A_byte_80FE090 + index * AI_ENTRY_SIZE, mode).value;
     u32 second = call_battle_aiGetVersionedTableEntry_800FE12_sub_80FE05C(
-        A_byte_80FE0B4 + index * AI_ENTRY_SIZE, mode).r0;
+        A_byte_80FE0B4 + index * AI_ENTRY_SIZE, mode).value;
     return (second << 16) | first;
 }
 
@@ -25681,7 +25681,7 @@ Next battle_initObjectCombatState(void) {
 
 /* ── battle_endRelatedObject2Anim ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_battle_EndObjectCurrentAnim_80C44D2_result_battle_endRelatedObject2Anim;
+typedef struct { u32 result, leftover_a, leftover_b, leftover_c, leftover_d, leftover_e; bool z, n, c, v; } call_battle_EndObjectCurrentAnim_80C44D2_result_battle_endRelatedObject2Anim;
 /* register form: generated wrapper: battle_EndObjectCurrentAnim_80C44D2 has no typed C interface yet */
 static inline call_battle_EndObjectCurrentAnim_80C44D2_result_battle_endRelatedObject2Anim call_battle_EndObjectCurrentAnim_80C44D2_battle_endRelatedObject2Anim(u32 r0) {
     R0 = r0;
@@ -25689,18 +25689,15 @@ static inline call_battle_EndObjectCurrentAnim_80C44D2_result_battle_endRelatedO
     return (call_battle_EndObjectCurrentAnim_80C44D2_result_battle_endRelatedObject2Anim){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* End the current animation of the battle object's second related object.
- * The result registers and flags are whatever the callee leaves behind. */
-static void end_related_object2_anim(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    BattleObject *related_object = G(BattleObject, object->RelatedObject2Ptr);
-
-    call_battle_EndObjectCurrentAnim_80C44D2_battle_endRelatedObject2Anim((uintptr_t)related_object);
+/* End the current animation of the battle object's second related object (its partner).
+ * The results and flags are whatever the callee leaves behind. */
+static void end_related_object2_anim(BattleObject *object) {
+    call_battle_EndObjectCurrentAnim_80C44D2_battle_endRelatedObject2Anim(object->RelatedObject2Ptr);
 }
 
 /* battle_endRelatedObject2Anim(r5 = battle object) */
 Next battle_endRelatedObject2Anim(void) {
-    end_related_object2_anim(R5);
+    end_related_object2_anim(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -2099,16 +2099,17 @@ static void continue_script_pointer_validation(u32 script_ptr, u32 script_byte) 
     GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
 }
 
-/* Fetch the byte at the script pointer, then validate it. */
-static void read_and_validate_script_byte(u32 script_ptr) {
-    u8 script_byte = LD8(script_ptr);
+/* Fetch the byte at the script pointer, then validate it.
+ * The validation routine takes the pointer as a game address, so both forms are passed in. */
+static void read_and_validate_script_byte(const u8 *script_cursor, u32 script_addr) {
+    u8 script_byte = *script_cursor;
 
-    continue_script_pointer_validation(script_ptr, script_byte);
+    continue_script_pointer_validation(script_addr, script_byte);
 }
 
 /* sub_814E0B4(r2 = script pointer) -> r3, C, V (from the validation routine) */
 Next sub_814E0B4(void) {
-    read_and_validate_script_byte(R2);
+    read_and_validate_script_byte(G(u8, R2), R2);
     RETURN_TO_CALLER();
 }
 

@@ -2535,7 +2535,7 @@ Next battle_aiActorKind_getBeastOutCostBase_800FD0A(void) {
 
 /* ── object_setDefaultCounterTime ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_setCounterTime_result;
+typedef struct { u32 first, second, third, fourth; bool c, v; } call_object_setCounterTime_result;
 /* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
 static inline call_object_setCounterTime_result call_object_setCounterTime(u32 r0, u32 r5) {
     R0 = r0;
@@ -2544,10 +2544,13 @@ static inline call_object_setCounterTime_result call_object_setCounterTime(u32 r
     return (call_object_setCounterTime_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* object_setDefaultCounterTime: sets an object's counter to the default time (0x10).
+/* Default counter time, in frames, given to an object when its counter is reset. */
+enum { DEFAULT_COUNTER_TIME_FRAMES = 0x10 };
+
+/* object_setDefaultCounterTime: sets an object's counter to the default time.
  * The callee's results and flags are left as the wrapper call leaves them. */
 static void set_object_default_counter_time(u32 object) {
-    call_object_setCounterTime(0x10, object);
+    call_object_setCounterTime(DEFAULT_COUNTER_TIME_FRAMES, object);
 }
 
 /* object_setDefaultCounterTime(r5 = object) -> r0..r3, c, v as left by object_setCounterTime */
@@ -5276,7 +5279,7 @@ Next dispatchHandlerById_8010D58(void) {
 
 /* ── battle_objectNameIdToPopupHandler_8010DD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_DispatchEnemyAiRoutine_8010DDA_result;
+typedef struct { u32 ai_result, ai_index, actor_type, aux_a, aux_b, aux_c, aux_d, aux_e, aux_f, aux_g, aux_h; } call_battle_DispatchEnemyAiRoutine_8010DDA_result;
 /* register form: generated wrapper: battle_DispatchEnemyAiRoutine_8010DDA has no typed C interface yet */
 static inline call_battle_DispatchEnemyAiRoutine_8010DDA_result call_battle_DispatchEnemyAiRoutine_8010DDA(u32 r0, u32 r3, u32 r5) {
     R0 = r0;
@@ -5287,16 +5290,16 @@ static inline call_battle_DispatchEnemyAiRoutine_8010DDA_result call_battle_Disp
 }
 
 /* Look up the battle object's NameID and dispatch its enemy AI routine.
- * The callee's results (r0, r3-r12) are left in the guest registers by the wrapper call. */
-static void dispatch_popup_for_object(u32 battle_object_addr, u32 r3_in) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+ * The callee's results are left in the guest registers by the wrapper call. */
+static void dispatch_popup_for_object(u32 object_addr, BattleObject *battle_object, u32 routine_arg) {
     u16 name_id = battle_object->NameID;
-    call_battle_DispatchEnemyAiRoutine_8010DDA(name_id, r3_in, battle_object_addr);
+    call_battle_DispatchEnemyAiRoutine_8010DDA(name_id, routine_arg, object_addr);
 }
 
-/* battle_objectNameIdToPopupHandler_8010DD0(r3, r5) -> callee results; lr returns to caller */
+/* battle_objectNameIdToPopupHandler_8010DD0: takes the battle object address and the routine
+ * argument from the registers; the callee's results are left for the caller. */
 Next battle_objectNameIdToPopupHandler_8010DD0(void) {
-    dispatch_popup_for_object(R5, R3);
+    dispatch_popup_for_object(R5, G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -6120,7 +6123,7 @@ Next dispatchMode_8011268(void) {
 
 /* ── sub_8011312 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_8011344_result;
+typedef struct { u32 result, value1, value2, value3, value4, value5, value6, value7; bool z, n, c, v; } call_sub_8011344_result;
 /* register form: generated wrapper: battle_spawnObj56StoreRelatedObject2 has no typed C interface yet */
 static inline call_sub_8011344_result call_sub_8011344(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
@@ -6132,16 +6135,20 @@ static inline call_sub_8011344_result call_sub_8011344(u32 r0, u32 r1, u32 r2, u
     return (call_sub_8011344_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_8011312 is a pure trampoline: it loads the constant 0x105 into r0 and
- * tail-calls battle_spawnObj56StoreRelatedObject2, passing r1, r2, r3 and r5 through untouched.
- * Every output of this routine (r0-r7, the N/Z/C/V flags and lr) is whatever
- * battle_spawnObj56StoreRelatedObject2 leaves behind, so nothing needs to be passed back explicitly. */
-static void tail_call_sub_8011344(u32 r1, u32 r2, u32 r3, u32 r5)
+/* Spawn parameter that object-56 spawns take as their first argument. Its game-side
+ * meaning is not known yet, so it is named by its role in the call only. */
+enum { OBJ56_SPAWN_PARAM = 0x105 };
+
+/* Spawns an object of type 0x56 (battle_spawnObj56StoreRelatedObject2) and passes the
+ * caller's four arguments through unchanged. Every result of the spawn is returned to
+ * the caller as the spawn leaves it. */
+static void tail_call_sub_8011344(u32 arg_first, u32 arg_second, u32 arg_third, u32 arg_fourth)
 {
-    call_sub_8011344(0x105, r1, r2, r3, r5);
+    call_sub_8011344(OBJ56_SPAWN_PARAM, arg_first, arg_second, arg_third, arg_fourth);
 }
 
-/* sub_8011312(r1, r2, r3, r5) -> r0-r7, nz, c, v, lr (all from battle_spawnObj56StoreRelatedObject2) */
+/* sub_8011312: trampoline to the object-56 spawn with the spawn parameter above.
+ * All outputs (result registers, flags and the return address) come from the spawn. */
 Next sub_8011312(void)
 {
     tail_call_sub_8011344(R1, R2, R3, R5);
@@ -6218,7 +6225,7 @@ Next sub_8011326(void) {
 
 /* ── battle_spawnRelatedObject_10E_8011330 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObj56StoreRelatedObject2_result;
+typedef struct { u32 new_object, out1, out2, out3, out4, out5, out6, out7; bool z, n, c, v; } call_battle_spawnObj56StoreRelatedObject2_result;
 /* register form: generated wrapper: battle_spawnObj56StoreRelatedObject2 has no typed C interface yet */
 static inline call_battle_spawnObj56StoreRelatedObject2_result call_battle_spawnObj56StoreRelatedObject2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
@@ -6230,15 +6237,19 @@ static inline call_battle_spawnObj56StoreRelatedObject2_result call_battle_spawn
     return (call_battle_spawnObj56StoreRelatedObject2_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battle_spawnRelatedObject_10E_8011330: spawn a "related object" via battle_spawnObj56StoreRelatedObject2,
- * passing 0x10E as the first argument (an object/behavior id) and forwarding the
- * caller's r1, r2, r3 and r5 arguments unchanged. The spawned object's registers
- * (r0-r7) are whatever the callee leaves behind; this stub only supplies r0. */
-static void spawn_related_object_fwd(u32 arg1, u32 arg2, u32 arg3, u32 arg5) {
-    call_battle_spawnObj56StoreRelatedObject2(0x10E, arg1, arg2, arg3, arg5);
+/* Object id of the related object that this stub spawns. */
+static const u32 SPAWN_RELATED_OBJECT_ID = 0x10E;
+
+/* battle_spawnRelatedObject_10E_8011330: spawn a related object through
+ * battle_spawnObj56StoreRelatedObject2. The object id is fixed; the caller's
+ * owner and the three following arguments are forwarded unchanged. The spawned
+ * object's registers are whatever the callee leaves behind. */
+static void spawn_related_object_fwd(u32 owner, u32 param2, u32 param3, u32 param5) {
+    call_battle_spawnObj56StoreRelatedObject2(SPAWN_RELATED_OBJECT_ID, owner, param2, param3, param5);
 }
 
-/* battle_spawnRelatedObject_10E_8011330(r1, r2, r3, r5) -> r4-r7 from the callee */
+/* battle_spawnRelatedObject_10E_8011330: the caller's owner and three
+ * arguments are passed on; the results are whatever the callee leaves. */
 Next battle_spawnRelatedObject_10E_8011330(void) {
     spawn_related_object_fwd(R1, R2, R3, R5);
     RETURN_TO_CALLER();
@@ -6355,8 +6366,7 @@ static u32 spawn_t1_object47(u32 spawnArg, u32 packedParam, u32 variant) {
 
 /* Spawn a type-1 battle object (kind 0x47) and attach it to `parent` as its second
  * related object. */
-static void spawn_related_object2(u32 spawnArg, u32 param, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+static void spawn_related_object2(u32 spawnArg, u32 param, BattleObject *parent) {
     u32 packedParam = SPAWN_PARAM_BASE | (param << 16);
     u32 object = spawn_t1_object47(spawnArg, packedParam, SPAWN_VARIANT);
 
@@ -6365,7 +6375,7 @@ static void spawn_related_object2(u32 spawnArg, u32 param, u32 parent_addr) {
 
 /* battle_spawnRelatedObject2Arg4(r1 = spawner arg, r2 = halfword param, r5 = battle object) */
 Next battle_spawnRelatedObject2Arg4(void) {
-    spawn_related_object2(R1, R2, R5);
+    spawn_related_object2(R1, R2, G(BattleObject, R5));
     SET_FLAGS_CMP(SPAWN_VARIANT, 0);
     RETURN_TO_CALLER();
 }
@@ -6395,8 +6405,7 @@ static u32 spawn_t1_0x47_with_params(u32 spawnArg, u32 params, u32 variant) {
 
 /* Spawn a t1 battle object (kind 0x47) carrying the caller's halfword parameter and
  * remember it as the battle object's second related object. Returns the spawned object. */
-static u32 spawn_related_object2_variant6(u32 spawnArg, u32 param, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 spawn_related_object2_variant6(u32 spawnArg, u32 param, BattleObject *object) {
     u32 params = RELATED_SPAWN_PARAMS | (param << 16);
     u32 spawned = spawn_t1_0x47_with_params(spawnArg, params, RELATED_VARIANT_6);
 
@@ -6406,7 +6415,7 @@ static u32 spawn_related_object2_variant6(u32 spawnArg, u32 param, u32 object_ad
 
 /* battle_spawnRelatedObject2Variant6_801135A(r1 = spawner arg, r2 = halfword param, r5 = battle object) -> r0 = spawned object */
 Next battle_spawnRelatedObject2Variant6_801135A(void) {
-    R0 = spawn_related_object2_variant6(R1, R2, R5);
+    R0 = spawn_related_object2_variant6(R1, R2, G(BattleObject, R5));
     SET_FLAGS_CMP(RELATED_VARIANT_6, 0);  /* the original ends on "cmp variant, #0" */
     RETURN_TO_CALLER();
 }
@@ -6440,9 +6449,8 @@ static u32 spawn_type47_object(u32 spawner_arg, u32 variant, u32 params) {
 
 /* Spawn a type 1 battle object (kind 0x47) and link it to `object` as its second related object.
  * Unlike the variant 0 entry, this one does not go on to call object_setFlag. */
-static void spawn_related_object2_variant8(u32 object_addr, u32 spawner_arg, u32 param) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 params = RELATED_OBJECT_PARAMS_LOW | (param << 16);
+static void spawn_related_object2_variant8(BattleObject *object, u32 spawner_arg, u32 halfword_param) {
+    u32 params = RELATED_OBJECT_PARAMS_LOW | (halfword_param << 16);
     u32 spawned = spawn_type47_object(spawner_arg, RELATED_OBJECT_VARIANT, params);
 
     object->RelatedObject2Ptr = spawned;
@@ -6450,7 +6458,7 @@ static void spawn_related_object2_variant8(u32 object_addr, u32 spawner_arg, u32
 
 /* battle_spawnRelatedObject2Variant8_801135E(r1 = spawner arg, r2 = halfword param, r5 = battle object) -> c, v */
 Next battle_spawnRelatedObject2Variant8_801135E(void) {
-    spawn_related_object2_variant8(R5, R1, R2);
+    spawn_related_object2_variant8(G(BattleObject, R5), R1, R2);
     SET_FLAGS_CMP(RELATED_OBJECT_VARIANT, 0);   /* the original ends on `cmp variant, #0` */
     RETURN_TO_CALLER();
 }
@@ -6479,18 +6487,18 @@ static u32 spawn_t1_object_0x47(u32 arg1, u32 params, u32 variant) {
 
 /* Spawn the type-1 object (kind 0x47) and link it to the calling battle object
  * as its second related object. Returns the spawned object. */
-static u32 spawn_related_object2_sub_8011362(u32 arg1, u32 halfwordParam, u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static u32 spawn_related_object2_sub_8011362(u32 spawnerArg, u32 halfwordParam, BattleObject *battleObject) {
     u32 params = SPAWN_PARAM_BASE_sub_8011362 | (halfwordParam << 16);
-    u32 spawned = spawn_t1_object_0x47(arg1, params, SPAWN_VARIANT_sub_8011362);
+    u32 spawned = spawn_t1_object_0x47(spawnerArg, params, SPAWN_VARIANT_sub_8011362);
 
     battleObject->RelatedObject2Ptr = spawned;
     return spawned;
 }
 
-/* battle_spawnRelatedObject2Variant10_8011362(r1 = spawner arg, r2 = halfword param, r5 = battle object) -> r0 = spawned object */
+/* Entry point: spawns the variant-10 object for the calling battle object.
+ * Returns the spawned object in the result register. */
 Next battle_spawnRelatedObject2Variant10_8011362(void) {
-    R0 = spawn_related_object2_sub_8011362(R1, R2, R5);
+    R0 = spawn_related_object2_sub_8011362(R1, R2, G(BattleObject, R5));
     SET_FLAGS_CMP(SPAWN_VARIANT_sub_8011362, 0);
     RETURN_TO_CALLER();
 }

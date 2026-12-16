@@ -2860,7 +2860,7 @@ Next petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
 
 /* ── pet_addCurNaviStat0x3ECapped_803CF3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C;
+typedef struct { u32 value, extra; } call_GetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C;
 /* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
 static inline call_GetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C call_GetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(u32 r0, u32 r1) {
     R0 = r0;
@@ -2869,7 +2869,7 @@ static inline call_GetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_8
     return (call_GetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C){ R0, R3 };
 }
 
-typedef struct { u32 r2; } call_SetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C;
+typedef struct { u32 value; } call_SetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C;
 /* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
 static inline call_SetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C call_SetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2879,7 +2879,7 @@ static inline call_SetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_8
     return (call_SetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C){ R2 };
 }
 
-typedef struct { u32 r8, r9, r10, r11, r12; } call_pet_addCurNaviHPCapped_result;
+typedef struct { u32 result_a, result_b, result_c, result_d, result_e; } call_pet_addCurNaviHPCapped_result;
 /* register form: generated wrapper: pet_addCurNaviHPCapped has no typed C interface yet */
 static inline call_pet_addCurNaviHPCapped_result call_pet_addCurNaviHPCapped(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -2902,53 +2902,37 @@ static inline call_pet_addCurNaviHPCapped_result call_pet_addCurNaviHPCapped(u32
 #define NAVI_ID_GATE       0x70    /* only this navi id gets the bump */
 #define PLAYER_NAVI        0       /* the wrappers always act on navi 0 */
 
-typedef struct {
-    u32 r8, r9, r10, r11, r12;
-} PetHpRegs;
-
 /* Adds amount * 20 to the player navi's current HP, capped at 1000, then runs the
- * follow-up HP routine. If navi_id is not the gate id, nothing changes and the
- * high registers are returned as they came in. */
-static PetHpRegs add_navi_hp_stat(u32 amount, u32 navi_id, u32 r5_in,
-                                  u32 r8_in, u32 r9_in, u32 r10_in,
-                                  u32 r11_in, u32 r12_in)
+ * follow-up HP routine. If navi_id is not the gate id, nothing changes. The follow-up
+ * routine leaves its results in the CPU state itself, so nothing is returned here. */
+static void add_navi_hp_stat(u32 amount, u32 navi_id,
+                             u32 pass_through_a, u32 pass_through_b,
+                             u32 pass_through_c, u32 pass_through_d)
 {
-    PetHpRegs unchanged = { r8_in, r9_in, r10_in, r11_in, r12_in };
     u32 hp_gain;
+    u32 current_hp;
     u32 new_hp;
-    call_pet_addCurNaviHPCapped_result callee;
-    PetHpRegs out;
 
     if (navi_id != NAVI_ID_GATE)
-        return unchanged;
+        return;
 
     hp_gain = NAVI_HP_PER_UNIT * amount;
-    new_hp = call_GetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(PLAYER_NAVI, NAVI_STAT_CUR_HP_pet_addCurNaviStat0x3ECapped_803CF3C).r0 + hp_gain;
+    current_hp = call_GetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(PLAYER_NAVI, NAVI_STAT_CUR_HP_pet_addCurNaviStat0x3ECapped_803CF3C).value;
+    new_hp = current_hp + hp_gain;
     if ((s32)new_hp > NAVI_HP_CAP)
         new_hp = NAVI_HP_CAP;
 
     call_SetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(PLAYER_NAVI, NAVI_STAT_CUR_HP_pet_addCurNaviStat0x3ECapped_803CF3C, new_hp);
 
-    callee = call_pet_addCurNaviHPCapped(new_hp, hp_gain, PLAYER_NAVI, r5_in,
-                                         new_hp, hp_gain, r9_in, r11_in, r12_in);
-    out.r8 = callee.r8;
-    out.r9 = callee.r9;
-    out.r10 = callee.r10;
-    out.r11 = callee.r11;
-    out.r12 = callee.r12;
-    return out;
+    call_pet_addCurNaviHPCapped(new_hp, hp_gain, PLAYER_NAVI, pass_through_a,
+                                new_hp, hp_gain, pass_through_b, pass_through_c, pass_through_d);
 }
 
-/* pet_addCurNaviStat0x3ECapped_803CF3C: r1 = amount, r4 = navi id, r5 passed through.
- * Outputs r8-r12. r8 is not a listed input, but the early exit leaves it unchanged,
- * so it is read here and carried through. */
+/* pet_addCurNaviStat0x3ECapped_803CF3C: amount and navi id come in, the pass-through
+ * values are handed on unchanged. Nothing is returned; the follow-up routine leaves
+ * the outputs in the CPU state. */
 Next pet_addCurNaviStat0x3ECapped_803CF3C(void) {
-    PetHpRegs out = add_navi_hp_stat(R1, R4, R5, R8, R9, R10, R11, R12);
-    R8 = out.r8;
-    R9 = out.r9;
-    R10 = out.r10;
-    R11 = out.r11;
-    R12 = out.r12;
+    add_navi_hp_stat(R1, R4, R5, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

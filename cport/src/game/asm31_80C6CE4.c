@@ -11279,7 +11279,7 @@ Next battle_BDT_80c956c(void) {
 
 /* ── FindOpponentPanelXYForThunderObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; } call_CheckIfThunderObjectFindsOpponentByGoingRight_result;
+typedef struct { u32 panel_flags, found_panel_x, found_panel_y; } call_CheckIfThunderObjectFindsOpponentByGoingRight_result;
 /* register form: generated wrapper: CheckIfThunderObjectFindsOpponentByGoingRight has no typed C interface yet */
 static inline call_CheckIfThunderObjectFindsOpponentByGoingRight_result call_CheckIfThunderObjectFindsOpponentByGoingRight(u32 r4, u32 r5) {
     R4 = r4;
@@ -11288,7 +11288,7 @@ static inline call_CheckIfThunderObjectFindsOpponentByGoingRight_result call_Che
     return (call_CheckIfThunderObjectFindsOpponentByGoingRight_result){ R4, R6, R7 };
 }
 
-typedef struct { u32 r6, r7; } call_CheckIfThunderObjectFindsOpponentByGoingLeft_result;
+typedef struct { u32 found_panel_x, found_panel_y; } call_CheckIfThunderObjectFindsOpponentByGoingLeft_result;
 /* register form: generated wrapper: CheckIfThunderObjectFindsOpponentByGoingLeft has no typed C interface yet */
 static inline call_CheckIfThunderObjectFindsOpponentByGoingLeft_result call_CheckIfThunderObjectFindsOpponentByGoingLeft(u32 r4, u32 r5) {
     R4 = r4;
@@ -11301,21 +11301,21 @@ static inline call_CheckIfThunderObjectFindsOpponentByGoingLeft_result call_Chec
 #define PANEL_FLAGS_ALLIANCE_0 0x4000000u
 #define PANEL_FLAGS_ALLIANCE_1 0x8000000u
 
-/* The search results are returned in r0/r1. r4, r6 and r7 are restored
- * to their entry values, as the original's pop does. */
+/* The search results are returned in the panel X/Y outputs. The caller's
+ * panel flags and panel X/Y values are restored unchanged, as the original's pop does. */
 typedef struct {
     u32 panel_x;
     u32 panel_y;
-    u32 saved_r4;
-    u32 saved_r6;
-    u32 saved_r7;
+    u32 caller_panel_flags;
+    u32 caller_panel_x;
+    u32 caller_panel_y;
 } PanelXYResult;
 
 /* Find an opponent panel for a Thunder object. The search order depends on
  * the object's alliance and facing: the first direction is tried first, and
  * the opposite direction is tried if nothing was found. A nonzero panel_x
  * means a panel was found. */
-static PanelXYResult find_opponent_panel_xy_for_thunder_object(u32 entry_r4, u32 entry_r6, u32 entry_r7, BattleObject *battle_obj) {
+static PanelXYResult find_opponent_panel_xy_for_thunder_object(u32 caller_panel_flags, u32 caller_panel_x, u32 caller_panel_y, BattleObject *battle_obj) {
     u32 alliance = battle_obj->Alliance;
     u32 direction_flip = battle_obj->DirectionFlip;
     u32 panel_flags = (alliance == 0) ? PANEL_FLAGS_ALLIANCE_0 : PANEL_FLAGS_ALLIANCE_1;
@@ -11327,34 +11327,34 @@ static PanelXYResult find_opponent_panel_xy_for_thunder_object(u32 entry_r4, u32
     if ((alliance ^ direction_flip) == 0) {
         call_CheckIfThunderObjectFindsOpponentByGoingRight_result right =
             call_CheckIfThunderObjectFindsOpponentByGoingRight(panel_flags, (uintptr_t)battle_obj);
-        panel_x = right.r6;
-        panel_y = right.r7;
+        panel_x = right.found_panel_x;
+        panel_y = right.found_panel_y;
         if (panel_x == 0) {
             /* Nothing to the right: search left, using the flags the right search returned. */
             call_CheckIfThunderObjectFindsOpponentByGoingLeft_result left =
-                call_CheckIfThunderObjectFindsOpponentByGoingLeft(right.r4, (uintptr_t)battle_obj);
-            panel_x = left.r6;
-            panel_y = left.r7;
+                call_CheckIfThunderObjectFindsOpponentByGoingLeft(right.panel_flags, (uintptr_t)battle_obj);
+            panel_x = left.found_panel_x;
+            panel_y = left.found_panel_y;
         }
     } else {
         /* Otherwise search left first, then right. */
         call_CheckIfThunderObjectFindsOpponentByGoingLeft_result left =
             call_CheckIfThunderObjectFindsOpponentByGoingLeft(panel_flags, (uintptr_t)battle_obj);
-        panel_x = left.r6;
-        panel_y = left.r7;
+        panel_x = left.found_panel_x;
+        panel_y = left.found_panel_y;
         if (panel_x == 0) {
             call_CheckIfThunderObjectFindsOpponentByGoingRight_result right =
                 call_CheckIfThunderObjectFindsOpponentByGoingRight(panel_flags, (uintptr_t)battle_obj);
-            panel_x = right.r6;
-            panel_y = right.r7;
+            panel_x = right.found_panel_x;
+            panel_y = right.found_panel_y;
         }
     }
 
     out.panel_x = panel_x;
     out.panel_y = panel_y;
-    out.saved_r4 = entry_r4;
-    out.saved_r6 = entry_r6;
-    out.saved_r7 = entry_r7;
+    out.caller_panel_flags = caller_panel_flags;
+    out.caller_panel_x = caller_panel_x;
+    out.caller_panel_y = caller_panel_y;
     return out;
 }
 
@@ -11364,9 +11364,9 @@ Next FindOpponentPanelXYForThunderObject(void) {
     PanelXYResult out = find_opponent_panel_xy_for_thunder_object(R4, R6, R7, G(BattleObject, R5));
     R0 = out.panel_x;
     R1 = out.panel_y;
-    R4 = out.saved_r4;
-    R6 = out.saved_r6;
-    R7 = out.saved_r7;
+    R4 = out.caller_panel_flags;
+    R6 = out.caller_panel_x;
+    R7 = out.caller_panel_y;
     RETURN_TO_CALLER();
 }
 
@@ -35762,7 +35762,7 @@ Next battlePanelObject_stepXAndRecomputePanel_80CF8F8(void) {
 
 /* ── battle_spawnAndInitObject58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnAndInitObject58;
+typedef struct { u32 spare_a, object, init_param, spare_b; } call_object_spawnType3_result_battle_spawnAndInitObject58;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_battle_spawnAndInitObject58 call_object_spawnType3_battle_spawnAndInitObject58(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -35774,7 +35774,7 @@ static inline call_object_spawnType3_result_battle_spawnAndInitObject58 call_obj
     return (call_object_spawnType3_result_battle_spawnAndInitObject58){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result_battle_spawnAndInitObject58;
+typedef struct { u32 init_result; } call_BasicBattleObjectInitialize_result_battle_spawnAndInitObject58;
 /* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
 static inline call_BasicBattleObjectInitialize_result_battle_spawnAndInitObject58 call_BasicBattleObjectInitialize_battle_spawnAndInitObject58(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
     R0 = r0;
@@ -35790,40 +35790,40 @@ static inline call_BasicBattleObjectInitialize_result_battle_spawnAndInitObject5
 #define OBJECT58_SPAWN_TYPE 0x58
 
 typedef struct {
-    u32 object;     /* spawned object, or 0 if there was no free slot */
-    u32 r1;         /* left by the initializer, or arg0 if nothing was spawned */
+    u32 object;        /* spawned object, or 0 if there was no free slot */
+    u32 init_result;   /* left by the initializer, or arg0 if nothing was spawned */
     u32 arg1;
     u32 arg2;
-    u32 parent;     /* the caller's r5, handed back unchanged */
+    u32 parent;        /* the parent object, handed back unchanged */
 } SpawnObject58Result;
 
 /* Spawn battle object 0x58 (type 3) and, if a slot was free, run the basic
- * battle object setup on it with the caller's three arguments and r5 object. */
+ * battle object setup on it with the caller's three arguments and the parent object. */
 static SpawnObject58Result spawn_and_init_object58(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
-                                                   u32 r4, u32 parent) {
+                                                   u32 arg4, u32 parent) {
     SpawnObject58Result result;
     call_object_spawnType3_result_battle_spawnAndInitObject58 spawned;
 
-    spawned = call_object_spawnType3_battle_spawnAndInitObject58(OBJECT58_SPAWN_TYPE, arg1, arg2, arg3, r4);
+    spawned = call_object_spawnType3_battle_spawnAndInitObject58(OBJECT58_SPAWN_TYPE, arg1, arg2, arg3, arg4);
 
-    result.object = spawned.r5;
-    result.r1 = arg0;
+    result.object = spawned.object;
+    result.init_result = arg0;
     result.arg1 = arg1;
     result.arg2 = arg2;
     result.parent = parent;
 
     if (result.object != 0) {
-        result.r1 = call_BasicBattleObjectInitialize_battle_spawnAndInitObject58(result.object, arg0, arg1, arg2,
-                                                     parent, spawned.r6).r1;
+        result.init_result = call_BasicBattleObjectInitialize_battle_spawnAndInitObject58(result.object, arg0, arg1, arg2,
+                                                     parent, spawned.init_param).init_result;
     }
     return result;
 }
 
-/* battle_spawnAndInitObject58(r0, r1, r2, r3, r4, r5 = parent) -> r0 = object */
+/* Adapter: maps the guest arguments onto spawn_and_init_object58 and back. */
 Next battle_spawnAndInitObject58(void) {
     SpawnObject58Result result = spawn_and_init_object58(R0, R1, R2, R3, R4, R5);
     R0 = result.object;
-    R1 = result.r1;
+    R1 = result.init_result;
     R2 = result.arg1;
     R3 = result.arg2;
     R5 = result.parent;
