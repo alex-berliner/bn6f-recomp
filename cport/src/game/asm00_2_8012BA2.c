@@ -6351,9 +6351,10 @@ static inline call_battle_beginTurnOpenProcess_80144C0_result call_battle_beginT
 }
 
 void battleObject_markUsedAction(u32 battleObject);
-/* generated wrapper: battleObject_markUsedAction_80143A6 calls its typed function battleObject_markUsedAction directly (C values, no guest registers) */
-static inline void call_battleObject_markUsedAction_80143A6(u32 battleObject) {
-    battleObject_markUsedAction(battleObject);
+/* register form: generated wrapper: battleObject_markUsedAction_80143A6 runs its typed function battleObject_markUsedAction directly (the adapter's statements, no GUEST_CALL) */
+static inline void call_battleObject_markUsedAction_80143A6(u32 r5) {
+    R5 = r5;
+    battleObject_markUsedAction(R5);
 }
 
 typedef struct { u32 r4, r5, r6; bool c, v; } call_battle_setPlayerNaviStatsField0E_8015BEC_result;
@@ -7396,9 +7397,10 @@ static inline call_battle_beginTurnOpenProcess_80144C0_result_sub_80152C8 call_b
 }
 
 void battleObject_markUsedAction(u32 battleObject);
-/* generated wrapper: battleObject_markUsedAction_80143A6 calls its typed function battleObject_markUsedAction directly (C values, no guest registers) */
-static inline void call_battleObject_markUsedAction_80143A6_sub_80152C8(u32 battleObject) {
-    battleObject_markUsedAction(battleObject);
+/* register form: generated wrapper: battleObject_markUsedAction_80143A6 runs its typed function battleObject_markUsedAction directly (the adapter's statements, no GUEST_CALL) */
+static inline void call_battleObject_markUsedAction_80143A6_sub_80152C8(u32 r5) {
+    R5 = r5;
+    battleObject_markUsedAction(R5);
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6; } call_battle_setPlayerNaviStatsField0E_8015BEC_result_sub_80152C8;
@@ -7989,9 +7991,10 @@ static inline call_battle_beginTurnOpenProcess_80144C0_result_battle_naviAttackI
 }
 
 void battleObject_markUsedAction(u32 battleObject);
-/* generated wrapper: battleObject_markUsedAction_80143A6 calls its typed function battleObject_markUsedAction directly (C values, no guest registers) */
-static inline void call_battleObject_markUsedAction_80143A6_battle_naviAttackIntroStep(u32 battleObject) {
-    battleObject_markUsedAction(battleObject);
+/* register form: generated wrapper: battleObject_markUsedAction_80143A6 runs its typed function battleObject_markUsedAction directly (the adapter's statements, no GUEST_CALL) */
+static inline void call_battleObject_markUsedAction_80143A6_battle_naviAttackIntroStep(u32 r5) {
+    R5 = r5;
+    battleObject_markUsedAction(R5);
 }
 
 typedef struct { u32 r4, r5, r6; bool c, v; } call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_naviAttackIntroStep;
@@ -8790,9 +8793,11 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_att
 }
 
 void detach_related_object_dispatch(u32 type_index);
-/* generated wrapper: battle_dispatchDetachRelatedObject_8011384 calls its typed function detach_related_object_dispatch directly (C values, no guest registers) */
-static inline void call_battle_dispatchDetachRelatedObject_8011384_ai_attackRushForward(u32 type_index, u32 unused_r5) {
-    detach_related_object_dispatch(type_index);
+/* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 runs its typed function detach_related_object_dispatch directly (the adapter's statements, no GUEST_CALL) */
+static inline void call_battle_dispatchDetachRelatedObject_8011384_ai_attackRushForward(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    detach_related_object_dispatch(R0);
 }
 
 typedef struct { u32 spriteCategory, spriteIndex; } call_chip_class_lookup_800FC9E_result_ai_attackRushForward;

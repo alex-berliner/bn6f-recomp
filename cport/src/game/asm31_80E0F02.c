@@ -17303,9 +17303,10 @@ Next battle_spawnObject59(void) {
 #define oBattleObject_Param1_t4_0x5a_80E70C8 0x4u
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void update_paused_object_sprite(u32 obj);
-/* generated wrapper: object_updateSpritePaused calls its typed function update_paused_object_sprite directly (C values, no guest registers) */
-static inline void call_object_updateSpritePaused_t4_0x5a_80E70C8(u32 obj) {
-    update_paused_object_sprite(obj);
+/* register form: generated wrapper: object_updateSpritePaused runs its typed function update_paused_object_sprite directly (the adapter's statements, no GUEST_CALL) */
+static inline void call_object_updateSpritePaused_t4_0x5a_80E70C8(u32 r5) {
+    R5 = r5;
+    update_paused_object_sprite(R5);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result;

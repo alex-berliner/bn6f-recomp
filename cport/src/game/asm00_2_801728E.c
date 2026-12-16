@@ -5255,9 +5255,11 @@ static inline call_applyChipAllianceEffect_8013AE4_result call_applyChipAlliance
 }
 
 void apply_hit_modifiers(u32 object, u32 collision);
-/* generated wrapper: battleObject_applyHitModifierFlags_801AEB0 calls its typed function apply_hit_modifiers directly (C values, no guest registers) */
-static inline void call_battleObject_applyHitModifierFlags_801AEB0(u32 object, u32 collision) {
-    apply_hit_modifiers(object, collision);
+/* register form: generated wrapper: battleObject_applyHitModifierFlags_801AEB0 runs its typed function apply_hit_modifiers directly (the adapter's statements, no GUEST_CALL) */
+static inline void call_battleObject_applyHitModifierFlags_801AEB0(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    apply_hit_modifiers(R5, R7);
 }
 
 void apply_flatten_hit_status(u32 object);
@@ -6045,9 +6047,11 @@ static inline call_sub_80139F6_result call_sub_80139F6(u32 r5, u32 r6, u32 r7, u
 }
 
 void apply_hit_modifiers(u32 object, u32 collision);
-/* generated wrapper: battleObject_applyHitModifierFlags_801AEB0 calls its typed function apply_hit_modifiers directly (C values, no guest registers) */
-static inline void call_sub_801AEB0(u32 object, u32 collision) {
-    apply_hit_modifiers(object, collision);
+/* register form: generated wrapper: battleObject_applyHitModifierFlags_801AEB0 runs its typed function apply_hit_modifiers directly (the adapter's statements, no GUEST_CALL) */
+static inline void call_sub_801AEB0(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    apply_hit_modifiers(R5, R7);
 }
 
 void apply_flatten_hit_status(u32 object);

@@ -215,7 +215,7 @@ runs on the spare after each batch.
 | 2026-12-16 | 6 earlier results (14 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); retype 0; idiomatic 40; unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL); new asm32.s 1, asm31.s 39 | 86 | 64 | 58 | 3.42M | 11% / 15% -> 20% / 16% | cc-212-556: 123 of 123 | 7a5f91521 |
 | 2026-12-16 | 6 earlier results (14 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); retype 0; idiomatic 40; unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL); new asm31.s 40 | 86 | 70 | 61 | 3.28M | 20% / 16% -> 0% / 17% | cc-213-563: 123 of 123 | 1cc64b324 |
 | 2026-12-16 | 12 earlier results (9 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); retype 0; idiomatic 40; unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL); new asm31.s 40 | 92 | 66 | 55 | 3.68M | 0% / 17% -> 10% / 18% | cc-214-564: 123 of 123 | 815acb4d8 |
-| 2026-12-16 | 2 earlier results (17 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); retype 0; idiomatic 40; unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL); new asm31.s 40 | 82 | 58 | 56 | 2.64M | 10% / 18% -> 20% / 19% | cc-215-565: 123 of 123 | PENDING-215 |
+| 2026-12-16 | 2 earlier results (17 skipped: install refused, files unchanged; 0 retypes of parts no longer in register form); retype 0; idiomatic 40; unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL); new asm31.s 40 | 82 | 58 | 56 | 2.64M | 10% / 18% -> 20% / 19% | cc-215-565: 123 of 123 | d238b75a5 |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
@@ -283,3 +283,12 @@ Notes
   skips it from then on. Repro: `git show --stat 3100cd5a bb2213eb c4ac0b0d` lists only this file.
 - The object_sprite() pass: the build links with -flto, so its .o files hold no machine code; compared without LTO (-Os), sprite_8002F2C.c is byte-identical and sprite.c differs only where `(x >> 4) << 4` became `x & 0xF0` on a byte, and in register choice. The suite objspr-1 ran on the tree before the palette-bank naming fix; the tree with it builds the same ROM (sha1 7e20ff5a17896d276e704bc193395550db24e2b0). Repro: `./build.sh && sha1sum cport/build/bn6f_lifted.gba` on the spare.
 - The shared-constants dedup batch: `python3 tools/dedup_constants.py count` printed 67 shared + 21 multi duplicates before and 0 + 0 after. Per-object fields (CurAction, CurAnim, Timer, CurPhase, Param1 ...; 698 local names) keep their local names: a value there means something different per object (user decision 2026-12-15). Retired: symbols/constants/BattleObject_Flags.yaml and ObjectHeader_Flags.yaml, whose names contradicted bn6f (BattleObject.Flags is ObjectHeader.Flags, bn6f/include/structs/BattleObject.inc:24; 0x02 is OBJECT_FLAG_VISIBLE, not a wait flag); their 32 uses became bn6f's bit names. bn6f recomp_constants.inc changed only in .equiv lines no assembly uses: `make` prints `bn6f.gba: OK`.
+- Guest direct calls, checked one by one (2026-12-16): after e5d4caf8b made `uses_guest` follow a typed function's
+  callees, 56 installed calls went to a callee now marked guest. 15 already go through a register-form wrapper, 1 is a
+  renamed duplicate, 33 keep their direct call (the old wrapper set no register, the contract input is only a
+  `push {r4-r7}` save, or the read is a `swi_call` result or a saved-and-restored register) and 7 got their register-form
+  wrapper back: apply_hit_modifiers (2), battleObject_markUsedAction (3), update_paused_object_sprite (1) and
+  detach_related_object_dispatch (1). In all 7 the callee's tree reads R5, the object, through a GUEST_CALL or
+  GUEST_CALL_ADDR, and the direct call no longer set it. Suite guest-calls-0-1 on the spare: 123 of 123 routes passed. Each pair, its verdict and
+  the reason: `build-claude-convert/_unwrap/guest-direct-calls-20261216.tsv`; repro of the counts:
+  `cut -f5 build-claude-convert/_unwrap/guest-direct-calls-20261216.tsv | sort | uniq -c`.
