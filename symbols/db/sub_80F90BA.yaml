@@ -3,13 +3,37 @@ address: '0x080F90BA'
 kind: function
 previous_names: []
 status: probable
-summary: 'TenguMan AI step: GetPositiveSignedRNG & 0xF < 8 gates the branch.'
+summary: 'Proposed name: ai_tenguPickAnimationIndex_80F90BA. TenguMan AI step: GetPositiveSignedRNG &
+  0xF < 8 gates the branch.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80F90BA:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: 'loc_80F90CC: bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#8'
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: ai_tenguStartPanelAttack is the TenguMan AI routine that starts the attack state, and this function's
+    output feeds the animation choice for that state. The existing summary also names it as a TenguMan
+    AI step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F90BA|ai_tenguPickAnimationIndex_80F90BA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: If the ExtraVars+4 countdown is at least 1, it resets to 0 and uses index 4. Otherwise it takes
+    GetPositiveSignedRNG and 0xF, and if the roll is 8 or less it increments the countdown. The result
+    indexes a byte table through sub_800FE28, and 0x1E is added when object_getFlag & 0xA000 is set.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: sub_800FE28 is the table lookup that the other notes propose naming ai_readDifficultyTierTableByte_800FE28,
+    which supports the AI data lookup reading of this routine.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
