@@ -4496,38 +4496,35 @@ static inline void call_sub_800BF88(u32 arg0, u32 arg1) {
     init_player_panel_tables(arg0, arg1);
 }
 
-typedef struct { u32 r5, r6, r7; } call_battle_populateBattleFolder_800A3E4_result;
+typedef struct { u32 battle_state_addr, leftover_a, leftover_b; } call_battle_populateBattleFolder_800A3E4_result;
 /* register form: generated wrapper: battle_populateBattleFolder_800A3E4 has no typed C interface yet */
 static inline call_battle_populateBattleFolder_800A3E4_result call_battle_populateBattleFolder_800A3E4(void) {
     GUEST_CALL(battle_populateBattleFolder_800A3E4);
     return (call_battle_populateBattleFolder_800A3E4_result){ R5, R6, R7 };
 }
 
+enum {
+    BATTLE_STEP_AFTER_FIELD_REVEAL = 8  /* battle-state script step that follows the reveal */
+};
+
 /* battle_RevealFieldColumnsStep_80079F0 (080079F0-08007A0C THUMB)
- * Reveals the battle field column pattern, populates the battle folder, then
- * queues the finish-battle phase by setting Index_01 to 8 and clearing the
- * phase/init halfword. Returns the r5/r6/r7 left by the populate call. */
-static call_battle_populateBattleFolder_800A3E4_result reveal_field_columns(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+ * Applies the panel column pattern to the battle field, builds the battle
+ * folder, then advances the battle-state script and resets its phase. */
+static void reveal_field_columns(BattleState *battle_state) {
     /* The field byte is read after the pattern call, as in the original. */
     u32 pattern = call_GetBattlePanelColumnPattern();
     u8 battle_field = battle_state->BattleField;
     call_sub_800BF88(battle_field, pattern);
 
-    /* populate returns the battle state pointer in r5 for the stores below. */
-    call_battle_populateBattleFolder_800A3E4_result regs = call_battle_populateBattleFolder_800A3E4();
+    call_battle_populateBattleFolder_800A3E4();
 
-    /* Queue the finish-battle phase and clear the phase/init flag. */
-    ST8(regs.r5 + oBattleState_Index_01, 8);
-    ST16(regs.r5 + oBattleState_StatePhaseAndInitFlag, 0);
-    return regs;
+    /* Move to the next step and clear its phase/init flag. */
+    battle_state->Index_01 = BATTLE_STEP_AFTER_FIELD_REVEAL;
+    battle_state->StatePhaseAndInitFlag = 0;
 }
 
 Next battle_RevealFieldColumnsStep_80079F0(void) {
-    call_battle_populateBattleFolder_800A3E4_result regs = reveal_field_columns(R5);
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
+    reveal_field_columns(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

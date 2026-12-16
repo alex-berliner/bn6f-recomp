@@ -2807,12 +2807,18 @@ Next GetPositiveSignedRNGSecondary(void) {
 }
 
 /* ── bg_ClearTilesAndReloadGraphics_80015B4 ── */
+/* BG tile ID area of VRAM, and the number of bytes cleared there. */
+enum {
+    BG_TILE_ID_VRAM_ADDR = 0x0600E000,
+    BG_TILE_ID_CLEAR_BYTES = 0x2000,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result;
+typedef struct { u32 fill_control, fill_value; } call_ZeroFillByEightWords_result;
 /* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 dest_addr, u32 byte_count) {
+    R0 = dest_addr;
+    R1 = byte_count;
     GUEST_CALL(ZeroFillByEightWords);
     return (call_ZeroFillByEightWords_result){ R2, R3 };
 }
@@ -2829,10 +2835,9 @@ static inline void call_copyMemory_8001850(void) {
     copy_init_data_blocks();
 }
 
-/* Clear 0x2000 bytes of BG tile VRAM at 0x0600E000, then reload the
- * graphics that depend on it. */
+/* Clear the BG tile ID area of VRAM, then reload the graphics that depend on it. */
 static void clear_bg_tiles_and_reload_graphics(void) {
-    call_ZeroFillByEightWords(0x600E000, 0x2000);
+    call_ZeroFillByEightWords(BG_TILE_ID_VRAM_ADDR, BG_TILE_ID_CLEAR_BYTES);
     call_ZeroFillGFX30025c0();
     call_copyMemory_8001850();
 }
@@ -3144,7 +3149,13 @@ Next ZeroFill_byte_3001960(void) {
 
 /* ── main_zeroFill_80017EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByHalfword_result_main_zeroFill_80017EC;
+
+/* Halfwords cleared at each palette target: the two first colors. */
+enum { PALETTE_CLEAR_HALFWORDS = 2 };
+/* BG palette RAM; its first halfword is the backdrop color. */
+enum { BG_PALETTE_RAM_ADDR = 0x5000000 };
+
+typedef struct { u32 remaining_halfwords; u32 end_address; } call_ZeroFillByHalfword_result_main_zeroFill_80017EC;
 /* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
 static inline call_ZeroFillByHalfword_result_main_zeroFill_80017EC call_ZeroFillByHalfword_main_zeroFill_80017EC(u32 r0, u32 r1) {
     R0 = r0;
@@ -3156,8 +3167,8 @@ static inline call_ZeroFillByHalfword_result_main_zeroFill_80017EC call_ZeroFill
 /* Zero two halfwords of the work palette buffer, then two halfwords at palette RAM
  * (0x05000000, the backdrop color). Each ZeroFillByHalfword call takes (address, count). */
 static void zero_fill_palette_buffers(void) {
-    call_ZeroFillByHalfword_main_zeroFill_80017EC(A_palette_3001960, 2);
-    call_ZeroFillByHalfword_main_zeroFill_80017EC(0x5000000, 2);
+    call_ZeroFillByHalfword_main_zeroFill_80017EC(A_palette_3001960, PALETTE_CLEAR_HALFWORDS);
+    call_ZeroFillByHalfword_main_zeroFill_80017EC(BG_PALETTE_RAM_ADDR, PALETTE_CLEAR_HALFWORDS);
 }
 
 /* main_zeroFill_80017EC: no inputs used, no outputs, returns to caller. */

@@ -254,7 +254,7 @@ Next SpawnBattleObjectCommon(void) {
 
 /* ── object_spawnType1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_SpawnBattleObjectCommon_result_object_spawnType1;
+typedef struct { u32 scratch0, scratch1, scratch2, scratch3, scratch4, object, scratch6; bool c, v; } call_SpawnBattleObjectCommon_result_object_spawnType1;
 /* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
 static inline call_SpawnBattleObjectCommon_result_object_spawnType1 call_SpawnBattleObjectCommon_object_spawnType1(u32 r0, u32 r1) {
     R0 = r0;
@@ -263,13 +263,27 @@ static inline call_SpawnBattleObjectCommon_result_object_spawnType1 call_SpawnBa
     return (call_SpawnBattleObjectCommon_result_object_spawnType1){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_attachToEUnkBattleObjectLinkedList_8003400_result;
+typedef struct { u32 scratch0, scratch1, scratch2; bool z, n, c, v; } call_object_attachToEUnkBattleObjectLinkedList_8003400_result;
 /* register form: generated wrapper: object_attachToEUnkBattleObjectLinkedList_8003400 has no typed C interface yet */
 static inline call_object_attachToEUnkBattleObjectLinkedList_8003400_result call_object_attachToEUnkBattleObjectLinkedList_8003400(u32 r5) {
     R5 = r5;
     GUEST_CALL(object_attachToEUnkBattleObjectLinkedList_8003400);
     return (call_object_attachToEUnkBattleObjectLinkedList_8003400_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
+
+/* Operand values used to rebuild a flag state. */
+#define SIGN_BIT         0x80000000u
+#define ALL_BITS_SET     0xFFFFFFFFu
+#define LARGEST_POSITIVE 0x7FFFFFFFu
+
+/* Word slots of the record that SpawnBattleObjectCommon initialises the object header from. */
+enum {
+    SPAWN_ARG_OBJECT_INDEX,
+    SPAWN_ARG_X,
+    SPAWN_ARG_Y,
+    SPAWN_ARG_Z,
+    SPAWN_ARG_PARAMS
+};
 
 /* Operands that reproduce a given N/Z/C/V state. An ADDS of add_lhs and add_rhs sets C and V;
  * a MOVS-style result of zn_value then sets N and Z and leaves C and V alone. */
@@ -284,13 +298,13 @@ static spawn_flag_operands operands_for_flags(bool zero, bool negative, bool car
 
     /* Addends whose sum has exactly this carry and overflow. */
     if (carry && overflow) {
-        ops.add_lhs = 0x80000000u;
-        ops.add_rhs = 0x80000000u;
+        ops.add_lhs = SIGN_BIT;
+        ops.add_rhs = SIGN_BIT;
     } else if (carry) {
-        ops.add_lhs = 0xFFFFFFFFu;
+        ops.add_lhs = ALL_BITS_SET;
         ops.add_rhs = 1;
     } else if (overflow) {
-        ops.add_lhs = 0x7FFFFFFFu;
+        ops.add_lhs = LARGEST_POSITIVE;
         ops.add_rhs = 1;
     } else {
         ops.add_lhs = 0;
@@ -301,41 +315,45 @@ static spawn_flag_operands operands_for_flags(bool zero, bool negative, bool car
     if (zero)
         ops.zn_value = 0;
     else if (negative)
-        ops.zn_value = 0x80000000u;
+        ops.zn_value = SIGN_BIT;
     else
         ops.zn_value = 1;
 
     return ops;
 }
 
-/* Writes the five-word argument block, calls SpawnBattleObjectCommon(1, block), and attaches
- * the spawned object if one came back. Returns the flag state the original leaves behind. */
+/* Fills the five-word spawn record, spawns a type 1 battle object from it, and attaches
+ * the object to the linked list if one came back. spawn_args_addr is the guest address of
+ * spawn_args. Returns the flag state the original leaves behind. */
 static spawn_flag_operands spawn_object_type1_body(u32 obj_idx, u32 x, u32 y, u32 z_pos,
-                                                   u32 params, u32 block) {
-    ST32(block + 0,  obj_idx);
-    ST32(block + 4,  x);
-    ST32(block + 8,  y);
-    ST32(block + 12, z_pos);
-    ST32(block + 16, params);
+                                                   u32 params, u32 *spawn_args,
+                                                   u32 spawn_args_addr) {
+    spawn_args[SPAWN_ARG_OBJECT_INDEX] = obj_idx;
+    spawn_args[SPAWN_ARG_X] = x;
+    spawn_args[SPAWN_ARG_Y] = y;
+    spawn_args[SPAWN_ARG_Z] = z_pos;
+    spawn_args[SPAWN_ARG_PARAMS] = params;
 
-    call_SpawnBattleObjectCommon_result_object_spawnType1 spawned = call_SpawnBattleObjectCommon_object_spawnType1(1, block);
+    call_SpawnBattleObjectCommon_result_object_spawnType1 spawned =
+        call_SpawnBattleObjectCommon_object_spawnType1(1, spawn_args_addr);
 
-    /* tst r5, r5 with r5 == 0: Z set, N clear. C and V are still those of the spawn call. */
-    if (spawned.r5 == 0)
+    /* Pool full: the null test leaves Z set and N clear; C and V are still those of the spawn. */
+    if (spawned.object == 0)
         return operands_for_flags(true, false, spawned.c, spawned.v);
 
     call_object_attachToEUnkBattleObjectLinkedList_8003400_result attached =
-        call_object_attachToEUnkBattleObjectLinkedList_8003400(spawned.r5);
+        call_object_attachToEUnkBattleObjectLinkedList_8003400(spawned.object);
     return operands_for_flags(attached.z, attached.n, attached.c, attached.v);
 }
 
-/* object_spawnType1 (0x08003320): the original's push/pop of r7/lr is not reproduced. The
- * argument block sits 0x1C below the entry SP, which is where the original builds it. */
+/* object_spawnType1 (0x08003320): the original's saving of registers on the stack is not
+ * reproduced. The argument block sits 0x1C below the entry SP, which is where the original
+ * builds it. */
 Next object_spawnType1(void) {
     /* register form: the callee reads its argument block through r1, so the block must sit at
      * a real guest address. SP is moved down to it for the call and restored afterwards. */
     SP -= 0x1C;
-    spawn_flag_operands ops = spawn_object_type1_body(R0, R1, R2, R3, R4, SP);
+    spawn_flag_operands ops = spawn_object_type1_body(R0, R1, R2, R3, R4, G(u32, SP), SP);
     SP += 0x1C;
     SET_FLAGS_ADD(ops.add_lhs, ops.add_rhs);
     SET_FLAGS_NZ(ops.zn_value);

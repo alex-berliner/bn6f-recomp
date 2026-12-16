@@ -2924,7 +2924,7 @@ Next battle_stateBattleStart(void) {
 
 /* ── battleObject_mergeHitPointPairs_8009704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c, v; } call_sub_8009720_result;
+typedef struct { u32 first_output, second_output; bool c, v; } call_sub_8009720_result;
 /* register form: generated wrapper: battleObject_mergeHitPoints_8009720 has no typed C interface yet */
 static inline call_sub_8009720_result call_sub_8009720(u32 r0, u32 r1) {
     R0 = r0;
@@ -2933,21 +2933,21 @@ static inline call_sub_8009720_result call_sub_8009720(u32 r0, u32 r1) {
     return (call_sub_8009720_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Offsets of the two word pairs, in the structure r5 points to, that are handed to battleObject_mergeHitPoints_8009720. */
-#define FIRST_PAIR_OFFSET  0x80
-#define SECOND_PAIR_OFFSET 0x90
+/* Merge the HP of the first two alive player actors, then of the first two alive opponent actors.
+ * Each merge gives both battle objects of the pair their combined HP total.
+ * The merge routine takes the objects' game addresses, so the slots are read as raw words.
+ * The opponent slots are read only after the player merge has returned. */
+static void merge_hit_points_of_both_sides(BattleState *battle) {
+    const u32 *player_actors = (const u32 *)battle->AlivePlayerActors;
+    const u32 *opponent_actors = (const u32 *)battle->AliveOpponentActors;
 
-/* Run battleObject_mergeHitPoints_8009720 on the first word pair, then on the second.
- * The second pair is read only after the first call has returned.
- * r1, r2, r3, C and V are left as the second call leaves them. */
-static void process_both_pairs(u32 base) {
-    call_sub_8009720(LD32(base + FIRST_PAIR_OFFSET), LD32(base + FIRST_PAIR_OFFSET + 4));
-    call_sub_8009720(LD32(base + SECOND_PAIR_OFFSET), LD32(base + SECOND_PAIR_OFFSET + 4));
+    call_sub_8009720(player_actors[0], player_actors[1]);
+    call_sub_8009720(opponent_actors[0], opponent_actors[1]);
 }
 
-/* battleObject_mergeHitPointPairs_8009704(r5 = base of the structure holding the two pairs) */
+/* battleObject_mergeHitPointPairs_8009704(battle state holding the two actor pairs) */
 Next battleObject_mergeHitPointPairs_8009704(void) {
-    process_both_pairs(R5);
+    merge_hit_points_of_both_sides(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7411,14 +7411,14 @@ Next handleVariableDamageChip_800AEE8(void) {
 
 /* ── battle_fillCustGauge ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4; } call_battle_testFlag0x40_800A8F8_result;
+typedef struct { u32 flag_set, scratch, preserved; } call_battle_testFlag0x40_800A8F8_result;
 /* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
 static inline call_battle_testFlag0x40_800A8F8_result call_battle_testFlag0x40_800A8F8(void) {
     GUEST_CALL(battle_testFlag0x40_800A8F8);
     return (call_battle_testFlag0x40_800A8F8_result){ R0, R1, R4 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_SetCustGauge_result;
+typedef struct { u32 stored_gauge; bool carry, overflow; } call_SetCustGauge_result;
 /* register form: generated wrapper: SetCustGauge has no typed C interface yet */
 static inline call_SetCustGauge_result call_SetCustGauge(u32 r0) {
     R0 = r0;
@@ -7426,7 +7426,7 @@ static inline call_SetCustGauge_result call_SetCustGauge(u32 r0) {
     return (call_SetCustGauge_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_battle_addCappedCounter_result;
+typedef struct { u32 counter, scratch; } call_battle_addCappedCounter_result;
 /* register form: generated wrapper: battle_addCappedCounter has no typed C interface yet */
 static inline call_battle_addCappedCounter_result call_battle_addCappedCounter(u32 r0, u32 r1) {
     R0 = r0;
@@ -7440,10 +7440,9 @@ static inline call_battle_addCappedCounter_result call_battle_addCappedCounter(u
 
 /* Fill the Custom Gauge. If battle flag 0x40 is set, instead add a third of a
  * gauge to the capped counter of the object's alliance.
- * r1 is left as whichever callee ran last set it. */
-static void fill_cust_gauge(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    if (call_battle_testFlag0x40_800A8F8().r0 == 0) {
+ * The return value is whatever the last callee left behind. */
+static void fill_cust_gauge(BattleObject *battle_object) {
+    if (call_battle_testFlag0x40_800A8F8().flag_set == 0) {
         call_SetCustGauge(CUST_GAUGE_FULL);
     } else {
         u32 alliance = battle_object->Alliance;
@@ -7451,9 +7450,9 @@ static void fill_cust_gauge(u32 battle_object_addr) {
     }
 }
 
-/* battle_fillCustGauge(r5 = battle object) -> r1 (left by the callee) */
+/* battle_fillCustGauge(battle object in R5) -> result left by the callee */
 Next battle_fillCustGauge(void) {
-    fill_cust_gauge(R5);
+    fill_cust_gauge(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

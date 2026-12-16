@@ -1026,7 +1026,7 @@ Next battle_regenSpawnEffectObject(void) {
 
 /* ── sub_810EB5C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C;
+typedef struct { u32 result, arg1_out, arg2_out, arg3_out; bool z, n, c, v; } call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C;
 /* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
 static inline call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C call_highlightPanelIfSomeCondition_8109660_sub_810EB5C(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -1038,23 +1038,22 @@ static inline call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C call
 }
 
 /* Bit 2 of the timer selects the blink phase: 4 frames highlighted, 4 frames not. */
-#define BLINK_OFF_BIT 4
+#define BLINK_OFF_BIT (1 << 2)
+/* Third argument to the highlight helper; selects its panel-offset list (meaning not fully confirmed). */
+#define HIGHLIGHT_OFFSET_LIST (1 << 4)
 
 /* Tick the object's Timer2 and blink a highlight on the panel it occupies. */
-static void blink_object_panel(u32 object) {
-    u32 timer = LD16(object + oBattleObject_Timer2) + 1;
-    ST16(object + oBattleObject_Timer2, timer);
+static void blink_object_panel(BattleObject *obj) {
+    obj->Timer2++;
 
-    if (!(timer & BLINK_OFF_BIT)) {
-        u32 panel_x = LD8(object + oBattleObject_PanelX);
-        u32 panel_y = LD8(object + oBattleObject_PanelY);
-        call_highlightPanelIfSomeCondition_8109660_sub_810EB5C(panel_x, panel_y, 0x10, 0);
+    if (!(obj->Timer2 & BLINK_OFF_BIT)) {
+        call_highlightPanelIfSomeCondition_8109660_sub_810EB5C(obj->PanelX, obj->PanelY, HIGHLIGHT_OFFSET_LIST, 0);
     }
 }
 
-/* sub_810EB5C(r5 = battle object) */
+/* sub_810EB5C(battle object) */
 Next sub_810EB5C(void) {
-    blink_object_panel(R5);
+    blink_object_panel(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4763,7 +4762,7 @@ Next ai_setRandomPanelTarget(void) {
 
 /* ── ai_resetAttackTimerAheadPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_ai_resetAttackTimerAheadPanel;
+typedef struct { u32 facing_multiplier; } call_object_getFrontDirection_result_ai_resetAttackTimerAheadPanel;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_ai_resetAttackTimerAheadPanel call_object_getFrontDirection_ai_resetAttackTimerAheadPanel(u32 r5) {
     R5 = r5;
@@ -4780,14 +4779,13 @@ typedef struct {
 } PanelPos;
 
 /* Find the panel three spaces in front of the object (same row), and clear the
- * attack timer if that panel's X coordinate is not zero. */
-static PanelPos reset_attack_timer_ahead_panel(u32 object_addr, u32 attackVars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    u32 frontDirection = call_object_getFrontDirection_ai_resetAttackTimerAheadPanel(object_addr).r0;
+ * attack timer if that panel's X coordinate is not zero.
+ * object_addr is the object's guest address, which the getFrontDirection call needs. */
+static PanelPos reset_attack_timer_ahead_panel(u32 object_addr, BattleObject *object, AIAttackVars *attackVars) {
+    u32 facing_multiplier = call_object_getFrontDirection_ai_resetAttackTimerAheadPanel(object_addr).facing_multiplier;
     PanelPos target;
 
-    target.x = object->PanelX + PANELS_AHEAD * frontDirection;
+    target.x = object->PanelX + PANELS_AHEAD * facing_multiplier;
     target.y = object->PanelY;
 
     if (target.x != 0)
@@ -4799,7 +4797,7 @@ static PanelPos reset_attack_timer_ahead_panel(u32 object_addr, u32 attackVars_a
 /* ai_resetAttackTimerAheadPanel(r5 = battle object, r7 = attack vars)
  * -> r0 = target panel X, r1 = target panel Y */
 Next ai_resetAttackTimerAheadPanel(void) {
-    PanelPos target = reset_attack_timer_ahead_panel(R5, R7);
+    PanelPos target = reset_attack_timer_ahead_panel(R5, G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = target.x;
     R1 = target.y;
     RETURN_TO_CALLER();
@@ -5210,7 +5208,7 @@ Next battleObject_performMovementStep_8111A8C(void) {
 
 /* ── ai_animEndResetAttack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_ai_animEndResetAttack;
+typedef struct { u32 FrameParams, TileIndex, AttrByte; bool c, v; } call_sprite_getFrameParameters_result_ai_animEndResetAttack;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_ai_animEndResetAttack call_sprite_getFrameParameters_ai_animEndResetAttack(u32 r5) {
     R5 = r5;
@@ -5218,25 +5216,29 @@ static inline call_sprite_getFrameParameters_result_ai_animEndResetAttack call_s
     return (call_sprite_getFrameParameters_result_ai_animEndResetAttack){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* When the object's current animation reaches its end frame (bit 0x80 of the
- * frame parameters), reset the AI attack state: back to the idle animation,
- * restart the step timer from the attack duration, and set the hit element
- * to 0x10 (normal). r1 always ends up 0x80 (the mov before the tst). */
-static void anim_end_reset_attack(BattleObject *obj, AIAttackVars *vars) {
-    u32 frameParams = call_sprite_getFrameParameters_ai_animEndResetAttack((uintptr_t)obj).r0;
+/* Bit in the frame parameters that is set on the animation's end frame. */
+enum { FRAME_END_FLAG = 0x80 };
 
-    if ((frameParams & 0x80) == 0)
+/* When the object's current animation reaches its end frame, reset the AI attack
+ * state: back to the idle animation, restart the step timer from the attack
+ * duration, and set the hit element to normal. */
+static void anim_end_reset_attack(BattleObject *obj, AIAttackVars *vars) {
+    u32 frameParams = call_sprite_getFrameParameters_ai_animEndResetAttack((uintptr_t)obj).FrameParams;
+
+    if ((frameParams & FRAME_END_FLAG) == 0)
         return;
 
     obj->CurAnim = 0;
     vars->StepTimer = vars->AttackDuration;
-    ST16(vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
+    /* the 16-bit element store covers HitElement (low byte) and AttackElement (high byte) */
+    vars->HitElement = AI_ATTACK_STEP_MOVE;
+    vars->AttackElement = AI_ATTACK_STEP_MOVE >> 8;
 }
 
-/* ai_animEndResetAttack(r5 = battle object, r7 = AI attack vars) -> r1 */
+/* ai_animEndResetAttack(battle object, AI attack vars) -> output register */
 Next ai_animEndResetAttack(void) {
     anim_end_reset_attack(G(BattleObject, R5), G(AIAttackVars, R7));
-    R1 = 0x80;
+    R1 = FRAME_END_FLAG;  /* the original always leaves the end-frame flag here */
     RETURN_TO_CALLER();
 }
 
@@ -5828,7 +5830,20 @@ Next ai_checkFrontPanelSide(void) {
 
 /* ── battle_hasTwoOrMoreActorsWithParam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result;
+
+/* Filter arguments of the actor count call. */
+enum {
+    ACTOR_FILTER_KIND = 0x60,   /* first filter argument of the count call */
+    ACTOR_PARAM_OFFSET = 0x73,  /* offset of the field tested for nonzero */
+    ACTOR_FILTER_EXTRA = 0x78,  /* third filter argument of the count call */
+    MIN_ACTORS_FOR_EFFECT = 2,  /* at least two matching actors trigger the effect */
+};
+
+/* Names of the result registers follow their use; r3, r4, r6 and r7 are not
+ * fully known, so they are named by the role they play in this part. */
+typedef struct {
+    u32 matchCount, paramSum, scanCursor, actorSlot, object, lastMatch, lastValue;
+} call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result;
 /* register form: generated wrapper: FindBattleActorsWithNonzeroParam_ReturnCountAndSum has no typed C interface yet */
 static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -5839,7 +5854,7 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result cal
     return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result){ R0, R1, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r3; } call_ai_checkFrontPanelSide_result;
+typedef struct { u32 onEnemySide, frontPanelIndex, frontPanelInfo; } call_ai_checkFrontPanelSide_result;
 /* register form: generated wrapper: ai_checkFrontPanelSide has no typed C interface yet */
 static inline call_ai_checkFrontPanelSide_result call_ai_checkFrontPanelSide(u32 r5) {
     R5 = r5;
@@ -5847,46 +5862,46 @@ static inline call_ai_checkFrontPanelSide_result call_ai_checkFrontPanelSide(u32
     return (call_ai_checkFrontPanelSide_result){ R0, R1, R3 };
 }
 
-/* Result registers of battle_hasTwoOrMoreActorsWithParam. */
+/* Result values of battle_hasTwoOrMoreActorsWithParam. */
 typedef struct {
-    u32 r0, r1, r3, r5, r6, r7;
+    u32 result, paramSum, scanCursor, object, lastMatch, lastValue;
 } BattleTwoActorsResult;
 
-/* Count the battle actors matching the (0x60, 0x73, 0x78) filter. If there are at
- * least two, return the front-panel side check; otherwise return 0 in r0.
- * r1, r3, r5, r6, r7 carry over from the count call on the 0 path. */
-static BattleTwoActorsResult battle_has_two_or_more_actors(u32 r5_in) {
+/* Count the battle actors matching the filter. If there are at least two, return
+ * the front-panel side check; otherwise return 0 as the result. The sum, cursor,
+ * object, and last-match values carry over from the count call on the 0 path. */
+static BattleTwoActorsResult battle_has_two_or_more_actors(u32 object) {
     BattleTwoActorsResult out;
-    call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result count =
-        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum(0x60, 0x73, 0x78, r5_in);
+    call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result scan =
+        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum(ACTOR_FILTER_KIND, ACTOR_PARAM_OFFSET, ACTOR_FILTER_EXTRA, object);
 
-    out.r1 = count.r1;
-    out.r3 = count.r3;
-    out.r5 = count.r5;
-    out.r6 = count.r6;
-    out.r7 = count.r7;
+    out.paramSum = scan.paramSum;
+    out.scanCursor = scan.scanCursor;
+    out.object = scan.object;
+    out.lastMatch = scan.lastMatch;
+    out.lastValue = scan.lastValue;
 
-    if ((s32)count.r0 < 2) {
-        out.r0 = 0;
+    if ((s32)scan.matchCount < MIN_ACTORS_FOR_EFFECT) {
+        out.result = 0;
         return out;
     }
 
-    /* The original passes r5 as it is after the count call, not the original input. */
-    call_ai_checkFrontPanelSide_result front = call_ai_checkFrontPanelSide(count.r5);
-    out.r0 = front.r0;
-    out.r1 = front.r1;
-    out.r3 = front.r3;
+    /* The original passes the object as it is after the count call, not the original input. */
+    call_ai_checkFrontPanelSide_result front = call_ai_checkFrontPanelSide(scan.object);
+    out.result = front.onEnemySide;
+    out.paramSum = front.frontPanelIndex;
+    out.scanCursor = front.frontPanelInfo;
     return out;
 }
 
 Next battle_hasTwoOrMoreActorsWithParam(void) {
     BattleTwoActorsResult res = battle_has_two_or_more_actors(R5);
-    R0 = res.r0;
-    R1 = res.r1;
-    R3 = res.r3;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    R0 = res.result;
+    R1 = res.paramSum;
+    R3 = res.scanCursor;
+    R5 = res.object;
+    R6 = res.lastMatch;
+    R7 = res.lastValue;
     RETURN_TO_CALLER();
 }
 
@@ -8363,7 +8378,7 @@ Next ai_checkAttackTargetPanelState(void) {
 
 /* ── ai_DealQueuedAttackDamage_8112F34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; } call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result;
+typedef struct { u32 object, status, extra, flags; } call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result;
 /* register form: generated wrapper: battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84 has no typed C interface yet */
 static inline call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -8377,35 +8392,37 @@ static inline call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_res
     return (call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result){ R1, R2, R3, R5 };
 }
 
-/* Results written back to the guest registers. r4 and r6 are restored to their
- * entry values (the original pops them); r5 comes back from the spawn call. */
+/* Base key of the damage object's spawn; the attack step is added to it. */
+enum { DAMAGE_SPAWN_KEY_BASE = 0xA00 };
+
+/* Results written back to the guest registers. keep_a and keep_b are the
+ * values the caller passed in; they come back unchanged (the original pops them). */
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6;
+    u32 object, status, extra, keep_a, flags, keep_b;
 } AiDealDamageRegs;
 
 /* Spawn the queued attack's damage object on the attacker's target panel.
- * The spawn key is 0xA00 | attack step; the damage value is read from the
- * attack-vars block. r4 and r6 are restored to their entry values. */
-static AiDealDamageRegs ai_deal_queued_attack_damage(u32 r4_entry, u32 r5, u32 r6_entry, u32 vars) {
-    u32 panel_x = LD8(vars + oAIAttackVars_TargetPanelX);
-    u32 panel_y = LD8(vars + oAIAttackVars_TargetPanelY);
-    u32 step = LD8(vars + oAIAttackVars_AttackStepIndex);
-    u32 damage = LD32(vars + oAIAttackVars_Damage);
-    u32 spawn_key = 0xA00u + step;
+ * The spawn key is the base plus the attack step index; the damage value is
+ * the 32-bit word formed by the Damage and ExtraDamage halfwords. */
+static AiDealDamageRegs ai_deal_queued_attack_damage(u32 keep_a, u32 object_ref, u32 keep_b, AIAttackVars *vars) {
+    u32 panel_x = vars->TargetPanelX;
+    u32 panel_y = vars->TargetPanelY;
+    u32 step = vars->AttackStepIndex;
+    u32 damage = (u32)vars->Damage | ((u32)vars->ExtraDamage << 16);
+    u32 spawn_key = DAMAGE_SPAWN_KEY_BASE + step;
 
     call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result res =
         call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84(
-            panel_x, panel_y, 0, 0, spawn_key, r5, damage);
+            panel_x, panel_y, 0, 0, spawn_key, object_ref, damage);
 
-    AiDealDamageRegs out = { res.r1, res.r2, res.r3, r4_entry, res.r5, r6_entry };
+    AiDealDamageRegs out = { res.object, res.status, res.extra, keep_a, res.flags, keep_b };
     return out;
 }
 
-/* ai_DealQueuedAttackDamage_8112F34: thin adapter.
- * Inputs r4 r5 r6 r7 (r4/r6 are restored), outputs r1 r2 r3 r4 r5 r6. */
+/* ai_DealQueuedAttackDamage_8112F34: thin adapter. */
 Next ai_DealQueuedAttackDamage_8112F34(void) {
-    AiDealDamageRegs out = ai_deal_queued_attack_damage(R4, R5, R6, R7);
-    R1 = out.r1, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6;
+    AiDealDamageRegs out = ai_deal_queued_attack_damage(R4, R5, R6, G(AIAttackVars, R7));
+    R1 = out.object, R2 = out.status, R3 = out.extra, R4 = out.keep_a, R5 = out.flags, R6 = out.keep_b;
     RETURN_TO_CALLER();
 }
 

@@ -1023,7 +1023,7 @@ Next NPCCommand_set_npc_palette_index(void) {
 
 /* ── NPCCommand_init_hop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_npc_disableScript0x19_809f51e_result_NPCCommand_init_hop;
+typedef struct { u32 status; } call_npc_disableScript0x19_809f51e_result_NPCCommand_init_hop;
 /* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
 static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_hop call_npc_disableScript0x19_809f51e_NPCCommand_init_hop(u32 r5) {
     R5 = r5;
@@ -1031,28 +1031,32 @@ static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_hop call
     return (call_npc_disableScript0x19_809f51e_result_NPCCommand_init_hop){ R0 };
 }
 
-/* Script command: start a hop. Copies the speed and distance bytes (script +1, +2)
- * into the NPC, sets the hop action, clears the movement flag, then runs the
- * NPC's disable-script routine. Returns the script pointer advanced past the
- * 3-byte command. */
-static u32 npc_command_init_hop(u32 npc, u32 script) {
-    u8 speed = LD8(script + 1);
-    ST8(npc + oOverworldNPCObject_MovementSpeed, speed);
+/* Layout of the hop script command: opcode, speed, distance. */
+enum {
+    HOP_SPEED_OPERAND = 1,
+    HOP_DISTANCE_OPERAND = 2,
+    HOP_COMMAND_SIZE = 3
+};
 
-    u8 distance = LD8(script + 2);
-    ST8(npc + oOverworldNPCObject_MovementDistance, distance);
+/* Script command: start a hop. Copies the speed and distance operands into the
+ * NPC, sets the hop action, clears the movement flag, then suspends the NPC's
+ * primary script while the hop runs. Returns the size of the command, which the
+ * script pointer advances by. */
+static u32 npc_command_init_hop(OverworldNPCObject *npc, u32 npc_address, const u8 *script) {
+    npc->MovementSpeed = script[HOP_SPEED_OPERAND];
+    npc->MovementDistance = script[HOP_DISTANCE_OPERAND];
 
-    ST8(npc + oOverworldNPCObject_CurAction, MOVEMENT_FLAG_HOP_OR_LEAP);
-    ST16(npc + oOverworldNPCObject_MovementFlag_0a_Unk_0b, 0);
+    npc->CurAction = MOVEMENT_FLAG_HOP_OR_LEAP;
+    npc->MovementFlag_0a_Unk_0b = 0;
 
-    call_npc_disableScript0x19_809f51e_NPCCommand_init_hop(npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_hop(npc_address);
 
-    return script + 3;
+    return HOP_COMMAND_SIZE;
 }
 
 /* NPCCommand_init_hop(r5 = npc, r6 = script pointer) -> r6 advanced by 3 */
 Next NPCCommand_init_hop(void) {
-    R6 = npc_command_init_hop(R5, R6);
+    R6 += npc_command_init_hop(G(OverworldNPCObject, R5), R5, G(u8, R6));
     RETURN_TO_CALLER();
 }
 

@@ -2554,6 +2554,12 @@ Next owPlayer_809E0C8(void) {
 }
 
 /* ── owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 ── */
+/* Event flag 0x1719 is cleared by passing its two bytes: high byte 0x17, low byte 0x19. */
+enum {
+    EVENT_1719_HIGH_BYTE = 0x17,
+    EVENT_1719_LOW_BYTE = 0x19,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_player_can_move_event_flag(void);
 /* generated wrapper: SetPlayerCanMoveEventFlag calls its typed function set_player_can_move_event_flag directly (C values, no guest registers) */
@@ -2561,21 +2567,21 @@ static inline void call_SetPlayerCanMoveEventFlag(void) {
     set_player_can_move_event_flag();
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122;
+typedef struct { u32 result, second, third; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 call_ClearEventFlagFromImmediate_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 call_ClearEventFlagFromImmediate_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(u32 flag_high, u32 flag_low) {
+    R0 = flag_high;
+    R1 = flag_low;
     GUEST_CALL(ClearEventFlagFromImmediate);
     return (call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Ends non-NPC dialogue: clears the dialogue byte, re-enables player movement,
- * and clears the EVENT_1719 event flag (flag arguments 0x17, 0x19). */
+ * and clears the EVENT_1719 event flag. */
 void unlock_player_after_nonnpc_dialogue(void) {
-    ST8(A_eStruct200ace0, 0);
+    eStruct200ace0.pad_00[0] = 0;   /* dialogue-busy byte at offset 0x00 (no named member yet) */
     call_SetPlayerCanMoveEventFlag();
-    call_ClearEventFlagFromImmediate_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(0x17, 0x19);
+    call_ClearEventFlagFromImmediate_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(EVENT_1719_HIGH_BYTE, EVENT_1719_LOW_BYTE);
 }
 
 /* Leaves r1, r3 and lr as the callees left them. */

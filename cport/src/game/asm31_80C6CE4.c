@@ -14793,7 +14793,7 @@ Next object_moveLinearChargeAndReturn(void) {
 
 /* ── battle_spawnAnimEffectFromSource_80CA4D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_sub_80CA4D8;
+typedef struct { u32 spawn_param; BattleObject *effect; u32 counter_disabler, unused_value; } call_object_spawnType3_result_sub_80CA4D8;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_sub_80CA4D8 call_object_spawnType3_sub_80CA4D8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -14802,49 +14802,53 @@ static inline call_object_spawnType3_result_sub_80CA4D8 call_object_spawnType3_s
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType3);
-    return (call_object_spawnType3_result_sub_80CA4D8){ R4, R5, R6, R7 };
+    /* the new object comes back as an address, 0 if the spawn failed */
+    return (call_object_spawnType3_result_sub_80CA4D8){ R4, R5 != 0 ? G(BattleObject, R5) : NULL, R6, R7 };
 }
 
-/* Outputs of the spawn-and-copy routine: the values the caller reads back from registers. */
+/* Object id of the effect this routine spawns. */
+enum { ANIM_EFFECT_OBJECT_ID = 0x32 };
+
+/* Values the caller reads back after the spawn-and-copy routine. */
 typedef struct {
     u32 panel_x;          /* passed in, unchanged */
     u32 panel_y;          /* passed in, unchanged */
     u32 element_or_flip;  /* element if the spawn failed, else the copied alliance/direction flags */
-    u32 source_obj;       /* passed in, unchanged */
 } SpawnCopyOutputs;
 
-/* Spawn a type-3 object (id 0x32). If it succeeds, copy the panel position, element,
- * damage-counter disabler and alliance/direction flags from the source object into it. */
+/* Spawn a type-3 effect object. If it succeeds, copy the panel position, element,
+ * damage-counter disabler and alliance/direction flags into it. */
 static SpawnCopyOutputs spawn_and_copy_state(u32 panel_x, u32 panel_y, u32 element,
                                              u32 spawn_extra1, u32 spawn_extra2,
-                                             u32 source_obj_addr) {
-    BattleObject *source_obj = G(BattleObject, source_obj_addr);
+                                             BattleObject *source_obj) {
     call_object_spawnType3_result_sub_80CA4D8 spawned =
-        call_object_spawnType3_sub_80CA4D8(0x32, panel_y, element, spawn_extra1, spawn_extra2);
-    u32 new_obj = spawned.r5;
+        call_object_spawnType3_sub_80CA4D8(ANIM_EFFECT_OBJECT_ID,
+                                           panel_y, element, spawn_extra1, spawn_extra2);
 
-    SpawnCopyOutputs out = { panel_x, panel_y, element, source_obj_addr };
-    if (new_obj == 0)
+    SpawnCopyOutputs out = { panel_x, panel_y, element };
+    BattleObject *effect = spawned.effect;
+    if (effect == NULL)
         return out;   /* spawn failed: nothing is written */
 
-    G(BattleObject, new_obj)->PanelX = panel_x;
-    G(BattleObject, new_obj)->PanelY = panel_y;
-    G(BattleObject, new_obj)->Element = element;
-    G(BattleObject, new_obj)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
+    effect->PanelX = panel_x;
+    effect->PanelY = panel_y;
+    effect->Element = element;
+    effect->DamageAndStaminaDamageCounterDisabler = spawned.counter_disabler;
 
-    /* Copy the alliance/direction halfword from the source object. */
+    /* The effect takes the source object's alliance and facing. */
     out.element_or_flip = source_obj->AllianceAndDirectionFlip;
-    G(BattleObject, new_obj)->AllianceAndDirectionFlip = out.element_or_flip;
+    effect->AllianceAndDirectionFlip = out.element_or_flip;
     return out;
 }
 
 /* battle_spawnAnimEffectFromSource_80CA4D8: thin adapter. Inputs and outputs follow the original register contract. */
 Next battle_spawnAnimEffectFromSource_80CA4D8(void) {
-    SpawnCopyOutputs res = spawn_and_copy_state(R0, R1, R2, R3, R4, R5);
+    u32 source_obj_addr = R5;
+    SpawnCopyOutputs res = spawn_and_copy_state(R0, R1, R2, R3, R4, G(BattleObject, source_obj_addr));
     R1 = res.panel_x;
     R2 = res.panel_y;
     R3 = res.element_or_flip;
-    R5 = res.source_obj;
+    R5 = source_obj_addr;
     RETURN_TO_CALLER();
 }
 

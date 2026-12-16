@@ -3161,6 +3161,9 @@ Next CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor(void) {
 }
 
 /* ── CutsceneCameraCmd_write_camera_field_03_14 ── */
+/* Cutscene camera command: one opcode byte followed by a 4-byte script word. */
+enum { CUTSCENE_CAMERA_FIELD_CMD_SIZE = 5 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base);
 /* generated wrapper: ReadCutsceneCameraScriptWord calls its typed function read_script_word_ReadCutsceneCameraScriptWord directly (C values, no guest registers) */
@@ -3168,7 +3171,7 @@ static inline u32 call_ReadCutsceneCameraScriptWord(u32 offset, u32 base) {
     return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
-typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result;
+typedef struct { u32 camera; } call_camera_writeUnk03_14_80301b2_result;
 /* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
 static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
     R0 = r0;
@@ -3178,13 +3181,13 @@ static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14
 }
 
 /* Writes the camera field from the script word that follows the command.
- * Reads one script word using arg as the argument, passes that word to
+ * Reads one script word using script_arg as the argument, passes that word to
  * camera_writeUnk03_14_80301b2 (with 1 as its first argument), and returns
- * arg + 5 as the script's new position. */
+ * script_arg advanced past the whole command as the script's new position. */
 static u32 write_camera_field_03_14(u32 script_arg) {
     u32 script_word = call_ReadCutsceneCameraScriptWord(1, script_arg);
     call_camera_writeUnk03_14_80301b2(1, script_word);
-    return script_arg + 5;
+    return script_arg + CUTSCENE_CAMERA_FIELD_CMD_SIZE;
 }
 
 /* CutsceneCameraCmd_write_camera_field_03_14 (08037432):
@@ -3448,8 +3451,16 @@ Next CutsceneCmd_wait_chatbox(void) {
 }
 
 /* ── CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe ── */
+/* Map script command: wait until the player's overworld sprite reaches the animation
+ * frame byte stored in the script. The frame byte is consumed. On a match the two-byte
+ * operand is also skipped. Returns the match flag, the new script cursor and the frame
+ * byte read from the script. The ReadMapScriptByte and sprite-frame wrappers stay as
+ * they are: no typed interface exists yet that also returns the advanced cursor. */
+
+#define FRAME_OPERAND_SIZE 2   /* bytes of frame operand skipped on a match */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe;
+typedef struct { u32 value, cursor; } call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe call_ReadMapScriptByte_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(u32 r6, u32 r7) {
     R6 = r6;
@@ -3458,30 +3469,30 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cu
     return (call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe){ R4, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; } call_getOWPlayerSpriteFrameParameters_809E434_result;
+typedef struct { u32 frame, extra1, extra2, extra3, extra4; } call_getOWPlayerSpriteFrameParameters_809E434_result;
 /* register form: generated wrapper: getOWPlayerSpriteFrameParameters_809E434 has no typed C interface yet */
 static inline call_getOWPlayerSpriteFrameParameters_809E434_result call_getOWPlayerSpriteFrameParameters_809E434(void) {
     GUEST_CALL(getOWPlayerSpriteFrameParameters_809E434);
     return (call_getOWPlayerSpriteFrameParameters_809E434_result){ R0, R1, R2, R3, R5 };
 }
 
-/* Script command: wait until the player sprite's current frame equals the frame
- * byte stored in the script. Consumes the frame byte. On a match, also skips the
- * two-byte operand (cursor += 2). Returns matched = 1 on a match, else 0. */
 typedef struct {
     u32 matched;
     u32 cursor;
+    u32 scriptFrame;
 } FrameWaitResult;
 
 static FrameWaitResult wait_if_player_frame_matches(u32 cursor) {
-    call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe script = call_ReadMapScriptByte_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(1, cursor);
+    call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe script =
+        call_ReadMapScriptByte_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(1, cursor);
     call_getOWPlayerSpriteFrameParameters_809E434_result sprite =
         call_getOWPlayerSpriteFrameParameters_809E434();
 
     FrameWaitResult result;
-    result.cursor = script.r7;
-    if (sprite.r0 == script.r4) {
-        result.cursor += 2;
+    result.cursor = script.cursor;
+    result.scriptFrame = script.value;
+    if (sprite.frame == script.value) {
+        result.cursor += FRAME_OPERAND_SIZE;
         result.matched = 1;
     } else {
         result.matched = 0;
@@ -3489,10 +3500,12 @@ static FrameWaitResult wait_if_player_frame_matches(u32 cursor) {
     return result;
 }
 
-/* Returns r0 = matched (1 or 0); r7 = script cursor. Flags come from r0 (MOV #imm). */
+/* Returns r0 = matched (1 or 0), r7 = script cursor, r4 = frame byte read from the script.
+ * Flags come from r0 (MOV #imm). */
 Next CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(void) {
     FrameWaitResult wait = wait_if_player_frame_matches(R7);
     R7 = wait.cursor;
+    R4 = wait.scriptFrame;
     R0 = wait.matched;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -4454,7 +4467,7 @@ Next CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2(void) {
 
 /* ── CutsceneCmd_decomp_text_archive ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive;
+typedef struct { u32 word, reader_state, script_pos; } call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive call_ReadMapScriptWord_CutsceneCmd_decomp_text_archive(u32 r6, u32 r7) {
     R6 = r6;
@@ -4463,7 +4476,7 @@ static inline call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive call
     return (call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive){ R4, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; } call_DecompressTextArchiveForCutscene_result;
+typedef struct { u32 archive, unused1, unused2, unused3; } call_DecompressTextArchiveForCutscene_result;
 /* register form: generated wrapper: DecompressTextArchiveForCutscene has no typed C interface yet */
 static inline call_DecompressTextArchiveForCutscene_result call_DecompressTextArchiveForCutscene(u32 r0) {
     R0 = r0;
@@ -4471,22 +4484,25 @@ static inline call_DecompressTextArchiveForCutscene_result call_DecompressTextAr
     return (call_DecompressTextArchiveForCutscene_result){ R0, R1, R2, R3 };
 }
 
+/* Bytes the cutscene script cursor moves past one text archive command (its word operand and opcode). */
+enum { TEXT_CMD_OPERAND_ADVANCE = 5 };
+
 /* Load the text archive for a cutscene text command and advance the script past its operand.
- * cutscene_state: pointer to the cutscene state (r5). script_ptr: current script position (r7).
+ * state: the cutscene state. script_ptr: current script position.
  * Stores the archive pointer in the cutscene state and returns the advanced script position. */
-static u32 load_cutscene_text_archive(u32 cutscene_state, u32 script_ptr) {
-    call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive word = call_ReadMapScriptWord_CutsceneCmd_decomp_text_archive(1, script_ptr);
+static u32 load_cutscene_text_archive(CutsceneState *state, u32 script_ptr) {
+    call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive read = call_ReadMapScriptWord_CutsceneCmd_decomp_text_archive(1, script_ptr);
 
     /* A non-negative word is already an uncompressed archive pointer; a negative one must be decompressed. */
     u32 archive;
-    if ((s32)word.r4 >= 0) {
-        archive = word.r4;
+    if ((s32)read.word >= 0) {
+        archive = read.word;
     } else {
-        archive = call_DecompressTextArchiveForCutscene(word.r4).r0;
+        archive = call_DecompressTextArchiveForCutscene(read.word).archive;
     }
 
-    ST32(cutscene_state + oCutsceneState_TextArchivePtr, archive);
-    return word.r7 + 5;
+    state->TextArchivePtr = archive;
+    return read.script_pos + TEXT_CMD_OPERAND_ADVANCE;
 }
 
 /* CutsceneCmd_decomp_text_archive: 08037AB6-08037AD0 THUMB, bn6f map_script_cutscene.s:4798
@@ -4495,7 +4511,7 @@ static u32 load_cutscene_text_archive(u32 cutscene_state, u32 script_ptr) {
  *   clobbers (unused by callers): c v r0 r6 lr
  *   preserved: - */
 Next CutsceneCmd_decomp_text_archive(void) {
-    R7 = load_cutscene_text_archive(R5, R7);
+    R7 = load_cutscene_text_archive(G(CutsceneState, R5), R7);
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
