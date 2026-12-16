@@ -1,7 +1,8 @@
-name: sub_80FD376
+name: aiAttack_rollDifficultyWeightedValue_80FD376
 address: '0x080FD376'
 kind: function
-previous_names: []
+previous_names:
+- sub_80FD376
 status: probable
 summary: 'Proposed name: aiAttack_rollDifficultyWeightedValue_80FD376. BlastMan AI step: when battle_getAiDifficultyTier_800FE36
   != 0, rolls GetPositiveSignedRNG & 0xF (result feeds the alliance-dependent choice); tier 0 skips the
@@ -11,8 +12,8 @@ evidence:
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80FD376:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: bl battle_getAiDifficultyTier_800FE36, cmp r0,#0 / beq, then bl GetPositiveSignedRNG / mov r1,#0xf / and
-    r0,r1
+  result: bl battle_getAiDifficultyTier_800FE36, cmp r0,#0 / beq, then bl GetPositiveSignedRNG / mov r1,#0xf
+    / and r0,r1
 - method: assembly-reading
   date: '2026-12-16'
   detail: The function calls battle_getAiDifficultyTier_800FE36 and skips the RNG roll when the tier is
@@ -40,3 +41,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6bbfe10c
+  tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: rename sub_80FD376 -> aiAttack_rollDifficultyWeightedValue_80FD376
+  where: bn6f 391876e4
+  tool: tools/rename_symbol.py

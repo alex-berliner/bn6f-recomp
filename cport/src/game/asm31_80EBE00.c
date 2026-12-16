@@ -57462,7 +57462,7 @@ Next battle_isPlayerThreatenedByEnemyAttack_80FD31C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FD376 ── */
+/* ── aiAttack_rollDifficultyWeightedValue_80FD376 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_battle_getAiDifficultyTier_800FE36_result_sub_80FD376;
 /* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
@@ -57516,9 +57516,9 @@ static AiChoice choose_ai_value(u32 battleObject) {
     return choice;
 }
 
-/* sub_80FD376(r5 = battle object) -> r0 = AI value, r1 = sub_800FE28 result.
+/* aiAttack_rollDifficultyWeightedValue_80FD376(r5 = battle object) -> r0 = AI value, r1 = sub_800FE28 result.
  * r7 is left as the callee left it; the wrapper call already sets it. */
-Next sub_80FD376(void) {
+Next aiAttack_rollDifficultyWeightedValue_80FD376(void) {
     AiChoice choice = choose_ai_value(R5);
     R0 = choice.value;
     R1 = choice.extra;
@@ -59662,7 +59662,7 @@ Next aiBlastMan_pickRowPanel_80FDB84(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FDBCC ── */
+/* ── battleObject_pickRandomColumnPanel_80FDBCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_reservePanel has no typed C interface yet */
 static inline void call_object_reservePanel_sub_80FDBCC(u32 r0, u32 r1, u32 r5) {
@@ -59753,11 +59753,11 @@ static struct PanelChoice_sub_80FDBCC choose_column_panel(u32 frame, u32 object,
     return choice;
 }
 
-/* sub_80FDBCC: panel choice returned in r0 r1.
+/* battleObject_pickRandomColumnPanel_80FDBCC: panel choice returned in r0 r1.
  * The original's push {r4,r6,r7,lr} / pop is not reproduced, but SP is lowered by the
  * same 0x30 in total so the panel list lands at the same guest address. The original
  * pops r4, r6, r7 and lr, so those are restored here; r0/r1 hold the choice. */
-Next sub_80FDBCC(void) {
+Next battleObject_pickRandomColumnPanel_80FDBCC(void) {
     /* register form: the panel list is a guest stack buffer whose address the callees
      * receive, so SP is really lowered by 0x30 around the typed call, as the original does. */
     u32 return_address = LR, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;

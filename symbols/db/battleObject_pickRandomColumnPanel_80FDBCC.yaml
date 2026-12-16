@@ -1,7 +1,8 @@
-name: sub_80FDBCC
+name: battleObject_pickRandomColumnPanel_80FDBCC
 address: '0x080FDBCC'
 kind: function
-previous_names: []
+previous_names:
+- sub_80FDBCC
 status: probable
 summary: 'Proposed name: battleObject_pickRandomColumnPanel_80FDBCC. BlastMan picker (fourth): GetPositiveSignedRNG
   % count (svc 6) over the candidate panels.'
@@ -39,3 +40,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6bbfe10c
+  tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: rename sub_80FDBCC -> battleObject_pickRandomColumnPanel_80FDBCC
+  where: bn6f 391876e4
+  tool: tools/rename_symbol.py
