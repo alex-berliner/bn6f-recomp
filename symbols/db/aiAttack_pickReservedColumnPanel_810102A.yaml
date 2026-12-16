@@ -1,7 +1,8 @@
-name: sub_810102A
+name: aiAttack_pickReservedColumnPanel_810102A
 address: '0x0810102A'
 kind: function
-previous_names: []
+previous_names:
+- sub_810102A
 status: probable
 summary: 'Proposed name: aiAttack_pickReservedColumnPanel_810102A. ElementMan picker (third): GetPositiveSignedRNG
   % count (svc 6) over the candidates.'
@@ -40,3 +41,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f df81a760
+  tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: rename sub_810102A -> aiAttack_pickReservedColumnPanel_810102A
+  where: bn6f 60ce20f0
+  tool: tools/rename_symbol.py

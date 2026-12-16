@@ -1,7 +1,8 @@
-name: sub_8100F8A
+name: aiAttack_pickPanelNearTarget_8100F8A
 address: '0x08100F8A'
 kind: function
-previous_names: []
+previous_names:
+- sub_8100F8A
 status: probable
 summary: 'Proposed name: aiAttack_pickPanelNearTarget_8100F8A. ElementMan picker (second): GetPositiveSignedRNG
   % count (svc 6) over the candidates.'
@@ -39,3 +40,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f df81a760
+  tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: rename sub_8100F8A -> aiAttack_pickPanelNearTarget_8100F8A
+  where: bn6f 60ce20f0
+  tool: tools/rename_symbol.py

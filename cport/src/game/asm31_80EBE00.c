@@ -68741,7 +68741,7 @@ Next aiAttack_runDurationTimerThenExit_8100F38(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8100F5C ── */
+/* ── aiAttack_pickRandomPanelTarget_8100F5C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5; } call_object_getPanelsIgnoreColumnFiltered_result_sub_8100F5C;
 /* register form: generated wrapper: object_getPanelsIgnoreColumnFiltered has no typed C interface yet */
@@ -68761,13 +68761,13 @@ static inline call_GetPositiveSignedRNG_result_sub_8100F5C call_GetPositiveSigne
     return (call_GetPositiveSignedRNG_result_sub_8100F5C){ R0, R2, R3 };
 }
 
-/* Two result bytes for sub_8100F5C: primary is r0, secondary is r1. */
+/* Two result bytes for aiAttack_pickRandomPanelTarget_8100F5C: primary is r0, secondary is r1. */
 typedef struct {
     u32 primary;
     u32 secondary;
 } PanelPick_sub_8100F5C;
 
-/* Picks one panel for sub_8100F5C. object_getPanelsIgnoreColumnFiltered writes
+/* Picks one panel for aiAttack_pickRandomPanelTarget_8100F5C. object_getPanelsIgnoreColumnFiltered writes
  * a list of panel indices into buffer and returns its length. With an empty
  * list, the object's two stored panel bytes are returned. Otherwise a random
  * entry is chosen and split into a low 3-bit field and a high 4-bit field. */
@@ -68791,9 +68791,9 @@ static PanelPick_sub_8100F5C pick_random_panel_sub_8100F5C(u32 object, u32 r2, u
     return pick;
 }
 
-/* sub_8100F5C: r5 = battle object, r2/r3 passed through to the panel query.
+/* aiAttack_pickRandomPanelTarget_8100F5C: r5 = battle object, r2/r3 passed through to the panel query.
  * Returns r0 and r1. r5 and r7 are left as on entry (the original pops r7). */
-Next sub_8100F5C(void) {
+Next aiAttack_pickRandomPanelTarget_8100F5C(void) {
     /* Entry value of r7; the callee wrapper overwrites r7 with the buffer address. */
     u32 saved_r7 = R7;
     /* register form: the callee fills a 0x18-byte stack buffer whose guest address is passed on */
@@ -68806,7 +68806,7 @@ Next sub_8100F5C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8100F8A ── */
+/* ── aiAttack_pickPanelNearTarget_8100F8A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_8100F8A;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
@@ -68844,7 +68844,7 @@ static inline call_object_removePanelReserve_result_sub_8100F8A call_object_remo
     return (call_object_removePanelReserve_result_sub_8100F8A){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Panel pick result: r0 and r1 as left by the original sub_8100F8A. */
+/* Panel pick result: r0 and r1 as left by the original aiAttack_pickPanelNearTarget_8100F8A. */
 typedef struct {
     u32 r0;
     u32 r1;
@@ -68913,14 +68913,14 @@ static PanelPick_sub_8100F8A pick_panel_sub_8100F8A(u32 target, u32 actor, u32 c
     return pick;
 }
 
-Next sub_8100F8A(void) {
+Next aiAttack_pickPanelNearTarget_8100F8A(void) {
     PanelPick_sub_8100F8A pick = pick_panel_sub_8100F8A(R0, R5, R2, R3);
     R0 = pick.r0;
     R1 = pick.r1;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810102A ── */
+/* ── aiAttack_pickReservedColumnPanel_810102A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_reservePanel has no typed C interface yet */
 static inline void call_object_reservePanel_sub_810102A(u32 r0, u32 r1, u32 r5) {
@@ -68958,7 +68958,7 @@ static inline call_object_removePanelReserve_result_sub_810102A call_object_remo
     return (call_object_removePanelReserve_result_sub_810102A){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_810102A: reserve the object's panel, pick a panel from its column scan
+/* aiAttack_pickReservedColumnPanel_810102A: reserve the object's panel, pick a panel from its column scan
  * (or fall back to its own panel), then release the reservation.
  * Returns r0 and r1 as the original leaves them. */
 
@@ -69016,10 +69016,10 @@ static PanelPick_sub_810102A reserve_pick_release(u32 obj, u32 filter_a, u32 fil
     return out;
 }
 
-/* sub_810102A(r2 = filter a, r3 = filter b, r5 = object) -> r0, r1.
+/* aiAttack_pickReservedColumnPanel_810102A(r2 = filter a, r3 = filter b, r5 = object) -> r0, r1.
  * The scan wrapper leaves r7 changed, so r6 and r7 are written back from their
  * entry values, as the original's pop does. */
-Next sub_810102A(void) {
+Next aiAttack_pickReservedColumnPanel_810102A(void) {
     u32 entry_r6 = R6;
     u32 entry_r7 = R7;
     PanelPick_sub_810102A pick = reserve_pick_release(R5, R2, R3);
