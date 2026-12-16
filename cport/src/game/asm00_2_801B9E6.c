@@ -4400,24 +4400,61 @@ Next battle_setUnkFlagBit0_eStruct2035280_801DB60(void) {
 }
 
 /* ── flags_clearBitMaskTwo_801DB6C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskTwo_801DB6C;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskTwo_801DB6C call_flags_clearBits_20352C4_801BEC2_flags_clearBitMaskTwo_801DB6C(u32 r0) {
-    R0 = r0;
+/* Bit 1 (value 0x2) of the battle flag word at eStruct2035280+0x44. */
+enum { FLAG_BIT1_MASK = 0x2 };
+
+/* Results of flags_clearBits_20352C4_801BEC2: the mask it was given, and the two
+ * values it leaves behind (their game meaning is not known yet). */
+typedef struct {
+    u32 mask_result;
+    u32 result_word;
+    u32 result_extra;
+} FlagsClearResult_flags_clearBitMaskTwo_801DB6C;
+
+/* register form: flags_clearBits_20352C4_801BEC2 has no typed C interface yet.
+ * It takes the mask in r0 and returns r0, r1 and r2. The call may change r3..r12,
+ * which the original never writes, so they are saved here and written back. */
+static FlagsClearResult_flags_clearBitMaskTwo_801DB6C call_clear_flags_mask(u32 mask) {
+    u32 saved_scratch3 = R3;
+    u32 saved_scratch4 = R4;
+    u32 saved_scratch5 = R5;
+    u32 saved_scratch6 = R6;
+    u32 saved_scratch7 = R7;
+    u32 saved_scratch8 = R8;
+    u32 saved_scratch9 = R9;
+    u32 saved_scratch10 = R10;
+    u32 saved_scratch11 = R11;
+    u32 saved_scratch12 = R12;
+
+    R0 = mask;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskTwo_801DB6C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+    FlagsClearResult_flags_clearBitMaskTwo_801DB6C result = { R0, R1, R2 };
+
+    R3 = saved_scratch3;
+    R4 = saved_scratch4;
+    R5 = saved_scratch5;
+    R6 = saved_scratch6;
+    R7 = saved_scratch7;
+    R8 = saved_scratch8;
+    R9 = saved_scratch9;
+    R10 = saved_scratch10;
+    R11 = saved_scratch11;
+    R12 = saved_scratch12;
+    return result;
 }
 
-/* Clear bit 1 (value 0x2) in the flags word via flags_clearBits_20352C4_801BEC2.
- * The callee leaves r0 as it is, so the adapter does not write R0. */
-static void clear_flags_bit1(void) {
-    call_flags_clearBits_20352C4_801BEC2_flags_clearBitMaskTwo_801DB6C(0x2);
+/* Clear bit 1 in the battle flag word. The callee leaves the mask unchanged. */
+static FlagsClearResult_flags_clearBitMaskTwo_801DB6C clear_battle_flag_bit1(void) {
+    return call_clear_flags_mask(FLAG_BIT1_MASK);
 }
 
-/* flags_clearBitMaskTwo_801DB6C: clears the bit, then returns to the caller (the original pops LR into PC). */
+/* flags_clearBitMaskTwo_801DB6C: clears bit 1, writes the callee's results back to
+ * the registers, then returns to the caller (the original pops LR into PC). */
 Next flags_clearBitMaskTwo_801DB6C(void) {
-    clear_flags_bit1();
+    FlagsClearResult_flags_clearBitMaskTwo_801DB6C result = clear_battle_flag_bit1();
+    R0 = result.mask_result;
+    R1 = result.result_word;
+    R2 = result.result_extra;
     RETURN_TO_CALLER();
 }
 
@@ -5535,7 +5572,7 @@ Next chatbox_openMessageWindow_801DFEA(void) {
 
 /* ── battle_setUnkFlags44_0x40_801E006 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlags44_0x40_801E006;
+typedef struct { u32 scratch, updated_flags; bool zero, negative; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlags44_0x40_801E006;
 /* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
 static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlags44_0x40_801E006 call_flagSetBits_eStruct2035280_801BEB8_battle_setUnkFlags44_0x40_801E006(u32 r0) {
     R0 = r0;
@@ -5543,11 +5580,10 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlags4
     return (call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlags44_0x40_801E006){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Set bit 0x40 (1 << 6) in the flag word through flagSetBits_eStruct2035280_801BEB8.
- * The callee leaves r1, r2 and the flags as they are after the wrapper call,
- * and the original does not change r0 after the call, so nothing else is written. */
+/* Set bit 6 (1 << 6) in the battle flag word through flagSetBits_eStruct2035280_801BEB8.
+ * The callee's results are not used here, so nothing else is written. */
 static void battle_set_unk_flag_0x40(void) {
-    call_flagSetBits_eStruct2035280_801BEB8_battle_setUnkFlags44_0x40_801E006(0x40);
+    call_flagSetBits_eStruct2035280_801BEB8_battle_setUnkFlags44_0x40_801E006(1 << 6);
 }
 
 /* battle_setUnkFlags44_0x40_801E006: inputs lr; outputs r0 r1 r2 lr; clobbers nz c */
@@ -6766,7 +6802,7 @@ Next flags_clearBit14Thunk_801E5E0(void) {
 
 /* ── flags_setBit14Thunk_801E5EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC;
+typedef struct { u32 first_result, updated_flags; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC;
 /* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
 static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC call_flagSetBits_eStruct2035280_801BEB8_sub_801E5EC(u32 r0) {
     R0 = r0;
@@ -6774,29 +6810,32 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC call_fl
     return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Result registers of the flagSetBits_eStruct2035280_801BEB8 call that this function passes through. */
+/* Flag bit 14 (0x4000) of the flag word in eStruct2035280. */
+#define FLAG_BIT_14 0x4000
+
+/* The two results of the flagSetBits_eStruct2035280_801BEB8 call that this function passes through. */
 typedef struct {
-    u32 r1;
-    u32 r2;
+    u32 first_result;
+    u32 updated_flags;
 } FlagSetBitsResult;
 
-/* Sets flag bit 14 (0x4000) in eStruct2035280 via flagSetBits_eStruct2035280_801BEB8.
- * r0 is left as the callee leaves it, so only r1 and r2 are returned here. */
+/* Sets FLAG_BIT_14 via flagSetBits_eStruct2035280_801BEB8 and passes on its two results.
+ * The other registers are left as the callee leaves them. */
 static FlagSetBitsResult set_flag_bit_14(void) {
     call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC res =
-        call_flagSetBits_eStruct2035280_801BEB8_sub_801E5EC(0x4000);
+        call_flagSetBits_eStruct2035280_801BEB8_sub_801E5EC(FLAG_BIT_14);
     FlagSetBitsResult out;
-    out.r1 = res.r1;
-    out.r2 = res.r2;
+    out.first_result = res.first_result;
+    out.updated_flags = res.updated_flags;
     return out;
 }
 
 /* flags_setBit14Thunk_801E5EC: tail-style call that sets flag bit 14, then returns to the caller.
- * Outputs: r1, r2 from the callee; r0 and lr are left as the callee leaves them. */
+ * Outputs: the two results from the callee; the other registers are left as the callee leaves them. */
 Next flags_setBit14Thunk_801E5EC(void) {
     FlagSetBitsResult res = set_flag_bit_14();
-    R1 = res.r1;
-    R2 = res.r2;
+    R1 = res.first_result;
+    R2 = res.updated_flags;
     RETURN_TO_CALLER();
 }
 
@@ -7021,7 +7060,7 @@ Next sub_801E73C(void) {
 
 /* ── flags_setBit15_801E748 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E748;
+typedef struct { u32 aux_result; u32 flag_word; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E748;
 /* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
 static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E748 call_flagSetBits_eStruct2035280_801BEB8_sub_801E748(u32 r0) {
     R0 = r0;
@@ -7029,11 +7068,12 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E748 call_fl
     return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E748){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Sets bit 15 (0x8000) through flagSetBits_eStruct2035280_801BEB8.
- * The callee leaves r1, r2 and the flags as the original does; r0 is
- * left as the callee left it, so nothing is returned here. */
+enum { FLAG_MASK_BIT15 = 0x8000 };
+
+/* Sets bit 15 in the flag word of eStruct2035280. The callee's results,
+ * flags included, are left in place for the caller. */
 static void set_flag_bit_15(void) {
-    call_flagSetBits_eStruct2035280_801BEB8_sub_801E748(0x8000);
+    call_flagSetBits_eStruct2035280_801BEB8_sub_801E748(FLAG_MASK_BIT15);
 }
 
 /* flags_setBit15_801E748: set flag bit 15, then return to the caller.

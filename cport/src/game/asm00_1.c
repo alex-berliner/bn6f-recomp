@@ -1618,20 +1618,23 @@ Next e_scenarioEffectStateIdIs(void) {
 }
 
 /* ── battle_ClearEStruct2001010_8003A58 ── */
+/* Size of the battle work area eStruct2001010, in bytes. */
+enum { ESTRUCT2001010_SIZE_BYTES = 0x48 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58;
+typedef struct { u32 EndPointer; u32 Remaining; } call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58 call_ZeroFillByWord_battle_ClearEStruct2001010_8003A58(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58 call_ZeroFillByWord_battle_ClearEStruct2001010_8003A58(u32 buffer_addr, u32 size_bytes) {
+    R0 = buffer_addr;
+    R1 = size_bytes;
     GUEST_CALL(ZeroFillByWord);
     return (call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58){ R2, R3 };
 }
 
-/* Clear the 0x48-byte battle state struct eStruct2001010 by zero-filling it word by word.
+/* Clear the battle state struct eStruct2001010 by zero-filling it word by word.
  * The original preserves r4-r7 and lr, so this function writes no result registers. */
 static void clear_battle_estruct2001010(void) {
-    call_ZeroFillByWord_battle_ClearEStruct2001010_8003A58(A_eStruct2001010, 0x48);
+    call_ZeroFillByWord_battle_ClearEStruct2001010_8003A58(A_eStruct2001010, ESTRUCT2001010_SIZE_BYTES);
 }
 
 /* battle_ClearEStruct2001010_8003A58(lr) -> (r4, r5, r7 unchanged) */

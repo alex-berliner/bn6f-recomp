@@ -499,74 +499,51 @@ Next battle_initFullSetup_8005DBE(void) {
 }
 
 /* ── clear_gameStateForNewScene ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
+/* Typed functions of the game code, defined elsewhere, called directly. */
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+void init_battle_fade_gfx_state(void);
+void zero_fill_struct200a6a0(void);
+void init_effect_state(void);
+void init_struct_2001010(void);
+void clear_state_and_advance(u32 toolkit);
+
+/* generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet.
+ * Its outputs are the work values the object walk leaves; only the last three are read. */
+typedef struct { u32 walk_2, walk_3, walk_4, walk_5, walk_6, walk_7, walk_8, walk_9, walk_10, walk_11, walk_12; } call_FreeAllObjectsOfSpecifiedTypes_result;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 object_types, u32 arg_a, u32 game_state_addr, u32 arg_b, u32 arg_c) {
+    R0 = object_types;
+    R4 = arg_a;
+    R5 = game_state_addr;
+    R6 = arg_b;
+    R7 = arg_c;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
     return (call_FreeAllObjectsOfSpecifiedTypes_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsState_8005F40(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result){ R4, R5, R6, R7 };
-}
-
-void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
-/* generated wrapper: runSetupStepAndClearWorkArea_8005F6C calls its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (C values, no guest registers) */
-static inline void call_runSetupStepAndClearWorkArea_8005F6C(void) {
-    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
-}
-
-void init_battle_fade_gfx_state(void);
-/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
-static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
-    init_battle_fade_gfx_state();
-}
-
-void zero_fill_struct200a6a0(void);
-/* generated wrapper: zeroFill_80024A2 calls its typed function zero_fill_struct200a6a0 directly (C values, no guest registers) */
-static inline void call_zeroFill_80024A2_clear_gameStateForNewScene(void) {
-    zero_fill_struct200a6a0();
-}
-
-void init_effect_state(void);
-/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
-static inline void call_scenario_initEffectState_8003962(void) {
-    init_effect_state();
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_zeroFill_8003AB2_result;
-void init_struct_2001010(void);
+/* generated wrapper: zeroFill_8003AB2 has no typed C interface yet; it keeps the work values
+ * that the last fill leaves behind (only fill_4 to fill_7 are read). */
+typedef struct { u32 fill_2, fill_3, fill_4, fill_5, fill_6, fill_7; } call_zeroFill_8003AB2_result;
 /* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
     init_struct_2001010();
     return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-void clear_state_and_advance(u32 toolkit);
-/* generated wrapper: game_clearSceneStructAndSetMode_8138294 calls its typed function clear_state_and_advance directly (C values, no guest registers) */
-static inline void call_sub_8138294(void) {
-    clear_state_and_advance(A_eToolkit);
-}
-
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
+/* generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet; its
+ * outputs are not used here. Its call leaves the final value of r2 behind, which the entry
+ * hands back to its caller. */
+typedef struct { u32 out_1, out_2, out_3, out_8, out_9, out_10, out_11, out_12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
+static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 fill_4, u32 fill_5, u32 fill_6, u32 fill_7, u32 walk_9, u32 walk_11, u32 walk_12) {
+    R4 = fill_4;
+    R5 = fill_5;
+    R6 = fill_6;
+    R7 = fill_7;
+    R9 = walk_9;
+    R11 = walk_11;
+    R12 = walk_12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
     return (call_reloadCurNaviStatBoosts_813c3ac_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -576,31 +553,32 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStat
 
 /* Wipe the per-scene state before a new scene starts: free the scene's objects, reset the
  * graphics, effect and work areas, then reload the current navi's stat boosts.
- * r4, r6 and r7 are the caller's values, which the object-freeing routine takes as inputs. */
-static void reset_state_for_new_scene(u32 toolkit_addr, u32 r4, u32 r6, u32 r7) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+ * The three caller values are passed through to the object-freeing routine. The value
+ * left in r2 is the one the last callee (the navi reload) produces, so it is not set here. */
+static void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c) {
+    GameState *game_state = eToolkit.GameStatePtr;
     game_state->Ptr_20 = 0;
 
     call_FreeAllObjectsOfSpecifiedTypes_result freed =
-        call_FreeAllObjectsOfSpecifiedTypes(NEW_SCENE_FREED_OBJECT_TYPES, r4, (uintptr_t)game_state, r6, r7);
+        call_FreeAllObjectsOfSpecifiedTypes(NEW_SCENE_FREED_OBJECT_TYPES, caller_arg_a,
+                                            (uintptr_t)game_state, caller_arg_b, caller_arg_c);
 
-    call_resetAllGraphicsState_8005F40();
-    call_runSetupStepAndClearWorkArea_8005F6C();
-    call_sprite_initBattleFadeGfxState_80027C4();
-    call_zeroFill_80024A2_clear_gameStateForNewScene();
-    call_scenario_initEffectState_8003962();
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
+    init_battle_fade_gfx_state();
+    zero_fill_struct200a6a0();
+    init_effect_state();
     call_zeroFill_8003AB2_result work = call_zeroFill_8003AB2();
-    call_sub_8138294();
+    clear_state_and_advance(A_eToolkit);
 
-    /* r4-r7 are as the last fill left them; r9, r11 and r12 as the object freeing left them. */
-    call_reloadCurNaviStatBoosts_813c3ac(work.r4, work.r5, work.r6, work.r7,
-                                         freed.r9, freed.r11, freed.r12);
+    /* The last fill's values and the object walk's leftover values are the inputs of the navi reload. */
+    call_reloadCurNaviStatBoosts_813c3ac(work.fill_4, work.fill_5, work.fill_6, work.fill_7,
+                                         freed.walk_9, freed.walk_11, freed.walk_12);
 }
 
 Next clear_gameStateForNewScene(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    reset_state_for_new_scene(R10, saved_r4, saved_r6, saved_r7);
+    reset_state_for_new_scene(saved_r4, saved_r6, saved_r7);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -4343,23 +4321,25 @@ Next battle_dispatchPhase_8007978(void) {
 
 /* ── battle_cueThenSetState4_800799C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_sub_801FE24_result;
+typedef struct { u32 battleState, extra6, extra7; } call_sub_801FE24_result;
 /* register form: generated wrapper: battle_startOrRestartEffectsOverlay_801FE24 has no typed C interface yet */
 static inline call_sub_801FE24_result call_sub_801FE24(void) {
     GUEST_CALL(battle_startOrRestartEffectsOverlay_801FE24);
     return (call_sub_801FE24_result){ R5, R6, R7 };
 }
 
-/* battle_cueThenSetState4_800799C: battle_startOrRestartEffectsOverlay_801FE24 leaves the battle state pointer in r5
- * (its r5 result). Phase 4 is the end-phase-with-effect phase, so set it on that state. */
-static void cue_then_set_state4(void) {
-    call_sub_801FE24_result cued = call_sub_801FE24();
-    ST8(cued.r5 + oBattleState_StatePhase, 4);
+/* Phase 4 of the battle state: end-phase-with-effect. */
+enum { STATE_PHASE_END_WITH_EFFECT = 4 };
+
+/* Set the battle state's phase to end-phase-with-effect. */
+static void cue_then_set_state4(BattleState *state) {
+    state->StatePhase = STATE_PHASE_END_WITH_EFFECT;
 }
 
 /* 0800799C: push {lr}; bl battle_startOrRestartEffectsOverlay_801FE24; mov r0,#4; strb r0,[r5,#StatePhase]; pop {pc} */
 Next battle_cueThenSetState4_800799C(void) {
-    cue_then_set_state4();
+    call_sub_801FE24_result cued = call_sub_801FE24();
+    cue_then_set_state4(G(BattleState, cued.battleState));
     RETURN_TO_CALLER();
 }
 

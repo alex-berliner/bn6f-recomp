@@ -11371,25 +11371,25 @@ Next FindOpponentPanelXYForThunderObject(void) {
 }
 
 /* ── CheckIfThunderObjectFindsOpponentByGoingRight ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_CheckIfThunderObjectFindsOpponentByGoingRight;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_CheckIfThunderObjectFindsOpponentByGoingRight call_object_getPanelParameters_CheckIfThunderObjectFindsOpponentByGoingRight(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result_CheckIfThunderObjectFindsOpponentByGoingRight){ R0, R2, R3 };
-}
+/* Rows checked in each column, from the top row down to row 1. */
+enum {
+    THUNDER_SEARCH_TOP_ROW = 3,
+    /* First column past the right edge of the field (the last column is 6). */
+    THUNDER_SEARCH_END_X = 7,
+};
 
-/* Results of the thunder-target search: the mask and the panel where it was found
- * (or 0, 0 when no panel matched), returned as r4, r6 and r7. */
+/* Status flags word of the panel at (column, row); 0 when off the field. */
+u32 get_panel_parameters(u32 object, u32 extra);
+
+/* Result of the thunder-target search: the mask and the panel where it was found
+ * (or column 0 and row 0 when no panel matched). */
 typedef struct {
     u32 targetMask;
     u32 panelX;
     u32 row;
 } ThunderSearchResult;
 
-/* Scan panels from the object's X position toward the right edge (x = 6), checking
+/* Scan panels from the object's X position toward the right edge, checking
  * rows 3, 2, 1 at each column. Stops at the first panel whose parameters match
  * targetMask. If none match, returns panelX = 0 and row = 0. */
 static ThunderSearchResult find_thunder_target_going_right(u32 targetMask, BattleObject *battleObject) {
@@ -11397,9 +11397,9 @@ static ThunderSearchResult find_thunder_target_going_right(u32 targetMask, Battl
     u32 panelX = battleObject->PanelX;
 
     do {
-        u32 row = 3;
+        u32 row = THUNDER_SEARCH_TOP_ROW;
         do {
-            if ((call_object_getPanelParameters_CheckIfThunderObjectFindsOpponentByGoingRight(panelX, row).r0 & targetMask) != 0) {
+            if ((get_panel_parameters(panelX, row) & targetMask) != 0) {
                 result.targetMask = targetMask;
                 result.panelX = panelX;
                 result.row = row;
@@ -11408,7 +11408,7 @@ static ThunderSearchResult find_thunder_target_going_right(u32 targetMask, Battl
             row--;
         } while (row != 0);
         panelX++;
-    } while (panelX != 7);
+    } while (panelX != THUNDER_SEARCH_END_X);
 
     result.targetMask = targetMask;
     result.panelX = 0;
@@ -11416,8 +11416,8 @@ static ThunderSearchResult find_thunder_target_going_right(u32 targetMask, Battl
     return result;
 }
 
-/* CheckIfThunderObjectFindsOpponentByGoingRight (0x080c9620): inputs r4 = target mask,
- * r5 = battle object; outputs r4 (unchanged), r6 = panel X, r7 = row. */
+/* CheckIfThunderObjectFindsOpponentByGoingRight (0x080c9620): takes the target mask
+ * and the battle object; returns the mask (unchanged), the panel X and the row. */
 Next CheckIfThunderObjectFindsOpponentByGoingRight(void) {
     ThunderSearchResult found = find_thunder_target_going_right(R4, G(BattleObject, R5));
     R4 = found.targetMask;
@@ -11427,15 +11427,10 @@ Next CheckIfThunderObjectFindsOpponentByGoingRight(void) {
 }
 
 /* ── CheckIfThunderObjectFindsOpponentByGoingLeft ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_CheckIfThunderObjectFindsOpponentByGoingLeft;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_CheckIfThunderObjectFindsOpponentByGoingLeft call_object_getPanelParameters_CheckIfThunderObjectFindsOpponentByGoingLeft(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result_CheckIfThunderObjectFindsOpponentByGoingLeft){ R0, R2, R3 };
-}
+/* Returns the status flags of the panel at the given coordinates, or 0 if they are off the field. */
+u32 get_panel_parameters(u32 object, u32 extra);
+
+enum { PANEL_ROW_COUNT = 3 };
 
 /* Panel where the leftward search stopped; both are 0 if nothing matched. */
 struct thunder_target_panel {
@@ -11446,15 +11441,14 @@ struct thunder_target_panel {
 /* Starting at the thunder object's column and moving left, check rows 3 to 1 of
  * each column for a panel whose parameters have any of the target flags
  * (i.e. an opponent is there). */
-static struct thunder_target_panel find_opponent_leftward(u32 object_addr, u32 target_flags) {
-    BattleObject *object = G(BattleObject, object_addr);
+static struct thunder_target_panel find_opponent_leftward(BattleObject *object, u32 target_flags) {
     struct thunder_target_panel panel;
 
     panel.x = object->PanelX;
     do {
-        panel.y = 3;
+        panel.y = PANEL_ROW_COUNT;
         do {
-            if (call_object_getPanelParameters_CheckIfThunderObjectFindsOpponentByGoingLeft(panel.x, panel.y).r0 & target_flags)
+            if (get_panel_parameters(panel.x, panel.y) & target_flags)
                 return panel;
         } while (--panel.y != 0);
     } while (--panel.x != 0);
@@ -11465,7 +11459,7 @@ static struct thunder_target_panel find_opponent_leftward(u32 object_addr, u32 t
 /* CheckIfThunderObjectFindsOpponentByGoingLeft(r4 = target flags, r5 = object)
  * -> r6 = panel X, r7 = panel Y */
 Next CheckIfThunderObjectFindsOpponentByGoingLeft(void) {
-    struct thunder_target_panel panel = find_opponent_leftward(R5, R4);
+    struct thunder_target_panel panel = find_opponent_leftward(G(BattleObject, R5), R4);
     R6 = panel.x;
     R7 = panel.y;
     RETURN_TO_CALLER();
@@ -73124,26 +73118,25 @@ Next object_checkPanelDespawn(void) {
 
 /* ── object_enterDestroyState_80D94E6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_object_clearCollisionRegion_result_sub_80D94E6;
+typedef struct { u32 collision_region; } call_object_clearCollisionRegion_result_sub_80D94E6;
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline call_object_clearCollisionRegion_result_sub_80D94E6 call_object_clearCollisionRegion_sub_80D94E6(u32 r5) {
-    R5 = r5;
+static inline call_object_clearCollisionRegion_result_sub_80D94E6 call_object_clearCollisionRegion_sub_80D94E6(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(object_clearCollisionRegion);
     return (call_object_clearCollisionRegion_result_sub_80D94E6){ R1 };
 }
 
 /* Remove the battle object's collision region, then switch it to the destroy state.
  * The word store also resets the action, phase and phase-initialized bytes.
- * r1 is left as object_clearCollisionRegion returns it. */
-static void destroy_object_and_clear_collision(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * The callee's result is left as object_clearCollisionRegion returns it. */
+static void destroy_object_and_clear_collision(BattleObject *object, u32 object_addr) {
     call_object_clearCollisionRegion_sub_80D94E6(object_addr);
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* object_enterDestroyState_80D94E6(r5 = battle object) -> r1 (from object_clearCollisionRegion) */
 Next object_enterDestroyState_80D94E6(void) {
-    destroy_object_and_clear_collision(R5);
+    destroy_object_and_clear_collision(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

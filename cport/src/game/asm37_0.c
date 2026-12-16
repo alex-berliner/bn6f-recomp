@@ -3693,20 +3693,26 @@ Next pet_clearCurNaviStatsByte19(void) {
 
 /* ── sub_813CD66 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte63_result;
+typedef struct {
+    u32 result, aux1, aux2, aux3;
+    bool zero, negative, carry, overflow;
+} call_pet_clearCurNaviStatsByte63_result;
 /* register form: generated wrapper: pet_clearCurNaviStatsByte63 has no typed C interface yet */
-static inline call_pet_clearCurNaviStatsByte63_result call_pet_clearCurNaviStatsByte63(u32 r2) {
-    R2 = r2;
+static inline call_pet_clearCurNaviStatsByte63_result call_pet_clearCurNaviStatsByte63(u32 level) {
+    R2 = level;
     GUEST_CALL(pet_clearCurNaviStatsByte63);
     return (call_pet_clearCurNaviStatsByte63_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear byte 0x63 of the current navi's stats, passing 3 as the callee's r2 argument. */
+/* Level argument that pet_clearCurNaviStatsByte63 takes for this stat clear. */
+enum { NAVI_STAT_BYTE63_CLEAR_LEVEL = 3 };
+
+/* Clear byte 0x63 of the current navi's stats at the clear level. */
 static void clear_cur_navi_stats_byte63(void) {
-    call_pet_clearCurNaviStatsByte63(3);
+    call_pet_clearCurNaviStatsByte63(NAVI_STAT_BYTE63_CLEAR_LEVEL);
 }
 
-/* sub_813CD66(): r0-r3 and the flags are left as pet_clearCurNaviStatsByte63 returns them */
+/* pet_clearNaviStatByte63AtLevel3: the callee's results and flags are left as they come back */
 Next sub_813CD66(void) {
     clear_cur_navi_stats_byte63();
     RETURN_TO_CALLER();
@@ -3714,7 +3720,7 @@ Next sub_813CD66(void) {
 
 /* ── sub_813CD70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte63_result_sub_813CD70;
+typedef struct { u32 result, extra1, extra2, extra3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte63_result_sub_813CD70;
 /* register form: generated wrapper: pet_clearCurNaviStatsByte63 has no typed C interface yet */
 static inline call_pet_clearCurNaviStatsByte63_result_sub_813CD70 call_pet_clearCurNaviStatsByte63_sub_813CD70(u32 r2) {
     R2 = r2;
@@ -3722,10 +3728,13 @@ static inline call_pet_clearCurNaviStatsByte63_result_sub_813CD70 call_pet_clear
     return (call_pet_clearCurNaviStatsByte63_result_sub_813CD70){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear byte 0x63 of the current Navi's stats, passing 2 as the callee's r2 argument.
- * r0-r3 and the flags are left as pet_clearCurNaviStatsByte63 returns them. */
+/* Level argument passed to pet_clearCurNaviStatsByte63 (its level 2 argument). */
+enum { CLEAR_BYTE63_LEVEL_ARG = 2 };
+
+/* Clear byte 0x63 of the current Navi's stats, passing CLEAR_BYTE63_LEVEL_ARG to the callee.
+ * The callee's results and flags are left as pet_clearCurNaviStatsByte63 returns them. */
 static void clear_cur_navi_stats_byte63_sub_813CD70(void) {
-    call_pet_clearCurNaviStatsByte63_sub_813CD70(2);
+    call_pet_clearCurNaviStatsByte63_sub_813CD70(CLEAR_BYTE63_LEVEL_ARG);
 }
 
 /* sub_813CD70() */

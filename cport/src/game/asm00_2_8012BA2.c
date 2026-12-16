@@ -1787,23 +1787,30 @@ Next SetBattleNaviStatsByte(void) {
 
 /* ── GetBattleNaviStatsByte ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool c, v; } call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte;
+typedef struct {
+    NaviStats *stats;   /* the navi's entry in the battle navi stats table */
+    u32 second_result;  /* second result of the call, not used here */
+    bool carry;
+    bool overflow;
+} call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte;
 /* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
 static inline call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte(u32 r0) {
     R0 = r0;
     GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte){ G(NaviStats, R0), R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Returns one byte of a Navi's stats block: the byte at `offset` within the
- * stats struct for `alliance`. */
+ * NaviStats record for `alliance`. The offset is chosen by the caller at run
+ * time, so there is no field name for it; the byte is indexed from the record. */
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
-    u32 stats_addr = call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte(alliance).r0;
-    return LD8(stats_addr + offset);
+    NaviStats *stats = call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte(alliance).stats;
+    return ((u8 *)stats)[offset];
 }
 
-/* GetBattleNaviStatsByte(r0 = alliance, r1 = offset) -> r0 = stats byte.
- * r1 and the flags are left as the GetBattleNaviStatsAddr call leaves them. */
+/* Adapter: alliance and offset arrive in the first two argument registers,
+ * the stats byte is returned in the first. The second register and the flags
+ * are left as the stats-address call leaves them. */
 Next GetBattleNaviStatsByte(void) {
     R0 = get_navi_stats_byte_GetBattleNaviStatsByte(R0, R1);
     RETURN_TO_CALLER();

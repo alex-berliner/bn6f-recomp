@@ -8425,19 +8425,23 @@ Next checkBattleOrderMatch_802CE30(void) {
 
 /* ── zeroFill_802CE54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_802CE54;
+typedef struct { u32 fill_result_a, fill_result_b; bool c, v; } call_ZeroFillByWord_result_zeroFill_802CE54;
+
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_zeroFill_802CE54 call_ZeroFillByWord_zeroFill_802CE54(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByWord_result_zeroFill_802CE54 call_ZeroFillByWord_zeroFill_802CE54(u32 dest, u32 fill_arg) {
+    R0 = dest;
+    R1 = fill_arg;
     GUEST_CALL(ZeroFillByWord);
     return (call_ZeroFillByWord_result_zeroFill_802CE54){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Size in bytes of the fixed work block at unk_2036720. */
+enum { WORK_BLOCK_SIZE = 0x20 };
+
 /* Clear the 0x20-byte block at unk_2036720 (a word-aligned fill of 0x20 bytes).
  * The original leaves r2/r3 as ZeroFillByWord returns them, so nothing is returned here. */
 static void clear_work_block(void) {
-    call_ZeroFillByWord_zeroFill_802CE54(A_unk_2036720, 0x20);
+    call_ZeroFillByWord_zeroFill_802CE54(A_unk_2036720, WORK_BLOCK_SIZE);
 }
 
 /* zeroFill_802CE54: clears the work block. Returns nothing; r2 comes from the callee. */
@@ -9597,7 +9601,13 @@ Next battle_pickRandomEntryByStatTier(void) {
 
 /* ── memBlock_ClearWorkArea_802D638 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_memBlock_ClearWorkArea_802D638;
+
+/* Leftover values ZeroFillByWord leaves in the BIOS CpuSet control registers. */
+typedef struct {
+    u32 cpuset_control;
+    u32 cpuset_scratch;
+} call_ZeroFillByWord_result_memBlock_ClearWorkArea_802D638;
+
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_memBlock_ClearWorkArea_802D638 call_ZeroFillByWord_memBlock_ClearWorkArea_802D638(u32 r0, u32 r1) {
     R0 = r0;
@@ -9606,9 +9616,12 @@ static inline call_ZeroFillByWord_result_memBlock_ClearWorkArea_802D638 call_Zer
     return (call_ZeroFillByWord_result_memBlock_ClearWorkArea_802D638){ R2, R3 };
 }
 
-/* Clear the memBlock work area: zero-fill 0x20 bytes at byte_2000070. */
+/* Size of the memBlock work buffer in bytes. */
+enum { MEMBLOCK_WORK_AREA_BYTES = 0x20 };
+
+/* Clear the memBlock work area: zero-fill the 32-byte work buffer at byte_2000070. */
 static void clear_memblock_work_area(void) {
-    call_ZeroFillByWord_memBlock_ClearWorkArea_802D638(A_byte_2000070, 0x20);
+    call_ZeroFillByWord_memBlock_ClearWorkArea_802D638(A_byte_2000070, MEMBLOCK_WORK_AREA_BYTES);
 }
 
 /* memBlock_ClearWorkArea_802D638(lr) -> nothing; r2/r3 are left as the callee set them. */

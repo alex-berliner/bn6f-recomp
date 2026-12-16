@@ -4582,7 +4582,7 @@ Next sub_8035640(void) {
 
 /* ── clearWorkBuffer_2000DC0_80356EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC;
+typedef struct { u32 fill_result; } call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC call_ZeroFillByWord_clearWorkBuffer_2000DC0_80356EC(u32 r0, u32 r1) {
     R0 = r0;
@@ -4591,9 +4591,12 @@ static inline call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC call_Ze
     return (call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC){ R2 };
 }
 
+/* Size of the work buffer in bytes. */
+enum { WORK_BUFFER_BYTES_clearWorkBuffer_2000DC0_80356EC = 0x100 };
+
 /* Zero-fill the 256-byte work buffer at dword_2000DC0 (256 bytes = 0x100). */
 static void clear_work_buffer(void) {
-    call_ZeroFillByWord_clearWorkBuffer_2000DC0_80356EC(A_dword_2000DC0, 0x100);
+    call_ZeroFillByWord_clearWorkBuffer_2000DC0_80356EC(A_dword_2000DC0, WORK_BUFFER_BYTES_clearWorkBuffer_2000DC0_80356EC);
 }
 
 /* clearWorkBuffer_2000DC0_80356EC: no inputs or outputs beyond the preserved registers. */

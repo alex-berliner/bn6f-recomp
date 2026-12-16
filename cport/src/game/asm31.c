@@ -61258,23 +61258,24 @@ Next object_destroySpawnEffectAndDespawn(void) {
 
 /* ── battle_object_destroy_80C6AAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_object_destroy_80C6AAC;
+typedef struct { u32 collision_region_result; } call_object_clearCollisionRegion_result_battle_object_destroy_80C6AAC;
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline call_object_clearCollisionRegion_result_battle_object_destroy_80C6AAC call_object_clearCollisionRegion_battle_object_destroy_80C6AAC(u32 r5) {
-    R5 = r5;
+static inline call_object_clearCollisionRegion_result_battle_object_destroy_80C6AAC call_object_clearCollisionRegion_battle_object_destroy_80C6AAC(u32 object_address) {
+    R5 = object_address;
     GUEST_CALL(object_clearCollisionRegion);
     return (call_object_clearCollisionRegion_result_battle_object_destroy_80C6AAC){ R1 };
 }
 
 /* Retire a battle object: release its collision region, then mark its state as destroyed. */
-static void battle_object_destroy(u32 object) {
-    call_object_clearCollisionRegion_battle_object_destroy_80C6AAC(object);
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+static void battle_object_destroy(BattleObject *object) {
+    /* the wrapper takes the object's guest address */
+    call_object_clearCollisionRegion_battle_object_destroy_80C6AAC((u32)object);
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* battle_object_destroy_80C6AAC(r5 = object) -> r1 (left by object_clearCollisionRegion) */
 Next battle_object_destroy_80C6AAC(void) {
-    battle_object_destroy(R5);
+    battle_object_destroy(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

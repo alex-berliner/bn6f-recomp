@@ -4708,11 +4708,14 @@ static inline u32 call_GetBattleEffects(void) {
 /* Battle effect bit that disables the custom-plus setup (tst against 8). */
 #define BATTLE_EFFECT_NO_CUSTOM_PLUS 0x8u
 
-/* Returns 3 if the no-custom-plus effect bit is set in the battle effects, else 0. */
+/* Status returned when the custom-plus setup is disabled. */
+#define CUSTOM_PLUS_STATUS_DISABLED 3u
+
+/* Returns CUSTOM_PLUS_STATUS_DISABLED if the no-custom-plus effect bit is set in the battle effects, else 0. */
 static u32 no_custom_plus_status(void) {
     u32 effects = call_GetBattleEffects();
     if (effects & BATTLE_EFFECT_NO_CUSTOM_PLUS)
-        return 3;
+        return CUSTOM_PLUS_STATUS_DISABLED;
     return 0;
 }
 

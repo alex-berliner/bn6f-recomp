@@ -6721,18 +6721,21 @@ Next clearIndexEntryPair_800AAFC(void) {
 
 /* ── clearWorkArea_2000FA0_800AB22 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool v; } call_ZeroFillByHalfword_result;
+typedef struct { u32 result; bool overflow; } call_ZeroFillByHalfword_result;
 /* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
-static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 dest_address, u32 halfword_count) {
+    R0 = dest_address;
+    R1 = halfword_count;
     GUEST_CALL(ZeroFillByHalfword);
     return (call_ZeroFillByHalfword_result){ R3, OVERFLOW_FLAG() };
 }
 
+/* Size of the battle work area in halfwords (0x1A halfwords = 52 bytes). */
+enum { WORK_AREA_HALFWORDS = 0x1A };
+
 /* Clear the battle work area at word_2000FA0 by zero-filling 0x1A halfwords. */
-static void clear_work_area(void) {
-    call_ZeroFillByHalfword(A_word_2000FA0, 0x1A);
+void clear_work_area(void) {
+    call_ZeroFillByHalfword(A_word_2000FA0, WORK_AREA_HALFWORDS);
 }
 
 /* clearWorkArea_2000FA0_800AB22: no inputs beyond lr, no outputs.

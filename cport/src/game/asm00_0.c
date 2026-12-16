@@ -473,9 +473,12 @@ static inline call_ZeroFillByWord_result_zeroFill_80007B2 call_ZeroFillByWord_ze
     return (call_ZeroFillByWord_result_zeroFill_80007B2){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear the shared 0x20C-unit block at dword_200A490 (ZeroFillByWord's size argument). */
-static void clear_shared_block(void) {
-    call_ZeroFillByWord_zeroFill_80007B2(A_dword_200A490, 0x20C);
+/* Size of the shared work block at dword_200A490, in the units ZeroFillByWord takes. */
+enum { SHARED_BLOCK_SIZE = 0x20C };
+
+/* Clear the shared work block at dword_200A490. Not static: other files call it. */
+void clear_shared_block(void) {
+    call_ZeroFillByWord_zeroFill_80007B2(A_dword_200A490, SHARED_BLOCK_SIZE);
 }
 
 /* zeroFill_80007B2: inputs lr; outputs none; clobbers nz c v r0 r1 lr; preserves r2 r3 */
@@ -3115,7 +3118,7 @@ Next zeroFillVRAM(void) {
 
 /* ── ZeroFill_byte_3001960 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByHalfword_result;
+typedef struct { u32 dest_end, count_left, spare_word; bool carry, overflow; } call_ZeroFillByHalfword_result;
 /* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
 static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
     R0 = r0;
@@ -3124,9 +3127,12 @@ static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32
     return (call_ZeroFillByHalfword_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* The palette_3001960 buffer is 4 bytes: 2 halfwords. */
+enum { PALETTE_3001960_HALFWORDS = 2 };
+
 /* Zero the 2-unit palette_3001960 buffer by calling ZeroFillByHalfword with count 2. */
 void zero_fill_palette_3001960(void) {
-    call_ZeroFillByHalfword(A_palette_3001960, 2);
+    call_ZeroFillByHalfword(A_palette_3001960, PALETTE_3001960_HALFWORDS);
 }
 
 /* ZeroFill_byte_3001960: no inputs or outputs; returns to the caller via lr. */
