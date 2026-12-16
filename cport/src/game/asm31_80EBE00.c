@@ -44517,7 +44517,7 @@ Next sub_80F9088(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F90BA ── */
+/* ── ai_tenguPickAnimationIndex_80F90BA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80F90BA;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -44568,7 +44568,7 @@ static u32 pick_object_animation(u32 battle_object) {
     return animation;
 }
 
-Next sub_80F90BA(void) {
+Next ai_tenguPickAnimationIndex_80F90BA(void) {
     R0 = pick_object_animation(R5);
     RETURN_TO_CALLER();
 }

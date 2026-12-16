@@ -2,38 +2,36 @@ name: battle_readRecordHalfword4_802E454
 address: '0x0802E454'
 kind: function
 status: probable
-summary: 'Proposed name: battle_readRecordHalfword4_802E454. Reads the halfword at offset 4 of the battle
-  record returned by sub_802E490 for the given index, and returns it in r0.'
+summary: 'Proposed name: battle_readRecordHalfword4_802E454. Reads the halfword at offset 4 of the battle record
+  returned by sub_802E490 for the given index, and returns it in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls sub_802E490 to get a record pointer, then loads the halfword at offset 4
-    from it and returns it. It does no other processing.
+  detail: The function calls sub_802E490 to get a record pointer, then loads the halfword at offset 4 from it and
+    returns it. It does no other processing.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_checkBgParamsUnset_802E86C compares this value against 0xFFFF along with two background
-    parameters, and copy_updateAnimatedStrip uses it during background strip copying. This points to a
-    background-related field.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E454|battle_readRecordHalfword4_802E454'
-    bn6f | grep -v '// symdb:'
+  detail: battle_checkBgParamsUnset_802E86C compares this value against 0xFFFF along with two background parameters,
+    and copy_updateAnimatedStrip uses it during background strip copying. This points to a background-related field.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E454|battle_readRecordHalfword4_802E454' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function saves lr, calls sub_802E490 to get the record address in r0, loads ldrh r0, [r0,#4],
-    and returns. The loaded value is the return value.
+  detail: The function saves lr, calls sub_802E490 to get the record address in r0, loads ldrh r0, [r0,#4], and
+    returns. The loaded value is the return value.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E454' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee sub_802E490 is the record lookup, so the record base plus 4 is the read address.
-    This matches the stated offset.
+  detail: The callee sub_802E490 is the record lookup, so the record base plus 4 is the read address. This matches
+    the stated offset.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_checkBgParamsUnset_802E86C uses the value from this function as one of its checked values,
-    which fits a plain getter.
+  detail: battle_checkBgParamsUnset_802E86C uses the value from this function as one of its checked values, which
+    fits a plain getter.
 open_questions:
-- The meaning of the field at offset 4 is not documented. The name only describes the read, not what the
-  value controls.
+- The meaning of the field at offset 4 is not documented. The name only describes the read, not what the value controls.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -54,5 +52,9 @@ changes:
   what: rename sub_802E454 -> battle_readRecordHalfword4_802E454
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a9dcdd5c
+  tool: tools/symdoc.py
 previous_names:
 - sub_802E454

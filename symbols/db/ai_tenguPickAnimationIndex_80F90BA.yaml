@@ -1,7 +1,8 @@
-name: sub_80F90BA
+name: ai_tenguPickAnimationIndex_80F90BA
 address: '0x080F90BA'
 kind: function
-previous_names: []
+previous_names:
+- sub_80F90BA
 status: probable
 summary: 'Proposed name: ai_tenguPickAnimationIndex_80F90BA. TenguMan AI step: GetPositiveSignedRNG &
   0xF < 8 gates the branch.'
@@ -46,3 +47,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a9dcdd5c
+  tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: rename sub_80F90BA -> ai_tenguPickAnimationIndex_80F90BA
+  where: bn6f fc8e9f97
+  tool: tools/rename_symbol.py

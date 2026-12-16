@@ -95,6 +95,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a9dcdd5c
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2.c
 coverage:
 - story9
