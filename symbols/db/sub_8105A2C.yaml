@@ -2,8 +2,9 @@ name: sub_8105A2C
 address: '0x08105A2C'
 kind: function
 status: probable
-summary: 'AI attack state-machine step: on first call commits the object''s move to the target panel (jump/lunge
-  attack), then counts down a short timer and arms the attack''s hit element.'
+summary: 'Proposed name: aiAttack_startMoveAndArmHitTimer_8105A2C. AI attack state-machine step: on first
+  call commits the object''s move to the target panel (jump/lunge attack), then counts down a short timer
+  and arms the attack''s hit element.'
 interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = destroyed; updates object panel/anim/collision flags
   and AI vars
 details: r7 points to an AI attack-variable block and r5 to the acting battle object. If oAIAttackVars_AttackElement
@@ -31,6 +32,28 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
     investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
     proposal broke the naming style)'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: When AttackElement is 0, the code sets AttackElement to 4, copies FuturePanelX and FuturePanelY
+    into PanelX and PanelY, and sets the step timer to 4. Otherwise it decrements the timer and writes
+    0xC to HitElement when the timer expires.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: The first-call branch calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels,
+    then clears flag 0x40 and sets the currently-moving flag, so it begins a move to a new panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: sub_8105970 is described as running the attack step handler selected by the hit element, so
+    this routine is one of the attack step handlers in that dispatch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105A2C|aiAttack_startMoveAndArmHitTimer_8105A2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 coverage:
 - battlesweep
 open_questions:
