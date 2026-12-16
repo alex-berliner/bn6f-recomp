@@ -9876,9 +9876,9 @@
 0x08100EEE	thumb	ai_attackChargeTick
 0x08100F0E	thumb	sub_8100F0E
 0x08100F38	thumb	aiAttack_runDurationTimerThenExit_8100F38
-0x08100F5C	thumb	sub_8100F5C
-0x08100F8A	thumb	sub_8100F8A
-0x0810102A	thumb	sub_810102A
+0x08100F5C	thumb	aiAttack_pickRandomPanelTarget_8100F5C
+0x08100F8A	thumb	aiAttack_pickPanelNearTarget_8100F8A
+0x0810102A	thumb	aiAttack_pickReservedColumnPanel_810102A
 0x0810108E	thumb	ai_attackTargetPanel
 0x081010A0	thumb	ai_attackTwoPanelsAheadOfTarget
 0x081010DA	thumb	ai_attackFirstFrontPanel
