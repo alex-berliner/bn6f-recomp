@@ -1,7 +1,8 @@
-name: sub_80F993A
+name: ai_tenguPickRandomPanelPreferOtherRow_80F993A
 address: '0x080F993A'
 kind: function
-previous_names: []
+previous_names:
+- sub_80F993A
 status: probable
 summary: 'Proposed name: ai_tenguPickRandomPanelPreferOtherRow_80F993A. TenguMan picker: GetPositiveSignedRNG
   % count (svc 6) over the candidates.'
@@ -43,3 +44,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4ed1c3b5
+  tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: rename sub_80F993A -> ai_tenguPickRandomPanelPreferOtherRow_80F993A
+  where: bn6f 71c7054c
+  tool: tools/rename_symbol.py

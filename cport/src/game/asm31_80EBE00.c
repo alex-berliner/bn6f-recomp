@@ -46514,7 +46514,7 @@ Next aiAttack_endCurrentAttack_80F9932(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F993A ── */
+/* ── ai_tenguPickRandomPanelPreferOtherRow_80F993A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5; } call_object_getPanelsIgnoreColumnFiltered_result_sub_80F993A;
 /* register form: generated wrapper: object_getPanelsIgnoreColumnFiltered has no typed C interface yet */
@@ -46587,7 +46587,7 @@ static PanelPosition choose_filtered_panel(u32 filter1, u32 filter2, u32 object)
     return position;
 }
 
-Next sub_80F993A(void) {
+Next ai_tenguPickRandomPanelPreferOtherRow_80F993A(void) {
     PanelPosition position = choose_filtered_panel(R2, R3, R5);
     R0 = position.x;
     R1 = position.y;
@@ -46626,7 +46626,7 @@ Next battle_findPanelRowOppositeSide(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F9992 ── */
+/* ── ai_tenguPickRandomBackPanelOffTargetRow_80F9992 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_getPanelsInColumnIgnoreRowFiltered_result_sub_80F9992;
 /* register form: generated wrapper: object_getPanelsInColumnIgnoreRowFiltered has no typed C interface yet */
@@ -46697,7 +46697,7 @@ static PanelPosition_sub_80F9992 choose_random_column_panel(u32 target, u32 filt
     return result;
 }
 
-Next sub_80F9992(void) {
+Next ai_tenguPickRandomBackPanelOffTargetRow_80F9992(void) {
     PanelPosition_sub_80F9992 result = choose_random_column_panel(R0, R2, R3, R5);
     R0 = result.column;
     R1 = result.row;
