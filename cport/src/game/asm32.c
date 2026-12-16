@@ -1060,7 +1060,7 @@ Next sub_810EB5C(void) {
 
 /* ── battle_getObjPanelXy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; } call_sub_810EB86_result;
+typedef struct { u32 panelX, panelY, scratchA, scratchB, object; } call_sub_810EB86_result;
 /* register form: generated wrapper: battle_pickRandomPanelForObject_810EB86 has no typed C interface yet */
 static inline call_sub_810EB86_result call_sub_810EB86(u32 r5) {
     R5 = r5;
@@ -1073,16 +1073,17 @@ typedef struct {
     u32 y;
 } PanelXy;
 
-/* Get the panel (column, row) for a battle object. battle_pickRandomPanelForObject_810EB86 gets the first say:
- * if it returns a nonzero r0, its r0/r1 are the answer. Otherwise the answer is the
- * panel of the object that r5 points to after that call. */
-static PanelXy get_obj_panel_xy(u32 obj) {
-    call_sub_810EB86_result override = call_sub_810EB86(obj);
-    PanelXy panel = { override.r0, override.r1 };
+/* Get the panel (column, row) for a battle object. The random panel picker gets the
+ * first say: if it returns a nonzero column, its column and row are the answer.
+ * Otherwise the answer is the panel the object is on. The picker keeps the current
+ * object in place, so that panel is read through obj after the call. */
+static PanelXy get_obj_panel_xy(const BattleObject *obj) {
+    call_sub_810EB86_result picked = call_sub_810EB86((u32)(uintptr_t)obj);
+    PanelXy panel = { picked.panelX, picked.panelY };
 
-    if (override.r0 == 0) {
-        panel.x = LD8(override.r5 + oBattleObject_PanelX);
-        panel.y = LD8(override.r5 + oBattleObject_PanelY);
+    if (picked.panelX == 0) {
+        panel.x = obj->PanelX;
+        panel.y = obj->PanelY;
     }
     return panel;
 }
@@ -1090,10 +1091,10 @@ static PanelXy get_obj_panel_xy(u32 obj) {
 /* battle_getObjPanelXy(r5 = battle object) -> r0 = panel X, r1 = panel Y */
 Next battle_getObjPanelXy(void) {
     u32 obj = R5;
-    PanelXy panel = get_obj_panel_xy(obj);
+    PanelXy panel = get_obj_panel_xy(G(BattleObject, obj));
     R0 = panel.x;
     R1 = panel.y;
-    R5 = obj; /* the callee may move r5; the caller's value is preserved */
+    R5 = obj; /* the caller's object is preserved */
     RETURN_TO_CALLER();
 }
 
@@ -9914,7 +9915,7 @@ Next battle_spawnLinkedObj27AtOwnPanel(void) {
 
 /* ── snakearmAI_attack0xa_0xc_81146BC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_genericAI_exitAttackStateAfterDelay_81097BA_result;
+typedef struct { u32 ret0, ret1, ret2, ret3; bool z, n, c, v; } call_genericAI_exitAttackStateAfterDelay_81097BA_result;
 /* register form: generated wrapper: genericAI_exitAttackStateAfterDelay_81097BA has no typed C interface yet */
 static inline call_genericAI_exitAttackStateAfterDelay_81097BA_result call_genericAI_exitAttackStateAfterDelay_81097BA(u32 r5, u32 r6, u32 r7) {
     R5 = r5;
@@ -9928,20 +9929,19 @@ static inline call_genericAI_exitAttackStateAfterDelay_81097BA_result call_gener
 #define SNAKEARM_FLAG_VISIBLE 0x02
 
 /* Snake Arm attack states 0xa and 0xc: hide the object, then wait out the
- * attack's delay and leave the attack state. */
-static void snakearm_hide_and_wait(u32 obj_addr, u32 aiData, u32 attackVars) {
-    ObjectHeader *obj = G(ObjectHeader, obj_addr);
-    u8 flags = obj->Flags;
-    obj->Flags = flags & ~SNAKEARM_FLAG_VISIBLE;
-    call_genericAI_exitAttackStateAfterDelay_81097BA(obj_addr, aiData, attackVars);
+ * attack's delay and leave the attack state. The delay routine takes the
+ * object's guest address, so it is passed alongside the typed object pointer. */
+static void snakearm_hide_and_wait(ObjectHeader *obj, u32 object_addr, u32 aiData, u32 attackVars) {
+    obj->Flags &= ~SNAKEARM_FLAG_VISIBLE;
+    call_genericAI_exitAttackStateAfterDelay_81097BA(object_addr, aiData, attackVars);
 }
 
-/* snakearmAI_attack0xa_0xc_81146BC(r5 = object, r6, r7 = attack vars) */
+/* snakearmAI_attack0xa_0xc_81146BC(object, attack data, attack vars) */
 Next snakearmAI_attack0xa_0xc_81146BC(void) {
     /* The original leaves the flag mask in r1 going into the delay routine,
      * so it is still the r1 result if that routine does not change r1. */
     R1 = SNAKEARM_FLAG_VISIBLE;
-    snakearm_hide_and_wait(R5, R6, R7);
+    snakearm_hide_and_wait(G(ObjectHeader, R5), R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -14305,25 +14305,28 @@ Next battleObject_dispatchStateHandler_8117690(void) {
 
 /* ── sub_81176B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5, r10, r11; } call_battleObject_runTripleSoundDispatch_81176C0_result;
+typedef struct { u32 DispatchOut2, DispatchOut3, Object, Toolkit, DispatchOut11; } call_battleObject_runTripleSoundDispatch_81176C0_result;
 /* register form: generated wrapper: battleObject_runTripleSoundDispatch_81176C0 has no typed C interface yet */
-static inline call_battleObject_runTripleSoundDispatch_81176C0_result call_battleObject_runTripleSoundDispatch_81176C0(u32 r5) {
-    R5 = r5;
+static inline call_battleObject_runTripleSoundDispatch_81176C0_result call_battleObject_runTripleSoundDispatch_81176C0(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(battleObject_runTripleSoundDispatch_81176C0);
     return (call_battleObject_runTripleSoundDispatch_81176C0_result){ R2, R3, R5, R10, R11 };
 }
 
-/* Set two state bytes on a battle object, then run the triple-sound dispatch on it.
+/* CurState value that makes the object run its shared update routine. */
+enum { OBJECT_STATE_UPDATE = 4 };
+
+/* Set the object active and its state to update, then run the triple-sound dispatch on it.
  * The dispatch leaves its own results in the guest registers, so nothing is returned here. */
-static void start_object_triple_sound(u32 object) {
-    ST8(object, 1);             /* byte 0: state flag set to 1 */
-    ST8(object + 8, 4);         /* byte at +8: state set to 4 */
-    call_battleObject_runTripleSoundDispatch_81176C0(object);
+static void start_object_triple_sound(BattleObject *object) {
+    object->Flags = 1;                      /* active */
+    object->CurState = OBJECT_STATE_UPDATE;
+    call_battleObject_runTripleSoundDispatch_81176C0((u32)object);
 }
 
-/* sub_81176B0(r5 = battle object) -> r2 r3 r5 r10 r11 (set by the dispatch call) */
+/* sub_81176B0(object = battle object) -> outputs set by the dispatch call */
 Next sub_81176B0(void) {
-    start_object_triple_sound(R5);
+    start_object_triple_sound(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -17317,7 +17320,7 @@ Next battle_beastOutStartSequence_81184EC(void) {
 
 /* ── chatbox_setByteIfFlag80_81185A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81185A8;
+typedef struct { u32 masked_flags, scratch; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81185A8;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_sub_81185A8 call_chatbox_mask_eFlags2009F38_sub_81185A8(u32 r0) {
     R0 = r0;
@@ -17325,18 +17328,20 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_81185A8 call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_81185A8){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Set *dest to 1 when bit 0x80 of the chatbox state at eFlags2009F38 is set;
- * leaves *dest untouched otherwise. */
+/* Chatbox event flag bit that causes the caller's marker byte to be set. */
+enum { CHATBOX_FLAG_MARKS_BYTE = 0x80 };
 
-static void set_byte_if_chatbox_flag_80(u32 dest)
+/* Set *marker to 1 when the marking bit of the chatbox event flags is set;
+ * leaves *marker untouched otherwise. */
+static void set_byte_if_chatbox_flag_80(u8 *marker)
 {
-    if (call_chatbox_mask_eFlags2009F38_sub_81185A8(0x80).r0 != 0)
-        ST8(dest, 1);
+    if (call_chatbox_mask_eFlags2009F38_sub_81185A8(CHATBOX_FLAG_MARKS_BYTE).masked_flags != 0)
+        *marker = 1;
 }
 
 Next chatbox_setByteIfFlag80_81185A8(void)
 {
-    set_byte_if_chatbox_flag_80(R5);
+    set_byte_if_chatbox_flag_80(G(u8, R5));
     RETURN_TO_CALLER();
 }
 

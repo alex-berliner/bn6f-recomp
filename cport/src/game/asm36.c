@@ -4546,7 +4546,7 @@ Next menu_drawSubmenuBox_8134490(void) {
 
 /* ── object_resolveTableEntryByIndex_8134538 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_object_resolveTableEntry_8134558_result;
+typedef struct { u32 value_a, value_b, value_c, value_d; bool c, v; } call_object_resolveTableEntry_8134558_result;
 /* register form: generated wrapper: object_resolveTableEntry_8134558 has no typed C interface yet */
 static inline call_object_resolveTableEntry_8134558_result call_object_resolveTableEntry_8134558(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
@@ -4558,54 +4558,73 @@ static inline call_object_resolveTableEntry_8134558_result call_object_resolveTa
     return (call_object_resolveTableEntry_8134558_result){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Callee results: r4..r7 as the table-entry resolver leaves them. */
+/* Fixed arguments of the table-entry lookup. The symbols database names the
+ * table index and sub-identifier; the meaning of the last two is not yet known. */
+enum {
+    ENTRY_TABLE_INDEX = 0xE2,
+    ENTRY_SUB_ID = 0x1C,
+    ENTRY_LOOKUP_ARG_B = 0x1E,
+    ENTRY_LOOKUP_ARG_C = 0x24,
+};
+
+/* Callee results: the four values the table-entry resolver leaves behind. */
 typedef struct {
-    u32 r4, r5, r6, r7;
+    u32 value_a, value_b, value_c, value_d;
 } object_resolve_regs;
 
-/* Resolve the table entry for index 0xE2, using the fixed parameters
- * 0x1C, 0x1E and 0x24 as the original does. r5 is passed through. */
-static object_resolve_regs resolve_table_entry_by_index(u32 r5) {
+/* Resolve the table entry for the fixed table index and sub-identifier.
+ * The object is passed through to the resolver unchanged. */
+static object_resolve_regs resolve_table_entry_by_index(u32 object) {
     call_object_resolveTableEntry_8134558_result res =
-        call_object_resolveTableEntry_8134558(0xE2, 0x1C, 0x1E, 0x24, r5);
-    object_resolve_regs regs = { res.r4, res.r5, res.r6, res.r7 };
-    return regs;
+        call_object_resolveTableEntry_8134558(ENTRY_TABLE_INDEX, ENTRY_SUB_ID,
+                                              ENTRY_LOOKUP_ARG_B, ENTRY_LOOKUP_ARG_C, object);
+    object_resolve_regs out = { res.value_a, res.value_b, res.value_c, res.value_d };
+    return out;
 }
 
-/* object_resolveTableEntryByIndex_8134538: inputs r5, outputs r4 r5 r6 r7.
- * Flags and r0-r3 are clobbered, so nothing else needs to be set. */
+/* object_resolveTableEntryByIndex_8134538: inputs the object, outputs four values.
+ * Flags and the scratch values are clobbered, so nothing else needs to be set. */
 Next object_resolveTableEntryByIndex_8134538(void) {
     object_resolve_regs regs = resolve_table_entry_by_index(R5);
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
+    R4 = regs.value_a;
+    R5 = regs.value_b;
+    R6 = regs.value_c;
+    R7 = regs.value_d;
     RETURN_TO_CALLER();
 }
 
 /* ── object_resolveTableEntryWrapper_8134548 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_resolveTableEntry_8134558_result_object_resolveTableEntryWrapper_8134548;
-/* register form: generated wrapper: object_resolveTableEntry_8134558 has no typed C interface yet */
-static inline call_object_resolveTableEntry_8134558_result_object_resolveTableEntryWrapper_8134548 call_object_resolveTableEntry_8134558_object_resolveTableEntryWrapper_8134548(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
+/* Fixed arguments of the lookup of a packed object ID. The callee's meaning:
+ * table index, two attribute field offsets, and a sub-identifier. */
+enum {
+    ENTRY_LOOKUP_TABLE = 0x182,   /* table: entry table to look in */
+    ENTRY_FIELD_A_OFFSET = 0x1C,  /* offset of the first 16-bit attribute */
+    ENTRY_FIELD_B_OFFSET = 0x28,  /* offset of the second 16-bit attribute */
+    ENTRY_SUB_ID_object_resolveTableEntryWrapper_8134548 = 0x2E,          /* sub-identifier of the entry */
+};
+
+/* register form: object_resolveTableEntry_8134558 has no typed C interface yet,
+ * so it is called through its guest address. Returns the resolved value it leaves
+ * in its first output. The other outputs and flags stay as the callee leaves them. */
+static u32 call_object_resolveTableEntry(u32 table_entry_arg) {
+    R0 = ENTRY_LOOKUP_TABLE;
+    R1 = ENTRY_FIELD_A_OFFSET;
+    R2 = ENTRY_FIELD_B_OFFSET;
+    R3 = ENTRY_SUB_ID_object_resolveTableEntryWrapper_8134548;
+    R5 = table_entry_arg;
     GUEST_CALL(object_resolveTableEntry_8134558);
-    return (call_object_resolveTableEntry_8134558_result_object_resolveTableEntryWrapper_8134548){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return R0;
 }
 
-/* object_resolveTableEntryWrapper_8134548: calls object_resolveTableEntry_8134558 with fixed
- * arguments r0 = 0x182, r1 = 0x1C, r2 = 0x28, r3 = 0x2E, and passes r5 through.
- * All outputs (r0-r7, flags) are left by the callee, so nothing is computed here. */
-static void resolve_table_entry_fixed_args(u32 r5_arg) {
-    call_object_resolveTableEntry_8134558_object_resolveTableEntryWrapper_8134548(0x182, 0x1C, 0x28, 0x2E, r5_arg);
+/* object_resolveTableEntryWrapper_8134548: looks up the packed object ID with the
+ * fixed table and field arguments, passing the caller's entry argument through.
+ * Returns the resolved value. */
+static u32 resolve_table_entry_fixed_args(u32 table_entry_arg) {
+    return call_object_resolveTableEntry(table_entry_arg);
 }
 
 Next object_resolveTableEntryWrapper_8134548(void) {
-    resolve_table_entry_fixed_args(R5);
+    R0 = resolve_table_entry_fixed_args(R5);
     RETURN_TO_CALLER();
 }
 
@@ -10050,8 +10069,11 @@ Next sub_81366F4(void) {
 }
 
 /* ── battle_copyWorkBlockToBattleWork_813676C ── */
+/* Size of the work block copied by copy_work_block, in bytes. */
+#define WORK_BLOCK_SIZE 8
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool v; } call_CopyBytes_result_sub_813676C;
+typedef struct { u32 copy_result; bool overflow; } call_CopyBytes_result_sub_813676C;
 /* register form: generated wrapper: CopyBytes has no typed C interface yet */
 static inline call_CopyBytes_result_sub_813676C call_CopyBytes_sub_813676C(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -10061,10 +10083,10 @@ static inline call_CopyBytes_result_sub_813676C call_CopyBytes_sub_813676C(u32 r
     return (call_CopyBytes_result_sub_813676C){ R3, OVERFLOW_FLAG() };
 }
 
-/* Copy 8 bytes from the save/work buffer at 0x2000090 into the battle
- * work area at 0x2022B70 (probably refreshing a small mirrored block). */
+/* Copy the work block from the save/work buffer at 0x2000090 into the
+ * battle work area at 0x2022B70 (probably refreshing a small mirrored block). */
 void copy_work_block(void) {
-    call_CopyBytes_sub_813676C(A_unk_2000090, A_eBattleState_TrackedObjectTags, 8);
+    call_CopyBytes_sub_813676C(A_unk_2000090, A_eBattleState_TrackedObjectTags, WORK_BLOCK_SIZE);
 }
 
 /* battle_copyWorkBlockToBattleWork_813676C() -> void */
@@ -12002,7 +12024,7 @@ Next beastOutDialogDelayStep(void) {
 
 /* ── chatbox_writeState30IfFlag80Clear_81370C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81370C4;
+typedef struct { u32 maskedFlags, leftover; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81370C4;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_sub_81370C4 call_chatbox_mask_eFlags2009F38_sub_81370C4(u32 r0) {
     R0 = r0;
@@ -12010,19 +12032,26 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_81370C4 call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_81370C4){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Chatbox-related: store 0x30 into the byte at r5 only while the
- * chatbox eFlags2009F38 bit 0x80 is clear; do nothing once it is set. */
-static void store_30_when_chatbox_flag_clear(u32 destAddr) {
-    /* chatbox_mask_eFlags2009F38 tests eFlags2009F38 & mask:
-     * Z is set when the masked bits are all zero (flag not set). */
-    if (!call_chatbox_mask_eFlags2009F38_sub_81370C4(0x80).z)
-        return;                     /* flag already set: leave *destAddr alone */
+enum {
+    /* chatbox event flag that, once set, stops the state byte from being written */
+    CHATBOX_FLAG_BLOCKS_STATE_WRITE = 0x80,
+    /* chatbox state byte stored while that flag is clear; the name gives only
+     * this role, as what the state itself does is not known from this code */
+    CHATBOX_STATE_WHILE_UNBLOCKED = 0x30,
+};
 
-    ST8(destAddr, 0x30);
+/* Chatbox: set the state byte only while the blocking chatbox event flag
+ * is clear; do nothing once it is set. */
+static void set_chatbox_state_unless_blocked(u8 *chatboxState) {
+    /* Z is set when the masked flag bits are all zero (flag not set). */
+    if (!call_chatbox_mask_eFlags2009F38_sub_81370C4(CHATBOX_FLAG_BLOCKS_STATE_WRITE).z)
+        return;                     /* flag already set: leave the state alone */
+
+    *chatboxState = CHATBOX_STATE_WHILE_UNBLOCKED;
 }
 
 Next chatbox_writeState30IfFlag80Clear_81370C4(void) {
-    store_30_when_chatbox_flag_clear(R5);
+    set_chatbox_state_unless_blocked(G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12763,7 +12792,7 @@ Next sub_8137334(void) {
 
 /* ── chatbox_resetCounterIfFlag80Clear_8137368 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8137368;
+typedef struct { u32 maskedFlags, preserved; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8137368;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_sub_8137368 call_chatbox_mask_eFlags2009F38_sub_8137368(u32 r0) {
     R0 = r0;
@@ -12771,19 +12800,24 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_8137368 call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_8137368){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* When chatbox flag 0x80 is clear (mask test reports "equal"), set the byte at
- * *r5 to 100. When the flag is set the original branches straight to the return,
- * leaving both the byte and r0 untouched. Callers use no outputs. */
-static void reset_counter_if_flag_clear(u32 ptr) {
-    call_chatbox_mask_eFlags2009F38_result_sub_8137368 test = call_chatbox_mask_eFlags2009F38_sub_8137368(0x80);
+enum {
+    CHATBOX_FLAG_HOLD_COUNTER = 0x80,  /* while set, the counter is not reset */
+    CHATBOX_COUNTER_RESET_VALUE = 100
+};
 
-    if (test.z) {                      /* flag 0x80 clear: reset the counter */
-        ST8(ptr, 0x64);                /* store 100 */
+/* Reset the chatbox byte counter unless the hold flag is set.
+ * Callers use no outputs. */
+static void reset_counter_if_flag_clear(u8 *counter) {
+    call_chatbox_mask_eFlags2009F38_result_sub_8137368 test =
+        call_chatbox_mask_eFlags2009F38_sub_8137368(CHATBOX_FLAG_HOLD_COUNTER);
+
+    if (test.z) {                      /* flag clear */
+        *counter = CHATBOX_COUNTER_RESET_VALUE;
     }
 }
 
 Next chatbox_resetCounterIfFlag80Clear_8137368(void) {
-    reset_counter_if_flag_clear(R5);
+    reset_counter_if_flag_clear(G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -13019,7 +13053,7 @@ Next navicust_counterThenShowDialog(void) {
 
 /* ── chatbox_store74IfFlag80Clear_81374C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81374C4;
+typedef struct { u32 maskedFlags, secondResult; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81374C4;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_sub_81374C4 call_chatbox_mask_eFlags2009F38_sub_81374C4(u32 r0) {
     R0 = r0;
@@ -13027,16 +13061,20 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_81374C4 call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_81374C4){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* chatbox_store74IfFlag80Clear_81374C4: if chatbox flag 0x80 is clear (mask test returns zero),
- * store the byte 0x74 to the address passed in r5. No register results. */
-static void check_chatbox_flag_and_store(u32 dest_addr) {
-    /* chatbox_mask_eFlags2009F38 sets Z when the tested flag is clear */
-    if (call_chatbox_mask_eFlags2009F38_sub_81374C4(0x80).z)
-        ST8(dest_addr, 0x74);
+enum {
+    CHATBOX_FLAG_BLOCKS_STORE = 0x80, /* chatbox event flag that suppresses the write */
+    CHATBOX_UNFLAGGED_BYTE = 0x74     /* byte written while that flag is clear */
+};
+
+/* Write the chatbox byte to the caller's destination, unless the blocking chatbox flag is set. */
+static void check_chatbox_flag_and_store(u8 *dest) {
+    /* the flag test sets Z when the tested flag is clear */
+    if (call_chatbox_mask_eFlags2009F38_sub_81374C4(CHATBOX_FLAG_BLOCKS_STORE).z)
+        *dest = CHATBOX_UNFLAGGED_BYTE;
 }
 
 Next chatbox_store74IfFlag80Clear_81374C4(void) {
-    check_chatbox_flag_and_store(R5);
+    check_chatbox_flag_and_store(G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -13294,26 +13332,32 @@ Next navicust_queueBeastOutDialog(void) {
 
 /* ── chatbox_queueCmd8C_ifFlag80Clear_813759C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_813759C;
+typedef struct { u32 flags, scratch; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_813759C;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_813759C call_chatbox_mask_eFlags2009F38_sub_813759C(u32 r0) {
-    R0 = r0;
+static inline call_chatbox_mask_eFlags2009F38_result_sub_813759C call_chatbox_mask_eFlags2009F38_sub_813759C(u32 flag_mask) {
+    R0 = flag_mask;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
     return (call_chatbox_mask_eFlags2009F38_result_sub_813759C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* If chatbox event flag 0x80 (of the 0x2009F38 flag block) is clear, write the
- * textbox command 0x8C to the byte pointed at by r5.  Does nothing otherwise. */
-static void sub_813759C_impl(u32 dest_addr)
+/* Bit of the chatbox event flag word that, when set, blocks the command queue. */
+enum { CHATBOX_EVENT_FLAG_CMD8C_GATE = 0x80 };
+
+/* Textbox command byte queued when the gate flag is clear (ID, no name yet). */
+enum { CHATBOX_CMD_QUEUED = 0x8C };
+
+/* If the gate flag is clear, write the textbox command to the byte at cmd_slot.
+ * Does nothing otherwise. */
+static void queue_cmd8C_if_flag80_clear(u8 *cmd_slot)
 {
     /* chatbox_mask_eFlags2009F38: Z clear when the flag is set */
-    if (call_chatbox_mask_eFlags2009F38_sub_813759C(0x80).z)
-        ST8(dest_addr, 0x8C);
+    if (call_chatbox_mask_eFlags2009F38_sub_813759C(CHATBOX_EVENT_FLAG_CMD8C_GATE).z)
+        *cmd_slot = CHATBOX_CMD_QUEUED;
 }
 
 /* chatbox_queueCmd8C_ifFlag80Clear_813759C(r5 = destination byte pointer) -> r0 */
 Next chatbox_queueCmd8C_ifFlag80Clear_813759C(void) {
-    sub_813759C_impl(R5);
+    queue_cmd8C_if_flag80_clear(G(u8, R5));
     RETURN_TO_CALLER();
 }
 

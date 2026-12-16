@@ -3666,14 +3666,14 @@ Next battle_applyNaviStatTableEntry_8014178(void) {
 
 /* ── SetBeastOutCounterTo3 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+typedef struct { u32 navi, state; } call_GetCurPETNavi_result;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result){ R0, R3 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_SetCurPETNaviStatsByte_result;
+typedef struct { u32 first, second, third; } call_SetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -3683,26 +3683,30 @@ static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32
     return (call_SetCurPETNaviStatsByte_result){ R1, R2, R3 };
 }
 
+/* Beast Out turn limit: the counter is re-armed to this many turns. */
+enum { BEAST_OUT_TURN_LIMIT = 3 };
+
 /* SetBeastOutCounterTo3 (080141AC): set the current PET navi's beast-out counter to 3.
- * Returns the results of SetCurPETNaviStatsByte: r1, r2, r3. */
+ * Returns the results of SetCurPETNaviStatsByte: first, second, third. */
 typedef struct {
-    u32 r1, r2, r3;
+    u32 first, second, third;
 } BeastOutCounterResult;
 
 static BeastOutCounterResult set_beast_out_counter_to_3(void) {
-    u32 navi = call_GetCurPETNavi().r0;
-    call_SetCurPETNaviStatsByte_result stored =
-        call_SetCurPETNaviStatsByte(navi, oNaviStats_BeastOutCounter, 3);
-    BeastOutCounterResult result = { stored.r1, stored.r2, stored.r3 };
+    /* offsetof names the BeastOutCounter member of the NaviStats record */
+    u32 current_navi = call_GetCurPETNavi().navi;
+    call_SetCurPETNaviStatsByte_result stored = call_SetCurPETNaviStatsByte(
+        current_navi, offsetof(NaviStats, BeastOutCounter), BEAST_OUT_TURN_LIMIT);
+    BeastOutCounterResult result = { stored.first, stored.second, stored.third };
     return result;
 }
 
 /* SetBeastOutCounterTo3: r10 = current context; outputs r1, r2, r3; lr is preserved. */
 Next SetBeastOutCounterTo3(void) {
     BeastOutCounterResult result = set_beast_out_counter_to_3();
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.first;
+    R2 = result.second;
+    R3 = result.third;
     RETURN_TO_CALLER();
 }
 
@@ -10144,8 +10148,11 @@ Next sub_8015C2C(void) {
 }
 
 /* ── ZeroAllNaviStatsMood ── */
+/* Number of NAVI stat entries (NAVI indices 0..6). */
+#define NAVI_STATS_COUNT 7
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SetNaviStatsByte_result;
+typedef struct { u32 result; } call_SetNaviStatsByte_result;
 /* register form: generated wrapper: SetNaviStatsByte has no typed C interface yet */
 static inline call_SetNaviStatsByte_result call_SetNaviStatsByte(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -10156,10 +10163,13 @@ static inline call_SetNaviStatsByte_result call_SetNaviStatsByte(u32 r0, u32 r1,
 }
 
 /* Clear the Mood byte of all seven NAVI stat entries (indices 0..6).
- * SetNaviStatsByte(navi, oNaviStats_Mood, 0) writes zero to that field. */
+ * SetNaviStatsByte takes the byte's offset within a NaviStats record, so the
+ * offset comes from the struct definition rather than a separate constant.
+ * Note: SetNaviStatsByte still receives a field offset as a number. Removing
+ * that needs its wrapper to take a field reference, which is an ABI change. */
 static void zero_all_navi_mood_stats(void) {
-    for (u32 navi = 0; navi < 7; navi++)
-        call_SetNaviStatsByte(navi, oNaviStats_Mood, 0);
+    for (u32 navi = 0; navi < NAVI_STATS_COUNT; navi++)
+        call_SetNaviStatsByte(navi, offsetof(NaviStats, Mood), 0);
 }
 
 /* ZeroAllNaviStatsMood: no register inputs beyond lr. The outputs r2/r3 are left

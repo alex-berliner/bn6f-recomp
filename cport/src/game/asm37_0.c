@@ -1329,7 +1329,7 @@ Next navicust_checkPieceFitsInBoard(void) {
 
 /* ── pet_zeroStatSlotBuffer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_ZeroFillByByte_result_pet_zeroStatSlotBuffer;
+typedef struct { u32 final_address, leftover_value; } call_ZeroFillByByte_result_pet_zeroStatSlotBuffer;
 /* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
 static inline call_ZeroFillByByte_result_pet_zeroStatSlotBuffer call_ZeroFillByByte_pet_zeroStatSlotBuffer(u32 r0, u32 r1) {
     R0 = r0;
@@ -1341,17 +1341,16 @@ static inline call_ZeroFillByByte_result_pet_zeroStatSlotBuffer call_ZeroFillByB
 enum { STAT_SLOT_BUFFER_SIZE = 0x10 };
 
 /* Clear the PET's stat slot buffer (found through the toolkit).
- * r2 is left as ZeroFillByByte leaves it. */
-static void zero_stat_slot_buffer(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 buffer = toolkit->Unk200431c_Ptr;
+ * The fill's leftover value is left as the fill leaves it. */
+static void zero_stat_slot_buffer(void) {
+    u32 buffer = eToolkit.Unk200431c_Ptr;
 
     call_ZeroFillByByte_pet_zeroStatSlotBuffer(buffer, STAT_SLOT_BUFFER_SIZE);
 }
 
-/* pet_zeroStatSlotBuffer(r10 = toolkit) */
+/* pet_zeroStatSlotBuffer() */
 Next pet_zeroStatSlotBuffer(void) {
-    zero_stat_slot_buffer(R10);
+    zero_stat_slot_buffer();
     RETURN_TO_CALLER();
 }
 
@@ -1468,19 +1467,22 @@ Next navicust_drawBoardTilemap(void) {
 }
 
 /* ── eraseMem_ClearBuffer_813C324 ── */
+/* Size in bytes of the erase work record at unk_2000090. */
+#define ERASE_BUFFER_BYTES 8
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByByte_result_eraseMem_ClearBuffer_813C324;
+typedef struct { u32 fill_result; } call_ZeroFillByByte_result_eraseMem_ClearBuffer_813C324;
 /* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
-static inline call_ZeroFillByByte_result_eraseMem_ClearBuffer_813C324 call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByByte_result_eraseMem_ClearBuffer_813C324 call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(u32 fill_start, u32 fill_size) {
+    R0 = fill_start;
+    R1 = fill_size;
     GUEST_CALL(ZeroFillByByte);
     return (call_ZeroFillByByte_result_eraseMem_ClearBuffer_813C324){ R2 };
 }
 
 /* Clear the 8-byte buffer at unk_2000090 (zero-fill by byte). */
 static void clear_erase_buffer(void) {
-    call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(A_unk_2000090, 8);
+    call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(A_unk_2000090, ERASE_BUFFER_BYTES);
 }
 
 /* eraseMem_ClearBuffer_813C324: no inputs or outputs; returns to the caller via lr. */
@@ -2485,7 +2487,9 @@ Next navicust_NCP_AntiDmg(void) {
 
 /* ── navicust_NCP_FlotShoe ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe;
+/* Field names are assumed from the call sites: `status` is the value the
+ * game returns, and the other fields are the wrapper's remaining outputs. */
+typedef struct { u32 status, stat_offset, stat_value, scratch; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2496,9 +2500,11 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe call_SetC
 }
 
 /* NaviCust program "FlotShoe": give the current PET navi the Float Shoes ability
- * (its FloatShoes stat byte is set to 1). */
+ * (its FloatShoes stat byte is set to 1).
+ * SetCurPETNaviStatsByte takes the byte's offset inside NaviStats, so the offset
+ * comes from the struct member rather than a named constant. */
 void install_float_shoes(void) {
-    call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(0, oNaviStats_FloatShoes, 1);
+    call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(0, __builtin_offsetof(struct NaviStats, FloatShoes), 1);
 }
 
 /* navicust_NCP_FlotShoe() -> r0-r3 and flags as SetCurPETNaviStatsByte leaves them */
@@ -2509,22 +2515,23 @@ Next navicust_NCP_FlotShoe(void) {
 
 /* ── navicust_NCP_AirShoes ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_AirShoes;
+/* SetCurPETNaviStatsByte's results: the navi record pointer it leaves behind, the byte offset and value it wrote, and a scratch register. Callers here ignore them. */
+typedef struct { u32 navi_stats_ptr, stored_offset, stored_value, scratch; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result_navicust_NCP_AirShoes;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_AirShoes call_SetCurPETNaviStatsByte_navicust_NCP_AirShoes(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_AirShoes call_SetCurPETNaviStatsByte_navicust_NCP_AirShoes(u32 navi_select, u32 field_offset, u32 value) {
+    R0 = navi_select;
+    R1 = field_offset;
+    R2 = value;
     GUEST_CALL(SetCurPETNaviStatsByte);
     return (call_SetCurPETNaviStatsByte_result_navicust_NCP_AirShoes){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* NaviCust program "AirShoes": give the current PET Navi the Air Shoes ability. */
 void install_air_shoes(void) {
-    call_SetCurPETNaviStatsByte_navicust_NCP_AirShoes(0, oNaviStats_AirShoes, 1);
+    call_SetCurPETNaviStatsByte_navicust_NCP_AirShoes(0, offsetof(NaviStats, AirShoes), 1);
 }
 
-/* navicust_NCP_AirShoes(); r0-r3 and flags are left as SetCurPETNaviStatsByte returns them */
+/* navicust_NCP_AirShoes(); the callee's results and flags are left as SetCurPETNaviStatsByte returns them */
 Next navicust_NCP_AirShoes(void) {
     install_air_shoes();
     RETURN_TO_CALLER();
@@ -2532,7 +2539,7 @@ Next navicust_NCP_AirShoes(void) {
 
 /* ── navicust_NCP_UnderSht ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht;
+typedef struct { u32 result, out1, out2, out3; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2542,11 +2549,12 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht call_SetC
     return (call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* navicust_NCP_UnderSht: sets the under-shirt PET navi stat byte.
- * Calls SetCurPETNaviStatsByte(0, oNaviStats_UnderShirt, 1). The callee's
+/* set_under_shirt_navi_stat: sets the under-shirt byte in the stat record of the
+ * currently selected navi to 1. The callee takes the byte offset of the field
+ * within the record, so the offset comes from the struct type. The callee's
  * result registers and flags are left as they are, as in the original. */
 void set_under_shirt_navi_stat(void) {
-    call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(0, oNaviStats_UnderShirt, 1);
+    call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(0, offsetof(struct NaviStats, UnderShirt), 1);
 }
 
 /* navicust_NCP_UnderSht: thin adapter, returns to the caller. */

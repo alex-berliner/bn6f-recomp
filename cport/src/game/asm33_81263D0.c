@@ -286,8 +286,15 @@ Next packSelectionSlots_8126494(void) {
 }
 
 /* ── bg_copyTilePatchBlock2_81264E4 ── */
+/* Fixed patch of background tiles: tile block 2, 3 tiles wide by 14 tiles tall. */
+enum {
+    PATCH_TILE_BLOCK = 2,
+    PATCH_WIDTH_TILES = 3,
+    PATCH_HEIGHT_TILES = 14,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_CopyBackgroundTiles_result_bg_copyTilePatchBlock2_81264E4;
+typedef struct { u32 result; } call_CopyBackgroundTiles_result_bg_copyTilePatchBlock2_81264E4;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_bg_copyTilePatchBlock2_81264E4 call_CopyBackgroundTiles_bg_copyTilePatchBlock2_81264E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -300,13 +307,14 @@ static inline call_CopyBackgroundTiles_result_bg_copyTilePatchBlock2_81264E4 cal
     return (call_CopyBackgroundTiles_result_bg_copyTilePatchBlock2_81264E4){ R3 };
 }
 
-/* Copy a 32x32 tile block (tile block 2, 3 x 14 tiles) from the given tile IDs.
- * Calls CopyBackgroundTiles(j, i, 2, tile_ids, 3, 0xE) and returns the r3 the callee leaves. */
+/* Copy a 3 x 14 tile patch from the given tile IDs into tile block 2 (a 32x32 block).
+ * Calls CopyBackgroundTiles(j, i, tile block 2, tile_ids, 3 wide, 14 tall) and returns
+ * the value the callee leaves. */
 static u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids) {
-    return call_CopyBackgroundTiles_bg_copyTilePatchBlock2_81264E4(j, i, 2, tile_ids, 3, 0xE).r3;
+    return call_CopyBackgroundTiles_bg_copyTilePatchBlock2_81264E4(j, i, PATCH_TILE_BLOCK, tile_ids, PATCH_WIDTH_TILES, PATCH_HEIGHT_TILES).result;
 }
 
-/* bg_copyTilePatchBlock2_81264E4(r0 = j, r1 = i, r2 = tile_ids) -> r3 */
+/* bg_copyTilePatchBlock2_81264E4(j, i, tile_ids) -> result */
 Next bg_copyTilePatchBlock2_81264E4(void) {
     /* register form: the callee overwrites r4 and r5, and the original's pop restores
      * their entry values, so save them here and put them back after the call */

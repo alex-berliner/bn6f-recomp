@@ -7041,26 +7041,31 @@ Next battle_drawBcdRowNumbers_81261FC(void) {
 /* ── bg_drawTileStrip3Wide ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_bg_drawTileStrip3Wide(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
+static inline void call_CopyBackgroundTiles_bg_drawTileStrip3Wide(u32 start_x, u32 start_y, u32 tile_block, u32 tile_ids, u32 width_tiles, u32 byte_count) {
+    R0 = start_x;
+    R1 = start_y;
+    R2 = tile_block;
+    R3 = tile_ids;
+    R4 = width_tiles;
+    R5 = byte_count;
     GUEST_CALL(CopyBackgroundTiles);
 }
 
+enum {
+    STRIP_TILE_BLOCK = 2,   /* 32x32 BG tile block the strip is copied into */
+    STRIP_WIDTH_TILES = 3,  /* strip width in tiles */
+};
+
 /* bg_drawTileStrip3Wide: 0812625C-0812626C THUMB, bn6f asm33.s:6417
- * Copies a 3-tile-wide strip of tile ids into 32x32 tile block 2 at (j, i).
+ * Copies a 3-tile-wide strip of tile ids into 32x32 tile block 2 at (start_x, start_y).
  * The count argument is in tiles and is doubled to a byte size, since each
  * tile id is a u16. */
-static void draw_tile_strip_3_wide(u32 j, u32 i, u32 tile_ids, u32 count) {
+static void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count) {
     u32 strip_bytes = count << 1;
-    call_CopyBackgroundTiles_bg_drawTileStrip3Wide(j, i, 2, tile_ids, 3, strip_bytes);
+    call_CopyBackgroundTiles_bg_drawTileStrip3Wide(start_x, start_y, STRIP_TILE_BLOCK, tile_ids, STRIP_WIDTH_TILES, strip_bytes);
 }
 
-/* bg_drawTileStrip3Wide(r0 = j, r1 = i, r2 = tile_ids, r3 = count) -> r7 preserved.
+/* bg_drawTileStrip3Wide(r0 = start_x, r1 = start_y, r2 = tile_ids, r3 = count) -> r7 preserved.
  * register form: the generated wrapper leaves r4 and r5 set to its own arguments,
  * but the original restores the caller's r4 and r5 from its stack frame, so they
  * are saved here and written back after the call. */

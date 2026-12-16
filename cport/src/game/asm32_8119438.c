@@ -520,53 +520,40 @@ Next sub_811974C(void) {
 
 /* ── npc_stepChainSetState0x10_811975C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r10, r11; } call_chipPanel_renderChipGfxAndText_8119438_result;
+typedef struct { u32 obj, toolkit, scratch; } call_chipPanel_renderChipGfxAndText_8119438_result;
 /* register form: generated wrapper: chipPanel_renderChipGfxAndText_8119438 has no typed C interface yet */
-static inline call_chipPanel_renderChipGfxAndText_8119438_result call_chipPanel_renderChipGfxAndText_8119438(u32 r5) {
-    R5 = r5;
+static inline call_chipPanel_renderChipGfxAndText_8119438_result call_chipPanel_renderChipGfxAndText_8119438(u32 obj) {
+    R5 = obj;
     GUEST_CALL(chipPanel_renderChipGfxAndText_8119438);
     return (call_chipPanel_renderChipGfxAndText_8119438_result){ R5, R10, R11 };
 }
 
-typedef struct { u32 r5; } call_sprite_stepZoomShrinkOut_811976C_result;
+typedef struct { u32 obj; } call_sprite_stepZoomShrinkOut_811976C_result;
 /* register form: generated wrapper: sprite_stepZoomShrinkOut_811976C has no typed C interface yet */
-static inline call_sprite_stepZoomShrinkOut_811976C_result call_sprite_stepZoomShrinkOut_811976C(u32 r5) {
-    R5 = r5;
+static inline call_sprite_stepZoomShrinkOut_811976C_result call_sprite_stepZoomShrinkOut_811976C(u32 obj) {
+    R5 = obj;
     GUEST_CALL(sprite_stepZoomShrinkOut_811976C);
     return (call_sprite_stepZoomShrinkOut_811976C_result){ R5 };
 }
 
-/* Results of the chain step: the object pointer (r5), plus r10 and r11
- * as the chip-panel render left them. */
-typedef struct {
-    u32 obj;
-    u32 aux10;
-    u32 aux11;
-} npc_chain_step_result;
+/* Action ID the chain step writes into the NPC's CurAction. */
+enum { NPC_CHAIN_STEP_ACTION = 0x10 };
 
-/* Render the chip panel, mark the object as being in state 0x10 (byte at
- * offset 9), then advance its zoom-shrink animation. */
-static npc_chain_step_result npc_stepChainSetState0x10(u32 obj) {
-    npc_chain_step_result res;
-    call_chipPanel_renderChipGfxAndText_8119438_result panel =
-        call_chipPanel_renderChipGfxAndText_8119438(obj);
+/* Render the chip panel for the NPC, set its current action to the chain
+ * step, then advance its zoom-shrink animation. Returns the NPC's address. */
+static u32 npc_stepChainSetState0x10(OverworldNPCObject *npc) {
+    u32 npc_addr;
 
-    res.obj = panel.r5;
-    res.aux10 = panel.r10;
-    res.aux11 = panel.r11;
+    npc_addr = call_chipPanel_renderChipGfxAndText_8119438((u32)(uintptr_t)npc).obj;
+    npc->CurAction = NPC_CHAIN_STEP_ACTION;
+    npc_addr = call_sprite_stepZoomShrinkOut_811976C(npc_addr).obj;
 
-    ST8(res.obj + 9, 0x10);
-
-    res.obj = call_sprite_stepZoomShrinkOut_811976C(res.obj).r5;
-    return res;
+    return npc_addr;
 }
 
-/* npc_stepChainSetState0x10_811975C: r5 r10 -> r5 r10 r11 */
+/* npc_stepChainSetState0x10_811975C: r5 -> r5 */
 Next npc_stepChainSetState0x10_811975C(void) {
-    npc_chain_step_result res = npc_stepChainSetState0x10(R5);
-    R5 = res.obj;
-    R10 = res.aux10;
-    R11 = res.aux11;
+    R5 = npc_stepChainSetState0x10(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 

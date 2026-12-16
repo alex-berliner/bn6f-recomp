@@ -540,7 +540,7 @@ Next sub_811DC54(void) {
 
 /* ── sprite_updateIfFlagSet ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateIfFlagSet;
+typedef struct { u32 result, aux_a, aux_b, aux_c, aux_d, object_out; bool z, n, c, v; } call_sprite_update_result_sprite_updateIfFlagSet;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_sprite_updateIfFlagSet call_sprite_update_sprite_updateIfFlagSet(u32 r5) {
     R5 = r5;
@@ -548,42 +548,44 @@ static inline call_sprite_update_result_sprite_updateIfFlagSet call_sprite_updat
     return (call_sprite_update_result_sprite_updateIfFlagSet){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Bit of the sprite's first byte that must be set for it to be updated. */
+/* Bit of the object's Flags byte that must be set for it to be updated. */
 #define SPRITE_UPDATE_FLAG 2
+/* A value with bit 31 set: leaves the N flag set. */
+#define NEGATIVE_FLAG_VALUE 0x80000000u
 
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 value;       /* the flag byte when skipped, sprite_update's result otherwise */
+    u32 mask;        /* the flag mask when skipped, sprite_update's second result otherwise */
     u32 flags_value; /* a value whose N and Z flags are the ones to leave behind */
 } SpriteUpdateIfFlagSetResult;
 
-/* Run sprite_update on the sprite only if its update flag is set.
- * When skipped, r0 is the flag byte, r1 is the flag mask, Z is set and C/V are untouched.
- * Otherwise the registers and flags are whatever sprite_update leaves. */
-static SpriteUpdateIfFlagSetResult update_sprite_if_flagged(u32 sprite) {
+/* Run sprite_update on the object only if its update flag is set.
+ * When skipped, value is the flag byte, mask is the flag mask, Z is set and C/V are untouched.
+ * Otherwise the results and flags are whatever sprite_update leaves. */
+static SpriteUpdateIfFlagSetResult update_sprite_if_flagged(ObjectHeader *object) {
     SpriteUpdateIfFlagSetResult result;
-    u32 flags = LD8(sprite);
+    u8 flags = object->Flags;
 
     if (flags & SPRITE_UPDATE_FLAG) {
-        call_sprite_update_result_sprite_updateIfFlagSet updated = call_sprite_update_sprite_updateIfFlagSet(sprite);
+        call_sprite_update_result_sprite_updateIfFlagSet updated = call_sprite_update_sprite_updateIfFlagSet((u32)(uintptr_t)object);
 
-        result.r0 = updated.r0;
-        result.r1 = updated.r1;
+        result.value = updated.result;
+        result.mask = updated.aux_a;
         /* rebuild a value that reproduces sprite_update's N and Z flags */
-        result.flags_value = updated.n ? 0x80000000u : (updated.z ? 0 : 1);
+        result.flags_value = updated.n ? NEGATIVE_FLAG_VALUE : (updated.z ? 0 : 1);
     } else {
-        result.r0 = flags;
-        result.r1 = SPRITE_UPDATE_FLAG;
+        result.value = flags;
+        result.mask = SPRITE_UPDATE_FLAG;
         result.flags_value = 0;
     }
     return result;
 }
 
-/* sprite_updateIfFlagSet(r5 = sprite) -> r0, r1, flags (r2-r5 as sprite_update leaves them) */
+/* sprite_updateIfFlagSet(r5 = object) -> r0, r1, flags */
 Next sprite_updateIfFlagSet(void) {
-    SpriteUpdateIfFlagSetResult result = update_sprite_if_flagged(R5);
-    R0 = result.r0;
-    R1 = result.r1;
+    SpriteUpdateIfFlagSetResult result = update_sprite_if_flagged(G(ObjectHeader, R5));
+    R0 = result.value;
+    R1 = result.mask;
     SET_FLAGS_NZ(result.flags_value);
     RETURN_TO_CALLER();
 }
@@ -2381,7 +2383,7 @@ Next ClearPETMenuDataFlag(void) {
 
 /* ── pet_ClearMenuData_811EC00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_pet_ClearMenuData_811EC00;
+typedef struct { u32 buffer_size, cpuset_control, zero_source; } call_ZeroFillByWord_result_pet_ClearMenuData_811EC00;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_pet_ClearMenuData_811EC00 call_ZeroFillByWord_pet_ClearMenuData_811EC00(u32 r0, u32 r1) {
     R0 = r0;
@@ -2390,9 +2392,12 @@ static inline call_ZeroFillByWord_result_pet_ClearMenuData_811EC00 call_ZeroFill
     return (call_ZeroFillByWord_result_pet_ClearMenuData_811EC00){ R1, R2, R3 };
 }
 
-/* Zero the PET menu data block (0x18 bytes) at ePETMenuData. */
+/* Size in bytes of the PET menu data block at ePETMenuData. */
+enum { PET_MENU_DATA_SIZE = 0x18 };
+
+/* Zero the PET menu data block at ePETMenuData. */
 static void clear_pet_menu_data(void) {
-    call_ZeroFillByWord_pet_ClearMenuData_811EC00(A_ePETMenuData, 0x18);
+    call_ZeroFillByWord_pet_ClearMenuData_811EC00(A_ePETMenuData, PET_MENU_DATA_SIZE);
 }
 
 /* pet_ClearMenuData_811EC00: 0811EC00-0811EC10 THUMB, bn6f asm32.s:35385
