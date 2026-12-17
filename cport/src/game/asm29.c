@@ -8166,7 +8166,7 @@ static inline void call_sprite_setAnimation_battleObject_updateSpriteAndMaybeRel
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C;
+typedef struct { u32 anim_work, anim_saved, sprite_data; } call_sprite_loadAnimationData_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C call_sprite_loadAnimationData_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(u32 r5) {
     R5 = r5;
@@ -8180,7 +8180,7 @@ static inline void call_sprite_noShadow_battleObject_updateSpriteAndMaybeReloadA
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C;
+typedef struct { u32 out_a, out_b, out_c, out_d; bool zero, negative, carry, overflow; } call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C call_sprite_update_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(u32 r5) {
     R5 = r5;
@@ -8189,50 +8189,49 @@ static inline call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadA
 }
 
 /* Update a battle object's sprite, and if the event-flag-driven priority differs
- * from the animation/priority byte stored on the object, reload the animation
+ * from the animation ID stored on the object (Param2), reload the animation
  * data and clear the shadow before ticking the sprite.
  *
- * Returns the resulting r2, r3 (from sprite_update) and r4, r5 (from
- * sprite_loadAnimationData on the reload path, or the caller's r4 on the
- * skip path). */
-typedef struct { u32 r2, r3, r4, r5; } battleObject_update_result;
+ * Returns sprite_update's two outputs, the saved value (unchanged unless the
+ * animation was reloaded) and the sprite data pointer the sprite was ticked with. */
+typedef struct { u32 update_a, update_b, saved, sprite_data; } battleObject_update_result;
 
-static battleObject_update_result battleObject_updateSpriteAndMaybeReloadAnim(u32 r4_in, u32 r5) {
+static battleObject_update_result battleObject_updateSpriteAndMaybeReloadAnim(u32 caller_saved, BattleObject *obj) {
     /* Determine the priority dictated by current event flags. */
-    u32 priority = call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(r5);
+    u32 priority = call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_updateSpriteAndMaybeReloadAnim_80A827C((u32)obj);
 
-    /* Compare against the animation ID byte stored at offset 5 of the object. */
-    u32 desired = LD8(r5 + 5);
+    /* Compare against the animation ID stored on the object. */
+    u32 desired = obj->Param2;
 
-    u32 r4 = r4_in;
-    u32 r5_cur = r5;
+    u32 saved = caller_saved;
+    u32 sprite_data = (u32)obj;
 
     if (priority != desired) {
         /* Priority changed: set new animation, reload its data, clear shadow. */
-        call_sprite_setAnimation_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(priority, r5_cur);
+        call_sprite_setAnimation_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(priority, sprite_data);
 
-        call_sprite_loadAnimationData_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C loaded = call_sprite_loadAnimationData_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(r5_cur);
-        r4 = loaded.r4;
-        r5_cur = loaded.r5;
+        call_sprite_loadAnimationData_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C loaded = call_sprite_loadAnimationData_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(sprite_data);
+        saved = loaded.anim_saved;
+        sprite_data = loaded.sprite_data;
 
-        call_sprite_noShadow_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(r5_cur);
+        call_sprite_noShadow_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(sprite_data);
     }
 
     /* Always advance the sprite (position, frame, collision, etc.). */
-    call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C updated = call_sprite_update_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(r5_cur);
+    call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C updated = call_sprite_update_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(sprite_data);
 
-    battleObject_update_result result = { updated.r2, updated.r3, r4, r5_cur };
+    battleObject_update_result result = { updated.out_c, updated.out_d, saved, sprite_data };
     return result;
 }
 
 /* battleObject_updateSpriteAndMaybeReloadAnim_80A827C(r5 = battle object,
  *   r4 = saved value, r10 = toolkit ptr) -> r2 r3 r4 r5 */
 Next battleObject_updateSpriteAndMaybeReloadAnim_80A827C(void) {
-    battleObject_update_result res = battleObject_updateSpriteAndMaybeReloadAnim(R4, R5);
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
-    R5 = res.r5;
+    battleObject_update_result res = battleObject_updateSpriteAndMaybeReloadAnim(R4, G(BattleObject, R5));
+    R2 = res.update_a;
+    R3 = res.update_b;
+    R4 = res.saved;
+    R5 = res.sprite_data;
     RETURN_TO_CALLER();
 }
 
@@ -14377,12 +14376,12 @@ Next npc_isPlayerNearPos(void) {
 }
 
 /* ── ow_dispatchSpriteObjectState_80A9D10 ── */
-/* Overworld sprite-object dispatcher. r5 points at an overworld object whose
- * state byte (offset 8) selects one of three routines from the jump table:
+/* Overworld sprite-object dispatcher. The object's state byte selects one of
+ * three routines from the jump table:
  * 0 = ow_initSpriteObject, 1 = ow_spriteObjectUpdate, 2 = ow_stateFreeMapObject_80A9DB8.
- * r2 and r10 are passed through to the selected routine, which leaves its
- * results in r2/r3/r8-r12; r4-r7 survive the call (the original pushes and
- * pops them around the dispatch). */
+ * The selected routine receives the toolkit and the object and leaves its
+ * results in the guest registers; the object pointer survives the call
+ * (the original pushes and pops it around the dispatch). */
 
 /* Call the routine selected by the object's state byte.
  * register form: the target is reached through the game's jump table with
@@ -14407,18 +14406,18 @@ static u32 call_object_routine(u32 kind, u32 arg2, u32 arg5, u32 arg10) {
     return R0;
 }
 
-/* Run the routine for one overworld sprite object (arg5 = object pointer). */
-static void run_object_routine(u32 arg2, u32 arg5, u32 arg10) {
-    u32 kind = LD8(arg5 + 8);
-    call_object_routine(kind, arg2, arg5, arg10);
+/* Run the routine for one overworld sprite object. */
+static void run_object_routine(u32 extraArg, BattleObject *object, u32 objectAddr) {
+    u32 kind = object->CurState;
+    call_object_routine(kind, extraArg, objectAddr, A_eToolkit);
 }
 
-/* ow_dispatchSpriteObjectState_80A9D10(r2, r5 = object, r10) -> r2 r3 r4 r5 r8 r9 r10 r11 r12
+/* ow_dispatchSpriteObjectState_80A9D10(r2, r5 = object, r10 = toolkit) -> r2 r3 r4 r5 r8 r9 r10 r11 r12
  * The selected routine's register results are already in the guest registers
- * after the dispatch call, and r4/r5 come back unchanged, so the adapter has
- * nothing to write. */
+ * after the dispatch call, and the object pointer comes back unchanged, so the
+ * adapter has nothing to write. */
 Next ow_dispatchSpriteObjectState_80A9D10(void) {
-    run_object_routine(R2, R5, R10);
+    run_object_routine(R2, G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -15918,8 +15917,12 @@ Next object_updateFreeOnFrameFlag(void) {
 }
 
 /* ── battle_object_dispatchSpriteState3_80AA2D8 ── */
-/* Byte offset in the battle-object struct that selects the sprite-state-3 handler. */
-#define oSpriteState3_Sel 8
+/* Sprite-state-3 selector values (the state byte steps by 4, indexing the jump table). */
+enum {
+    SPRITE_STATE3_INIT = 0,
+    SPRITE_STATE3_UPDATE = 4,
+    SPRITE_STATE3_DONE = 8
+};
 
 /* register form: calls object_initSpriteState3 outside this file, which has no typed C interface yet */
 static void call_init_sprite_state3(void) {
@@ -15936,21 +15939,21 @@ static void call_sprite_state3_done(void) {
     GUEST_CALL(ow_deleteMapObject);
 }
 
-/* Jump-table dispatch for sprite-state-3: pick the handler from the selector byte
- * at [obj + oSpriteState3_Sel] (0 = init, 4 = update, 8 = done) and call it. */
-static void dispatch_sprite_state3(u32 obj) {
-    u32 sel = LD8(obj + oSpriteState3_Sel);
-    if (sel == 0)
+/* Jump-table dispatch for sprite-state-3: pick the handler from the object's
+ * current state byte (init, update or done) and call it. */
+static void dispatch_sprite_state3(BattleObject *obj) {
+    u32 state = obj->CurState;
+    if (state == SPRITE_STATE3_INIT)
         call_init_sprite_state3();
-    else if (sel == 4)
+    else if (state == SPRITE_STATE3_UPDATE)
         call_sprite_state3_update();
-    else if (sel == 8)
+    else if (state == SPRITE_STATE3_DONE)
         call_sprite_state3_done();
 }
 
 /* battle_object_dispatchSpriteState3_80AA2D8(r5 = battle object) -> tail-dispatch to a sprite-state-3 handler */
 Next battle_object_dispatchSpriteState3_80AA2D8(void) {
-    dispatch_sprite_state3(R5);
+    dispatch_sprite_state3(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -16902,8 +16905,15 @@ Next isEventFlag213Set_80AA778(void) {
 }
 
 /* ── tryEvent214LuckyRoll_80AA78C ── */
+/* Event 214 is passed to TestEventFlagFromImmediate as two bytes. */
+enum {
+    EVENT_214_FLAG_HIGH_BYTE = 2,
+    EVENT_214_FLAG_LOW_BYTE = 0x14,
+    LUCKY_ROLL_MAX = 0xC0,   /* roll at or below this succeeds: ~75% chance */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C;
+typedef struct { u32 flag_value, flag_scratch; bool z, n; } call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C call_TestEventFlagFromImmediate_tryEvent214LuckyRoll_80AA78C(u32 r0, u32 r1) {
     R0 = r0;
@@ -16912,7 +16922,7 @@ static inline call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78
     return (call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
+typedef struct { u32 seed, temp_a, temp_b, temp_c; } call_GetPositiveSignedRNG_result;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
 static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
     GUEST_CALL(GetPositiveSignedRNG);
@@ -16920,24 +16930,24 @@ static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
 }
 
 /* Event 214 lucky roll: succeeds only if EVENT_214 is set and the low byte
- * of the positive-signed RNG roll is at most 0xC0.
+ * of the positive-signed RNG roll is at most LUCKY_ROLL_MAX.
  * Returns 1 on success, 0 otherwise. */
 static u32 lucky_roll_succeeds(void) {
     /* TestEventFlagFromImmediate: Z clear when the flag is set */
-    call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C flag = call_TestEventFlagFromImmediate_tryEvent214LuckyRoll_80AA78C(2, 0x14);
-    if (flag.z)
+    call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C event_flag =
+        call_TestEventFlagFromImmediate_tryEvent214LuckyRoll_80AA78C(EVENT_214_FLAG_HIGH_BYTE, EVENT_214_FLAG_LOW_BYTE);
+    if (event_flag.z)
         return 0;
 
-    /* The RNG wrapper leaves its r2/r7 results in the registers, as the original does. */
-    u32 roll = call_GetPositiveSignedRNG().r0 & 0xFF;
-    if (roll > 0xC0)
+    u32 roll = call_GetPositiveSignedRNG().seed & 0xFF;
+    if (roll > LUCKY_ROLL_MAX)
         return 0;
 
     return 1;
 }
 
-/* tryEvent214LuckyRoll_80AA78C: r0 = 1 if the lucky roll succeeded, else 0.
- * The original restores r4 with its pop, so r4 is not written here. */
+/* tryEvent214LuckyRoll_80AA78C: returns 1 if the lucky roll succeeded, else 0.
+ * The original's saved registers are restored by its pop, so they are not written here. */
 Next tryEvent214LuckyRoll_80AA78C(void) {
     R0 = lucky_roll_succeeds();
     RETURN_TO_CALLER();

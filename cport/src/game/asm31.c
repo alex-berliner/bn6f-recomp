@@ -1190,42 +1190,41 @@ Next battle_spawnDimmingAttackAtTarget_80B8564(void) {
 /* ── t1_0x2_80B85E0 ── */
 /* Battle object state dispatch (0x080B85E0).
  *
- * The battle object at r5 carries a current state; this routine looks the
+ * The battle object carries a current state; this routine looks the
  * state up in a small table and tail-calls the matching handler with
- * r0 = state:
+ * the state as its argument:
  *   0: battleObject_initVisualsFromRelatedObject  - first-time visual setup
  *   1: battleObject_syncVisualStateFromRelatedObject - refresh visuals
  *   2: object_freeMemory                          - release the object
- * Whatever r5, r8-r12 the handler leaves behind are this routine's outputs,
- * and it returns straight to its own caller afterwards. r10 is only a
- * pass-through for the handlers.
+ * Whatever the handler leaves behind in the output registers are this
+ * routine's outputs, and it returns straight to its own caller afterwards.
  */
 
 /* register form: the handler address is read from the state table in guest
- * memory, so no generated wrapper covers these targets, and the handler's
- * results (r5, r8-r12) must be left in the guest register file because they
- * are this function's own outputs. */
-static void call_curstate_handler_t1_0x2_80B85E0(u32 handler, u32 state, u32 object, u32 r10)
+ * memory (a table with no struct), so no generated wrapper covers these
+ * targets, and the handler's results (r5, r8-r12) must be left in the guest
+ * register file because they are this function's own outputs. */
+static void call_curstate_handler_t1_0x2_80B85E0(BattleObject *object, u32 state)
 {
-    R0 = state;   /* handlers are entered with r0 = the object's CurState */
-    R1 = handler; /* the original still holds the table entry in r1 here */
-    R5 = object;  /* the object pointer the handlers work on */
-    R10 = r10;    /* pass-through value for the handlers */
+    u32 handler = LD32(A_off_80B85F4 + state); /* no struct: state handler table */
+
+    R0 = state;   /* handlers are entered with the object's CurState */
+    R1 = handler; /* the original still holds the table entry here */
+    R5 = (u32)(uintptr_t)object; /* the object the handlers work on */
+    R10 = A_eToolkit;            /* the toolkit, passed through to the handlers */
     GUEST_CALL_ADDR(handler);
 }
 
-static void run_curstate_handler_t1_0x2_80B85E0(u32 object_addr, u32 r10)
+static void run_curstate_handler_t1_0x2_80B85E0(BattleObject *object)
 {
-    BattleObject *object = G(BattleObject, object_addr);
     u32 state = object->CurState;
-    u32 handler = LD32(A_off_80B85F4 + state);
 
-    call_curstate_handler_t1_0x2_80B85E0(handler, state, object_addr, r10);
+    call_curstate_handler_t1_0x2_80B85E0(object, state);
 }
 
 Next t1_0x2_80B85E0(void)
 {
-    run_curstate_handler_t1_0x2_80B85E0(R5, R10);
+    run_curstate_handler_t1_0x2_80B85E0(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -36210,9 +36209,12 @@ Next object_syncSpriteFlip(void) {
 }
 
 /* ── t1_0x27_80BFF68 ── */
-/* Call a state handler through its code address. r0 and r1 hold the state offset and the
- * handler address, as the original leaves them; the object stays in r5. */
-static void call_state_handler_t1_0x27_80BFF68(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the state handler for the given state offset through its code address.
+ * The handler is looked up in the state handler table (no struct covers it, so the
+ * load stays here); the state offset and the handler address are left in the first
+ * two argument registers, as the original leaves them; the object stays where it is. */
+static void call_state_handler_t1_0x27_80BFF68(u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80BFF7C + state);
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -36220,16 +36222,15 @@ static void call_state_handler_t1_0x27_80BFF68(u32 state, u32 handler) { /* regi
 
 /* Run the handler for the object's current state:
  * init the sprite, sync the sprite with the related object, or free the object. */
-static void run_object_state_t1_0x27_80BFF68(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState); /* byte offset into the handler table */
-    u32 handler = LD32(A_off_80BFF7C + state);
+static void run_object_state_t1_0x27_80BFF68(BattleObject *object) {
+    u32 state = object->CurState; /* byte offset into the handler table */
 
-    call_state_handler_t1_0x27_80BFF68(state, handler);
+    call_state_handler_t1_0x27_80BFF68(state);
 }
 
 /* t1_0x27_80BFF68(r5 = battle object) */
 Next t1_0x27_80BFF68(void) {
-    run_object_state_t1_0x27_80BFF68(R5);
+    run_object_state_t1_0x27_80BFF68(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

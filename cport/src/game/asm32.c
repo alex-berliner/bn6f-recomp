@@ -20314,7 +20314,7 @@ Next sub_81158DC(void) {
 
 /* ── ai_sweepHighlightTargetPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_highlightPanelIfSomeCondition_8109660_result_ai_sweepHighlightTargetPanel;
+typedef struct { u32 scratch0, nextPanelY, scratch2, scratch3, scratch4, scratch5, scratch6, scratch7; bool z, n, c, v; } call_highlightPanelIfSomeCondition_8109660_result_ai_sweepHighlightTargetPanel;
 /* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
 static inline call_highlightPanelIfSomeCondition_8109660_result_ai_sweepHighlightTargetPanel call_highlightPanelIfSomeCondition_8109660_ai_sweepHighlightTargetPanel(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -20325,24 +20325,27 @@ static inline call_highlightPanelIfSomeCondition_8109660_result_ai_sweepHighligh
     return (call_highlightPanelIfSomeCondition_8109660_result_ai_sweepHighlightTargetPanel){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+enum {
+    SWEEP_BLINK_OFF_BIT = 4,        /* bit of the tick counter that marks the "off" half of the blink */
+    SWEEP_HIGHLIGHT_PARAM = 4       /* parameter passed to the panel highlighter (also left behind when off) */
+};
+
 /* Blink the sweep's target panel four frames on, four frames off. */
-static u32 sweep_highlight_target_panel(u32 attacker, u32 attackVars) {
-    u32 counter = LD8(attackVars + oAIAttackVars_AttackBoost2) + 1;
-    ST8(attackVars + oAIAttackVars_AttackBoost2, counter);
+static u32 sweep_highlight_target_panel(BattleObject *attacker, AIAttackVars *attackVars) {
+    u32 counter = ++attackVars->AttackBoost2;
 
-    if (counter & 4)
-        return 4;
+    if (counter & SWEEP_BLINK_OFF_BIT)
+        return SWEEP_HIGHLIGHT_PARAM;
 
-    u32 x = LD8(attackVars + oAIAttackVars_TargetPanelX);
-    u32 y = LD8(attackVars + oAIAttackVars_TargetPanelY);
-    u32 alliance = LD8(attacker + oBattleObject_Alliance);
-    u32 direction = LD8(attacker + oBattleObject_DirectionFlip) ^ alliance;
+    u32 x = attackVars->TargetPanelX;
+    u32 y = attackVars->TargetPanelY;
+    u32 direction = attacker->DirectionFlip ^ attacker->Alliance;
 
-    return call_highlightPanelIfSomeCondition_8109660_ai_sweepHighlightTargetPanel(x, y, 4, direction).r1;
+    return call_highlightPanelIfSomeCondition_8109660_ai_sweepHighlightTargetPanel(x, y, SWEEP_HIGHLIGHT_PARAM, direction).nextPanelY;
 }
 
 Next ai_sweepHighlightTargetPanel(void) {
-    R1 = sweep_highlight_target_panel(R5, R7);
+    R1 = sweep_highlight_target_panel(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

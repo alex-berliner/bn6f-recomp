@@ -2845,6 +2845,143 @@ Next submenu_subchip_8124230(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_subchip_812425C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_submenu_subchip_812425C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_submenu_subchip_812425C;
+/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
+static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_812425C call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript201C100_812474C);
+    return (call_chatbox_runScript201C100_812474C_result_submenu_subchip_812425C){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the subchip chatbox script for a state. Sets EVENT_1709, marks the
+ * state active (+2 = 0x10), copies the state's +0x10 halfword into the
+ * chatbox, then runs chatbox script 0xA. Returns the state pointer as the
+ * chatbox script left it in r5. */
+static u32 run_subchip_chatbox_script(u32 state) {
+    call_SetEventFlagFromImmediate_submenu_subchip_812425C(0x17, 9);            /* EVENT_1709 */
+    ST8(state + 2, 0x10);
+
+    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    u32 value = LD16(state + 0x10);
+    ST32(chatbox + 0x4C, value);
+
+    call_chatbox_runScript201C100_812474C_result_submenu_subchip_812425C result =
+        call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(0xA, chatbox, state);
+    return result.r5;
+}
+
+/* submenu_subchip_812425C(r5 = state) -> r5
+ * The original pushes and pops r4, so r4 is restored on return. */
+Next submenu_subchip_812425C(void) {
+    u32 saved_r4 = R4;
+    R5 = run_subchip_chatbox_script(R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_subchip_812427C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_submenu_subchip_812427C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_submenu_subchip_812427C;
+/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
+static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_812427C call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript201C100_812474C);
+    return (call_chatbox_runScript201C100_812474C_result_submenu_subchip_812427C){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Subchip submenu setup: sets EVENT_170B, points the subchip at 0x1770,
+ * marks the menu state, and runs chatbox script 0x0A with the state's 16-bit value.
+ * Returns the r5 the chatbox script leaves behind. */
+static u32 submenu_subchip_setup(u32 state) {
+    call_SetEventFlagFromImmediate_submenu_subchip_812427C(0x17, 0xB);      /* movflag EVENT_170B */
+
+    u32 subchip = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    ST32(subchip + 0x28, 0x1770);
+    ST32(subchip + 0x2C, LD32(subchip + 0x1C));
+    ST8(state + 2, 0x10);
+
+    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    ST32(chatbox + 0x4C, LD16(state + 0x10));
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(0xA, chatbox, state).r5;
+}
+
+/* submenu_subchip_812427C: r5 = state -> r5 */
+Next submenu_subchip_812427C(void) {
+    u32 saved_r4 = R4;                              /* original pushes/pops r4 */
+    R5 = submenu_subchip_setup(R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_subchip_81242AC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_submenu_subchip_81242AC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6; bool c, v; } call_chatbox_runScript201C100_812474C_result_submenu_subchip_81242AC;
+/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
+static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_81242AC call_chatbox_runScript201C100_812474C_submenu_subchip_81242AC(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript201C100_812474C);
+    return (call_chatbox_runScript201C100_812474C_result_submenu_subchip_81242AC){ R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* submenu_subchip_81242AC: closes the subchip submenu. Sets the submenu state byte, queues
+ * the chatbox script (window value from state+0x10), then starts the map fade.
+ * Returns fade parameter 2 (0xFF), which the original leaves in r0. */
+static u32 submenu_subchip_close(u32 state) {
+    const u32 fade_param2 = 0xFF;
+
+    call_SetEventFlagFromImmediate_submenu_subchip_81242AC(0x17, 8);      /* movflag EVENT_1708 */
+    ST8(state + 2, 0x14);                         /* submenu state byte */
+
+    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    ST32(chatbox + 0x4C, LD16(state + 0x10));
+    call_chatbox_runScript201C100_812474C_submenu_subchip_81242AC(0xA, chatbox, state);
+
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_EnterMapFadeParam1, 0xC);
+    ST8(game_state + oGameState_EnterMapFadeParam2, fade_param2);
+    return fade_param2;
+}
+
+/* sub_81242AC(r5 = submenu state) -> r0. The original pushes and pops r4, so the
+ * adapter saves r4 on entry and restores it before returning. C and V are left by
+ * the chatbox call; SET_FLAGS_NZ only sets N and Z, as MOVS does. */
+Next submenu_subchip_81242AC(void) {
+    u32 saved_r4 = R4;
+    R0 = submenu_subchip_close(R5);
+    R4 = saved_r4;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── submenu_subchip_81242D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_chatbox_mask_eFlags2009F38_result;
@@ -2903,6 +3040,108 @@ static u32 submenu_subchip_update(u32 state) {
 /* submenu_subchip_81242D8: r5 = state pointer -> r5 */
 Next submenu_subchip_81242D8(void) {
     R5 = submenu_subchip_update(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_subchip_8124308 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124308;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124308 call_chatbox_mask_eFlags2009F38_submenu_subchip_8124308(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124308){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_TakeItem_result_submenu_subchip_8124308;
+/* register form: generated wrapper: TakeItem has no typed C interface yet */
+static inline call_TakeItem_result_submenu_subchip_8124308 call_TakeItem_submenu_subchip_8124308(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TakeItem);
+    return (call_TakeItem_result_submenu_subchip_8124308){ R2, R3, R4, R5, R6, R7 };
+}
+
+void fill_key_item_table(void);
+/* generated wrapper: buildKeyItemFlagsTable_8124384 calls its typed function fill_key_item_table directly (C values, no guest registers) */
+static inline void call_buildKeyItemFlagsTable_8124384_submenu_subchip_8124308(void) {
+    fill_key_item_table();
+}
+
+typedef struct { u32 r2, r3, r5; bool c, v; } call_SetScreenFade_result_submenu_subchip_8124308;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_submenu_subchip_8124308 call_SetScreenFade_submenu_subchip_8124308(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_submenu_subchip_8124308){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of submenu_subchip: the two result registers, plus a value whose N/Z
+ * matches the flags the original leaves behind (set by the adapter). */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 nz_value;
+} SubchipMenuResult;
+
+enum {
+    SUBMENU_CHATBOX_MASK   = 0x80,  /* flag checked by chatbox_mask_eFlags2009F38 */
+    SUBMENU_ITEM_ID        = 0x10,  /* u16: item to take from the inventory */
+    SUBMENU_COUNT          = 0x0C,  /* u8: count, decremented on success */
+    SUBMENU_LIMIT          = 0x14,  /* u8: upper bound for the decremented count */
+    SUBMENU_FLAGS_submenu_subchip_8124308          = 0x11,  /* u8: bit 1 set on success */
+    SUBMENU_STATE_submenu_subchip_8124308          = 0x02   /* u8: next menu state, set to 0x18 on success */
+};
+
+/* submenu_subchip_8124308 body. state = the submenu struct pointer (r5).
+ * If the chatbox mask is set, returns early with the mask call's result. */
+static SubchipMenuResult submenu_subchip(u32 state) {
+    SubchipMenuResult out;
+    call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124308 mask;
+    s32 count;
+    s32 limit;
+    u8 flags;
+
+    mask = call_chatbox_mask_eFlags2009F38_submenu_subchip_8124308(SUBMENU_CHATBOX_MASK);
+    if (!mask.z) {
+        /* Mask is set: exit with the mask call's r0, r1 and N/Z. Z is clear
+         * here, so N alone decides the value. */
+        out.r0 = mask.r0;
+        out.r1 = mask.r1;
+        out.nz_value = mask.n ? 0x80000000u : 1u;
+        return out;
+    }
+
+    /* Take one of the item and refresh the key item flag table. */
+    call_TakeItem_submenu_subchip_8124308(LD16(state + SUBMENU_ITEM_ID), 1);
+    call_buildKeyItemFlagsTable_8124384_submenu_subchip_8124308();
+
+    /* Decrement the count, and clamp it down to the limit if it is below it. */
+    count = (s32)LD8(state + SUBMENU_COUNT) - 1;
+    limit = (s32)LD8(state + SUBMENU_LIMIT);
+    if (count < limit)
+        ST8(state + SUBMENU_LIMIT, (u8)count);
+
+    /* Fade the screen, then mark the flag bit and set the next state. */
+    call_SetScreenFade_submenu_subchip_8124308(0x0C, 0x0C);
+    flags = LD8(state + SUBMENU_FLAGS_submenu_subchip_8124308);
+    flags |= 2;
+    ST8(state + SUBMENU_FLAGS_submenu_subchip_8124308, flags);
+    ST8(state + SUBMENU_STATE_submenu_subchip_8124308, 0x18);
+
+    out.r0 = 0x18;
+    out.r1 = 2;
+    out.nz_value = 0x18;
+    return out;
+}
+
+/* submenu_subchip_8124308(r5 = state) -> r0, r1, flags */
+Next submenu_subchip_8124308(void) {
+    SubchipMenuResult res = submenu_subchip(R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    SET_FLAGS_NZ(res.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -3062,7 +3301,7 @@ static u32 check_key_item(u32 item_id) {
  * Zero the 16-byte key-item status buffer at unk_201C400, then populate it
  * with (item_id, CheckKeyItem result) byte-pairs for items 0x80 through 0x85.
  */
-static void fill_key_item_table(void) {
+void fill_key_item_table(void) {
     u32 base = A_unk_201C400;
     zero_fill_by_byte(base, 0x10);
 
@@ -3568,6 +3807,194 @@ Next npc_runBeastOutDialog(void) {
 
     R4 = saved_r4;
     LR = saved_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_showTextByStoryFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_npc_showTextByStoryFlag;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_npc_showTextByStoryFlag call_TestEventFlagFromImmediate_npc_showTextByStoryFlag(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_npc_showTextByStoryFlag){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_npc_showTextByStoryFlag;
+/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
+static inline call_chatbox_runScript201C100_812474C_result_npc_showTextByStoryFlag call_chatbox_runScript201C100_812474C_npc_showTextByStoryFlag(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript201C100_812474C);
+    return (call_chatbox_runScript201C100_812474C_result_npc_showTextByStoryFlag){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* npc_showTextByStoryFlag (0812469C): show one of two NPC text scripts,
+ * chosen by whether the story flag EVENT_1709 is set. The text index is
+ * stored in the NPC object, and the chosen script is started through the
+ * toolkit's chatbox. */
+static void show_npc_story_text(u8 text_index, u32 npc) {
+    ST8(npc + 0x10, text_index);
+
+    /* TestEventFlagFromImmediate: Z clear when the flag is set */
+    bool story_flag_set = !call_TestEventFlagFromImmediate_npc_showTextByStoryFlag(0x17, 9).z;
+
+    u32 script_id;
+    if (!story_flag_set) {
+        ST8(npc + 2, 0x0C);
+        ST8(npc + 3, 0x0C);
+        script_id = 7;
+    } else {
+        ST8(npc + 2, 8);
+        script_id = 0xB;
+    }
+
+    /* Pass the text index to the chatbox, then start the script */
+    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    ST32(chatbox + 0x4C, LD8(npc + 0x10));
+    call_chatbox_runScript201C100_812474C_npc_showTextByStoryFlag(script_id, chatbox, npc);
+}
+
+/* npc_showTextByStoryFlag: r0 = text index, r5 = NPC object.
+ * The original pushes and pops r4, so keep its value across the call. */
+Next npc_showTextByStoryFlag(void) {
+    u32 saved_r4 = R4;
+    show_npc_story_text((u8)R0, R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_runConditionalChatboxScript ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_t4_runConditionalChatboxScript;
+/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
+static inline call_chatbox_runScript201C100_812474C_result_t4_runConditionalChatboxScript call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript201C100_812474C);
+    return (call_chatbox_runScript201C100_812474C_result_t4_runConditionalChatboxScript){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox script ids passed to the runner. The numbers are known; the names
+ * say which branch uses each one. */
+#define CHATBOX_SCRIPT_PRIMARY   0x7
+#define CHATBOX_SCRIPT_QUEUED    0xB
+#define CHATBOX_SCRIPT_FALLBACK  0xD
+
+/* Dialogue box record fields (offsets from the box pointer). */
+#define BOX_TEXT_ID        0x10
+#define BOX_STATE_A        0x02
+#define BOX_STATE_B        0x03
+#define BOX_STATE_DONE     0x08
+#define BOX_PRIMARY_A      0x0C
+#define BOX_PRIMARY_B      0x10
+
+/* Chatbox field that receives the text id. */
+#define CHATBOX_TEXT_FIELD 0x4C
+
+/* Control block fields (offsets from oToolkit_S2001c04_Ptr). */
+#define CTRL_BUSY_FLAG     0x28
+#define CTRL_PENDING_FLAG  0x1C
+
+/* Show a text id in a dialogue box, choosing the chatbox script from the
+ * control block state. The box's state bytes are updated as the original does. */
+static void run_conditional_chatbox_script(u32 text_id, u32 box) {
+    u32 ctrl = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    u8 stored = (u8)text_id;
+    u32 chatbox;
+    call_chatbox_runScript201C100_812474C_result_t4_runConditionalChatboxScript ret;
+
+    ST8(box + BOX_TEXT_ID, stored);
+
+    if (LD32(ctrl + CTRL_BUSY_FLAG) != 0) {
+        /* Busy: queue the text on the chatbox and mark the box done. */
+        chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+        ST32(chatbox + CHATBOX_TEXT_FIELD, stored);
+        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_QUEUED, chatbox, box);
+        ST8(ret.r5 + BOX_STATE_A, BOX_STATE_DONE);
+    } else if (LD32(ctrl + CTRL_PENDING_FLAG) != 0) {
+        /* Pending: set up the box for the primary script and run it.
+         * The box is not marked done here. */
+        ST8(box + BOX_STATE_A, BOX_PRIMARY_A);
+        ST8(box + BOX_STATE_B, BOX_PRIMARY_B);
+        chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+        ST32(chatbox + CHATBOX_TEXT_FIELD, stored);
+        call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_PRIMARY, chatbox, box);
+    } else {
+        /* Nothing pending: run the fallback script, with the control block
+         * as the chatbox argument, then mark the box done. */
+        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_FALLBACK, ctrl, box);
+        ST8(ret.r5 + BOX_STATE_A, BOX_STATE_DONE);
+    }
+}
+
+Next t4_runConditionalChatboxScript(void) {
+    /* The script runner clobbers r4; the original pushes and pops it. */
+    u32 saved_r4 = R4;
+    run_conditional_chatbox_script(R0, R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_conditionalChat ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_getMysteryDataId_result;
+/* register form: generated wrapper: getMysteryDataId has no typed C interface yet */
+static inline call_getMysteryDataId_result call_getMysteryDataId(void) {
+    GUEST_CALL(getMysteryDataId);
+    return (call_getMysteryDataId_result){ R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_npc_conditionalChat;
+/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
+static inline call_chatbox_runScript201C100_812474C_result_npc_conditionalChat call_chatbox_runScript201C100_812474C_npc_conditionalChat(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript201C100_812474C);
+    return (call_chatbox_runScript201C100_812474C_result_npc_conditionalChat){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox offsets and script ids used by npc_conditionalChat. */
+#define NPC_CHAT_VALUE_OFF   0x10   /* byte: value passed in r0, also copied to the chatbox */
+#define NPC_CHAT_MODE_A_OFF  2      /* byte: set to 0x0C when the mystery-data check passes */
+#define NPC_CHAT_MODE_B_OFF  3      /* byte: set to 0x14 when the mystery-data check passes */
+#define CHATBOX_VALUE_OFF    0x4C   /* word in the chatbox struct that receives the value */
+#define CHAT_SCRIPT_ID_MYSTERY    7
+#define CHAT_SCRIPT_ID_DEFAULT    0x0C
+
+/* Store the value on the NPC, then pick a chat script based on mystery data.
+ * The chatbox call leaves its own registers and flags behind, which the
+ * adapter relies on. entry_r4 is the caller's r4, used by the default path. */
+static void npc_conditional_chat(u32 value, u32 entry_r4, u32 npc) {
+    ST8(npc + NPC_CHAT_VALUE_OFF, value);
+
+    if (call_getMysteryDataId().r7 != 0) {
+        ST8(npc + NPC_CHAT_MODE_A_OFF, 0x0C);
+        ST8(npc + NPC_CHAT_MODE_B_OFF, 0x14);
+
+        /* Hand the stored value (low byte) to the toolkit's chatbox, then run the script. */
+        u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+        ST32(chatbox + CHATBOX_VALUE_OFF, (u32)(u8)value);
+        call_chatbox_runScript201C100_812474C_npc_conditionalChat(CHAT_SCRIPT_ID_MYSTERY, chatbox, npc);
+    } else {
+        ST8(npc + NPC_CHAT_MODE_A_OFF, 8);
+        call_chatbox_runScript201C100_812474C_npc_conditionalChat(CHAT_SCRIPT_ID_DEFAULT, entry_r4, npc);
+    }
+}
+
+/* npc_conditionalChat(r0 = value, r4 = caller r4, r5 = npc) -> void.
+ * The original pops r4 and r7 back to their entry values; the wrappers
+ * clobber them, so restore them here. Flags come from the chatbox call. */
+Next npc_conditionalChat(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r7 = R7;
+    npc_conditional_chat(R0, R4, R5);
+    R4 = saved_r4;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4614,6 +5041,117 @@ Next sprite_shieldUpdate_8124DCC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_tickChipFolderScreen ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_tickChipFolderScreen;
+/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
+static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_tickChipFolderScreen call_battleObject_initChipSpriteSlotBuffer_8126818_battle_tickChipFolderScreen(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
+    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_tickChipFolderScreen){ R5, R6 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_battle_tickChipFolderScreen;
+/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
+static inline call_battle_runTransition_8125444_result_battle_tickChipFolderScreen call_battle_runTransition_8125444_battle_tickChipFolderScreen(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_runTransition_8125444);
+    return (call_battle_runTransition_8125444_result_battle_tickChipFolderScreen){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_submenu_redrawFolderScreen_result_battle_tickChipFolderScreen;
+/* register form: generated wrapper: submenu_redrawFolderScreen has no typed C interface yet */
+static inline call_submenu_redrawFolderScreen_result_battle_tickChipFolderScreen call_submenu_redrawFolderScreen_battle_tickChipFolderScreen(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_redrawFolderScreen);
+    return (call_submenu_redrawFolderScreen_result_battle_tickChipFolderScreen){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_bg_drawArenaTiles_8125E78_result_battle_tickChipFolderScreen;
+/* register form: generated wrapper: bg_drawArenaTiles_8125E78 has no typed C interface yet */
+static inline call_bg_drawArenaTiles_8125E78_result_battle_tickChipFolderScreen call_bg_drawArenaTiles_8125E78_battle_tickChipFolderScreen(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_drawArenaTiles_8125E78);
+    return (call_bg_drawArenaTiles_8125E78_result_battle_tickChipFolderScreen){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_tickChipFolderScreen;
+/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
+static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_tickChipFolderScreen call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipFolderScreen(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_tickChipFolderScreen){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chip-folder screen tick. Field offsets are local names for the battle-object
+ * fields this function touches. */
+#define CF_PHASE_BYTE       0x02   /* phase byte, set to CF_PHASE_DONE when the tick counter hits its limit */
+#define CF_PHASE_DONE       0x0C
+#define CF_TICK             0x74   /* tick counter: +2 per tick, clamped at CF_TICK_LIMIT */
+#define CF_TICK_LIMIT       0x8E
+#define CF_TICK_LATE        0x84   /* past this tick the first sprite uses the 0x58 argument */
+#define CF_OVERLAY          0x70   /* overlay index, reset to 0xFF each tick */
+#define CF_SPRITE_ARG       0x58
+#define CF_HALF_EARLY       0x12
+#define CF_KIND_EARLY       0x60   /* when this equals 5, the halfword at CF_HALF_KIND5 is used */
+#define CF_HALF_KIND5       0x26
+#define CF_KIND_LAST       0x5C   /* when this equals CF_KIND_LAST_VALUE, the halfword at CF_HALF_LAST is used */
+#define CF_KIND_LAST_VALUE  0x27
+#define CF_HALF_LAST        0x1C
+
+/* Advance the chip-folder screen by one tick and redraw it. obj is the battle object (r5).
+ * Callees may change r5, so every call that returns r5 hands back the value to keep using. */
+static void chipfolder_tick(u32 obj) {
+    /* Reset the chip sprite slot buffer. */
+    obj = call_battleObject_initChipSpriteSlotBuffer_8126818_battle_tickChipFolderScreen(0, obj).r5;
+
+    /* Advance the tick counter. At the limit, hold it and move to the done phase. */
+    u32 tick = LD32(obj + CF_TICK) + 2;
+    ST32(obj + CF_TICK, tick);
+    if ((s32)tick >= (s32)CF_TICK_LIMIT) {
+        ST32(obj + CF_TICK, CF_TICK_LIMIT);
+        ST8(obj + CF_PHASE_BYTE, CF_PHASE_DONE);
+    }
+    ST32(obj + CF_OVERLAY, 0xFF);
+
+    /* Run the transition and redraw the screen and arena tiles. */
+    obj = call_battle_runTransition_8125444_battle_tickChipFolderScreen(obj).r5;
+    obj = call_submenu_redrawFolderScreen_battle_tickChipFolderScreen(obj).r5;
+    obj = call_bg_drawArenaTiles_8125E78_battle_tickChipFolderScreen(obj).r5;
+
+    /* First sprite update. Its arguments depend on the tick counter re-read after the redraw. */
+    u32 tick_now = LD32(obj + CF_TICK);
+    u32 arg0;
+    u32 arg1;
+    if ((s32)tick_now > CF_TICK_LATE) {
+        arg0 = LD32(obj + CF_SPRITE_ARG);
+        arg1 = LD16(obj + CF_HALF_EARLY);
+    } else {
+        arg0 = LD32(obj + CF_KIND_EARLY);
+        arg1 = 0;
+        if (arg0 == 5)
+            arg1 = LD16(obj + CF_HALF_KIND5);
+    }
+    obj = call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipFolderScreen(arg0, arg1, 4).r5;
+
+    /* Second sprite update, keyed on the kind field at CF_KIND_LAST. */
+    u32 kind_last = LD32(obj + CF_KIND_LAST);
+    u32 arg1_last = 0;
+    if (kind_last == CF_KIND_LAST_VALUE)
+        arg1_last = LD16(obj + CF_HALF_LAST);
+    call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipFolderScreen(kind_last, arg1_last, 7);
+}
+
+/* battle_tickChipFolderScreen (0x08124E24): thin adapter. Its outputs are the callees' own
+ * register and flag results, which the last wrapper call leaves in place. */
+Next battle_tickChipFolderScreen(void) {
+    chipfolder_tick(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_stage2InitBattleState_8124E7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_sprite_stage2InitBattleState_8124E7C;
@@ -5221,6 +5759,123 @@ static void tick_object_frame(u32 addr) {
 
 Next battle_tickObjectFrameRefreshSprites_8125198(void) {
     tick_object_frame(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_runIntroFrame ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_runIntroFrame;
+/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
+static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_runIntroFrame call_battleObject_initChipSpriteSlotBuffer_8126818_battle_runIntroFrame(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
+    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_runIntroFrame){ R5, R6 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_battle_runIntroFrame;
+/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
+static inline call_battle_runTransition_8125444_result_battle_runIntroFrame call_battle_runTransition_8125444_battle_runIntroFrame(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_runTransition_8125444);
+    return (call_battle_runTransition_8125444_result_battle_runIntroFrame){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_bg_drawArenaTiles_8125E78_result_battle_runIntroFrame;
+/* register form: generated wrapper: bg_drawArenaTiles_8125E78 has no typed C interface yet */
+static inline call_bg_drawArenaTiles_8125E78_result_battle_runIntroFrame call_bg_drawArenaTiles_8125E78_battle_runIntroFrame(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_drawArenaTiles_8125E78);
+    return (call_bg_drawArenaTiles_8125E78_result_battle_runIntroFrame){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_battle_drawChipSlotStripsAltTick_8126184_result;
+/* register form: generated wrapper: battle_drawChipSlotStripsAltTick_8126184 has no typed C interface yet */
+static inline call_battle_drawChipSlotStripsAltTick_8126184_result call_battle_drawChipSlotStripsAltTick_8126184(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_drawChipSlotStripsAltTick_8126184);
+    return (call_battle_drawChipSlotStripsAltTick_8126184_result){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_runIntroFrame;
+/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
+static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_runIntroFrame call_sprite_setStructHalfwordPairOnThree_8117084_battle_runIntroFrame(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_runIntroFrame){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_queueFixedOverlayOam_result;
+/* register form: generated wrapper: battle_queueFixedOverlayOam has no typed C interface yet */
+static inline call_battle_queueFixedOverlayOam_result call_battle_queueFixedOverlayOam(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_queueFixedOverlayOam);
+    return (call_battle_queueFixedOverlayOam_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_runIntroFrame: one frame of the battle intro. Advances the intro timer,
+ * draws the arena and chip-slot strips, queues the sprite pieces, then the fixed
+ * overlay. Field offsets are from the battle object (r5). */
+
+#define INTRO_TIMER          0x74   /* frame counter: +2 per frame, clamped at INTRO_TIMER_END */
+#define INTRO_TIMER_STEP     2
+#define INTRO_TIMER_END      0x7C
+#define INTRO_STATE_BYTE     0x02   /* byte set to INTRO_STATE_DONE when the timer ends */
+#define INTRO_STATE_DONE     0x18
+#define OBJ_FRAME_MARK       0x70   /* word set to 0xFF every frame */
+
+/* Runs one intro frame. The last wrapper call leaves the final registers and
+ * flags, so nothing is returned. */
+static void advance_intro_frame(u32 r5) {
+    u32 timer;
+
+    r5 = call_battleObject_initChipSpriteSlotBuffer_8126818_battle_runIntroFrame(1, r5).r5;
+
+    /* Advance the intro timer; at the end, clamp it and set the state byte. */
+    timer = LD32(r5 + INTRO_TIMER) + INTRO_TIMER_STEP;
+    ST32(r5 + INTRO_TIMER, timer);
+    if ((s32)timer >= INTRO_TIMER_END) {
+        ST32(r5 + INTRO_TIMER, INTRO_TIMER_END);
+        ST8(r5 + INTRO_STATE_BYTE, INTRO_STATE_DONE);
+    }
+
+    ST32(r5 + OBJ_FRAME_MARK, 0xFF);
+
+    r5 = call_battle_runTransition_8125444_battle_runIntroFrame(r5).r5;
+    r5 = call_bg_drawArenaTiles_8125E78_battle_runIntroFrame(r5).r5;
+    r5 = call_battle_drawChipSlotStripsAltTick_8126184(r5).r5;
+
+    /* First sprite set: the halfword at +0x26 is used only when +0x60 == 5. */
+    {
+        u32 source = LD32(r5 + 0x60);
+        u32 param = 0;
+        if (source == 5)
+            param = LD16(r5 + 0x26);
+        r5 = call_sprite_setStructHalfwordPairOnThree_8117084_battle_runIntroFrame(source, param, 4).r5;
+    }
+
+    /* Second sprite set: source depends on +0x5C, then on the timer (+0x68 when the timer is 0x72 or less). */
+    {
+        u32 source = LD32(r5 + 0x5C);
+        u32 param = 0;
+        if (source == 0x27)
+            param = LD16(r5 + 0x1C);
+        if ((s32)LD32(r5 + INTRO_TIMER) <= 0x72) {
+            param = 0;
+            source = LD32(r5 + 0x68);
+            if (source == 0x1D)
+                param = LD16(r5 + 0x3A);
+        }
+        r5 = call_sprite_setStructHalfwordPairOnThree_8117084_battle_runIntroFrame(source, param, 7).r5;
+    }
+
+    call_battle_queueFixedOverlayOam(r5);
+}
+
+Next battle_runIntroFrame(void) {
+    advance_intro_frame(R5);
     RETURN_TO_CALLER();
 }
 

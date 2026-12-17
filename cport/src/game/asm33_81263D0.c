@@ -3954,6 +3954,128 @@ Next chatbox_completeCutsceneStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8127BE4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_sub_8127BE4;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_sub_8127BE4 call_IsButtonPressed_sub_8127BE4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_sub_8127BE4){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_8127BE4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_8127BE4 call_PlaySoundEffect_sub_8127BE4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_8127BE4){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_fieldLockApply_result;
+/* register form: generated wrapper: battle_fieldLockApply has no typed C interface yet */
+static inline call_battle_fieldLockApply_result call_battle_fieldLockApply(u32 r5, u32 r8) {
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(battle_fieldLockApply);
+    return (call_battle_fieldLockApply_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_renderEntryRows_result_sub_8127BE4;
+/* register form: generated wrapper: npc_renderEntryRows has no typed C interface yet */
+static inline call_npc_renderEntryRows_result_sub_8127BE4 call_npc_renderEntryRows_sub_8127BE4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(npc_renderEntryRows);
+    return (call_npc_renderEntryRows_result_sub_8127BE4){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_bg_ReloadBackgroundRegion_5_3_81281C0_result_sub_8127BE4;
+/* register form: generated wrapper: bg_ReloadBackgroundRegion_5_3_81281C0 has no typed C interface yet */
+static inline call_bg_ReloadBackgroundRegion_5_3_81281C0_result_sub_8127BE4 call_bg_ReloadBackgroundRegion_5_3_81281C0_sub_8127BE4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_ReloadBackgroundRegion_5_3_81281C0);
+    return (call_bg_ReloadBackgroundRegion_5_3_81281C0_result_sub_8127BE4){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result_sub_8127BE4;
+/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
+static inline call_menu_moveCursorUpDown_811FA22_result_sub_8127BE4 call_menu_moveCursorUpDown_811FA22_sub_8127BE4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(menu_moveCursorUpDown_811FA22);
+    return (call_menu_moveCursorUpDown_811FA22_result_sub_8127BE4){ R0, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battleObject_animateAndQueueOam_result;
+/* register form: generated wrapper: battleObject_animateAndQueueOam has no typed C interface yet */
+static inline call_battleObject_animateAndQueueOam_result call_battleObject_animateAndQueueOam(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_animateAndQueueOam);
+    return (call_battleObject_animateAndQueueOam_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_812848C_result;
+/* register form: generated wrapper: sub_812848C has no typed C interface yet */
+static inline call_sub_812848C_result call_sub_812848C(void) {
+    GUEST_CALL(sub_812848C);
+    return (call_sub_812848C_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Submenu cursor index: u16 at +0x2A of the battle object (r5). */
+#define OBJ_CURSOR_OFS 0x2A
+
+/* One frame of the submenu. B or Start leaves it. A selects the highlighted
+ * entry and refreshes the field lock and background. Otherwise the d-pad
+ * moves the cursor. Then the object's OAM entry is queued and the sprite
+ * update runs. r2 is passed through to PlaySoundEffect. r4..r7 are the
+ * registers menu_moveCursorUpDown_811FA22 receives. */
+static void submenu_frame(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8) {
+    if (!call_IsButtonPressed_sub_8127BE4(JOYPAD_START | JOYPAD_B).z) {
+        /* B or Start: leave the submenu */
+        ST8(r5 + 2, 4);
+        r5 = call_PlaySoundEffect_sub_8127BE4(SOUND_EXIT_SUBMENU, r2).r5;
+    } else if (!call_IsButtonPressed_sub_8127BE4(JOYPAD_A).z) {
+        /* A: select the highlighted entry */
+        r5 = call_PlaySoundEffect_sub_8127BE4(SOUND_MENU_SELECT, r2).r5;
+        u32 entry = LD8(A_dword_8127C54 + LD16(r5 + OBJ_CURSOR_OFS));
+        if (entry != LD8(A_byte_2000FE0)) {
+            /* new entry: remember it and clear the toggle */
+            ST8(A_byte_2000FE0, entry);
+            ST8(A_byte_2000FE1, 0);
+        } else {
+            /* same entry again: flip bit 2 of the toggle */
+            ST8(A_byte_2000FE1, LD8(A_byte_2000FE1) ^ 4);
+        }
+        r5 = call_battle_fieldLockApply(r5, r8).r5;
+        r5 = call_npc_renderEntryRows_sub_8127BE4(r5).r5;
+        r5 = call_bg_ReloadBackgroundRegion_5_3_81281C0_sub_8127BE4(r5).r5;
+    } else {
+        /* no A/B/Start: move the cursor with the d-pad */
+        u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+        u32 held = LD16(joypad + oJoypad_LowSensitivityHeld);
+        call_menu_moveCursorUpDown_811FA22_result_sub_8127BE4 moved =
+            call_menu_moveCursorUpDown_811FA22_sub_8127BE4(held, 4, 1,
+                                               LD16(r5 + OBJ_CURSOR_OFS),
+                                               r4, r5, r6, r7);
+        r5 = moved.r5;
+        ST16(r5 + OBJ_CURSOR_OFS, moved.r0);
+    }
+    call_battleObject_animateAndQueueOam(r5);
+    call_sub_812848C();
+}
+
+Next sub_8127BE4(void) {
+    submenu_frame(R2, R4, R5, R6, R7, R8);
+    RETURN_TO_CALLER();
+}
+
 /* ── scene_updateClosing_8127C64 ── */
 /* register form: calls battleObject_drawIconSprites_81281E0 outside this file, which has no typed C interface yet */
 static void scene_step_81281E0(void) {
@@ -4363,6 +4485,60 @@ Next fieldEntityTileAnimTick_8127F54(void) {
         ST8(entity + 0x0E, (u8)R1);
     }
 
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_animateAndQueueOam ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_animateAndQueueOam;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_animateAndQueueOam call_battleObject_queueOamFromTableRow_811FAF4_battleObject_animateAndQueueOam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_animateAndQueueOam){ R0, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_animateAndQueueOam(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam){ R0, R1 };
+}
+
+/* Queue the object's current animation frame as OAM, then tick its frame timer.
+ * When the timer runs out, advance to the next entry of the animation table. */
+static void battleObject_animateAndQueueOam_impl(u32 obj) {
+    u32 oamAttr = 0x420000 | (LD16(obj + 0x2A) * 0x10 + 0x18);
+
+    call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_animateAndQueueOam queued =
+        call_battleObject_queueOamFromTableRow_811FAF4_battleObject_animateAndQueueOam(
+            oamAttr, 3, LD8(obj + 0xF), A_byte_8127978, 0x40000000);
+
+    /* the callee hands back r5 (the object pointer); keep using that */
+    obj = queued.r5;
+
+    /* byte timer: a stored 0 wraps to 0xFF and does not count as expired */
+    u32 timer = (LD8(obj + 0x10) - 1) & 0xFF;
+    ST8(obj + 0x10, timer);
+    if (timer == 0) {
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam next =
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_animateAndQueueOam(queued.r0, A_dword_8127980);
+        ST8(obj + 0xF, next.r0);   /* new animation frame index */
+        ST8(obj + 0x10, next.r1);  /* new frame duration */
+    }
+}
+
+/* battleObject_animateAndQueueOam(r5 = battle object); r4 is preserved */
+Next battleObject_animateAndQueueOam(void) {
+    u32 savedR4 = R4;
+    battleObject_animateAndQueueOam_impl(R5);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 
@@ -5669,6 +5845,67 @@ Next menu_gridCursorScreenUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_commitAndResetText ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_chatbox_commitAndResetText;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_chatbox_commitAndResetText call_IsScreenFadeActive_chatbox_commitAndResetText(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_chatbox_commitAndResetText){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3; } call_CopyWords_result;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result){ R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_chatbox_commitAndResetText;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_chatbox_commitAndResetText call_ZeroFillByWord_chatbox_commitAndResetText(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_chatbox_commitAndResetText){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r5; bool z, n; } call_chatbox_8040818_result_chatbox_commitAndResetText;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_chatbox_commitAndResetText call_chatbox_8040818_chatbox_commitAndResetText(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_chatbox_commitAndResetText){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* chatbox_commitAndResetText: 081288BC-081288E4 THUMB, bn6f asm33.s:11377
+ * Does nothing while a screen fade is running. Otherwise it copies the
+ * chatbox text buffer out, clears the buffer, writes 0x30 to its first byte,
+ * and then runs chatbox_8040818. */
+#define CHATBOX_TEXT_BYTES 0x80
+#define CHATBOX_RESET_CHAR 0x30
+
+static void commit_and_reset_chatbox(u32 chatbox_buf) {
+    /* Skip the commit while the screen is fading. */
+    if (call_IsScreenFadeActive_chatbox_commitAndResetText().z)
+        return;
+
+    /* Save the text buffer, clear it, and reset its first character. */
+    call_CopyWords(chatbox_buf, A_unk_2037780, CHATBOX_TEXT_BYTES);
+    call_ZeroFillByWord_chatbox_commitAndResetText(chatbox_buf, CHATBOX_TEXT_BYTES);
+    ST8(chatbox_buf, CHATBOX_RESET_CHAR);
+
+    call_chatbox_8040818_chatbox_commitAndResetText();
+}
+
+/* Thin adapter: r5 holds the chatbox buffer pointer on entry. */
+Next chatbox_commitAndResetText(void) {
+    commit_and_reset_chatbox(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_menuFlushUpdatesAndExit_81288E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 object_state; } call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4;
@@ -6326,6 +6563,358 @@ Next sub_8128CBC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_tickStateAndEntities ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_tickStateAndEntities;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_tickStateAndEntities call_entity_runAllUpdateHandlers_80465BC_battle_tickStateAndEntities(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_tickStateAndEntities){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_battle_tickStateAndEntities;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battle_tickStateAndEntities call_battle_updateEStructSprites_80465F8_battle_tickStateAndEntities(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battle_tickStateAndEntities){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Call the state handler whose code address is at the table entry for this state.
+ * The handler gets r0 = its address and r1 = the byte offset, as the original leaves them.
+ * Returns r0 as the handler left it. */
+static u32 call_state_handler_battle_tickStateAndEntities(u32 handler_address, u32 state_offset) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler_address);
+    return R0;
+}
+
+/* Run the current battle state's handler, then update all entities and sprites.
+ * Each step uses the registers the previous step left behind. */
+static void battle_tickStateAndEntities_impl(u32 object) {
+    /* The state byte at object+2 selects an entry in the handler table. */
+    u32 state_offset = LD8(object + 2);
+    u32 handler_address = LD32(A_off_8128DE8 + state_offset);
+
+    call_state_handler_battle_tickStateAndEntities(handler_address, state_offset);
+    call_entity_runAllUpdateHandlers_80465BC_battle_tickStateAndEntities();
+    call_battle_updateEStructSprites_80465F8_battle_tickStateAndEntities();
+}
+
+/* battle_tickStateAndEntities: r5 = battle object. Results and flags are left by the last callee. */
+Next battle_tickStateAndEntities(void) {
+    battle_tickStateAndEntities_impl(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8128DF4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_sub_811C2A8_result;
+/* register form: generated wrapper: sub_811C2A8 has no typed C interface yet */
+static inline call_sub_811C2A8_result call_sub_811C2A8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_811C2A8);
+    return (call_sub_811C2A8_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_battle_loadEnemySprite_result;
+/* register form: generated wrapper: battle_loadEnemySprite has no typed C interface yet */
+static inline call_battle_loadEnemySprite_result call_battle_loadEnemySprite(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_loadEnemySprite);
+    return (call_battle_loadEnemySprite_result){ R4, R5, R6 };
+}
+
+typedef struct { bool z, n; } call_IsScreenFadeActive_result_sub_8128DF4;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_sub_8128DF4 call_IsScreenFadeActive_sub_8128DF4(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_sub_8128DF4){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_chatbox_drawWindow_result_sub_8128DF4;
+/* register form: generated wrapper: chatbox_drawWindow has no typed C interface yet */
+static inline call_chatbox_drawWindow_result_sub_8128DF4 call_chatbox_drawWindow_sub_8128DF4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_drawWindow);
+    return (call_chatbox_drawWindow_result_sub_8128DF4){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_812907C_result_sub_8128DF4;
+/* register form: generated wrapper: sub_812907C has no typed C interface yet */
+static inline call_sub_812907C_result_sub_8128DF4 call_sub_812907C_sub_8128DF4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812907C);
+    return (call_sub_812907C_result_sub_8128DF4){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Per-frame update for the enemy display object at r5.
+ * While the state byte at +3 is clear, load the enemy sprite using the
+ * halfword at byte_201BDB8 (sub_811C2A8 with 0, then battle_loadEnemySprite
+ * with 1) and set the byte at +3. If the screen fade is running (Z clear),
+ * set the byte at +2 to 4. Then redraw the chatbox window and run sub_812907C,
+ * whose results are the function's results. */
+static void update_enemy_display(u32 obj) {
+    if (LD8(obj + 3) == 0) {
+        u32 sprite_id = LD16(A_byte_201BDB8);
+        call_sub_811C2A8(sprite_id, 0);
+        call_battle_loadEnemySprite(sprite_id, 1);
+        ST8(obj + 3, 1);
+    }
+    if (!call_IsScreenFadeActive_sub_8128DF4().z)
+        ST8(obj + 2, 4);
+    call_chatbox_drawWindow_sub_8128DF4(obj);
+    call_sub_812907C_sub_8128DF4(obj);
+}
+
+/* sub_8128DF4(r5 = object) -> r0..r7, nz, c, v as left by sub_812907C */
+Next sub_8128DF4(void) {
+    update_enemy_display(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8128E2C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; bool c, v; } call_menu_adjustCursorOrValue_811F7F8_result_sub_8128E2C;
+/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
+static inline call_menu_adjustCursorOrValue_811F7F8_result_sub_8128E2C call_menu_adjustCursorOrValue_811F7F8_sub_8128E2C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
+    return (call_menu_adjustCursorOrValue_811F7F8_result_sub_8128E2C){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderChipSelectNames_result;
+/* register form: generated wrapper: battle_renderChipSelectNames has no typed C interface yet */
+static inline call_battle_renderChipSelectNames_result call_battle_renderChipSelectNames(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_renderChipSelectNames);
+    return (call_battle_renderChipSelectNames_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_queueBcdDigitTiles_result;
+/* register form: generated wrapper: queueBcdDigitTiles has no typed C interface yet */
+static inline call_queueBcdDigitTiles_result call_queueBcdDigitTiles(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(queueBcdDigitTiles);
+    return (call_queueBcdDigitTiles_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_81290A4_result;
+/* register form: generated wrapper: sub_81290A4 has no typed C interface yet */
+static inline call_sub_81290A4_result call_sub_81290A4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_81290A4);
+    return (call_sub_81290A4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: e_resetEntryStatus has no typed C interface yet */
+static inline void call_e_resetEntryStatus(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(e_resetEntryStatus);
+}
+
+/* register form: generated wrapper: e_setStructEntryActive has no typed C interface yet */
+static inline void call_e_setStructEntryActive(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(e_setStructEntryActive);
+}
+
+typedef struct { u32 r4, r5, r6; } call_sub_811C2A8_result_sub_8128E2C;
+/* register form: generated wrapper: sub_811C2A8 has no typed C interface yet */
+static inline call_sub_811C2A8_result_sub_8128E2C call_sub_811C2A8_sub_8128E2C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_811C2A8);
+    return (call_sub_811C2A8_result_sub_8128E2C){ R4, R5, R6 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_battle_loadEnemySprite_result_sub_8128E2C;
+/* register form: generated wrapper: battle_loadEnemySprite has no typed C interface yet */
+static inline call_battle_loadEnemySprite_result_sub_8128E2C call_battle_loadEnemySprite_sub_8128E2C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_loadEnemySprite);
+    return (call_battle_loadEnemySprite_result_sub_8128E2C){ R4, R5, R6 };
+}
+
+typedef struct { bool z, n; } call_IsButtonPressed_result_sub_8128E2C;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_sub_8128E2C call_IsButtonPressed_sub_8128E2C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_sub_8128E2C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5; } call_SetScreenFade_result_sub_8128E2C;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_sub_8128E2C call_SetScreenFade_sub_8128E2C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_sub_8128E2C){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_chatbox_drawWindow_result_sub_8128E2C;
+/* register form: generated wrapper: chatbox_drawWindow has no typed C interface yet */
+static inline call_chatbox_drawWindow_result_sub_8128E2C call_chatbox_drawWindow_sub_8128E2C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_drawWindow);
+    return (call_chatbox_drawWindow_result_sub_8128E2C){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_812907C_result_sub_8128E2C;
+/* register form: generated wrapper: sub_812907C has no typed C interface yet */
+static inline call_sub_812907C_result_sub_8128E2C call_sub_812907C_sub_8128E2C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812907C);
+    return (call_sub_812907C_result_sub_8128E2C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chip-select cursor state, the struct at r5. Two u16 cursor axes, each
+ * with the value from the previous frame stored beside it. */
+#define CS_CURSOR_B        0x24  /* u16: main cursor axis */
+#define CS_CURSOR_B_PREV   0x26  /* u16: CS_CURSOR_B as of last frame */
+#define CS_CURSOR_A        0x20  /* u16: second cursor axis */
+#define CS_CURSOR_A_PREV   0x22  /* u16: CS_CURSOR_A as of last frame */
+#define CS_STATE           0x02  /* u8: screen state */
+#define CS_STATE_CANCEL    8     /* state set when B cancels the screen */
+#define CS_NO_ENTRY        0xFFFF
+
+/* Rebuild the display for the entry under the cursor. */
+static void chip_select_refresh_entry(u32 menu) {
+    call_queueBcdDigitTiles(A_eTextScript201BA00, A_byte_201BDB8, menu);
+    call_sub_81290A4(A_byte_201BDB8, menu);
+
+    /* The entry table is a grid of u16 values indexed by both cursor axes. */
+    u32 index = LD16(menu + CS_CURSOR_B) + LD16(menu + CS_CURSOR_A);
+    u32 entry = LD16(A_byte_201BDB8 + (index << 1));
+
+    if (entry == CS_NO_ENTRY) {
+        call_e_resetEntryStatus(0);
+        call_e_setStructEntryActive(1);
+    } else {
+        call_sub_811C2A8_sub_8128E2C(entry, 0);
+        call_battle_loadEnemySprite_sub_8128E2C(entry, 1);
+    }
+}
+
+/* The cursor moved this frame: redraw names if the main axis changed,
+ * then refresh the entry. Nothing to do if neither axis changed. */
+static void chip_select_on_cursor_moved(u32 menu) {
+    bool mainMoved = LD16(menu + CS_CURSOR_B) != LD16(menu + CS_CURSOR_B_PREV);
+    bool subMoved  = LD16(menu + CS_CURSOR_A) != LD16(menu + CS_CURSOR_A_PREV);
+    if (!mainMoved && !subMoved)
+        return;
+
+    if (mainMoved)
+        call_battle_renderChipSelectNames(A_byte_201BDB8, A_eDecompBuffer2013A00, menu);
+    chip_select_refresh_entry(menu);
+}
+
+/* The cursor did not move: B cancels the screen. */
+static void chip_select_on_no_input(u32 menu) {
+    if (call_IsButtonPressed_sub_8128E2C(JOYPAD_B).z)   /* B not pressed */
+        return;
+    call_SetScreenFade_sub_8128E2C(0xC, 0x10);
+    ST8(menu + CS_STATE, CS_STATE_CANCEL);
+}
+
+static void chip_select_update(u32 menu) {
+    /* Remember the cursor position from before this frame's input. */
+    ST16(menu + CS_CURSOR_B_PREV, LD16(menu + CS_CURSOR_B));
+    ST16(menu + CS_CURSOR_A_PREV, LD16(menu + CS_CURSOR_A));
+
+    u32 held = LD16(LD32(A_eToolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+    u32 moved = call_menu_adjustCursorOrValue_811F7F8_sub_8128E2C(held, 5, 0, 0, menu).r0;
+    if (moved != 0)
+        chip_select_on_cursor_moved(menu);
+    else
+        chip_select_on_no_input(menu);
+
+    call_chatbox_drawWindow_sub_8128E2C(menu);
+    call_sub_812907C_sub_8128E2C(menu);   /* its flags are the last ones set on every path */
+}
+
+/* sub_8128E2C: chip-select screen update. r5 = screen state.
+ * Outputs come from the last callee, so the adapter writes no registers. */
+Next sub_8128E2C(void) {
+    chip_select_update(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_setMessage ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_chatbox_drawWindow_result;
+/* register form: generated wrapper: chatbox_drawWindow has no typed C interface yet */
+static inline call_chatbox_drawWindow_result call_chatbox_drawWindow(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_drawWindow);
+    return (call_chatbox_drawWindow_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_812907C_result;
+/* register form: generated wrapper: sub_812907C has no typed C interface yet */
+static inline call_sub_812907C_result call_sub_812907C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812907C);
+    return (call_sub_812907C_result){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_chatbox_setMessage;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_chatbox_setMessage call_IsScreenFadeActive_chatbox_setMessage(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_chatbox_setMessage){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3; bool c; } call_CopyWords_result_chatbox_setMessage;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_chatbox_setMessage call_CopyWords_chatbox_setMessage(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_chatbox_setMessage){ R1, R2, R3, CARRY_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r5; bool z, n; } call_chatbox_8040818_result_chatbox_setMessage;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_chatbox_setMessage call_chatbox_8040818_chatbox_setMessage(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_chatbox_setMessage){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Set up the chat box: draw its window, and unless a screen fade is running,
+ * copy the box's tile data, reset its three header bytes, and run the follow-up step.
+ * `box` is the chat box pointer the original keeps in r5. */
+static void chatbox_setMessage_body(u32 box) {
+    box = call_chatbox_drawWindow(box).r5;
+    box = call_sub_812907C(box).r5;
+
+    if (call_IsScreenFadeActive_chatbox_setMessage().z)    /* beq: skip the rest while a fade is active */
+        return;
+
+    call_CopyWords_chatbox_setMessage(A_unk_2037780, box, 0x80);
+    ST8(box, 0x14);
+    ST8(box + 1, 0);
+    ST8(box + 2, 0);
+    call_chatbox_8040818_chatbox_setMessage();
+}
+
+Next chatbox_setMessage(void) {
+    chatbox_setMessage_body(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── init_loadEventGfxData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7; } call_decompAndCopyData_result_init_loadEventGfxData;
@@ -6345,6 +6934,80 @@ static void load_event_gfx_data(void) {
 /* init_loadEventGfxData() -> r5 is whatever decompAndCopyData leaves there */
 Next init_loadEventGfxData(void) {
     load_event_gfx_data();
+    RETURN_TO_CALLER();
+}
+
+/* ── e_renderBgTilemapLayers ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r6, r7; } call_CopyBackgroundTiles_result_e_renderBgTilemapLayers;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_e_renderBgTilemapLayers call_CopyBackgroundTiles_e_renderBgTilemapLayers(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_e_renderBgTilemapLayers){ R2, R6, R7 };
+}
+
+/* Redraw both background tilemap layers from their decompressed tile-id buffers:
+ * block 3 (15 x 20 entries) and block 2 (30 x 20 entries), both starting at (0, 0).
+ * Returns r2 as left by the second CopyBackgroundTiles call. The wrappers overwrite
+ * r4-r7 with their own arguments and callee results, so the adapter restores them. */
+static u32 render_background_tilemap_layers(void) {
+    call_CopyBackgroundTiles_e_renderBgTilemapLayers(0, 0, 3, A_byte_201BB60, 15, 20);
+    return call_CopyBackgroundTiles_e_renderBgTilemapLayers(0, 0, 2, A_byte_201BDF8, 30, 20).r2;
+}
+
+/* e_renderBgTilemapLayers: outputs r2 (from the redraw) and r5. The original's pop
+ * restores r4-r7 to their values at entry, so the adapter saves them first and
+ * writes them back before returning. */
+Next e_renderBgTilemapLayers(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    R2 = render_background_tilemap_layers();
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_drawWindow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8129018 has no typed C interface yet */
+static inline void call_sub_8129018(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_8129018);
+}
+
+/* Chatbox pending-redraw flag: halfword at +0x1E, nonzero when a window draw is requested. */
+#define CHATBOX_REDRAW_PENDING_OFFSET 0x1E
+
+/* Draw the chatbox window if a redraw is pending. The callee clobbers r4-r7,
+ * so the adapter restores them afterwards, as the original's pop does. */
+static void draw_chatbox_window_if_pending(u32 chatbox) {
+    if (LD16(chatbox + CHATBOX_REDRAW_PENDING_OFFSET) == 0)
+        return;
+    call_sub_8129018(2, 0x12, 0x20, 0xC, A_byte_8128CA8, chatbox, 0x40000000, 0x10002);
+}
+
+/* chatbox_drawWindow: input r5 (chatbox); outputs none, r4-r7 preserved. */
+Next chatbox_drawWindow(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    draw_chatbox_window_if_pending(R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
