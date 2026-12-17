@@ -54103,7 +54103,7 @@ Next object_projectileAdvanceXTick(void) {
 
 /* ── battle_spawnObject7BAndInit_80D4B44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_sub_80D4B44;
+typedef struct { u32 scratch_a, object, scratch_c, scratch_d; } call_object_spawnType3_result_sub_80D4B44;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet.
  * The new object comes back in the result's r5 and the guest r5 is put back:
  * battle_spawnObject7BAndInit_80D4B44 saves r5 around this call
@@ -54132,26 +54132,33 @@ static inline void call_BasicBattleObjectInitialize_sub_80D4B44(u32 r0, u32 r1, 
     GUEST_CALL(BasicBattleObjectInitialize);
 }
 
-/* Battle helper: spawn object 0x7B through object_spawnType3 (the caller's
- * r1-r4 are the spawn arguments), then, if the spawn produced a non-null
- * object handle, run BasicBattleObjectInitialize on it.
+/* Object spawn type passed to object_spawnType3 by this helper.
+ * The game's name for this type is not known yet. */
+enum {
+    OBJECT_SPAWN_TYPE_7B = 0x7B,
+};
+
+/* Battle helper: spawn object type 0x7B through object_spawnType3 (the caller's
+ * second to fifth arguments are the spawn arguments), then, if the spawn
+ * produced a non-null object, run BasicBattleObjectInitialize on it.
  *
- * Register shuffle done by the original's push/pop pair: the spawn's r5
- * result becomes the init call's r0, while the init call's r1-r3 are the
- * caller's original r0-r2; r5 and r6 pass through unchanged. */
-static void spawn_object_7B_and_initialize(u32 callerR0, u32 callerR1, u32 callerR2,
-                                           u32 callerR3, u32 callerR4,
-                                           u32 callerR5, u32 callerR6) {
-    u32 object = call_object_spawnType3_sub_80D4B44(0x7B, callerR1, callerR2, callerR3, callerR4).r5;
+ * The init call takes the new object first, then the caller's first, second
+ * and third arguments; the caller's sixth and seventh arguments pass through
+ * unchanged. */
+static void spawn_object_7B_and_initialize(u32 caller_arg0, u32 caller_arg1, u32 caller_arg2,
+                                           u32 caller_arg3, u32 caller_arg4,
+                                           u32 caller_arg5, u32 caller_arg6) {
+    u32 object = call_object_spawnType3_sub_80D4B44(OBJECT_SPAWN_TYPE_7B, caller_arg1, caller_arg2,
+                                                    caller_arg3, caller_arg4).object;
 
     if (object != 0)
-        call_BasicBattleObjectInitialize_sub_80D4B44(object, callerR0, callerR1, callerR2,
-                                         callerR5, callerR6);
+        call_BasicBattleObjectInitialize_sub_80D4B44(object, caller_arg0, caller_arg1, caller_arg2,
+                                                     caller_arg5, caller_arg6);
 }
 
-/* battle_spawnObject7BAndInit_80D4B44: spawn object 0x7B from the caller's r1-r4 and initialize it.
- * Inputs: r0-r6. Outputs: r5 (left unchanged, as the original's pop restores
- * it). r0-r3 and the flags are clobbered. */
+/* battle_spawnObject7BAndInit_80D4B44: spawn object 0x7B from the caller's
+ * arguments 1-4 and initialize it. The caller's argument 5 is left unchanged,
+ * and the flags are clobbered. */
 Next battle_spawnObject7BAndInit_80D4B44(void) {
     spawn_object_7B_and_initialize(R0, R1, R2, R3, R4, R5, R6);
     RETURN_TO_CALLER();
@@ -55319,7 +55326,12 @@ Next sub_80D4E64(void) {
 
 /* ── battle_spawnAnimFrameEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_spawnAnimFrameEffect;
+typedef struct {
+    u32 frame_params;     /* frame parameters word; bit 7 is the spawn flag */
+    u32 tile_index;
+    u32 attribute_byte;
+    bool c, v;
+} call_sprite_getFrameParameters_result_battle_spawnAnimFrameEffect;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_battle_spawnAnimFrameEffect call_sprite_getFrameParameters_battle_spawnAnimFrameEffect(u32 r5) {
     R5 = r5;
@@ -55327,7 +55339,11 @@ static inline call_sprite_getFrameParameters_result_battle_spawnAnimFrameEffect 
     return (call_sprite_getFrameParameters_result_battle_spawnAnimFrameEffect){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_spawn_t1_0x0_EffectObject_result_battle_spawnAnimFrameEffect;
+typedef struct {
+    u32 spawned_object;   /* pointer to the spawned effect object */
+    u32 aux_2, aux_3, aux_4, aux_5, aux_6, aux_7;   /* other registers as the callee left them */
+    bool c, v;
+} call_spawn_t1_0x0_EffectObject_result_battle_spawnAnimFrameEffect;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnAnimFrameEffect call_spawn_t1_0x0_EffectObject_battle_spawnAnimFrameEffect(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -55341,47 +55357,47 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnAnimFrameEffect 
 enum {
     FRAME_FLAG_SPAWN_EFFECT = 0x80,   /* bit of the frame parameters that triggers the effect */
     FRAME_EFFECT_HEIGHT = 0x100000,   /* 16 pixels above the object (16.16 fixed point) */
-    FRAME_EFFECT_PARAM = 0x14,        /* r4 argument of the spawned effect */
+    FRAME_EFFECT_PARAM = 0x14,        /* fourth argument of the spawned effect */
     PHASE_AFTER_EFFECT = 0xC,
 };
 
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 flag_value;   /* value the N/Z flags reflect on return */
+    u32 result_value;   /* frame parameters word, or the new phase */
+    u32 result_aux;     /* spawn flag mask, or the spawned effect object */
+    u32 flag_value;     /* value the N/Z flags reflect on return */
 } FrameEffectResult;
 
 /* When the object's current animation frame has bit 7 set, spawn an effect
  * object above it and advance the object to its next phase. */
-static FrameEffectResult spawn_anim_frame_effect(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FrameEffectResult spawn_anim_frame_effect(BattleObject *obj) {
     FrameEffectResult result;
-    u32 frame_params = call_sprite_getFrameParameters_battle_spawnAnimFrameEffect(obj_addr).r0;
+    u32 frame_params = call_sprite_getFrameParameters_battle_spawnAnimFrameEffect((u32)obj).frame_params;
 
     result.flag_value = frame_params & FRAME_FLAG_SPAWN_EFFECT;
     if (result.flag_value == 0) {
-        result.r0 = frame_params;
-        result.r1 = FRAME_FLAG_SPAWN_EFFECT;
+        result.result_value = frame_params;
+        result.result_aux = FRAME_FLAG_SPAWN_EFFECT;
         return result;
     }
 
-    u32 x = LD32(obj_addr + oBattleObject_X);
-    u32 y = LD32(obj_addr + oBattleObject_Y);
-    u32 z = LD32(obj_addr + oBattleObject_Z);
-    result.r1 = call_spawn_t1_0x0_EffectObject_battle_spawnAnimFrameEffect(x, y, z + FRAME_EFFECT_HEIGHT,
-                                               FRAME_EFFECT_PARAM).r1;
+    u32 object_x = obj->X;
+    u32 object_y = obj->Y;
+    u32 object_z = obj->Z;
+    result.result_aux = call_spawn_t1_0x0_EffectObject_battle_spawnAnimFrameEffect(object_x, object_y,
+                                                                                   object_z + FRAME_EFFECT_HEIGHT,
+                                                                                   FRAME_EFFECT_PARAM).spawned_object;
 
     obj->CurPhase = PHASE_AFTER_EFFECT;
-    result.r0 = PHASE_AFTER_EFFECT;
+    result.result_value = PHASE_AFTER_EFFECT;
     result.flag_value = PHASE_AFTER_EFFECT;
     return result;
 }
 
-/* battle_spawnAnimFrameEffect(r5 = battle object); r2-r7, C and V are as the last callee left them */
+/* battle_spawnAnimFrameEffect(battle object pointer argument); the other registers are as the last callee left them */
 Next battle_spawnAnimFrameEffect(void) {
-    FrameEffectResult result = spawn_anim_frame_effect(R5);
-    R0 = result.r0;
-    R1 = result.r1;
+    FrameEffectResult result = spawn_anim_frame_effect(G(BattleObject, R5));
+    R0 = result.result_value;
+    R1 = result.result_aux;
     SET_FLAGS_NZ(result.flag_value);
     RETURN_TO_CALLER();
 }
@@ -57393,7 +57409,7 @@ Next battle_spawnDebrisBurst(void) {
 
 /* ── t3_0x81_80D5580 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x81_80D5580;
+typedef struct { u32 scratch0, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_object_updateSprite_result_t3_0x81_80D5580;
 /* register form: generated wrapper: object_updateSprite has no typed C interface yet */
 static inline call_object_updateSprite_result_t3_0x81_80D5580 call_object_updateSprite_t3_0x81_80D5580(u32 r5) {
     R5 = r5;
@@ -57401,9 +57417,11 @@ static inline call_object_updateSprite_result_t3_0x81_80D5580 call_object_update
     return (call_object_updateSprite_result_t3_0x81_80D5580){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Run one state handler from the table. The handlers are entered with r0 = the
- * state's table offset and r1 = their own address, as the original leaves them. */
-static void call_state_handler_t3_0x81_80D5580(u32 stateOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Run the state handler for the given table offset. The handler address is read
+ * from the handler table (no struct: state handler table) and is entered with
+ * r0 = the state's table offset and r1 = its own address, as the original leaves them. */
+static void call_state_handler_t3_0x81_80D5580(u32 stateOffset) { /* register form: reads the handler table and calls through a guest code address */
+    u32 handler = LD32(A_off_80D5598 + stateOffset);
     R0 = stateOffset;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -57412,18 +57430,17 @@ static void call_state_handler_t3_0x81_80D5580(u32 stateOffset, u32 handler) { /
 /* Per-frame update of this object: run the handler for its current state
  * (sub_80D55A4, battle_tickHighlightPanelLine or object_genericDestroy),
  * then update its sprite. */
-static void update_object_t3_0x81_80D5580(u32 object) {
+static void update_object_t3_0x81_80D5580(BattleObject *object) {
     /* CurState is a byte offset into the table of handler pointers */
-    u32 stateOffset = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80D5598 + stateOffset);
+    u32 stateOffset = object->CurState;
 
-    call_state_handler_t3_0x81_80D5580(stateOffset, handler);
-    call_object_updateSprite_t3_0x81_80D5580(object);
+    call_state_handler_t3_0x81_80D5580(stateOffset);
+    call_object_updateSprite_t3_0x81_80D5580((u32)(uintptr_t)object);
 }
 
 /* t3_0x81_80D5580(r5 = battle object) */
 Next t3_0x81_80D5580(void) {
-    update_object_t3_0x81_80D5580(R5);
+    update_object_t3_0x81_80D5580(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -58222,7 +58239,7 @@ Next spawnDollThunderObject_80D5890(void) {
 
 /* ── t3_0x83_80D58B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x83_80D58B4;
+typedef struct { u32 scratch0, scratch1, scratch2, scratch3, scratch4, object_addr; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x83_80D58B4;
 /* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
 static inline call_object_updateSpritePaused_result_t3_0x83_80D58B4 call_object_updateSpritePaused_t3_0x83_80D58B4(u32 r5) {
     R5 = r5;
@@ -58230,27 +58247,30 @@ static inline call_object_updateSpritePaused_result_t3_0x83_80D58B4 call_object_
     return (call_object_updateSpritePaused_result_t3_0x83_80D58B4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Calls one state handler from the table; the handler works on the object in r5.
- * r0 and r1 hold the state offset and the handler address, as at the original call. */
-static void call_state_handler_t3_0x83_80D58B4(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Looks up the handler for a state in the handler table (no struct: table of
+ * word-sized code pointers, indexed by the state offset) and calls it; the
+ * handler works on the current object. */
+static void call_state_handler_t3_0x83_80D58B4(u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80D58CC + state);
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
 }
 
-/* Per-frame update of battle object type 3, index 0x83: run the handler for the
+/* Per-frame update of battle object type 0x83: run the handler for the
  * current state (init sprite, frame update or destroy), then update the sprite
- * with the paused-aware routine. */
-static void update_t3_object_0x83(u32 obj) {
+ * with the paused-aware routine. Returns the object address the sprite update
+ * leaves behind. */
+static u32 update_t3_object_0x83(BattleObject *obj, u32 obj_addr) {
     /* CurState is a byte offset into the table of word-sized handler pointers */
-    u32 state = LD8(obj + oBattleObject_CurState);
+    u32 state = obj->CurState;
 
-    call_state_handler_t3_0x83_80D58B4(state, LD32(A_off_80D58CC + state));
-    call_object_updateSpritePaused_t3_0x83_80D58B4(obj);
+    call_state_handler_t3_0x83_80D58B4(state);
+    return call_object_updateSpritePaused_t3_0x83_80D58B4(obj_addr).object_addr;
 }
 
 Next t3_0x83_80D58B4(void) {
-    update_t3_object_0x83(R5);
+    R5 = update_t3_object_0x83(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -68300,7 +68320,7 @@ Next battle_spawnAttackThreePanelsForward_80D7A96(void) {
 
 /* ── t3_0x94_80D7ACC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t3_0x94_80D7ACC;
+typedef struct { u32 out0, out1, out2, out3, out4, out5; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t3_0x94_80D7ACC;
 /* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
 static inline call_object_updateSpriteTimestop_result_t3_0x94_80D7ACC call_object_updateSpriteTimestop_t3_0x94_80D7ACC(u32 r5) {
     R5 = r5;
@@ -68308,8 +68328,10 @@ static inline call_object_updateSpriteTimestop_result_t3_0x94_80D7ACC call_objec
     return (call_object_updateSpriteTimestop_result_t3_0x94_80D7ACC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Call a state handler from the jump table, with the same r0/r1 the original passes. */
-static void run_state_handler_t3_0x94_80D7ACC(u32 state_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Look up the state handler in the jump table (no struct: table of code pointers indexed
+ * by a byte offset) and call it, passing the offset and the handler address as the original does. */
+static void run_state_handler_t3_0x94_80D7ACC(u32 state_offset) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80D7AE4 + state_offset);
     R0 = state_offset;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -68318,18 +68340,17 @@ static void run_state_handler_t3_0x94_80D7ACC(u32 state_offset, u32 handler) { /
 /* Per-frame update of battle object type 3, index 0x94: run the handler for the
  * object's current state (init, main update or destroy), then update its sprite,
  * respecting timestop. */
-static void update_t3_0x94(u32 object) {
+static void update_t3_0x94(BattleObject *object) {
     /* CurState is used directly as a byte offset into the table of word pointers */
-    u32 state_offset = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80D7AE4 + state_offset);
+    u32 state_offset = object->CurState;
 
-    run_state_handler_t3_0x94_80D7ACC(state_offset, handler);
-    call_object_updateSpriteTimestop_t3_0x94_80D7ACC(object);
+    run_state_handler_t3_0x94_80D7ACC(state_offset);
+    call_object_updateSpriteTimestop_t3_0x94_80D7ACC((u32)(uintptr_t)object);
 }
 
 /* t3_0x94_80D7ACC(r5 = battle object); registers and flags are left as the callees set them */
 Next t3_0x94_80D7ACC(void) {
-    update_t3_0x94(R5);
+    update_t3_0x94(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -83734,7 +83755,7 @@ Next object_spawnElementCollisionRegionWithFallback(void) {
 
 /* ── t3_0xbd_80DCCD4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0xbd_80DCCD4;
+typedef struct { u32 result, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0xbd_80DCCD4;
 /* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
 static inline call_object_updateSpritePaused_result_t3_0xbd_80DCCD4 call_object_updateSpritePaused_t3_0xbd_80DCCD4(u32 r5) {
     R5 = r5;
@@ -83742,10 +83763,11 @@ static inline call_object_updateSpritePaused_result_t3_0xbd_80DCCD4 call_object_
     return (call_object_updateSpritePaused_result_t3_0xbd_80DCCD4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Run one state handler through its code address.
- * The handlers get the state offset in r0 and their own address in r1, as in the original;
- * r2 and r5 (the object) are still as on entry. */
-static void call_state_handler_t3_0xbd_80DCCD4(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Look up the handler of a state in the state handler table and run it through its code address.
+ * The handler gets the state offset and its own address as arguments, as in the original;
+ * the object and the third argument are still as on entry. */
+static void call_state_handler_t3_0xbd_80DCCD4(u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80DCCEC + state); /* no struct: state handler table in ROM */
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -83753,19 +83775,18 @@ static void call_state_handler_t3_0xbd_80DCCD4(u32 state, u32 handler) { /* regi
 
 /* Per-frame update of this object: run the handler for its current state
  * (battleObject_initEntryFromBehind_80DCCF8, battleObject_tickActionUnlessBattleOver_80DCD48 or object_genericDestroy), then update its sprite
- * with the pause-aware routine. */
-static void update_t3_object_0xbd(u32 object) {
+ * with the pause-aware routine. Returns the object as the sprite update leaves it. */
+static u32 update_t3_object_0xbd(BattleObject *obj) {
     /* CurState is a byte offset into the handler table (0, 4, 8). */
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80DCCEC + state);
+    u32 state = obj->CurState;
 
-    call_state_handler_t3_0xbd_80DCCD4(state, handler);
-    call_object_updateSpritePaused_t3_0xbd_80DCCD4(object);
+    call_state_handler_t3_0xbd_80DCCD4(state);
+    return call_object_updateSpritePaused_t3_0xbd_80DCCD4((u32)(uintptr_t)obj).object;
 }
 
 /* t3_0xbd_80DCCD4(r5 = battle object); r2 is left for the state handler */
 Next t3_0xbd_80DCCD4(void) {
-    update_t3_object_0xbd(R5);
+    R5 = update_t3_object_0xbd(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -88757,7 +88778,7 @@ Next object_updateSineBob(void) {
 
 /* ── sub_80DE38C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_spawn_t1_0x0_EffectObject_result_sub_80DE38C;
+typedef struct { u32 x, y, z; bool carry, overflow; } call_spawn_t1_0x0_EffectObject_result_sub_80DE38C;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result_sub_80DE38C call_spawn_t1_0x0_EffectObject_sub_80DE38C(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -88769,27 +88790,28 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80DE38C call_spawn_t1_0x
 }
 
 #define SPAWN_EFFECT_TYPE 2
+#define EFFECT_FACING_SHIFT 8
 
 /* If enabled, spawn effect 2 on the ground below the battle object (same X and Y, Z = 0).
  * Bits 8 and up of the effect parameter hold the object's facing: alliance XOR direction flip.
- * When disabled, r1-r3 and the C/V flags stay as they were on entry; otherwise they are
- * whatever the spawn call leaves behind. */
-static void spawn_ground_effect(u32 enabled, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * X and Y are full 32-bit coordinates (the members name their low halves).
+ * When disabled, the spawn outputs and the carry/overflow flags stay as they were on entry;
+ * otherwise they are whatever the spawn call leaves behind. */
+static void spawn_ground_effect(u32 enabled, BattleObject *object) {
     if (enabled == 0)
         return;
 
     u32 facing = object->Alliance ^ object->DirectionFlip;
-    u32 x = LD32(object_addr + oBattleObject_X);
-    u32 y = LD32(object_addr + oBattleObject_Y);
+    u32 x = *(u32 *)&object->X;
+    u32 y = *(u32 *)&object->Y;
 
-    call_spawn_t1_0x0_EffectObject_sub_80DE38C(x, y, 0, SPAWN_EFFECT_TYPE | (facing << 8));
+    call_spawn_t1_0x0_EffectObject_sub_80DE38C(x, y, 0, SPAWN_EFFECT_TYPE | (facing << EFFECT_FACING_SHIFT));
 }
 
 /* sub_80DE38C(r0 = enabled, r5 = battle object); r4 is preserved for the caller. */
 Next sub_80DE38C(void) {
     u32 saved_r4 = R4;
-    spawn_ground_effect(R0, R5);
+    spawn_ground_effect(R0, G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
