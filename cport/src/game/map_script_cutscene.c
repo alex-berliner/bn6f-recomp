@@ -3429,7 +3429,8 @@ Next CutsceneCmd_pause(void) {
 
 /* ── CutsceneCmd_wait_chatbox ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox;
+/* The read byte reaches the typed step through this struct; the adapter then sets R4 from it. */
+typedef struct { u32 map_script_byte, map_script_pos; } call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox call_ReadMapScriptByte_CutsceneCmd_wait_chatbox(u32 r6, u32 r7) {
     R6 = r6;
@@ -3438,7 +3439,7 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox call_ReadMa
     return (call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox){ R4, R7 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+typedef struct { u32 state; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
     R0 = r0;
@@ -3447,11 +3448,20 @@ static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags200
 }
 
 /* Script command: hold the cutscene while the chatbox is busy.
- * Flag bits 0x80 and 0x38 of the script byte decide whether the script moves past
- * this command. Returns whether it advanced, plus the script position afterward. */
+ * The wait bit and the resume mask of the script byte decide whether the script
+ * moves past this command. */
+enum {
+    SCRIPT_WAIT_FLAG = 0x80,      /* wait bit: clear means nothing to wait for */
+    SCRIPT_RESUME_MASK = 0x38,    /* with the wait bit set, any of these bits lets the script move on */
+    WAIT_CHATBOX_CMD_LEN = 2      /* bytes the command takes from the script when it finishes */
+};
+
+/* Result of one step: whether the command finished, the script position afterward,
+ * and the script byte that was read (the adapter leaves it in R4). */
 typedef struct {
-    u32 advanced;    /* 1 if the command finished, 0 if it keeps waiting */
-    u32 script_pos;  /* script position after the command */
+    u32 advanced;      /* 1 if the command finished, 0 if it keeps waiting */
+    u32 script_pos;    /* script position after the command */
+    u32 script_byte;   /* script byte read at this position */
 } WaitChatboxResult;
 
 static WaitChatboxResult wait_chatbox_step(u32 script_pos) {
@@ -3459,27 +3469,31 @@ static WaitChatboxResult wait_chatbox_step(u32 script_pos) {
     call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox read = call_ReadMapScriptByte_CutsceneCmd_wait_chatbox(1, script_pos);
     bool advance;
 
-    if (call_chatbox_mask_eFlags2009F38(read.r4 & 0x80).z) {
-        /* Bit 0x80 clear: nothing to wait for, so move past the command. */
+    out.script_byte = read.map_script_byte;
+
+    if (call_chatbox_mask_eFlags2009F38(read.map_script_byte & SCRIPT_WAIT_FLAG).z) {
+        /* Wait bit clear: nothing to wait for, so move past the command. */
         advance = true;
     } else {
-        /* Bit 0x80 set: move past the command only if a 0x38 bit is also set. */
-        advance = !call_chatbox_mask_eFlags2009F38(read.r4 & 0x38).z;
+        /* Wait bit set: move past the command only if a resume bit is also set. */
+        advance = !call_chatbox_mask_eFlags2009F38(read.map_script_byte & SCRIPT_RESUME_MASK).z;
     }
 
     if (advance) {
         out.advanced = 1;
-        out.script_pos = read.r7 + 2;
+        out.script_pos = read.map_script_pos + WAIT_CHATBOX_CMD_LEN;
     } else {
         out.advanced = 0;
-        out.script_pos = read.r7;
+        out.script_pos = read.map_script_pos;
     }
     return out;
 }
 
-/* CutsceneCmd_wait_chatbox: r7 = script position; returns nz from the advance result. */
+/* CutsceneCmd_wait_chatbox: R7 = script position in, updated script position out;
+ * R4 = the script byte read; returns nz from the advance result. */
 Next CutsceneCmd_wait_chatbox(void) {
     WaitChatboxResult r = wait_chatbox_step(R7);
+    R4 = r.script_byte;
     R7 = r.script_pos;
     SET_FLAGS_NZ(r.advanced);
     RETURN_TO_CALLER();

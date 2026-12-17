@@ -1218,8 +1218,16 @@ Next t4_0xf_80E1520(void) {
 }
 
 /* ── snakearm_initObject ── */
+/* sprite_load arguments for the snake arm's graphics (values from the original code;
+ * the second and third arguments' meanings are not yet named) */
+enum {
+    SNAKEARM_SPRITE_GFX_ID = 0x80,   /* sprite graphics ID */
+    SNAKEARM_SPRITE_ARG_C = 0xC,     /* sprite_load argument 2 (meaning not yet named) */
+    SNAKEARM_SPRITE_ARG_D = 9,       /* sprite_load argument 3 (meaning not yet named) */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result;
+typedef struct { u32 loaded_sprite, object; } call_sprite_load_result;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
 static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -1230,7 +1238,7 @@ static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, u
     return (call_sprite_load_result){ R4, R5 };
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_snakearm_initObject;
+typedef struct { u32 anim_out_a, anim_loaded_sprite, object; } call_sprite_loadAnimationData_result_snakearm_initObject;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_snakearm_initObject call_sprite_loadAnimationData_snakearm_initObject(u32 r5) {
     R5 = r5;
@@ -1238,7 +1246,7 @@ static inline call_sprite_loadAnimationData_result_snakearm_initObject call_spri
     return (call_sprite_loadAnimationData_result_snakearm_initObject){ R2, R4, R5 };
 }
 
-typedef struct { u32 r3; } call_sprite_noShadow_result_snakearm_initObject;
+typedef struct { u32 sprite_attr_flags; } call_sprite_noShadow_result_snakearm_initObject;
 /* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
 static inline call_sprite_noShadow_result_snakearm_initObject call_sprite_noShadow_snakearm_initObject(u32 r5) {
     R5 = r5;
@@ -1246,7 +1254,7 @@ static inline call_sprite_noShadow_result_snakearm_initObject call_sprite_noShad
     return (call_sprite_noShadow_result_snakearm_initObject){ R3 };
 }
 
-typedef struct { u32 r5; } call_battleObject_snakeArmTick_80E1566_result;
+typedef struct { u32 object; } call_battleObject_snakeArmTick_80E1566_result;
 /* register form: generated wrapper: battleObject_snakeArmTick_80E1566 has no typed C interface yet */
 static inline call_battleObject_snakeArmTick_80E1566_result call_battleObject_snakeArmTick_80E1566(u32 r5, u32 r6, u32 r7) {
     R5 = r5;
@@ -1260,28 +1268,31 @@ static inline call_battleObject_snakeArmTick_80E1566_result call_battleObject_sn
  * load its sprite resources, mark the header as sprite-initialised, switch
  * the object to the generic UPDATE state handler, and run one tick of its
  * state machine.  Returns the (possibly updated) object pointer. */
-static u32 snakearm_init_object(u32 obj, u32 tickR6, u32 tickR7)
+static BattleObject *snakearm_init_object(BattleObject *obj, u32 tick_state_a, u32 tick_state_b)
 {
-    /* sprite_load(gfx 0x80, 0xC, 9, obj) fills in the object's sprite and
-     * returns the object pointer (r5) alongside the loaded sprite (r4). */
-    obj = call_sprite_load(0x80, 0xC, 9, obj).r5;
-    obj = call_sprite_loadAnimationData_snakearm_initObject(obj).r5;
-    call_sprite_noShadow_snakearm_initObject(obj);          /* snake arms cast no shadow */
+    ObjectHeader *header;
+
+    /* Load the snake arm sprite into the object; the call also returns the object. */
+    obj = (BattleObject *)call_sprite_load(SNAKEARM_SPRITE_GFX_ID, SNAKEARM_SPRITE_ARG_C,
+                                           SNAKEARM_SPRITE_ARG_D, (u32)obj).object;
+    obj = (BattleObject *)call_sprite_loadAnimationData_snakearm_initObject((u32)obj).object;
+    call_sprite_noShadow_snakearm_initObject((u32)obj);     /* snake arms cast no shadow */
 
     /* Set the "sprite initialised" bit in the object header flags. */
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
+    header = (ObjectHeader *)obj;
+    header->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* Hand the object over to the UPDATE state handler. */
-    G(BattleObject, obj)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    /* Run one tick of the snake arm state machine; its r5 result is ours. */
-    return call_battleObject_snakeArmTick_80E1566(obj, tickR6, tickR7).r5;
+    /* Run one tick of the snake arm state machine; its result is the object. */
+    return (BattleObject *)call_battleObject_snakeArmTick_80E1566((u32)obj, tick_state_a, tick_state_b).object;
 }
 
-/* snakearm_initObject(r5 = object, r6/r7 = tick state, r10 = context) -> r5 */
+/* snakearm_initObject(object, tick state x2, toolkit) -> object */
 Next snakearm_initObject(void)
 {
-    R5 = snakearm_init_object(R5, R6, R7);
+    R5 = (u32)snakearm_init_object(G(BattleObject, R5), R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -6305,7 +6316,7 @@ Next battleObject_dispatchFreezeScreenStep_80E31F8(void) {
 
 /* ── battleObject_timedSpawnFrontPanelVariant_80E321C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7; } call_battle_spawnPairedVariantAtFrontPanel_result;
+typedef struct { u32 unused_r1, unused_r2, unused_r3, object, spawn_context; } call_battle_spawnPairedVariantAtFrontPanel_result;
 /* register form: generated wrapper: battle_spawnPairedVariantAtFrontPanel has no typed C interface yet */
 static inline call_battle_spawnPairedVariantAtFrontPanel_result call_battle_spawnPairedVariantAtFrontPanel(u32 r5, u32 r7) {
     R5 = r5;
@@ -6316,54 +6327,53 @@ static inline call_battle_spawnPairedVariantAtFrontPanel_result call_battle_spaw
 
 /* Result of one timer tick. flags_a and flags_b are the operands for
  * SET_FLAGS_ADD: the original's final flags are reproduced by an ADD of them.
- * Countdown path: the original ends on SUBS r0, #1 (old timer - 1), which is
- * the same as CMN old_timer, -1. Expiry path: it ends on MOV r0, #0 (N=0, Z=1),
- * with C and V left from the decrement of an old timer of 0 (C=0, V=0), which
- * is the same as CMN 0, 0. */
+ * Countdown path: the original ends on a subtraction of 1 from the old timer,
+ * which is the same as an add of the old timer and -1. Expiry path: it ends on
+ * a move of 0 (N=0, Z=1), with carry and overflow left clear from the
+ * decrement of an old timer of 0, which is the same as an add of 0 and 0. */
 typedef struct {
-    u32 r0;
+    u32 remaining_timer;
     u32 flags_a;
     u32 flags_b;
 } TimerTickResult;
 
 /* Spawns the front-panel pair once, then counts the object's timer down.
- * When the timer runs out, the object moves on to action 0xC and phase 0. */
-static TimerTickResult battleObject_tickSpawnTimer(u32 obj, u32 r7) {
+ * When the timer runs out, the object moves on to the wait-timer action and phase 0.
+ * The spawn step hands the same object back, so obj stays valid after the call. */
+static TimerTickResult battleObject_tickSpawnTimer(BattleObject *obj, u32 spawn_context) {
     TimerTickResult out;
     u32 old_timer;
     u32 new_timer;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        ST16(obj + oBattleObject_Timer, 0x1E);
-        call_battle_spawnPairedVariantAtFrontPanel_result spawned =
-            call_battle_spawnPairedVariantAtFrontPanel(obj, r7);
-        obj = spawned.r5;   /* the callee may change r5 */
-        ST8(obj + oBattleObject_PhaseInitialized, 4);
+    if (obj->PhaseInitialized == 0) {
+        obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
+        call_battle_spawnPairedVariantAtFrontPanel((u32)(uintptr_t)obj, spawn_context);
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    old_timer = LD16(obj + oBattleObject_Timer);
+    old_timer = obj->Timer;
     new_timer = old_timer - 1;
-    ST16(obj + oBattleObject_Timer, new_timer);
+    obj->Timer = new_timer;
 
     if ((s32)new_timer >= 0) {
-        out.r0 = new_timer;
+        out.remaining_timer = new_timer;
         out.flags_a = old_timer;
-        out.flags_b = 0xFFFFFFFF;
+        out.flags_b = -1;
         return out;
     }
 
     /* Expired: old_timer is 0 here. */
-    ST8(obj + oBattleObject_CurAction, 0xC);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-    out.r0 = 0;
+    obj->CurAction = CUR_ACTION_WAIT_TIMER;
+    obj->CurPhaseAndPhaseInitialized = 0;
+    out.remaining_timer = 0;
     out.flags_a = old_timer;
     out.flags_b = 0;
     return out;
 }
 
 Next battleObject_timedSpawnFrontPanelVariant_80E321C(void) {
-    TimerTickResult t = battleObject_tickSpawnTimer(R5, R7);
-    R0 = t.r0;
+    TimerTickResult t = battleObject_tickSpawnTimer(G(BattleObject, R5), R7);
+    R0 = t.remaining_timer;
     SET_FLAGS_ADD(t.flags_a, t.flags_b);
     RETURN_TO_CALLER();
 }
@@ -7561,16 +7571,27 @@ Next battleObject_runDimChipNameSequence_80E35C4(void) {
 
 /* ── sub_80E35E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7, r10; } call_sub_80E362C_result;
+typedef struct {
+    u32 setup_a;  /* setup output left by sub_80E362C; the caller does not read it */
+    u32 setup_b;  /* setup output left by sub_80E362C; the caller does not read it */
+    u32 setup_c;  /* setup output left by sub_80E362C; the caller does not read it */
+    u32 setup_d;  /* setup output left by sub_80E362C; the caller does not read it */
+    u32 setup_e;  /* setup output left by sub_80E362C; the caller does not read it */
+    u32 setup_f;  /* setup output left by sub_80E362C; the caller does not read it */
+} call_sub_80E362C_result;
 /* register form: generated wrapper: sub_80E362C has no typed C interface yet */
-static inline call_sub_80E362C_result call_sub_80E362C(u32 r5) {
-    R5 = r5;
+static inline call_sub_80E362C_result call_sub_80E362C(u32 obj_addr) {
+    R5 = obj_addr;
     GUEST_CALL(sub_80E362C);
     return (call_sub_80E362C_result){ R1, R2, R3, R5, R7, R10 };
 }
 
-/* Result of one timer tick: the value r0 holds on return, and the timer value
- * before the decrement, which is what the final SUBS compared against 1. */
+/* PhaseInitialized value once the dimming setup has run. BATTLE_OBJECT_PHASE_DESPAWN
+ * is the same number but names the despawn phase, which this phase is not. */
+enum { PHASE_INITIALIZED_DIM_WAIT = 4 };
+
+/* Result of one timer tick: the value returned, and the timer value
+ * before the decrement, which is what the final compare checked against 1. */
 typedef struct {
     u32 result;
     u32 timer_before;
@@ -7578,36 +7599,36 @@ typedef struct {
 
 /* Phase tick for a battle object. On the first tick of a phase, sets a 60-frame
  * timer and runs the sub_80E362C setup once. Then counts the timer down. When it
- * reaches zero, switches the object to action 0x0C and clears its phase. */
-static PhaseTickResult battle_object_phase_tick(u32 obj) {
+ * reaches zero, switches the object to the wait-timer action and clears its phase. */
+static PhaseTickResult battle_object_phase_tick(u32 obj_addr, BattleObject *obj) {
     PhaseTickResult out;
-    u32 timer;
+    u32 timer_before;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        ST16(obj + oBattleObject_Timer, 0x3C);
-        call_sub_80E362C(obj);
-        ST8(obj + oBattleObject_PhaseInitialized, 4);
+    if (obj->PhaseInitialized == 0) {
+        obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
+        call_sub_80E362C(obj_addr);
+        obj->PhaseInitialized = PHASE_INITIALIZED_DIM_WAIT;
     }
 
-    timer = LD16(obj + oBattleObject_Timer);
-    out.timer_before = timer;
-    out.result = timer - 1;
-    ST16(obj + oBattleObject_Timer, (u16)(timer - 1));
+    timer_before = obj->Timer;
+    out.timer_before = timer_before;
+    out.result = timer_before - 1;
+    obj->Timer = timer_before - 1;
 
-    if (timer != 0) {
+    if (timer_before != 0) {
         return out;
     }
 
-    /* Timer ran out: move to action 0x0C and clear the phase. */
-    ST8(obj + oBattleObject_CurAction, 0xC);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    /* Timer ran out: move to the wait-timer action and clear the phase. */
+    obj->CurAction = CUR_ACTION_WAIT_TIMER;
+    obj->CurPhaseAndPhaseInitialized = 0;
     out.result = 0;
     return out;
 }
 
 /* sub_80E35E8(r5 = battle object) -> r0; flags as the final SUBS/MOVS left them */
 Next sub_80E35E8(void) {
-    PhaseTickResult t = battle_object_phase_tick(R5);
+    PhaseTickResult t = battle_object_phase_tick(R5, G(BattleObject, R5));
     R0 = t.result;
     SET_FLAGS_CMP(t.timer_before, 1);
     SET_FLAGS_NZ(R0);

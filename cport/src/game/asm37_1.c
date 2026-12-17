@@ -2009,8 +2009,14 @@ Next getSoulWeaponId(void) {
 }
 
 /* ── ow_getCursorMapTileIndex ── */
+/* Map tile grid: 256 tiles per row, and tile indices are biased by 0x80. */
+enum {
+    MAP_TILE_INDEX_BIAS = 0x80,
+    MAP_TILES_PER_ROW = 0x100
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapTileIndex;
+typedef struct { u32 cameraOffsetX, cameraOffsetY; } call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapTileIndex;
 /* register form: generated wrapper: GetSoulWeaponCursorCameraOffsetForMap has no typed C interface yet */
 static inline call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapTileIndex call_GetSoulWeaponCursorCameraOffsetForMap_ow_getCursorMapTileIndex(void) {
     GUEST_CALL(GetSoulWeaponCursorCameraOffsetForMap);
@@ -2020,23 +2026,23 @@ static inline call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapT
 /* Converts the cursor's position (16.16 fixed point, plus the camera offset from
  * GetSoulWeaponCursorCameraOffsetForMap) into a map tile index. The tile grid is
  * 32 pixels wide, with a 0x80 bias and 0x100 tiles per row. */
-static u32 cursor_map_tile_index(u32 cursorX, u32 cursorY) {
+static u32 cursor_map_tile_index(u32 cursorXFixed, u32 cursorYFixed) {
     call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapTileIndex camera = call_GetSoulWeaponCursorCameraOffsetForMap_ow_getCursorMapTileIndex();
 
     /* Integer part of each cursor coordinate, added to the camera offset. */
-    u32 pixelX = camera.r0 + ((s32)cursorX >> 16);
-    u32 pixelY = camera.r1 + ((s32)cursorY >> 16);
+    u32 pixelX = camera.cameraOffsetX + ((s32)cursorXFixed >> 16);
+    u32 pixelY = camera.cameraOffsetY + ((s32)cursorYFixed >> 16);
 
-    /* Convert pixels to tile coordinates, biased by 0x80. */
-    u32 tileX = ((s32)pixelX >> 5) + 0x80;
-    u32 tileY = ((s32)pixelY >> 5) + 0x80;
+    /* Convert pixels to tile coordinates, biased by MAP_TILE_INDEX_BIAS. */
+    u32 tileX = ((s32)pixelX >> 5) + MAP_TILE_INDEX_BIAS;
+    u32 tileY = ((s32)pixelY >> 5) + MAP_TILE_INDEX_BIAS;
 
-    /* Row-major index with 0x100 tiles per row. */
-    return tileX + tileY * 0x100u;
+    /* Row-major index with MAP_TILES_PER_ROW tiles per row. */
+    return tileX + tileY * MAP_TILES_PER_ROW;
 }
 
-/* ow_getCursorMapTileIndex(r0 = cursorX, r1 = cursorY, r10 = passed to callee) -> r0.
- * r4..r7 are restored by the original's pop, so they are left untouched. */
+/* ow_getCursorMapTileIndex(cursor X, cursor Y) -> tile index.
+ * The original's pop restores the saved registers, so the adapter leaves them untouched. */
 Next ow_getCursorMapTileIndex(void) {
     R0 = cursor_map_tile_index(R0, R1);
     RETURN_TO_CALLER();
@@ -3894,7 +3900,7 @@ Next ow_cybercrowSetCrowRecordState(void) {
 
 /* ── e_initMinigameEffectSlot2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r6, r7; } call_initMinigameEffect_8003a64_result_e_initMinigameEffectSlot2;
+typedef struct { u32 scratchA, scratchB, preservedA, preservedB, preservedC; } call_initMinigameEffect_8003a64_result_e_initMinigameEffectSlot2;
 /* register form: generated wrapper: initMinigameEffect_8003a64 has no typed C interface yet */
 static inline call_initMinigameEffect_8003a64_result_e_initMinigameEffectSlot2 call_initMinigameEffect_8003a64_e_initMinigameEffectSlot2(u32 r0) {
     R0 = r0;
@@ -3921,28 +3927,34 @@ static inline void call_sub_8143406(void) {
     store_rng_low_bits();
 }
 
-typedef struct { u32 r2, r3; } call_sub_814343A_result;
+typedef struct { u32 scratchA, scratchB; } call_sub_814343A_result;
 /* register form: generated wrapper: sub_814343A has no typed C interface yet */
 static inline call_sub_814343A_result call_sub_814343A(void) {
     GUEST_CALL(sub_814343A);
     return (call_sub_814343A_result){ R2, R3 };
 }
 
-/* e_initMinigameEffectSlot2: 0814339C-081433C2 THUMB
- * Sets up minigame effect slot 2: initializes the effect, clears its 0x40-byte
- * buffer at eStruct+8, sets mode 5, then runs the two follow-up steps.
- * The original saves r5 on entry and restores it on return, so r5 is left unchanged. */
-void init_minigame_effect_slot2(void) {
-    u32 effect = A_eStruct2001010;
+enum {
+    MINIGAME_EFFECT_SLOT2_INDEX = 2,        /* effect index passed to the effect init */
+    MINIGAME_EFFECT_SLOT2_BUF_SIZE = 0x40,  /* bytes of the slot 2 work area to clear */
+    MINIGAME_EFFECT_SLOT2_MODE = 5          /* mode set for slot 2 */
+};
 
-    call_initMinigameEffect_8003a64_e_initMinigameEffectSlot2(2);
-    call_ZeroFillByWord_e_initMinigameEffectSlot2(effect + 8, 0x40);
-    call_e_setMinigameEffectSlot2Mode(5);
+/* e_initMinigameEffectSlot2: 0814339C-081433C2 THUMB
+ * Sets up minigame effect slot 2: initializes the effect, clears its work area
+ * inside the effect block, sets mode 5, then runs the two follow-up steps.
+ * The original saves one register on entry and restores it on return, so it is left unchanged. */
+void init_minigame_effect_slot2(void) {
+    u32 workArea = A_eStruct2001010 + offsetof(Struct2001010, Unk_08);
+
+    call_initMinigameEffect_8003a64_e_initMinigameEffectSlot2(MINIGAME_EFFECT_SLOT2_INDEX);
+    call_ZeroFillByWord_e_initMinigameEffectSlot2(workArea, MINIGAME_EFFECT_SLOT2_BUF_SIZE);
+    call_e_setMinigameEffectSlot2Mode(MINIGAME_EFFECT_SLOT2_MODE);
     call_sub_8143406();
     call_sub_814343A();
 }
 
-/* e_initMinigameEffectSlot2: no register results; r5 is restored to its entry value */
+/* e_initMinigameEffectSlot2: no register results; the saved register is restored to its entry value */
 Next e_initMinigameEffectSlot2(void) {
     init_minigame_effect_slot2();
     RETURN_TO_CALLER();

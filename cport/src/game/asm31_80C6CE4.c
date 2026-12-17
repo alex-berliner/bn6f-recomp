@@ -82808,16 +82808,18 @@ Next battleObject_initSpriteOnPanel_80DC41C(void) {
 
 /* ── battle_breakPanelExpireTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_breakPanelExpireTick;
+typedef struct { u32 battleOver; u32 auxFirst; u32 auxThird; } call_battle_isBattleOver_result_battle_breakPanelExpireTick;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_battle_breakPanelExpireTick call_battle_isBattleOver_battle_breakPanelExpireTick(void) {
     GUEST_CALL(battle_isBattleOver);
     return (call_battle_isBattleOver_result_battle_breakPanelExpireTick){ R0, R1, R3 };
 }
 
-/* register form: calls the current action's handler through a jump table, with the
- * action offset in r0 and the handler address in r1 as the original does. */
-static u32 run_action_handler_battle_breakPanelExpireTick(u32 action, u32 handler) {
+/* register form: reads the handler address for this action from the jump table at
+ * A_off_80DC480 (no struct describes it, so the read stays here), then calls it through
+ * a jump table with the action offset in r0 and the handler address in r1 as the original does. */
+static u32 run_action_handler_battle_breakPanelExpireTick(u32 action) {
+    u32 handler = LD32(A_off_80DC480 + action);
     R0 = action;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -82833,19 +82835,18 @@ static u32 destroy_break_panel(u32 obj) {
 }
 
 /* Per-frame tick of an expiring broken panel: run its current action while the battle
- * is on, or move the object to the destroy state once the battle is over. */
-static u32 tick_break_panel_expire(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    if (call_battle_isBattleOver_battle_breakPanelExpireTick().r0 != 0)
+ * is on, or move the object to the destroy state once the battle is over.
+ * obj_addr is the object's guest address, which destroy_break_panel needs. */
+static u32 tick_break_panel_expire(BattleObject *obj, u32 obj_addr) {
+    if (call_battle_isBattleOver_battle_breakPanelExpireTick().battleOver != 0)
         return destroy_break_panel(obj_addr);
 
     /* CurAction is a byte offset into the handler table */
-    u32 action = obj->CurAction;
-    return run_action_handler_battle_breakPanelExpireTick(action, LD32(A_off_80DC480 + action));
+    return run_action_handler_battle_breakPanelExpireTick(obj->CurAction);
 }
 
 Next battle_breakPanelExpireTick(void) {
-    R0 = tick_break_panel_expire(R5);
+    R0 = tick_break_panel_expire(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -83168,7 +83169,13 @@ Next sub_80DC588(void) {
 
 /* ── battle_spawnElementPanelObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6; } call_object_spawnType3_result_battle_spawnElementPanelObject;
+/* The spawn hands back the new object's address; the wrapper also gives it as typed pointers. */
+typedef struct {
+    u32 objectAddr;        /* the new object's address, or 0 if none could be spawned */
+    BattleObject *object;  /* the same object as a battle object pointer */
+    ObjectHeader *header;  /* the same object as its header */
+    u32 aux;
+} call_object_spawnType3_result_battle_spawnElementPanelObject;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_battle_spawnElementPanelObject call_object_spawnType3_battle_spawnElementPanelObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -83177,7 +83184,8 @@ static inline call_object_spawnType3_result_battle_spawnElementPanelObject call_
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType3);
-    return (call_object_spawnType3_result_battle_spawnElementPanelObject){ R5, R6 };
+    return (call_object_spawnType3_result_battle_spawnElementPanelObject){
+        R5, G(BattleObject, R5), G(ObjectHeader, R5), R6 };
 }
 
 enum {
@@ -83185,14 +83193,15 @@ enum {
     ELEMENT_PANEL_HEADER_FLAG = 0x10    /* object header flag set on every new one */
 };
 
-/* Registers left behind by the spawn. When the spawn fails, r1-r3 hold the
- * caller's panelX, panelY and element. */
+/* Values handed back by the spawn. When the spawn fails, the three value fields
+ * hold the caller's panelX, panelY and element. When it succeeds, they hold the
+ * header flag, the new header flags and the copied alliance/direction flip. */
 typedef struct {
-    u32 object;   /* the new panel object, or 0 if none could be spawned */
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    u32 parent;   /* the spawning object, handed back in r5 */
+    u32 object;               /* the new panel object, or 0 if none could be spawned */
+    u32 parentAddr;           /* the spawning object's address, handed back to the caller */
+    u32 flagOrPanelX;
+    u32 headerOrPanelY;
+    u32 allianceOrElement;
 } ElementPanelSpawn;
 
 /* Spawn an elemental panel object at (panelX, panelY), carrying the given element
@@ -83200,49 +83209,54 @@ typedef struct {
  * spawnArg3 and spawnArg4 are passed straight through to object_spawnType3. */
 static ElementPanelSpawn spawn_element_panel_object(u32 panelX, u32 panelY, u32 element,
                                                     u32 spawnArg3, u32 spawnArg4,
-                                                    u32 parent_addr, u32 damage) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                                    u32 parentAddr, BattleObject *parent,
+                                                    u32 damage) {
     ElementPanelSpawn result;
-    u32 object = call_object_spawnType3_battle_spawnElementPanelObject(ELEMENT_PANEL_OBJECT_TYPE, panelY * 0 + panelY,
-                                        element, spawnArg3, spawnArg4).r5;
+    call_object_spawnType3_result_battle_spawnElementPanelObject spawned =
+        call_object_spawnType3_battle_spawnElementPanelObject(
+            ELEMENT_PANEL_OBJECT_TYPE, panelY, element, spawnArg3, spawnArg4);
+    u32 object = spawned.objectAddr;
 
     result.object = object;
-    result.r1 = panelX;
-    result.r2 = panelY;
-    result.r3 = element;
-    result.parent = parent_addr;
+    result.flagOrPanelX = panelX;
+    result.headerOrPanelY = panelY;
+    result.allianceOrElement = element;
+    result.parentAddr = parentAddr;
 
     if (object != 0) {
+        BattleObject *newObject = spawned.object;
+        ObjectHeader *header = spawned.header;
         u32 allianceAndFlip;
         u32 headerFlags;
 
-        G(BattleObject, object)->PanelX = panelX;
-        G(BattleObject, object)->PanelY = panelY;
-        G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = damage;
+        newObject->PanelX = panelX;
+        newObject->PanelY = panelY;
+        newObject->Element = element;
+        newObject->DamageAndStaminaDamageCounterDisabler = damage;
 
         allianceAndFlip = parent->AllianceAndDirectionFlip;
-        G(BattleObject, object)->AllianceAndDirectionFlip = allianceAndFlip;
+        newObject->AllianceAndDirectionFlip = allianceAndFlip;
 
-        headerFlags = G(ObjectHeader, object)->Flags | ELEMENT_PANEL_HEADER_FLAG;
-        G(ObjectHeader, object)->Flags = headerFlags;
+        headerFlags = header->Flags | ELEMENT_PANEL_HEADER_FLAG;
+        header->Flags = headerFlags;
 
-        result.r1 = ELEMENT_PANEL_HEADER_FLAG;
-        result.r2 = headerFlags;
-        result.r3 = allianceAndFlip;
+        result.flagOrPanelX = ELEMENT_PANEL_HEADER_FLAG;
+        result.headerOrPanelY = headerFlags;
+        result.allianceOrElement = allianceAndFlip;
     }
     return result;
 }
 
-/* battle_spawnElementPanelObject(r0 = panel X, r1 = panel Y, r2 = element, r3, r4,
- * r5 = parent object, r6 = damage) -> r0 = new object or 0 */
+/* Adapter: panel X, panel Y, element, the two spawn arguments and the damage
+ * come in from the registers; the parent object is the address in the fifth
+ * register. Returns the new object or 0. */
 Next battle_spawnElementPanelObject(void) {
-    ElementPanelSpawn spawn = spawn_element_panel_object(R0, R1, R2, R3, R4, R5, R6);
+    ElementPanelSpawn spawn = spawn_element_panel_object(R0, R1, R2, R3, R4, R5, G(BattleObject, R5), R6);
     R0 = spawn.object;
-    R1 = spawn.r1;
-    R2 = spawn.r2;
-    R3 = spawn.r3;
-    R5 = spawn.parent;
+    R1 = spawn.flagOrPanelX;
+    R2 = spawn.headerOrPanelY;
+    R3 = spawn.allianceOrElement;
+    R5 = spawn.parentAddr;
     SET_FLAGS_ADD(spawn.object, 0);   /* C and V come out clear */
     RETURN_TO_CALLER();
 }

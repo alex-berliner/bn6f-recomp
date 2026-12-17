@@ -12526,7 +12526,7 @@ static inline void call_object_clearFlag_ai_attackStepWaitEnd(u32 r0, u32 r5) {
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r2; } call_object_setFlag1_result_ai_attackStepWaitEnd;
+typedef struct { u32 objectFlags1; } call_object_setFlag1_result_ai_attackStepWaitEnd;
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_ai_attackStepWaitEnd call_object_setFlag1_ai_attackStepWaitEnd(u32 r0, u32 r5) {
     R0 = r0;
@@ -12535,7 +12535,10 @@ static inline call_object_setFlag1_result_ai_attackStepWaitEnd call_object_setFl
     return (call_object_setFlag1_result_ai_attackStepWaitEnd){ R2 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_ai_attackStepWaitEnd;
+typedef struct {
+    u32 firstResult, secondResult, thirdResult, fourthResult, sixthResult, seventhResult;
+    bool zero, negative, carry, overflow;
+} call_object_exitAttackState_result_ai_attackStepWaitEnd;
 /* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
 static inline call_object_exitAttackState_result_ai_attackStepWaitEnd call_object_exitAttackState_ai_attackStepWaitEnd(u32 r5, u32 r6, u32 r7) {
     R5 = r5;
@@ -12545,26 +12548,32 @@ static inline call_object_exitAttackState_result_ai_attackStepWaitEnd call_objec
     return (call_object_exitAttackState_result_ai_attackStepWaitEnd){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* ObjectFlags1 bit that the attack step wait clears when it ends */
+enum { ATTACK_STEP_WAIT_FLAG = 0x40 };
+
 /* ai_attackStepWaitEnd (0811288C): count down the attack step timer. While it is still
- * running, do nothing. When it reaches zero, end the wait: clear the 0x40 flag, start
- * moving, stop the animation, mark the object as moved, and leave the attack state.
- * r1 and r3 come from object_exitAttackState on the final path and are unchanged otherwise. */
-static void ai_attackStepWaitEnd_body(u32 battleObject, u32 exitArg, u32 attackVars) {
-    u32 remaining = (u32)LD16(attackVars + oAIAttackVars_StepTimer) - 1u;
-    ST16(attackVars + oAIAttackVars_StepTimer, (u16)remaining);
-    if (remaining != 0)
+ * running, do nothing. When it reaches zero, end the wait: clear the attack step wait flag,
+ * start moving, stop the animation, mark the object as moved, and leave the attack state.
+ * The outputs come from the exit call on the final path and are unchanged otherwise. */
+static void ai_attackStepWaitEnd_body(BattleObject *battleObject, u32 exitArg, AIAttackVars *attackVars) {
+    /* count the step timer down; keep waiting while it is still running */
+    if (--attackVars->StepTimer != 0)
         return;
 
-    call_object_clearFlag_ai_attackStepWaitEnd(0x40, battleObject);
-    call_object_setFlag1_ai_attackStepWaitEnd(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, battleObject);
-    ST8(battleObject + oBattleObject_CurAnim, 0);
-    ST8(attackVars + oAIAttackVars_HasMoved, 1);
-    call_object_exitAttackState_ai_attackStepWaitEnd(battleObject, exitArg, attackVars);
+    /* the wrappers take guest addresses */
+    u32 objectAddr = (u32)(uintptr_t)battleObject;
+    u32 attackVarsAddr = (u32)(uintptr_t)attackVars;
+
+    call_object_clearFlag_ai_attackStepWaitEnd(ATTACK_STEP_WAIT_FLAG, objectAddr);
+    call_object_setFlag1_ai_attackStepWaitEnd(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, objectAddr);
+    battleObject->CurAnim = 0;
+    attackVars->HasMoved = 1;
+    call_object_exitAttackState_ai_attackStepWaitEnd(objectAddr, exitArg, attackVarsAddr);
 }
 
 /* ai_attackStepWaitEnd(r5 = battle object, r6 = exit argument, r7 = attack vars) */
 Next ai_attackStepWaitEnd(void) {
-    ai_attackStepWaitEnd_body(R5, R6, R7);
+    ai_attackStepWaitEnd_body(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
