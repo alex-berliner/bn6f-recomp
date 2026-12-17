@@ -2816,8 +2816,15 @@ Next battleObject_emptyStub_8142C90(void) {
 }
 
 /* ── init_queueBeastSpGfx ── */
+/* Beast-Out SP sprite graphics: destination in VRAM and transfer length */
+enum {
+    BEAST_SP_GFX_VRAM_DEST = 0x6006C00,  /* VRAM address the Beast-Out SP tiles are uploaded to */
+    BEAST_SP_GFX_TRANSFER_LEN = 0x420,   /* length of the Beast-Out SP tile upload */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result;
+/* field names are inferred from the queue's summary; the callee's result fields are not described yet */
+typedef struct { u32 queue_slot, queue_entry, queue_tag, queue_tracking; } call_QueueEightWordAlignedGFXTransfer_result;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2828,18 +2835,17 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
 }
 
 /* Queue a VRAM transfer that uploads the Beast-Out SP sprite graphics.
- * The callee leaves the queued transfer's tracking values in r4/r7, which the
- * caller of this function expects in its own r4/r7, so we pass them through.
- * Returns { r4, r5, r6, r7 } as left by QueueEightWordAlignedGFXTransfer. */
+ * The callee's tracking values are passed back to the caller unchanged.
+ * Returns the four result values left by QueueEightWordAlignedGFXTransfer. */
 static call_QueueEightWordAlignedGFXTransfer_result queue_beast_sp_gfx(void) {
-    return call_QueueEightWordAlignedGFXTransfer(A_beastSpGfxTiles, 0x6006C00, 0x420);
+    return call_QueueEightWordAlignedGFXTransfer(A_beastSpGfxTiles, BEAST_SP_GFX_VRAM_DEST, BEAST_SP_GFX_TRANSFER_LEN);
 }
 
-/* init_queueBeastSpGfx() -> r4 r7 (from QueueEightWordAlignedGFXTransfer) */
+/* init_queueBeastSpGfx() -> queue_slot, queue_tracking (from QueueEightWordAlignedGFXTransfer) */
 Next init_queueBeastSpGfx(void) {
     call_QueueEightWordAlignedGFXTransfer_result res = queue_beast_sp_gfx();
-    R4 = res.r4;
-    R7 = res.r7;
+    R4 = res.queue_slot;
+    R7 = res.queue_tracking;
     RETURN_TO_CALLER();
 }
 

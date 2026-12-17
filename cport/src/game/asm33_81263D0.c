@@ -7805,43 +7805,49 @@ Next sub_812977C(void) {
 
 /* ── battle_runSubsystemSlice_81297C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_runSubsystemSlice_81297C0;
+typedef struct { u32 spare2, spare3, spare4, spare5, spare6, spare7, spare8, spare9, spare10, spare11, spare12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_runSubsystemSlice_81297C0;
 /* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
 static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_runSubsystemSlice_81297C0 call_entity_runAllUpdateHandlers_80465BC_battle_runSubsystemSlice_81297C0(void) {
     GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
     return (call_entity_runAllUpdateHandlers_80465BC_result_battle_runSubsystemSlice_81297C0){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_runSubsystemSlice_81297C0;
+typedef struct { u32 spare2, spare4; BattleObject *object; u32 spare6, spare7, spare8, spare9, spare10, spare11, spare12; } call_battle_updateEStructSprites_80465F8_result_battle_runSubsystemSlice_81297C0;
 /* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
 static inline call_battle_updateEStructSprites_80465F8_result_battle_runSubsystemSlice_81297C0 call_battle_updateEStructSprites_80465F8_battle_runSubsystemSlice_81297C0(void) {
     GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_battle_runSubsystemSlice_81297C0){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battle_updateEStructSprites_80465F8_result_battle_runSubsystemSlice_81297C0){ R2, R4, G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_runSubsystemSlice_81297C0;
+typedef struct { u32 slotActiveFlag, spare1, spare3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_runSubsystemSlice_81297C0;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_battle_runSubsystemSlice_81297C0 call_IsScreenFadeActive_battle_runSubsystemSlice_81297C0(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result_battle_runSubsystemSlice_81297C0){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Object state values written by the slice tick. */
+enum {
+    OBJECT_INDEX_SLICE_DONE = 4,   /* Index after the slice tick finishes */
+    OBJECT_TYPE_SLICE_DONE  = 0,   /* Type after the slice tick finishes */
+};
+
 /* battle_runSubsystemSlice_81297C0: run the entity update handlers and the sprite
  * update. If the screen fade is not active, set the two state bytes of the object
- * in r5 (as updated by the sprite pass): [+1] = 4, [+2] = 0.
- * Callers see r4-r12 as left by the wrapper calls; no results are returned. */
+ * (as updated by the sprite pass): Index = 4, Type = 0.
+ * Callers see the registers as left by the wrapper calls; no results are returned. */
 static void battle_runSubsystemSlice(void) {
     call_entity_runAllUpdateHandlers_80465BC_battle_runSubsystemSlice_81297C0();
 
-    /* The sprite pass can change r5, so take the object pointer from its result. */
-    u32 objectPtr = call_battle_updateEStructSprites_80465F8_battle_runSubsystemSlice_81297C0().r5;
+    /* The sprite pass can change the object, so take it from its result. */
+    BattleObject *object = call_battle_updateEStructSprites_80465F8_battle_runSubsystemSlice_81297C0().object;
 
     /* beq skips the stores when Z is set, which means the fade is not active. */
     if (call_IsScreenFadeActive_battle_runSubsystemSlice_81297C0().z)
         return;
 
-    ST8(objectPtr + 1, 4);
-    ST8(objectPtr + 2, 0);
+    object->Index = OBJECT_INDEX_SLICE_DONE;
+    object->Type = OBJECT_TYPE_SLICE_DONE;
 }
 
 /* battle_runSubsystemSlice_81297C0: 081297C0-081297DC THUMB */
@@ -10812,7 +10818,7 @@ Next chatbox_runTableScriptFromObj_812B3FC(void) {
 
 /* ── battle_selectTarget_812B414 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_selectTarget_812B414;
+typedef struct { u32 script_idx, scratch_a, scratch_b, scratch_c, script_value, object_addr, extra_a, extra_b; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_selectTarget_812B414;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
 static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_selectTarget_812B414 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_battle_selectTarget_812B414(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
@@ -10825,20 +10831,25 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle
 /* Script ID for the target-selection prompt. */
 #define SELECT_TARGET_SCRIPT 0x23u
 
-/* Prepares the battle object at battle_obj for target selection, then runs the
- * prompt script. The script call leaves r4..r6 as the callee sets them, so
- * nothing is written back for them here. */
-static void battle_selectTarget(u32 r4_arg, u32 battle_obj) {
-    ST8(battle_obj + 1, 0x0C);
-    ST8(battle_obj + 2, 0);
-    ST8(battle_obj + 3, 0);
-    ST8(battle_obj + 0x1B, LD8(battle_obj + 0x1B) | 1);
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_battle_selectTarget_812B414(SELECT_TARGET_SCRIPT, r4_arg, battle_obj);
+/* Value stored in the object's index byte when it is marked for target selection
+ * (meaning inferred from this function's role). */
+#define SELECTION_TARGET_INDEX 0x0C
+
+/* Marks the battle object as the current selection target, then runs the prompt
+ * script. Returns the script value as the script leaves it.
+ * Member names follow the offsets of a battle object; their usual meanings do
+ * not obviously match these writes. */
+static u32 battle_selectTarget(u32 script_value, BattleObject *battle_obj, u32 battle_obj_addr) {
+    battle_obj->Index = SELECTION_TARGET_INDEX;
+    battle_obj->Type = 0;
+    battle_obj->ListIndex = 0;
+    battle_obj->PanelShiftCounter |= 1;
+    return call_chatbox_runScript_803FD9C_on_eTextScript201BA20_battle_selectTarget_812B414(SELECT_TARGET_SCRIPT, script_value, battle_obj_addr).script_value;
 }
 
-/* battle_selectTarget_812B414: inputs r4 r5, outputs r4 r5 r6 (set by callee) */
+/* battle_selectTarget_812B414: inputs r4 r5, outputs r4 r5 r6 (r5 and r6 set by callee) */
 Next battle_selectTarget_812B414(void) {
-    battle_selectTarget(R4, R5);
+    R4 = battle_selectTarget(R4, G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

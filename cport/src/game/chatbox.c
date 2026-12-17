@@ -3242,7 +3242,7 @@ Next chatbox_8041774(void) {
 
 /* ── chatbox_stepScriptEntry_80417A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_stepScriptEntry_80417A4;
+typedef struct { u32 scratch_a, scratch_b, scratch_c, script_cursor; bool c, v; } call_chatbox_config_80408D0_result_chatbox_stepScriptEntry_80417A4;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
 static inline call_chatbox_config_80408D0_result_chatbox_stepScriptEntry_80417A4 call_chatbox_config_80408D0_chatbox_stepScriptEntry_80417A4(u32 r1, u32 r5) {
     R1 = r1;
@@ -3251,27 +3251,31 @@ static inline call_chatbox_config_80408D0_result_chatbox_stepScriptEntry_80417A4
     return (call_chatbox_config_80408D0_result_chatbox_stepScriptEntry_80417A4){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Script-entry record layout: scriptID is the byte at offset 3; the record is 4 bytes. */
-#define CHATBOX_SCRIPT_ID_OFFSET 3
-#define CHATBOX_ENTRY_SIZE_chatbox_stepScriptEntry_80417A4       4
-#define CHATBOX_NO_SCRIPT_chatbox_stepScriptEntry_80417A4        0xFF
+/* Layout of the 4-byte "check game version" text script command: the byte at
+ * index 3 is the script to jump to in this (Cybeast Falzar) version. */
+enum {
+    CHATBOX_FALZAR_SCRIPT_ARG_chatbox_stepScriptEntry_80417A4 = 3,
+    CHATBOX_ENTRY_SIZE_chatbox_stepScriptEntry_80417A4        = 4,
+    CHATBOX_NO_SCRIPT_chatbox_stepScriptEntry_80417A4         = 0xFF
+};
 
-/* Step one entry of a chatbox script list. If the entry's script ID is
- * CHATBOX_NO_SCRIPT_chatbox_stepScriptEntry_80417A4, skip past it. Otherwise run that script via
- * chatbox_config_80408D0. Returns the new entry pointer (r4). */
-static u32 chatbox_step_script_entry(u32 entry, u32 r5) {
-    u8 script_id = LD8(entry + CHATBOX_SCRIPT_ID_OFFSET);
+/* Run the version-check command of a text script. If it names no script for this
+ * version, skip past the command; otherwise start playback of that script.
+ * `command` points at the bytes found at address `entry`.
+ * Returns the new script cursor. */
+static u32 chatbox_step_script_entry(u32 entry, const u8 *command, u32 chatbox) {
+    u8 script_id = command[CHATBOX_FALZAR_SCRIPT_ARG_chatbox_stepScriptEntry_80417A4];
 
     if (script_id == CHATBOX_NO_SCRIPT_chatbox_stepScriptEntry_80417A4)
         return entry + CHATBOX_ENTRY_SIZE_chatbox_stepScriptEntry_80417A4;
 
-    /* The callee's r4 is what the original leaves in r4 after the call. */
-    return call_chatbox_config_80408D0_chatbox_stepScriptEntry_80417A4(script_id, r5).r4;
+    /* Starting the script moves the cursor to where the callee left it. */
+    return call_chatbox_config_80408D0_chatbox_stepScriptEntry_80417A4(script_id, chatbox).script_cursor;
 }
 
 /* chatbox_stepScriptEntry_80417A4(r4 = entry, r5) -> r0 = 1, r4 = next entry */
 Next chatbox_stepScriptEntry_80417A4(void) {
-    R4 = chatbox_step_script_entry(R4, R5);
+    R4 = chatbox_step_script_entry(R4, G(u8, R4), R5);
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -3464,14 +3468,14 @@ Next chatbox_evaluateChipScript_8041818(void) {
 
 /* ── chatbox_startCurNaviScript_80419B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_chatbox_startCurNaviScript_80419B4;
+typedef struct { u32 navi, game_state; } call_GetCurPETNavi_result_chatbox_startCurNaviScript_80419B4;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_chatbox_startCurNaviScript_80419B4 call_GetCurPETNavi_chatbox_startCurNaviScript_80419B4(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_chatbox_startCurNaviScript_80419B4){ R0, R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_startCurNaviScript_80419B4;
+typedef struct { u32 out_first, out_second, out_third, script_pos; bool c, v; } call_chatbox_config_80408D0_result_chatbox_startCurNaviScript_80419B4;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
 static inline call_chatbox_config_80408D0_result_chatbox_startCurNaviScript_80419B4 call_chatbox_config_80408D0_chatbox_startCurNaviScript_80419B4(u32 r1, u32 r5) {
     R1 = r1;
@@ -3480,39 +3484,44 @@ static inline call_chatbox_config_80408D0_result_chatbox_startCurNaviScript_8041
     return (call_chatbox_config_80408D0_result_chatbox_startCurNaviScript_80419B4){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Result of chatbox_start_cur_navi_script: the value for r0, and the r4 the
- * caller continues with. */
+/* Result of chatbox_start_cur_navi_script: the command's status, and the script
+ * position the caller continues with. */
 typedef struct {
-    u32 r0;
-    u32 r4;
+    u32 status;
+    u32 script_pos;
 } NaviScriptStartResult;
 
-#define NO_NAVI_SCRIPT 0xFF   /* script slot holds no script: nothing to start */
+enum {
+    NAVI_SCRIPT_IDS_START = 2,       /* the per-navi script IDs follow two bytes into the command */
+    NAVI_SCRIPT_COMMAND_SIZE = 0xE,  /* bytes to skip when the navi has no script */
+    NO_NAVI_SCRIPT = 0xFF            /* script slot holds no script: nothing to start */
+};
 
 /* Start the current PET navi's chatbox script, if one is assigned.
- * The script ID sits in a per-navi table at r4 + navi + 2. If the slot is
- * empty, the caller's r4 is advanced past the 0xE-byte entry instead.
- * Assumes GetCurPETNavi leaves r4 unchanged, as the original reads r4 after it. */
-static NaviScriptStartResult chatbox_start_cur_navi_script(u32 table_base, u32 r5) {
-    NaviScriptStartResult res;
-    u32 navi = call_GetCurPETNavi_chatbox_startCurNaviScript_80419B4().r0;
-    u8 script_id = LD8(table_base + navi + 2);
+ * The command holds one script ID per navi. If the current navi's slot is
+ * empty, the whole command is skipped instead.
+ * Assumes GetCurPETNavi leaves the script position unchanged, as the original
+ * uses it after that call. */
+static NaviScriptStartResult chatbox_start_cur_navi_script(u32 command_pos, const u8 *command, u32 chatbox) {
+    NaviScriptStartResult result;
+    u32 navi = call_GetCurPETNavi_chatbox_startCurNaviScript_80419B4().navi;
+    u8 script_id = command[NAVI_SCRIPT_IDS_START + navi];
 
     if (script_id == NO_NAVI_SCRIPT) {
-        res.r4 = table_base + 0xE;
+        result.script_pos = command_pos + NAVI_SCRIPT_COMMAND_SIZE;
     } else {
-        /* Callee's r4 is the value the caller continues with. */
-        res.r4 = call_chatbox_config_80408D0_chatbox_startCurNaviScript_80419B4(script_id, r5).r4;
+        /* The position left by the chatbox setup is the one the caller continues with. */
+        result.script_pos = call_chatbox_config_80408D0_chatbox_startCurNaviScript_80419B4(script_id, chatbox).script_pos;
     }
-    res.r0 = 1;
-    return res;
+    result.status = 1;
+    return result;
 }
 
-/* chatbox_startCurNaviScript_80419B4: r4 = table base, r5 = arg; outputs r0 = 1, r4 updated. */
+/* chatbox_startCurNaviScript_80419B4: r4 = script position, r5 = chatbox; outputs r0 = 1, r4 updated. */
 Next chatbox_startCurNaviScript_80419B4(void) {
-    NaviScriptStartResult res = chatbox_start_cur_navi_script(R4, R5);
-    R0 = res.r0;
-    R4 = res.r4;
+    NaviScriptStartResult result = chatbox_start_cur_navi_script(R4, G(u8, R4), R5);
+    R0 = result.status;
+    R4 = result.script_pos;
     RETURN_TO_CALLER();
 }
 
@@ -5898,7 +5907,7 @@ Next chatbox_80427E4(void) {
 
 /* ── chatbox_8042804 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_reqBBS_81408B4_result;
+typedef struct { u32 unk_03, cursor, unk_05, unk_06, unk_07; } call_reqBBS_81408B4_result;
 /* register form: generated wrapper: reqBBS_81408B4 has no typed C interface yet */
 static inline call_reqBBS_81408B4_result call_reqBBS_81408B4(u32 r0) {
     R0 = r0;
@@ -5906,10 +5915,13 @@ static inline call_reqBBS_81408B4_result call_reqBBS_81408B4(u32 r0) {
     return (call_reqBBS_81408B4_result){ R3, R4, R5, R6, R7 };
 }
 
+/* Size in bytes of one BBS text-cursor entry. */
+enum { BBS_CURSOR_ENTRY_BYTES = 2 };
+
 /* chatbox_8042804: 08042804-08042820 THUMB, bn6f chatbox.s:6333
  * Asks reqBBS for the chatbox GUI state using the current eReqBBSGui byte,
- * then steps the cursor it returns forward by 2 bytes.
- * Returns the advanced cursor in r4; r0 is always 1.
+ * then steps the cursor it returns forward by one entry.
+ * Returns the advanced cursor; the adapter always reports 1.
  * The N/Z/C/V flags are clobbered, so no flag outputs are needed. */
 static u32 chatbox_request_gui_cursor(void) {
     /* Byte at eReqBBSGui + 0xF is the GUI state the request needs. */
@@ -5917,11 +5929,11 @@ static u32 chatbox_request_gui_cursor(void) {
 
     call_reqBBS_81408B4_result req = call_reqBBS_81408B4(gui_state);
 
-    /* Step the returned cursor past the 2-byte entry (add r4, #2). */
-    return req.r4 + 2;
+    /* Step past the 2-byte entry the request returned. */
+    return req.cursor + BBS_CURSOR_ENTRY_BYTES;
 }
 
-/* chatbox_8042804(r4 clobbered by callee, lr = return) -> r0 = 1, r4 = advanced cursor */
+/* chatbox_8042804(lr = return) -> r0 = 1, r4 = advanced cursor */
 Next chatbox_8042804(void) {
     R4 = chatbox_request_gui_cursor();
     R0 = 1;

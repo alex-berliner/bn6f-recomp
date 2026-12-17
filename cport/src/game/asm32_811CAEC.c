@@ -498,7 +498,7 @@ Next sub_811DC34(void) {
 
 /* ── sub_811DC54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_sub_811DC54;
+typedef struct { u32 sprite_value; bool c, v; } call_sprite_setCoordinates_result_sub_811DC54;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline call_sprite_setCoordinates_result_sub_811DC54 call_sprite_setCoordinates_sub_811DC54(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -508,7 +508,7 @@ static inline call_sprite_setCoordinates_result_sub_811DC54 call_sprite_setCoord
     return (call_sprite_setCoordinates_result_sub_811DC54){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_updateIfFlagSet_result;
+typedef struct { u32 result, scratch1, scratch2, scratch3, object; bool z, n, c, v; } call_sprite_updateIfFlagSet_result;
 /* register form: generated wrapper: sprite_updateIfFlagSet has no typed C interface yet */
 static inline call_sprite_updateIfFlagSet_result call_sprite_updateIfFlagSet(u32 r5) {
     R5 = r5;
@@ -516,25 +516,29 @@ static inline call_sprite_updateIfFlagSet_result call_sprite_updateIfFlagSet(u32
     return (call_sprite_updateIfFlagSet_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Fields of the object in r5 that this function sets up. */
-#define SPAWNED_SPRITE_FLAGS 0x00
-#define SPAWNED_SPRITE_STATE 0x08
+enum {
+    PLACED_SPRITE_SCREEN_X = 0xB0,
+    PLACED_SPRITE_SCREEN_Y = 0x40,
+    PLACED_SPRITE_STATE = 4,
+};
 
-/* Activate the object, put its sprite at (0xB0, 0x40) and update the sprite.
- * The object is left in state 4. */
-static void init_sprite_object_at_b0_40(u32 object) {
-    ST8(object + SPAWNED_SPRITE_FLAGS, 1);
-    ST8(object + SPAWNED_SPRITE_STATE, 4);
-    call_sprite_setCoordinates_sub_811DC54(0xB0, 0x40, object);
+/* Activate the object, put its sprite at its fixed screen position and update the sprite.
+ * The object is left in the placed state. */
+static void init_sprite_object_at_fixed_position(BattleObject *object) {
+    u32 object_address = (u32)(uintptr_t)object;
+
+    object->Flags = OBJECT_FLAG_ACTIVE;
+    object->CurState = PLACED_SPRITE_STATE;
+    call_sprite_setCoordinates_sub_811DC54(PLACED_SPRITE_SCREEN_X, PLACED_SPRITE_SCREEN_Y, object_address);
 
     /* The original stores the state again after positioning the sprite. */
-    ST8(object + SPAWNED_SPRITE_STATE, 4);
-    call_sprite_updateIfFlagSet(object);
+    object->CurState = PLACED_SPRITE_STATE;
+    call_sprite_updateIfFlagSet(object_address);
 }
 
 /* sub_811DC54(r5 = object); remaining registers and flags are as the sprite calls leave them */
 Next sub_811DC54(void) {
-    init_sprite_object_at_b0_40(R5);
+    init_sprite_object_at_fixed_position(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

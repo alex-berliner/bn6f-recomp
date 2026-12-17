@@ -515,38 +515,44 @@ static u32 call_is_screen_fade_active_sub_8123558(bool *beq_taken) {
     return R0;
 }
 
+/* Battle-object state phase that follows the screen fade. */
+enum {
+    BATTLE_PHASE_AFTER_FADE = 4,
+};
+
 typedef struct {
-    u32 r0;
-    u32 nz_source;   /* value for SET_FLAGS_NZ: 0 → Z=1, non-zero → Z=0 */
+    u32 final_value;   /* value handed back to the caller */
+    u32 nz_source;     /* value for SET_FLAGS_NZ: 0 → Z=1, non-zero → Z=0 */
 } BattleUpdateResult;
 
-/* Run three battle-update sub-routines; if the screen fade is NOT active,
- * store 4 into the battle-object state byte.  Returns the final r0 value
- * and the appropriate source for SET_FLAGS_NZ. */
-static BattleUpdateResult battle_state_update(u32 battle_obj) {
+/* Run three battle-update sub-routines; once the screen fade is no longer
+ * active, set the battle object's state phase to BATTLE_PHASE_AFTER_FADE.
+ * Returns the final value and the appropriate source for SET_FLAGS_NZ. */
+static BattleUpdateResult battle_state_update(BattleState *battle) {
     call_8123bc0();
     call_8123be0();
     call_8123c00();
 
-    bool beq;
-    u32 fade_r0 = call_is_screen_fade_active_sub_8123558(&beq);
+    bool fade_active;
+    u32 fade_value = call_is_screen_fade_active_sub_8123558(&fade_active);
 
-    if (beq) {
-        /* Z set: skip the store, return r0 and flags from IsScreenFadeActive */
-        BattleUpdateResult res = { fade_r0, 0 };
+    if (fade_active) {
+        /* Fade still running: leave the phase alone and pass on
+         * IsScreenFadeActive's value and flags. */
+        BattleUpdateResult res = { fade_value, 0 };
         return res;
     }
 
-    /* Z clear: mov r0, #4 then strb r0, [r5, #2] */
-    ST8(battle_obj + 2, 4);
-    BattleUpdateResult res = { 4, 4 };
+    /* Fade finished: advance the battle object to the post-fade phase. */
+    battle->StatePhase = BATTLE_PHASE_AFTER_FADE;
+    BattleUpdateResult res = { BATTLE_PHASE_AFTER_FADE, BATTLE_PHASE_AFTER_FADE };
     return res;
 }
 
-/* battle_updateFrame_8123558(r5 = battle object ptr) -> r0, nz c v */
+/* battle_updateFrame_8123558(battle object ptr in R5) -> R0, nz c v */
 Next battle_updateFrame_8123558(void) {
-    BattleUpdateResult res = battle_state_update(R5);
-    R0 = res.r0;
+    BattleUpdateResult res = battle_state_update(G(BattleState, R5));
+    R0 = res.final_value;
     SET_FLAGS_NZ(res.nz_source);
     RETURN_TO_CALLER();
 }

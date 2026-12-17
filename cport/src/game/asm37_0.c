@@ -180,7 +180,7 @@ Next storeWorkByte_813B920(void) {
 
 /* ── zeroFill_813B934 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
+typedef struct { u32 cpu_set_control, cpu_set_spare; } call_ZeroFillByWord_result;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
     R0 = r0;
@@ -189,20 +189,26 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
     return (call_ZeroFillByWord_result){ R2, R3 };
 }
 
-/* Clears two per-toolkit work buffers: the 0x188-byte block at
- * toolkit->Unk2004190 and the 0x40-byte block at toolkit->Unk200414c.
- * toolkit is the Toolkit pointer passed in r10. */
-static void zero_fill_toolkit_buffers(u32 toolkit) {
-    u32 big_buffer = LD32(toolkit + oToolkit_Unk2004190_Ptr);
-    u32 small_buffer = LD32(toolkit + oToolkit_Unk200414c_Ptr);
+/* Work buffer sizes in bytes, as passed to ZeroFillByWord. */
+enum {
+    BIG_WORK_BUFFER_BYTES = 0x188,
+    SMALL_WORK_BUFFER_BYTES = 0x40,
+};
 
-    call_ZeroFillByWord(big_buffer, 0x188);
-    call_ZeroFillByWord(small_buffer, 0x40);
+/* Clears the two per-toolkit work buffers: the big block at
+ * eToolkit.Unk2004190_Ptr and the small block at eToolkit.Unk200414c_Ptr.
+ * Both pointers are read before either fill, as the original does. */
+static void zero_fill_toolkit_buffers(void) {
+    u32 big_buffer = eToolkit.Unk2004190_Ptr;
+    u32 small_buffer = eToolkit.Unk200414c_Ptr;
+
+    call_ZeroFillByWord(big_buffer, BIG_WORK_BUFFER_BYTES);
+    call_ZeroFillByWord(small_buffer, SMALL_WORK_BUFFER_BYTES);
 }
 
-/* zeroFill_813B934: r10 = Toolkit pointer. No outputs. */
+/* zeroFill_813B934: no inputs, no outputs. */
 Next zeroFill_813B934(void) {
-    zero_fill_toolkit_buffers(R10);
+    zero_fill_toolkit_buffers();
     RETURN_TO_CALLER();
 }
 
@@ -352,12 +358,12 @@ Next sub_813BA48(void) {
 
 /* ── textScript_resetBuffers ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c; } call_CopyWords_result_textScript_resetBuffers;
+typedef struct { u32 control_word, scratch; bool carry; } call_CopyWords_result_textScript_resetBuffers;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_textScript_resetBuffers call_CopyWords_textScript_resetBuffers(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_CopyWords_result_textScript_resetBuffers call_CopyWords_textScript_resetBuffers(u32 source, u32 dest, u32 control) {
+    R0 = source;
+    R1 = dest;
+    R2 = control;
     GUEST_CALL(CopyWords);
     return (call_CopyWords_result_textScript_resetBuffers){ R2, R3, CARRY_FLAG() };
 }
@@ -369,18 +375,18 @@ enum {
 
 /* Copy the two work areas the toolkit points to (Unk200414c and Unk2004190)
  * into the text script buffers at eTextScript201BA00 and byte_201BA40. */
-static void reset_text_script_buffers(u32 toolkit) {
-    call_CopyWords_textScript_resetBuffers(LD32(toolkit + oToolkit_Unk200414c_Ptr),
+static void reset_text_script_buffers(void) {
+    call_CopyWords_textScript_resetBuffers(eToolkit.Unk200414c_Ptr,
                    A_eTextScript201BA00,
                    TEXT_BUFFER_200414C_SIZE);
-    call_CopyWords_textScript_resetBuffers(LD32(toolkit + oToolkit_Unk2004190_Ptr),
+    call_CopyWords_textScript_resetBuffers(eToolkit.Unk2004190_Ptr,
                    A_byte_201BA40,
                    TEXT_BUFFER_2004190_SIZE);
 }
 
 /* textScript_resetBuffers(r10 = toolkit) */
 Next textScript_resetBuffers(void) {
-    reset_text_script_buffers(R10);
+    reset_text_script_buffers();
     RETURN_TO_CALLER();
 }
 
@@ -1062,7 +1068,7 @@ Next battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(void) {
 
 /* ── battle_resetIOPadScratchEntries_813BE8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_resetIOPadScratchEntries_813BE8C;
+typedef struct { u32 entry_ptr; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_resetIOPadScratchEntries_813BE8C;
 /* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
 static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_resetIOPadScratchEntries_813BE8C call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_resetIOPadScratchEntries_813BE8C(u32 r0) {
     R0 = r0;
@@ -1075,14 +1081,18 @@ static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_resetIOPa
  * Visits the 0x31 IO pad scratch entries in turn by fetching each entry pointer.
  * The original tests the first halfword of each entry, but both branches of that
  * test continue to the same place, so the test is dropped. Its result is never
- * used either, since the original pops r7 from the stack before returning, so r7
- * comes back unchanged.
+ * used either, since the original pops the saved value from the stack before
+ * returning, so the value passed through comes back unchanged.
  */
-static u32 battle_resetIOPadScratchEntries(u32 r7_on_entry) {
-    for (u32 entry_index = 0; entry_index < 0x31; entry_index++) {
+enum {
+    IO_PAD_SCRATCH_ENTRY_COUNT = 0x31,
+};
+
+static u32 battle_resetIOPadScratchEntries(u32 passed_through_value) {
+    for (u32 entry_index = 0; entry_index < IO_PAD_SCRATCH_ENTRY_COUNT; entry_index++) {
         call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_resetIOPadScratchEntries_813BE8C(entry_index);
     }
-    return r7_on_entry;
+    return passed_through_value;
 }
 
 Next battle_resetIOPadScratchEntries_813BE8C(void) {
@@ -3103,7 +3113,11 @@ Next navicust_NCP_Tango(void) {
 
 /* ── navicust_NCP_AttackPlus1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1;
+
+/* Max Attack+1 NCP level: the NCP stops being upgraded at this value. */
+enum { ATTACK_PLUS1_MAX_LEVEL = 4 };
+
+typedef struct { u32 value; u32 aux; } call_GetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1 call_GetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(u32 r0, u32 r1) {
     R0 = r0;
@@ -3112,7 +3126,7 @@ static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1 call_G
     return (call_GetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1){ R0, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1;
+typedef struct { u32 value; u32 aux1; u32 aux2; u32 aux3; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1 call_SetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -3122,13 +3136,13 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1 call_S
     return (call_SetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* navicust_NCP_AttackPlus1: raise the stored Attack+1 NCP level by one, capped at 4.
+/* navicust_NCP_AttackPlus1: raise the stored Attack+1 NCP level by one, capped at the max level.
  * Arguments (0, 1) select the same stat byte for both the read and the write. */
 static void raise_attack_plus1_level(void) {
-    u32 level = call_GetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(0, 1).r0;
-    u32 next_level = level + 1;
-    if ((s32)next_level > 4)
-        next_level = 4;
+    u32 current_level = call_GetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(0, 1).value;
+    u32 next_level = current_level + 1;
+    if ((s32)next_level > ATTACK_PLUS1_MAX_LEVEL)
+        next_level = ATTACK_PLUS1_MAX_LEVEL;
     call_SetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(0, 1, next_level);
 }
 
@@ -3139,8 +3153,17 @@ Next navicust_NCP_AttackPlus1(void) {
 }
 
 /* ── navicust_NCP_SpeedPlus1 ── */
+/* NaviStats: the speed stat is byte 2 of the navi record; Speed Plus 1 stops at 4. */
+enum {
+    NAVI_SPEED_STAT_OFFSET = 2,
+    NAVI_SPEED_STAT_CAP = 4,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1;
+typedef struct {
+    u32 value;   /* the byte read from the navi record */
+    u32 aux;     /* second result, not yet identified */
+} call_GetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1 call_GetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(u32 r0, u32 r1) {
     R0 = r0;
@@ -3149,7 +3172,13 @@ static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1 call_Ge
     return (call_GetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1){ R0, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1;
+typedef struct {
+    u32 slot;          /* navi slot the write applied to */
+    u32 field_offset;  /* byte offset within the navi record */
+    u32 value;         /* value written */
+    u32 aux;           /* second result, not yet identified */
+    bool z, n, c, v;
+} call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1 call_SetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -3160,13 +3189,13 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1 call_Se
 }
 
 /* Speed Plus 1 NCP: raise the current PET navi speed stat byte by one, capped at 4.
- * Stat byte 2 of slot 0 holds the speed value. */
+ * Slot 0 is the navi currently selected on the PET. */
 static void apply_speed_plus_one(void) {
-    u32 current_speed = call_GetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(0, 2).r0;
+    u32 current_speed = call_GetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(0, NAVI_SPEED_STAT_OFFSET).value;
     u32 new_speed = current_speed + 1;
-    if ((s32)new_speed > 4)
-        new_speed = 4;
-    call_SetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(0, 2, new_speed);
+    if ((s32)new_speed > NAVI_SPEED_STAT_CAP)
+        new_speed = NAVI_SPEED_STAT_CAP;
+    call_SetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(0, NAVI_SPEED_STAT_OFFSET, new_speed);
 }
 
 /* navicust_NCP_SpeedPlus1: 0813CAF8-0813CB14 THUMB */

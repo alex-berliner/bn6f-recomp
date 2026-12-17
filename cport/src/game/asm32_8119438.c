@@ -1555,18 +1555,18 @@ Next pet_getStatusIconIndex(void) {
 
 /* ── pet_GetNaviStatsBaseOrEmpty_8119C58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_pet_GetNaviStatsBaseOrEmpty_8119C58;
+typedef struct { u32 navi; u32 state_ptr; } call_GetCurPETNavi_result_pet_GetNaviStatsBaseOrEmpty_8119C58;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_pet_GetNaviStatsBaseOrEmpty_8119C58 call_GetCurPETNavi_pet_GetNaviStatsBaseOrEmpty_8119C58(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_pet_GetNaviStatsBaseOrEmpty_8119C58){ R0, R3 };
 }
 
-typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_8119C58;
+typedef struct { u32 stats_byte; } call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_8119C58;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_8119C58 call_GetCurPETNaviStatsByte_pet_GetNaviStatsBaseOrEmpty_8119C58(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_8119C58 call_GetCurPETNaviStatsByte_pet_GetNaviStatsBaseOrEmpty_8119C58(u32 navi, u32 field_id) {
+    R0 = navi;
+    R1 = field_id;
     GUEST_CALL(GetCurPETNaviStatsByte);
     return (call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_8119C58){ R0 };
 }
@@ -1576,13 +1576,16 @@ static inline call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_811
 /* Stats byte value meaning the navi has no stats entry. */
 #define NAVI_STATS_EMPTY    0xFF
 
-/* Returns the stats block base, or base + 4 (the empty entry) when the
- * current navi's stats byte is 0xFF. */
+/* Distance from the stats block base to the empty entry that follows it. */
+enum { NAVI_STATS_EMPTY_ENTRY_STEP = 4 };
+
+/* Returns the stats block base, or the empty entry that follows it when the
+ * current navi's stats byte is NAVI_STATS_EMPTY. */
 u32 pet_navi_stats_base_or_empty(u32 base) {
-    u32 navi = call_GetCurPETNavi_pet_GetNaviStatsBaseOrEmpty_8119C58().r0;
-    u32 stats_byte = call_GetCurPETNaviStatsByte_pet_GetNaviStatsBaseOrEmpty_8119C58(navi, NAVI_STATS_FIELD_ID).r0;
+    u32 navi = call_GetCurPETNavi_pet_GetNaviStatsBaseOrEmpty_8119C58().navi;
+    u32 stats_byte = call_GetCurPETNaviStatsByte_pet_GetNaviStatsBaseOrEmpty_8119C58(navi, NAVI_STATS_FIELD_ID).stats_byte;
     if (stats_byte == NAVI_STATS_EMPTY)
-        return base + 4;
+        return base + NAVI_STATS_EMPTY_ENTRY_STEP;
     return base;
 }
 

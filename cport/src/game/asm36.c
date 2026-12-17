@@ -4698,11 +4698,26 @@ static void call_813468C_sub_8134594(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32
     R4 = saved_r4; R6 = saved_r6;
 }
 
+/* Arguments for the submenu background clear. The values are the call's
+ * arguments as the original passes them; their exact game meaning is not
+ * confirmed yet, so the names describe their role in this call only. */
+enum {
+    SUBMENU_BG_CLEAR_TILE_ID   = 0xE7,  /* first argument: tile id */
+    SUBMENU_BG_CLEAR_PARAM     = 0x16,  /* second argument */
+    SUBMENU_BG_CLEAR_SIZE      = 0x10   /* fourth argument: size or count */
+};
+
 /* Clear the submenu background tile unless the submenu is already open. */
 static void ensure_submenu_cleared(void) {
     if (submenu_is_open_sub_8134594())
         return;
-    call_813468C_sub_8134594(0xE7, 0x16, 0, 0x10, A_byte_81331EC, 0);
+    call_813468C_sub_8134594(
+        SUBMENU_BG_CLEAR_TILE_ID,
+        SUBMENU_BG_CLEAR_PARAM,
+        0,
+        SUBMENU_BG_CLEAR_SIZE,
+        A_byte_81331EC,
+        0);
 }
 
 /* submenu_clearBgIfClosed_8134594(): clears the submenu background tile if the submenu is not open. */

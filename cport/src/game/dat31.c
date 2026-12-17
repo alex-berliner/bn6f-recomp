@@ -8,6 +8,144 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_810C448 ── */
+/* sub_810C448: dispatch to the handler for this attack's hit element.
+ * Looks up a code address in attackHitElementTablePtr_810C458's table by the
+ * attack's HitElement byte (the original uses it as a byte offset, unscaled),
+ * calls that handler with r0 = hit element and r7 = attack vars, then returns
+ * to the caller. Returns the caller's return address, which the handler
+ * clobbers through lr. */
+
+/* Calls the handler at `handler` with r0 = hitElement and r7 = attackVars,
+ * as the original's `mov lr, pc; bx r1` does. */
+static void call_hit_element_handler(u32 handler, u32 hitElement, u32 attackVars) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = hitElement;
+    R1 = handler;
+    R7 = attackVars;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Picks the handler for the attack's hit element, calls it, and returns the
+ * caller's return address so the adapter can restore lr. */
+static u32 dispatch_hit_element(u32 attackVars, u32 returnAddress) {
+    u32 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_810C45C + hitElement);
+    call_hit_element_handler(handler, hitElement, attackVars);
+    return returnAddress;
+}
+
+/* sub_810C448(r5, r6, r7 = attack vars, r10 = toolkit, lr = return address) */
+Next sub_810C448(void) {
+    LR = dispatch_hit_element(R7, LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810C4B4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result){ R0, R1 };
+}
+
+typedef struct { u32 r5, r7; } call_spawn_t1_0x0_EffectObject_result;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result){ R5, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r7; } call_battle_spawnObject3COnPanel_result;
+/* register form: generated wrapper: battle_spawnObject3COnPanel has no typed C interface yet */
+static inline call_battle_spawnObject3COnPanel_result call_battle_spawnObject3COnPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_spawnObject3COnPanel);
+    return (call_battle_spawnObject3COnPanel_result){ R1, R2, R3, R5, R7 };
+}
+
+/* sub_810C4B4: 0810C4B4-0810C4EE THUMB, bn6f dat31.s:109.
+ * Sets the actor's animation to 2, spawns an effect object on its panel
+ * (effect ID depends on alliance XOR direction flip), then spawns the hit
+ * object on the same panel with the effect's attack vars' damage and sets
+ * the hit element to 8. The wrappers leave r1/r3/r5 (and r7) as the
+ * original returns them. */
+static void spawn_attack_effect_and_hit(u32 actor) {
+    ST8(actor + oBattleObject_CurAnim, 2);
+
+    /* Effect object, spawned at the actor's panel. */
+    call_object_getCoordinatesForPanels_result coords = call_object_getCoordinatesForPanels(
+        (u32)LD8(actor + oBattleObject_PanelX),
+        (u32)LD8(actor + oBattleObject_PanelY));
+
+    u32 side = (u32)LD8(actor + oBattleObject_Alliance) ^ (u32)LD8(actor + oBattleObject_DirectionFlip);
+    u32 effectId = (side << 8) + 0x61;
+    call_spawn_t1_0x0_EffectObject_result effect = call_spawn_t1_0x0_EffectObject(
+        coords.r0, coords.r1, 0, effectId);
+
+    /* The effect call returns the actor (r5) and attack vars (r7) used below. */
+    u32 hitActor = effect.r5;
+    u32 hitAttackVars = effect.r7;
+
+    /* Hit object, spawned on the same panel with the attack's damage. */
+    u32 panelX = (u32)LD8(hitActor + oBattleObject_PanelX);
+    u32 panelY = (u32)LD8(hitActor + oBattleObject_PanelY);
+    u32 damage = LD32(hitAttackVars + oAIAttackVars_Damage);
+    call_battle_spawnObject3COnPanel_result hit = call_battle_spawnObject3COnPanel(
+        panelX, panelY, 0, 0x10u << 16, 0x10000, hitActor, damage);
+
+    /* Store the hit element through the attack vars the hit call returned (r7). */
+    ST16(hit.r7 + oAIAttackVars_HitElement, 8);
+}
+
+Next sub_810C4B4(void) {
+    /* The wrappers overwrite r4 and r6, but the original pushes and pops them,
+     * so put back the entry values. */
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    spawn_attack_effect_and_hit(R5);
+    R4 = savedR4;
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810C524 ── */
+/* sub_810C524: run the hit element handler for the current attack.
+ * The handler table is at A_off_810C538 (the literal pool at A_off_810C534 holds its address).
+ * The index is a raw byte offset (ldr r1, [r1, r0]), not scaled by 4, so it is kept as is.
+ * The handler gets r0 = element and r1 = its address; r7 is left unchanged. */
+
+/* register form: the handler is reached through a code address (mov lr, pc; bx rN),
+ * so it has no typed signature. Whatever it leaves in the guest registers is the result. */
+static void run_hit_handler(u32 element, u32 handler) {
+    R0 = element;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void dispatch_hit_element_sub_810C524(u32 attack_vars) {
+    u32 element = LD8(attack_vars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_810C538 + element);
+    run_hit_handler(element, handler);
+}
+
+Next sub_810C524(void) {
+    dispatch_hit_element_sub_810C524(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_810C720 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result;
@@ -234,6 +372,97 @@ static void sub_810D168_stub(void) {
 /* sub_810D168() */
 Next sub_810D168(void) {
     sub_810D168_stub();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810D258 ── */
+/* Calls the attack handler at code address `handler` with r0 = hit element and
+ * r1 = handler address, as the original sets them. The handler may clobber r6 and
+ * lr, so both are restored afterwards: r6 for the caller, lr for the return. */
+/* register form: calls through a code address (mov lr, pc; bx r1) */
+static void call_attack_handler_sub_810D258(u32 handler, u32 hit_element) {
+    u32 saved_r6 = R6;
+    u32 saved_lr = LR;
+    R0 = hit_element;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    R6 = saved_r6;
+    LR = saved_lr;
+}
+
+/* Picks the attack handler by the attack's hit element and runs it.
+ * The table is indexed by the raw byte value, as the original does. */
+static void run_attack_hit_handler(u32 attack_vars) {
+    u32 hit_element = LD8(attack_vars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_810D26C + hit_element);
+    call_attack_handler_sub_810D258(handler, hit_element);
+}
+
+/* sub_810D258(r7 = attack vars): runs the handler for the attack's hit element.
+ * The handler's results stay in the registers; r6 and lr are kept for the return. */
+Next sub_810D258(void) {
+    run_attack_hit_handler(R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getAttackTargetCountByNameRange ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_object_getEnemyByNameRange_result;
+/* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
+static inline call_object_getEnemyByNameRange_result call_object_getEnemyByNameRange(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_getEnemyByNameRange);
+    return (call_object_getEnemyByNameRange_result){ R0, R3, R4, R5, R6, R7 };
+}
+
+/* Result of battle_getAttackTargetCountByNameRange: the summed target count, plus
+ * the entry values of r4 and r6 that the original restores with its pop. */
+struct AttackTargetCount {
+    u32 count;
+    u32 r4;
+    u32 r6;
+};
+
+/* Counts the enemy objects matching two name ranges for the attacker's alliance:
+ * the first range is searched with the first call, and the second range adds
+ * its count on top of the first count scaled by 4. */
+static struct AttackTargetCount count_attack_targets(u32 entryR0, u32 entryR4, u32 entryR5, u32 entryR6, u32 entryR7) {
+    struct AttackTargetCount out;
+
+    /* Look up the attacker's alliance in the battle object. */
+    u32 alliance = LD8(entryR5 + oBattleObject_Alliance);
+
+    /* First range: name range 1..0x36, starting from the incoming r0. */
+    call_object_getEnemyByNameRange_result first =
+        call_object_getEnemyByNameRange(entryR0, 1, 0x36, alliance, entryR0, entryR5, entryR6, entryR7);
+    u32 firstCount = first.r0;
+
+    /* Second range: name range 0x3D with fixed parameter 0x184. The result is
+     * the second count plus the first count scaled by 4. */
+    u32 allianceAfterFirst = LD8(first.r5 + oBattleObject_Alliance);
+    call_object_getEnemyByNameRange_result second =
+        call_object_getEnemyByNameRange((firstCount << 2) + first.r4, 0x3D, 0x184, allianceAfterFirst,
+                                        first.r4, first.r5, firstCount, first.r7);
+
+    out.count = second.r0 + firstCount;
+    out.r4 = entryR4;
+    out.r6 = entryR6;
+    return out;
+}
+
+/* battle_getAttackTargetCountByNameRange(r0, r4, r5, r6, r7 as on entry) -> r0 */
+Next battle_getAttackTargetCountByNameRange(void) {
+    struct AttackTargetCount res = count_attack_targets(R0, R4, R5, R6, R7);
+    R0 = res.count;
+    R4 = res.r4;
+    R6 = res.r6;
     RETURN_TO_CALLER();
 }
 
