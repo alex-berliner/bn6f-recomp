@@ -38011,7 +38011,7 @@ Next battleObject_runCurPhase_80C0912(void) {
 
 /* ── battle_panelObject_tryTargetAndSetPhase_80C0938 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r5; } call_object_findNearestFrontPanelTarget_result;
+typedef struct { u32 target_param3, target_param4, object_addr; } call_object_findNearestFrontPanelTarget_result;
 /* register form: generated wrapper: object_findNearestFrontPanelTarget has no typed C interface yet */
 static inline call_object_findNearestFrontPanelTarget_result call_object_findNearestFrontPanelTarget(u32 r5) {
     R5 = r5;
@@ -38021,19 +38021,18 @@ static inline call_object_findNearestFrontPanelTarget_result call_object_findNea
 
 /* Look for a front-panel target for this battle object. If one is found, record its
  * panel coordinates and enter phase 4. Otherwise cancel the action (0x0C) and reset
- * the phase to 0. The object pointer (r5) is preserved. */
+ * the phase to 0. The object address is passed through unchanged. */
 #define TARGET_FOUND_PHASE 4
 #define ACTION_NO_TARGET 0x0C
 #define PHASE_RESET 0
 
-static void try_target_and_set_phase(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void try_target_and_set_phase(u32 object_addr, BattleObject *object) {
     call_object_findNearestFrontPanelTarget_result found =
         call_object_findNearestFrontPanelTarget(object_addr);
 
-    if (found.r0 != 0) {
-        object->Param3 = found.r0;
-        object->Param4 = found.r1;
+    if (found.target_param3 != 0) {
+        object->Param3 = found.target_param3;
+        object->Param4 = found.target_param4;
         object->CurPhaseAndPhaseInitialized = TARGET_FOUND_PHASE;
     } else {
         object->CurAction = ACTION_NO_TARGET;
@@ -38042,7 +38041,7 @@ static void try_target_and_set_phase(u32 object_addr) {
 }
 
 Next battle_panelObject_tryTargetAndSetPhase_80C0938(void) {
-    try_target_and_set_phase(R5);
+    try_target_and_set_phase(R5, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

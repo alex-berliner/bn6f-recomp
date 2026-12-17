@@ -18816,7 +18816,14 @@ Next battleObject_loadSpriteAndSetAnim_80E7718(void) {
 
 /* ── object_waitTimerThenFree ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_object_waitTimerThenFree;
+typedef struct {
+    u32 return_value;
+    u32 second_result;
+    u32 third_result;
+    u32 fourth_result;
+    u32 object_addr;
+    bool z, n, c, v;
+} call_object_freeMemory_result_object_waitTimerThenFree;
 /* register form: generated wrapper: object_freeMemory has no typed C interface yet */
 static inline call_object_freeMemory_result_object_waitTimerThenFree call_object_freeMemory_object_waitTimerThenFree(u32 r5) {
     R5 = r5;
@@ -18824,10 +18831,15 @@ static inline call_object_freeMemory_result_object_waitTimerThenFree call_object
     return (call_object_freeMemory_result_object_waitTimerThenFree){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Operands for the flag-setting add: U32_ALL_ONES_object_waitTimerThenFree + 1 carries out with no signed overflow. */
+#define U32_ALL_ONES_object_waitTimerThenFree 0xFFFFFFFF
+#define SIGN_BIT_S32 0x80000000
+#define S32_MAX_VALUE_object_waitTimerThenFree 0x7FFFFFFF
+
 /* Flags to leave on return: C and V come from adding cv_lhs + cv_rhs,
  * then N and Z are taken from nz_value. */
 typedef struct {
-    u32 r0;
+    u32 return_value;
     u32 cv_lhs;
     u32 cv_rhs;
     u32 nz_value;
@@ -18835,8 +18847,7 @@ typedef struct {
 
 /* Count down the object's timer (loaded from Param1 on the first frame) and
  * free the object once the timer runs out. */
-static WaitTimerResult wait_timer_then_free(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitTimerResult wait_timer_then_free(u32 object_addr, BattleObject *object) {
     WaitTimerResult result;
     u32 timer;
 
@@ -18850,31 +18861,31 @@ static WaitTimerResult wait_timer_then_free(u32 object_addr) {
 
     if (timer >= 1) {
         /* Still waiting: flags of `timer - 1` (carry set, no overflow). */
-        result.r0 = timer - 1;
-        result.cv_lhs = 0xFFFFFFFF;
+        result.return_value = timer - 1;
+        result.cv_lhs = U32_ALL_ONES_object_waitTimerThenFree;
         result.cv_rhs = 1;
         result.nz_value = timer - 1;
     } else {
         /* Time's up: pass on what object_freeMemory returned, flags included. */
         call_object_freeMemory_result_object_waitTimerThenFree freed = call_object_freeMemory_object_waitTimerThenFree(object_addr);
 
-        result.r0 = freed.r0;
+        result.return_value = freed.return_value;
         if (freed.v) {
-            result.cv_lhs = freed.c ? 0x80000000 : 0x7FFFFFFF;
-            result.cv_rhs = freed.c ? 0x80000000 : 1;
+            result.cv_lhs = freed.c ? SIGN_BIT_S32 : S32_MAX_VALUE_object_waitTimerThenFree;
+            result.cv_rhs = freed.c ? SIGN_BIT_S32 : 1;
         } else {
-            result.cv_lhs = freed.c ? 0xFFFFFFFF : 0;
+            result.cv_lhs = freed.c ? U32_ALL_ONES_object_waitTimerThenFree : 0;
             result.cv_rhs = freed.c ? 1 : 0;
         }
-        result.nz_value = freed.z ? 0 : (freed.n ? 0x80000000 : 1);
+        result.nz_value = freed.z ? 0 : (freed.n ? SIGN_BIT_S32 : 1);
     }
     return result;
 }
 
 /* object_waitTimerThenFree(r5 = object) -> r0, flags */
 Next object_waitTimerThenFree(void) {
-    WaitTimerResult result = wait_timer_then_free(R5);
-    R0 = result.r0;
+    WaitTimerResult result = wait_timer_then_free(R5, G(BattleObject, R5));
+    R0 = result.return_value;
     SET_FLAGS_ADD(result.cv_lhs, result.cv_rhs);
     SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();

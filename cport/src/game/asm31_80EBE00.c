@@ -893,8 +893,10 @@ Next ai_attackCleanupWait(void) {
 
 /* ── sub_80EC0E6 ── */
 /* Call an attack-step handler through its code address.
- * The handler gets the step offset in r0 and its own address in r1, as in the original. */
-static void call_attack_step_handler_sub_80EC0E6(u32 step, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+ * The handler is looked up in the ROM jump table by the step offset; it gets the step offset
+ * as its first argument and its own address as its second, as in the original. */
+static void call_attack_step_handler_sub_80EC0E6(u32 step) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80EC0F8 + step); /* no struct: ROM jump table of attack-step handlers */
     R0 = step;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -902,19 +904,17 @@ static void call_attack_step_handler_sub_80EC0E6(u32 step, u32 handler) { /* reg
 
 /* Run the current step of a multishot attack: set the charge, fire the shots,
  * then wait out the recovery. */
-static void run_multishot_attack_step(u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void run_multishot_attack_step(AIAttackVars *attack_vars) {
     /* Despite its name, this field holds the step as a byte offset into the handler table:
      * 0 = battle_aiSetAttackCharge, 4 = ai_stepMultishotAttack, 8 = ai_attackRecoverWait */
     u32 step = attack_vars->HitElement;
-    u32 handler = LD32(A_off_80EC0F8 + step);
 
-    call_attack_step_handler_sub_80EC0E6(step, handler);
+    call_attack_step_handler_sub_80EC0E6(step);
 }
 
 /* sub_80EC0E6(r7 = AI attack vars); registers and flags are whatever the step handler leaves */
 Next sub_80EC0E6(void) {
-    run_multishot_attack_step(R7);
+    run_multishot_attack_step(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -42651,43 +42651,50 @@ Next ai_attackCommitMoveStep(void) {
 }
 
 /* ── aiAttack_tickMoveTimerAndResume_80F88BC ── */
+/* ObjectFlags1 bits the attack clears when a move step ends (the flag's game meaning is not identified yet). */
+enum {
+    STEP_END_CLEAR_FLAGS = 0x40,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_sub_80F88BC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline void call_object_clearFlag_sub_80F88BC(u32 flag_bits, u32 battle_object_addr) {
+    R0 = flag_bits;
+    R5 = battle_object_addr;
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_80F88BC;
+typedef struct { u32 new_flags, aux; } call_object_setFlag1_result_sub_80F88BC;
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_sub_80F88BC call_object_setFlag1_sub_80F88BC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline call_object_setFlag1_result_sub_80F88BC call_object_setFlag1_sub_80F88BC(u32 flag_bits, u32 battle_object_addr) {
+    R0 = flag_bits;
+    R5 = battle_object_addr;
     GUEST_CALL(object_setFlag1);
     return (call_object_setFlag1_result_sub_80F88BC){ R1, R2 };
 }
 
-/* Count down the attack's step timer. When it runs out, update the object's
- * flags (clear 0x40, set "currently moving") and store 0xC in HitElement.
- * object = battle object (r5), vars = its AI attack variables (r7). */
-static void finish_step_when_timer_expires(u32 object, u32 vars_addr) {
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
-    s32 timer = (s32)vars->StepTimer - 1;
+/* Count down the attack's step timer. When it runs out, update the battle object's
+ * flags (clear STEP_END_CLEAR_FLAGS, set "currently moving") and set the AI attack's
+ * HitElement to AI_ATTACK_STEP_INTRO. */
+static void finish_step_when_timer_expires(u32 battle_object_addr, AIAttackVars *vars) {
+    s32 remaining = vars->StepTimer - 1;
 
-    vars->StepTimer = timer;
-    if (timer > 0)
+    vars->StepTimer = remaining;
+    if (remaining > 0)
         return;
 
-    call_object_clearFlag_sub_80F88BC(0x40, object);
-    call_object_setFlag1_sub_80F88BC(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    ST16(vars_addr + oAIAttackVars_HitElement, 0xC);
+    call_object_clearFlag_sub_80F88BC(STEP_END_CLEAR_FLAGS, battle_object_addr);
+    call_object_setFlag1_sub_80F88BC(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, battle_object_addr);
+
+    /* The original stores 16 bits at HitElement, which also clears AttackElement. */
+    vars->HitElement = AI_ATTACK_STEP_INTRO;
+    vars->AttackElement = 0;
 }
 
-/* aiAttack_tickMoveTimerAndResume_80F88BC(r5 = battle object, r7 = AI attack vars)
- * r1 is whatever object_setFlag1 leaves there (unchanged while the timer runs). */
+/* aiAttack_tickMoveTimerAndResume_80F88BC: the battle object and the AI attack vars are
+ * passed in; the result register is left as the callee set it (unchanged while the timer runs). */
 Next aiAttack_tickMoveTimerAndResume_80F88BC(void) {
-    finish_step_when_timer_expires(R5, R7);
+    finish_step_when_timer_expires(R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
