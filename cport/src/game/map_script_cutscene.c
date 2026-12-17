@@ -1906,7 +1906,7 @@ Next MapScriptCutsceneCmd_do_pet_effect(void) {
 
 /* ── MapScriptCmd_run_or_end_secondary_continuous_map_script ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_continuous_map_script;
+typedef struct { u32 opcode; u32 scriptPos; } call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_continuous_map_script;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_continuous_map_script call_ReadMapScriptByte_MapScriptCmd_run_or_end_secondary_continuous_map_script(u32 r6, u32 r7) {
     R6 = r6;
@@ -1915,7 +1915,7 @@ static inline call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_co
     return (call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_continuous_map_script){ R4, R7 };
 }
 
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script;
+typedef struct { u32 scriptPtr; u32 offset; u32 scriptPos; } call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script call_ReadMapScriptWord_MapScriptCmd_run_or_end_secondary_continuous_map_script(u32 r6, u32 r7) {
     R6 = r6;
@@ -1924,24 +1924,38 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_co
     return (call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script){ R4, R6, R7 };
 }
 
+/* Byte offset of the command opcode, and the operand offset of a pointer command's word. */
+enum {
+    SECONDARY_SCRIPT_OPCODE_OFFSET = 1,
+    SECONDARY_SCRIPT_POINTER_OPERAND_OFFSET = 2,
+    SECONDARY_SCRIPT_END_CMD_SIZE = 2,
+    SECONDARY_SCRIPT_SET_POINTER_CMD_SIZE = 6,
+};
+
 /* Run the secondary continuous map script's current command. Opcode 1 ends the script: the
  * stored script pointer is cleared and the read position skips 2 bytes. Any other opcode is a
  * 32-bit script pointer that is stored, and the read position skips 6 bytes.
  * Returns the new script read position. */
 static u32 run_or_end_secondary_continuous_map_script(MapScriptState *mapScriptState, u32 scriptPos) {
-    call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_continuous_map_script opcode = call_ReadMapScriptByte_MapScriptCmd_run_or_end_secondary_continuous_map_script(1, scriptPos);
-    if (opcode.r4 == 1) {
+    call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_continuous_map_script cmd =
+        call_ReadMapScriptByte_MapScriptCmd_run_or_end_secondary_continuous_map_script(SECONDARY_SCRIPT_OPCODE_OFFSET, scriptPos);
+
+    /* command 1: end the secondary continuous script */
+    if (cmd.opcode == 1) {
         mapScriptState->SecondaryContinuousMapScriptPtr = 0;
-        return opcode.r7 + 2;
+        return cmd.scriptPos + SECONDARY_SCRIPT_END_CMD_SIZE;
     }
 
-    call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script scriptPtr = call_ReadMapScriptWord_MapScriptCmd_run_or_end_secondary_continuous_map_script(2, opcode.r7);
-    mapScriptState->SecondaryContinuousMapScriptPtr = scriptPtr.r4;
-    return scriptPtr.r7 + 6;
+    /* any other command: store the 32-bit script pointer that follows */
+    call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script scriptPtr =
+        call_ReadMapScriptWord_MapScriptCmd_run_or_end_secondary_continuous_map_script(SECONDARY_SCRIPT_POINTER_OPERAND_OFFSET, cmd.scriptPos);
+    mapScriptState->SecondaryContinuousMapScriptPtr = scriptPtr.scriptPtr;
+    return scriptPtr.scriptPos + SECONDARY_SCRIPT_SET_POINTER_CMD_SIZE;
 }
 
-/* MapScriptCmd_run_or_end_secondary_continuous_map_script: r5 = map script state, r7 = script
- * read position. Returns the new read position in r7; r0 = 1 and flags follow it. */
+/* MapScriptCmd_run_or_end_secondary_continuous_map_script: the map script state is the object
+ * at R5 and the script read position is in R7. Returns the new read position in R7; R0 = 1 and
+ * the flags follow it. */
 Next MapScriptCmd_run_or_end_secondary_continuous_map_script(void) {
     R7 = run_or_end_secondary_continuous_map_script(G(MapScriptState, R5), R7);
     R0 = 1;
@@ -4427,13 +4441,16 @@ Next CutsceneCmd_chatbox_cmd_8037a70(void) {
  *   - reads a 2-byte value from the script: the chatbox flag id,
  *   - reads a 1-byte value from the script: the set/clear selector
  *     (1 clears the flag, anything else sets it),
- *   - advances the script cursor (r7) by 3 bytes and answers 1.
- * ReadMapScriptByte takes the value width in r6 and returns the value in r4,
- * preserving r0-r2 and r7; the id stays in r0 for the chatbox call.
+ *   - advances the script cursor by the command's size and answers 1.
+ * ReadMapScriptByte takes the value width and returns the value read.
  */
+
+/* script bytes consumed by the command: 2-byte flag id + 1-byte selector */
+enum { CHATBOX_FLAG_CMD_SIZE = 3 };
+
 struct ChatboxFlagCmdResult {
-    u32 mode;        /* second byte read: set/clear selector (r4 afterwards) */
-    u32 script_ptr;  /* script cursor after the command (r7 afterwards) */
+    u32 mode;        /* second byte read: set/clear selector */
+    u32 script_ptr;  /* script cursor after the command */
 };
 
 /* register form: calls ReadMapScriptByte outside this file, which has no typed C interface yet */
@@ -4470,14 +4487,14 @@ static void run_chatbox_flag_command(u32 script_ptr, struct ChatboxFlagCmdResult
         set_chatbox_flag(flag_id);
 
     out->mode = mode;
-    out->script_ptr = script_ptr + 3;
+    out->script_ptr = script_ptr + CHATBOX_FLAG_CMD_SIZE;
 }
 
 /* inputs: r1 r2 r7 lr -> outputs: nz c v r0 r1 r2 r4 r6 r7 lr */
 Next CutsceneCmd_set_or_clear_chatbox_flags(void) {
     struct ChatboxFlagCmdResult res;
     run_chatbox_flag_command(R7, &res);
-    SET_FLAGS_ADD(R7, 3);      /* add r7, #3 supplies c/v ... */
+    SET_FLAGS_ADD(R7, CHATBOX_FLAG_CMD_SIZE);  /* add r7, #3 supplies c/v ... */
     R7 = res.script_ptr;
     R4 = res.mode;
     R0 = R6 = 1;               /* ... mov r0, #1 supplies n/z; r6 stays 1 from the 1-byte read */
@@ -6000,7 +6017,7 @@ Next MapScriptCutsceneCmd_sound_cmd_80380ea(void) {
 
 /* ── MapScriptCutsceneCmd_sound_cmd_803810e ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e;
+typedef struct { u32 value, script_pos; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(u32 r6, u32 r7) {
     R6 = r6;
@@ -6009,7 +6026,7 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_80381
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e){ R4, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sound_dispatchCueHandler_800068A_result;
+typedef struct { u32 handler_result, handler_context, cue_id, handler_arg, scratch, script_pos, toolkit; } call_sound_dispatchCueHandler_800068A_result;
 /* register form: generated wrapper: sound_dispatchCueHandler_800068A has no typed C interface yet */
 static inline call_sound_dispatchCueHandler_800068A_result call_sound_dispatchCueHandler_800068A(u32 r0, u32 r1) {
     R0 = r0;
@@ -6018,34 +6035,47 @@ static inline call_sound_dispatchCueHandler_800068A_result call_sound_dispatchCu
     return (call_sound_dispatchCueHandler_800068A_result){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
+enum {
+    SOUND_CMD_FIRST_ARG_OFFSET = 1,
+    SOUND_CMD_SECOND_ARG_OFFSET = 2,
+    SOUND_CMD_LENGTH = 3,          /* script bytes consumed after the sound cue */
+    BGM_INDICATOR_CHANGED = 0x63
+};
+
 /* Cutscene command: reads two script bytes, plays the sound cue they name,
- * then sets the BG music indicator to 0x63.
- * Returns the GameState pointer (left in r1) and the script position
- * advanced by 3 (r7 after the sound cue, plus 3). */
+ * then sets the BG music indicator to its "changed" value.
+ * Returns the GameState pointer, the script position advanced past the
+ * command, and the values the cue dispatch leaves for the caller. */
 typedef struct {
-    u32 game_state;
+    GameState *game_state;
     u32 script_pos;
+    u32 handler_result;
+    u32 cue_id;
 } CutsceneSoundCmdResult;
 
-static CutsceneSoundCmdResult map_script_cutscene_sound_cmd(u32 script_pos, u32 toolkit) {
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e first = call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(1, script_pos);
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e second = call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(2, first.r7);
+static CutsceneSoundCmdResult map_script_cutscene_sound_cmd(u32 script_pos) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e first =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(SOUND_CMD_FIRST_ARG_OFFSET, script_pos);
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e second =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(SOUND_CMD_SECOND_ARG_OFFSET, first.script_pos);
 
-    /* The cue handler takes the second byte as r0 and the first as r1. */
+    /* The cue handler takes the second byte first and the first byte second. */
     call_sound_dispatchCueHandler_800068A_result sound =
-        call_sound_dispatchCueHandler_800068A(second.r4, first.r4);
+        call_sound_dispatchCueHandler_800068A(second.value, first.value);
 
     /* Read the game state after the cue, as the original does. */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_BGMusicIndicator, 0x63);
+    GameState *state = eToolkit.GameStatePtr;
+    state->BGMusicIndicator = BGM_INDICATOR_CHANGED;
 
-    CutsceneSoundCmdResult result = { game_state, sound.r7 + 3 };
+    CutsceneSoundCmdResult result = { state, sound.script_pos + SOUND_CMD_LENGTH, sound.handler_result, sound.cue_id };
     return result;
 }
 
 Next MapScriptCutsceneCmd_sound_cmd_803810e(void) {
-    CutsceneSoundCmdResult result = map_script_cutscene_sound_cmd(R7, R10);
-    R1 = result.game_state;
+    CutsceneSoundCmdResult result = map_script_cutscene_sound_cmd(R7);
+    R1 = (u32)(uintptr_t)result.game_state;
+    R2 = result.handler_result;
+    R4 = result.cue_id;
     R7 = result.script_pos;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
@@ -6353,7 +6383,7 @@ Next CutsceneCmd_start_fixed_battle(void) {
 
 /* ── MapScriptCutsceneCmd_init_eStruct200a6a0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_init_eStruct200a6a0;
+typedef struct { u32 value, offset, cursor; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_init_eStruct200a6a0;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_init_eStruct200a6a0 call_ReadMapScriptWord_MapScriptCutsceneCmd_init_eStruct200a6a0(u32 r6, u32 r7) {
     R6 = r6;
@@ -6362,7 +6392,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_init_eStruct200
     return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_init_eStruct200a6a0){ R4, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r7; } call_Initialize_eStruct200a6a0_result;
+typedef struct { u32 first_out, second_out, third_out, fourth_out, fifth_out, cursor; } call_Initialize_eStruct200a6a0_result;
 /* register form: generated wrapper: Initialize_eStruct200a6a0 has no typed C interface yet */
 static inline call_Initialize_eStruct200a6a0_result call_Initialize_eStruct200a6a0(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -6372,29 +6402,37 @@ static inline call_Initialize_eStruct200a6a0_result call_Initialize_eStruct200a6
     return (call_Initialize_eStruct200a6a0_result){ R1, R2, R3, R4, R5, R7 };
 }
 
-/* Reads the three script words at command offsets 1, 5 and 9, runs the cutscene
+/* Offsets of the three script words inside the command, and the command's total size. */
+enum {
+    CUTSCENE_INIT_FIRST_WORD_OFFSET = 1,
+    CUTSCENE_INIT_SECOND_WORD_OFFSET = 5,
+    CUTSCENE_INIT_THIRD_WORD_OFFSET = 9,
+    CUTSCENE_INIT_COMMAND_SIZE = 0xD
+};
+
+/* Reads the three script words of the command, runs the cutscene
  * initializer with them, and returns the script cursor after the command:
- * the cursor the initializer leaves behind, plus 0xD. */
+ * the cursor the initializer leaves behind, plus the command size. */
 static u32 run_cutscene_init_command(u32 script_cursor) {
     call_ReadMapScriptWord_result_MapScriptCutsceneCmd_init_eStruct200a6a0 word;
     u32 first_arg, second_arg, third_arg;
     call_Initialize_eStruct200a6a0_result init;
 
-    word = call_ReadMapScriptWord_MapScriptCutsceneCmd_init_eStruct200a6a0(1, script_cursor);
-    first_arg = word.r4;
-    script_cursor = word.r7;
+    word = call_ReadMapScriptWord_MapScriptCutsceneCmd_init_eStruct200a6a0(CUTSCENE_INIT_FIRST_WORD_OFFSET, script_cursor);
+    first_arg = word.value;
+    script_cursor = word.cursor;
 
-    word = call_ReadMapScriptWord_MapScriptCutsceneCmd_init_eStruct200a6a0(5, script_cursor);
-    second_arg = word.r4;
-    script_cursor = word.r7;
+    word = call_ReadMapScriptWord_MapScriptCutsceneCmd_init_eStruct200a6a0(CUTSCENE_INIT_SECOND_WORD_OFFSET, script_cursor);
+    second_arg = word.value;
+    script_cursor = word.cursor;
 
-    word = call_ReadMapScriptWord_MapScriptCutsceneCmd_init_eStruct200a6a0(9, script_cursor);
-    third_arg = word.r4;
-    script_cursor = word.r7;
+    word = call_ReadMapScriptWord_MapScriptCutsceneCmd_init_eStruct200a6a0(CUTSCENE_INIT_THIRD_WORD_OFFSET, script_cursor);
+    third_arg = word.value;
+    script_cursor = word.cursor;
 
-    /* The initializer's results (r1..r5, r7) are left in the guest registers by its wrapper. */
+    /* The initializer's other results are left in the guest registers by its wrapper. */
     init = call_Initialize_eStruct200a6a0(first_arg, second_arg, third_arg);
-    return init.r7 + 0xD;
+    return init.cursor + CUTSCENE_INIT_COMMAND_SIZE;
 }
 
 /* MapScriptCutsceneCmd_init_eStruct200a6a0: thin adapter.
@@ -6909,13 +6947,26 @@ Next CutsceneCmd_navi_cmd_80340f6(void) {
 }
 
 /* ── CutsceneCmd_change_navi_maybe_80382fe ── */
+/* Cutscene command: switch the PET navi to the one the map script names,
+ * reload its base stats and stat boosts, refill its HP, and advance the
+ * script cursor past the bytes this command consumed.
+ * The callees have no typed interface yet, so their call_ wrappers stay in
+ * register form. The navi index is only read here, not returned: the
+ * original's final R4 comes from SetCurNaviHPToFull, which the wrapper
+ * already leaves there. */
+
+enum { CHANGE_NAVI_CMD_SIZE = 2 };   /* script bytes this command consumes */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 has no typed C interface yet */
 static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
     GUEST_CALL(writeCurPETNaviToS2001c04_Unk07_80010c6);
 }
 
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe;
+typedef struct {
+    u32 script_byte;               /* byte read from the script */
+    u32 script_cursor_leftover;
+} call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe call_ReadMapScriptByte_CutsceneCmd_change_navi_maybe_80382fe(u32 r6, u32 r7) {
     R6 = r6;
@@ -6924,15 +6975,23 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382f
     return (call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe){ R4, R7 };
 }
 
-typedef struct { u32 r3; } call_SetCurPETNavi_result;
 /* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
-static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) {
+typedef struct { u32 setter_leftover; } call_SetCurPETNavi_result;
+static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) { /* register form: calls SetCurPETNavi, which has no typed C interface yet (noted by the tool) */
     R0 = r0;
     GUEST_CALL(SetCurPETNavi);
     return (call_SetCurPETNavi_result){ R3 };
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviBaseStats_8120df0_result;
+typedef struct {
+    u32 base_leftover_a, base_leftover_b;
+    u32 stats_word_0, stats_word_1, stats_word_2, stats_word_3;
+    u32 base_leftover_c;
+    u32 stats_word_4;
+    u32 toolkit_leftover;
+    u32 stats_word_5, stats_word_6;
+    bool carry_out, overflow_out;
+} call_reloadCurNaviBaseStats_8120df0_result;
 /* register form: generated wrapper: reloadCurNaviBaseStats_8120df0 has no typed C interface yet */
 static inline call_reloadCurNaviBaseStats_8120df0_result call_reloadCurNaviBaseStats_8120df0(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     R5 = r5;
@@ -6944,7 +7003,15 @@ static inline call_reloadCurNaviBaseStats_8120df0_result call_reloadCurNaviBaseS
     return (call_reloadCurNaviBaseStats_8120df0_result){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
+typedef struct {
+    u32 boost_leftover_a, boost_leftover_b;
+    u32 boost_word_0, boost_word_1, boost_word_2, boost_word_3;
+    u32 boost_leftover_c;
+    u32 boost_word_4;
+    u32 toolkit_leftover_b;
+    u32 boost_word_5, boost_word_6;
+    bool carry_out, overflow_out;
+} call_reloadCurNaviStatBoosts_813c3ac_result;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
 static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -6958,37 +7025,47 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStat
     return (call_reloadCurNaviStatBoosts_813c3ac_result){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_SetCurNaviHPToFull_result;
 /* register form: generated wrapper: SetCurNaviHPToFull has no typed C interface yet */
-static inline call_SetCurNaviHPToFull_result call_SetCurNaviHPToFull(void) {
+typedef struct {
+    u32 refill_leftover_a, refill_leftover_b, refill_leftover_c, refill_leftover_d;
+    u32 refill_leftover_e, refill_leftover_f;
+    u32 cursor_after_refill;
+} call_SetCurNaviHPToFull_result;
+static inline call_SetCurNaviHPToFull_result call_SetCurNaviHPToFull(void) { /* register form: calls SetCurNaviHPToFull, which has no typed C interface yet (noted by the tool) */
     GUEST_CALL(SetCurNaviHPToFull);
     return (call_SetCurNaviHPToFull_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
 /* Swap in the navi chosen by the map script, reload its stats and boosts,
- * refill its HP, and advance the script cursor by 2.
- * Returns the new script cursor (r7). */
-static u32 change_navi_and_refill_hp(u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+ * refill its HP, and advance the script cursor past this command.
+ * Returns the new script cursor. */
+static u32 change_navi_and_refill_hp(u32 base_arg_a, u32 script_cursor,
+                                     u32 base_arg_b, u32 base_arg_c,
+                                     u32 base_arg_d, u32 base_arg_e) {
     call_writeCurPETNaviToS2001c04_Unk07_80010c6();
 
-    /* Read the navi index from the script (r6 = 1 selects the byte) */
-    call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe script = call_ReadMapScriptByte_CutsceneCmd_change_navi_maybe_80382fe(1, r7);
-    call_SetCurPETNavi(script.r4);
+    /* Read the navi index from the script (offset 1 selects the byte) */
+    call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382fe script =
+        call_ReadMapScriptByte_CutsceneCmd_change_navi_maybe_80382fe(1, script_cursor);
+    call_SetCurPETNavi(script.script_byte);
 
     /* Reload base stats, then the stat boosts layered on top of them */
     call_reloadCurNaviBaseStats_8120df0_result base =
-        call_reloadCurNaviBaseStats_8120df0(r5, r8, r9, r11, r12);
-    call_reloadCurNaviStatBoosts_813c3ac(base.r4, base.r5, base.r6, base.r7,
-                                         base.r9, base.r11, base.r12);
+        call_reloadCurNaviBaseStats_8120df0(base_arg_a, base_arg_b, base_arg_c,
+                                            base_arg_d, base_arg_e);
+    call_reloadCurNaviStatBoosts_813c3ac(base.stats_word_0, base.stats_word_1,
+                                         base.stats_word_2, base.stats_word_3,
+                                         base.stats_word_4, base.stats_word_5,
+                                         base.stats_word_6);
 
     call_SetCurNaviHPToFull();
 
-    /* Advance the script cursor past the two bytes this command consumed */
+    /* Advance the script cursor past the bytes this command consumed */
     call_SetCurNaviHPToFull_result hp = call_SetCurNaviHPToFull();
-    return hp.r7 + 2;
+    return hp.cursor_after_refill + CHANGE_NAVI_CMD_SIZE;
 }
 
-/* CutsceneCmd_change_navi_maybe_80382fe: returns r0 = 1, flags from that result. */
+/* CutsceneCmd_change_navi_maybe_80382fe: returns 1, flags from that result. */
 Next CutsceneCmd_change_navi_maybe_80382fe(void) {
     R7 = change_navi_and_refill_hp(R5, R7, R8, R9, R11, R12);
     R0 = 1;
@@ -6998,23 +7075,26 @@ Next CutsceneCmd_change_navi_maybe_80382fe(void) {
 
 /* ── MapScriptCutsceneCmd_add_mail_range ── */
 /* Cutscene script command "add mail range": queue a run of mails into the
- * inbox.  The dispatcher hands the script cursor (this command's position in
- * the script) in r7 and its leftover in r0; the operand readers are given
- * that same cursor every time and never advance it -- the cursor moves only
- * by the final +4 that steps past this 4-byte command.
+ * inbox. The command's position in the script is the cursor. The operand
+ * readers get that same cursor every time and never advance it; the cursor
+ * moves only by the final step past this command.
  *
- * The readers (ReadMapScriptHalfword/Byte) take an argument in r0, an
- * operand selector in r6 and the cursor in r7, and they do NOT preserve r4:
- * the halfword read (whose own result in r0 is discarded) leaves a working
- * value in r4 that is handed to the byte read in r0, and the byte read
- * leaves the length of the mail run in r4.  The entry value of r4 is never
- * used.  The loop tests after the first mail, so one mail is queued even
- * for a zero length.  r1/r2 are command outputs only as leftovers of the
- * last addMail call and are left alone here. */
+ * The halfword read's own value is discarded, but its second output is a
+ * working value that the byte read receives as its argument. The byte read
+ * yields the id of the first mail and leaves the run length beside it. The
+ * loop tests after the first mail, so one mail is queued even for a zero
+ * length. */
+
+/* Operand selector for the first mail id, and the size of this command in
+ * the script in bytes. */
+enum {
+    MAIL_RANGE_FIRST_ID_OPERAND = 3,
+    MAIL_RANGE_CMD_BYTES = 4
+};
 
 typedef struct {
-    s32 mailsLeft;     /* final r4: the run counter once the loop is done */
-    u32 scriptCursor;  /* final r7: the cursor stepped past this command */
+    s32 mailsLeft;     /* the run counter once the loop is done */
+    u32 scriptCursor;  /* the cursor stepped past this command */
 } MailRangeResult;
 
 /* register form: calls ReadMapScriptHalfword outside this file, which has no typed C interface yet */
@@ -7056,8 +7136,8 @@ static MailRangeResult add_mail_range(u32 commandArg, u32 scriptCursor) {
     /* operand 1: a halfword the command does not use */
     workingValue = read_map_script_halfword_MapScriptCutsceneCmd_add_mail_range(commandArg, 1, scriptCursor);
 
-    /* operand 2: the id of the first mail of the run */
-    mailId = read_map_script_byte_MapScriptCutsceneCmd_add_mail_range(workingValue, 3, scriptCursor, &runLength);
+    /* the id of the first mail of the run; the byte read also yields the run length */
+    mailId = read_map_script_byte_MapScriptCutsceneCmd_add_mail_range(workingValue, MAIL_RANGE_FIRST_ID_OPERAND, scriptCursor, &runLength);
 
     /* queue mailId, mailId + 1, ... (always at least one mail) */
     do {
@@ -7066,7 +7146,7 @@ static MailRangeResult add_mail_range(u32 commandArg, u32 scriptCursor) {
     } while (--runLength > 0);
 
     result.mailsLeft = runLength;
-    result.scriptCursor = scriptCursor + 4;   /* skip the rest of the command */
+    result.scriptCursor = scriptCursor + MAIL_RANGE_CMD_BYTES;   /* skip the rest of the command */
     return result;
 }
 
@@ -7379,7 +7459,7 @@ Next CutsceneCmd_flag_cmd_8038466(void) {
 
 /* ── MapScriptCutsceneCmd_add_request_range ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range;
+typedef struct { u32 value, script_cursor; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range;
 /* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
 static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range call_ReadMapScriptHalfword_MapScriptCutsceneCmd_add_request_range(u32 r6, u32 r7) {
     R6 = r6;
@@ -7388,7 +7468,7 @@ static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request
     return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range){ R4, R7 };
 }
 
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_add_request_range;
+typedef struct { u32 value, script_cursor; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_add_request_range;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_add_request_range call_ReadMapScriptByte_MapScriptCutsceneCmd_add_request_range(u32 r6, u32 r7) {
     R6 = r6;
@@ -7397,7 +7477,7 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_add_request_ran
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_add_request_range){ R4, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r7; } call_reqBBS_addRequest_813F9A0_result;
+typedef struct { u32 result_a, result_b, result_c, script_cursor; } call_reqBBS_addRequest_813F9A0_result;
 /* register form: generated wrapper: reqBBS_addRequest_813F9A0 has no typed C interface yet */
 static inline call_reqBBS_addRequest_813F9A0_result call_reqBBS_addRequest_813F9A0(u32 r0) {
     R0 = r0;
@@ -7405,57 +7485,60 @@ static inline call_reqBBS_addRequest_813F9A0_result call_reqBBS_addRequest_813F9
     return (call_reqBBS_addRequest_813F9A0_result){ R1, R2, R3, R7 };
 }
 
+enum {
+    REQUEST_COUNT_OPERAND_OFFSET = 3,   /* the count byte sits 3 bytes into the command */
+    REQUEST_RANGE_CMD_SIZE = 4,         /* the whole command is 4 bytes: skip it */
+};
+
 /* MapScriptCutsceneCmd_add_request_range.
  * Script operands: a halfword (first request id) and a byte (count).
  * Queues `count` requests starting at the first id, then skips the
  * 4 bytes of the command. The loop runs at least once: a count of 0
- * still queues one request, and the flags come from the last value
- * that was decremented.
+ * still queues one request.
  */
 typedef struct {
-    u32 r1, r2, r3, r4, r7;
-} RequestRangeRegs;
+    u32 last_result_a, last_result_b, last_result_c;   /* the last request's result words */
+    u32 remaining;                                     /* final counter */
+    u32 script_cursor;                                 /* advanced cursor */
+} RequestRangeResult;
 
-static RequestRangeRegs queue_request_range(u32 cursor) {
-    RequestRangeRegs out;
+static RequestRangeResult queue_request_range(u32 cursor) {
+    RequestRangeResult out;
     call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_add_request_range first = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_add_request_range(1, cursor);
-    u32 first_id = first.r4;
-    cursor = first.r7;
+    u32 first_id = first.value;
+    cursor = first.script_cursor;
 
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_add_request_range count = call_ReadMapScriptByte_MapScriptCutsceneCmd_add_request_range(3, cursor);
-    cursor = count.r7;
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_add_request_range count = call_ReadMapScriptByte_MapScriptCutsceneCmd_add_request_range(REQUEST_COUNT_OPERAND_OFFSET, cursor);
+    cursor = count.script_cursor;
 
-    /* The loop counter lives in r4; the id advances from the halfword value. */
-    u32 remaining = count.r4;
+    /* The counter runs down once per request; the id goes up by one each time. */
+    u32 remaining = count.value;
     u32 id = first_id;
     call_reqBBS_addRequest_813F9A0_result last;
-    s32 before;
     do {
         last = call_reqBBS_addRequest_813F9A0(id);
-        cursor = last.r7;
-        id = id + 1;
-        before = remaining;
-        remaining = remaining - 1;
-    } while (before > 1);
+        cursor = last.script_cursor;
+        id++;
+    } while (remaining-- > 1);
 
-    out.r1 = last.r1;
-    out.r2 = last.r2;
-    out.r3 = last.r3;
-    out.r4 = remaining;
-    out.r7 = cursor + 4;   /* skip the rest of the command's operands */
+    out.last_result_a = last.result_a;
+    out.last_result_b = last.result_b;
+    out.last_result_c = last.result_c;
+    out.remaining = remaining;
+    out.script_cursor = cursor + REQUEST_RANGE_CMD_SIZE;   /* skip the rest of the command's operands */
     return out;
 }
 
-/* MapScriptCutsceneCmd_add_request_range: r7 = script cursor on entry.
- * Returns r1-r3 from the last queued request, r4 = final counter, r7 = advanced cursor.
+/* MapScriptCutsceneCmd_add_request_range: takes the script cursor as its argument.
+ * Returns the last request's result words, the final counter and the advanced cursor.
  * The result is always 1, so N=0 and Z=0. */
 Next MapScriptCutsceneCmd_add_request_range(void) {
-    RequestRangeRegs out = queue_request_range(R7);
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
-    R4 = out.r4;
-    R7 = out.r7;
+    RequestRangeResult out = queue_request_range(R7);
+    R1 = out.last_result_a;
+    R2 = out.last_result_b;
+    R3 = out.last_result_c;
+    R4 = out.remaining;
+    R7 = out.script_cursor;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

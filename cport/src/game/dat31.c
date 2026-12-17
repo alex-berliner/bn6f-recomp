@@ -480,13 +480,15 @@ Next battle_getAttackTargetCountByNameRange(void) {
  *   8: sub_810D8EA
  *  12: genericAI_exitAttackStateAfterDelay_81097BA */
 
-/* Call one step handler of the jump table at its code address.
- * The handlers work on the caller's live registers (r2 r4 r5 r6 r7 r10 ...)
- * and leave their results in r1 r3 r5 r8-r12, which pass straight through. */
-static void call_attack_step_handler_sub_810D7E4(u32 stepOffset, u32 handler) {
+/* Look up the step handler in the jump table and call it at its code address.
+ * The handlers work on the caller's live registers and leave their results
+ * in the output registers, which pass straight through. */
+static void call_attack_step_handler_sub_810D7E4(u32 stepOffset) {
     /* register form: the original saves r6 around the jump-table call
-       (push {r6,lr} / pop {r6,pc}), so it must survive whatever the handler does */
+       (push {r6,lr} / pop {r6,pc}), so it must survive whatever the handler does;
+       the table is ROM data with no struct, so the lookup stays here */
     u32 savedR6 = R6;
+    u32 handler = LD32(A_off_810D7F8 + stepOffset);
     R0 = stepOffset;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -496,12 +498,11 @@ static void call_attack_step_handler_sub_810D7E4(u32 stepOffset, u32 handler) {
 /* Run the current step of this AI attack: look up its handler and call it. */
 static void run_attack_step_sub_810D7E4(AIAttackVars *attackVars) {
     u32 stepOffset = attackVars->HitElement;
-    u32 handler = LD32(A_off_810D7F8 + stepOffset);
-    call_attack_step_handler_sub_810D7E4(stepOffset, handler);
+    call_attack_step_handler_sub_810D7E4(stepOffset);
 }
 
-/* aiAttack_runCurrentStep_810D7E4(r7 = AI attack vars; r2 r4 r5 r6 r10 passed through to the step handler)
- * -> r1 r3 r5 r8-r12 as the handler leaves them */
+/* aiAttack_runCurrentStep_810D7E4(AI attack vars in R7; other live registers passed through to the step handler)
+ * -> outputs as the handler leaves them */
 Next aiAttack_runCurrentStep_810D7E4(void) {
     run_attack_step_sub_810D7E4(G(AIAttackVars, R7));
     RETURN_TO_CALLER();

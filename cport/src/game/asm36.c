@@ -5227,14 +5227,28 @@ static void call_813468C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 ptr, u32 fl
     R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
 }
 
-/* Invoke battleObject_updateShieldOrStatusEffect_813468C with fixed ROM-table parameters:
- * r0=0xF3, r1=0x16, r2=0, r3=0x11, r4=&byte_81331EC, r6=0x10000000.
- * r4-r7 are preserved (the original save/restores them via push/pop). */
+/* Fixed arguments of the beast status effect call, taken from the ROM table.
+ * Only the effect id is known to be the beast status effect; the other values have no name yet. */
+enum {
+    BEAST_STATUS_EFFECT_ID = 0xF3,      /* effect id: beast status */
+    BEAST_STATUS_PARAM_1 = 0x16,        /* effect parameter 1 (meaning not yet known) */
+    BEAST_STATUS_PARAM_3 = 0x11,        /* effect parameter 3 (meaning not yet known) */
+    BEAST_STATUS_FLAG = 0x10000000      /* effect flag (meaning not yet known) */
+};
+
+/* Apply the beast status effect overlay to the active battle object, using the fixed
+ * effect id, parameters and flag from the ROM table at byte_81331EC.
+ * The saved registers are restored by call_813468C. */
 static void invoke_813468C(void) {
-    call_813468C(0xF3, 0x16, 0, 0x11, A_byte_81331EC, 0x10000000);
+    call_813468C(BEAST_STATUS_EFFECT_ID,
+                 BEAST_STATUS_PARAM_1,
+                 0,
+                 BEAST_STATUS_PARAM_3,
+                 A_byte_81331EC,
+                 BEAST_STATUS_FLAG);
 }
 
-/* battleObject_runBeastStatusEffect_81345B0: preserve r4-r7 and tail-call battleObject_updateShieldOrStatusEffect_813468C with fixed arguments. */
+/* battleObject_runBeastStatusEffect_81345B0: run the beast status effect update with fixed arguments. */
 Next battleObject_runBeastStatusEffect_81345B0(void) {
     invoke_813468C();
     RETURN_TO_CALLER();
@@ -5693,27 +5707,35 @@ static inline void call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 
 
 /* copyBackgroundTiles_sub_813471C: 0813471C-08134740 THUMB, bn6f asm36.s:9397 */
 
-/* Copies a 32x32 background tile block. The byte at +0xD of the block selects
- * the wider 0x15-column source; the row count is always 2. The block pointer
- * is returned unchanged, since the original restores r5 on return. */
-static u32 copy_background_tiles_813471C(u32 block_ptr) {
-    u32 columns = 2;
-    u32 rows = 2;
+enum {
+    SMALL_SOURCE_COLUMNS = 2,   /* narrow source rectangle */
+    LARGE_SOURCE_COLUMNS = 0x15, /* wide source rectangle */
+    SOURCE_ROWS = 2,
+    TILE_BLOCK_INDEX = 0,
+    DEST_TILE_X = 8,
+    DEST_TILE_Y = 0x11
+};
 
-    if (LD8(block_ptr + 0xD) != 0)
-        columns = 0x15;
+/* Copies the background tiles for an object into tile block 0. A non-zero
+ * flag byte in the object selects the wide source rectangle. */
+static void copy_background_tiles_813471C(BattleObject *object) {
+    u32 columns = SMALL_SOURCE_COLUMNS;
 
-    call_CopyBackgroundTiles(columns, rows, 0, A_unk_203486C, 8, 0x11);
-    return block_ptr;
+    if (object->MoveSubState != 0)
+        columns = LARGE_SOURCE_COLUMNS;
+
+    call_CopyBackgroundTiles(columns, SOURCE_ROWS, TILE_BLOCK_INDEX, A_unk_203486C,
+                             DEST_TILE_X, DEST_TILE_Y);
 }
 
-/* copyBackgroundTiles_sub_813471C(r5 = block pointer) -> r5 (unchanged).
- * The original pushes and pops r4, so r4 is restored to its entry value
- * after the call, even though the call's arguments overwrote it. */
+/* copyBackgroundTiles_sub_813471C(r5 = object) -> r5 (unchanged).
+ * The callee overwrites r4 and r5 with its arguments, so both are restored. */
 Next copyBackgroundTiles_sub_813471C(void) {
-    u32 entry_r4 = R4;
-    R5 = copy_background_tiles_813471C(R5);
-    R4 = entry_r4;
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    copy_background_tiles_813471C(G(BattleObject, saved_r5));
+    R5 = saved_r5;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -11833,7 +11855,9 @@ Next battle_copyWorkBlockToBattleWork_813676C(void) {
 
 /* ── battle_copyTrackedTagsToWorkBuffer_813677C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c, v; } call_CopyBytes_result_sub_813677C;
+enum { TRACKED_TAGS_SIZE = 8 };   /* bytes of battle state tracked object tags */
+
+typedef struct { u32 bytes_left, last_read; bool c, v; } call_CopyBytes_result_sub_813677C;
 /* register form: generated wrapper: CopyBytes has no typed C interface yet */
 static inline call_CopyBytes_result_sub_813677C call_CopyBytes_sub_813677C(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -11843,9 +11867,9 @@ static inline call_CopyBytes_result_sub_813677C call_CopyBytes_sub_813677C(u32 r
     return (call_CopyBytes_result_sub_813677C){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Copy the 8-byte buffer at 0x2022B70 (battle state slot) to 0x2000090 (work buffer). */
+/* Copy the tracked object tags from the battle state (0x2022B70) to the work buffer (0x2000090). */
 void copy_state_to_work_buffer(void) {
-    call_CopyBytes_sub_813677C(A_eBattleState_TrackedObjectTags, A_unk_2000090, 8);
+    call_CopyBytes_sub_813677C(A_eBattleState_TrackedObjectTags, A_unk_2000090, TRACKED_TAGS_SIZE);
 }
 
 /* battle_copyTrackedTagsToWorkBuffer_813677C() -> void */
@@ -15840,8 +15864,14 @@ static inline u32 call_sub_8138750(void) {
 }
 
 /* register form: the mode handlers are reached through a jump table and take the
- * scene state pointer in r5, which they (and this function's caller) see afterwards. */
-static void call_credits_mode_handler(u32 handler, u32 mode_offset, u32 scene_state) {
+ * scene state pointer in r5, which they (and this function's caller) see afterwards.
+ * The mode byte and the table entry are read here, right before the jump, because
+ * neither has a struct type in the headers (no struct: scene state block, first byte
+ * is the mode, already scaled: 0, 4 or 8; and the mode handler jump table). */
+static void call_credits_mode_handler(u32 scene_state) {
+    u32 mode_offset = LD8(scene_state);
+    u32 handler = LD32(A_JumpTable81382C4 + mode_offset);
+
     R0 = handler;
     R1 = mode_offset;
     R5 = scene_state;
@@ -15851,10 +15881,8 @@ static void call_credits_mode_handler(u32 handler, u32 mode_offset, u32 scene_st
 /* Run one step of the credits scene according to its current mode. */
 static void run_credits_scene_mode(void) {
     u32 scene_state = call_sub_8138750();
-    u8 mode_offset = LD8(scene_state);   /* already scaled: 0, 4 or 8 */
-    u32 handler = LD32(A_JumpTable81382C4 + mode_offset);
 
-    call_credits_mode_handler(handler, mode_offset, scene_state);
+    call_credits_mode_handler(scene_state);
 }
 
 /* cb_81382AC: credits scene callback */

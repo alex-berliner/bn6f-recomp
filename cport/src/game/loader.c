@@ -1955,13 +1955,15 @@ Next JudgeTreeComp_LoadBGAnim(void) {
 }
 
 /* ── JudgeTreeComp_UnkFunction_80691d4 ── */
-/* register form: the handler is entered with r5 = game state, r6 = table offset and
- * r7 = its own address, and r4-r7 must survive the call even if the handler overwrites them */
-static void call_map_handler_JudgeTreeComp_UnkFunction_80691d4(u32 handler, u32 game_state, u32 table_offset) {
+/* register form: the handler is looked up in the per-map handler table (no struct covers it),
+ * then entered with the game state, the table offset and its own address in the registers it
+ * expects; the caller's saved registers must survive the call even if the handler overwrites them */
+static void call_map_handler_JudgeTreeComp_UnkFunction_80691d4(u32 game_state, u32 table_offset) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
+    u32 handler = LD32(A_off_80691EC + table_offset);
 
     R5 = game_state;
     R6 = table_offset;
@@ -1974,18 +1976,22 @@ static void call_map_handler_JudgeTreeComp_UnkFunction_80691d4(u32 handler, u32 
     R7 = saved_r7;
 }
 
-/* Run the JudgeTree comp routine that belongs to the current map number. */
-static void run_judge_tree_comp_map_handler(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 table_offset = game_state->MapNumber * 4;
-    u32 handler = LD32(A_off_80691EC + table_offset);
+/* Size in bytes of one entry of the per-map handler table. */
+enum {
+    MAP_HANDLER_ENTRY_SIZE = 4
+};
 
-    call_map_handler_JudgeTreeComp_UnkFunction_80691d4(handler, (uintptr_t)game_state, table_offset);
+/* Run the JudgeTree comp routine that belongs to the current map number. */
+static void run_judge_tree_comp_map_handler(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 table_offset = game_state->MapNumber * MAP_HANDLER_ENTRY_SIZE;
+
+    call_map_handler_JudgeTreeComp_UnkFunction_80691d4((uintptr_t)game_state, table_offset);
 }
 
-/* JudgeTreeComp_UnkFunction_80691d4(r10 = toolkit); r1-r3 and r8-r11 are left as the handler sets them */
+/* JudgeTreeComp_UnkFunction_80691d4(); the output registers are left as the handler sets them */
 Next JudgeTreeComp_UnkFunction_80691d4(void) {
-    run_judge_tree_comp_map_handler(G(Toolkit, R10));
+    run_judge_tree_comp_map_handler();
     RETURN_TO_CALLER();
 }
 
@@ -3162,17 +3168,17 @@ Next storyProgress_advance8Eto8F_806C55A(void) {
 /* ── storyProgress_advance8Eto8F_806C578 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806C578(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline void call_ClearEventFlagFromImmediate_sub_806C578(u32 flag_high_byte, u32 flag_low_byte) {
+    R0 = flag_high_byte;
+    R1 = flag_low_byte;
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C578;
+typedef struct { u32 first, second, third; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C578;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806C578 call_SetEventFlagFromImmediate_sub_806C578(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_SetEventFlagFromImmediate_result_sub_806C578 call_SetEventFlagFromImmediate_sub_806C578(u32 flag_high_byte, u32 flag_low_byte) {
+    R0 = flag_high_byte;
+    R1 = flag_low_byte;
     GUEST_CALL(SetEventFlagFromImmediate);
     return (call_SetEventFlagFromImmediate_result_sub_806C578){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -3182,17 +3188,22 @@ static inline call_SetEventFlagFromImmediate_result_sub_806C578 call_SetEventFla
 #define FLAG_8E_LOW_BYTE 0x8E
 #define FLAG_8F_LOW_BYTE 0x8F
 
-/* Swap event flag 0x8E off and 0x8F on, except for the argument pair (5, 1),
+/* The argument pair that leaves both event flags alone. */
+#define SKIP_PAIR_FIRST  5
+#define SKIP_PAIR_SECOND 1
+
+/* Swap event flag 0x8E off and 0x8F on, except for the skip pair,
  * which leaves both flags alone. */
 static void update_event_flags_8e_8f_sub_806C578(u32 first, u32 second) {
-    if (first == 5 && second == 1)
+    if (first == SKIP_PAIR_FIRST && second == SKIP_PAIR_SECOND)
         return;
 
     call_ClearEventFlagFromImmediate_sub_806C578(FLAG_HIGH_BYTE, FLAG_8E_LOW_BYTE);
     call_SetEventFlagFromImmediate_sub_806C578(FLAG_HIGH_BYTE, FLAG_8F_LOW_BYTE);
 }
 
-/* storyProgress_advance8Eto8F_806C578(r0, r1): r1 and r3 are left as on entry, or as SetEventFlagFromImmediate leaves them */
+/* Adapter: passes the two story progress arguments on. The output values are
+ * whatever the last event flag call left behind. */
 Next storyProgress_advance8Eto8F_806C578(void) {
     update_event_flags_8e_8f_sub_806C578(R0, R1);
     RETURN_TO_CALLER();
@@ -6143,16 +6154,16 @@ static void call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(u32 handl
 
 /* Run the per-map handler for the current map of the Graveyard / Immortal Area group.
  * The table is indexed by map number; all three of its entries are empty stubs. */
-static void run_graveyard_immortal_area_map_handler(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 map_number = game_state->MapNumber;
+static void run_graveyard_immortal_area_map_handler(void) {
+    u32 map_number = eToolkit.GameStatePtr->MapNumber;
 
-    call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(LD32(A_off_807EE80 + map_number * 4));
+    call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(
+        ((u32 *)A_off_807EE80)[map_number]);
 }
 
-/* GraveyardImmortalArea_UnkFunction_807ee68(r10 = toolkit) */
+/* GraveyardImmortalArea_UnkFunction_807ee68() */
 Next GraveyardImmortalArea_UnkFunction_807ee68(void) {
-    run_graveyard_immortal_area_map_handler(G(Toolkit, R10));
+    run_graveyard_immortal_area_map_handler();
     RETURN_TO_CALLER();
 }
 
