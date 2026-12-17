@@ -84106,7 +84106,7 @@ Next battle_lungeSpawnHitRegion(void) {
 
 /* ── battleObject_spawnEffectAtCurPanel_80DCE18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_80DCE18;
+typedef struct { u32 worldX, worldY; } call_object_getCoordinatesForPanels_result_sub_80DCE18;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
 static inline call_object_getCoordinatesForPanels_result_sub_80DCE18 call_object_getCoordinatesForPanels_sub_80DCE18(u32 r0, u32 r1) {
     R0 = r0;
@@ -84115,7 +84115,7 @@ static inline call_object_getCoordinatesForPanels_result_sub_80DCE18 call_object
     return (call_object_getCoordinatesForPanels_result_sub_80DCE18){ R0, R1 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_spawn_t1_0x0_EffectObject_result_sub_80DCE18;
+typedef struct { u32 spawnedObject, spawnTemp1, spawnTemp2, spawnTemp3, spawnTemp4, spawnTemp5; bool carryOut, overflowOut; } call_spawn_t1_0x0_EffectObject_result_sub_80DCE18;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result_sub_80DCE18 call_spawn_t1_0x0_EffectObject_sub_80DCE18(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -84130,22 +84130,21 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80DCE18 call_spawn_t1_0x
 #define PANEL_EFFECT_TYPE_sub_80DCE18 0x34
 
 /* Spawn effect 0x34 at the centre of the panel the object stands on, at height 0.
- * r5 is left as spawn_t1_0x0_EffectObject leaves it. */
-static void spawn_effect_on_object_panel(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * The registers left behind by the spawn call are not used by the caller. */
+static void spawn_effect_on_object_panel(BattleObject *object) {
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
     call_object_getCoordinatesForPanels_result_sub_80DCE18 pos =
         call_object_getCoordinatesForPanels_sub_80DCE18(panelX, panelY);
 
-    /* pos.r0 = world X, pos.r1 = world Y */
-    call_spawn_t1_0x0_EffectObject_sub_80DCE18(pos.r0, pos.r1, 0, PANEL_EFFECT_TYPE_sub_80DCE18);
+    /* pos.worldX and pos.worldY are the panel's screen position */
+    call_spawn_t1_0x0_EffectObject_sub_80DCE18(pos.worldX, pos.worldY, 0, PANEL_EFFECT_TYPE_sub_80DCE18);
 }
 
 /* battleObject_spawnEffectAtCurPanel_80DCE18(r5 = battle object) -> r5 (from the spawn call) */
 Next battleObject_spawnEffectAtCurPanel_80DCE18(void) {
     u32 savedR4 = R4;   /* r4 carries the effect type into the spawn, but callers expect it kept */
-    spawn_effect_on_object_panel(R5);
+    spawn_effect_on_object_panel(G(BattleObject, R5));
     R4 = savedR4;
     RETURN_TO_CALLER();
 }

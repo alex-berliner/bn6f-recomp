@@ -8753,9 +8753,10 @@ Next ow_objectStepSavePos(void) {
 
 /* ── navicust_initScreenState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_813BA80 has no typed C interface yet */
+void refill_text_script_buffers(void);
+/* generated wrapper: sub_813BA80 calls its typed function refill_text_script_buffers directly (C values, no guest registers) */
 static inline void call_sub_813BA80(void) {
-    GUEST_CALL(sub_813BA80);
+    refill_text_script_buffers();
 }
 
 typedef struct { u32 r5, r6; } call_submenu_rebuildKeyItemList_result_navicust_initScreenState;
@@ -9256,9 +9257,10 @@ static inline call_SetScreenFade_result_t4_waitChatboxThenFadeScene call_SetScre
     return (call_SetScreenFade_result_t4_waitChatboxThenFadeScene){ R3, R5, OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: t4_loadToolkitSceneBuffers has no typed C interface yet */
+void load_toolkit_scene_buffers(void);
+/* generated wrapper: t4_loadToolkitSceneBuffers calls its typed function load_toolkit_scene_buffers directly (C values, no guest registers) */
 static inline void call_t4_loadToolkitSceneBuffers(void) {
-    GUEST_CALL(t4_loadToolkitSceneBuffers);
+    load_toolkit_scene_buffers();
 }
 
 typedef struct { u32 r0, r1, r2, r5; bool z, n; } call_chatbox_8040818_result_t4_waitChatboxThenFadeScene;
@@ -10428,10 +10430,10 @@ static inline call_battleObject_hasKeyItem_result call_battleObject_hasKeyItem(u
     return (call_battleObject_hasKeyItem_result){ R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: navicust_getPlacementCursorStep has no typed C interface yet */
+u32 navicust_get_placement_cursor_step(void);
+/* generated wrapper: navicust_getPlacementCursorStep calls its typed function navicust_get_placement_cursor_step directly (C values, no guest registers) */
 static inline u32 call_navicust_getPlacementCursorStep(void) {
-    GUEST_CALL(navicust_getPlacementCursorStep);
-    return R0;
+    return navicust_get_placement_cursor_step();
 }
 
 /* register form: generated wrapper: storeWorkByte_813B920 has no typed C interface yet */
@@ -17252,14 +17254,14 @@ Next ow_initCreditsOverworld(void) {
 
 /* ── ow_perFrameUpdateAndRender ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillObjectInteractionAreas_800378C_result;
+typedef struct { u32 clear_state; } call_ZeroFillObjectInteractionAreas_800378C_result;
 /* register form: generated wrapper: ZeroFillObjectInteractionAreas_800378C has no typed C interface yet */
 static inline call_ZeroFillObjectInteractionAreas_800378C_result call_ZeroFillObjectInteractionAreas_800378C(void) {
     GUEST_CALL(ZeroFillObjectInteractionAreas_800378C);
     return (call_ZeroFillObjectInteractionAreas_800378C_result){ R2 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_TryUpdateEachOWPlayerObject_8003BA2_result;
+typedef struct { u32 player_update_state, player_a, player_b, player_c, player_d, player_e, player_f, player_g, player_h, player_i; } call_TryUpdateEachOWPlayerObject_8003BA2_result;
 /* register form: generated wrapper: TryUpdateEachOWPlayerObject_8003BA2 has no typed C interface yet */
 static inline call_TryUpdateEachOWPlayerObject_8003BA2_result call_TryUpdateEachOWPlayerObject_8003BA2(u32 r8, u32 r9, u32 r11, u32 r12) {
     R8 = r8;
@@ -17270,7 +17272,7 @@ static inline call_TryUpdateEachOWPlayerObject_8003BA2_result call_TryUpdateEach
     return (call_TryUpdateEachOWPlayerObject_8003BA2_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_TryUpdateEachOverworldNPCObject_800461E_result;
+typedef struct { u32 npc_update_state, npc_a, npc_b, npc_c, npc_d, npc_e, npc_f, npc_g, npc_h, npc_i; } call_TryUpdateEachOverworldNPCObject_800461E_result;
 /* register form: generated wrapper: TryUpdateEachOverworldNPCObject_800461E has no typed C interface yet */
 static inline call_TryUpdateEachOverworldNPCObject_800461E_result call_TryUpdateEachOverworldNPCObject_800461E(u32 r2) {
     R2 = r2;
@@ -17278,7 +17280,7 @@ static inline call_TryUpdateEachOverworldNPCObject_800461E_result call_TryUpdate
     return (call_TryUpdateEachOverworldNPCObject_800461E_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_TryUpdateEachOverworldMapObject_80048D2_result;
+typedef struct { u32 map_a, map_b, map_c, map_d, map_e, map_f, map_g, map_h, map_i; } call_TryUpdateEachOverworldMapObject_80048D2_result;
 /* register form: generated wrapper: TryUpdateEachOverworldMapObject_80048D2 has no typed C interface yet */
 static inline call_TryUpdateEachOverworldMapObject_80048D2_result call_TryUpdateEachOverworldMapObject_80048D2(u32 r2) {
     R2 = r2;
@@ -17286,14 +17288,14 @@ static inline call_TryUpdateEachOverworldMapObject_80048D2_result call_TryUpdate
     return (call_TryUpdateEachOverworldMapObject_80048D2_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_checkOWObjectInteractions_80037f4_result;
+typedef struct { u32 interaction_a, interaction_b, interaction_c, interaction_d; } call_checkOWObjectInteractions_80037f4_result;
 /* register form: generated wrapper: checkOWObjectInteractions_80037f4 has no typed C interface yet */
 static inline call_checkOWObjectInteractions_80037f4_result call_checkOWObjectInteractions_80037f4(void) {
     GUEST_CALL(checkOWObjectInteractions_80037f4);
     return (call_checkOWObjectInteractions_80037f4_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_802FFF4_result;
+typedef struct { u32 camera_a, camera_b, camera_c, camera_d, camera_e, camera_f, camera_g, camera_h, camera_i; } call_camera_802FFF4_result;
 /* register form: generated wrapper: camera_802FFF4 has no typed C interface yet */
 static inline call_camera_802FFF4_result call_camera_802FFF4(void) {
     GUEST_CALL(camera_802FFF4);
@@ -17312,7 +17314,7 @@ static inline void call_sprite_resetPaletteCount_800286C(void) {
     sprite_resetPaletteCount();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_renderAll_8003BF4_result;
+typedef struct { u32 render_a, render_b, render_c, render_d, render_e, render_f, render_g, render_h, render_i; } call_owMapObject_renderAll_8003BF4_result;
 /* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
 static inline call_owMapObject_renderAll_8003BF4_result call_owMapObject_renderAll_8003BF4(void) {
     GUEST_CALL(owMapObject_renderAll_8003BF4);
@@ -17324,7 +17326,7 @@ static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98(void) {
     GUEST_CALL(scene_perFrame_paletteGroupRecordInit_8003E98);
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result;
+typedef struct { u32 draw_a, draw_b, draw_c, draw_d, draw_e, draw_f, draw_g, draw_h, draw_i; } call_npc_drawSprites_800467C_result;
 /* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
 static inline call_npc_drawSprites_800467C_result call_npc_drawSprites_800467C(void) {
     GUEST_CALL(npc_drawSprites_800467C);
@@ -17343,7 +17345,7 @@ static inline void call_sprite_finishGroup_8004590(void) {
     finish_sprite_group();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r8, r9, r10, r11, r12; } call_owMapObject_queueSprites_8004934_result;
+typedef struct { u32 queue_state, queue_a, queue_b, queue_c, queue_d, queue_e, queue_f, queue_g, queue_h; } call_owMapObject_queueSprites_8004934_result;
 /* register form: generated wrapper: owMapObject_queueSprites_8004934 has no typed C interface yet */
 static inline call_owMapObject_queueSprites_8004934_result call_owMapObject_queueSprites_8004934(void) {
     GUEST_CALL(owMapObject_queueSprites_8004934);
@@ -17352,16 +17354,16 @@ static inline call_owMapObject_queueSprites_8004934_result call_owMapObject_queu
 
 /* Per-frame overworld update: clear interaction areas, update every object,
  * check interactions, set up the camera and palettes, draw, then queue sprites.
- * r8 r9 r11 r12 feed the player-object update. The r2 value that the player
- * update leaves behind is passed along the NPC and map-object updates. */
-static void overworld_frame_update_and_render(u32 r8, u32 r9, u32 r11, u32 r12) {
+ * The four player_arg values feed the player-object update. The value that
+ * the player update returns is passed along to the NPC and map-object updates. */
+static void overworld_frame_update_and_render(u32 player_arg_a, u32 player_arg_b, u32 player_arg_c, u32 player_arg_d) {
     /* Reset the per-frame object interaction areas. */
     call_ZeroFillObjectInteractionAreas_800378C();
 
     /* Update the player objects, then the NPCs and map objects. */
-    u32 player_update_r2 = call_TryUpdateEachOWPlayerObject_8003BA2(r8, r9, r11, r12).r2;
-    u32 npc_update_r2 = call_TryUpdateEachOverworldNPCObject_800461E(player_update_r2).r2;
-    call_TryUpdateEachOverworldMapObject_80048D2(npc_update_r2);
+    u32 player_update_state = call_TryUpdateEachOWPlayerObject_8003BA2(player_arg_a, player_arg_b, player_arg_c, player_arg_d).player_update_state;
+    u32 npc_update_state = call_TryUpdateEachOverworldNPCObject_800461E(player_update_state).npc_update_state;
+    call_TryUpdateEachOverworldMapObject_80048D2(npc_update_state);
 
     /* Resolve object interactions and move the camera. */
     call_checkOWObjectInteractions_80037f4();
@@ -17382,8 +17384,8 @@ static void overworld_frame_update_and_render(u32 r8, u32 r9, u32 r11, u32 r12) 
     call_owMapObject_queueSprites_8004934();
 }
 
-/* ow_perFrameUpdateAndRender: no direct results. The callees write the output
- * registers (r4 r5 r6 r8 r9 r10 r11 r12) as the original does. */
+/* ow_perFrameUpdateAndRender: no direct results. The callees leave the output
+ * registers as the original does. */
 Next ow_perFrameUpdateAndRender(void) {
     overworld_frame_update_and_render(R8, R9, R11, R12);
     RETURN_TO_CALLER();

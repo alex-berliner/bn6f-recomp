@@ -3561,6 +3561,445 @@ Next reqBBS_813FA54(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_813FAB0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_chatbox_reqBBS_80404C0_result_reqBBS_813FAB0;
+/* register form: generated wrapper: chatbox_reqBBS_80404C0 has no typed C interface yet */
+static inline call_chatbox_reqBBS_80404C0_result_reqBBS_813FAB0 call_chatbox_reqBBS_80404C0_reqBBS_813FAB0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(chatbox_reqBBS_80404C0);
+    return (call_chatbox_reqBBS_80404C0_result_reqBBS_813FAB0){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_drawSelectChatbox_result;
+/* register form: generated wrapper: reqBBS_drawSelectChatbox has no typed C interface yet */
+static inline call_reqBBS_drawSelectChatbox_result call_reqBBS_drawSelectChatbox(void) {
+    GUEST_CALL(reqBBS_drawSelectChatbox);
+    return (call_reqBBS_drawSelectChatbox_result){ R5 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_changeChatboxHeader_result;
+/* register form: generated wrapper: reqBBS_changeChatboxHeader has no typed C interface yet */
+static inline call_reqBBS_changeChatboxHeader_result call_reqBBS_changeChatboxHeader(void) {
+    GUEST_CALL(reqBBS_changeChatboxHeader);
+    return (call_reqBBS_changeChatboxHeader_result){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FAB0;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813FAB0 call_reqBBS_813F8F0_reqBBS_813FAB0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813FAB0){ R5, R10, R11 };
+}
+
+/* reqBBS_813FAB0 (0813FAB0): per-frame update of the reqBBS screen.
+ * Writes the render-info word, nudges two toolkit byte pairs, counts down
+ * the request's timer at +8, and opens the chatbox when it runs out.
+ * Then calls reqBBS_813F8F0 for the rest of the frame. */
+
+/* Opens the reqBBS chatbox and sets up its header. */
+static void reqbbs_open_chatbox(void) {
+    /* Chatbox field +0x50 takes the byte at eReqBBSGui+0xF, zero-extended. */
+    u32 gui_value = LD8(A_eReqBBSGui + 0xF);
+    ST32(A_eChatbox + 0x50, gui_value);
+
+    call_chatbox_reqBBS_80404C0_reqBBS_813FAB0(A_reqBBS_eTextScript, 6, A_reqBBS_textualShades);
+    call_reqBBS_drawSelectChatbox();
+    call_reqBBS_changeChatboxHeader();
+}
+
+static void reqbbs_813FAB0_body(u32 req) {
+    /* Render info word is set to 0x5F40. */
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info, 0x5F40);
+
+    /* Byte +6 goes up by 8; byte +4 gets the new +6 value divided by 16. */
+    u32 unk2009740 = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+    u32 new_value6 = LD8(unk2009740 + 6) + 8;
+    ST8(unk2009740 + 6, new_value6);
+    ST8(unk2009740 + 4, new_value6 >> 4);
+
+    /* Byte +7 goes down by 8 and byte +6 goes up by 8. */
+    u32 unk200f3a0 = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(unk200f3a0 + 7, LD8(unk200f3a0 + 7) - 8);
+    ST8(unk200f3a0 + 6, LD8(unk200f3a0 + 6) + 8);
+
+    /* Count down the request's timer at +8. When it reaches zero or
+     * goes below, open the chatbox and set the state byte to 0x34. */
+    s32 countdown = (s32)LD8(req + 8) - 1;
+    ST8(req + 8, countdown);
+    if (countdown <= 0) {
+        reqbbs_open_chatbox();
+        ST8(req, 0x34);
+    }
+
+    call_reqBBS_813F8F0_reqBBS_813FAB0(req);
+}
+
+/* Thin entry point: r5 is the request object. */
+Next reqBBS_813FAB0(void) {
+    reqbbs_813FAB0_body(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813FB24 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813FB24;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813FB24 call_chatbox_mask_eFlags2009F38_reqBBS_813FB24(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813FB24){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_reqBBS_813FB24;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_reqBBS_813FB24 call_TestEventFlagFromImmediate_reqBBS_813FB24(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_reqBBS_813FB24){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5; } call_chatbox_reqBBS_80404C0_result_reqBBS_813FB24;
+/* register form: generated wrapper: chatbox_reqBBS_80404C0 has no typed C interface yet */
+static inline call_chatbox_reqBBS_80404C0_result_reqBBS_813FB24 call_chatbox_reqBBS_80404C0_reqBBS_813FB24(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(chatbox_reqBBS_80404C0);
+    return (call_chatbox_reqBBS_80404C0_result_reqBBS_813FB24){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_drawChatbox_dup1_result_reqBBS_813FB24;
+/* register form: generated wrapper: reqBBS_drawChatbox_dup1 has no typed C interface yet */
+static inline call_reqBBS_drawChatbox_dup1_result_reqBBS_813FB24 call_reqBBS_drawChatbox_dup1_reqBBS_813FB24(void) {
+    GUEST_CALL(reqBBS_drawChatbox_dup1);
+    return (call_reqBBS_drawChatbox_dup1_result_reqBBS_813FB24){ R5 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_setChatboxHeaderBasedOn_0F_result;
+/* register form: generated wrapper: reqBBS_setChatboxHeaderBasedOn_0F has no typed C interface yet */
+static inline call_reqBBS_setChatboxHeaderBasedOn_0F_result call_reqBBS_setChatboxHeaderBasedOn_0F(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_setChatboxHeaderBasedOn_0F);
+    return (call_reqBBS_setChatboxHeaderBasedOn_0F_result){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5; } call_chatbox_8040818_result_reqBBS_813FB24;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_reqBBS_813FB24 call_chatbox_8040818_reqBBS_813FB24(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_reqBBS_813FB24){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_813FE54_result_reqBBS_813FB24;
+/* register form: generated wrapper: reqBBS_813FE54 has no typed C interface yet */
+static inline call_reqBBS_813FE54_result_reqBBS_813FB24 call_reqBBS_813FE54_reqBBS_813FB24(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FE54);
+    return (call_reqBBS_813FE54_result_reqBBS_813FB24){ R5 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FB24;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813FB24 call_reqBBS_813F8F0_reqBBS_813FB24(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813FB24){ R5, R10, R11 };
+}
+
+void request_bbs_tile_transfer(void);
+/* generated wrapper: reqBBS_81405A4 calls its typed function request_bbs_tile_transfer directly (C values, no guest registers) */
+static inline void call_reqBBS_81405A4(void) {
+    request_bbs_tile_transfer();
+}
+
+typedef struct { u32 r5, r7; } call_reqBBS_813FEB0_result_reqBBS_813FB24;
+/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
+static inline call_reqBBS_813FEB0_result_reqBBS_813FB24 call_reqBBS_813FEB0_reqBBS_813FB24(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FEB0);
+    return (call_reqBBS_813FEB0_result_reqBBS_813FB24){ R5, R7 };
+}
+
+/* Reveal timer: while below 0x40, step it up by 8, mirror it into the
+ * high byte, and set the text-box byte to 0x1B. */
+static void advance_reveal_timer(void) {
+    u32 timer = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+    u32 counter = LD8(timer + 6);
+
+    if (counter >= 0x40)
+        return;
+
+    counter += 8;
+    ST8(timer + 6, counter);
+    ST8(timer + 4, counter >> 4);
+
+    {
+        u32 box = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+        ST8(box + 9, 0x1B);
+    }
+}
+
+/* Event flag set: show the request text in the chatbox and set the state byte. */
+static void open_chatbox(u32 state_ptr) {
+    call_chatbox_reqBBS_80404C0_reqBBS_813FB24(A_reqBBS_requestInfo_textOffsets,
+                                LD8(A_eReqBBSGui + 0xF),
+                                A_reqBBS_textualShades);
+    ST8(state_ptr, 0x38);
+    call_reqBBS_drawChatbox_dup1_reqBBS_813FB24();
+    call_reqBBS_setChatboxHeaderBasedOn_0F(state_ptr);
+}
+
+/* Event flag clear: close the chatbox and set the closing state and timers. */
+static void close_chatbox(u32 state_ptr) {
+    call_chatbox_8040818_reqBBS_813FB24();
+    call_reqBBS_813FE54_reqBBS_813FB24(state_ptr);
+
+    ST8(state_ptr, 0x3C);
+
+    {
+        u32 box = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+        ST8(box + 9, 0x1B);
+    }
+
+    ST8(state_ptr + 8, 6);
+
+    {
+        u32 timer = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+        ST8(timer, 0xF7);
+        ST8(timer + 4, 4);
+        ST8(timer + 6, 0x40);
+    }
+}
+
+/* Finish step used when the mask check fails or after the chatbox is opened. */
+static void finish_step_mask_or_open(u32 state_ptr) {
+    call_reqBBS_813F8F0_reqBBS_813FB24(state_ptr);
+    call_reqBBS_81405A4();
+}
+
+/* Finish step used after the chatbox is closed. */
+static void finish_step_after_close(u32 state_ptr) {
+    call_reqBBS_813F8F0_reqBBS_813FB24(state_ptr);
+    call_reqBBS_813FEB0_reqBBS_813FB24(state_ptr);
+}
+
+/* reqBBS_813FB24: one step of the request-BBS chatbox.
+ * state_ptr is the r5 state byte. Advances the reveal timer, then:
+ *   mask 8 clear          -> finish (no chatbox change)
+ *   mask 8 set, EVENT_173A set   -> open chatbox, finish
+ *   mask 8 set, EVENT_173A clear -> close chatbox, finish after close */
+static void reqBBS_chatboxStep(u32 state_ptr) {
+    advance_reveal_timer();
+
+    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FB24(8).z) {
+        finish_step_mask_or_open(state_ptr);
+        return;
+    }
+
+    /* EVENT_173A is passed as r0 = 0x17, r1 = 0x3A. Z set means the flag is clear. */
+    if (call_TestEventFlagFromImmediate_reqBBS_813FB24(0x17, 0x3A).z) {
+        close_chatbox(state_ptr);
+        finish_step_after_close(state_ptr);
+        return;
+    }
+
+    open_chatbox(state_ptr);
+    finish_step_mask_or_open(state_ptr);
+}
+
+/* reqBBS_813FB24(r5 = state_ptr, lr = return) */
+Next reqBBS_813FB24(void) {
+    reqBBS_chatboxStep(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813FBC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813FBC0;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813FBC0 call_chatbox_mask_eFlags2009F38_reqBBS_813FBC0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813FBC0){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5; } call_chatbox_8040818_result_reqBBS_813FBC0;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_reqBBS_813FBC0 call_chatbox_8040818_reqBBS_813FBC0(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_reqBBS_813FBC0){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_813FE54_result_reqBBS_813FBC0;
+/* register form: generated wrapper: reqBBS_813FE54 has no typed C interface yet */
+static inline call_reqBBS_813FE54_result_reqBBS_813FBC0 call_reqBBS_813FE54_reqBBS_813FBC0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FE54);
+    return (call_reqBBS_813FE54_result_reqBBS_813FBC0){ R5 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FBC0;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813FBC0 call_reqBBS_813F8F0_reqBBS_813FBC0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813FBC0){ R5, R10, R11 };
+}
+
+void queue_bbs_tile_block_transfer(void);
+/* generated wrapper: reqBBS_8140588 calls its typed function queue_bbs_tile_block_transfer directly (C values, no guest registers) */
+static inline void call_reqBBS_8140588_reqBBS_813FBC0(void) {
+    queue_bbs_tile_block_transfer();
+}
+
+/* register form: generated wrapper: reqBBS_814030C has no typed C interface yet */
+static inline void call_reqBBS_814030C(void) {
+    GUEST_CALL(reqBBS_814030C);
+}
+
+typedef struct { u32 r5, r7; } call_reqBBS_813FEB0_result_reqBBS_813FBC0;
+/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
+static inline call_reqBBS_813FEB0_result_reqBBS_813FBC0 call_reqBBS_813FEB0_reqBBS_813FBC0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FEB0);
+    return (call_reqBBS_813FEB0_result_reqBBS_813FBC0){ R5, R7 };
+}
+
+/* reqBBS_813FBC0: 0813FBC0-0813FC30 THUMB, bn6f reqBBS.s:3092
+ * Steps the chatbox request progress, then either finishes the request
+ * (chatbox flag clear) or opens the chatbox window and runs the completion calls.
+ * r5 is the request record, passed in. */
+
+#define CHATBOX_PROGRESS_MAX      0x40   /* progress byte at +6 stops stepping here */
+#define CHATBOX_PROGRESS_STEP     8
+#define CHATBOX_WINDOW_MODE       0x1B   /* mode byte at window_state+9 */
+#define CHATBOX_MASK_FLAG         8      /* argument to the chatbox flag test */
+#define REQ_STATE_DONE            0x3C   /* request state byte at record+0 */
+#define REQ_FRAME_COUNT           6      /* frame counter at record+8 */
+#define REQ_LOCK_VALUE            0xF7   /* toolkit lock block byte at +0 */
+#define REQ_LOCK_LEVEL            4      /* toolkit lock block byte at +4 */
+
+/* Advance the chatbox progress counter by one step while it is below the maximum.
+ * The counter's high nibble is mirrored to +4 and the window mode is set. */
+static void advance_chatbox_progress(void) {
+    u32 progress_block = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+    u8 progress = LD8(progress_block + 6);
+
+    if (progress < CHATBOX_PROGRESS_MAX) {
+        progress += CHATBOX_PROGRESS_STEP;
+        ST8(progress_block + 6, progress);
+        ST8(progress_block + 4, progress >> 4);
+        ST8(LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr) + 9, CHATBOX_WINDOW_MODE);
+    }
+}
+
+/* Chatbox request step. r5 is the request record on entry. */
+static void chatbox_request_step(u32 r5) {
+    advance_chatbox_progress();
+
+    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FBC0(CHATBOX_MASK_FLAG).z) {
+        /* Flag is set: nothing to open, finish the request without the chatbox. */
+        r5 = call_reqBBS_813F8F0_reqBBS_813FBC0(r5).r5;
+        call_reqBBS_8140588_reqBBS_813FBC0();
+        call_reqBBS_814030C();
+        return;
+    }
+
+    /* Flag is clear: open the chatbox, mark the request done, and lock the toolkit. */
+    r5 = call_chatbox_8040818_reqBBS_813FBC0().r5;
+    r5 = call_reqBBS_813FE54_reqBBS_813FBC0(r5).r5;
+
+    ST8(r5, REQ_STATE_DONE);
+    ST8(LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr) + 9, CHATBOX_WINDOW_MODE);
+    ST8(r5 + 8, REQ_FRAME_COUNT);
+
+    {
+        u32 lock_block = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+        ST8(lock_block, REQ_LOCK_VALUE);
+        ST8(lock_block + 4, REQ_LOCK_LEVEL);
+        ST8(lock_block + 6, CHATBOX_PROGRESS_MAX);
+    }
+
+    r5 = call_reqBBS_813F8F0_reqBBS_813FBC0(r5).r5;
+    call_reqBBS_813FEB0_reqBBS_813FBC0(r5);
+}
+
+/* Thin adapter: r5 is the only input; r0 is clobbered and no flags are returned. */
+Next reqBBS_813FBC0(void) {
+    chatbox_request_step(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813FC30 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r7; } call_reqBBS_813FEB0_result_reqBBS_813FC30;
+/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
+static inline call_reqBBS_813FEB0_result_reqBBS_813FC30 call_reqBBS_813FEB0_reqBBS_813FC30(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FEB0);
+    return (call_reqBBS_813FEB0_result_reqBBS_813FC30){ R5, R7 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FC30;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813FC30 call_reqBBS_813F8F0_reqBBS_813FC30(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813FC30){ R5, R10, R11 };
+}
+
+/* Request-state step for the BBS request. Advances the toolkit's frame counter
+ * and the sprite, counts the request timer down, and on expiry resets the
+ * request and the sprite before the final call. */
+static void request_bbs_step(u32 request) {
+    /* Drop the toolkit's counter by 8 and store its high nibble alongside it.
+     * The counter stays 32-bit so the shift sees the same bits as the original. */
+    u32 toolkit_state = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+    u32 counter = LD8(toolkit_state + 6) - 8;
+    ST8(toolkit_state + 6, counter);
+    ST8(toolkit_state + 4, counter >> 4);
+
+    /* Set the sprite's animation frame and nudge its position by 8 units. */
+    u32 sprite = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(sprite + 9, 0x1B);
+    ST8(sprite + 7, LD8(sprite + 7) + 8);
+    ST8(sprite + 6, LD8(sprite + 6) - 8);
+
+    /* Count the request timer down; keep waiting while it is still positive. */
+    s32 timer = (s32)LD8(request + 8) - 1;
+    ST8(request + 8, timer);
+    if (timer <= 0) {
+        /* Timer expired: switch the request to phase 4 and run the reset step. */
+        ST8(request, 4);
+        request = call_reqBBS_813FEB0_reqBBS_813FC30(request).r5;
+
+        /* The original reads the sprite through the toolkit pointer in r7 here,
+         * and r7 holds the toolkit at this point, so read it through A_eToolkit. */
+        u32 reset_sprite = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+        ST8(reset_sprite + 9, 0x3F);
+        ST8(reset_sprite + 0xA, 0x3F);
+        ST8(reset_sprite + 3, 0xFF);
+        ST8(reset_sprite + 2, 0);
+        ST8(reset_sprite + 7, 0xFF);
+        ST8(reset_sprite + 6, 0);
+    }
+
+    call_reqBBS_813F8F0_reqBBS_813FC30(request);
+}
+
+/* reqBBS_813FC30: r5 = request pointer. The outputs r10/r11 are left by the
+ * final callee, and the flags are clobbered, so nothing else is written. */
+Next reqBBS_813FC30(void) {
+    request_bbs_step(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_813FC8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_reqBBS_81408F0_result;
@@ -4331,6 +4770,48 @@ Next reqBBS_81402CC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_814030C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_reqBBS_814030C;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_reqBBS_814030C call_CopyBackgroundTiles_reqBBS_814030C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_reqBBS_814030C){ R2, R3 };
+}
+
+/* Draws the reqBBS tile rows. The row count is table[gui[0xF]] + 1, so the
+ * loop always runs at least once; the original's zero test can never fire
+ * because a byte plus one is never zero, so it is omitted. */
+static void draw_reqbbs_tile_rows(void) {
+    u32 gui_index = LD8(A_eReqBBSGui + 0xF);
+    u32 row_count = (u32)LD8(A_byte_813F380 + gui_index) + 1;
+
+    /* Each row copies one 1x2 strip of tiles, counting j down from 0x1A. */
+    for (u32 row = 0; row < row_count; row++) {
+        call_CopyBackgroundTiles_reqBBS_814030C(0x1A - row, 6, 1, A_dword_8140354, 1, 2);
+    }
+}
+
+/* reqBBS_814030C: no inputs, no outputs, no flags. The tile-copy wrapper
+ * overwrites r4 and r5 as its arguments, so restore them as the original's
+ * push/pop does. */
+Next reqBBS_814030C(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+
+    draw_reqbbs_tile_rows();
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_8140358 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r10; } call_reqBBS_81403A8_result;
@@ -4561,6 +5042,100 @@ Next reqBBS_81403C0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_8140414 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7, r10; } call_PlaySoundEffect_result_reqBBS_8140414;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_reqBBS_8140414 call_PlaySoundEffect_reqBBS_8140414(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_reqBBS_8140414){ R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r4, r6, r7; } call_call_sub_3005EBA_result_reqBBS_8140414;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_reqBBS_8140414 call_call_sub_3005EBA_reqBBS_8140414(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_reqBBS_8140414){ R2, R4, R6, R7 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_changeChatboxHeader_result_reqBBS_8140414;
+/* register form: generated wrapper: reqBBS_changeChatboxHeader has no typed C interface yet */
+static inline call_reqBBS_changeChatboxHeader_result_reqBBS_8140414 call_reqBBS_changeChatboxHeader_reqBBS_8140414(void) {
+    GUEST_CALL(reqBBS_changeChatboxHeader);
+    return (call_reqBBS_changeChatboxHeader_result_reqBBS_8140414){ R5, R10, R11 };
+}
+
+#define CHATBOX_CURSOR_OFFSET   0x4C
+#define CHATBOX_SPEED_OFFSET    0x54
+#define STATE_FIELD_A           0xD
+#define STATE_FIELD_B           0xE
+
+/* register form: call_sub_3005EBA takes its 6th argument in r5, so the wrapper
+ * overwrites r5 (the state pointer). The original pushes r5 before the call and
+ * pops it after, and reqBBS_changeChatboxHeader reads r5 right afterwards, so
+ * r5 has to be restored here. */
+static void open_window_keep_r5(void) {
+    u32 savedState = R5;
+    call_call_sub_3005EBA_reqBBS_8140414(0, 0, 3, 0, 0x1E, 0x14);
+    R5 = savedState;
+}
+
+/* Set up the BBS screen state: set the sound/window parameters, open the chatbox
+ * and store its two values taken from the state struct. */
+static void reqBBS_setup_chatbox(u32 state, u32 r2) {
+    u32 unk200f3a0;
+    u32 value;
+    u32 index;
+    u32 object;
+
+    ST8(state, 0x2C);
+
+    /* Fill in the fields of the toolkit's Unk200f3a0 struct */
+    unk200f3a0 = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(unk200f3a0 + 9, 0x1B);
+    ST8(unk200f3a0 + 0xA, 0x36);
+    ST8(unk200f3a0 + 3, 0);
+    ST8(unk200f3a0 + 2, 0xFF);
+    ST8(unk200f3a0 + 7, 0x50);
+    ST8(unk200f3a0 + 6, 0x50);
+
+    call_PlaySoundEffect_reqBBS_8140414(SOUND_SELECT_67, r2);
+
+    ST8(state + 8, 6);
+
+    open_window_keep_r5();
+
+    call_reqBBS_changeChatboxHeader_reqBBS_8140414();
+
+    /* Copy the selected values into the chatbox */
+    value = LD8(state + STATE_FIELD_A);
+    ST32(A_eChatbox + CHATBOX_CURSOR_OFFSET, value);
+
+    index = LD8(state + STATE_FIELD_B);
+    value = LD8(A_byte_8140494 + index);
+    ST32(A_eChatbox + CHATBOX_SPEED_OFFSET, value);
+
+    /* Reset the object pointed to by toolkit +0x20 */
+    object = LD32(A_eToolkit + 0x20);
+    ST8(object, 0xF7);
+    ST8(object + 4, 0);
+    ST8(object + 6, 0);
+}
+
+/* reqBBS_8140414(r2, r5 = state pointer) */
+Next reqBBS_8140414(void) {
+    reqBBS_setup_chatbox(R5, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_drawChatbox_dup1 ── */
 /* Chat box placement on the background layer: tile block 1, starting at column 2, row 5,
  * spanning 26 by 10 tiles. */
@@ -4598,6 +5173,44 @@ Next reqBBS_drawChatbox_dup1(void) {
     draw_chatbox_tiles();
     R4 = saved_r4;
     R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_drawSelectChatbox ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_reqBBS_drawSelectChatbox;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_reqBBS_drawSelectChatbox call_CopyBackgroundTiles_reqBBS_drawSelectChatbox(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_reqBBS_drawSelectChatbox){ R2, R3 };
+}
+
+/* reqBBS_drawSelectChatbox: copies the select-chatbox tile ids (unk_201BA04)
+ * into tile block 1 at (5, 5), 0x14 wide by 0xA high. The copy clobbers
+ * r4 and r5 through the call's argument registers, so the adapter restores
+ * r4 and r5 to their entry values. The result is the original r5 value. */
+static u32 draw_select_chatbox(u32 preserved_r5) {
+    const u32 tile_row = 5;
+    const u32 tile_col = 5;
+    const u32 tile_block_32x32 = 1;
+    const u32 width = 0x14;
+    const u32 height = 0xA;
+
+    call_CopyBackgroundTiles_reqBBS_drawSelectChatbox(tile_row, tile_col, tile_block_32x32,
+                             A_unk_201BA04, width, height);
+    return preserved_r5;
+}
+
+Next reqBBS_drawSelectChatbox(void) {
+    u32 entry_r4 = R4;               /* the original pops r4 back from the stack */
+    R5 = draw_select_chatbox(R5);    /* r5 is also restored to its entry value */
+    R4 = entry_r4;
     RETURN_TO_CALLER();
 }
 
@@ -4650,6 +5263,115 @@ Next reqBBS_renderSelectedEntry_HeaderText(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_setChatboxHeaderBasedOn_0F ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_reqBBS_setChatboxHeaderBasedOn_0F;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_reqBBS_setChatboxHeaderBasedOn_0F call_renderTextGfx_8045F8C_reqBBS_setChatboxHeaderBasedOn_0F(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_reqBBS_setChatboxHeaderBasedOn_0F){ R2, R3, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+/* Renders the chatbox header text for the reqBBS GUI. The header index is the
+ * byte at eReqBBSGui+0xF. The text comes from the pointer stored at the GUI's
+ * reqBBS_textualPointers field (offset 0x28) and then dereferenced once more. */
+static void render_chatbox_header(u32 gui) {
+    u32 text_table = LD32(gui + 0x28);
+    u32 text_ptr = LD32(text_table);
+    u32 header_id = LD8(A_eReqBBSGui + 0xF);
+
+    call_renderTextGfx_8045F8C_reqBBS_setChatboxHeaderBasedOn_0F(text_ptr, header_id, A_byte_201B200, 0x6008400,
+                               0x17, 1, A_textFontGlyphTiles_86A5D60, 0);
+}
+
+/* reqBBS_setChatboxHeaderBasedOn_0F: r5 holds the reqBBS GUI pointer on entry.
+ * The renderer's wrapper overwrites r4-r7 as argument registers, so save them
+ * on entry and restore them before returning, as the original's pop does. */
+Next reqBBS_setChatboxHeaderBasedOn_0F(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    render_chatbox_header(R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_changeChatboxHeader ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_reqBBS_getRequestBBSRank_result_reqBBS_changeChatboxHeader;
+/* register form: generated wrapper: reqBBS_getRequestBBSRank has no typed C interface yet */
+static inline call_reqBBS_getRequestBBSRank_result_reqBBS_changeChatboxHeader call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader(void) {
+    GUEST_CALL(reqBBS_getRequestBBSRank);
+    return (call_reqBBS_getRequestBBSRank_result_reqBBS_changeChatboxHeader){ R0 };
+}
+
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_sub_8045FC6_result;
+/* register form: generated wrapper: sub_8045FC6 has no typed C interface yet */
+static inline call_sub_8045FC6_result call_sub_8045FC6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_8045FC6);
+    return (call_sub_8045FC6_result){ R2, R3, R8, R9, R10, R11, R12 };
+}
+
+#define CHATBOX_HEADER_BASE_ID   8
+#define CHATBOX_HEADER_ARG_R4    0xC
+#define CHATBOX_HEADER_ARG_R5    1
+#define CHATBOX_HEADER_VRAM_DEST 0x6008400
+
+typedef struct {
+    u32 r4, r5, r6, r7;
+} ChatboxHeaderSaved;
+
+/* Reload the BBS chatbox header graphics and text for the current request-BBS rank.
+ * The callee takes its arguments in r4-r7, which the original saves and restores,
+ * so the entry values are passed in and returned unchanged. */
+static ChatboxHeaderSaved change_chatbox_header(u32 r4, u32 r5, u32 r6, u32 r7) {
+    ChatboxHeaderSaved saved;
+    u32 rank = call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader().r0;
+    u32 header_id = CHATBOX_HEADER_BASE_ID + rank;
+
+    saved.r4 = r4;
+    saved.r5 = r5;
+    saved.r6 = r6;
+    saved.r7 = r7;
+
+    call_sub_8045FC6(A_reqBBS_eTextScript,
+                     header_id,
+                     A_byte_201B200,
+                     CHATBOX_HEADER_VRAM_DEST,
+                     CHATBOX_HEADER_ARG_R4,
+                     CHATBOX_HEADER_ARG_R5,
+                     A_byte_86ACD60,
+                     A_unk_201C200);
+    return saved;
+}
+
+/* reqBBS_changeChatboxHeader() - r10/r11 are left by the callee; r4-r7 restored */
+Next reqBBS_changeChatboxHeader(void) {
+    ChatboxHeaderSaved s = change_chatbox_header(R4, R5, R6, R7);
+    R4 = s.r4;
+    R5 = s.r5;
+    R6 = s.r6;
+    R7 = s.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_8140588 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 queue_result; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588;
@@ -4669,7 +5391,7 @@ enum { BBS_TILE_BLOCK_BYTES = 0x80 };
 
 /* Queue an 8-word-aligned GFX transfer of the BBS tile block from the
  * toolkit's iBGTileIdBlocks table into VRAM. Source is the byte_813F22C table. */
-static void queue_bbs_tile_block_transfer(void) {
+void queue_bbs_tile_block_transfer(void) {
     u32 dest = eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_TABLE_OFFSET;
     call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(A_byte_813F22C, dest, BBS_TILE_BLOCK_BYTES);
 }
@@ -4677,6 +5399,32 @@ static void queue_bbs_tile_block_transfer(void) {
 /* reqBBS_8140588: queues the BBS tile block transfer for the global toolkit. */
 Next reqBBS_8140588(void) {
     queue_bbs_tile_block_transfer();
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_81405A4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_81405A4;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_81405A4 call_QueueEightWordAlignedGFXTransfer_reqBBS_81405A4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_reqBBS_81405A4){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Queue the 0x80-byte BBS tile transfer into the toolkit's BG tile ID block,
+ * starting 0x180 bytes into that block. */
+void request_bbs_tile_transfer(void) {
+    u32 src = A_byte_813F2AC;
+    u32 block = LD32(A_eToolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    u32 dest = block + (6u << 6);
+    (void)call_QueueEightWordAlignedGFXTransfer_reqBBS_81405A4(src, dest, 0x80);
+}
+
+Next reqBBS_81405A4(void) {
+    request_bbs_tile_transfer();
     RETURN_TO_CALLER();
 }
 

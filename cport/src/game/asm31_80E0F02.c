@@ -230,9 +230,13 @@ Next battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E(void)
 }
 
 /* ── t4_0x9_80E0FA0 ── */
-/* Call a state handler through its code address, with r0/r1 as the original leaves them.
- * The handler takes the object in r5, which is still set from our caller. */
-static void call_state_handler_t4_0x9_80E0FA0(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the state handler for the given state through its code address, with the
+ * state and the handler as the original leaves them. The handler takes the current
+ * object, which is still set from our caller. The handler is read from the state
+ * table, which has no struct. */
+static void call_state_handler_t4_0x9_80E0FA0(u32 state) { /* register form: calls through a guest code address read from the state table (noted by the tool) */
+    u32 handler = LD32(A_off_80E0FB4 + state); /* no struct: state handler table */
+
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -241,16 +245,15 @@ static void call_state_handler_t4_0x9_80E0FA0(u32 state, u32 handler) { /* regis
 /* Per-frame entry of this battle object: run the handler for its current state
  * (spawn/init sprite, action update, or battleObject_freeMemoryTrampoline_80E107C).
  * CurState is stored as a byte offset into the table (0, 4, 8). */
-static void run_object_state_t4_0x9_80E0FA0(u32 obj) {
-    u8 state = LD8(obj + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E0FB4 + state);
+static void run_object_state_t4_0x9_80E0FA0(BattleObject *obj) {
+    u8 state = obj->CurState;
 
-    call_state_handler_t4_0x9_80E0FA0(state, handler);
+    call_state_handler_t4_0x9_80E0FA0(state);
 }
 
 /* t4_0x9_80E0FA0(r5 = battle object) */
 Next t4_0x9_80E0FA0(void) {
-    run_object_state_t4_0x9_80E0FA0(R5);
+    run_object_state_t4_0x9_80E0FA0(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -516,7 +519,7 @@ Next battleObject_freeMemoryTrampoline_80E107C(void) {
 
 /* ── battle_spawnVelocityParticle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnVelocityParticle;
+typedef struct { u32 spawnIndex, z, params, object, xVelocity, zVelocity; BattleObject *objectPtr; } call_object_spawnType4_result_battle_spawnVelocityParticle;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
 static inline call_object_spawnType4_result_battle_spawnVelocityParticle call_object_spawnType4_battle_spawnVelocityParticle(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -525,7 +528,7 @@ static inline call_object_spawnType4_result_battle_spawnVelocityParticle call_ob
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_battle_spawnVelocityParticle){ R1, R3, R4, R5, R6, R7 };
+    return (call_object_spawnType4_result_battle_spawnVelocityParticle){ R1, R3, R4, R5, R6, R7, G(BattleObject, R5) };
 }
 
 /* Object type 4 index of the particle spawned here */
@@ -537,15 +540,15 @@ static u32 spawn_velocity_particle(u32 angle, u32 x, u32 y, u32 z, u32 params,
                                    u32 xVelocity, u32 zVelocity) {
     call_object_spawnType4_result_battle_spawnVelocityParticle spawned =
         call_object_spawnType4_battle_spawnVelocityParticle(VELOCITY_PARTICLE_INDEX, x, y, z, params);
-    u32 particle = spawned.r5;
+    BattleObject *particle = spawned.objectPtr;
 
-    if (particle != 0) {
-        G(BattleObject, particle)->DirectionAngle = angle;
-        G(BattleObject, particle)->XVelocity = xVelocity;
-        G(BattleObject, particle)->YVelocity = 0;
-        G(BattleObject, particle)->ZVelocity = zVelocity;
+    if (spawned.object != 0) {
+        particle->DirectionAngle = angle;
+        particle->XVelocity = xVelocity;
+        particle->YVelocity = 0;
+        particle->ZVelocity = zVelocity;
     }
-    return particle;
+    return spawned.object;
 }
 
 /* battle_spawnVelocityParticle(r0 = angle, r1 = x, r2 = y, r3 = z, r4 = spawn params,
