@@ -23161,9 +23161,11 @@ Next t4_0x76_80E8B00(void) {
 
 /* ── battleObject_dispatchTimeFreezeAction_80E8B20 ── */
 /* Call one step of the screen-dimming sequence through its code address.
- * The handler receives the action offset in r0 and its own address in r1, as in the original;
+ * The handler is looked up in the step table by the action offset. It receives the action offset
+ * in the first argument register and its own address in the second, as in the original;
  * whatever it leaves in the registers and flags is passed on to our caller. */
-static void call_dim_screen_step_sub_80E8B20(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+static void call_dim_screen_step_sub_80E8B20(u32 action) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E8B34 + action); /* no struct: table of step handler addresses */
     R0 = action;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -23171,17 +23173,15 @@ static void call_dim_screen_step_sub_80E8B20(u32 action, u32 handler) { /* regis
 
 /* Run the current step of a screen-dimming object: dim the screen, draw the chip name,
  * sub_80E8B44, then undim. CurAction is already a byte offset into the handler table. */
-static void run_dim_screen_action_sub_80E8B20(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void run_dim_screen_action_sub_80E8B20(BattleObject *object) {
     u8 action = object->CurAction;
-    u32 handler = LD32(A_off_80E8B34 + action);
 
-    call_dim_screen_step_sub_80E8B20(action, handler);
+    call_dim_screen_step_sub_80E8B20(action);
 }
 
 /* battleObject_dispatchTimeFreezeAction_80E8B20(r5 = battle object); outputs are those of the dispatched handler */
 Next battleObject_dispatchTimeFreezeAction_80E8B20(void) {
-    run_dim_screen_action_sub_80E8B20(R5);
+    run_dim_screen_action_sub_80E8B20(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -24430,11 +24430,14 @@ Next battleObject_runDimScreenPhase_80E9330(void) {
 /* ── battle_objDispatchPhaseUpdate ── */
 /* register form: the phase handler is reached through a code address, and the
  * dispatcher keeps r4/r6/r7 intact for its caller whatever the handler does with them.
- * The handler's r0-r3 and flags are left as the dispatcher's own results. */
-static void call_phase_handler_battle_objDispatchPhaseUpdate(u32 phase, u32 handler) {
+ * The handler's r0-r3 and flags are left as the dispatcher's own results.
+ * The handler comes from the phase jump table (no struct covers it), read here
+ * together with the indirect call. */
+static void call_phase_handler_battle_objDispatchPhaseUpdate(u32 phase) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
+    u32 handler = LD32(A_off_80E9368 + phase); /* no struct: phase handler jump table */
 
     R0 = phase;
     R1 = handler;
@@ -24447,17 +24450,15 @@ static void call_phase_handler_battle_objDispatchPhaseUpdate(u32 phase, u32 hand
 
 /* Run this frame's update for the battle object's current phase. CurPhase is a
  * byte offset into the handler table (0, 4, 8, 12). */
-static void dispatch_phase_update_battle_objDispatchPhaseUpdate(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void dispatch_phase_update_battle_objDispatchPhaseUpdate(BattleObject *obj) {
     u32 phase = obj->CurPhase;
-    u32 handler = LD32(A_off_80E9368 + phase);
 
-    call_phase_handler_battle_objDispatchPhaseUpdate(phase, handler);
+    call_phase_handler_battle_objDispatchPhaseUpdate(phase);
 }
 
 /* battle_objDispatchPhaseUpdate(r5 = battle object) */
 Next battle_objDispatchPhaseUpdate(void) {
-    dispatch_phase_update_battle_objDispatchPhaseUpdate(R5);
+    dispatch_phase_update_battle_objDispatchPhaseUpdate(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -27971,10 +27972,17 @@ Next battle_spawnLinkedType4Object(void) {
  * post-state hook (battleObject_animationAndSpriteUpdate_801BCF4).
  *
  * Jump table (off_80EA478, word-indexed by state byte):
- *   state 0 → playerObject_init_80172F0
- *   state 4 → playerObject_update_80EA484
- *   state 8 → battleObject_destroy_8016C4E
+ *   PLAYER_STATE_INIT    -> playerObject_init_80172F0
+ *   PLAYER_STATE_UPDATE  -> playerObject_update_80EA484
+ *   PLAYER_STATE_DESTROY -> battleObject_destroy_8016C4E
  */
+
+/* CurState values the player object dispatches on */
+enum {
+    PLAYER_STATE_INIT = 0,
+    PLAYER_STATE_UPDATE = 4,
+    PLAYER_STATE_DESTROY = 8,
+};
 
 /* register form: calls playerObject_init_80172F0 outside this file, which has no typed C interface yet */
 static void call_player_init(u32 state) {
@@ -27994,19 +28002,19 @@ static void call_sub_8016C4E(u32 state) {
     GUEST_CALL(battleObject_destroy_8016C4E);
 }
 
-/* register form: calls battleObject_animationAndSpriteUpdate_801BCF4 outside this file, which has no typed C interface yet */
+/* register form: calls battleObject_animationAndSpriteUpdate_801BCF4 with the object address still in the object register;
+ * its generated wrapper takes a u32 address, which this typed function cannot produce from the BattleObject pointer */
 static void call_post_state_update(void) {
     GUEST_CALL(battleObject_animationAndSpriteUpdate_801BCF4);
 }
 
-static void player_state_dispatch(u32 battle_obj_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static void player_state_dispatch(BattleObject *battle_obj) {
     u32 state = battle_obj->CurState;
 
     switch (state) {
-        case 0: call_player_init(state);   break;
-        case 4: call_player_update(state); break;
-        case 8: call_sub_8016C4E(state);   break;
+        case PLAYER_STATE_INIT:    call_player_init(state);   break;
+        case PLAYER_STATE_UPDATE:  call_player_update(state); break;
+        case PLAYER_STATE_DESTROY: call_sub_8016C4E(state);   break;
     }
 
     call_post_state_update();
@@ -28014,7 +28022,7 @@ static void player_state_dispatch(u32 battle_obj_addr) {
 
 /* playerObject_main_80EA460(r5 = player battle-object pointer) */
 Next playerObject_main_80EA460(void) {
-    player_state_dispatch(R5);
+    player_state_dispatch(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
