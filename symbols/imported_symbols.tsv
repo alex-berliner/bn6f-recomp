@@ -13213,7 +13213,7 @@
 0x081431C6	thumb	clearCybercrowLesson
 0x081431F8	thumb	ow_cybercrowGetCrowRecord
 0x08143204	thumb	init_setRandomTimer
-0x08143220	thumb	sub_8143220
+0x08143220	thumb	ow_cybercrowRearmRandomCountdown_8143220
 0x08143248	thumb	ow_crowLessonCheckCrowCollisions
 0x08143294	thumb	t3_tickCrows
 0x081432D8	thumb	getCybercrowCrowsState3
