@@ -2752,14 +2752,17 @@ struct StateHandlerResult {
 
 /* register form: the state handlers are reached through the jump table at
  * off_811A428 (ldr r0,[table]; mov lr,pc; bx r0), i.e. a call through an
- * address that no generated wrapper covers. The handler sees every register
- * except r0/r1 exactly as the dispatcher's caller left it, so only r0 and
- * r1 are set here; the five output registers are read back after the call
- * (a handler that leaves one of them alone passes its incoming value
- * through, as in the original). */
-static struct StateHandlerResult call_state_handler(u32 handler, u32 state) {
+ * address that no generated wrapper covers. The table entry is loaded here
+ * (it has no struct), then the handler is entered with r0 = its table entry
+ * and r1 = the raw state byte. The handler sees every other register exactly
+ * as the dispatcher's caller left it; the five output registers are read back
+ * after the call (a handler that leaves one of them alone passes its incoming
+ * value through, as in the original). */
+static struct StateHandlerResult call_state_handler(u32 state) {
+    u32 handler = LD32(A_off_811A428 + state); /* no struct: jump table indexed by the pre-multiplied state byte */
+
     R0 = handler; /* table entry as loaded from off_811A428 */
-    R1 = state;   /* raw state byte from (r5 + 8) */
+    R1 = state;   /* raw state byte of the object */
 
     GUEST_CALL_ADDR(handler);
 
@@ -2772,16 +2775,14 @@ static struct StateHandlerResult call_state_handler(u32 handler, u32 state) {
     return out;
 }
 
-/* Look up and run the state handler of the object at obj. */
-static struct StateHandlerResult dispatch_object_state(u32 obj, u32 r10) {
-    (void)r10; /* r10 passes through the register file untouched */
-    u32 state = LD8(obj + 8);
-    u32 handler = LD32(A_off_811A428 + state);
-    return call_state_handler(handler, state);
+/* Look up and run the state handler of the battle object. */
+static struct StateHandlerResult dispatch_object_state(BattleObject *obj) {
+    u32 state = obj->CurState;
+    return call_state_handler(state);
 }
 
 Next battle_objDispatchStateHandler_811A414(void) {
-    struct StateHandlerResult out = dispatch_object_state(R5, R10);
+    struct StateHandlerResult out = dispatch_object_state(G(BattleObject, R5));
     R2 = out.r2;
     R3 = out.r3;
     R5 = out.r5;

@@ -2965,30 +2965,29 @@ static inline void call_CopyBackgroundTiles_background_drawSceneSection_81275A8(
     GUEST_CALL(CopyBackgroundTiles);
 }
 
-/* Scene-section tile draw. The section record at r5 holds a signed byte at offset 0xD,
- * which is offset by 0x11 to get the starting row (j) of the block to draw. */
-#define SCENE_SECTION_ROW_OFFSET 0xD
+/* Scene-section tile draw. The scene state holds a signed page index byte,
+ * which is offset by 0x11 to get the starting row of the block to draw. */
 #define SCENE_ROW_BASE           0x11
 #define SCENE_BLOCK_COLUMN       3
 #define SCENE_TILE_BLOCK_32X32   3
 #define SCENE_BLOCK_J_SIZE       0xB
 #define SCENE_BLOCK_I_SIZE       8
 
-static void draw_scene_section(u32 section) {
-    s32 row_byte = (s32)LDS8(section + SCENE_SECTION_ROW_OFFSET);
-    u32 row = (u32)(row_byte + SCENE_ROW_BASE);
-    call_CopyBackgroundTiles_background_drawSceneSection_81275A8(row, SCENE_BLOCK_COLUMN, SCENE_TILE_BLOCK_32X32,
+static void draw_scene_section(GameState *state) {
+    s32 page_index = (s8)state->LastMapNumber;
+    u32 start_row = (u32)(page_index + SCENE_ROW_BASE);
+    call_CopyBackgroundTiles_background_drawSceneSection_81275A8(start_row, SCENE_BLOCK_COLUMN, SCENE_TILE_BLOCK_32X32,
                              A_byte_8126930, SCENE_BLOCK_J_SIZE, SCENE_BLOCK_I_SIZE);
 }
 
-/* background_drawSceneSection_81275A8: r5 = section record; preserves r4-r7. */
+/* background_drawSceneSection_81275A8: the scene state is passed in a register; registers 4-7 are preserved. */
 Next background_drawSceneSection_81275A8(void) {
     /* register form: the CopyBackgroundTiles wrapper overwrites r4 and r5 with its own
      * arguments, and the original restores them from the stack on return. Save and restore
      * them around the call. */
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    draw_scene_section(saved_r5);
+    draw_scene_section(G(GameState, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -3027,7 +3026,7 @@ Next battle_renderChipSlots_81275C8(void) {
 
 /* ── bg_copyTileBlockFromStructOffset_8127618 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_bg_copyTileBlockFromStructOffset_8127618;
+typedef struct { u32 unusedRowOut, unusedSourceOut; } call_CopyBackgroundTiles_result_bg_copyTileBlockFromStructOffset_8127618;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_bg_copyTileBlockFromStructOffset_8127618 call_CopyBackgroundTiles_bg_copyTileBlockFromStructOffset_8127618(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -3040,24 +3039,32 @@ static inline call_CopyBackgroundTiles_result_bg_copyTileBlockFromStructOffset_8
     return (call_CopyBackgroundTiles_result_bg_copyTileBlockFromStructOffset_8127618){ R2, R3 };
 }
 
+enum {
+    BASE_TILE_INDEX = 0x23,   /* base tile added to the player side value */
+    DEST_TILE_BLOCK = 3,      /* background tile block written to */
+    DEST_ROW = 3,
+    BLOCK_WIDTH_TILES = 0xB,
+    BLOCK_HEIGHT_TILES = 6
+};
+
 /* bg_copyTileBlockFromStructOffset_8127618 (0x08127618)
- * Reads the signed byte at +0x0D of the struct pointed to by r5, adds 0x23 to get the
- * column, and copies a tile block from A_byte_81269E0 into tile block 3, row 3,
- * 0xB wide and 6 high. The callee's results in r2/r3 are never read. */
-static void copy_tile_block_from_struct(u32 struct_ptr) {
-    u32 column = (u32)(LDS8(struct_ptr + 0xD) + 0x23);
-    call_CopyBackgroundTiles_bg_copyTileBlockFromStructOffset_8127618(column, 3, 3, A_byte_81269E0, 0xB, 6);
+ * Reads the signed player side byte of the battle state, adds the base tile index to get
+ * the column, and copies an 11x6 tile block from the tile table into the background tile
+ * block. The callee's results are never read. */
+static void copy_tile_block_from_struct(BattleState *battle_state) {
+    u32 column = (u32)((s8)battle_state->PlayerSide + BASE_TILE_INDEX);
+    call_CopyBackgroundTiles_bg_copyTileBlockFromStructOffset_8127618(column, DEST_TILE_BLOCK, DEST_ROW, A_byte_81269E0, BLOCK_WIDTH_TILES, BLOCK_HEIGHT_TILES);
 }
 
-/* Inputs: r5 (struct pointer), r10 (kept by the wrapper). Outputs: r5 and r7, which the
- * original restores from its push/pop, so they end equal to their entry values. */
+/* Inputs: the battle state pointer. Outputs: the original restores its saved registers
+ * from its push/pop, so they end equal to their entry values. */
 Next bg_copyTileBlockFromStructOffset_8127618(void) {
     /* register form: CopyBackgroundTiles takes its sizes in r4 and r5, and the original
      * restores r4 and r5 from its push/pop. The wrapper call overwrites both, so they are
      * saved here and written back after the call. */
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    copy_tile_block_from_struct(R5);
+    copy_tile_block_from_struct(G(BattleState, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -3259,31 +3266,31 @@ Next chatbox_printPendingChars_8127718(void) {
 
 /* ── bg_Draw8x8TileBlock3FromTable_81277E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_CopyBackgroundTiles_result_bg_Draw8x8TileBlock3FromTable_81277E0;
+typedef struct { u32 copy_result; } call_CopyBackgroundTiles_result_bg_Draw8x8TileBlock3FromTable_81277E0;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_bg_Draw8x8TileBlock3FromTable_81277E0 call_CopyBackgroundTiles_bg_Draw8x8TileBlock3FromTable_81277E0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
+static inline call_CopyBackgroundTiles_result_bg_Draw8x8TileBlock3FromTable_81277E0 call_CopyBackgroundTiles_bg_Draw8x8TileBlock3FromTable_81277E0(u32 tile_row, u32 tile_column, u32 tile_block, u32 tile_table, u32 tile_width, u32 tile_height) {
+    R0 = tile_row;
+    R1 = tile_column;
+    R2 = tile_block;
+    R3 = tile_table;
+    R4 = tile_width;
+    R5 = tile_height;
     GUEST_CALL(CopyBackgroundTiles);
     return (call_CopyBackgroundTiles_result_bg_Draw8x8TileBlock3FromTable_81277E0){ R2 };
 }
 
-/* bg_Draw8x8TileBlock3FromTable_81277E0 (081277E0): draws 32x32 tile block 3 from the
- * byte table. The row is the signed byte at +0xD of the struct in r5, plus 0x31.
- * Results: none. r5 and r7 are outputs, but they keep their entry values. */
+/* Redraws the 8x8-tile area of background tile block 3 from the tile table.
+ * The table row is the signed byte at +0x0D of the object, plus 0x31.
+ * The caller's registers are restored by the adapter, so nothing is returned. */
 
-#define ROW_INDEX_OFFSET   0xD    /* signed byte in the caller's struct */
 #define ROW_BASE           0x31   /* added to the row index */
 #define BLOCK_TILE_SIZE    8      /* 8 x 8 tiles */
 #define BLOCK_TILE_BLOCK   3      /* which 32x32 tile block */
-#define BLOCK_COLUMN       3      /* column (i) of the block */
+#define BLOCK_COLUMN       3      /* column of the block */
 
-static void draw_tile_block3_from_table(u32 struct_ptr) {
-    s32 row_index = LDS8(struct_ptr + ROW_INDEX_OFFSET);
+static void draw_tile_block3_from_table(BattleObject *object) {
+    /* the signed row index is stored in the object's MoveSubState byte */
+    s32 row_index = (s8)object->MoveSubState;
     u32 row = (u32)(row_index + ROW_BASE);
     call_CopyBackgroundTiles_bg_Draw8x8TileBlock3FromTable_81277E0(row, BLOCK_COLUMN, BLOCK_TILE_BLOCK,
                              A_byte_8126A90, BLOCK_TILE_SIZE, BLOCK_TILE_SIZE);
@@ -3291,7 +3298,7 @@ static void draw_tile_block3_from_table(u32 struct_ptr) {
 
 Next bg_Draw8x8TileBlock3FromTable_81277E0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    draw_tile_block3_from_table(R5);
+    draw_tile_block3_from_table(G(BattleObject, R5));
     /* register form: the CopyBackgroundTiles wrapper overwrites guest r4-r7 with its
      * loop bounds. The original pops them back from its stack save, so the entry
      * values are restored here. */
@@ -7988,61 +7995,65 @@ Next menu_yesNoPromptUpdate(void) {
 
 /* ── battle_endBattleSave ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_endBattleSave;
+typedef struct { u32 scratch_2, scratch_3, scratch_4, scratch_5, scratch_6, scratch_7, scratch_8, scratch_9, toolkit, scratch_11, scratch_12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_endBattleSave;
 /* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
 static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_endBattleSave call_entity_runAllUpdateHandlers_80465BC_battle_endBattleSave(void) {
     GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
     return (call_entity_runAllUpdateHandlers_80465BC_result_battle_endBattleSave){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_endBattleSave;
+typedef struct { u32 scratch_2, scratch_4, scratch_5, scratch_6, scratch_7, scratch_8, scratch_9, toolkit, scratch_11, scratch_12; } call_battle_updateEStructSprites_80465F8_result_battle_endBattleSave;
 /* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
 static inline call_battle_updateEStructSprites_80465F8_result_battle_endBattleSave call_battle_updateEStructSprites_80465F8_battle_endBattleSave(void) {
     GUEST_CALL(battle_updateEStructSprites_80465F8);
     return (call_battle_updateEStructSprites_80465F8_result_battle_endBattleSave){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_endBattleSave;
+typedef struct { u32 fade_active, scratch_1, scratch_3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_endBattleSave;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_battle_endBattleSave call_IsScreenFadeActive_battle_endBattleSave(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result_battle_endBattleSave){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r5; } call_chatbox_8040818_result_battle_endBattleSave;
+typedef struct { u32 scratch_2, battle_state; } call_chatbox_8040818_result_battle_endBattleSave;
 /* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
 static inline call_chatbox_8040818_result_battle_endBattleSave call_chatbox_8040818_battle_endBattleSave(void) {
     GUEST_CALL(chatbox_8040818);
     return (call_chatbox_8040818_result_battle_endBattleSave){ R2, R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_initSaveStateBlock_8048F9C_result_battle_endBattleSave;
+typedef struct { u32 result, scratch_1, scratch_2, scratch_3, scratch_4, scratch_5, scratch_6, scratch_7; bool z, n, c, v; } call_initSaveStateBlock_8048F9C_result_battle_endBattleSave;
 /* register form: generated wrapper: initSaveStateBlock_8048F9C has no typed C interface yet */
-static inline call_initSaveStateBlock_8048F9C_result_battle_endBattleSave call_initSaveStateBlock_8048F9C_battle_endBattleSave(u32 r0) {
-    R0 = r0;
+static inline call_initSaveStateBlock_8048F9C_result_battle_endBattleSave call_initSaveStateBlock_8048F9C_battle_endBattleSave(u32 save_arg) {
+    R0 = save_arg;
     GUEST_CALL(initSaveStateBlock_8048F9C);
     return (call_initSaveStateBlock_8048F9C_result_battle_endBattleSave){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+enum {
+    BATTLE_STATE_PHASE_END_BATTLE_SAVE = 8 /* phase that hands off to the extra-save flow */
+};
+
 /* Run one more frame of battle entity and sprite updates at the end of a battle.
  * While IsScreenFadeActive reports a non-zero result (Z clear), also run the
- * chatbox, set byte 2 of the state block at r5 to 8 and initialise save state
- * block 1. */
-static void end_battle_save(void) {
+ * chatbox, set the battle state phase to the extra-save phase and initialise
+ * save state block 1. */
+static void end_battle_save(BattleState *battle_state) {
     call_entity_runAllUpdateHandlers_80465BC_battle_endBattleSave();
     call_battle_updateEStructSprites_80465F8_battle_endBattleSave();
 
     if (call_IsScreenFadeActive_battle_endBattleSave().z)
         return;
 
-    u32 state = call_chatbox_8040818_battle_endBattleSave().r5;
-    ST8(state + 2, 8);
+    call_chatbox_8040818_battle_endBattleSave();
+    battle_state->StatePhase = BATTLE_STATE_PHASE_END_BATTLE_SAVE;
     call_initSaveStateBlock_8048F9C_battle_endBattleSave(1);
 }
 
-/* battle_endBattleSave(r5 = state block, r10 = toolkit) */
+/* battle_endBattleSave(battle state block, toolkit) */
 Next battle_endBattleSave(void) {
-    end_battle_save();
+    end_battle_save(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8591,8 +8602,22 @@ Next menu_submenuHandleCursorAndButtons_81296D8(void) {
 }
 
 /* ── battle_object_advanceState3_8129738 ── */
+/* Chip-select entry slots that battleObject_advanceChipAnimFrames_812B318 walks. */
+#define CHIP_SELECT_ENTRY_SLOTS 3
+/* Battle object state entered once its chip animation has finished. */
+#define BATTLE_OBJECT_STATE_ANIM_DONE 3
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result;
+typedef struct {
+    u32 still_running;      /* nonzero while the chip animation is still playing */
+    u32 callee_temp1;
+    u32 callee_temp2;
+    u32 callee_temp3;
+    u32 callee_temp4;
+    u32 battle_object;
+    u32 callee_temp6;
+    u32 callee_temp7;
+} call_battleObject_advanceChipAnimFrames_812B318_result;
 /* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
 static inline call_battleObject_advanceChipAnimFrames_812B318_result call_battleObject_advanceChipAnimFrames_812B318(u32 r0, u32 r5) {
     R0 = r0;
@@ -8601,7 +8626,10 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result call_battle
     return (call_battleObject_advanceChipAnimFrames_812B318_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; } call_sub_81325E4_result;
+typedef struct {
+    u32 table_value;        /* byte from the lookup table for the given index */
+    u32 aux_return;
+} call_sub_81325E4_result;
 /* register form: generated wrapper: sub_81325E4 has no typed C interface yet */
 static inline call_sub_81325E4_result call_sub_81325E4(u32 r0) {
     R0 = r0;
@@ -8610,27 +8638,25 @@ static inline call_sub_81325E4_result call_sub_81325E4(u32 r0) {
 }
 
 /* Start the battle object's state-3 sequence once its chip animation has finished.
- * While the animation is still running (advance returns nonzero), do nothing.
- * Otherwise set the state to 3, copy the object's stored byte at +0x0E through
- * sub_81325E4 into +0x02, and clear +0x03. */
-static void battle_object_advance_state3_if_anim_done(u32 battleObject) {
+ * While the animation is still running, do nothing. Otherwise set the state to
+ * the animation-done state, copy the table value for the object's element into
+ * its type field, and clear its list index. */
+static void battle_object_advance_state3_if_anim_done(BattleObject *battleObject) {
     call_battleObject_advanceChipAnimFrames_812B318_result anim =
-        call_battleObject_advanceChipAnimFrames_812B318(3, battleObject);
+        call_battleObject_advanceChipAnimFrames_812B318(CHIP_SELECT_ENTRY_SLOTS, (u32)battleObject);
 
-    if (anim.r0 != 0)
+    if (anim.still_running != 0)
         return;
 
-    /* The original keeps using r5 as returned by the callee, so take the base from the result. */
-    u32 obj = anim.r5;
-
-    ST8(obj + 0x1D, 3);                                   /* state = 3 */
-    ST8(obj + 2, call_sub_81325E4(LD8(obj + 0xE)).r0);    /* derived value from +0x0E */
-    ST8(obj + 3, 0);                                      /* clear companion byte */
+    battleObject->ContactOffsetY = BATTLE_OBJECT_STATE_ANIM_DONE;  /* state byte */
+    battleObject->Type = call_sub_81325E4(battleObject->Element).table_value;
+    battleObject->ListIndex = 0;                                   /* clear the companion byte */
 }
 
-/* battle_object_advanceState3_8129738: r5 = battle object -> (callee leaves r4 r5 r6) */
+/* battle_object_advanceState3_8129738: the battle object is passed in the fifth argument register.
+ * The callee leaves the saved registers as they were. */
 Next battle_object_advanceState3_8129738(void) {
-    battle_object_advance_state3_if_anim_done(R5);
+    battle_object_advance_state3_if_anim_done(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9887,8 +9913,25 @@ Next battle_submenuTickInput_8129B34(void) {
 }
 
 /* ── chipSelectInit_8129B90 ── */
+/* chip-use state and chip-select field values used by chipSelectInit_8129B90 */
+enum {
+    CHIP_USE_STATE_SELECT_REQUEST = 2,
+    CHIP_SELECT_CONTACT_OFFSET = 3,
+    CHIP_SELECT_OBJECT_TYPE = 4,
+    CHIP_SELECT_LIST_INDEX = 0x10,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90;
+typedef struct {
+    u32 animation_still_running;
+    u32 callee_temp_a;
+    u32 callee_temp_b;
+    u32 callee_temp_c;
+    u32 callee_temp_d;
+    u32 battle_object;
+    u32 callee_temp_e;
+    u32 callee_temp_f;
+} call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90;
 /* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
 static inline call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90 call_battleObject_advanceChipAnimFrames_812B318_chipSelectInit_8129B90(u32 r0, u32 r5) {
     R0 = r0;
@@ -9899,26 +9942,27 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectI
 
 /* chipSelectInit_8129B90: 08129B90-08129BB0 THUMB, bn6f asm33.s:13898 */
 
-/* Ask the battle object's chip animation for one frame (argument 2). If that
- * returns nonzero, the animation is still running and the object is left
- * alone. Otherwise, set up the chip-select fields on the object. */
-static void chip_select_init(u32 battle_object) {
+/* Ask the battle object's chip animation for one frame (chip-use state: select
+ * request). If the animation is still running, the object is left alone.
+ * Otherwise, set up the chip-select fields on the object. */
+static void chip_select_init(BattleObject *obj) {
     call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90 anim =
-        call_battleObject_advanceChipAnimFrames_812B318_chipSelectInit_8129B90(2, battle_object);
+        call_battleObject_advanceChipAnimFrames_812B318_chipSelectInit_8129B90(
+            CHIP_USE_STATE_SELECT_REQUEST, (u32)(uintptr_t)obj);
 
-    if (anim.r0 != 0)
+    if (anim.animation_still_running != 0)
         return;
 
-    ST8(anim.r5 + 0x1D, 3);
-    ST8(anim.r5 + 2, 4);
-    ST8(anim.r5 + 3, 0x10);
-    ST8(anim.r5 + 0x12, 0);
-    ST8(anim.r5 + 0x13, 0);
+    obj->ContactOffsetY = CHIP_SELECT_CONTACT_OFFSET;
+    obj->Type = CHIP_SELECT_OBJECT_TYPE;
+    obj->ListIndex = CHIP_SELECT_LIST_INDEX;
+    obj->PanelX = 0;
+    obj->PanelY = 0;
 }
 
 /* chipSelectInit_8129B90: inputs r5; outputs r4 r5 r6 (left by the callee wrapper) */
 Next chipSelectInit_8129B90(void) {
-    chip_select_init(R5);
+    chip_select_init(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
