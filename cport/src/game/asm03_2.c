@@ -2510,8 +2510,13 @@ Next chatbox_confirmShopPurchase_8046ED2(void) {
 }
 
 /* ── chatbox_stepContextScript_8047028 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_shopBuyMenu_updateFrame_8047134_result_chatbox_stepContextScript_8047028;
+typedef struct {
+    u32 menuData, itemData, drawData, savedMenuData, menuContext;
+    u32 savedItemData, savedDrawData, frameData, displayData;
+    u32 toolkit, updateData, scratch;
+    bool carry, overflow;
+} call_shopBuyMenu_updateFrame_8047134_result_chatbox_stepContextScript_8047028;
+
 /* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
 static inline call_shopBuyMenu_updateFrame_8047134_result_chatbox_stepContextScript_8047028 call_shopBuyMenu_updateFrame_8047134_chatbox_stepContextScript_8047028(u32 r5) {
     R5 = r5;
@@ -2519,7 +2524,11 @@ static inline call_shopBuyMenu_updateFrame_8047134_result_chatbox_stepContextScr
     return (call_shopBuyMenu_updateFrame_8047134_result_chatbox_stepContextScript_8047028){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_stepContextScript_8047028;
+typedef struct {
+    u32 eventFlags;
+    bool z, n;
+} call_chatbox_mask_eFlags2009F38_result_chatbox_stepContextScript_8047028;
+
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stepContextScript_8047028 call_chatbox_mask_eFlags2009F38_chatbox_stepContextScript_8047028(u32 r0) {
     R0 = r0;
@@ -2527,7 +2536,12 @@ static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stepContextScript_8
     return (call_chatbox_mask_eFlags2009F38_result_chatbox_stepContextScript_8047028){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_chatbox_stepContextScript_8047028;
+typedef struct {
+    u32 scriptIndex, scriptData, displayData, savedArchive;
+    u32 savedContext, savedScriptData, savedDisplayData;
+    bool carry, overflow;
+} call_chatbox_runScript_result_chatbox_stepContextScript_8047028;
+
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
 static inline call_chatbox_runScript_result_chatbox_stepContextScript_8047028 call_chatbox_runScript_chatbox_stepContextScript_8047028(u32 r0, u32 r1) {
     R0 = r0;
@@ -2536,34 +2550,42 @@ static inline call_chatbox_runScript_result_chatbox_stepContextScript_8047028 ca
     return (call_chatbox_runScript_result_chatbox_stepContextScript_8047028){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* chatbox_stepContextScript_8047028 (08047028-08047050): advance the chatbox's
- * text-script state. Runs the per-frame chatbox update, and unless the mask
- * check sets Z, picks a script and state from the chatbox's +0x12 field and
- * runs that script. */
-static void chatbox_stepContextScript(u32 chatbox) {
-    call_shopBuyMenu_updateFrame_8047134_chatbox_stepContextScript_8047028(chatbox);
+enum {
+    CHATBOX_CONTEXT_EVENT_MASK = 8,
+    CHATBOX_REPEAT_SPEED = 8,
+    CHATBOX_INITIAL_SPEED = 0x20,
+    CHATBOX_REPEAT_SCRIPT = 1,
+    CHATBOX_INITIAL_SCRIPT = 0xA
+};
 
-    /* Z set from the mask check: nothing to step this frame. */
-    if (call_chatbox_mask_eFlags2009F38_chatbox_stepContextScript_8047028(8).z)
+/* Update the shop menu and restart its dialogue while the event is active. */
+static void chatbox_stepContextScript(Chatbox *context, u32 contextAddress) {
+    call_shopBuyMenu_updateFrame_8047134_chatbox_stepContextScript_8047028(contextAddress);
+
+    if (call_chatbox_mask_eFlags2009F38_chatbox_stepContextScript_8047028(
+            CHATBOX_CONTEXT_EVENT_MASK).z)
         return;
 
-    /* +0x12 nonzero: play script 1 and set state 8.
-     * +0x12 zero: play script 0xA and set state 0x20. */
-    u32 script_idx = 1;
-    u8 state = 8;
-    if (LD16(chatbox + 0x12) == 0) {
-        script_idx = 0xA;
-        state = 0x20;
+    u32 scriptIndex = CHATBOX_REPEAT_SCRIPT;
+    u8 speed = CHATBOX_REPEAT_SPEED;
+
+    /* The shop context uses this halfword as its dialogue repeat flag. */
+    u16 repeat;
+    __builtin_memcpy(&repeat, &context->ChoicesPageTag, sizeof(repeat));
+    if (repeat == 0) {
+        scriptIndex = CHATBOX_INITIAL_SCRIPT;
+        speed = CHATBOX_INITIAL_SPEED;
     }
 
-    ST8(chatbox, state);                                /* chatbox->state = state */
-    call_chatbox_runScript_chatbox_stepContextScript_8047028(LD32(chatbox + 0x24), script_idx); /* run script from +0x24 */
+    /* Set the dialogue speed before fetching the script archive. */
+    __builtin_memcpy(context, &speed, sizeof(speed));
+    u32 archive;
+    __builtin_memcpy(&archive, &context->JoypadDown, sizeof(archive));
+    call_chatbox_runScript_chatbox_stepContextScript_8047028(archive, scriptIndex);
 }
 
-/* Thin adapter: r5 = chatbox pointer. Results are in the callees' registers
- * and r10/r11 are left as the callees set them, so nothing is written here. */
 Next chatbox_stepContextScript_8047028(void) {
-    chatbox_stepContextScript(R5);
+    chatbox_stepContextScript(G(Chatbox, R5), R5);
     RETURN_TO_CALLER();
 }
 

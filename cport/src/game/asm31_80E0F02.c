@@ -6526,7 +6526,9 @@ Next battle_getFirstPanelInFrontByParam(void) {
 
 /* ── battle_spawnPairedVariantAtFrontPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; } call_battle_getFirstPanelInFrontByParam_result;
+typedef struct {
+    u32 panelX, panelY, panelState, panelParam, spawner;
+} call_battle_getFirstPanelInFrontByParam_result;
 /* register form: generated wrapper: battle_getFirstPanelInFrontByParam has no typed C interface yet */
 static inline call_battle_getFirstPanelInFrontByParam_result call_battle_getFirstPanelInFrontByParam(u32 r5) {
     R5 = r5;
@@ -6534,7 +6536,9 @@ static inline call_battle_getFirstPanelInFrontByParam_result call_battle_getFirs
     return (call_battle_getFirstPanelInFrontByParam_result){ R0, R1, R2, R3, R5 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_battle_spawnPairedVariantObject_result;
+typedef struct {
+    u32 panelY, alliance, bonusDamage, object;
+} call_battle_spawnPairedVariantObject_result;
 /* register form: generated wrapper: battle_spawnPairedVariantObject has no typed C interface yet */
 static inline call_battle_spawnPairedVariantObject_result call_battle_spawnPairedVariantObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
     R0 = r0;
@@ -6548,34 +6552,30 @@ static inline call_battle_spawnPairedVariantObject_result call_battle_spawnPaire
     return (call_battle_spawnPairedVariantObject_result){ R1, R2, R3, R5 };
 }
 
-/* Spawn the paired-variant object on the first panel in front of the object
- * `obj`, if there is one. The spawned object gets the spawner's alliance and
- * params, and its damage value is the spawner's damage plus the halfword at
- * Z16Save. */
-static void spawn_paired_variant_at_front_panel(u32 obj, u32 r7) {
+/* Spawn the paired variant on the first matching panel ahead of the spawner. */
+static void spawn_paired_variant_at_front_panel(BattleObject *spawner,
+                                                 u32 spawnerAddress,
+                                                 u32 partner) {
     call_battle_getFirstPanelInFrontByParam_result panel =
-        call_battle_getFirstPanelInFrontByParam(obj);
-    u32 panelX = panel.r0;
-    u32 panelY = panel.r1;
-    u32 self = panel.r5;
+        call_battle_getFirstPanelInFrontByParam(spawnerAddress);
 
-    if (panelX == 0)
+    if (panel.panelX == 0)
         return;
 
-    u32 alliance = LD8(self + oBattleObject_Alliance);
-    u32 params = LD32(self + oBattleObject_Params);
-    u32 baseDamage = LD32(self + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-    u32 bonusDamage = LD16(self + oBattleObject_Z16Save);
+    u32 alliance = spawner->Alliance;
+    u32 params = spawner->Params;
+    u32 baseDamage = spawner->DamageAndStaminaDamageCounterDisabler;
+    u32 bonusDamage = spawner->Z16Save;
 
-    call_battle_spawnPairedVariantObject(panelX, panelY, alliance, bonusDamage,
-                                         params, baseDamage + bonusDamage, r7);
+    call_battle_spawnPairedVariantObject(panel.panelX, panel.panelY, alliance,
+                                         bonusDamage, params,
+                                         baseDamage + bonusDamage, partner);
 }
 
-/* battle_spawnPairedVariantAtFrontPanel(r5 = spawning object, r7 = passed on to the spawn) */
 Next battle_spawnPairedVariantAtFrontPanel(void) {
-    u32 savedR4 = R4;    /* the spawn call loads r4 and r6 with its arguments; */
-    u32 savedR6 = R6;    /* the caller expects both back unchanged */
-    spawn_paired_variant_at_front_panel(R5, R7);
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    spawn_paired_variant_at_front_panel(G(BattleObject, R5), R5, R7);
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();

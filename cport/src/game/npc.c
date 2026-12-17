@@ -2080,8 +2080,10 @@ Next NPCCommand_jump_with_link(void) {
 }
 
 /* ── NPCCommand_init_movement ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result_NPCCommand_init_movement;
+typedef struct {
+    u32 word, scriptCursor, partialWord, scriptByte;
+} call_ReadNPCScriptWord_result_NPCCommand_init_movement;
+
 /* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
 static inline call_ReadNPCScriptWord_result_NPCCommand_init_movement call_ReadNPCScriptWord_NPCCommand_init_movement(u32 r0) {
     R0 = r0;
@@ -2089,25 +2091,30 @@ static inline call_ReadNPCScriptWord_result_NPCCommand_init_movement call_ReadNP
     return (call_ReadNPCScriptWord_result_NPCCommand_init_movement){ R0, R1, R2, R3 };
 }
 
-/* NPCCommand_init_movement (0809F218): copies the movement parameters from the
- * script bytes into the NPC object, then reads the script word after them.
- * The script pointer advances to that word's value. */
-static u32 npc_command_init_movement(u32 npc, u32 script) {
-    /* Return address for the movement: the bytes after this command. */
-    ST32(npc + oOverworldNPCObject_LinkRegister, script + 8);
+enum {
+    MOVEMENT_DIRECTION_BYTE = 1,
+    MOVEMENT_SPEED_BYTE = 2,
+    MOVEMENT_DISTANCE_BYTE = 3,
+    MOVEMENT_TARGET_WORD = 4,
+    INIT_MOVEMENT_COMMAND_SIZE = 8
+};
 
-    /* Movement parameters: direction, speed, and distance from script bytes 1-3. */
-    ST8(npc + oOverworldNPCObject_MovementDirectionReload, LD8(script + 1));
-    ST8(npc + oOverworldNPCObject_MovementSpeedReload, LD8(script + 2));
-    ST8(npc + oOverworldNPCObject_MovementDistanceReload, LD8(script + 3));
+static u32 npc_command_init_movement(OverworldNPCObject *npc, const u8 *command,
+                                     u32 scriptAddress) {
+    /* Resume after this command when the movement script returns. */
+    npc->LinkRegister = scriptAddress + INIT_MOVEMENT_COMMAND_SIZE;
 
-    /* The next script word becomes the new script pointer. */
-    return call_ReadNPCScriptWord_NPCCommand_init_movement(script + 4).r0;
+    npc->MovementDirectionReload = command[MOVEMENT_DIRECTION_BYTE];
+    npc->MovementSpeedReload = command[MOVEMENT_SPEED_BYTE];
+    npc->MovementDistanceReload = command[MOVEMENT_DISTANCE_BYTE];
+
+    /* Continue at the movement script's unaligned target word. */
+    return call_ReadNPCScriptWord_NPCCommand_init_movement(
+        scriptAddress + MOVEMENT_TARGET_WORD).word;
 }
 
-/* NPCCommand_init_movement(r5 = NPC object, r6 = script pointer) -> r6 */
 Next NPCCommand_init_movement(void) {
-    R6 = npc_command_init_movement(R5, R6);
+    R6 = npc_command_init_movement(G(OverworldNPCObject, R5), G(u8, R6), R6);
     RETURN_TO_CALLER();
 }
 

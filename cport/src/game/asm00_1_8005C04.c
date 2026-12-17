@@ -4377,60 +4377,45 @@ static inline u32 call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8(
     return R0;
 }
 
-typedef struct { u32 r0, r7; } call_sub_803DD60_result;
+typedef struct { u32 connection_state, link_context; } call_sub_803DD60_result;
 /* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
 static inline call_sub_803DD60_result call_sub_803DD60(void) {
     GUEST_CALL(sub_803DD60);
     return (call_sub_803DD60_result){ R0, R7 };
 }
 
-typedef struct { u32 r5, r6, r7; } call_battle_initBattleStateBuffer_800B144_result;
+typedef struct {
+    u32 battle_state;
+    u32 battle_buffer;
+    u32 battle_context;
+} call_battle_initBattleStateBuffer_800B144_result;
 /* register form: generated wrapper: battle_initBattleStateBuffer_800B144 has no typed C interface yet */
 static inline call_battle_initBattleStateBuffer_800B144_result call_battle_initBattleStateBuffer_800B144(void) {
     GUEST_CALL(battle_initBattleStateBuffer_800B144);
     return (call_battle_initBattleStateBuffer_800B144_result){ R5, R6, R7 };
 }
 
-/* battle_state_endPhaseWithEffect_80079A8: 080079A8-080079D0 THUMB.
- * Stores the player side to the battle state and to eCamera+0x4C. The side is
- * taken from sub_803DD60 when GetBattleEffects has bit 3 (0x8) set, else 0.
- * Then it re-initialises the battle state buffer and sets the phase to 8
- * (finish battle phase). Outputs r5, r6 and r7 come from the buffer init call. */
-typedef struct {
-    u32 r5;
-    u32 r6;
-    u32 r7;
-} end_phase_result;
+enum {
+    BATTLE_EFFECT_USE_LINK_SIDE = 0x8,
+    BATTLE_PHASE_FINISH = 8
+};
 
-static end_phase_result end_phase_with_effect(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+/* Record the player side for the battle and camera, then queue the finish phase. */
+static void end_phase_with_effect(BattleState *battle_state) {
     u32 player_side = 0;
-    call_battle_initBattleStateBuffer_800B144_result buffer;
-    end_phase_result out;
 
-    if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & 0x8)
-        player_side = call_sub_803DD60().r0;
+    if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & BATTLE_EFFECT_USE_LINK_SIDE)
+        player_side = call_sub_803DD60().connection_state;
 
     battle_state->PlayerSide = player_side;
-    ST8(A_eCamera + 0x4C, player_side);
+    eCamera.pad_4C[0] = player_side;  /* Camera's player side. */
 
-    buffer = call_battle_initBattleStateBuffer_800B144();
-
-    /* The phase store uses the battle state pointer passed in on entry. */
-    battle_state->StatePhase = 8;
-
-    out.r5 = buffer.r5;
-    out.r6 = buffer.r6;
-    out.r7 = buffer.r7;
-    return out;
+    call_battle_initBattleStateBuffer_800B144();
+    battle_state->StatePhase = BATTLE_PHASE_FINISH;
 }
 
-/* battle_state_endPhaseWithEffect_80079A8: r5 -> r5 r6 r7 */
 Next battle_state_endPhaseWithEffect_80079A8(void) {
-    end_phase_result result = end_phase_with_effect(R5);
-    R5 = result.r5;
-    R6 = result.r6;
-    R7 = result.r7;
+    end_phase_with_effect(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

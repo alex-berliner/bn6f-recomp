@@ -2701,6 +2701,121 @@ Next init_8013B4E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── naviAi_changePanel_8013CC4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_naviAi_changePanel_8013CC4;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_naviAi_changePanel_8013CC4 call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_naviAi_changePanel_8013CC4){ R0, R6 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_naviAi_changePanel_8013CC4;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_naviAi_changePanel_8013CC4 call_GetPositiveSignedRNG_naviAi_changePanel_8013CC4(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_naviAi_changePanel_8013CC4){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_object_getPanelDataOffset_result_naviAi_changePanel_8013CC4;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_naviAi_changePanel_8013CC4 call_object_getPanelDataOffset_naviAi_changePanel_8013CC4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_naviAi_changePanel_8013CC4){ R0, R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r10; } call_object_breakPanel_dup2_result;
+/* register form: generated wrapper: object_breakPanel_dup2 has no typed C interface yet */
+static inline call_object_breakPanel_dup2_result call_object_breakPanel_dup2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_breakPanel_dup2);
+    return (call_object_breakPanel_dup2_result){ R2, R3, R10 };
+}
+
+typedef struct { u32 r2, r3, r10; } call_object_crackPanelDup1_result;
+/* register form: generated wrapper: object_crackPanelDup1 has no typed C interface yet */
+static inline call_object_crackPanelDup1_result call_object_crackPanelDup1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_crackPanelDup1);
+    return (call_object_crackPanelDup1_result){ R2, R3, R10 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_setPanelType_result;
+/* register form: generated wrapper: object_setPanelType has no typed C interface yet */
+static inline call_object_setPanelType_result call_object_setPanelType(u32 r0, u32 r1, u32 r2, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    GUEST_CALL(object_setPanelType);
+    return (call_object_setPanelType_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r10; } call_PlaySoundEffect_result_naviAi_changePanel_8013CC4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_naviAi_changePanel_8013CC4 call_PlaySoundEffect_naviAi_changePanel_8013CC4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_naviAi_changePanel_8013CC4){ R2, R3, R10 };
+}
+
+static void try_change_navi_panel(u32 x, u32 y, u32 battleObject) {
+    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+    if (LD8(aiData + oAIData_ActorType) != 2)
+        return;
+
+    /* The Navi's panel change chance is measured in eighths. */
+    u32 chance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
+        0x13, battleObject).r0;
+    if (chance == 0)
+        return;
+
+    u32 roll = call_GetPositiveSignedRNG_naviAi_changePanel_8013CC4().r0 & 7;
+    if (roll >= chance)
+        return;
+
+    u32 newType = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
+        0x12, battleObject).r0;
+    u32 panel = call_object_getPanelDataOffset_naviAi_changePanel_8013CC4(x, y).r0;
+    u32 oldType = LD8(panel + oPanelData_Type);
+
+    /* Skip missing and broken panels. */
+    if (oldType == 0 || oldType == 1)
+        return;
+
+    switch (newType) {
+    case 1:
+        call_object_breakPanel_dup2(x, y);
+        return;
+    case 3:
+        call_object_crackPanelDup1(x, y);
+        return;
+    }
+
+    u32 soundArg = call_object_setPanelType(x, y, newType, y).r2;
+
+    /* Play the new panel's sound only when its type changes. */
+    if (newType != oldType) {
+        u32 sound = LD16(A_byte_8013D44 + 2 * newType);
+        if (sound != 0)
+            call_PlaySoundEffect_naviAi_changePanel_8013CC4(sound, soundArg);
+    }
+}
+
+Next naviAi_changePanel_8013CC4(void) {
+    u32 savedR7 = R7;
+    try_change_navi_panel(R0, R1, R5);
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_rollChargeShotOutcome_8013D5E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013D5E;
@@ -3341,16 +3456,24 @@ Next battle_RollNaviStatChance_8013FAE(void) {
 }
 
 /* ── battle_damagePlayerLeave1HP_8013FD0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r6; } call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0;
+typedef struct {
+    u32 playerAddress, soundContext, searchState, searchData;
+    BattleObject *player;
+} call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0;
+
 /* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
 static inline call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0 call_battle_findPlayer_battle_damagePlayerLeave1HP_8013FD0(u32 r0) {
     R0 = r0;
     GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0){ R0, R2, R4, R6 };
+    return (call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0){
+        R0, R2, R4, R6, R0 ? G(BattleObject, R0) : NULL
+    };
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0;
+typedef struct {
+    u32 value, statData;
+} call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0;
+
 /* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0 call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_damagePlayerLeave1HP_8013FD0(u32 r1, u32 r5) {
     R1 = r1;
@@ -3359,7 +3482,10 @@ static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battl
     return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0){ R0, R6 };
 }
 
-typedef struct { u32 r1, r4; } call_object_subtractHP_result_battle_damagePlayerLeave1HP_8013FD0;
+typedef struct {
+    u32 hpResult, damageState;
+} call_object_subtractHP_result_battle_damagePlayerLeave1HP_8013FD0;
+
 /* register form: generated wrapper: object_subtractHP has no typed C interface yet */
 static inline call_object_subtractHP_result_battle_damagePlayerLeave1HP_8013FD0 call_object_subtractHP_battle_damagePlayerLeave1HP_8013FD0(u32 r0, u32 r5) {
     R0 = r0;
@@ -3368,7 +3494,10 @@ static inline call_object_subtractHP_result_battle_damagePlayerLeave1HP_8013FD0 
     return (call_object_subtractHP_result_battle_damagePlayerLeave1HP_8013FD0){ R1, R4 };
 }
 
-typedef struct { u32 r2, r3, r4, r6, r7, r10; } call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0;
+typedef struct {
+    u32 soundContext, soundData, playbackState, audioData, audioState, toolkit;
+} call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0;
+
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0 call_PlaySoundEffect_battle_damagePlayerLeave1HP_8013FD0(u32 r0, u32 r2) {
     R0 = r0;
@@ -3377,38 +3506,31 @@ static inline call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0 ca
     return (call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0){ R2, R3, R4, R6, R7, R10 };
 }
 
-/* Stat-table field read by GetBattleNaviStatsHword_AllianceFromBattleObject (r1 = 0x54). */
 #define BATTLE_STAT_HWORD_INDEX 0x54
 
-/* Damage the player's object by its current HP, or by the stat value if the
- * HP is at most that. Never reduces HP below 1. Plays the hit sound on damage. */
-static void damage_player_leave_1hp(u32 alliance) {
-    call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0 found = call_battle_findPlayer_battle_damagePlayerLeave1HP_8013FD0(alliance);
-    u32 player = found.r0;
-    if (player == 0)
+/* Apply the alliance's damage stat while leaving the player with at least 1 HP. */
+void damage_player_leave_1hp(u32 alliance) {
+    call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0 found =
+        call_battle_findPlayer_battle_damagePlayerLeave1HP_8013FD0(alliance);
+    BattleObject *player = found.player;
+    if (player == NULL)
         return;
 
-    call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0 stats =
-        call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_damagePlayerLeave1HP_8013FD0(BATTLE_STAT_HWORD_INDEX, player);
-    u32 stat = stats.r0;
-    if (stat == 0)
+    u32 damage = call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_damagePlayerLeave1HP_8013FD0(
+        BATTLE_STAT_HWORD_INDEX, found.playerAddress).value;
+    if (damage == 0)
         return;
 
-    u32 current_hp = LD16(player + 0x24);
-    u32 damage;
-    if ((s32)current_hp > (s32)stat)
-        damage = stat;
-    else
-        damage = current_hp - 1;   /* leave the object with 1 HP */
+    u32 current_hp = player->HP;
+    if ((s32)current_hp <= (s32)damage)
+        damage = current_hp - 1;
 
-    call_object_subtractHP_battle_damagePlayerLeave1HP_8013FD0(damage, player);
-    /* PlaySoundEffect takes r2 as an input; it is still the value findPlayer returned. */
-    call_PlaySoundEffect_battle_damagePlayerLeave1HP_8013FD0(SOUND_HIT_6B, found.r2);
+    call_object_subtractHP_battle_damagePlayerLeave1HP_8013FD0(damage, found.playerAddress);
+    call_PlaySoundEffect_battle_damagePlayerLeave1HP_8013FD0(SOUND_HIT_6B, found.soundContext);
 }
 
-/* battle_damagePlayerLeave1HP_8013FD0(r0 = alliance flag) */
 Next battle_damagePlayerLeave1HP_8013FD0(void) {
-    u32 saved_r5 = R5;               /* the original pushes and pops r5 */
+    u32 saved_r5 = R5;
     damage_player_leave_1hp(R0);
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -3599,14 +3721,14 @@ Next battle_playerHPRegenTick_8014040(void) {
 
 /* ── getCurNaviStatTier_8014150 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_getCurNaviStatTier_8014150;
+typedef struct { u32 navi, gameState; } call_GetCurPETNavi_result_getCurNaviStatTier_8014150;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_getCurNaviStatTier_8014150 call_GetCurPETNavi_getCurNaviStatTier_8014150(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_getCurNaviStatTier_8014150){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3; bool c, v; } call_GetCurPETNaviStatsByte_result;
+typedef struct { u32 statValue, naviStats; bool carry, overflow; } call_GetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0, u32 r1) {
     R0 = r0;
@@ -3615,25 +3737,29 @@ static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32
     return (call_GetCurPETNaviStatsByte_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Stat IDs passed to GetCurPETNaviStatsByte. A nonzero result marks the tier. */
+/* Stat IDs passed to GetCurPETNaviStatsByte. */
 #define NAVI_STAT_TIER_HIGH 0x38
 #define NAVI_STAT_TIER_MID  0x37
 
-/* Returns the current Navi's stat tier: 2 if the high stat byte is nonzero,
- * 1 if the mid stat byte is nonzero, otherwise 0. */
+enum {
+    NAVI_TIER_BASE = 0,
+    NAVI_TIER_MID  = 1,
+    NAVI_TIER_HIGH = 2,
+};
+
+/* Return the highest unlocked stat tier for the current PET Navi. */
 static u32 current_navi_stat_tier(void) {
-    u32 navi = call_GetCurPETNavi_getCurNaviStatTier_8014150().r0;
-    if (call_GetCurPETNaviStatsByte(navi, NAVI_STAT_TIER_HIGH).r0 != 0)
-        return 2;
+    u32 navi = call_GetCurPETNavi_getCurNaviStatTier_8014150().navi;
+    if (call_GetCurPETNaviStatsByte(navi, NAVI_STAT_TIER_HIGH).statValue != 0)
+        return NAVI_TIER_HIGH;
 
-    navi = call_GetCurPETNavi_getCurNaviStatTier_8014150().r0;
-    if (call_GetCurPETNaviStatsByte(navi, NAVI_STAT_TIER_MID).r0 != 0)
-        return 1;
+    navi = call_GetCurPETNavi_getCurNaviStatTier_8014150().navi;
+    if (call_GetCurPETNaviStatsByte(navi, NAVI_STAT_TIER_MID).statValue != 0)
+        return NAVI_TIER_MID;
 
-    return 0;
+    return NAVI_TIER_BASE;
 }
 
-/* getCurNaviStatTier_8014150(): no arguments. Returns the tier in r0. */
 Next getCurNaviStatTier_8014150(void) {
     R0 = current_navi_stat_tier();
     RETURN_TO_CALLER();
@@ -13510,7 +13636,11 @@ static inline void call_object_clearFlag_battle_objectCountdownPhaseOrReset_8016
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C;
+typedef struct {
+    u32 collision_data;
+    u32 object_flags2;
+} call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C;
+
 /* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
 static inline call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C call_object_clearFlag2_battle_objectCountdownPhaseOrReset_8016E3C(u32 r0, u32 r5) {
     R0 = r0;
@@ -13519,28 +13649,29 @@ static inline call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8
     return (call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C){ R1, R2 };
 }
 
-/* Counts down the object's current phase. While the countdown is still running,
- * do nothing more. When it reaches zero, clear the object's flags, reset its AI
- * type, and move the pending state action into the current slot. */
-static void battle_object_countdown_phase_or_reset(u32 battle_object) {
-    /* Decrement the phase byte. The byte is zero-extended, so a result of -1 (phase was 0) is negative. */
-    u32 phase = (u32)LD8(battle_object + oBattleObject_CurPhase) - 1;
-    ST8(battle_object + oBattleObject_CurPhase, (u8)phase);
-    if ((s32)phase >= 0)
+enum {
+    PHASE_RESET_OBJECT_FLAGS1 = 0x101000,
+    PHASE_RESET_OBJECT_FLAGS2 = 0x10
+};
+
+static void battle_object_countdown_phase_or_reset(BattleObject *obj, u32 object_addr) {
+    /* The phase expires when the countdown underflows. */
+    if (obj->CurPhase-- != 0)
         return;
 
-    /* Countdown finished: clear the object flags and AI type, then apply the pending state. */
-    call_object_clearFlag_battle_objectCountdownPhaseOrReset_8016E3C(0x101000, battle_object);
-    call_object_clearFlag2_battle_objectCountdownPhaseOrReset_8016E3C(0x10, battle_object);
-    ST8(battle_object + oBattleObject_AIType, 0);
-    ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
-         LD32(battle_object + oBattleObject_PendingStateAction));
-    ST32(battle_object + oBattleObject_PendingStateAction, 0);
+    call_object_clearFlag_battle_objectCountdownPhaseOrReset_8016E3C(
+        PHASE_RESET_OBJECT_FLAGS1, object_addr);
+    call_object_clearFlag2_battle_objectCountdownPhaseOrReset_8016E3C(
+        PHASE_RESET_OBJECT_FLAGS2, object_addr);
+
+    /* Reset the AI and resume the saved state. */
+    obj->AIType = 0;
+    obj->CurStateActionPhaseAndPhaseInitialized = obj->PendingStateAction;
+    obj->PendingStateAction = 0;
 }
 
-/* battle_objectCountdownPhaseOrReset_8016E3C(r5 = battle object) -> r1 (left by object_clearFlag2) */
 Next battle_objectCountdownPhaseOrReset_8016E3C(void) {
-    battle_object_countdown_phase_or_reset(R5);
+    battle_object_countdown_phase_or_reset(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

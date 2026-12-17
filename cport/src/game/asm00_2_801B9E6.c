@@ -1837,6 +1837,87 @@ Next battle_loadChipPreviewGfxDefault_801BFF8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_loadChipPreviewGfxFromHandTable_801C002 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002;
+/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
+static inline call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002 call_battle_getSelectedChipForUse_800ED90_battle_loadChipPreviewGfxFromHandTable_801C002(u32 r0, u32 r4, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
+    return (call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_loadChipPreviewGfxFromHandTable_801C002(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_loadChipPreviewGfxFromHandTable_801C002(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_battle_loadChipPreviewGfxFromHandTable_801C002;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_loadChipPreviewGfxFromHandTable_801C002 call_getChip8021DA8_battle_loadChipPreviewGfxFromHandTable_801C002(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_loadChipPreviewGfxFromHandTable_801C002){ R0 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_loadChipPreviewGfxFromHandTable_801C002;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadChipPreviewGfxFromHandTable_801C002 call_QueueEightWordAlignedGFXTransfer_battle_loadChipPreviewGfxFromHandTable_801C002(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_loadChipPreviewGfxFromHandTable_801C002){ R3, R4, R5, R6, R7 };
+}
+
+/* Each hand slot has its own preview graphics area in VRAM. */
+static void load_chip_preview_gfx_from_hand_table(u32 alliance) {
+    u32 entry = A_dword_20352E0;
+    u32 dest = 0x06016A00;
+
+    for (u32 remaining = 6; remaining != 0; --remaining, entry += 8, dest += 0x80) {
+        if (!LD8(entry) || LD8(entry + 3) != alliance)
+            continue;
+
+        call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002 selected =
+            call_battle_getSelectedChipForUse_800ED90_battle_loadChipPreviewGfxFromHandTable_801C002(LD32(entry + 4), entry, remaining);
+        if (!selected.r3)
+            continue;
+
+        u32 gfx;
+        if (alliance == 1 && call_GetBattleMode_battle_loadChipPreviewGfxFromHandTable_801C002() != 1 && (call_GetBattleEffects_battle_loadChipPreviewGfxFromHandTable_801C002() & 8)) {
+            /* Hide the opposing side's chip preview. */
+            gfx = A_dword_872CE94;
+        } else {
+            u32 chipId = selected.r0 == 0xFFFF ? 0 : selected.r0 & 0x1FF;
+            u32 chipData = call_getChip8021DA8_battle_loadChipPreviewGfxFromHandTable_801C002(chipId).r0;
+            gfx = LD32(chipData + 0x20);
+        }
+
+        call_QueueEightWordAlignedGFXTransfer_battle_loadChipPreviewGfxFromHandTable_801C002(gfx, dest, 0x80);
+    }
+}
+
+Next battle_loadChipPreviewGfxFromHandTable_801C002(void) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+    load_chip_preview_gfx_from_hand_table(R0);
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_RequestEndBattle_801C06E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
@@ -1894,6 +1975,118 @@ static void battle_drawChipCountsOAMWithZeroArg(u32 input_a, u32 input_b, u32 in
 /* 0801C078: calls the chip-count OAM drawer with a zero first argument and returns */
 Next battle_drawChipCountsOAMWithRetvalZero_801C078(void) {
     battle_drawChipCountsOAMWithZeroArg(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_drawChipCountsOAM_801C082 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result call_GetAIDataUnk0x48Flag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIDataUnk0x48Flag);
+    return (call_GetAIDataUnk0x48Flag_result){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_getSelectedChipForUse_800ED90_result_battle_drawChipCountsOAM_801C082;
+/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
+static inline call_battle_getSelectedChipForUse_800ED90_result_battle_drawChipCountsOAM_801C082 call_battle_getSelectedChipForUse_800ED90_battle_drawChipCountsOAM_801C082(u32 r0, u32 r4, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
+    return (call_battle_getSelectedChipForUse_800ED90_result_battle_drawChipCountsOAM_801C082){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0; } call_object_getAllianceDirection_result_battle_drawChipCountsOAM_801C082;
+/* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
+static inline call_object_getAllianceDirection_result_battle_drawChipCountsOAM_801C082 call_object_getAllianceDirection_battle_drawChipCountsOAM_801C082(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_getAllianceDirection);
+    return (call_object_getAllianceDirection_result_battle_drawChipCountsOAM_801C082){ R0 };
+}
+
+typedef struct { u32 r0; } call_object_getFlipDirection_result;
+/* register form: generated wrapper: object_getFlipDirection has no typed C interface yet */
+static inline call_object_getFlipDirection_result call_object_getFlipDirection(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getFlipDirection);
+    return (call_object_getFlipDirection_result){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; } call_projectObjectToScreen_800362C_result;
+/* register form: generated wrapper: projectObjectToScreen_800362C has no typed C interface yet */
+static inline call_projectObjectToScreen_800362C_result call_projectObjectToScreen_800362C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(projectObjectToScreen_800362C);
+    return (call_projectObjectToScreen_800362C_result){ R0, R1, R2, R3, R4, R5, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_battle_drawChipCountsOAM_801C082;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_drawChipCountsOAM_801C082 call_sprite_queueOamEntryThunk_802FE28_battle_drawChipCountsOAM_801C082(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_battle_drawChipCountsOAM_801C082){ R4, R5, R6, R7 };
+}
+
+/* Draw a stack of chip icons for each active object on the requested side. */
+static void draw_chip_counts_oam(u32 side) {
+    u32 entry = A_dword_20352E0;
+    u32 attr2 = 0xAB50;
+
+    for (u32 remaining = 6; remaining != 0; --remaining, entry += 8, attr2 += 4) {
+        if (!LD8(entry) || LD8(entry + 3) != side)
+            continue;
+
+        if (call_GetAIDataUnk0x48Flag(LD32(entry + 4)).r0 & 0x100000)
+            continue;
+
+        u32 count = call_battle_getSelectedChipForUse_800ED90_battle_drawChipCountsOAM_801C082(
+            LD32(entry + 4), entry, remaining).r3;
+        if (count == 0)
+            continue;
+
+        u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        u32 direction = call_object_getAllianceDirection_battle_drawChipCountsOAM_801C082(
+            LD8(battleState + oBattleState_PlayerSide)).r0;
+
+        u32 object = LD32(entry + 4);
+        u32 flip = call_object_getFlipDirection(
+            LD8(object + 0x16), LD8(object + 0x17)).r0;
+
+        call_projectObjectToScreen_800362C_result screen =
+            call_projectObjectToScreen_800362C(LD32(entry + 4) + 0x34);
+        if (!screen.r2)
+            continue;
+
+        /* Mirror the horizontal offset for the player's side. */
+        u32 x = (screen.r0 + (LDS8(entry + 1) - 1) * direction - 8) & 0x1FF;
+        u32 y = (screen.r1 + LDS8(entry + 2)) & 0xFF;
+        u32 xStep = 2 * direction * flip;
+
+        /* Stack the icons diagonally, wrapping Y independently of X. */
+        for (; count != 0; --count) {
+            u32 attr01 = 0x40000000 + (x << 16) + y;
+            call_sprite_queueOamEntryThunk_802FE28_battle_drawChipCountsOAM_801C082(
+                attr01, attr2, 2, 0xD0 + count);
+            x -= xStep;
+            y = (y - 2) & 0xFF;
+        }
+    }
+}
+
+Next battle_drawChipCountsOAM_801C082(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    draw_chip_counts_oam(R0);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -5112,7 +5305,7 @@ static void queue_gfx_transfer_sub_801DDF6(u32 src, u32 dest, u32 size) {
 }
 
 /* register form: calls CopyBackgroundTiles outside this file, which has no typed C interface yet */
-static void copy_bg_tiles(u32 j, u32 i, u32 block, u32 tile_ids, u32 j_size, u32 i_size) {
+void copy_bg_tiles(u32 j, u32 i, u32 block, u32 tile_ids, u32 j_size, u32 i_size) {
     R0 = j;
     R1 = i;
     R2 = block;
@@ -5128,15 +5321,26 @@ static void set_flag_bits(u32 mask) {
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
 }
 
-/* Load a 32-byte GFX chunk into VRAM, stamp background tiles, and enable flag bit 4. */
+enum {
+    BATTLE_BG_GFX_SIZE = 0x20,
+    BATTLE_BG_STAMP_X = 6,
+    BATTLE_BG_STAMP_Y = 0,
+    BATTLE_BG_STAMP_BLOCK = 3,
+    BATTLE_BG_STAMP_WIDTH = 18,
+    BATTLE_BG_STAMP_HEIGHT = 2,
+    BATTLE_BG_ENABLE_FLAG = 1 << 4
+};
+
+/* Queue the battle background graphics, stamp the tilemap, and enable the background. */
 static void setup_battle_background(void) {
-    queue_gfx_transfer_sub_801DDF6(A_dword_86E1C78, A_iGfxTransferBuffer, 0x20);
-    copy_bg_tiles(6, 0, 3, A_battleBgStampTileIds_801ED6C, 0x12, 2);
-    set_flag_bits(0x10); /* 1 << 4 */
+    queue_gfx_transfer_sub_801DDF6(A_dword_86E1C78, A_iGfxTransferBuffer,
+                                  BATTLE_BG_GFX_SIZE);
+    copy_bg_tiles(BATTLE_BG_STAMP_X, BATTLE_BG_STAMP_Y, BATTLE_BG_STAMP_BLOCK,
+                  A_battleBgStampTileIds_801ED6C,
+                  BATTLE_BG_STAMP_WIDTH, BATTLE_BG_STAMP_HEIGHT);
+    set_flag_bits(BATTLE_BG_ENABLE_FLAG);
 }
 
-/* setupBattleBackground_801DDF6: transfers GFX, copies BG tiles, sets flag bit 4.
- * Preserves r4, r5 (clobbered by callees), plus r6, r7. */
 Next setupBattleBackground_801DDF6(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;

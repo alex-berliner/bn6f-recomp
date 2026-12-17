@@ -12692,6 +12692,46 @@ Next sub_8136AE8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_beastOutReapplyCrossLevels ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_battle_beastOutApplyCrossChanges_813C06C_result;
+/* register form: generated wrapper: battle_beastOutApplyCrossChanges_813C06C has no typed C interface yet */
+static inline call_battle_beastOutApplyCrossChanges_813C06C_result call_battle_beastOutApplyCrossChanges_813C06C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_beastOutApplyCrossChanges_813C06C);
+    return (call_battle_beastOutApplyCrossChanges_813C06C_result){ R4, R6, R7 };
+}
+
+static void reapply_cross_levels(u32 decrement, u32 beastOutState) {
+    u32 renderInfo = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    ST16(renderInfo + 0x18, LD16(renderInfo + 0x18) - decrement);
+
+    /* Alternate the cross effect every eight frames. */
+    u32 frame = LD16(LD32(A_eToolkit + oToolkit_CurFramePtr));
+    u32 phase = (frame >> 3) & 1;
+    u32 levelCount = LD8(beastOutState + 3) >> 2;
+    if (levelCount > 7)
+        levelCount = 7;
+
+    /* Always apply the first level, even when the count is zero. */
+    u32 level = 0;
+    do {
+        call_battle_beastOutApplyCrossChanges_813C06C(level, 3, phase);
+        ++level;
+    } while (level < levelCount);
+}
+
+Next battle_beastOutReapplyCrossLevels(void) {
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    reapply_cross_levels(R0, R5);
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── camera_subScrollOffset ── */
 /* camera_subScrollOffset helper: subtract an offset from the 16-bit value at
  * render-info +0x18 (the original's ldrh/sub/strh sequence). */
@@ -15800,6 +15840,66 @@ static void clear_chip_gift_record_and_take_slot0(void) {
 /* Entry point: no arguments, no results written by this adapter. */
 Next clearChipGiftRecordAndTakeChipsSlot0_8137808(void) {
     clear_chip_gift_record_and_take_slot0();
+    RETURN_TO_CALLER();
+}
+
+/* ── takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_isFolderSlotInUse_81377EC_result_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C;
+/* register form: generated wrapper: isFolderSlotInUse_81377EC has no typed C interface yet */
+static inline call_isFolderSlotInUse_81377EC_result_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C call_isFolderSlotInUse_81377EC_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(isFolderSlotInUse_81377EC);
+    return (call_isFolderSlotInUse_81377EC_result_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C){ R0, R2 };
+}
+
+typedef struct { u32 r0, r1; } call_split9BitsFromBitfield_8021AE0_result;
+/* register form: generated wrapper: split9BitsFromBitfield_8021AE0 has no typed C interface yet */
+static inline call_split9BitsFromBitfield_8021AE0_result call_split9BitsFromBitfield_8021AE0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(split9BitsFromBitfield_8021AE0);
+    return (call_split9BitsFromBitfield_8021AE0_result){ R0, R1 };
+}
+
+typedef struct { u32 r2, r3, r4, r7; } call_TakeChips_result;
+/* register form: generated wrapper: TakeChips has no typed C interface yet */
+static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(TakeChips);
+    return (call_TakeChips_result){ R2, R3, R4, R7 };
+}
+
+static void give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 folderId) {
+    enum { FOLDER_BYTES = 0x3C };
+    u32 slot = call_isFolderSlotInUse_81377EC_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(folderId).r0;
+
+    if (slot == 3) {
+        /* Use the selected folder slot. */
+        u32 folderState = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+        slot = LD8(folderState + 5);
+    } else if ((folderId >> 4) == 2) {
+        /* Take one copy of each chip in the existing folder. */
+        u32 folders = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr);
+        u32 folder = folders + slot * FOLDER_BYTES;
+
+        for (u32 offset = 0; offset < FOLDER_BYTES; offset += 2) {
+            call_split9BitsFromBitfield_8021AE0_result chip =
+                call_split9BitsFromBitfield_8021AE0(LD16(folder + offset));
+            call_TakeChips(chip.r0, chip.r1, 1);
+        }
+    }
+
+    ST8(A_unk_20018EC + slot, folderId);
+}
+
+Next takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(void) {
+    u32 savedR4 = R4;
+    u32 savedR7 = R7;
+    give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(R0);
+    R4 = savedR4;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

@@ -3638,14 +3638,17 @@ Next logoScreen_init_803D1FC(void) {
 }
 
 /* ── logoScreen_setupFadeWait ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
 static inline void call_SetRenderInfoLCDControl_logoScreen_setupFadeWait(u32 r0) {
     R0 = r0;
     GUEST_CALL(SetRenderInfoLCDControl);
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result;
+typedef struct {
+    u32 fadeParameter, fadeData, fadeControl, stateAddr;
+    bool carry, overflow;
+} call_SetScreenFade_result;
+
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade_logoScreen_setupFadeWait(u32 r0, u32 r1) {
     R0 = r0;
@@ -3654,26 +3657,28 @@ static inline call_SetScreenFade_result call_SetScreenFade_logoScreen_setupFadeW
     return (call_SetScreenFade_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Sets up the logo screen's fade and wait phase: applies the LCD control
- * setting, starts a screen fade (target 0 if the byte at +5 is nonzero,
- * else 8), sets the wait timer to 0xB4, and advances the screen index to 8.
- * SetScreenFade clobbers r5, so the state pointer is taken from its result. */
-static void setup_logo_fade_wait(u32 state_addr) {
-    LogoScreenState *state = G(LogoScreenState, state_addr);
-    u32 fadeTarget;
-    call_SetRenderInfoLCDControl_logoScreen_setupFadeWait(0x1F40);
+enum {
+    LOGO_DISPLAY_CONTROL = 0x1F40,
+    LOGO_FADE_ID = 8,
+    LOGO_FADE_SPEED = 8,
+    LOGO_WAIT_FRAMES = 180,
+    LOGO_WAIT_TIMER_BYTE = 3,
+    LOGO_WAIT_STATE = 8
+};
 
-    fadeTarget = (state->State != 0) ? 0 : 8;
-    call_SetScreenFade_result fade = call_SetScreenFade_logoScreen_setupFadeWait(fadeTarget, 8);
+/* Enable the display, start the requested fade and arm the logo wait timer. */
+static void setup_logo_fade_wait(LogoScreenState *state) {
+    call_SetRenderInfoLCDControl_logoScreen_setupFadeWait(LOGO_DISPLAY_CONTROL);
 
-    ST8(fade.r5 + 4, 0xB4);                             /* wait timer */
-    ST8(fade.r5 + oLogoScreenState_Index_00, 8);        /* next index */
+    u32 fadeId = state->State != 0 ? 0 : LOGO_FADE_ID;
+    call_SetScreenFade_logoScreen_setupFadeWait(fadeId, LOGO_FADE_SPEED);
+
+    state->pad_01[LOGO_WAIT_TIMER_BYTE] = LOGO_WAIT_FRAMES;
+    state->Index_00 = LOGO_WAIT_STATE;
 }
 
-/* logoScreen_setupFadeWait (0x0803D24C): r5 = state pointer; r5 is left as
- * SetScreenFade returned it, matching the original. */
 Next logoScreen_setupFadeWait(void) {
-    setup_logo_fade_wait(R5);
+    setup_logo_fade_wait(G(LogoScreenState, R5));
     RETURN_TO_CALLER();
 }
 

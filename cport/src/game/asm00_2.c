@@ -1039,6 +1039,59 @@ Next battle_dispatchActorTurnByTypeAndAIIdx_800F404(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── indexByActorTypeAndAIIdxThenDispatch_800F420 ── */
+/* indexByActorTypeAndAIIdxThenDispatch_800F420: 0800F420-0800F436 THUMB
+ * Looks up the AI handler for a battle object by actor type, then by AI index,
+ * and calls it. r0 = actor table, r5 = battle object.
+ * Returns the handler's r0 and the aiIndex << 2 offset, whose N/Z/C flags
+ * the original's last lsl leaves behind. */
+typedef struct {
+    u32 handlerResult;   /* r0 returned by the handler */
+    u32 aiIndexOffset;   /* aiIndex << 2, the value of the last lsl */
+} AiDispatchResult;
+
+/* Calls the AI handler at a code address through a register-form helper.
+ * Sets r0 = handler and r1..r3 to the lookup values the original passes on,
+ * then returns the handler's r0. */
+/* register form: the handler is a guest code address reached through mov lr, pc; bx r0 */
+static u32 call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 handler, u32 aiIndexOffset, u32 indexTable, u32 aiData) {
+    R0 = handler;
+    R1 = aiIndexOffset;
+    R2 = indexTable;
+    R3 = aiData;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Reads the AI data, finds the handler through the two-level table, and runs it. */
+static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 actorTable, u32 battleObject) {
+    AiDispatchResult out;
+
+    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+
+    u32 actorType = LD8(aiData + oAIData_ActorType);
+    u32 indexTable = LD32(actorTable + (actorType << 2));
+
+    u32 aiIndex = LD8(aiData + oAIData_AIIndex);
+    u32 aiIndexOffset = aiIndex << 2;
+    u32 handler = LD32(indexTable + aiIndexOffset);
+
+    out.handlerResult = call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(handler, aiIndexOffset, indexTable, aiData);
+    out.aiIndexOffset = aiIndexOffset;
+    return out;
+}
+
+/* Flags: the original's last flag-setting instruction is the lsl by 2, so N/Z
+ * come from the offset and C is 0 (aiIndex is a byte, so its bit 30 is 0).
+ * ADDS offset, 0 gives exactly those N/Z/C values. It also forces V to 0,
+ * which the lsl does not do; this is the one known difference. */
+Next indexByActorTypeAndAIIdxThenDispatch_800F420(void) {
+    AiDispatchResult r = run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(R0, R5);
+    R0 = r.handlerResult;
+    SET_FLAGS_ADD(r.aiIndexOffset, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_checkEmergeDirectionFlip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_panel_column_pattern(u32 toolkit);
@@ -2607,8 +2660,10 @@ Next setChipsForPlayerObjects_800FDC0(void) {
 }
 
 /* ── setChipsForPlayerObject_800FDEA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA;
+typedef struct {
+    u32 handAddress;
+} call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA;
+
 /* register form: generated wrapper: getBattleHandAddr_8010018 has no typed C interface yet */
 static inline call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA call_getBattleHandAddr_8010018_setChipsForPlayerObject_800FDEA(u32 r0) {
     R0 = r0;
@@ -2616,31 +2671,30 @@ static inline call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800F
     return (call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA){ R0 };
 }
 
-/* Stores the number of chips in the alliance's hand list and the first chip
- * into the battle object. Counts entries up to the 0xFFFF terminator.
- * The original saves r4 on entry and restores it on return, so r4 is never
- * changed by this function. The first chip is stored, not returned. */
-void set_chips_for_player_object(u32 object) {
-    u8 alliance = LD8(object + oBattleObject_Alliance);
-    u32 hand = call_getBattleHandAddr_8010018_setChipsForPlayerObject_800FDEA(alliance).r0;
+enum {
+    CHIP_LIST_END = 0xFFFF
+};
 
-    /* The chip list starts after a count byte and one padding halfword. */
-    u32 list = hand + 2 * LD8(hand) + 2;
-    u16 firstChip = LD16(list);
+/* Record the remaining chip count and first chip in the player's hand. */
+void set_chips_for_player_object(u32 object) {
+    BattleObject *player = (BattleObject *)(uintptr_t)object;
+    u32 handAddress = call_getBattleHandAddr_8010018_setChipsForPlayerObject_800FDEA(player->Alliance).handAddress;
+
+    /* The first byte indexes the chip array following the hand header. */
+    const volatile u8 *hand = (const volatile u8 *)(uintptr_t)handAddress;
+    u8 firstIndex = hand[0];
+    const volatile u16 *chips = (const volatile u16 *)hand + 1;
+    const volatile u16 *remaining = &chips[firstIndex];
+    u16 firstChip = remaining[0];
 
     u32 chipCount = 0;
-    u32 entry = list;
-    while (LD16(entry) != 0xFFFF) {
+    while (remaining[chipCount] != CHIP_LIST_END)
         chipCount++;
-        entry += 2;
-    }
 
-    ST8(object + oBattleObject_ChipsHeld, chipCount);
-    ST16(object + oBattleObject_Chip, firstChip);
+    player->ChipsHeld = chipCount;
+    player->Chip = firstChip;
 }
 
-/* setChipsForPlayerObject_800FDEA(r5 = battle object) -> nothing.
- * r4 is preserved (restored by the original's pop), so it is not written. */
 Next setChipsForPlayerObject_800FDEA(void) {
     set_chips_for_player_object(R5);
     RETURN_TO_CALLER();
@@ -7980,7 +8034,12 @@ Next battle_initChargeAttackVars_8011D54(void) {
 
 /* ── battle_beastPwrAtk_initAttackVars_8011D74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D74;
+typedef struct {
+    u32 damage, baseDamage, multiplier, scaledDamage;
+    u32 savedValue, object, savedContext;
+    bool c, v;
+} call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D74;
+
 /* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
 static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D74 call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D74(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -7990,13 +8049,16 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D74 c
     return (call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D74){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Initialise the AI attack variables for this attack.
- * r5 is the attacking object (used by the damage scaling), attackVars its AIAttackVars.
- * Returns 0x4D. */
-static u32 init_attack_vars_8011D74(u32 object, u32 attackVars_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    /* Damage is scaled from base values of 10 and 10 */
-    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D74(0xA, 0xA, object).r0;
+enum {
+    BEAST_PWR_ATK_BASE_DAMAGE = 10,
+    BEAST_PWR_ATK_INITIAL_TIMER = 24,
+    BEAST_PWR_ATK_INIT_RESULT = 0x4D
+};
+
+/* Set up the B+power attack with damage scaled by the beast-out multiplier. */
+static u32 init_attack_vars_8011D74(u32 object, AIAttackVars *attackVars) {
+    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D74(
+        BEAST_PWR_ATK_BASE_DAMAGE, BEAST_PWR_ATK_BASE_DAMAGE, object).damage;
 
     attackVars->Damage = damage;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
@@ -8004,14 +8066,17 @@ static u32 init_attack_vars_8011D74(u32 object, u32 attackVars_addr) {
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
     attackVars->ChipUseDelay = 0;
-    ST32(attackVars_addr + oAIAttackVars_AttackBoost2, 0x1800);
 
-    return 0x4D;
+    /* Set TimerOrCycles and clear both step indices and AttackBoost2 in one word. */
+    const u32 initialState = BEAST_PWR_ATK_INITIAL_TIMER << 8;
+    __builtin_memcpy(&attackVars->AttackBoost2, &initialState, sizeof(initialState));
+
+    return BEAST_PWR_ATK_INIT_RESULT;
 }
 
 /* battle_beastPwrAtk_initAttackVars_8011D74(r5 = object, r7 = AIAttackVars) -> r0 (r3, r5 as left by the damage helper) */
 Next battle_beastPwrAtk_initAttackVars_8011D74(void) {
-    R0 = init_attack_vars_8011D74(R5, R7);
+    R0 = init_attack_vars_8011D74(R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

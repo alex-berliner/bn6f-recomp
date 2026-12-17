@@ -6591,7 +6591,10 @@ static inline void call_SetEventFlagFromImmediate_start_setEventsAndFade(u32 r0,
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r1, r2, r5; } call_SetScreenFade_result_start_setEventsAndFade;
+typedef struct {
+    u32 fadeParam, fadeData, gameState;
+} call_SetScreenFade_result_start_setEventsAndFade;
+
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_start_setEventsAndFade call_SetScreenFade_start_setEventsAndFade(u32 r0, u32 r1) {
     R0 = r0;
@@ -6600,52 +6603,41 @@ static inline call_SetScreenFade_result_start_setEventsAndFade call_SetScreenFad
     return (call_SetScreenFade_result_start_setEventsAndFade){ R1, R2, R5 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_timer_tickCountdownTable_8035738_result_start_setEventsAndFade;
+typedef struct {
+    u32 timerValue, timerIndex, gameState, timerTable, timerCount;
+    bool c, v;
+} call_timer_tickCountdownTable_8035738_result_start_setEventsAndFade;
+
 /* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
 static inline call_timer_tickCountdownTable_8035738_result_start_setEventsAndFade call_timer_tickCountdownTable_8035738_start_setEventsAndFade(void) {
     GUEST_CALL(timer_tickCountdownTable_8035738);
     return (call_timer_tickCountdownTable_8035738_result_start_setEventsAndFade){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* start_setEventsAndFade: 08005A28-08005A50 THUMB
- *   inputs:  r5 r10 lr
- *   outputs: -
- *   clobbers (unused by callers): nz c v r0 r1 r2 r3 lr
- *   preserved: r4 r5 r6 r7
- *
- * Sets two event flags, starts the screen fade, and arms the overworld
- * subsystem with a 60-frame countdown. The game-state pointer used for the
- * stores is the r5 left behind by the timer call, as in the original. */
-
-#define EVENT_FLAG_GROUP_17 0x17   /* movflag EVENT_1703 / EVENT_1738: r0 = 0x17 */
+#define EVENT_FLAG_GROUP_17 0x17
 #define EVENT_1703_BIT      3
 #define EVENT_1738_BIT      0x38
 
 #define FADE_MODE           0xC
 #define FADE_PARAM          0x10
 
-#define FRAME_COUNTDOWN_START 0x3C
-#define SUBSYSTEM_OVERWORLD   0x10   /* overworld_owMap_renderAndTickSubsystems_800536E */
+#define FRAME_COUNTDOWN_START 60
+#define SUBSYSTEM_OVERWORLD   0x10
 
-static void start_events_and_fade_body(void) {
-    /* Mark both events as set. */
+/* Set the story flags and begin the transition to the overworld. */
+static void start_events_and_fade_body(GameState *state) {
     call_SetEventFlagFromImmediate_start_setEventsAndFade(EVENT_FLAG_GROUP_17, EVENT_1703_BIT);
     call_SetEventFlagFromImmediate_start_setEventsAndFade(EVENT_FLAG_GROUP_17, EVENT_1738_BIT);
-
-    /* Start the screen fade. */
     call_SetScreenFade_start_setEventsAndFade(FADE_MODE, FADE_PARAM);
+    call_timer_tickCountdownTable_8035738_start_setEventsAndFade();
 
-    /* The timer call returns the game-state pointer in r5; use it below. */
-    u32 gameState = call_timer_tickCountdownTable_8035738_start_setEventsAndFade().r5;
-
-    /* Arm the countdown and switch the game to the overworld subsystem. */
-    G(GameState, gameState)->FrameCountdown = FRAME_COUNTDOWN_START;
-    G(GameState, gameState)->SubsystemIndex = SUBSYSTEM_OVERWORLD;
+    /* Hand off to the overworld with a 60-frame countdown. */
+    state->FrameCountdown = FRAME_COUNTDOWN_START;
+    state->SubsystemIndex = SUBSYSTEM_OVERWORLD;
 }
 
-/* start_setEventsAndFade (0x08005A28): no register results, returns to LR. */
 Next start_setEventsAndFade(void) {
-    start_events_and_fade_body();
+    start_events_and_fade_body(G(GameState, R5));
     RETURN_TO_CALLER();
 }
 

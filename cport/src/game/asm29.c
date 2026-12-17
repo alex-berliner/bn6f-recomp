@@ -3159,14 +3159,24 @@ Next battle_beastOutTick_80A5B70(void) {
 }
 
 /* ── battle_ai_checkBeastOutTrigger_80A5C74 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 reqBBS_81409F4_typed(void);
 /* generated wrapper: reqBBS_81409F4 calls its typed function reqBBS_81409F4_typed directly (C values, no guest registers) */
 static inline u32 call_reqBBS_81409F4(void) {
     return reqBBS_81409F4_typed();
 }
 
-typedef struct { u32 r0, r2, r5, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOutTrigger_80A5C74;
+typedef struct {
+    u32 triggerValue;
+    u32 triggerType;
+    u32 object;
+    u32 trigger;
+    u32 position;
+    u32 shape;
+    u32 toolkit;
+    u32 triggerData;
+    u32 scratch;
+} call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOutTrigger_80A5C74;
+
 /* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
 static inline call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOutTrigger_80A5C74 call_checkCoordinateTrigger_8031a7a_battle_ai_checkBeastOutTrigger_80A5C74(u32 r0) {
     R0 = r0;
@@ -3174,29 +3184,25 @@ static inline call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOut
     return (call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOutTrigger_80A5C74){ R0, R2, R5, R7, R8, R9, R10, R11, R12 };
 }
 
-/* battle_ai_checkBeastOutTrigger_80A5C74: 080A5C74-080A5C9C THUMB, bn6f asm29.s:1973 */
+enum { BEAST_OUT_TRIGGER_THRESHOLD = 0xC0 };
 
-/* Offsets and threshold used by the beast-out check. */
-#define BEAST_GAUGE_THRESHOLD   0xC0   /* minimum gauge value (compared signed) */
-#define TRIGGER_COORD_OFFSET    0xC    /* offset from the object to the coordinate block */
-#define BEAST_OUT_FLAG_OFFSET   0x24   /* object field set to 1 when the trigger fires */
-
-/* Returns 1 and sets the object's trigger field when the beast-out gauge
- * matches the coordinate trigger; otherwise returns 0 and leaves the field alone. */
+/* Activate Beast Out when the current interaction value matches the AI's trigger. */
 u32 battle_ai_checkBeastOutTrigger(u32 obj) {
-    u32 gauge = call_reqBBS_81409F4();
-    if ((s32)gauge < BEAST_GAUGE_THRESHOLD)
+    AIData *ai = (AIData *)(uintptr_t)obj;
+    u32 interaction = call_reqBBS_81409F4();
+
+    if ((s32)interaction < BEAST_OUT_TRIGGER_THRESHOLD)
         return 0;
 
-    u32 coordResult = call_checkCoordinateTrigger_8031a7a_battle_ai_checkBeastOutTrigger_80A5C74(obj + TRIGGER_COORD_OFFSET).r0;
-    if (gauge != coordResult)
+    u32 triggerValue = call_checkCoordinateTrigger_8031a7a_battle_ai_checkBeastOutTrigger_80A5C74(
+        (u32)(uintptr_t)&ai->AiDifficultyTier).triggerValue;
+    if (interaction != triggerValue)
         return 0;
 
-    ST32(obj + BEAST_OUT_FLAG_OFFSET, 1);
+    ai->JoypadPressed = 1;
     return 1;
 }
 
-/* battle_ai_checkBeastOutTrigger_80A5C74(r5 = object) -> r0 */
 Next battle_ai_checkBeastOutTrigger_80A5C74(void) {
     R0 = battle_ai_checkBeastOutTrigger(R5);
     RETURN_TO_CALLER();
@@ -7497,9 +7503,113 @@ Next owMapObject_updateBeastSpEncounter_80A7CEA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE call_chatbox_mask_eFlags2009F38_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
+/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
+static inline call_IsCutsceneScriptNonNull_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE call_IsCutsceneScriptNonNull_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return (call_IsCutsceneScriptNonNull_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
+/* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
+static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE call_owPlayer_isBusyOrCutsceneActive_809E462_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(void) {
+    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
+    return (call_owPlayer_isBusyOrCutsceneActive_809E462_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE call_SetEventFlagFromImmediate_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE){ R1, R3 };
+}
+
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline void call_StartCutscene_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_getShiftedEnemyTableByte_81420B0_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
+/* register form: generated wrapper: battle_getShiftedEnemyTableByte_81420B0 has no typed C interface yet */
+static inline call_battle_getShiftedEnemyTableByte_81420B0_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE call_battle_getShiftedEnemyTableByte_81420B0_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(void) {
+    GUEST_CALL(battle_getShiftedEnemyTableByte_81420B0);
+    return (call_battle_getShiftedEnemyTableByte_81420B0_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE){ R0, R4, R5, R6, R7 };
+}
+
+static u32 check_bounds_and_start_beast_sp_encounter(u32 mapObject) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+
+    /* Check the inclusive encounter area centered on the map object. */
+    u32 halfWidth = LD32(A_dword_80A7D78);
+    u32 halfHeight = LD32(A_dword_80A7D7C);
+    u32 playerX = LD32(player + 0x1C) + halfWidth;
+    u32 playerY = LD32(player + 0x20) + halfHeight;
+    u32 objectX = LD32(mapObject + 0x0C);
+    u32 objectY = LD32(mapObject + 0x10);
+
+    if ((s32)playerX < (s32)objectX || (s32)playerY < (s32)objectY)
+        return mapObject;
+
+    u32 width = LD32(A_dword_80A7D80);
+    u32 height = LD32(A_dword_80A7D84);
+    if ((s32)(playerX - objectX) > (s32)width ||
+        (s32)(playerY - objectY) > (s32)height)
+        return mapObject;
+
+    /* Wait until the player is free to start the encounter. */
+    if (!call_chatbox_mask_eFlags2009F38_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(0x80).z ||
+        !call_IsCutsceneScriptNonNull_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE().z ||
+        !call_owPlayer_isBusyOrCutsceneActive_809E462_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE().z ||
+        call_IsScreenFadeActive().z)
+        return mapObject;
+
+    call_SetEventFlagFromImmediate_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(0x17, 0x31); /* EVENT_1731 */
+
+    /* Select the encounter cutscene based on the player's elevation. */
+    u32 playerZ = LD32(player + 0x24);
+    if (LD32(mapObject + 0x14) == playerZ) {
+        call_StartCutscene_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(A_owBeastSpEncounterCutscene_8089E44, mapObject);
+    } else if (call_battle_getShiftedEnemyTableByte_81420B0_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE().r0 == playerZ) {
+        call_StartCutscene_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(A_owBeastSpEncounterCutsceneTwo_8089FD8, mapObject);
+    }
+
+    return mapObject;
+}
+
+Next owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(void) {
+    R5 = check_bounds_and_start_beast_sp_encounter(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_runAIDispatchWithCurState_80A7D90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_battleObject_getByIndex_81428C2_result;
+typedef struct {
+    u32 battleObject;
+    u32 actor;
+} call_battleObject_getByIndex_81428C2_result;
+
 /* register form: generated wrapper: battleObject_getByIndex_81428C2 has no typed C interface yet */
 static inline call_battleObject_getByIndex_81428C2_result call_battleObject_getByIndex_81428C2(u32 r0) {
     R0 = r0;
@@ -7518,25 +7628,25 @@ static void call_ai_handler_battleObject_runAIDispatchWithCurState_80A7D90(u32 h
     GUEST_CALL_ADDR(handler);
 }
 
-/* Look up the battle object at index `entry->[4]`, then run the AI handler
- * selected by its state byte at [8]. The handler table is indexed by the raw
- * byte, not scaled by 4, as in the original. */
-static void battleObject_runAIDispatch(u32 battleObjRef) {
+/* Run the AI handler selected by the actor's current state. */
+static void battleObject_runAIDispatch(BattleObject *actor, const u8 *handlerTable) {
     call_battleObject_getByIndex_81428C2_result found =
-        call_battleObject_getByIndex_81428C2(LD8(battleObjRef + 4));
+        call_battleObject_getByIndex_81428C2(actor->Param1);
 
-    u32 index = LD8(found.r5 + 8);
-    u32 handler = LD32(A_off_80A7DAC + index);
+    BattleObject *currentActor = (BattleObject *)(uintptr_t)found.actor;
+    u32 stateOffset = currentActor->CurState;
 
-    call_ai_handler_battleObject_runAIDispatchWithCurState_80A7D90(handler, index, found.r0, found.r5);
+    /* The state is a byte offset into the handler table. */
+    u32 handler = *(const u32 *)&handlerTable[stateOffset];
+
+    call_ai_handler_battleObject_runAIDispatchWithCurState_80A7D90(
+        handler, stateOffset, found.battleObject, found.actor);
 }
 
-/* 080A7D90: r5 = battle object reference, returns through LR.
- * The original pops r4-r7 back to their entry values, so the handler's
- * changes to them are undone here. */
+/* Preserve the caller's saved registers across the AI handler. */
 Next battleObject_runAIDispatchWithCurState_80A7D90(void) {
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
-    battleObject_runAIDispatch(R5);
+    battleObject_runAIDispatch(G(BattleObject, R5), G(u8, A_off_80A7DAC));
     R4 = entryR4;
     R5 = entryR5;
     R6 = entryR6;

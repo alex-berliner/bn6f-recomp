@@ -487,28 +487,23 @@ Next camera_802FFF4(void) {
 }
 
 /* ── camera_dispatchUpdate_8030054 ── */
-/* Run the camera update routine for the camera's current mode.
- * oCamera_Mode is a byte offset into the handler table at off_8030068. */
-
-/* Call a mode handler through its code address. The handler works on the camera
- * still in r5; r0 and r1 hold the handler address and mode, as in the original.
- * Its registers and flags are passed straight back to our caller. */
+/* Call the camera update handler selected by the current mode. */
 static void call_camera_mode_handler(u32 handler, u32 mode) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = mode;
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_camera_update(u32 camera) {
-    u32 mode = LD8(camera + oCamera_Mode);
-    u32 handler = LD32(A_off_8030068 + mode);
+static void dispatch_camera_update(Camera *camera, const u32 *handlers) {
+    /* The camera mode is a byte offset into the handler table. */
+    u32 mode = camera->Mode;
+    u32 handler = handlers[mode / sizeof(*handlers)];
 
     call_camera_mode_handler(handler, mode);
 }
 
-/* camera_dispatchUpdate_8030054(r5 = camera) */
 Next camera_dispatchUpdate_8030054(void) {
-    dispatch_camera_update(R5);
+    dispatch_camera_update(G(Camera, R5), G(u32, A_off_8030068));
     RETURN_TO_CALLER();
 }
 
@@ -811,26 +806,22 @@ Next camera_raiseYWithLimit(void) {
 }
 
 /* ── camera_callModeHandler ── */
-/* Mode handler pointers are read from the table at A_off_80302E4, indexed by the camera's Mode field. */
-
 /* register form: the handler expects the camera object in r5, and the call goes through a code address. */
 static void invoke_mode_handler(u32 handler, u32 camera) {
     R5 = camera;
     GUEST_CALL_ADDR(handler);
 }
 
-/* Run the handler for the camera's current mode. The handler may change r4, r5, r10 and r11,
- * and the adapter leaves those registers as the handler set them. */
-static void camera_runModeHandler(u32 camera_addr) {
-    Camera *camera = G(Camera, camera_addr);
+/* The camera mode is a byte offset into the handler table. */
+static void camera_runModeHandler(Camera *camera, u32 camera_addr,
+                                  const u32 *mode_handlers) {
     u8 mode = camera->Mode;
-    u32 handler = LD32(A_off_80302E4 + mode);
+    u32 handler = mode_handlers[mode / sizeof(*mode_handlers)];
     invoke_mode_handler(handler, camera_addr);
 }
 
-/* camera_callModeHandler: inputs r5 (camera object), lr; the original's push/pop of lr is handled by RETURN_TO_CALLER. */
 Next camera_callModeHandler(void) {
-    camera_runModeHandler(R5);
+    camera_runModeHandler(G(Camera, R5), R5, G(u32, A_off_80302E4));
     RETURN_TO_CALLER();
 }
 
@@ -3178,7 +3169,10 @@ static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136(u32 r0, u
     return R0;
 }
 
-typedef struct { u32 r0, r4, r6, r7, r8, r9; } call_battleObject_segmentHitTestOffset_8030E14_result;
+typedef struct {
+    u32 offsetX, offsetY, segmentLength, segmentX, segmentY, projection;
+} call_battleObject_segmentHitTestOffset_8030E14_result;
+
 /* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
 static inline call_battleObject_segmentHitTestOffset_8030E14_result call_battleObject_segmentHitTestOffset_8030E14(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -3191,7 +3185,11 @@ static inline call_battleObject_segmentHitTestOffset_8030E14_result call_battleO
     return (call_battleObject_segmentHitTestOffset_8030E14_result){ R0, R4, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388;
+typedef struct {
+    u32 cameraPosition, scrollX, scrollY;
+    bool carry, overflow;
+} call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388;
+
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
 static inline call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388 call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(u32 r0, u32 r1) {
     R0 = r0;
@@ -3200,42 +3198,34 @@ static inline call_camera_moveByDelta_80310B0_result_battleObject_applyFullscree
     return (call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Registers the shake routine hands back. r0, r1, r2 and r5 are restored to their
- * entry values (the original pops them off the stack); r12 gets bit 0 set. */
-typedef struct {
-    u32 r0, r1, r2, r5, r12;
-} FullscreenShakeRegs;
+enum {
+    FULLSCREEN_SHAKE_TEST_EXTENT = 0x20,
+    CAMERA_SHAKE_UPDATED = 1
+};
 
-/* Shakes the battle object, then sends a full-screen camera bump.
- * Returns the preserved registers and the new r12. The camera call leaves its
- * r3 result in place, so r3 is not returned here. */
-static FullscreenShakeRegs apply_fullscreen_shake_and_camera_bump(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
-    FullscreenShakeRegs out;
+/* Project the shaken object and apply the horizontal camera bump for this frame. */
+static u32 apply_fullscreen_shake_and_camera_bump(u32 shakeOffset, u32 object, u32 shakeFlags) {
+    u32 projected = call_battleObject_applyShakeOffsetAndProject_8031136(shakeOffset, object);
 
-    /* Shake the object; its returned r0 feeds the next step. */
-    u32 shaken = call_battleObject_applyShakeOffsetAndProject_8031136(r0, r5);
+    /* Use the crossing offset from the full-screen segment test. */
+    u32 cameraDeltaX = call_battleObject_segmentHitTestOffset_8030E14(
+        projected, -1, -1, FULLSCREEN_SHAKE_TEST_EXTENT, 0, 1
+    ).offsetX;
 
-    /* Full-screen shake: r2 = r3 = -1, r4 = 0x20, r5 = 0, r6 = 1. */
-    u32 afterSub = call_battleObject_segmentHitTestOffset_8030E14(shaken, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x20, 0, 1).r0;
+    call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(
+        cameraDeltaX, 0
+    );
 
-    /* Camera bump with a zero second argument. */
-    call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(afterSub, 0);
-
-    out.r0 = r0;
-    out.r1 = r1;
-    out.r2 = r2;
-    out.r5 = r5;
-    out.r12 = r12 | 1;
-    return out;
+    return shakeFlags | CAMERA_SHAKE_UPDATED;
 }
 
 Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
-    FullscreenShakeRegs out = apply_fullscreen_shake_and_camera_bump(R0, R1, R2, R5, R12);
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R5 = out.r5;
-    R12 = out.r12;
+    u32 savedR0 = R0, savedR1 = R1, savedR2 = R2, savedR5 = R5;
+    R12 = apply_fullscreen_shake_and_camera_bump(R0, R5, R12);
+    R0 = savedR0;
+    R1 = savedR1;
+    R2 = savedR2;
+    R5 = savedR5;
     RETURN_TO_CALLER();
 }
 
@@ -3321,7 +3311,10 @@ static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_ru
     return R0;
 }
 
-typedef struct { u32 r1, r4, r6, r7, r8, r9; } call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
+typedef struct {
+    u32 cameraDelta, updateWork, updateMode, scrollWork, horizontalOffset, verticalOffset;
+} call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
+
 /* register form: generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 has no typed C interface yet */
 static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -3334,7 +3327,11 @@ static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_
     return (call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){ R1, R4, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
+typedef struct {
+    u32 cameraPosition, scrollOffset, scaledDelta;
+    bool carry, overflow;
+} call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
+
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
 static inline call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r1) {
     R0 = r0;
@@ -3343,45 +3340,39 @@ static inline call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndS
     return (call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Register-level result of battle_runTextboxUpdateAndSetStateBit1: the 6 output
- * registers of the original (r0, r1, r2 and r5 are returned unchanged). */
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r12;
-} battle_textbox_regs;
+enum {
+    BATTLE_TEXTBOX_UPDATE_SIZE = 0x20,
+    BATTLE_STATE_TEXTBOX_UPDATED = 1 << 1
+};
 
-/* Apply the battle object's shake offset, run one textbox update with the
- * standard parameters, then move the camera by a zero delta. Sets bit 1
- * (0x2) in the caller's state word r12. */
-static battle_textbox_regs battle_runTextboxUpdateAndSetStateBit1(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
-    battle_textbox_regs out;
+static const u32 BATTLE_TEXTBOX_FILL_VALUE = 0xFFFFFFFFu;
 
-    /* The shake result is the first argument of the textbox update. */
-    u32 shakeResult = call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(r0, r5);
+/* Apply the object's shake offset, update the textbox and run the camera
+ * redraw pass before marking the textbox update complete. */
+static u32 battle_runTextboxUpdateAndSetStateBit1(u32 projectionInput, u32 object, u32 stateFlags) {
+    u32 projectedPosition =
+        call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(
+            projectionInput, object);
 
     call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 textbox =
-        call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(shakeResult, 0x20, 0, 0xFFFFFFFFu, 0xFFFFFFFFu, 1);
+        call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(
+            projectedPosition, BATTLE_TEXTBOX_UPDATE_SIZE, 0,
+            BATTLE_TEXTBOX_FILL_VALUE, BATTLE_TEXTBOX_FILL_VALUE, 1);
 
-    /* Camera delta is zero; the textbox's r1 is passed as the second argument. */
-    call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 camera = call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(0, textbox.r1);
+    call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(
+        0, textbox.cameraDelta);
 
-    out.r0 = r0;
-    out.r1 = r1;
-    out.r2 = r2;
-    out.r3 = camera.r3;
-    out.r5 = r5;
-    out.r12 = r12 | 2;  /* set state bit 1 */
-    return out;
+    return stateFlags | BATTLE_STATE_TEXTBOX_UPDATED;
 }
 
 /* battle_runTextboxUpdateAndSetStateBit1_80313D4 (r0 r5 r12 lr -> r0 r1 r2 r3 r5 r12) */
 Next battle_runTextboxUpdateAndSetStateBit1_80313D4(void) {
-    battle_textbox_regs out = battle_runTextboxUpdateAndSetStateBit1(R0, R1, R2, R5, R12);
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
-    R5 = out.r5;
-    R12 = out.r12;
+    u32 savedR0 = R0, savedR1 = R1, savedR2 = R2, savedR5 = R5;
+    R12 = battle_runTextboxUpdateAndSetStateBit1(R0, R5, R12);
+    R0 = savedR0;
+    R1 = savedR1;
+    R2 = savedR2;
+    R5 = savedR5;
     RETURN_TO_CALLER();
 }
 

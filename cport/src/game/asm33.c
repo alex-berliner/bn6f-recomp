@@ -7653,6 +7653,353 @@ Next battle_drawCustFolderSlots_8125D10(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_redrawFolderScreen ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_battle_drawBcdRowNumbers_81261FC_result_submenu_redrawFolderScreen;
+/* register form: generated wrapper: battle_drawBcdRowNumbers_81261FC has no typed C interface yet */
+static inline call_battle_drawBcdRowNumbers_81261FC_result_submenu_redrawFolderScreen call_battle_drawBcdRowNumbers_81261FC_submenu_redrawFolderScreen(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_drawBcdRowNumbers_81261FC);
+    return (call_battle_drawBcdRowNumbers_81261FC_result_submenu_redrawFolderScreen){ R7 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result_submenu_redrawFolderScreen;
+/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
+static inline call_bg_drawTileStrip3Wide_result_submenu_redrawFolderScreen call_bg_drawTileStrip3Wide_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(bg_drawTileStrip3Wide);
+    return (call_bg_drawTileStrip3Wide_result_submenu_redrawFolderScreen){ R7 };
+}
+
+typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result_submenu_redrawFolderScreen;
+/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
+static inline call_submenu_drawChipNameTiles_result_submenu_redrawFolderScreen call_submenu_drawChipNameTiles_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(submenu_drawChipNameTiles);
+    return (call_submenu_drawChipNameTiles_result_submenu_redrawFolderScreen){ R7, R8, R9 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileStripTileBlock2_8126404_result_submenu_redrawFolderScreen;
+/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
+static inline call_bg_drawTileStripTileBlock2_8126404_result_submenu_redrawFolderScreen call_bg_drawTileStripTileBlock2_8126404_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R7 = r7;
+    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
+    return (call_bg_drawTileStripTileBlock2_8126404_result_submenu_redrawFolderScreen){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadChipIconSprites_8126430_result_submenu_redrawFolderScreen;
+/* register form: generated wrapper: battle_loadChipIconSprites_8126430 has no typed C interface yet */
+static inline call_battle_loadChipIconSprites_8126430_result_submenu_redrawFolderScreen call_battle_loadChipIconSprites_8126430_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battle_loadChipIconSprites_8126430);
+    return (call_battle_loadChipIconSprites_8126430_result_submenu_redrawFolderScreen){ R7 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileRegion2x14_8126484_result_submenu_redrawFolderScreen;
+/* register form: generated wrapper: bg_drawTileRegion2x14_8126484 has no typed C interface yet */
+static inline call_bg_drawTileRegion2x14_8126484_result_submenu_redrawFolderScreen call_bg_drawTileRegion2x14_8126484_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(bg_drawTileRegion2x14_8126484);
+    return (call_bg_drawTileRegion2x14_8126484_result_submenu_redrawFolderScreen){ R7 };
+}
+
+typedef struct { u32 r7; } call_packSelectionSlots_8126494_result_submenu_redrawFolderScreen;
+/* register form: generated wrapper: packSelectionSlots_8126494 has no typed C interface yet */
+static inline call_packSelectionSlots_8126494_result_submenu_redrawFolderScreen call_packSelectionSlots_8126494_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(packSelectionSlots_8126494);
+    return (call_packSelectionSlots_8126494_result_submenu_redrawFolderScreen){ R7 };
+}
+
+typedef struct { u32 r3; } call_bg_copyTilePatchBlock2_81264E4_result_submenu_redrawFolderScreen;
+/* register form: generated wrapper: bg_copyTilePatchBlock2_81264E4 has no typed C interface yet */
+static inline call_bg_copyTilePatchBlock2_81264E4_result_submenu_redrawFolderScreen call_bg_copyTilePatchBlock2_81264E4_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(bg_copyTilePatchBlock2_81264E4);
+    return (call_bg_copyTilePatchBlock2_81264E4_result_submenu_redrawFolderScreen){ R3 };
+}
+
+static void redraw_folder_screen(u32 menu) {
+    const u32 tileBuffer = A_byte_2017A00;
+    const u32 chipList = A_dword_201E420;
+    u32 mode = LD32(menu + 0x5C);
+
+    if (mode == 0)
+        return;
+
+    /* The numbered layout reserves three extra columns for row numbers. */
+    bool numbered = mode == 0x27;
+    u32 columnOffset = numbered ? 3 : 0;
+
+    if (numbered) {
+        call_battle_drawBcdRowNumbers_81261FC_submenu_redrawFolderScreen(LD16(menu + 0x22), tileBuffer);
+        call_bg_drawTileStrip3Wide_submenu_redrawFolderScreen(LD32(menu + 0x74) - 0x83 + 1,
+                                   4, tileBuffer, 7);
+    }
+
+    /* Draw the chip names. */
+    call_submenu_drawChipNameTiles_submenu_redrawFolderScreen(LD16(menu + 0x22), chipList, tileBuffer,
+                                   10, 11, numbered ? 0x70 : 0x71);
+    call_bg_drawTileStripTileBlock2_8126404_submenu_redrawFolderScreen(
+        LD32(menu + 0x74) - 0x83 + 3 + columnOffset,
+        4, tileBuffer, 14, menu);
+
+    /* Load and draw the chip icons. */
+    call_battle_loadChipIconSprites_8126430_submenu_redrawFolderScreen(
+        LD16(menu + 0x22), chipList, tileBuffer, A_byte_81249DC, 0x06007000);
+    call_bg_drawTileRegion2x14_8126484_submenu_redrawFolderScreen(
+        LD32(menu + 0x74) - 0x83 + 1 + columnOffset, 4, tileBuffer);
+
+    /* Draw the selection slots beside the chip names. */
+    call_packSelectionSlots_8126494_submenu_redrawFolderScreen(LD16(menu + 0x22), chipList, tileBuffer);
+    call_bg_copyTilePatchBlock2_81264E4_submenu_redrawFolderScreen(
+        LD32(menu + 0x74) - 0x83 + 11 + columnOffset, 4, tileBuffer);
+}
+
+Next submenu_redrawFolderScreen(void) {
+    u32 saved4 = R4, saved5 = R5, saved7 = R7;
+    redraw_folder_screen(R5);
+    R4 = saved4;
+    R5 = saved5;
+    R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
+/* ── bg_drawArenaTiles_8125E78 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_battle_drawBcdRowNumbers_81261FC_result_bg_drawArenaTiles_8125E78;
+/* register form: generated wrapper: battle_drawBcdRowNumbers_81261FC has no typed C interface yet */
+static inline call_battle_drawBcdRowNumbers_81261FC_result_bg_drawArenaTiles_8125E78 call_battle_drawBcdRowNumbers_81261FC_bg_drawArenaTiles_8125E78(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_drawBcdRowNumbers_81261FC);
+    return (call_battle_drawBcdRowNumbers_81261FC_result_bg_drawArenaTiles_8125E78){ R7 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result_bg_drawArenaTiles_8125E78;
+/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
+static inline call_bg_drawTileStrip3Wide_result_bg_drawArenaTiles_8125E78 call_bg_drawTileStrip3Wide_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(bg_drawTileStrip3Wide);
+    return (call_bg_drawTileStrip3Wide_result_bg_drawArenaTiles_8125E78){ R7 };
+}
+
+typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result_bg_drawArenaTiles_8125E78;
+/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
+static inline call_submenu_drawChipNameTiles_result_bg_drawArenaTiles_8125E78 call_submenu_drawChipNameTiles_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(submenu_drawChipNameTiles);
+    return (call_submenu_drawChipNameTiles_result_bg_drawArenaTiles_8125E78){ R7, R8, R9 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileStripTileBlock2_8126404_result_bg_drawArenaTiles_8125E78;
+/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
+static inline call_bg_drawTileStripTileBlock2_8126404_result_bg_drawArenaTiles_8125E78 call_bg_drawTileStripTileBlock2_8126404_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R7 = r7;
+    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
+    return (call_bg_drawTileStripTileBlock2_8126404_result_bg_drawArenaTiles_8125E78){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadChipIconSprites_8126430_result_bg_drawArenaTiles_8125E78;
+/* register form: generated wrapper: battle_loadChipIconSprites_8126430 has no typed C interface yet */
+static inline call_battle_loadChipIconSprites_8126430_result_bg_drawArenaTiles_8125E78 call_battle_loadChipIconSprites_8126430_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battle_loadChipIconSprites_8126430);
+    return (call_battle_loadChipIconSprites_8126430_result_bg_drawArenaTiles_8125E78){ R7 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileRegion2x14_8126484_result_bg_drawArenaTiles_8125E78;
+/* register form: generated wrapper: bg_drawTileRegion2x14_8126484 has no typed C interface yet */
+static inline call_bg_drawTileRegion2x14_8126484_result_bg_drawArenaTiles_8125E78 call_bg_drawTileRegion2x14_8126484_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(bg_drawTileRegion2x14_8126484);
+    return (call_bg_drawTileRegion2x14_8126484_result_bg_drawArenaTiles_8125E78){ R7 };
+}
+
+typedef struct { u32 r7; } call_packSelectionSlots_8126494_result_bg_drawArenaTiles_8125E78;
+/* register form: generated wrapper: packSelectionSlots_8126494 has no typed C interface yet */
+static inline call_packSelectionSlots_8126494_result_bg_drawArenaTiles_8125E78 call_packSelectionSlots_8126494_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(packSelectionSlots_8126494);
+    return (call_packSelectionSlots_8126494_result_bg_drawArenaTiles_8125E78){ R7 };
+}
+
+typedef struct { u32 r3; } call_bg_copyTilePatchBlock2_81264E4_result_bg_drawArenaTiles_8125E78;
+/* register form: generated wrapper: bg_copyTilePatchBlock2_81264E4 has no typed C interface yet */
+static inline call_bg_copyTilePatchBlock2_81264E4_result_bg_drawArenaTiles_8125E78 call_bg_copyTilePatchBlock2_81264E4_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(bg_copyTilePatchBlock2_81264E4);
+    return (call_bg_copyTilePatchBlock2_81264E4_result_bg_drawArenaTiles_8125E78){ R3 };
+}
+
+static void draw_arena_tiles(u32 arena) {
+    const u32 tiles = A_byte_2017A00;
+    const u32 chipList = A_dword_201EC20;
+    u32 mode = LD32(arena + 0x60);
+
+    if (mode == 0)
+        return;
+
+    /* Mode 5 reserves three extra columns for row numbers. */
+    bool showNumbers = mode == 5;
+    u32 columnOffset = showNumbers ? 3 : 0;
+
+    if (showNumbers) {
+        call_battle_drawBcdRowNumbers_81261FC_bg_drawArenaTiles_8125E78(LD16(arena + 0x2C), tiles);
+        call_bg_drawTileStrip3Wide_bg_drawArenaTiles_8125E78(
+            LD32(arena + 0x74) - 0x71 + 1, 4, tiles, 5);
+    }
+
+    /* Draw the chip names. */
+    call_submenu_drawChipNameTiles_bg_drawArenaTiles_8125E78(
+        LD16(arena + 0x2C), chipList, tiles, 10, 11,
+        showNumbers ? 0x70 : 0x71);
+    call_bg_drawTileStripTileBlock2_8126404_bg_drawArenaTiles_8125E78(
+        LD32(arena + 0x74) - 0x71 + 3 + columnOffset, 4, tiles, 10, arena);
+
+    /* Load the chip icons and draw their two-column region. */
+    call_battle_loadChipIconSprites_8126430_bg_drawArenaTiles_8125E78(
+        LD16(arena + 0x2C), chipList, tiles, A_byte_8124A14, 0x06007400);
+    call_bg_drawTileRegion2x14_8126484_bg_drawArenaTiles_8125E78(
+        LD32(arena + 0x74) - 0x71 + 1 + columnOffset, 4, tiles);
+
+    /* Draw the selection slots beside the chip names. */
+    call_packSelectionSlots_8126494_bg_drawArenaTiles_8125E78(LD16(arena + 0x2C), chipList, tiles);
+    call_bg_copyTilePatchBlock2_81264E4_bg_drawArenaTiles_8125E78(
+        LD32(arena + 0x74) - 0x71 + 11 + columnOffset, 4, tiles);
+}
+
+Next bg_drawArenaTiles_8125E78(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
+    draw_arena_tiles(R5);
+    R4 = savedR4;
+    R5 = savedR5;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_drawChipSlotStripsTick_8126114 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_battle_drawBcdRowNumbers_81261FC_result;
+/* register form: generated wrapper: battle_drawBcdRowNumbers_81261FC has no typed C interface yet */
+static inline call_battle_drawBcdRowNumbers_81261FC_result call_battle_drawBcdRowNumbers_81261FC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_drawBcdRowNumbers_81261FC);
+    return (call_battle_drawBcdRowNumbers_81261FC_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsTick_8126114;
+/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
+static inline call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsTick_8126114 call_bg_drawTileStrip3Wide_battle_drawChipSlotStripsTick_8126114(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(bg_drawTileStrip3Wide);
+    return (call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsTick_8126114){ R7 };
+}
+
+typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsTick_8126114;
+/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
+static inline call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsTick_8126114 call_submenu_drawChipNameTiles_battle_drawChipSlotStripsTick_8126114(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(submenu_drawChipNameTiles);
+    return (call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsTick_8126114){ R7, R8, R9 };
+}
+
+typedef struct { u32 r3; } call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsTick_8126114;
+/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
+static inline call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsTick_8126114 call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsTick_8126114(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R7 = r7;
+    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
+    return (call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsTick_8126114){ R3 };
+}
+
+static void draw_chip_slot_strips(u32 slot) {
+    u32 state = LD32(slot + 0x68);
+    if (state == 0)
+        return;
+
+    /* State 0x1D displays the row number before the chip name. */
+    bool show_number = state == 0x1D;
+    if (show_number) {
+        call_battle_drawBcdRowNumbers_81261FC(LD16(slot + 0x40), A_byte_2017A00);
+
+        u32 number_x = LD32(slot + 0x74) - 0x4D + 1;
+        call_bg_drawTileStrip3Wide_battle_drawChipSlotStripsTick_8126114(number_x, 4, A_byte_2017A00, 7);
+    }
+
+    call_submenu_drawChipNameTiles_battle_drawChipSlotStripsTick_8126114(LD16(slot + 0x40), A_dword_201FC20,
+                                   A_byte_2017A00, 0xA, 0xB, 0x71);
+
+    u32 name_x = LD32(slot + 0x74) - (show_number ? 0x47 : 0x4B);
+    call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsTick_8126114(name_x, 4, A_byte_2017A00, 0xE, slot);
+}
+
+Next battle_drawChipSlotStripsTick_8126114(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    draw_chip_slot_strips(R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_drawBcdRowNumbers_81261FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_CopyHalfwords_result_sub_81261FC;

@@ -2381,7 +2381,7 @@ Next owPlayer_ClearStateBytes_D_E_F_809E04C(void) {
 
 /* ── spawnOWPlayerObjectForEnterMap_809e064 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5; } call_SpawnOWPlayerObject_result;
+typedef struct { u32 spawn_param, player_address; } call_SpawnOWPlayerObject_result;
 /* register form: generated wrapper: SpawnOWPlayerObject has no typed C interface yet */
 static inline call_SpawnOWPlayerObject_result call_SpawnOWPlayerObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -2393,34 +2393,29 @@ static inline call_SpawnOWPlayerObject_result call_SpawnOWPlayerObject(u32 r0, u
     return (call_SpawnOWPlayerObject_result){ R3, R5 };
 }
 
-/* Spawn the overworld player object for a map entry, then point the game state
- * at it and copy the saved warp position and facing into it. Returns the new
- * object (0 if none was spawned). The game state is read only when an object exists. */
-static u32 spawn_ow_player_for_enter_map(u32 arg1, u32 arg2, u32 arg3, u32 toolkit) {
-    u32 player_obj = call_SpawnOWPlayerObject(0, arg1, arg2, arg3, 0).r5;
-    if (player_obj == 0)
-        return player_obj;
+/* Spawn the overworld player and restore the saved map entry position and facing. */
+static u32 spawn_ow_player_for_enter_map(u32 spawn_param1, u32 spawn_param2,
+                                         u32 spawn_param3) {
+    u32 player_address = call_SpawnOWPlayerObject(
+        0, spawn_param1, spawn_param2, spawn_param3, 0).player_address;
+    if (player_address == 0)
+        return 0;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST32(game_state + oGameState_OverworldPlayerObjectPtr, player_obj);
+    OWPlayerObject *player = (OWPlayerObject *)(uintptr_t)player_address;
+    GameState *state = eToolkit.GameStatePtr;
+    state->OverworldPlayerObjectPtr = player;
 
-    /* Place the new object at the position saved for this map entry. */
-    ST32(player_obj + oOWPlayerObject_X, LD32(game_state + oGameState_PlayerX));
-    ST32(player_obj + oOWPlayerObject_Y, LD32(game_state + oGameState_PlayerY));
-    ST32(player_obj + oOWPlayerObject_Z, LD32(game_state + oGameState_PlayerZ));
+    player->X = state->PlayerX;
+    player->Y = state->PlayerY;
+    player->Z = state->PlayerZ;
+    player->FacingDirection = state->FacingDirectionAfterWarp;
 
-    /* Only the low byte of the facing value is stored, as the original strb does. */
-    ST8(player_obj + oOWPlayerObject_FacingDirection,
-        LD32(game_state + oGameState_FacingDirectionAfterWarp));
-    return player_obj;
+    return player_address;
 }
 
-/* spawnOWPlayerObjectForEnterMap_809e064(r1, r2, r3, r10 = toolkit) -> r5 */
 Next spawnOWPlayerObjectForEnterMap_809e064(void) {
-    /* The spawn call overwrites r4 (its argument 0) and may change r6/r7. The original
-     * pushes and pops those registers, so they leave with their entry values. */
     u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
-    R5 = spawn_ow_player_for_enter_map(R1, R2, R3, R10);
+    R5 = spawn_ow_player_for_enter_map(R1, R2, R3);
     R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;

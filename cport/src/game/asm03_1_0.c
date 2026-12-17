@@ -3882,47 +3882,39 @@ Next npc_spawnOverworldNPCObjectsForMap(void) {
 }
 
 /* ── mapObject_spawnMapObjectsForMap ── */
-/* Call one map-object spawn handler from the jump table. The handler expects the
- * table offset in r0, its own address in r2 (the original's bx target), and the
- * game state pointer in r3. */
 /* register form: the callee takes its arguments in R0, R2 and R3 and is reached
  * through a code address loaded from a jump table, so the call cannot be typed. */
-static void call_spawn_handler(u32 handler, u32 table_offset, u32 game_state) {
+void call_spawn_handler(u32 handler, u32 table_offset, u32 game_state) {
     R0 = table_offset;
     R2 = handler;
     R3 = game_state;
     GUEST_CALL_ADDR(handler);
 }
 
-/* Spawn the map objects for the current map group. Map groups at or above
- * INTERNET_MAP_GROUP_START use the internet jump table, which is indexed from
- * the group's first entry. All other groups use the real-world table. */
-static void spawn_map_objects_for_map(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+/* Spawn objects using the current map group's real-world or internet handler. */
+void spawn_map_objects_for_map(u32 unused) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
-    u32 table;
+    const u32 *handlers;
     u32 group_index;
 
+    (void)unused;
+
     if (map_group >= INTERNET_MAP_GROUP_START) {
-        table = A_InternetSpawnMapObjectJumptable;
+        handlers = (const u32 *)A_InternetSpawnMapObjectJumptable;
         group_index = map_group - INTERNET_MAP_GROUP_START;
     } else {
-        table = A_RealWorldSpawnMapObjectJumptable;
+        handlers = (const u32 *)A_RealWorldSpawnMapObjectJumptable;
         group_index = map_group;
     }
 
-    /* Each jump table entry is one 4-byte handler address. */
-    u32 table_offset = group_index << 2;
-    u32 handler = LD32(table + table_offset);
-
+    u32 handler = handlers[group_index];
+    u32 table_offset = group_index * sizeof(*handlers);
     call_spawn_handler(handler, table_offset, (uintptr_t)game_state);
 }
 
-/* mapObject_spawnMapObjectsForMap: 0803516C-08035194 THUMB
- * inputs: r10 (toolkit), lr; the caller's lr is restored on return. */
 Next mapObject_spawnMapObjectsForMap(void) {
-    spawn_map_objects_for_map(R10);
+    spawn_map_objects_for_map(A_eToolkit);
     RETURN_TO_CALLER();
 }
 

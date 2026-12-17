@@ -4092,7 +4092,7 @@ Next battle_drawListRowMarker_802B15C(void) {
 /* ── battle_drawTableAnimIfActive_802B1E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_drawAndTickTableAnim_802B20C has no typed C interface yet */
-static inline void call_sub_802B20C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline void call_battleObject_drawAndTickTableAnim_802B20C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -4104,24 +4104,30 @@ static inline void call_sub_802B20C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 
     GUEST_CALL(battleObject_drawAndTickTableAnim_802B20C);
 }
 
-/* Halfword in the r5 structure; the call below is made only while it is non-zero. */
-#define SUB_802B1E4_ACTIVE_OFFSET 0x1E
+enum {
+    TABLE_ANIM_DRAW_PARAM_A = 2,
+    TABLE_ANIM_DRAW_PARAM_B = 0x12,
+    TABLE_ANIM_DRAW_PARAM_C = 0x20,
+    TABLE_ANIM_DRAW_PARAM_D = 0xC,
+    TABLE_ANIM_SPRITE_FLAGS = 0x40000000,
+    TABLE_ANIM_FRAME_CONFIG = 0x10002
+};
 
-/* While the structure's halfword at +0x1E is non-zero, run battleObject_drawAndTickTableAnim_802B20C on it
- * with a fixed parameter set and the table at byte_802A840.
- * Returns the structure address, which stays in r5 for the caller. */
-static u32 run_802B20C_if_active(u32 object) {
-    if (LD16(object + SUB_802B1E4_ACTIVE_OFFSET) != 0) {
-        call_sub_802B20C(2, 0x12, 0x20, 0xC,
-                         A_byte_802A840, object, 0x40000000, 0x10002);
+/* Draw and advance the table animation only while it is active. */
+static u32 draw_table_anim_if_active(BattleObject *obj, u32 object_addr) {
+    if (obj->Unk_1e_Unk_1f != 0) {
+        call_battleObject_drawAndTickTableAnim_802B20C(
+            TABLE_ANIM_DRAW_PARAM_A, TABLE_ANIM_DRAW_PARAM_B,
+            TABLE_ANIM_DRAW_PARAM_C, TABLE_ANIM_DRAW_PARAM_D,
+            A_byte_802A840, object_addr,
+            TABLE_ANIM_SPRITE_FLAGS, TABLE_ANIM_FRAME_CONFIG);
     }
-    return object;
+    return object_addr;
 }
 
-/* battle_drawTableAnimIfActive_802B1E4(r5 = structure) -> r5 */
 Next battle_drawTableAnimIfActive_802B1E4(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* the call's parameters overwrite these */
-    R5 = run_802B20C_if_active(R5);
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R5 = draw_table_anim_if_active(G(BattleObject, R5), R5);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -5909,39 +5915,42 @@ Next battle_objectDispatchByType_802BEB4(void) {
 
 /* ── custMenu_handleInputQueuePop_802BED4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: queue_popHalfword_802C8D4 has no typed C interface yet */
-static inline u32 call_queue_popHalfword_802C8D4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(queue_popHalfword_802C8D4);
-    return R0;
+u32 queue_popHalfword(u32 queue);
+/* generated wrapper: queue_popHalfword_802C8D4 calls its typed function queue_popHalfword directly (C values, no guest registers) */
+static inline u32 call_queue_popHalfword_802C8D4(u32 queue) {
+    return queue_popHalfword(queue);
 }
 
-/* custMenu_handleInputQueuePop_802BED4: pops one queued input halfword.
- * Empty queue: leave the chip-select menu and start the scroll strip update.
- * Input popped: store it as the scroll timer, then set the step timer
- * (30 frames, or 1 frame when the first battle tutorial step is active) and
- * advance to menu step 4. */
-static void custMenu_handleInputQueuePop(u32 menuState) {
-    u32 poppedInput = call_queue_popHalfword_802C8D4(menuState);
+enum {
+    CUST_MENU_SCROLL_STRIP_UPDATE = 8,
+    CUST_MENU_STEP_INPUT_HOLD = 4,
+    CUST_MENU_INPUT_HOLD_FRAMES = 30
+};
+
+static u32 custMenu_handleInputQueuePop(S20364C0 *menu, u32 queueAddress) {
+    u32 poppedInput = call_queue_popHalfword_802C8D4(queueAddress);
 
     if (poppedInput == 0) {
-        ST8(menuState + oS20364C0_JumpOffset01, 8);
-        ST16(menuState + oS20364C0_StateHandled, 0);
-        return;
+        /* Return to the dispatcher and clear both state bytes together. */
+        menu->JumpOffset01 = CUST_MENU_SCROLL_STRIP_UPDATE;
+        __builtin_memset(&menu->StateHandled, 0, sizeof(u16));
+        return queueAddress;
     }
 
-    ST16(menuState + oS20364C0_ChipSelectScrollTimer, poppedInput);
+    menu->ChipSelectScrollTimer = poppedInput;
 
-    u32 stepTimer = 1;
-    if (LD8(menuState + oS20364C0_FirstBattleTutorialStep) == 0)
-        stepTimer = 0x1E;
-    ST8(menuState + oS20364C0_CustMenuStepTimer, stepTimer);
-    ST8(menuState + oS20364C0_CustMenuStep, 4);
+    /* The first battle tutorial shortens the input hold to one frame. */
+    u32 holdFrames = 1;
+    if (menu->FirstBattleTutorialStep == 0)
+        holdFrames = CUST_MENU_INPUT_HOLD_FRAMES;
+
+    menu->CustMenuStepTimer = holdFrames;
+    menu->CustMenuStep = CUST_MENU_STEP_INPUT_HOLD;
+    return queueAddress;
 }
 
-/* custMenu_handleInputQueuePop_802BED4: r5 = menu state (no results, flags clobbered) */
 Next custMenu_handleInputQueuePop_802BED4(void) {
-    custMenu_handleInputQueuePop(R5);
+    R5 = custMenu_handleInputQueuePop(G(S20364C0, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -7648,7 +7657,7 @@ Next battle_chipSelectDrawMeterBlocks_802C85C(void) {
 
 /* Pops the next halfword from the queue at 'queue' if it is not empty.
  * Returns the popped value, or 0 if the queue is empty. */
-static u32 queue_popHalfword(u32 queue) {
+u32 queue_popHalfword(u32 queue) {
     u32 head = LD8(queue + QUEUE_HEAD);
     u32 tail = LD8(queue + QUEUE_TAIL);
 
