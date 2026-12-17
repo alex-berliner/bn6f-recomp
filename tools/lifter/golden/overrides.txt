@@ -32,6 +32,7 @@ CentralTown_EnterMapGroup
 CentralTown_LoadGFXAnims
 CentralTown_SpawnMapObjectsForMap
 CgbSound
+CheckIfOpposingAllianceInObjectRow
 CheckIfThunderObjectFindsOpponentByGoingLeft
 CheckIfThunderObjectFindsOpponentByGoingRight
 CheckKeyItem
@@ -821,6 +822,7 @@ aiScript_chooseNextStateByCheck_810AAD0
 aiStateDispatch_810DA24
 aiStepDispatch_810D998
 aiStepPanelTowardTarget_810DB20
+aiSwordy_pickRandomFreePanel_810B65E
 aiTrySelectChipFromHand_801336C
 ai_8113038
 ai_CheckSpecialFlagPair_802DCEC
@@ -844,6 +846,7 @@ ai_attackBlinkStep
 ai_attackBoostedTargetPanel
 ai_attackBurrowStep
 ai_attackCallElementHandler
+ai_attackChargeAtTargetPanel
 ai_attackChargeElem4
 ai_attackChargeFront
 ai_attackChargeHandler
@@ -858,6 +861,7 @@ ai_attackChoosePanelAndReserve
 ai_attackChoosePanelStep
 ai_attackChooseTargetPanelStep
 ai_attackCleanSubObjects
+ai_attackCleanupAndRunAI
 ai_attackCleanupPhase
 ai_attackCleanupWait
 ai_attackCommitMove
@@ -873,6 +877,7 @@ ai_attackCycleStrikes
 ai_attackDashToTarget
 ai_attackDelayHit
 ai_attackDelayedElementUpdate
+ai_attackDiagonalPanelSweep
 ai_attackDispatch
 ai_attackDispatchByHitElement
 ai_attackDispatchByHitElement3
@@ -892,8 +897,10 @@ ai_attackEmergeAtTargetPanel
 ai_attackEmergeSetNaviStatsFlag
 ai_attackEndDelay
 ai_attackEndDispatchByHitElement
+ai_attackEndResetState
 ai_attackEndTimerTick
 ai_attackEndWait
+ai_attackFinishChargeStartDash
 ai_attackFireAndWaitState
 ai_attackFirstFrontPanel
 ai_attackFlyOffStep
@@ -906,6 +913,7 @@ ai_attackHighlightPanelsCountdown_8105DA2
 ai_attackHighlightTargetPanels
 ai_attackHitElementBranchTable
 ai_attackHitElementTickDispatch
+ai_attackHitFrontPanel
 ai_attackHoldState
 ai_attackHoldTimeoutUpdate
 ai_attackInitClearHitAndAux
@@ -1009,6 +1017,7 @@ ai_attackStepRiseUp
 ai_attackStepRunDecrement_80EB1C4
 ai_attackStepShoot
 ai_attackStepSpawnColumnHit
+ai_attackStepSpawnFrontHitbox
 ai_attackStepSubstepHitBranch
 ai_attackStepTargetPanel
 ai_attackStepTeleportToTarget
@@ -1021,6 +1030,7 @@ ai_attackStepTimerExpireResumeMove_81033AC
 ai_attackStepTimerHitCFlags
 ai_attackStepTimerTick
 ai_attackStepToTarget
+ai_attackStepToTargetPanel
 ai_attackStepUpdate
 ai_attackStepVanishAndStrike
 ai_attackStepWaitByDuration
@@ -1060,6 +1070,7 @@ ai_attackTimerStep
 ai_attackTimerTick
 ai_attackTwoPanelsAheadOfTarget
 ai_attackTwoPatternPanels
+ai_attackUpdateHitDispatch
 ai_attackVarsTickElementTimer_8110B16
 ai_attackVarsTimerTick16
 ai_attackVolley
@@ -1105,6 +1116,7 @@ ai_callStateStepHandler
 ai_chargeAndStrikeStep
 ai_chargeAttackCountdown
 ai_chargeAttackLaunch
+ai_chargeAttackTick
 ai_chargeAttackUpdate
 ai_chargeAttackUpdatePanelTelegraph
 ai_chargeAttack_step_80FFD6A
@@ -1152,6 +1164,7 @@ ai_colonelTargetHpAtOrBelowThreshold
 ai_commitBackwardStepPhase
 ai_commitMoveAttack
 ai_dashAttack
+ai_dashAttackChargeTick
 ai_dashAttackStep
 ai_dashAttackUpdate
 ai_defaultAttackElement
@@ -1233,6 +1246,7 @@ ai_getPanelAttackTurnBoost
 ai_getPanelAttackTurnDuration
 ai_getSpoutManAttackParams
 ai_getStrikeColumnDepth
+ai_getSweepTargetCol
 ai_getTargetObjectPos
 ai_getTierValueFlagOffsetA_80FAEE8
 ai_getTierValueWithFlagBonus_80F3BB0
@@ -1254,6 +1268,7 @@ ai_initBeastPwrAttackVars
 ai_initChargedAttackState
 ai_invokeAttack
 ai_isPosInModeArea
+ai_isTargetWithinTwoPanelsAhead
 ai_judgeManAttackHitElementDispatch
 ai_judgeManChargeAttack
 ai_judgeMan_lookupTierTableA_80FFA78
@@ -1280,10 +1295,12 @@ ai_panelStep
 ai_panelTargetAttackStep
 ai_performPanelEffect
 ai_pickAdjacentNeighborPanel
+ai_pickAttackAnim
 ai_pickAttackChip
 ai_pickFilteredPanelOrRandom
 ai_pickMovePanel
 ai_pickPanelMatchingFlagsNearObject
+ai_pickPanelThreeAheadOfClosestEnemy
 ai_pickRandomAdjacentPanel
 ai_pickRandomFilteredPanelInFront
 ai_pickRandomFreePanelExcludingNeighbors
@@ -1307,6 +1324,7 @@ ai_readColonelAttackTierByte_8101538
 ai_readTierValueWithFlagBonus_8100538
 ai_refreshNaviAiDataFromStats_800FF5E
 ai_releaseAttackObject
+ai_remapAttackColumnByRow
 ai_resetAIDataSlots_800ED00
 ai_resetAnimOnFrameFlag
 ai_resetAttackElementAndTimer
@@ -1361,6 +1379,7 @@ ai_spawnAttackOnFacingTile
 ai_spawnAttackOnShuffledPanels_80FAC34
 ai_spawnAttackPanelPair
 ai_spawnAttackShot
+ai_spawnDashEffect
 ai_spawnEffectOnFrontPanel_80F4778
 ai_spawnFirstAttackVariant
 ai_spawnFlippedIllusionOnTimer
@@ -1372,6 +1391,7 @@ ai_spawnHopRearEffect
 ai_spawnIllusionOfSelf
 ai_spawnLinkedGuardObject_80E7A88
 ai_spawnLinkedObjectAtPanel_80DCEC6
+ai_spawnObjectAtFrontPanel
 ai_spawnPanelAttackEffect
 ai_spawnPanelAttackHit_80D07A0
 ai_spawnPanelAttackObject
@@ -1410,6 +1430,7 @@ ai_stepTargetedPanelAttack
 ai_stepTimedElementAttack
 ai_stepTimerCountdown
 ai_strikeTwoFrontPanels
+ai_sustainedAttackUpdate
 ai_sweepAdvanceStep
 ai_sweepAttackDispatch
 ai_sweepAttackRunStep
@@ -2569,6 +2590,7 @@ battle_allocChildObject_80C9184
 battle_allocateActorIndex_802FE48
 battle_animEvent
 battle_animOscillatePos_80A93E8
+battle_applyAIVersionBarrier
 battle_applyBackRowOffset
 battle_applyBlindStatus
 battle_applyCollectedPanelEntry
@@ -2607,6 +2629,7 @@ battle_attackTimerTick_8109CBC
 battle_attackUpdateOnHitFrame_8111A72
 battle_backupStateForRestart_800B3A2
 battle_baitSlotToByteOffset_80E199A
+battle_barrierLatchPlayAnim
 battle_bassChipEvAnimEndCheck
 battle_bassChipObjectPhaseDispatch
 battle_battleEndDelayStep
@@ -4170,6 +4193,7 @@ battle_spawnShortEffectTimer6
 battle_spawnSlidePanelRegion
 battle_spawnSpecies41ObjectAtPanelWithAlliance
 battle_spawnStaggeredChildren
+battle_spawnSweepPanelEffect
 battle_spawnTempAttackB11
 battle_spawnTempAttackDelayPhase
 battle_spawnThreeDimmingCollisionRegions
@@ -5208,6 +5232,7 @@ gamestate_OnMapUpdate_8005268
 gamestate_openPetMenuOnStartPress_8005AF4
 gamestate_runOverworldSceneStep_80055CE
 genericAI_exitAttackStateAffterDelay_81097B4
+genericAI_exitAttackStateOnStepTimer
 genericAI_movementRelated_8109952
 getAiAttackDuration
 getAnmSeqRowIndexTableEntry_8018886
@@ -6016,6 +6041,7 @@ object_pickRandomAdjacentPanel
 object_pickRandomFilteredPanel
 object_pickRandomFilteredPanelInRow
 object_pickRandomPanelAvoidingColumn
+object_pickRandomPanelPosFiltered
 object_pickRandomTargetPanels
 object_placeInFrontOfRelated
 object_planOpenPanelAttack
@@ -6137,6 +6163,7 @@ object_spawnElementCollisionAtPanel
 object_spawnElementCollisionRegionWithFallback
 object_spawnElementPanel
 object_spawnElementPanelHitbox
+object_spawnFrontPanelEffect
 object_spawnHiteffect
 object_spawnInit
 object_spawnInitSpriteState
@@ -7893,10 +7920,16 @@ sub_81070EC
 sub_8107184
 sub_81073F6
 sub_8107610
+sub_8107A00
 sub_81097D6
 sub_810A3DC
+sub_810AA90
 sub_810AC9A
+sub_810ACC4
 sub_810B042
+sub_810B172
+sub_810B8EC
+sub_810B964
 sub_810C720
 sub_810D168
 sub_810DA00

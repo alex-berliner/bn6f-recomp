@@ -10518,7 +10518,7 @@
 0x0810B60C	thumb	battle_getFrontPanelParamChecked
 0x0810B62E	thumb	ai_swordyTryStepOrFlipDir
 0x0810B646	thumb	battle_checkAlliancePanelAtObjectPos
-0x0810B65E	thumb	sub_810B65E
+0x0810B65E	thumb	aiSwordy_pickRandomFreePanel_810B65E
 0x0810B6B4	thumb	ai_pickPanelByTeamFlag
 0x0810B6F0	thumb	battle_configureAiAttack_810B6F0
 0x0810B878	thumb	ai_attackUpdateHitDispatch
