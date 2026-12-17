@@ -13039,10 +13039,12 @@ Next t4_0x43_80E55C0(void) {
 }
 
 /* ── battle_updateRegionAttackObject ── */
-/* Run one region attack handler. The handler works on the object still in r5
- * (and takes r2 and r10 as they were on entry); r0/r1 hold the table offset and
- * handler address, as in the original dispatch. */
-static void call_region_attack_handler(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Dispatch through the region attack handler table: the handler address is
+ * looked up at the table offset and called with that offset in the first
+ * argument and the address in the second, as in the original dispatch. The
+ * handler works on the attack object still held in the guest registers. */
+static void call_region_attack_handler(u32 action) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E55F4 + action);   /* no struct: handler address table */
     R0 = action;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -13051,17 +13053,15 @@ static void call_region_attack_handler(u32 action, u32 handler) { /* register fo
 /* Per-frame update of a region attack object: dispatch on its current action.
  * Handlers in table order: wait for the screen fade to end, the delayed region
  * attack update, then sub_80E566C. */
-static void update_region_attack_object(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void update_region_attack_object(BattleObject *obj) {
     u32 action = obj->CurAction;   /* byte offset into the table */
-    u32 handler = LD32(A_off_80E55F4 + action);
 
-    call_region_attack_handler(action, handler);
+    call_region_attack_handler(action);
 }
 
 /* battle_updateRegionAttackObject(r5 = attack object) */
 Next battle_updateRegionAttackObject(void) {
-    update_region_attack_object(R5);
+    update_region_attack_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -16914,9 +16914,12 @@ Next object_thundercloudNextPanelStep(void) {
 
 /* ── t4_0x58_80E6F88 ── */
 /* Call a time-freeze state handler through its code address.
- * The handler is entered with r0 = state and r1 = its own address, as in the original.
+ * The handler is looked up in the state handler table (no struct for it in the header)
+ * and is entered with the state in the first argument register and its own address
+ * in the second, as in the original.
  * Its registers and flags are left in place for our caller. */
-static u32 call_time_freeze_state_t4_0x58_80E6F88(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+static u32 call_time_freeze_state_t4_0x58_80E6F88(u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E6F9C + state); /* no struct: time-freeze state handler table */
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -16926,16 +16929,15 @@ static u32 call_time_freeze_state_t4_0x58_80E6F88(u32 state, u32 handler) { /* r
 /* Run the current step of the time freeze for this battle object:
  * object_timefreezeBegin, sub_80E6FA8 or object_timefreezeEnd.
  * CurState is already a byte offset into the handler table (0, 4, 8). */
-static void update_time_freeze_t4_0x58_80E6F88(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E6F9C + state);
+static void update_time_freeze_t4_0x58_80E6F88(BattleObject *obj) {
+    u32 state = obj->CurState;
 
-    call_time_freeze_state_t4_0x58_80E6F88(state, handler);
+    call_time_freeze_state_t4_0x58_80E6F88(state);
 }
 
 /* t4_0x58_80E6F88(r5 = battle object); outputs are whatever the state handler leaves */
 Next t4_0x58_80E6F88(void) {
-    update_time_freeze_t4_0x58_80E6F88(R5);
+    update_time_freeze_t4_0x58_80E6F88(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -17670,8 +17672,10 @@ Next battle_markObjectDead_80E71B8(void) {
 
 /* ── t4_0x5b_80E71C4 ── */
 /* Call a state handler by its code address, with the registers the original
- * has at the call: r0 = state offset, r1 = handler address. */
-static void call_state_handler_t4_0x5b_80E71C4(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+ * has at the call: r0 = state offset, r1 = handler address.
+ * The handler is read from the state handler table here, next to the call. */
+static void call_state_handler_t4_0x5b_80E71C4(u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E71D8 + state); /* no struct: time-freeze attack state handler table */
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -17680,16 +17684,15 @@ static void call_state_handler_t4_0x5b_80E71C4(u32 state, u32 handler) { /* regi
 /* Run the current step of this time-freeze attack object:
  * begin the time freeze, perform the attack, then end the time freeze.
  * CurState is already a byte offset into the handler table. */
-static void update_timefreeze_attack(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E71D8 + state);
+static void update_timefreeze_attack(BattleObject *object) {
+    u32 state = object->CurState;
 
-    call_state_handler_t4_0x5b_80E71C4(state, handler);
+    call_state_handler_t4_0x5b_80E71C4(state);
 }
 
 /* t4_0x5b_80E71C4(r5 = battle object); registers and flags are left as the handler sets them */
 Next t4_0x5b_80E71C4(void) {
-    update_timefreeze_attack(R5);
+    update_timefreeze_attack(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

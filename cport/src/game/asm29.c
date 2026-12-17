@@ -10069,10 +10069,10 @@ static inline void call_SetEventFlag_ow_removeObject(u32 r0) {
     GUEST_CALL(SetEventFlag);
 }
 
-/* register form: generated wrapper: e_addByteSaturatingAt5 has no typed C interface yet */
-static inline void call_e_addByteSaturatingAt5(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(e_addByteSaturatingAt5);
+void add_byte_saturating_at_5(u32 addend);
+/* generated wrapper: e_addByteSaturatingAt5 calls its typed function add_byte_saturating_at_5 directly (C values, no guest registers) */
+static inline void call_e_addByteSaturatingAt5(u32 addend) {
+    add_byte_saturating_at_5(addend);
 }
 
 /* Fields of the overworld map object (r5). */

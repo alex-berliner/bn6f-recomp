@@ -36,11 +36,10 @@ static inline call_SpawnOverworldMapObject_result_sub_808C378 call_SpawnOverworl
     return (call_SpawnOverworldMapObject_result_sub_808C378){ R3 };
 }
 
-typedef struct { u32 r3, r7; } call_t3_tickCrows_result;
-/* register form: generated wrapper: t3_tickCrows has no typed C interface yet */
-static inline call_t3_tickCrows_result call_t3_tickCrows(void) {
-    GUEST_CALL(t3_tickCrows);
-    return (call_t3_tickCrows_result){ R3, R7 };
+void tick_crows(void);
+/* generated wrapper: t3_tickCrows calls its typed function tick_crows directly (C values, no guest registers) */
+static inline void call_t3_tickCrows(void) {
+    tick_crows();
 }
 
 typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result;
