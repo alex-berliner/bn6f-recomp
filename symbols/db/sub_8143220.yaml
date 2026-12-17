@@ -3,8 +3,9 @@ address: '0x08143220'
 kind: function
 previous_names: []
 status: probable
-summary: Cybercrow record r0 gets a new random countdown at +0x02 of 0x1E + (GetRNG & 0x3F) frames (30-93), and
-  its state byte becomes 1 unless it is 3 (sub_81432FA).
+summary: 'Proposed name: ow_cybercrowRearmRandomCountdown_8143220. Cybercrow record r0 gets a new random
+  countdown at +0x02 of 0x1E + (GetRNG & 0x3F) frames (30-93), and its state byte becomes 1 unless it
+  is 3 (sub_81432FA).'
 interface: (r0 = crow slot index 0-7) -> r0 = the record's state byte from before the call (sub_81432FA's ldrb),
   r1 = 0x14; r4-r7 preserved (push/pop r4-r7); clobbers r2, r3, lr and the flags. One primary GetRNG.
 details: "Body (asm37_1.s:2846-2864): sub_81431F8(r0) gives the record byte_2000D20 + r0 * 0x14 (8 records of 0x14\n\
@@ -51,6 +52,21 @@ evidence:
     '
   result: calls at asm29.s:7349, 7496, 7618 and asm37_1.s:3011; in sub_80A8CCC the state != 2 branch (bne loc_80A8CFA)
     lands on the call too
+- method: assembly-reading
+  date: '2026-12-17'
+  detail: Gets the record pointer, takes GetRNG & 0x3F, adds 0x1E and stores the halfword at record +2,
+    then calls ow_cybercrowSetCrowRecordState with state 1.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-17'
+  detail: sub_80A8BBC re-arms the countdown once the crow is roughly lined up with its target. ow_cybercrowWobbleHeadingTick_80A8CCC
+    reads the same +2 countdown and acts when it expires.
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143220|ow_cybercrowRearmRandomCountdown_8143220'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s'
 related:
 - sub_8143204
 - sub_81431F8
