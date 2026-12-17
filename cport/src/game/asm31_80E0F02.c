@@ -24936,20 +24936,30 @@ Next object_runUpdateIfBattleActive(void) {
 
 /* ── battleObject_tickPanelSearchOrDestroy_80E94B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_findNearestPanelColumn_result;
+typedef struct {
+    u32 matching_panels;                             /* how many matching panels were found */
+    u32 aux1, aux2, aux3, aux4, aux5, aux6, aux7;    /* other result values, unused here */
+    bool c, v;
+} call_battle_findNearestPanelColumn_result;
+
 /* register form: generated wrapper: battle_findNearestPanelColumn has no typed C interface yet */
-static inline call_battle_findNearestPanelColumn_result call_battle_findNearestPanelColumn(u32 r5) {
-    R5 = r5;
+static inline call_battle_findNearestPanelColumn_result call_battle_findNearestPanelColumn(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(battle_findNearestPanelColumn);
     return (call_battle_findNearestPanelColumn_result){ R0, R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Panel-search tick for a battle object (bn6f 080E94B4).
  * Counts the timer down. When it runs out, looks for the nearest panel column.
- * If the object is on a valid column (1..6), it re-arms the timer and retries.
+ * If the object is on a valid column, it re-arms the timer and retries.
  * Otherwise it switches to the destroy state. */
 
 #define PANEL_SEARCH_RETRY_FRAMES 0x32
+#define PANEL_COLUMN_FIRST        1
+#define PANEL_COLUMN_LAST         6
+#define U32_SIGN_BIT_battleObject_tickPanelSearchOrDestroy_80E94B4              0x80000000u
+#define S32_MAX_AS_U32            0x7FFFFFFFu
+#define MINUS_ONE_AS_U32          0xFFFFFFFFu
 
 /* CMP a, b: C = (a >= b unsigned), V = signed overflow of a - b. */
 typedef struct {
@@ -24959,7 +24969,7 @@ typedef struct {
 
 /* The adapter sets C and V with a CMP of cmp.a and cmp.b, then N and Z from nz_value. */
 typedef struct {
-    u32 r0;
+    u32 result;
     u32 nz_value;
     CmpOperands_battleObject_tickPanelSearchOrDestroy_80E94B4 cmp;
 } TickOutcome;
@@ -24968,15 +24978,15 @@ typedef struct {
  * N and Z are overwritten afterwards, so only C and V matter here. */
 static CmpOperands_battleObject_tickPanelSearchOrDestroy_80E94B4 operands_for_carry_overflow_battleObject_tickPanelSearchOrDestroy_80E94B4(bool carry, bool overflow) {
     CmpOperands_battleObject_tickPanelSearchOrDestroy_80E94B4 ops;
-    if (carry && overflow) {        /* 0x80000000 - 1: C=1, V=1 */
-        ops.a = 0x80000000u;
+    if (carry && overflow) {        /* U32_SIGN_BIT_battleObject_tickPanelSearchOrDestroy_80E94B4 - 1: C=1, V=1 */
+        ops.a = U32_SIGN_BIT_battleObject_tickPanelSearchOrDestroy_80E94B4;
         ops.b = 1;
     } else if (carry) {             /* 1 - 0: C=1, V=0 */
         ops.a = 1;
         ops.b = 0;
-    } else if (overflow) {          /* 0x7FFFFFFF - (-1): C=0, V=1 */
-        ops.a = 0x7FFFFFFFu;
-        ops.b = 0xFFFFFFFFu;
+    } else if (overflow) {          /* S32_MAX - (-1): C=0, V=1 */
+        ops.a = S32_MAX_AS_U32;
+        ops.b = MINUS_ONE_AS_U32;
     } else {                        /* 0 - 1: C=0, V=0 */
         ops.a = 0;
         ops.b = 1;
@@ -24985,54 +24995,55 @@ static CmpOperands_battleObject_tickPanelSearchOrDestroy_80E94B4 operands_for_ca
 }
 
 /* Leaves the object in the destroy state. */
-static TickOutcome enter_destroy_state(u32 object, bool carry, bool overflow) {
+static TickOutcome enter_destroy_state(BattleObject *object, bool carry, bool overflow) {
     TickOutcome out;
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-    out.r0 = CUR_STATE_DESTROY;
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
+    out.result = CUR_STATE_DESTROY;
     out.nz_value = CUR_STATE_DESTROY;
     out.cmp = operands_for_carry_overflow_battleObject_tickPanelSearchOrDestroy_80E94B4(carry, overflow);
     return out;
 }
 
-static TickOutcome tick_panel_search_or_destroy(u32 object) {
+static TickOutcome tick_panel_search_or_destroy(BattleObject *object) {
     TickOutcome out;
-    u16 timer = LD16(object + oBattleObject_Timer);
-    ST16(object + oBattleObject_Timer, (u16)(timer - 1));
+    u16 timer = object->Timer;
+    object->Timer = timer - 1;
 
-    /* Timer still running: the original leaves timer - 1 in r0 with C=1, V=0. */
+    /* Timer still running: the result is timer - 1 with C=1, V=0. */
     if (timer > 1) {
-        out.r0 = (u32)(timer - 1);
-        out.nz_value = out.r0;
+        out.result = (u32)(timer - 1);
+        out.nz_value = out.result;
         out.cmp = operands_for_carry_overflow_battleObject_tickPanelSearchOrDestroy_80E94B4(true, false);
         return out;
     }
 
     /* Timer expired: search for the nearest panel column. */
-    call_battle_findNearestPanelColumn_result found = call_battle_findNearestPanelColumn(object);
+    call_battle_findNearestPanelColumn_result column_search =
+        call_battle_findNearestPanelColumn((u32)(uintptr_t)object);
 
-    if (found.r0 == 0) {
+    if (column_search.matching_panels == 0) {
         /* No column found: C and V are those left by the search. */
-        return enter_destroy_state(object, found.c, found.v);
+        return enter_destroy_state(object, column_search.c, column_search.v);
     }
 
-    u8 panel_x = LD8(object + oBattleObject_PanelX);
-    if (panel_x >= 1 && panel_x <= 6) {
+    u8 panel_x = object->PanelX;
+    if (panel_x >= PANEL_COLUMN_FIRST && panel_x <= PANEL_COLUMN_LAST) {
         /* Valid column: re-arm the timer and retry. */
-        ST16(object + oBattleObject_Timer, PANEL_SEARCH_RETRY_FRAMES);
-        out.r0 = PANEL_SEARCH_RETRY_FRAMES;
+        object->Timer = PANEL_SEARCH_RETRY_FRAMES;
+        out.result = PANEL_SEARCH_RETRY_FRAMES;
         out.nz_value = PANEL_SEARCH_RETRY_FRAMES;
         out.cmp = operands_for_carry_overflow_battleObject_tickPanelSearchOrDestroy_80E94B4(true, false);
         return out;
     }
 
-    /* Off the valid range. The last compare was against 6 (C=1) or 1 (C=0). */
-    return enter_destroy_state(object, panel_x > 6, false);
+    /* Off the valid range. The last compare was against the last column (C=1) or the first (C=0). */
+    return enter_destroy_state(object, panel_x > PANEL_COLUMN_LAST, false);
 }
 
 /* battleObject_tickPanelSearchOrDestroy_80E94B4: r5 -> r0, flags */
 Next battleObject_tickPanelSearchOrDestroy_80E94B4(void) {
-    TickOutcome outcome = tick_panel_search_or_destroy(R5);
-    R0 = outcome.r0;
+    TickOutcome outcome = tick_panel_search_or_destroy(G(BattleObject, R5));
+    R0 = outcome.result;
     SET_FLAGS_CMP(outcome.cmp.a, outcome.cmp.b);  /* sets C and V */
     SET_FLAGS_NZ(outcome.nz_value);               /* sets N and Z, leaves C and V */
     RETURN_TO_CALLER();
@@ -25985,75 +25996,84 @@ Next battle_wait40FramesInit(void) {
 
 /* ── battle_objectUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_objectUpdate;
+/* status: the battle-over value; aux1 and aux3 are spare outputs the caller ignores */
+typedef struct { u32 status, aux1, aux3; } call_battle_isBattleOver_result_battle_objectUpdate;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_battle_objectUpdate call_battle_isBattleOver_battle_objectUpdate(void) {
     GUEST_CALL(battle_isBattleOver);
     return (call_battle_isBattleOver_result_battle_objectUpdate){ R0, R1, R3 };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battle_objectUpdate;
+/* value: the time-stop value; zeroFlag and negativeFlag are the N/Z flags of the call */
+typedef struct { u32 value, aux1; bool zeroFlag, negativeFlag; } call_battle_isTimeStop_result_battle_objectUpdate;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_battle_objectUpdate call_battle_isTimeStop_battle_objectUpdate(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result_battle_objectUpdate){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8; bool z, n, c, v; } call_object_repeatActionTimerUpdate_result;
+/* result: the timer result; aux1..aux8 are the spare outputs; the flags are the N, Z, C, V flags */
+typedef struct {
+    u32 result, aux1, aux2, aux3, aux4, aux5, aux6, aux7, aux8;
+    bool zeroFlag, negativeFlag, carryFlag, overflowFlag;
+} call_object_repeatActionTimerUpdate_result;
 /* register form: generated wrapper: object_repeatActionTimerUpdate has no typed C interface yet */
-static inline call_object_repeatActionTimerUpdate_result call_object_repeatActionTimerUpdate(u32 r5, u32 r8) {
-    R5 = r5;
-    R8 = r8;
+static inline call_object_repeatActionTimerUpdate_result call_object_repeatActionTimerUpdate(u32 object_addr, u32 extra_arg) {
+    R5 = object_addr;
+    R8 = extra_arg;
     GUEST_CALL(object_repeatActionTimerUpdate);
     return (call_object_repeatActionTimerUpdate_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* r0 and a value carrying the N/Z flags that battle_objectUpdate leaves behind. */
+/* The result value and a value carrying the N/Z flags that battle_objectUpdate leaves behind. */
 typedef struct {
-    u32 r0;
+    u32 resultValue;
     u32 flagsValue;
 } ObjectUpdateResult;
 
-/* Build a value whose N and Z flags match the given pair. */
-static u32 value_with_nz(bool n, bool z) {
+/* Value of the N flag when set: the sign bit of a 32-bit result. */
+#define NEGATIVE_FLAG_VALUE 0x80000000u
+
+/* Build a value whose N and Z flags match the given pair. Other files call this directly, so it is not static. */
+u32 value_with_nz(bool n, bool z) {
     if (z)
         return 0;
     if (n)
-        return 0x80000000;
+        return NEGATIVE_FLAG_VALUE;
     return 1;
 }
 
 /* Per-frame update of a battle object: destroy it once the battle is over,
  * otherwise advance its action timer unless time is stopped. */
-static ObjectUpdateResult update_battle_object(u32 object_addr, u32 r8) {
-    BattleObject *object = G(BattleObject, object_addr);
+static ObjectUpdateResult update_battle_object(BattleObject *object, u32 object_addr, u32 extra_arg) {
     ObjectUpdateResult result;
 
-    if (call_battle_isBattleOver_battle_objectUpdate().r0 != 0) {
+    if (call_battle_isBattleOver_battle_objectUpdate().status != 0) {
         /* Sets the state to "destroy" and clears action, phase and phase-initialized. */
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        result.r0 = CUR_STATE_DESTROY;
+        result.resultValue = CUR_STATE_DESTROY;
         result.flagsValue = CUR_STATE_DESTROY;
         return result;
     }
 
     call_battle_isTimeStop_result_battle_objectUpdate timeStop = call_battle_isTimeStop_battle_objectUpdate();
-    if (!timeStop.z) {
-        result.r0 = timeStop.r0;
-        result.flagsValue = value_with_nz(timeStop.n, timeStop.z);
+    /* Time stop is active when the Z flag of the call is clear. */
+    if (!timeStop.zeroFlag) {
+        result.resultValue = timeStop.value;
+        result.flagsValue = value_with_nz(timeStop.negativeFlag, timeStop.zeroFlag);
         return result;
     }
 
-    call_object_repeatActionTimerUpdate_result timer = call_object_repeatActionTimerUpdate(object_addr, r8);
-    result.r0 = timer.r0;
-    result.flagsValue = value_with_nz(timer.n, timer.z);
+    call_object_repeatActionTimerUpdate_result timer = call_object_repeatActionTimerUpdate(object_addr, extra_arg);
+    result.resultValue = timer.result;
+    result.flagsValue = value_with_nz(timer.negativeFlag, timer.zeroFlag);
     return result;
 }
 
-/* battle_objectUpdate(r5 = battle object, r8) */
+/* battle_objectUpdate: the battle object is the object address input; the extra input is passed through */
 Next battle_objectUpdate(void) {
-    ObjectUpdateResult result = update_battle_object(R5, R8);
-    R0 = result.r0;
+    ObjectUpdateResult result = update_battle_object(G(BattleObject, R5), R5, R8);
+    R0 = result.resultValue;
     SET_FLAGS_NZ(result.flagsValue);
     RETURN_TO_CALLER();
 }

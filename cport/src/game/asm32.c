@@ -13404,28 +13404,35 @@ Next petMenu_updateSpriteVisibility_8116DB4(void) {
 
 /* ── battle_stepForwardAnimWait_8116DEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
-static inline u32 call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_addCoordinates);
-    return R0;
+u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj);
+/* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
+static inline u32 call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(u32 dx, u32 dy, u32 obj) {
+    return sprite_add_coordinates(dx, dy, obj);
 }
 
-/* Step the sprite forward until its coordinate reaches 0x11A.
- * Calls sprite_addCoordinates(0x16, 0, obj); once the returned value is
- * signed >= 0x11A, marks the object's byte at +8 with 8. */
-static void battle_stepForwardAnimWait(u32 spriteObj) {
-    u32 coord = call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(0x16, 0, spriteObj);
-    if ((s32)coord < 0x11A)
-        return;
-    ST8(spriteObj + 8, 8);
+/* Pose of the step-forward animation, passed to sprite_addCoordinates. */
+enum { STEP_FORWARD_POSE = 0x16 };
+
+/* Sprite X coordinate at which the step-forward animation is finished. */
+enum { STEP_FORWARD_END_X = 0x11A };
+
+/* Object state once the step-forward animation has finished. */
+enum { STATE_STEP_FORWARD_DONE = 8 };
+
+/* Step the object forward (pose STEP_FORWARD_POSE, X offset 0, Y offset 0).
+ * Once the returned X reaches STEP_FORWARD_END_X, mark the object finished.
+ * Returns the object, which the call leaves unchanged. */
+static BattleObject *battle_stepForwardAnimWait(BattleObject *sprite) {
+    u32 newX = call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(STEP_FORWARD_POSE, 0, (u32)sprite);
+    if ((s32)newX < STEP_FORWARD_END_X)
+        return sprite;
+    sprite->CurState = STATE_STEP_FORWARD_DONE;
+    return sprite;
 }
 
-/* battle_stepForwardAnimWait_8116DEC: r5 = sprite object; no register outputs. */
+/* battle_stepForwardAnimWait_8116DEC: the sprite object comes in and is returned unchanged. */
 Next battle_stepForwardAnimWait_8116DEC(void) {
-    battle_stepForwardAnimWait(R5);
+    R5 = (u32)battle_stepForwardAnimWait(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -2549,7 +2549,7 @@ enum { DEFAULT_COUNTER_TIME_FRAMES = 0x10 };
 
 /* object_setDefaultCounterTime: sets an object's counter to the default time.
  * The callee's results and flags are left as the wrapper call leaves them. */
-static void set_object_default_counter_time(u32 object) {
+void set_object_default_counter_time(u32 object) {
     call_object_setCounterTime(DEFAULT_COUNTER_TIME_FRAMES, object);
 }
 
