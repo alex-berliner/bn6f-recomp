@@ -20525,9 +20525,12 @@ Next object_delete(void) {
 }
 
 /* ── t4_0x65_80E7BFC ── */
-/* Call one state handler through its code address. The handler is entered with
- * r0 = state and r1 = its own address, as the original leaves them. */
-static void call_state_handler_t4_0x65_80E7BFC(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the state handler for a given state through its code address. The handler
+ * is looked up in the table of handler addresses (no struct for it), and is
+ * entered with state in the first argument and its own address in the second,
+ * as the original leaves them. */
+static void call_state_handler_t4_0x65_80E7BFC(u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E7C10 + state);
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -20535,17 +20538,16 @@ static void call_state_handler_t4_0x65_80E7BFC(u32 state, u32 handler) { /* regi
 
 /* Run the current step of a time-freeze chip's object: begin the freeze,
  * update the chip name display, or end the freeze. */
-static void update_timefreeze_object_t4_0x65_80E7BFC(u32 object) {
+static void update_timefreeze_object_t4_0x65_80E7BFC(BattleObject *object) {
     /* CurState is a byte offset into the table (0, 4, 8) */
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E7C10 + state);
+    u32 state = object->CurState;
 
-    call_state_handler_t4_0x65_80E7BFC(state, handler);
+    call_state_handler_t4_0x65_80E7BFC(state);
 }
 
 /* t4_0x65_80E7BFC(r5 = battle object); results are whatever the state handler leaves */
 Next t4_0x65_80E7BFC(void) {
-    update_timefreeze_object_t4_0x65_80E7BFC(R5);
+    update_timefreeze_object_t4_0x65_80E7BFC(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -24363,10 +24365,12 @@ Next sub_80E91B8(void) {
 }
 
 /* ── t4_0x7f_80E9310 ── */
-/* Call a state handler through its code address. The handler receives the state
- * offset in r0 and its own address in r1, as the original leaves them; whatever
- * it returns in registers and flags passes straight back to our caller. */
-static void call_state_handler_t4_0x7f_80E9310(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the state handler for the given state through the handler table. The
+ * handler receives the state offset in r0 and its own address in r1, as the
+ * original leaves them; whatever it returns in registers and flags passes
+ * straight back to our caller. */
+static void call_state_handler_t4_0x7f_80E9310(u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E9324 + state); /* no struct: time-freeze state handler table */
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -24374,15 +24378,14 @@ static void call_state_handler_t4_0x7f_80E9310(u32 state, u32 handler) { /* regi
 
 /* Run the current step of the time-freeze object's state machine:
  * begin, active, or end. CurState is a byte offset into the handler table. */
-static void run_timefreeze_state_t4_0x7f_80E9310(u32 obj) {
-    u32 state = LD8(obj + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E9324 + state);
+static void run_timefreeze_state_t4_0x7f_80E9310(BattleObject *obj) {
+    u32 state = obj->CurState;
 
-    call_state_handler_t4_0x7f_80E9310(state, handler);
+    call_state_handler_t4_0x7f_80E9310(state);
 }
 
 Next t4_0x7f_80E9310(void) {
-    run_timefreeze_state_t4_0x7f_80E9310(R5);
+    run_timefreeze_state_t4_0x7f_80E9310(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -27219,7 +27222,7 @@ Next spawnParamDimRegion(void) {
 
 /* ── battle_spawnDimRegionFromParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5; } call_object_spawnDimmingCollisionRegion_result;
+typedef struct { u32 first_out, second_out; } call_object_spawnDimmingCollisionRegion_result;
 /* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
 static inline call_object_spawnDimmingCollisionRegion_result call_object_spawnDimmingCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -27237,24 +27240,24 @@ static inline call_object_spawnDimmingCollisionRegion_result call_object_spawnDi
 /* Fixed settings word handed to the dimming collision region in r4. */
 #define DIM_REGION_SETTINGS 0x0B05FF01
 
-/* Spawn a dimming collision region for the battle object `obj`, taking its two
- * parameter bytes, element and damage from the object itself. */
-static void spawn_dim_region_from_params(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+/* Spawn a dimming collision region for the battle object `obj` (guest address
+ * `object_addr`), taking its two parameter bytes, element and damage from the
+ * object itself. */
+static void spawn_dim_region_from_params(BattleObject *obj, u32 object_addr) {
     u32 param1 = obj->Param1;
     u32 param2 = obj->Param2;
     u32 element = obj->Element;
     u32 damage = obj->Damage;
 
     call_object_spawnDimmingCollisionRegion(param1, param2, element, 0,
-                                            DIM_REGION_SETTINGS, obj_addr, damage, 0);
+                                            DIM_REGION_SETTINGS, object_addr, damage, 0);
 }
 
-/* battle_spawnDimRegionFromParams(r5 = battle object) */
+/* battle_spawnDimRegionFromParams(battle object in R5) */
 Next battle_spawnDimRegionFromParams(void) {
     /* r4, r6 and r7 carry arguments to the callee but must come back unchanged. */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_dim_region_from_params(R5);
+    spawn_dim_region_from_params(G(BattleObject, R5), R5);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
