@@ -6436,7 +6436,10 @@ Next sub_8049D42(void) {
 
 /* ── sub_8049D4A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyBytes_result_sub_8049D4A;
+typedef struct {
+    u32 remaining_count;   /* CopyBytes r2 on return */
+    u32 end_address;       /* CopyBytes r3 on return */
+} call_CopyBytes_result_sub_8049D4A;
 /* register form: generated wrapper: CopyBytes has no typed C interface yet */
 static inline call_CopyBytes_result_sub_8049D4A call_CopyBytes_sub_8049D4A(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -6446,11 +6449,24 @@ static inline call_CopyBytes_result_sub_8049D4A call_CopyBytes_sub_8049D4A(u32 r
     return (call_CopyBytes_result_sub_8049D4A){ R2, R3 };
 }
 
+/* Byte sizes and offsets of the two palette slices in the animation source and buffer. */
+enum {
+    PALETTE_SLICE_BYTES      = 0x20,  /* one tile block copied per call */
+    SLICE_A_SOURCE_OFFSET    = 0x70,  /* first slice inside the compressed source table */
+    SLICE_A_BUFFER_OFFSET    = 0x08,  /* first slice inside the staging buffer */
+    SLICE_B_SOURCE_OFFSET    = 0xD0,  /* second slice inside the compressed source table */
+    SLICE_B_BUFFER_OFFSET    = 0x28,  /* second slice inside the staging buffer */
+};
+
 /* Copy two 32-byte palette slices from the source table into the staging buffer:
  * source +0x70 -> buffer +0x08, then source +0xD0 -> buffer +0x28. */
 void copy_palette_slices_to_buffer(void) {
-    call_CopyBytes_sub_8049D4A(A_eS200A290 + 0x70, A_word_2001800 + 0x08, 0x20);
-    call_CopyBytes_sub_8049D4A(A_eS200A290 + 0xD0, A_word_2001800 + 0x28, 0x20);
+    call_CopyBytes_sub_8049D4A(A_eS200A290 + SLICE_A_SOURCE_OFFSET,
+                               A_word_2001800 + SLICE_A_BUFFER_OFFSET,
+                               PALETTE_SLICE_BYTES);
+    call_CopyBytes_sub_8049D4A(A_eS200A290 + SLICE_B_SOURCE_OFFSET,
+                               A_word_2001800 + SLICE_B_BUFFER_OFFSET,
+                               PALETTE_SLICE_BYTES);
 }
 
 /* sub_8049D4A: no register inputs beyond lr; outputs r2/r3 are left by the second CopyBytes call. */

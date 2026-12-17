@@ -13988,16 +13988,18 @@ Next battleObject_runWindRecoveryState_8017122(void) {
 
 /* ── battleObject_runDestroyPhaseUnlessPaused_80171A6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_sub_80171A6;
+typedef struct { u32 pausedFlag, gameState; bool z, n; } call_battle_isPaused_result_sub_80171A6;
 /* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_sub_80171A6 call_battle_isPaused_sub_80171A6(void) {
     GUEST_CALL(battle_isPaused);
     return (call_battle_isPaused_result_sub_80171A6){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Call a phase handler from the jump table. The handler is entered with the
- * phase offset in r0 and its own address in r1, as the original leaves them. */
-static void call_phase_handler_sub_80171A6(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Look up the phase handler in the jump table and call it. The handler is entered
+ * with the phase offset in the first argument register and its own address in the
+ * second, as the original leaves them. */
+static void call_phase_handler_sub_80171A6(u32 phase) { /* register form: calls through a guest code address read from a jump table with no struct */
+    u32 handler = LD32(A_off_80171C0 + phase);   /* no struct: destroy phase handler jump table */
     R0 = phase;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -14005,19 +14007,17 @@ static void call_phase_handler_sub_80171A6(u32 phase, u32 handler) { /* register
 
 /* Unless the battle is paused, run the handler for the object's current phase:
  * destroy and mute music, white flash vanish, or step once the fade ends. */
-static void update_destroy_phase(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void update_destroy_phase(BattleObject *object) {
     if (!call_battle_isPaused_sub_80171A6().z)          /* Z clear while paused */
         return;
 
     u32 phase = object->CurPhase;   /* byte offset into the table */
-    u32 handler = LD32(A_off_80171C0 + phase);
-    call_phase_handler_sub_80171A6(phase, handler);
+    call_phase_handler_sub_80171A6(phase);
 }
 
 /* battleObject_runDestroyPhaseUnlessPaused_80171A6(r5 = battle object) */
 Next battleObject_runDestroyPhaseUnlessPaused_80171A6(void) {
-    update_destroy_phase(R5);
+    update_destroy_phase(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

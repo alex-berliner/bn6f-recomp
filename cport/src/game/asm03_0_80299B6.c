@@ -8104,7 +8104,7 @@ Next battle_findSpecificBossOnOpposingSide_802CA1E(void) {
 
 /* ── sound_pushRequest_802CA5C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7; bool z, n, c, v; } call_fifo_pushRecord16_8009FF8_result_sound_pushRequest_802CA5C;
+typedef struct { u32 fifoBase, fifoCursor, fifoEnd; bool z, n, c, v; } call_fifo_pushRecord16_8009FF8_result_sound_pushRequest_802CA5C;
 /* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
 static inline call_fifo_pushRecord16_8009FF8_result_sound_pushRequest_802CA5C call_fifo_pushRecord16_8009FF8_sound_pushRequest_802CA5C(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -8116,28 +8116,29 @@ static inline call_fifo_pushRecord16_8009FF8_result_sound_pushRequest_802CA5C ca
 }
 
 /* Sound FIFO request packing. Each request is a 32-bit word built from the
- * channel/slot byte at offset 6 of the caller's struct, then sent with fixed
+ * signed slot byte of the requesting object, then sent with fixed
  * parameters 0xB200, 0, 0 to fifo_pushRecord16. */
-#define SOUND_REQ_SLOT_OFFSET   6
+#define SOUND_REQ_SLOT_BIAS     0xD
 #define SOUND_REQ_SLOT_MASK     0x1FF
+#define SOUND_REQ_COMMAND       0x15
 #define SOUND_REQ_FIELD_MASK    0xFFFF00FFu
 #define SOUND_REQ_FLAG_BIT      0x40000000u
 #define SOUND_REQ_PARAM         0xB200u
 
-static void sound_pushRequest(u32 base) {
-    s32 slot = LDS8(base + SOUND_REQ_SLOT_OFFSET);
-    u32 word = ((u32)slot << 3) + 0xD;
+static void sound_pushRequest(BattleObject *obj) {
+    s32 slot = (s8)obj->Param3;
+    u32 word = ((u32)slot << 3) + SOUND_REQ_SLOT_BIAS;
     word &= SOUND_REQ_SLOT_MASK;
     word <<= 16;
-    word += 0x15;
+    word += SOUND_REQ_COMMAND;
     word &= SOUND_REQ_FIELD_MASK;
     word += SOUND_REQ_FLAG_BIT;
     call_fifo_pushRecord16_8009FF8_sound_pushRequest_802CA5C(word, SOUND_REQ_PARAM, 0, 0);
 }
 
-/* sound_pushRequest_802CA5C(r5 = request base) */
+/* sound_pushRequest_802CA5C(r5 = requesting object) */
 Next sound_pushRequest_802CA5C(void) {
-    sound_pushRequest(R5);
+    sound_pushRequest(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

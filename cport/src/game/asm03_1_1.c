@@ -6030,21 +6030,26 @@ Next scene_gameOverSetup_803FB64(void) {
 
 /* ── playGameOver_803FB9C ── */
 /*
- * playGameOver_803FB9C — per-frame update of the game-over sequence state
- * (self in r5). Each call decrements the state's DownCounter:
- *   - when it reaches 0, start the screen fade (mode 12, speed 8) and switch
- *     the state's Index to 8 (the next cutscene step);
- *   - when it reaches 0xAF, play the game-over jingle.
- * The original leaves r0/r1/flags behind for its caller; r2/r3 and the
- * preserved registers pass through untouched.
+ * playGameOver_803FB9C: per-frame update of the game-over sequence state.
+ * Each call decrements the state's DownCounter:
+ *   - when it reaches 0, start the screen fade and switch the state's Index
+ *     to the next cutscene step;
+ *   - when it reaches GAME_OVER_JINGLE_COUNTDOWN, play the game-over jingle.
+ * Registers the adapter does not write pass through untouched.
  */
 
-/* Values the original leaves behind in the caller-visible registers. */
+enum {
+    GAME_OVER_FADE_ID = 0xC,             /* fade slot id for the game-over fade */
+    GAME_OVER_FADE_SPEED = 8,            /* fade speed for the game-over fade */
+    GAME_OVER_NEXT_STATE = 8,            /* sequence Index of the next cutscene step */
+    GAME_OVER_JINGLE_COUNTDOWN = 0xAF,   /* DownCounter value at which the jingle starts */
+};
+
+/* Values handed back to the adapter. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 counter; /* decremented DownCounter; on the countdown path the
-                    original's flags come from "cmp counter, 0xAF" */
+    u32 result;    /* state index on expiry, song id at the jingle, else the counter */
+    u32 aux_value; /* fade leftover on expiry, else the jingle countdown value */
+    u32 counter;   /* decremented DownCounter; sets the flags on the countdown path */
 } PlayGameOverResult;
 
 /* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
@@ -6056,13 +6061,12 @@ static u32 set_screen_fade_playGameOver_803FB9C(u32 mode, u32 speed) {
 }
 
 /* register form: calls PlayMusic outside this file, which has no typed C interface yet */
-static void play_music(u32 song) {
+void play_music(u32 song) {
     R0 = song;
     GUEST_CALL(PlayMusic); /* PlayMusic preserves r0/r1, so r0 keeps the song id */
 }
 
-static PlayGameOverResult play_game_over(u32 self_addr) {
-    S200F348 *self = G(S200F348, self_addr);
+static PlayGameOverResult play_game_over(S200F348 *self) {
     PlayGameOverResult out;
 
     u32 counter = self->DownCounter - 1;
@@ -6071,39 +6075,43 @@ static PlayGameOverResult play_game_over(u32 self_addr) {
 
     if (counter == 0) {
         /* Counter expired: fade the screen out, then advance to the next state. */
-        u32 fade_r1 = set_screen_fade_playGameOver_803FB9C(0xC, 8);
-        self->Index_00 = 8;
-        out.r0 = 8;
-        out.r1 = fade_r1;
-    } else if (counter == 0xAF) {
+        u32 fade_leftover = set_screen_fade_playGameOver_803FB9C(GAME_OVER_FADE_ID,
+                                                                 GAME_OVER_FADE_SPEED);
+        self->Index_00 = GAME_OVER_NEXT_STATE;
+        out.result = GAME_OVER_NEXT_STATE;
+        out.aux_value = fade_leftover;
+    } else if (counter == GAME_OVER_JINGLE_COUNTDOWN) {
         /* Point in the countdown where the game-over jingle starts. */
         play_music(SONG_GAME_OVER);
-        out.r0 = SONG_GAME_OVER;
-        out.r1 = 0xAF;
+        out.result = SONG_GAME_OVER;
+        out.aux_value = GAME_OVER_JINGLE_COUNTDOWN;
     } else {
-        out.r0 = counter;
-        out.r1 = 0xAF;
+        out.result = counter;
+        out.aux_value = GAME_OVER_JINGLE_COUNTDOWN;
     }
     return out;
 }
 
 Next playGameOver_803FB9C(void) {
-    PlayGameOverResult out = play_game_over(R5);
-    R0 = out.r0;
-    R1 = out.r1;
-    SET_FLAGS_CMP(out.counter, 0xAF); /* last flag write on the countdown path: cmp r0, #0xAF */
+    PlayGameOverResult out = play_game_over(G(S200F348, R5));
+    R0 = out.result;
+    R1 = out.aux_value;
+    SET_FLAGS_CMP(out.counter, GAME_OVER_JINGLE_COUNTDOWN); /* last flag write on the countdown path */
     RETURN_TO_CALLER();
 }
 
 /* ── maybeResetStartScreen_803FBC2 ── */
+/* Start-screen LCD control value, written to the render info by the reset. */
+enum { START_SCREEN_LCD_CONTROL = 0x40 };
+
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool screen_fade_active(void) {
+bool screen_fade_active(void) {
     GUEST_CALL(IsScreenFadeActive);
     return ZERO_FLAG();          /* IsScreenFadeActive: Z set if a screen fade is active */
 }
 
 /* register form: calls sub_8006910 outside this file, which has no typed C interface yet */
-static void call_sub_8006910(void) {
+void call_sub_8006910(void) {
     GUEST_CALL(sub_8006910);
 }
 
@@ -6113,7 +6121,7 @@ static void call_startScreen_init(void) {
 }
 
 /* register form: calls clear_e200AD04 outside this file, which has no typed C interface yet */
-static void call_clear_e200AD04(void) {
+void call_clear_e200AD04(void) {
     GUEST_CALL(clear_e200AD04);
 }
 
@@ -6123,14 +6131,14 @@ static void call_init_startScreenAnimationControl(void) {
 }
 
 /* register form: calls SetRenderInfoLCDControl outside this file, which has no typed C interface yet */
-static void set_render_info_lcd_control(u16 val) {
+void set_render_info_lcd_control(u16 val) {
     R0 = val;
     GUEST_CALL(SetRenderInfoLCDControl);
 }
 
 /* If a screen fade is in progress, do nothing. Otherwise run the start-screen reset
  * sequence (subsystem reinit, clear start-screen control, init animation control)
- * and set the LCD control to 0x40. */
+ * and set the LCD control to START_SCREEN_LCD_CONTROL. */
 static void maybe_reset_start_screen(void) {
     if (screen_fade_active())
         return;
@@ -6138,7 +6146,7 @@ static void maybe_reset_start_screen(void) {
     call_startScreen_init();
     call_clear_e200AD04();
     call_init_startScreenAnimationControl();
-    set_render_info_lcd_control(0x40);
+    set_render_info_lcd_control(START_SCREEN_LCD_CONTROL);
 }
 
 /* maybeResetStartScreen_803FBC2: THUMB, 0803FBC2 */

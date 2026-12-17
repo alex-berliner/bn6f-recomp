@@ -13284,7 +13284,16 @@ Next battle_objectDestroyWhenAnimFrameDone_80C9CC4(void) {
 
 /* ── battle_spawnAndInitObject2F_80C9CDA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result;
+
+/* object_spawnType3 results: object is the handle of the new battle object (0 = none);
+ * init_param is the parameter that BasicBattleObjectInitialize takes from the spawn;
+ * spawn_extra_a and spawn_extra_b are not used by this helper. */
+typedef struct {
+    u32 spawn_extra_a;
+    u32 object;
+    u32 init_param;
+    u32 spawn_extra_b;
+} call_object_spawnType3_result;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result call_object_spawnType3_sub_80C9CDA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -13296,7 +13305,8 @@ static inline call_object_spawnType3_result call_object_spawnType3_sub_80C9CDA(u
     return (call_object_spawnType3_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result;
+/* BasicBattleObjectInitialize result: the value the init call leaves behind */
+typedef struct { u32 result; } call_BasicBattleObjectInitialize_result;
 /* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
 static inline call_BasicBattleObjectInitialize_result call_BasicBattleObjectInitialize(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
     R0 = r0;
@@ -13312,51 +13322,51 @@ static inline call_BasicBattleObjectInitialize_result call_BasicBattleObjectInit
 /* Battle object spawn helper (battle_spawnAndInitObject2F_80C9CDA).
  *
  * Spawns a battle object of spawn type 0x2F via object_spawnType3, passing the
- * caller's r1-r4 through as spawn parameters (r5-r7 are still the caller's
- * values at that point, exactly as in the original, which only changes r0).
+ * caller's first to fourth arguments through as spawn parameters. The fifth
+ * argument (the caller's sixth value) is passed on to the init call and returned.
  *
- * If the spawn reports success (non-zero object handle in its r5), the object
- * is finished with BasicBattleObjectInitialize:
- *   r0 = spawned object, r1/r2 = the caller's original r0/r1,
- *   r3 = 0, r5 = the caller's original r5, r6 = whatever the spawn left in r6.
- *
- * The original saves r0-r2/r5 on the stack and pops them back one register
- * over, so on exit r1 = old r0, r2 = old r1, while r5 comes back unchanged.
- * r4/r6/r7 stay whatever object_spawnType3 (and, on the init path,
- * BasicBattleObjectInitialize) left behind, as in the original.
+ * If the spawn produced an object, the object is finished with
+ * BasicBattleObjectInitialize. The first result is the caller's first argument
+ * when no object was spawned, otherwise the init result. The second result is
+ * the caller's second argument, and the third is the caller's fifth argument
+ * unchanged.
  */
+
+/* spawn type of the battle object this helper creates (ID with no name yet) */
+enum { SPAWN_TYPE_BATTLE_OBJECT_2F = 0x2F };
+
 typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 r5;
+    u32 result_arg0;
+    u32 result_arg1;
+    u32 result_arg5;
 } SpawnInitResult;
 
-static SpawnInitResult spawn_and_initialize(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
+static SpawnInitResult spawn_and_initialize(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     SpawnInitResult out;
 
     call_object_spawnType3_result spawned =
-        call_object_spawnType3_sub_80C9CDA(0x2F, a1, a2, a3, a4);
+        call_object_spawnType3_sub_80C9CDA(SPAWN_TYPE_BATTLE_OBJECT_2F, arg1, arg2, arg3, arg4);
 
-    if (spawned.r5 == 0) {
-        /* Spawn produced nothing: skip initialization; r1 keeps old r0. */
-        out.r1 = a0;
+    if (spawned.object == 0) {
+        /* No object was spawned: skip initialization and keep the first argument. */
+        out.result_arg0 = arg0;
     } else {
         call_BasicBattleObjectInitialize_result init =
-            call_BasicBattleObjectInitialize(spawned.r5, a0, a1, 0, a5, spawned.r6);
-        out.r1 = init.r1;
+            call_BasicBattleObjectInitialize(spawned.object, arg0, arg1, 0, arg5, spawned.init_param);
+        out.result_arg0 = init.result;
     }
 
-    out.r2 = a1;
-    out.r5 = a5;
+    out.result_arg1 = arg1;
+    out.result_arg5 = arg5;
     return out;
 }
 
-/* battle_spawnAndInitObject2F_80C9CDA(r0..r4, r6 = spawn/init parameters) -> r1 r2 r5 */
+/* battle_spawnAndInitObject2F_80C9CDA: reads the arguments, runs the helper, writes results back */
 Next battle_spawnAndInitObject2F_80C9CDA(void) {
     SpawnInitResult res = spawn_and_initialize(R0, R1, R2, R3, R4, R5);
-    R1 = res.r1;
-    R2 = res.r2;
-    R5 = res.r5;
+    R1 = res.result_arg0;
+    R2 = res.result_arg1;
+    R5 = res.result_arg5;
     RETURN_TO_CALLER();
 }
 
@@ -40508,7 +40518,13 @@ Next sub_80D0E9E(void) {
 
 /* ── battleObject_spawnPanelHitChild_80D0F0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_object_spawnType3_result_sub_80D0F0C;
+/* The spawned object's address is also given as typed pointers, so the typed code below needs no G() casts. */
+typedef struct {
+    u32 objectAddr;
+    BattleObject *object;
+    ObjectHeader *header;
+    u32 damageWord;
+} call_object_spawnType3_result_sub_80D0F0C;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_sub_80D0F0C call_object_spawnType3_sub_80D0F0C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -40517,65 +40533,69 @@ static inline call_object_spawnType3_result_sub_80D0F0C call_object_spawnType3_s
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType3);
-    return (call_object_spawnType3_result_sub_80D0F0C){ R5, R6, R7 };
+    return (call_object_spawnType3_result_sub_80D0F0C){ R5, G(BattleObject, R5), G(ObjectHeader, R5), R6 };
 }
 
 #define SPAWNED_OBJECT_ID_sub_80D0F0C 0x64
 #define SPAWNED_FLAG      0x10   /* set in the new object's header flags */
 
-/* The registers the routine leaves behind (r0-r3). */
+/* The leftover values the routine leaves behind.
+ * Spawn succeeded: leftover1 = SPAWNED_FLAG, leftover2 = the new header flags,
+ * leftover3 = the parent's alliance and facing flip.
+ * Spawn failed: leftover1..3 = the panel X, panel Y and element that were passed in. */
 typedef struct {
-    u32 object;   /* r0: the spawned object, or 0 if none was spawned */
-    u32 r1;
-    u32 r2;
-    u32 r3;
+    u32 object;   /* the spawned object's address, or 0 if none was spawned */
+    u32 leftover1;
+    u32 leftover2;
+    u32 leftover3;
 } SpawnLeftovers;
 
 /* Spawn type-3 object 0x64 for `parent` at the given panel, with the given element.
- * It takes the damage word left in r6 by the spawn and the parent's alliance and facing. */
-static SpawnLeftovers spawn_object_64(u32 panelX, u32 panelY, u32 element, u32 r3,
-                                      u32 r4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
-    SpawnLeftovers result;
+ * It takes the damage word returned by the spawn and the parent's alliance and facing. */
+static SpawnLeftovers spawn_object_64(u32 panelX, u32 panelY, u32 element, u32 spawnArg3,
+                                      u32 spawnArg4, BattleObject *parent) {
     call_object_spawnType3_result_sub_80D0F0C spawned =
-        call_object_spawnType3_sub_80D0F0C(SPAWNED_OBJECT_ID_sub_80D0F0C, panelY, element, r3, r4);
-    u32 object = spawned.r5;
+        call_object_spawnType3_sub_80D0F0C(SPAWNED_OBJECT_ID_sub_80D0F0C, panelY, element, spawnArg3, spawnArg4);
+    SpawnLeftovers result;
 
-    result.object = object;
-    if (object == 0) {
-        /* nothing spawned: r1-r3 hold the saved arguments */
-        result.r1 = panelX;
-        result.r2 = panelY;
-        result.r3 = element;
+    result.object = spawned.objectAddr;
+    if (spawned.objectAddr == 0) {
+        /* nothing spawned: hand back the arguments that were passed in */
+        result.leftover1 = panelX;
+        result.leftover2 = panelY;
+        result.leftover3 = element;
         return result;
     }
 
-    G(BattleObject, object)->PanelX = panelX;
-    G(BattleObject, object)->PanelY = panelY;
-    G(BattleObject, object)->Element = element;
-    G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
+    BattleObject *object = spawned.object;
+    ObjectHeader *header = spawned.header;
+
+    object->PanelX = panelX;
+    object->PanelY = panelY;
+    object->Element = element;
+    object->DamageAndStaminaDamageCounterDisabler = spawned.damageWord;
 
     u32 allianceAndFlip = parent->AllianceAndDirectionFlip;
-    G(BattleObject, object)->AllianceAndDirectionFlip = allianceAndFlip;
+    object->AllianceAndDirectionFlip = allianceAndFlip;
 
-    u32 flags = G(ObjectHeader, object)->Flags | SPAWNED_FLAG;
-    G(ObjectHeader, object)->Flags = flags;
+    u32 flags = header->Flags | SPAWNED_FLAG;
+    header->Flags = flags;
 
-    result.r1 = SPAWNED_FLAG;
-    result.r2 = flags;
-    result.r3 = allianceAndFlip;
+    result.leftover1 = SPAWNED_FLAG;
+    result.leftover2 = flags;
+    result.leftover3 = allianceAndFlip;
     return result;
 }
 
 /* battleObject_spawnPanelHitChild_80D0F0C(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object) -> r0 = new object */
 Next battleObject_spawnPanelHitChild_80D0F0C(void) {
-    u32 parent = R5;
-    SpawnLeftovers result = spawn_object_64(R0, R1, R2, R3, R4, parent);
+    u32 parentAddr = R5;
+    SpawnLeftovers result = spawn_object_64(R0, R1, R2, R3, R4, G(BattleObject, parentAddr));
     R0 = result.object;
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
-    R5 = parent;
+    R1 = result.leftover1;
+    R2 = result.leftover2;
+    R3 = result.leftover3;
+    R5 = parentAddr;
     RETURN_TO_CALLER();
 }
 
@@ -43923,7 +43943,7 @@ Next battle_stateBreakPanelHit(void) {
 
 /* ── ai_spawnType6aPanelStrike ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_object_spawnType3_result_ai_spawnType6aPanelStrike;
+typedef struct { BattleObject *object; u32 damageWord, spawnScratch; } call_object_spawnType3_result_ai_spawnType6aPanelStrike;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_ai_spawnType6aPanelStrike call_object_spawnType3_ai_spawnType6aPanelStrike(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -43932,57 +43952,65 @@ static inline call_object_spawnType3_result_ai_spawnType6aPanelStrike call_objec
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType3);
-    return (call_object_spawnType3_result_ai_spawnType6aPanelStrike){ R5, R6, R7 };
+    return (call_object_spawnType3_result_ai_spawnType6aPanelStrike){ (BattleObject *)R5, R6, R7 };
 }
 
 #define TYPE6A_OBJECT_ID     0x6A
 #define TYPE6A_HEADER_FLAG   0x10  /* header flag set on every strike spawned here */
 
+/* Values the original leaves behind. On failure resultPanelX/Y/Element
+ * carry the panel X, panel Y and element arguments unchanged; on success they
+ * carry the header flag bit, the new header flags and the copied alliance word. */
 typedef struct {
-    u32 r0, r1, r2, r3, r5;
-} PanelStrikeRegs;
+    BattleObject *strike;
+    u32 resultPanelX;
+    u32 resultPanelY;
+    u32 resultElement;
+} PanelStrikeResult;
 
 /* Spawn the type 0x6A (type 3 object) strike on a panel, on the same side and facing
  * as the parent object. If no object slot is free, nothing is written and
- * panelX/panelY/element come back in r1-r3. */
-static PanelStrikeRegs spawn_type6a_panel_strike(u32 panelX, u32 panelY, u32 element,
-                                                 u32 arg3, u32 arg4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+ * panelX/panelY/element come back unchanged. */
+static PanelStrikeResult spawn_type6a_panel_strike(u32 panelX, u32 panelY, u32 element,
+                                                   u32 spawnArg3, u32 spawnArg4,
+                                                   BattleObject *parent) {
     call_object_spawnType3_result_ai_spawnType6aPanelStrike spawn =
-        call_object_spawnType3_ai_spawnType6aPanelStrike(TYPE6A_OBJECT_ID, panelY, element, arg3, arg4);
-    u32 strike = spawn.r5;
-    PanelStrikeRegs out = { strike, panelX, panelY, element, parent_addr };
+        call_object_spawnType3_ai_spawnType6aPanelStrike(TYPE6A_OBJECT_ID, panelY, element, spawnArg3, spawnArg4);
+    BattleObject *strike = spawn.object;
+    PanelStrikeResult result = { strike, panelX, panelY, element };
 
-    if (strike == 0)
-        return out;
+    if (strike == NULL)
+        return result;
 
-    G(BattleObject, strike)->PanelX = panelX;
-    G(BattleObject, strike)->PanelY = panelY;
-    G(BattleObject, strike)->Element = element;
-    G(BattleObject, strike)->DamageAndStaminaDamageCounterDisabler = spawn.r6;
+    ObjectHeader *strikeHeader = (ObjectHeader *)strike;
+
+    strike->PanelX = panelX;
+    strike->PanelY = panelY;
+    strike->Element = element;
+    strike->DamageAndStaminaDamageCounterDisabler = spawn.damageWord;
 
     u32 allianceAndFlip = parent->AllianceAndDirectionFlip;
-    G(BattleObject, strike)->AllianceAndDirectionFlip = allianceAndFlip;
+    strike->AllianceAndDirectionFlip = allianceAndFlip;
 
-    u32 headerFlags = G(ObjectHeader, strike)->Flags | TYPE6A_HEADER_FLAG;
-    G(ObjectHeader, strike)->Flags = headerFlags;
+    u32 headerFlags = strikeHeader->Flags | TYPE6A_HEADER_FLAG;
+    strikeHeader->Flags = headerFlags;
 
-    /* the original leaves its scratch values in r1-r3 */
-    out.r1 = TYPE6A_HEADER_FLAG;
-    out.r2 = headerFlags;
-    out.r3 = allianceAndFlip;
-    return out;
+    result.resultPanelX = TYPE6A_HEADER_FLAG;
+    result.resultPanelY = headerFlags;
+    result.resultElement = allianceAndFlip;
+    return result;
 }
 
 /* ai_spawnType6aPanelStrike(r0 = panel X, r1 = panel Y, r2 = element, r3/r4 = spawn args,
  * r5 = parent object, r6 = damage word) -> r0 = new object or 0 */
 Next ai_spawnType6aPanelStrike(void) {
-    PanelStrikeRegs out = spawn_type6a_panel_strike(R0, R1, R2, R3, R4, R5);
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
-    R5 = out.r5;
+    u32 parentAddr = R5;
+    PanelStrikeResult out = spawn_type6a_panel_strike(R0, R1, R2, R3, R4, G(BattleObject, parentAddr));
+    R0 = (u32)(uintptr_t)out.strike;
+    R1 = out.resultPanelX;
+    R2 = out.resultPanelY;
+    R3 = out.resultElement;
+    R5 = parentAddr;
     RETURN_TO_CALLER();
 }
 
