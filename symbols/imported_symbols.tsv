@@ -11961,7 +11961,7 @@
 0x08127B08	thumb	setFadeModeIfFading_8127B08
 0x08127B18	thumb	submenu_HandleInput_8127B18
 0x08127B94	thumb	chatbox_completeCutsceneStep
-0x08127BE4	thumb	sub_8127BE4
+0x08127BE4	thumb	emailMenu_sortMenuInputTick_8127BE4
 0x08127C64	thumb	scene_updateClosing_8127C64
 0x08127CB8	thumb	battle_setupSceneTiles_8127CB8
 0x08127E9C	thumb	npc_runFlagConditionalText
