@@ -41166,9 +41166,11 @@ Next battle_updateObjectSpriteByAction(void) {
 }
 
 /* ── battleObject_runCurPhaseHandler_80C1610 ── */
-/* Call a phase handler through its code address. r0 and r1 hold the table offset
- * and the handler address, as the original leaves them on entry to the handler. */
-static void call_phase_handler_sub_80C1610(u32 phase_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the phase handler for a table offset through its code address. The helper reads
+ * the handler pointer from the phase handler table, then leaves the table offset and the
+ * handler address in the argument registers, as the original does on entry to the handler. */
+static void call_phase_handler_sub_80C1610(u32 phase_offset) { /* register form: jump table call through a guest code address, table has no struct */
+    u32 handler = LD32(A_off_80C1624 + phase_offset);
     R0 = phase_offset;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -41179,17 +41181,15 @@ static void call_phase_handler_sub_80C1610(u32 phase_offset, u32 handler) { /* r
  *   4: battle_waitFlaggedFrameThenPlayAnim4
  *   8: sub_80C1698
  * CurPhase is a byte offset into the table of handler pointers. */
-static void run_current_phase_sub_80C1610(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void run_current_phase_sub_80C1610(BattleObject *object) {
     u32 phase_offset = object->CurPhase;
-    u32 handler = LD32(A_off_80C1624 + phase_offset);
 
-    call_phase_handler_sub_80C1610(phase_offset, handler);
+    call_phase_handler_sub_80C1610(phase_offset);
 }
 
 /* battleObject_runCurPhaseHandler_80C1610(r5 = battle object); registers and flags are those the phase handler leaves */
 Next battleObject_runCurPhaseHandler_80C1610(void) {
-    run_current_phase_sub_80C1610(R5);
+    run_current_phase_sub_80C1610(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -51440,34 +51440,33 @@ Next battle_applyBackRowOffset(void) {
  *   0 -> battle_object_spawnBeast_80C40F8      (state init)
  *   1 -> t1_0x55_updateFromRelatedObject_80C4146      (state update)
  *   2 -> object_freeMemory
- * The original jumps through the table with the state byte as a raw word
- * offset (no bounds check, exactly as in the game), so out-of-range states
+ * The original jumps through the table with the state byte as a raw offset
+ * (no bounds check, exactly as in the game), so out-of-range states
  * read past the table just like the original does.
  *
- * The handler is entered with r0 = state byte, r1 = its own entry address,
- * r5 = object pointer, and r10 passed through untouched.  Its results are
- * the final r5/r8/r9/r10/r11/r12, which the guest call leaves in the
+ * The handler is entered with the state byte and its own entry address as
+ * arguments and the object pointer in place.  Its results are the final
+ * object/toolkit-related registers, which the guest call leaves in the
  * register file, so nothing needs to be copied through return values.
  */
 
-/* helper (register form): the call goes through a code address taken from
- * the state table, so no wrapper covers it. */
-static void call_object55_state_handler(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+/* helper (register form): the handler address is read from the state table
+ * and called through that code address, so no wrapper covers it. */
+static void call_object55_state_handler(u32 state) { /* register form: calls through a guest code address read from the state table */
+    u32 handler = LD32(A_off_80C40EC + state);  /* no struct: state handler table, indexed by the raw state byte */
     R0 = state;
-    R1 = handler;           /* original enters the handler with r1 = its own address */
+    R1 = handler;           /* original enters the handler with its own address as an argument */
     GUEST_CALL_ADDR(handler);
 }
 
-static void t1_0x55_80C40D8_dispatch(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 state   = object->CurState;
-    u32 handler = LD32(A_off_80C40EC + state);
-    call_object55_state_handler(handler, state);
+static void t1_0x55_80C40D8_dispatch(BattleObject *object) {
+    u32 state = object->CurState;
+    call_object55_state_handler(state);
 }
 
 /* t1_0x55_80C40D8(r5 = object, r10 = pass-through) -> r5 r8 r9 r10 r11 r12 */
 Next t1_0x55_80C40D8(void) {
-    t1_0x55_80C40D8_dispatch(R5);
+    t1_0x55_80C40D8_dispatch(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -59739,9 +59738,11 @@ Next battle_spawnTypeFObjectInitState_80C6548(void) {
 }
 
 /* ── cornfiestaRelatedObject_80C6580 ── */
-/* Call a state handler through its code address. The original leaves the state
- * offset in r0 and the handler address in r1 when the handler starts. */
-static void call_state_handler_cornfiestaRelatedObject_80C6580(u32 stateOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the state handler for the given state offset through its code address.
+ * The handler pointer comes from the state handler table; the original leaves the
+ * state offset in r0 and the handler address in r1 when the handler starts. */
+static void call_state_handler_cornfiestaRelatedObject_80C6580(u32 stateOffset) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80C6594 + stateOffset); /* no struct: state handler pointer table */
     R0 = stateOffset;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -59750,18 +59751,16 @@ static void call_state_handler_cornfiestaRelatedObject_80C6580(u32 stateOffset, 
 /* Per-frame update of a Cornfiesta-related object: run the handler for its
  * current state (spawn panel collision, react to hits, or destroy).
  * CurState is a byte offset into the table of handler pointers. */
-static void update_cornfiesta_object_cornfiestaRelatedObject_80C6580(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void update_cornfiesta_object_cornfiestaRelatedObject_80C6580(BattleObject *object) {
     u32 stateOffset = object->CurState;
-    u32 handler = LD32(A_off_80C6594 + stateOffset);
 
-    call_state_handler_cornfiestaRelatedObject_80C6580(stateOffset, handler);
+    call_state_handler_cornfiestaRelatedObject_80C6580(stateOffset);
 }
 
 /* cornfiestaRelatedObject_80C6580(r5 = battle object); results are whatever the
  * state handler leaves behind. */
 Next cornfiestaRelatedObject_80C6580(void) {
-    update_cornfiesta_object_cornfiestaRelatedObject_80C6580(R5);
+    update_cornfiesta_object_cornfiestaRelatedObject_80C6580(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

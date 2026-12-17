@@ -375,7 +375,7 @@ enum {
 
 /* Copy the two work areas the toolkit points to (Unk200414c and Unk2004190)
  * into the text script buffers at eTextScript201BA00 and byte_201BA40. */
-static void reset_text_script_buffers(void) {
+void reset_text_script_buffers(void) {
     call_CopyWords_textScript_resetBuffers(eToolkit.Unk200414c_Ptr,
                    A_eTextScript201BA00,
                    TEXT_BUFFER_200414C_SIZE);

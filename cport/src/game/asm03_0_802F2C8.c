@@ -725,7 +725,7 @@ Next GetCameraXYZ(void) {
 /* ── SetCameraXYZ ── */
 /* Store a new X/Y/Z camera position into the camera object that the
  * active toolkit points to. Returns the camera object pointer. */
-static u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z) {
+u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z) {
     Camera *camera = G(Camera, eToolkit.CameraPtr);
 
     camera->X = camera_x;
@@ -1058,7 +1058,7 @@ Next mapTiles_ResetDimensionsToDefault_80303E8(void) {
 #define MAP_TILES_SIDE_64 0x40
 
 /* Set the map's tile dimensions to 64x64. */
-static void set_map_tiles_size_64(void) {
+void set_map_tiles_size_64(void) {
     eMapTilesState200be70.MapWidth = MAP_TILES_SIDE_64;
     eMapTilesState200be70.MapHeight = MAP_TILES_SIDE_64;
 }

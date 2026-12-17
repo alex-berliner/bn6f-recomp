@@ -9435,7 +9435,7 @@ Next object_spawnBackwardTrailCollision(void) {
 
 /* ── battle_highlightPanelsBehind ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_highlightPanelsBehind;
+typedef struct { u32 direction; } call_object_getFrontDirection_result_battle_highlightPanelsBehind;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_battle_highlightPanelsBehind call_object_getFrontDirection_battle_highlightPanelsBehind(u32 r5) {
     R5 = r5;
@@ -9443,7 +9443,7 @@ static inline call_object_getFrontDirection_result_battle_highlightPanelsBehind 
     return (call_object_getFrontDirection_result_battle_highlightPanelsBehind){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; } call_object_highlightPanel_result_battle_highlightPanelsBehind;
+typedef struct { u32 first, second, third, fourth; } call_object_highlightPanel_result_battle_highlightPanelsBehind;
 /* register form: generated wrapper: object_highlightPanel has no typed C interface yet */
 static inline call_object_highlightPanel_result_battle_highlightPanelsBehind call_object_highlightPanel_battle_highlightPanelsBehind(u32 r0, u32 r1) {
     R0 = r0;
@@ -9455,14 +9455,15 @@ static inline call_object_highlightPanel_result_battle_highlightPanelsBehind cal
 enum { PANELS_TO_HIGHLIGHT = 3 };
 
 /* Highlight the object's own panel and the two behind it, in the same row.
+ * object_addr is the object's guest address, needed by the facing query.
  * Returns the final loop count, which the original's last compare leaves in the flags. */
-static u32 highlight_panels_behind(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 highlight_panels_behind(BattleObject *object, u32 object_addr) {
     u32 distance;
 
     for (distance = 0; distance < PANELS_TO_HIGHLIGHT; distance++) {
         /* Step against the way the object is facing. */
-        u32 backward = 0 - call_object_getFrontDirection_battle_highlightPanelsBehind(object_addr).r0;
+        u32 facing = call_object_getFrontDirection_battle_highlightPanelsBehind(object_addr).direction;
+        u32 backward = 0 - facing;
         u32 panelX = backward * distance + object->PanelX;
         u32 panelY = object->PanelY;
 
@@ -9473,7 +9474,7 @@ static u32 highlight_panels_behind(u32 object_addr) {
 
 /* battle_highlightPanelsBehind(r5 = battle object); r0-r3 are left as the last highlight call set them */
 Next battle_highlightPanelsBehind(void) {
-    u32 count = highlight_panels_behind(R5);
+    u32 count = highlight_panels_behind(G(BattleObject, R5), R5);
     SET_FLAGS_CMP(count, PANELS_TO_HIGHLIGHT);
     RETURN_TO_CALLER();
 }
@@ -12773,7 +12774,7 @@ Next object_hopSpawnTrailEffect(void) {
 
 /* ── battleObject_spawnChildAttackEffect_80C9BA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6; } call_object_spawnType3_result_sub_80C9BA4;
+typedef struct { u32 spawnState; BattleObject *object; u32 damage; } call_object_spawnType3_result_sub_80C9BA4;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_sub_80C9BA4 call_object_spawnType3_sub_80C9BA4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -12782,42 +12783,39 @@ static inline call_object_spawnType3_result_sub_80C9BA4 call_object_spawnType3_s
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType3);
-    return (call_object_spawnType3_result_sub_80C9BA4){ R4, R5, R6 };
+    return (call_object_spawnType3_result_sub_80C9BA4){ R4, R5 ? G(BattleObject, R5) : NULL, R6 };
 }
 
 #define SPAWN_OBJECT_ID_sub_80C9BA4 0x2E
 
 typedef struct {
-    u32 r1;      /* parent's alliance/direction halfword, or panelX if nothing spawned */
-    u32 element; /* returned in r3 */
-    u32 parent;  /* returned in r5 */
+    u32 allianceOrPanelX; /* parent's alliance/direction halfword, or panelX if nothing spawned */
+    u32 element;          /* element, passed through */
 } SpawnChildResult_sub_80C9BA4;
 
 /* Spawn a type-3 object (id 0x2E) for the parent object, placing it on the given
  * panel with the given element. It inherits the parent's alliance and facing. */
 static SpawnChildResult_sub_80C9BA4 spawn_child_object_sub_80C9BA4(u32 panelX, u32 panelY, u32 element,
-                                           u32 spawnArg, u32 spawnArg4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                           u32 spawnArg, u32 spawnArg4, BattleObject *parent) {
     SpawnChildResult_sub_80C9BA4 result;
-    result.r1 = panelX;
+    result.allianceOrPanelX = panelX;
     result.element = element;
-    result.parent = parent_addr;
 
     call_object_spawnType3_result_sub_80C9BA4 spawned =
         call_object_spawnType3_sub_80C9BA4(SPAWN_OBJECT_ID_sub_80C9BA4, panelY, element, spawnArg, spawnArg4);
-    u32 child = spawned.r5;
+    BattleObject *child = spawned.object;
 
-    /* The spawn fails (0) when no object slot is free. */
-    if (child != 0) {
-        G(BattleObject, child)->PanelX = panelX;
-        G(BattleObject, child)->PanelY = panelY;
-        G(BattleObject, child)->Element = element;
+    /* The spawn fails (NULL) when no object slot is free. */
+    if (child != NULL) {
+        child->PanelX = panelX;
+        child->PanelY = panelY;
+        child->Element = element;
 
-        result.r1 = parent->AllianceAndDirectionFlip;
-        G(BattleObject, child)->AllianceAndDirectionFlip = result.r1;
+        result.allianceOrPanelX = parent->AllianceAndDirectionFlip;
+        child->AllianceAndDirectionFlip = result.allianceOrPanelX;
 
-        /* r6 holds the damage word for the new object */
-        G(BattleObject, child)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
+        /* the damage word for the new object */
+        child->DamageAndStaminaDamageCounterDisabler = spawned.damage;
     }
     return result;
 }
@@ -12825,10 +12823,11 @@ static SpawnChildResult_sub_80C9BA4 spawn_child_object_sub_80C9BA4(u32 panelX, u
 /* battleObject_spawnChildAttackEffect_80C9BA4(r0 = panel X, r1 = panel Y, r2 = element, r3/r4 = spawn args,
  *             r5 = parent object, r6 = damage) -> r1, r3, r5 */
 Next battleObject_spawnChildAttackEffect_80C9BA4(void) {
-    SpawnChildResult_sub_80C9BA4 result = spawn_child_object_sub_80C9BA4(R0, R1, R2, R3, R4, R5);
-    R1 = result.r1;
+    u32 parentAddr = R5;
+    SpawnChildResult_sub_80C9BA4 result = spawn_child_object_sub_80C9BA4(R0, R1, R2, R3, R4, G(BattleObject, parentAddr));
+    R1 = result.allianceOrPanelX;
     R3 = result.element;
-    R5 = result.parent;
+    R5 = parentAddr;
     RETURN_TO_CALLER();
 }
 
@@ -22233,9 +22232,12 @@ Next battle_spawnSpecies41ObjectAtPanelWithAlliance(void) {
 }
 
 /* ── t3_0x42_80CC5A8 ── */
-/* Call a state handler through its code address. The original leaves the state
- * in r0 and the handler address in r1 when it makes the call. */
-static void call_state_handler_t3_0x42_80CC5A8(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the state handler for the given state through its code address.
+ * The handler address comes from the state handler table, indexed by the state
+ * (a byte offset). The original leaves the state in r0 and the handler address
+ * in r1 when it makes the call. */
+static void call_state_handler_t3_0x42_80CC5A8(u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80CC5BC + state);   /* no struct: state handler address table */
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -22243,16 +22245,15 @@ static void call_state_handler_t3_0x42_80CC5A8(u32 state, u32 handler) { /* regi
 
 /* Per-frame update of battle object type 3, index 0x42: run the handler for its
  * current state (drift spawn init, update, or generic destroy). */
-static void drift_spawn_object_update(u32 obj) {
-    u32 state = LD8(obj + oBattleObject_CurState);   /* byte offset into the table */
-    u32 handler = LD32(A_off_80CC5BC + state);
+static void drift_spawn_object_update(BattleObject *obj) {
+    u32 state = obj->CurState;   /* byte offset into the table */
 
-    call_state_handler_t3_0x42_80CC5A8(state, handler);
+    call_state_handler_t3_0x42_80CC5A8(state);
 }
 
 /* t3_0x42_80CC5A8(r5 = battle object) */
 Next t3_0x42_80CC5A8(void) {
-    drift_spawn_object_update(R5);
+    drift_spawn_object_update(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -23349,37 +23350,36 @@ Next battleObject_spawnChildType43_80CC918(void) {
 /* ── t3_0x44_80CC944 ── */
 /* Battle object state dispatcher (task type 3 handler).
  *
- * r5 points to a battle object. Its current-state byte indexes the handler
- * table at off_80CC958:
+ * The object's current-state byte indexes the handler table at off_80CC958:
  *   0 -> battleObject_setupAttackHitbox_80CC964, 1 -> battleObject_updateActionHitbox_80CC9AA, 2 -> object_genericDestroy
  * (a state past the end reads whatever follows the table, as in the original).
  *
- * The chosen handler is tail-called with r0 = state byte and r1 = its own
- * table entry, and it returns straight to this function's caller (the
- * original's `mov lr, pc; bx r1` lands on the `pop {pc}`). The handler's
- * register state therefore IS this function's result: r5, r8-r12 are left
- * in the guest register file by the callee and must not be re-written here. */
+ * The chosen handler is tail-called with the state byte as its first argument and
+ * its own table entry as its second, and it returns straight to this function's
+ * caller. The handler's register state therefore IS this function's result: the
+ * callee leaves the outputs in the guest register file and they must not be
+ * re-written here. */
 
 /* register form: the handler address comes from the guest jump table at
- * off_80CC958, so the call must go through that address (the original's
- * mov lr, pc; bx r1). The helper places the state byte in r0 and the table
- * entry in r1, exactly as the dispatcher leaves them for the handler. */
-static void call_state_handler_t3_0x44_80CC944(u32 handler, u32 state) {
+ * off_80CC958 (no struct describes it; it is indexed by the raw state byte,
+ * not scaled), so the entry is read and called through its address (the
+ * original's mov lr, pc; bx r1). The helper places the state byte in r0 and
+ * the table entry in r1, exactly as the dispatcher leaves them for the handler. */
+static void call_state_handler_t3_0x44_80CC944(u32 state) {
+    u32 handler = LD32(A_off_80CC958 + state);
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
 }
 
 /* Read the object's state byte, look up its handler in the table and run it. */
-static void dispatch_battle_object_state_t3_0x44_80CC944(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void dispatch_battle_object_state_t3_0x44_80CC944(BattleObject *object) {
     u32 state = object->CurState;
-    u32 handler = LD32(A_off_80CC958 + state);
-    call_state_handler_t3_0x44_80CC944(handler, state);
+    call_state_handler_t3_0x44_80CC944(state);
 }
 
 Next t3_0x44_80CC944(void) {
-    dispatch_battle_object_state_t3_0x44_80CC944(R5);
+    dispatch_battle_object_state_t3_0x44_80CC944(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -24706,9 +24706,11 @@ Next ai_spawnStrikeAttackChild_80CCFAC(void) {
 }
 
 /* ── t3_0x48_80CCFDC ── */
-/* Call a state handler through its code address. The handler receives the state in r0
- * and its own address in r1, as the original's dispatch leaves them. */
-static void call_state_handler_t3_0x48_80CCFDC(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the state handler found in the handler table, indexed by the state's byte offset.
+ * The handler receives the state in the first argument register and its own address in the
+ * second, as the original's dispatch leaves them. */
+static void call_state_handler_t3_0x48_80CCFDC(u32 state) { /* register form: calls through a guest code address read from the state handler table (noted by the tool) */
+    u32 handler = LD32(A_off_80CCFF0 + state);   /* no struct: state handler table */
     R0 = state;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -24716,16 +24718,15 @@ static void call_state_handler_t3_0x48_80CCFDC(u32 state, u32 handler) { /* regi
 
 /* Per-frame entry of battle object type 3, index 0x48: run the handler for its current state
  * (initialize from the HP table, update, or destroy). */
-static void run_object_state_t3_0x48_80CCFDC(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);   /* byte offset into the table */
-    u32 handler = LD32(A_off_80CCFF0 + state);
+static void run_object_state_t3_0x48_80CCFDC(BattleObject *object) {
+    u32 state = object->CurState;   /* byte offset into the table */
 
-    call_state_handler_t3_0x48_80CCFDC(state, handler);
+    call_state_handler_t3_0x48_80CCFDC(state);
 }
 
 /* t3_0x48_80CCFDC(r5 = battle object); registers and flags are left as the handler sets them */
 Next t3_0x48_80CCFDC(void) {
-    run_object_state_t3_0x48_80CCFDC(R5);
+    run_object_state_t3_0x48_80CCFDC(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

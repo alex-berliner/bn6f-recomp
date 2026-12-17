@@ -7011,6 +7011,217 @@ Next chatbox_drawWindow(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8129018 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8129018;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8129018 call_battleObject_queueOamFromTableRow_811FAF4_sub_8129018(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8129018){ R0, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018 call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_8129018(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018){ R0, R1 };
+}
+
+/* Queue one OAM entry for a battle object's table row, then step the object's
+ * animation counter. The byte at obj+counter_off holds the counter in its high
+ * nibble and the table row in its low nibble. When the counter is 1, the
+ * animation table is advanced, and its results replace the counter. */
+static void step_row_animation(u32 obj, u32 pos_hi, u32 base, u32 frame_off,
+                               u32 counter_off, u32 layer, u32 extra3, u32 extra4) {
+    /* The frame index is a halfword at obj+frame_off. A zero offset means frame 0. */
+    u32 frame = 0;
+    if (frame_off != 0)
+        frame = LD16(obj + frame_off);
+    u32 pos = (pos_hi << 16) | (base + frame * 0x10);
+
+    /* Read the counter byte before the queue call. */
+    u32 counter_byte = LD8(obj + counter_off);
+    u32 counter = counter_byte >> 4;
+    u32 row = counter_byte & 0xF;
+
+    call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8129018 queued =
+        call_battleObject_queueOamFromTableRow_811FAF4_sub_8129018(pos, layer, row, extra3, extra4);
+    /* The callee's r5 is the object pointer the original uses after the call. */
+    obj = queued.r5;
+
+    u32 new_counter;
+    if (counter != 1) {
+        new_counter = counter - 1;
+    } else {
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_8129018 advanced =
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_8129018(queued.r0, A_dword_8129180);
+        ST8(obj + counter_off, advanced.r0);
+        new_counter = advanced.r1;
+    }
+
+    /* Write the new counter into the high nibble and keep the row in the low nibble. */
+    ST8(obj + counter_off, (LD8(obj + counter_off) & 0xF) | (new_counter << 4));
+}
+
+/* sub_8129018(r0 = pos_hi, r1 = base, r2 = frame_off, r3 = counter_off,
+ *             r4, r6 = extra args, r5 = object, r7 = layer) -> none
+ * The original pops r4 back to its entry value, so the adapter restores it. */
+Next sub_8129018(void) {
+    u32 entry_r4 = R4;
+    step_row_animation(R5, R0, R1, R2, R3, R7, entry_r4, R6);
+    R4 = entry_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812907C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result_sub_812907C;
+/* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
+static inline call_object_computeAndQueueOamEntry_811FA98_result_sub_812907C call_object_computeAndQueueOamEntry_811FA98_sub_812907C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_computeAndQueueOamEntry_811FA98);
+    return (call_object_computeAndQueueOamEntry_811FA98_result_sub_812907C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Queue the fixed OAM entry for an object. Its position comes from the object's
+ * fields at +0x1E (x) and +0x24 (y). The callee's r0-r3 and flags are left in
+ * place by the call. */
+static void queue_object_oam_entry(u32 object) {
+    u32 attr01 = (0x62u << 16) | 0x0C;
+    u32 attr2 = 0x10002;
+    u32 posX = LD16(object + 0x1E);
+    u32 posY = LD16(object + 0x24);
+
+    call_object_computeAndQueueOamEntry_811FA98_sub_812907C(attr01, attr2, posX, posY, 7, 0xB370, 0x48);
+}
+
+/* sub_812907C: 0812907C-081290A4 THUMB. Inputs: r5 (object). The original pops
+ * r4-r7 on return, so the adapter restores those registers after the call. */
+Next sub_812907C(void) {
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, object = R5;
+
+    queue_object_oam_entry(object);
+
+    R4 = savedR4;
+    R5 = object;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81290A4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline void call_call_sub_3005EBA_sub_81290A4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+}
+
+typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_81290A4;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_sub_81290A4 call_renderTextGfx_8045F8C_sub_81290A4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_sub_81290A4){ R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3; } call_CopyBackgroundTiles_result_sub_81290A4;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_sub_81290A4 call_CopyBackgroundTiles_sub_81290A4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_sub_81290A4){ R3 };
+}
+
+/* Draws one grid cell from its entry in the tile table.
+ * The entry index is the sum of two cell fields (+0x24 and +0x20), and each
+ * entry is a halfword. 0xFFFF marks an empty cell, so its 32x32 block is
+ * cleared. Any other value renders the cell's glyph and copies the block's tiles. */
+static void refresh_cell(u32 tile_table, u32 cell) {
+    u32 index = (u32)LD16(cell + 0x24) + (u32)LD16(cell + 0x20);
+    u32 tile = (u32)LD16(tile_table + index * 2);
+
+    if (tile == 0xFFFF) {
+        call_call_sub_3005EBA_sub_81290A4(0x10, 0xC, 3, 0, 0xA, 6);
+        return;
+    }
+    call_renderTextGfx_8045F8C_sub_81290A4(A_unk_201C2F8, tile, A_byte_201B200, 0x600B800,
+                               0xA, 3, A_textFontGlyphTiles_86A5D60, 0);
+    call_CopyBackgroundTiles_sub_81290A4(0x10, 0xC, 3, A_byte_813565C, 0xA, 6);
+}
+
+/* sub_81290A4(r0 = tile table, r5 = cell) -> nothing.
+ * The helper calls overwrite r4-r7 as arguments, but the original pops
+ * r4-r7 back to their entry values, so the adapter restores them. */
+Next sub_81290A4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    refresh_cell(R0, R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8129104 ── */
+/* Grid layout inside the object: 3 rows of 3 halfword cells.
+ * Row stride is 0x1E bytes; the first cell is at object + 0x16 + 0x1C2.
+ * The original pops r5 back from the stack on return, so R5 is left unchanged
+ * (the loop counter is never visible to the caller). */
+#define GRID_ROWS        3
+#define GRID_COLS        3
+#define GRID_ROW_STRIDE  0x1E
+#define GRID_OFFSET      (0x16 + 0x1C2)
+
+/* Store the low 16 bits of `value` into every cell of the 3x3 grid. */
+static void fill_object_grid(u32 object, u16 value) {
+    u32 row_start = object + GRID_OFFSET;
+    for (u32 row = 0; row < GRID_ROWS; row++) {
+        u32 cell = row_start;
+        for (u32 col = 0; col < GRID_COLS; col++) {
+            ST16(cell, value);
+            cell += 2;
+        }
+        row_start += GRID_ROW_STRIDE;
+    }
+}
+
+/* sub_8129104(r0 = object, r1 = value). Leaves r0 and r4-r7 unchanged. */
+Next sub_8129104(void) {
+    fill_object_grid(R0, (u16)R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── HandleCommMenu81291E8 ── */
 /* register form: tail-call dispatch through CommMenuJumpTable81291FC.
    The handler address is loaded from the jump table at runtime (indexed by
@@ -7832,6 +8043,94 @@ static void end_battle_save(void) {
 /* battle_endBattleSave(r5 = state block, r10 = toolkit) */
 Next battle_endBattleSave(void) {
     end_battle_save();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_frameUpdateAndStopRfuAfterFade ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade call_entity_runAllUpdateHandlers_80465BC_battle_frameUpdateAndStopRfuAfterFade(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_frameUpdateAndStopRfuAfterFade;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battle_frameUpdateAndStopRfuAfterFade call_battle_updateEStructSprites_80465F8_battle_frameUpdateAndStopRfuAfterFade(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battle_frameUpdateAndStopRfuAfterFade){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_frameUpdateAndStopRfuAfterFade;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_frameUpdateAndStopRfuAfterFade call_IsScreenFadeActive_battle_frameUpdateAndStopRfuAfterFade(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_frameUpdateAndStopRfuAfterFade){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result_battle_frameUpdateAndStopRfuAfterFade;
+/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+static inline call_eStruct200BC30_getJumpOffset00_result_battle_frameUpdateAndStopRfuAfterFade call_eStruct200BC30_getJumpOffset00_battle_frameUpdateAndStopRfuAfterFade(void) {
+    GUEST_CALL(eStruct200BC30_getJumpOffset00);
+    return (call_eStruct200BC30_getJumpOffset00_result_battle_frameUpdateAndStopRfuAfterFade){ R0, R1 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result;
+/* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
+static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_REQ_stopMode);
+    return (call_rfu_REQ_stopMode_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_rfu_waitREQComplete_result;
+/* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
+static inline call_rfu_waitREQComplete_result call_rfu_waitREQComplete(void) {
+    GUEST_CALL(rfu_waitREQComplete);
+    return (call_rfu_waitREQComplete_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_frameUpdateAndStopRfuAfterFade (0812956C):
+ * Runs the per-frame entity and sprite updates. Once the screen fade has
+ * finished, clears the fade-pending byte and sets the flag at +0xD. If the
+ * jump offset is non-zero, stops RFU mode and waits for the request to finish.
+ *
+ * Known gap: on the path where the jump offset is zero, the original's final
+ * flags come from `cmp r0, #0` (Z=1 N=0 C=1 V=0). This adapter cannot set
+ * them without a branch, so flags on that path are not reproduced. */
+static void battle_stopRfuAfterFade(void) {
+    call_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade updates =
+        call_entity_runAllUpdateHandlers_80465BC_battle_frameUpdateAndStopRfuAfterFade();
+    call_battle_updateEStructSprites_80465F8_result_battle_frameUpdateAndStopRfuAfterFade sprites =
+        call_battle_updateEStructSprites_80465F8_battle_frameUpdateAndStopRfuAfterFade();
+
+    /* The fade is still running (Z set), so there is nothing to finish. */
+    call_IsScreenFadeActive_result_battle_frameUpdateAndStopRfuAfterFade fade = call_IsScreenFadeActive_battle_frameUpdateAndStopRfuAfterFade();
+    if (fade.z)
+        return;
+
+    /* updates.r5 is the battle-state record pointer. */
+    ST8(updates.r5 + 2, 0);
+    ST8(updates.r5 + 0xD, 1);
+
+    /* Only stop RFU if the jump offset is non-zero. */
+    call_eStruct200BC30_getJumpOffset00_result_battle_frameUpdateAndStopRfuAfterFade jump = call_eStruct200BC30_getJumpOffset00_battle_frameUpdateAndStopRfuAfterFade();
+    if (jump.r0 == 0)
+        return;
+
+    call_rfu_REQ_stopMode(sprites.r6, sprites.r7, sprites.r8,
+                          sprites.r9, sprites.r11, sprites.r12);
+    call_rfu_waitREQComplete();
+}
+
+Next battle_frameUpdateAndStopRfuAfterFade(void) {
+    battle_stopRfuAfterFade();
     RETURN_TO_CALLER();
 }
 

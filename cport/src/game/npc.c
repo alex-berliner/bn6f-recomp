@@ -2967,7 +2967,7 @@ static bool event_1708_set(void) {
 
 /* Reset the state variable at byte_2000210 (u8 at +0, u32 at +8)
  * if event flag 0x1708 has NOT yet been triggered. */
-static void clear_battle_state_if_pending(void) {
+void clear_battle_state_if_pending(void) {
     if (event_1708_set())
         return;  /* flag already set – nothing to reset */
     byte_2000210.Unk_00 = 0;

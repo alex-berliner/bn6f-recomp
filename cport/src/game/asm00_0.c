@@ -4837,7 +4837,7 @@ static void sprite_reset_obj_vars(void) {
  *   - Initializes player, NPC, and map object structs.
  *   - Resets sprite variables.
  *   - Clears the 7-byte unk_200F388 RAM buffer. */
-static void copy_800260C_impl(void) {
+void copy_800260C_impl(void) {
     zero_fill_eight_words(0x07000000u, 0x400u);
     zero_fill_eight_words(0x06010000u, 0x8000u);
 

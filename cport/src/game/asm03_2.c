@@ -7288,11 +7288,10 @@ static inline call_ZeroFillByWord_result_sub_804A360 call_ZeroFillByWord_sub_804
     return (call_ZeroFillByWord_result_sub_804A360){ R3 };
 }
 
-typedef struct { u32 r5, r7; } call_removeFolderChipsFromPack_result;
-/* register form: generated wrapper: removeFolderChipsFromPack has no typed C interface yet */
-static inline call_removeFolderChipsFromPack_result call_removeFolderChipsFromPack(void) {
-    GUEST_CALL(removeFolderChipsFromPack);
-    return (call_removeFolderChipsFromPack_result){ R5, R7 };
+void remove_folder_chips_from_pack(void);
+/* generated wrapper: removeFolderChipsFromPack calls its typed function remove_folder_chips_from_pack directly (C values, no guest registers) */
+static inline void call_removeFolderChipsFromPack(void) {
+    remove_folder_chips_from_pack();
 }
 
 typedef struct { u32 r0, r5; } call_buildChipSearchTable_811FE7C_result;

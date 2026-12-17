@@ -10663,7 +10663,7 @@ static inline call_ZeroFillByHalfword_result_eventflags_ClearTwoHalfwordsAt2DE_8
 
 /* Zero-fill the event flag halfwords that this routine clears, in the event flags buffer
  * pointed to by the toolkit. */
-static void clear_two_halfwords_at_2de(void) {
+void clear_two_halfwords_at_2de(void) {
     call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802F0D8(
         eToolkit.EventFlagsPtr + EVENT_FLAGS_CLEAR_OFFSET_eventflags_ClearTwoHalfwordsAt2DE_802F0D8,
         EVENT_FLAGS_CLEAR_HALFWORDS_eventflags_ClearTwoHalfwordsAt2DE_802F0D8);

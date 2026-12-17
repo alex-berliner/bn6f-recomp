@@ -229,7 +229,7 @@ Next palette_InitTransferState_80027D4(void) {
 
 /* ── sprite_initPlacementSettings ── */
 /* Reset the sprite placement settings to their starting values. */
-static void init_placement_settings(void) {
+void init_placement_settings(void) {
     ST8(A_byte_20098A9, 0);
     ST8(A_byte_20098A8, 0x10);
     ST16(A_word_20098AA, 0x2FF);   /* the disassembly comment says 0xFF; the data word is 0x2FF */

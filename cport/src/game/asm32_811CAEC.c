@@ -2193,28 +2193,30 @@ Next initGuiTopRightSprite(void) {
 
 /* ── gui_tickTopRightSprite_811E5EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_sub_811E600_result;
+typedef struct { u32 spriteState; } call_sub_811E600_result;
 /* register form: generated wrapper: sub_811E600 has no typed C interface yet */
-static inline call_sub_811E600_result call_sub_811E600(u32 r5) {
-    R5 = r5;
+static inline call_sub_811E600_result call_sub_811E600(u32 spriteState) {
+    R5 = spriteState;
     GUEST_CALL(sub_811E600);
     return (call_sub_811E600_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_gui_tickTopRightSprite_811E5EC;
+typedef struct {
+    u32 result0, result1, result2, result3, result4, spriteState;
+    bool isZero, isNegative, carry, overflow;
+} call_sprite_update_result_gui_tickTopRightSprite_811E5EC;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_gui_tickTopRightSprite_811E5EC call_sprite_update_gui_tickTopRightSprite_811E5EC(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_gui_tickTopRightSprite_811E5EC call_sprite_update_gui_tickTopRightSprite_811E5EC(u32 spriteState) {
+    R5 = spriteState;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_gui_tickTopRightSprite_811E5EC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Advance the top-right GUI sprite: run its per-frame update, then the
- * sprite refresh. Returns the r5 that sprite_update leaves behind.
- * r2 and r3 are left by the wrapper calls themselves. */
+/* Advance the top-right GUI sprite: refresh its flag mask, then run the
+ * sprite update. Returns the sprite state that sprite_update leaves behind. */
 static u32 tick_top_right_sprite(u32 spriteState) {
-    spriteState = call_sub_811E600(spriteState).r5;
-    return call_sprite_update_gui_tickTopRightSprite_811E5EC(spriteState).r5;
+    spriteState = call_sub_811E600(spriteState).spriteState;
+    return call_sprite_update_gui_tickTopRightSprite_811E5EC(spriteState).spriteState;
 }
 
 /* gui_tickTopRightSprite_811E5EC(r5 = sprite state) -> r5 */
@@ -2224,8 +2226,14 @@ Next gui_tickTopRightSprite_811E5EC(void) {
 }
 
 /* ── sub_811E600 ── */
+/* Bit width of a guest word: a shift by this many or more leaves nothing. */
+#define WORD_BIT_COUNT 32
+
+/* Top bit of the sprite event-flag mask; it is shifted down by the count of set flags. */
+#define SPRITE_MASK_TOP_BIT 0x20000000u
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r5, r7; } call_e_countSetEventFlags_result;
+typedef struct { u32 set_count, aux_value, sprite_target, flag_mask; } call_e_countSetEventFlags_result;
 /* register form: generated wrapper: e_countSetEventFlags has no typed C interface yet */
 static inline call_e_countSetEventFlags_result call_e_countSetEventFlags(void) {
     GUEST_CALL(e_countSetEventFlags);
@@ -2239,28 +2247,28 @@ static inline void call_sprite_setUnk0x2c_sub_811E600(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setUnk0x2c);
 }
 
-/* lsr by register: the shift is the low byte of amount; a shift of 32 or more gives 0 */
+/* lsr by register: the shift is the low byte of amount; a shift of a full word or more gives 0 */
 static u32 lsr_by_register(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= 32)
+    if (amount >= WORD_BIT_COUNT)
         return 0;
     return value >> amount;
 }
 
 /* Clear one event-flag bit in the sprite mask and pass the result to the sprite.
- * The caller's r5 is returned unchanged (the original pops it at the end). */
-static u32 clear_event_flag_bit_and_update(u32 saved_r5) {
+ * The caller's argument is returned unchanged (the original pops it at the end). */
+static u32 clear_event_flag_bit_and_update(u32 caller_arg) {
     call_e_countSetEventFlags_result events = call_e_countSetEventFlags();
 
-    /* bit = 0x20000000 >> (events.r0 & 0xFF) */
-    u32 bit = lsr_by_register(0x20000000u, events.r0);
+    /* bit = the top mask bit shifted right by the count of set flags */
+    u32 bit = lsr_by_register(SPRITE_MASK_TOP_BIT, events.set_count);
 
-    /* Clear that bit in the mask the callee left in r7 */
-    u32 mask = events.r7 & ~bit;
+    /* Clear that bit in the flag mask the callee returned */
+    u32 mask = events.flag_mask & ~bit;
 
-    /* The sprite receives the callee's r5 */
-    call_sprite_setUnk0x2c_sub_811E600(mask, events.r5);
-    return saved_r5;
+    /* The sprite receives the callee's sprite target */
+    call_sprite_setUnk0x2c_sub_811E600(mask, events.sprite_target);
+    return caller_arg;
 }
 
 /* sub_811E600(r5 = caller's r5) -> r5 (unchanged) */
@@ -2438,35 +2446,35 @@ Next object_initSpriteType23(void) {
 
 /* ── object_initSpriteType23Tail ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_sprite_setMaskFromCrowLessonFlag_811E6A0_result;
+typedef struct { u32 object_addr; } call_sprite_setMaskFromCrowLessonFlag_811E6A0_result;
 /* register form: generated wrapper: sprite_setMaskFromCrowLessonFlag_811E6A0 has no typed C interface yet */
-static inline call_sprite_setMaskFromCrowLessonFlag_811E6A0_result call_sprite_setMaskFromCrowLessonFlag_811E6A0(u32 r5) {
-    R5 = r5;
+static inline call_sprite_setMaskFromCrowLessonFlag_811E6A0_result call_sprite_setMaskFromCrowLessonFlag_811E6A0(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(sprite_setMaskFromCrowLessonFlag_811E6A0);
     return (call_sprite_setMaskFromCrowLessonFlag_811E6A0_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_initSpriteType23Tail;
+typedef struct { u32 out0, out1, out2, out3, out4, object_addr; bool zero, negative, carry, overflow; } call_sprite_update_result_object_initSpriteType23Tail;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_object_initSpriteType23Tail call_sprite_update_object_initSpriteType23Tail(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_object_initSpriteType23Tail call_sprite_update_object_initSpriteType23Tail(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_object_initSpriteType23Tail){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* object_initSpriteType23Tail: 0811E68C-0811E698
- * Calls sprite_setMaskFromCrowLessonFlag_811E6A0(r5), then sprite_update(r5).
- * Returns the r5 that sprite_update leaves behind. Its r2/r3 results stay in the
- * registers from the wrapper call. */
-static u32 init_sprite_type23_tail(u32 r5) {
-    u32 masked_r5 = call_sprite_setMaskFromCrowLessonFlag_811E6A0(r5).r5;
-    return call_sprite_update_object_initSpriteType23Tail(masked_r5).r5;
+ * Calls sprite_setMaskFromCrowLessonFlag_811E6A0(object), then sprite_update(object).
+ * Returns the object pointer that sprite_update leaves behind. The extra results
+ * from sprite_update stay in the registers from the wrapper call. */
+static u32 init_sprite_type23_tail(u32 object_addr) {
+    u32 masked_object = call_sprite_setMaskFromCrowLessonFlag_811E6A0(object_addr).object_addr;
+    return call_sprite_update_object_initSpriteType23Tail(masked_object).object_addr;
 }
 
-/* object_initSpriteType23Tail(r5, lr) -> r5, r2/r3 from sprite_update.
- * The bl calls overwrite LR, so the entry LR is saved first and restored
- * before returning, as the original's pop {pc} does. LR is a clobber, so
- * writing it here is allowed. */
+/* object_initSpriteType23Tail(object, link register) -> object, plus sprite_update's extra results.
+ * The calls overwrite the link register, so the entry value is saved first and
+ * restored before returning, as the original's pop {pc} does. The link register
+ * is a clobber, so writing it here is allowed. */
 Next object_initSpriteType23Tail(void) {
     u32 return_addr = LR;
     R5 = init_sprite_type23_tail(R5);
