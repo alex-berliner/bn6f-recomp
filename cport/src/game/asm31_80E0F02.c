@@ -3841,10 +3841,14 @@ Next t4_0x1c_80E23A4(void) {
 }
 
 /* ── battleObject_dispatchTimeFreezeState_80E23C4 ── */
-/* Call one step handler through its code address. The handlers get their
- * object in r5, which is left as the caller set it; r0 and r1 hold the table
- * offset and handler address, as in the original dispatch. */
-static void call_dim_screen_handler(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call one step handler through its code address. The handler table is a
+ * plain list of code addresses with no struct, so the lookup lives here with
+ * the indirect call. The handlers get their object in the guest register that
+ * the caller set, which is left as it is; the table offset and the handler
+ * address are also passed in the first two argument registers, as in the
+ * original dispatch. */
+static void call_dim_screen_handler(u32 action) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E23D8 + action);
     R0 = action;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -3853,17 +3857,15 @@ static void call_dim_screen_handler(u32 action, u32 handler) { /* register form:
 /* Run the current step of the screen-dimming sequence for a battle object:
  * dim the screen, draw the chip name, set the haze cover graphics, or undim.
  * CurAction is a byte offset into the handler table (a multiple of 4). */
-static void run_dim_screen_action(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void run_dim_screen_action(BattleObject *obj) {
     u32 action = obj->CurAction;
-    u32 handler = LD32(A_off_80E23D8 + action);
 
-    call_dim_screen_handler(action, handler);
+    call_dim_screen_handler(action);
 }
 
 /* battleObject_dispatchTimeFreezeState_80E23C4(r5 = battle object) */
 Next battleObject_dispatchTimeFreezeState_80E23C4(void) {
-    run_dim_screen_action(R5);
+    run_dim_screen_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4092,9 +4094,11 @@ Next t4_0x1d_80E24E4(void) {
 }
 
 /* ── sub_80E2504 ── */
-/* Call one step handler with the registers the original leaves for it:
- * r0 = action offset, r1 = handler address (r5 still points to the object). */
-static void call_dim_step_handler(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the step handler for the given action offset with the registers the
+ * original leaves for it: the action offset, then the handler address looked up
+ * in the step handler table (the object pointer is still in place). */
+static void call_dim_step_handler(u32 action) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E2518 + action); /* no struct: step handler table */
     R0 = action;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -4104,17 +4108,15 @@ static void call_dim_step_handler(u32 action, u32 handler) { /* register form: c
  * CurAction is a byte offset into the handler table:
  *   0x0 object_dimScreen, 0x4 object_drawChipName,
  *   0x8 battleObject_reserveAndReleasePanel_80E2528,      0xC object_undimScreen */
-static void run_dim_screen_step(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void run_dim_screen_step(BattleObject *obj) {
     u32 action = obj->CurAction;
-    u32 handler = LD32(A_off_80E2518 + action);
 
-    call_dim_step_handler(action, handler);
+    call_dim_step_handler(action);
 }
 
 /* sub_80E2504(r5 = battle object); results are whatever the step handler leaves */
 Next sub_80E2504(void) {
-    run_dim_screen_step(R5);
+    run_dim_screen_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8706,18 +8708,22 @@ Next sub_80E3B50(void) {
 }
 
 /* ── t4_0x30_80E3B70 ── */
-/* Dispatch to the BattleObject's state handler from the jump table at
- * 0x080E3B88, then always call object_updateSprite.
+/* Dispatch to the BattleObject's state handler selected by its current state,
+ * then always refresh its sprite.
  *
- * Table layout (indexed by the CurState byte stored at offset 0/4/8):
  *   state 0 → battleObject_initFromRelatedObject_init_80E3B94
  *   state 4 → battle_objectUpdatePosAndRunAction_80E3BEA
  *   state 8 → object_freeMemory
  *
- * Inputs come via registers (R5 = BattleObject ptr, state byte at R5+8);
- * all output registers and flags are set by the callees. */
+ * The original also reads the jump-table entry for the state. That is a plain
+ * read of ROM data whose value is never used here, so it has no visible effect
+ * and no typed table exists for it. */
 
-#define STATE_HANDLER_TABLE 0x080E3B88u
+enum {
+    BATTLE_OBJECT_STATE_INIT = 0,
+    BATTLE_OBJECT_STATE_RUN  = 4,
+    BATTLE_OBJECT_STATE_FREE = 8,
+};
 
 /* register form: calls battleObject_initFromRelatedObject_init_80E3B94 outside this file, which has no typed C interface yet */
 static void state_handler_idle(u32 state) {
@@ -8742,29 +8748,24 @@ static void call_update_sprite_t4_0x30_80E3B70(void) {
     GUEST_CALL(object_updateSprite);
 }
 
-/* battle_obj: pointer to the BattleObject (was in R5 from the caller). */
-static void battle_object_state_dispatch_and_update(u32 battle_obj_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+/* battle_obj: the BattleObject being updated this frame. */
+static void battle_object_state_dispatch_and_update(BattleObject *battle_obj) {
     u32 state = battle_obj->CurState;
 
-    /* Read the handler address from the jump table (matches original memory access). */
-    LD32(STATE_HANDLER_TABLE + state);
-
     switch (state) {
-    case 0:  state_handler_idle(state); break;
-    case 4:  state_handler_run(state);  break;
-    case 8:  state_handler_free(state); break;
-    default: break;  /* out-of-range state: original would branch to garbage */
+    case BATTLE_OBJECT_STATE_INIT: state_handler_idle(state); break;
+    case BATTLE_OBJECT_STATE_RUN:  state_handler_run(state);  break;
+    case BATTLE_OBJECT_STATE_FREE: state_handler_free(state); break;
+    default: break;  /* out-of-range state: the original would branch to garbage */
     }
 
-    /* Always update the sprite after the state handler, even if the handler
-     * clobbered R5 — matches the original's unconditional bl. */
+    /* Always refresh the sprite after the state handler. */
     call_update_sprite_t4_0x30_80E3B70();
 }
 
 /* t4_0x30_80E3B70 — BattleObject per-frame state dispatch + sprite update */
 Next t4_0x30_80E3B70(void) {
-    battle_object_state_dispatch_and_update(R5);
+    battle_object_state_dispatch_and_update(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10881,9 +10882,11 @@ Next t4_0x3b_80E4910(void) {
 }
 
 /* ── battleObject_runTimeFreezeStep_80E4930 ── */
-/* Call one phase handler through its code address. The handler is entered with
- * r0 = action and r1 = its own address, as the original leaves them. */
-static void call_dim_attack_phase(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Look up the phase handler for the given CurAction (a byte offset into the
+ * handler table) and call it through its code address. The handler is entered
+ * with the action and its own address in the first two argument registers, as the original leaves them. */
+static void call_dim_attack_phase(u32 action) { /* register form: table lookup and call through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80E4944 + action); /* no struct: phase handler table */
     R0 = action;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -10892,17 +10895,15 @@ static void call_dim_attack_phase(u32 action, u32 handler) { /* register form: c
 /* Run the current phase of a screen-dimming attack object:
  * dim the screen, show the chip name, wait on the related navi, then undim.
  * CurAction is a byte offset into the handler table (0, 4, 8 or 12). */
-static void run_dim_attack_phase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void run_dim_attack_phase(BattleObject *obj) {
     u32 action = obj->CurAction;
-    u32 handler = LD32(A_off_80E4944 + action);
 
-    call_dim_attack_phase(action, handler);
+    call_dim_attack_phase(action);
 }
 
 /* battleObject_runTimeFreezeStep_80E4930(r5 = battle object); outputs are whatever the phase handler leaves */
 Next battleObject_runTimeFreezeStep_80E4930(void) {
-    run_dim_attack_phase(R5);
+    run_dim_attack_phase(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12615,7 +12616,7 @@ Next battle_clearDropEntryById(void) {
 
 /* ── t4_0x42_80E5470 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t4_0x42_80E5470;
+typedef struct { u32 result, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_object_updateSprite_result_t4_0x42_80E5470;
 /* register form: generated wrapper: object_updateSprite has no typed C interface yet */
 static inline call_object_updateSprite_result_t4_0x42_80E5470 call_object_updateSprite_t4_0x42_80E5470(u32 r5) {
     R5 = r5;
@@ -12625,16 +12626,18 @@ static inline call_object_updateSprite_result_t4_0x42_80E5470 call_object_update
 
 /* t4_0x42_80E5470 -- per-tick update for a type-0x42 battle object.
  *
- * The object (r5) carries a state byte; a small table maps it to a state
+ * The object carries a state byte; a small table maps it to a state
  * handler that runs first (the state-specific behaviour), and afterwards the
  * shared object_updateSprite runs on the same object. The handlers keep the
- * object pointer in r5, so the pointer is unchanged across the dispatch.
+ * object pointer unchanged across the dispatch.
  */
 
-/* Calls the state handler at `handler` (a Thumb code address from the table
- * below) with r0 = cur_state and r5 = object. Only r0 comes back; the
- * handlers use r5 as their object pointer and preserve it. */
-static u32 call_state_handler_t4_0x42_80E5470(u32 handler, u32 cur_state, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
+/* Looks up the state handler for `cur_state` in the handler table (the state
+ * value is used directly as a byte offset into the table) and calls it with
+ * the current state and the object. Only the first result comes back; the
+ * handlers preserve the object pointer. */
+static u32 call_state_handler_t4_0x42_80E5470(u32 cur_state, u32 object) { /* register form: calls through a guest code address read from a table with no struct */
+    u32 handler = LD32(A_off_80E5488 + cur_state); /* no struct: state handler table */
     R0 = cur_state;
     R5 = object;
     GUEST_CALL_ADDR(handler);
@@ -12642,22 +12645,19 @@ static u32 call_state_handler_t4_0x42_80E5470(u32 handler, u32 cur_state, u32 ob
 }
 
 /* Run this object's state handler, then its sprite update. Returns the
- * object pointer as object_updateSprite leaves it (for output r5). */
-static u32 t4_0x42_tick(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    /* CurState is used directly as a byte offset into the handler table
-     * (the game stores 0/4/8 there), so no shift is applied. */
+ * object address as object_updateSprite leaves it. */
+static u32 t4_0x42_tick(BattleObject *object) {
+    u32 object_addr = (u32)(uintptr_t)object;
     u32 cur_state = object->CurState;
-    u32 handler   = LD32(A_off_80E5488 + cur_state);
 
-    call_state_handler_t4_0x42_80E5470(handler, cur_state, object_addr);
-    return call_object_updateSprite_t4_0x42_80E5470(object_addr).r5;
+    call_state_handler_t4_0x42_80E5470(cur_state, object_addr);
+    return call_object_updateSprite_t4_0x42_80E5470(object_addr).object;
 }
 
-/* r5 = object, r10 = caller's context (passed through untouched).
- * Outputs: r5 from the tick; r8-r12 are whatever the callees left. */
+/* The object is passed in; the context (eToolkit) is global.
+ * Outputs: the object address from the tick; the other outputs are whatever the callees left. */
 Next t4_0x42_80E5470(void) {
-    R5 = t4_0x42_tick(R5);
+    R5 = t4_0x42_tick(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -14757,9 +14757,10 @@ Next t4_0x4e_80E6088(void) {
 }
 
 /* ── battleObject_dispatchTimeFreezeMarkerPhase_80E60A8 ── */
-/* Call a phase handler through its code address. As in the original dispatch,
- * the handler receives the action offset in r0 and its own address in r1. */
-static void call_dim_screen_phase(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the phase handler for an action through the jump table of code addresses.
+ * As in the original dispatch, the handler receives the action offset and its own address. */
+static void call_dim_screen_phase(u32 action) { /* register form: calls through a guest code address read from a jump table (noted by the tool) */
+    u32 handler = LD32(A_off_80E60BC + action);
     R0 = action;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -14768,17 +14769,15 @@ static void call_dim_screen_phase(u32 action, u32 handler) { /* register form: c
 /* Run the current phase of a screen-dimming battle effect: dim the screen,
  * draw the chip name, run the panel marker effect, then undim.
  * CurAction is the byte offset of the phase in the handler table. */
-static void update_dim_screen_effect(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void update_dim_screen_effect(BattleObject *object) {
     u32 action = object->CurAction;
-    u32 handler = LD32(A_off_80E60BC + action);
 
-    call_dim_screen_phase(action, handler);
+    call_dim_screen_phase(action);
 }
 
 /* battleObject_dispatchTimeFreezeMarkerPhase_80E60A8(r5 = battle object); registers and flags are left as the phase handler sets them */
 Next battleObject_dispatchTimeFreezeMarkerPhase_80E60A8(void) {
-    update_dim_screen_effect(R5);
+    update_dim_screen_effect(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
