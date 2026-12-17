@@ -2806,44 +2806,51 @@ Next npc_beginChatboxState_809F5FC(void) {
 /* ── npc_resetToStandardState_809F612 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline void call_sprite_setAnimation(u32 animation_index, u32 object_addr) {
+    R0 = animation_index;
+    R5 = object_addr;
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; bool c, v; } call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612;
+typedef struct {
+    u32 first_out, second_out, third_out, fourth_out, fifth_out;
+    bool carry_out, overflow_out;
+} call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612;
+
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612 call_sprite_loadAnimationData_npc_resetToStandardState_809F612(u32 r5) {
-    R5 = r5;
+static inline call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612
+call_sprite_loadAnimationData_npc_resetToStandardState_809F612(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612){ R1, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612){
+        R1, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG()
+    };
 }
 
 /* Reset an overworld NPC to its standard state: restore the backed-up action and
  * movement flag, restart its idle animation unless it is flagged to face the
  * player when interacted with, and clear the chat-triggered flag. */
-static void reset_npc_standard_state(u32 npc) {
-    ST8(npc + oOverworldNPCObject_CurState, NPC_CUR_STATE_STANDARD);
-    ST8(npc + oOverworldNPCObject_CurAction,
-        LD8(npc + oOverworldNPCObject_CurActionBackup));
-    ST8(npc + oOverworldNPCObject_MovementFlag_0a,
-        LD8(npc + oOverworldNPCObject_MovementFlagBackup));
+static void reset_npc_standard_state(OverworldNPCObject *npc) {
+    u32 object_addr = (u32)(uintptr_t)npc;
+
+    npc->CurState = NPC_CUR_STATE_STANDARD;
+    npc->CurAction = npc->CurActionBackup;
+    npc->MovementFlag_0a = npc->MovementFlagBackup;
 
     /* Skip the animation reset for NPCs that turn to face the player. */
-    if ((LD32(npc + oOverworldNPCObject_UnkFlags_60) &
+    if ((npc->UnkFlags_60 &
          (OW_NPC_UNK_FLAGS_60_0x1000 | OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED)) == 0) {
-        call_sprite_setAnimation(LD8(npc + oOverworldNPCObject_AnimationSelect), npc);
-        call_sprite_loadAnimationData_npc_resetToStandardState_809F612(npc);
+        call_sprite_setAnimation(npc->AnimationSelect, object_addr);
+        call_sprite_loadAnimationData_npc_resetToStandardState_809F612(object_addr);
     }
 
-    ST8(npc + oOverworldNPCObject_ChatTriggered, 0);
+    npc->ChatTriggered = 0;
 }
 
 /* npc_resetToStandardState_809F612: r5 = NPC object pointer, preserved except
  * where the animation reload leaves it (set by the wrapper). */
 Next npc_resetToStandardState_809F612(void) {
-    reset_npc_standard_state(R5);
+    reset_npc_standard_state(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 

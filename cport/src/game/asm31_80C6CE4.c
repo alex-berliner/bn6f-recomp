@@ -47,7 +47,7 @@ Next battle_spawnBasicObjectKind0x16_80C6CE4(void) {
 
 /* ── battle_objectDispatchPanelChange_80C6CFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC;
+typedef struct { u32 work_a, value_a, value_b, work_b, work_c, toolkit; } call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC;
 /* register form: generated wrapper: object_crackPanel has no typed C interface yet */
 static inline call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC call_object_crackPanel_battle_objectDispatchPanelChange_80C6CFC(u32 r0, u32 r1) {
     R0 = r0;
@@ -56,7 +56,7 @@ static inline call_object_crackPanel_result_battle_objectDispatchPanelChange_80C
     return (call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC){ R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r4, r5, r10; } call_object_breakPanel_dup1_result;
+typedef struct { u32 value_a, value_b, toolkit; } call_object_breakPanel_dup1_result;
 /* register form: generated wrapper: object_breakPanel_dup1 has no typed C interface yet */
 static inline call_object_breakPanel_dup1_result call_object_breakPanel_dup1(u32 r0, u32 r1) {
     R0 = r0;
@@ -65,7 +65,7 @@ static inline call_object_breakPanel_dup1_result call_object_breakPanel_dup1(u32
     return (call_object_breakPanel_dup1_result){ R4, R5, R10 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC;
+typedef struct { u32 work_a, value_a, value_b, work_b, work_c; } call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC;
 /* register form: generated wrapper: object_setPanelType has no typed C interface yet */
 static inline call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC call_object_setPanelType_battle_objectDispatchPanelChange_80C6CFC(u32 r0, u32 r1, u32 r2, u32 r7) {
     R0 = r0;
@@ -76,61 +76,63 @@ static inline call_object_setPanelType_result_battle_objectDispatchPanelChange_8
     return (call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC){ R3, R4, R5, R6, R7 };
 }
 
-/* Registers the dispatcher hands back to its caller. */
-struct PanelChangeRegs {
-    u32 r4;
-    u32 r5;
-    u32 r10;
+/* Panel change kinds requested by a battle object. */
+enum PanelChangeKind {
+    PANEL_CHANGE_NONE  = 0xFF, /* nothing to change */
+    PANEL_CHANGE_CRACK = 3,    /* crack the panel */
+    PANEL_CHANGE_BREAK = 1     /* break the panel */
+};
+
+/* Values handed back to the caller's two working values. */
+struct PanelChangeResult {
+    u32 value_a;
+    u32 value_b;
 };
 
 /* Route a panel change to the handler for its kind:
- *   0xFF -> nothing to do (r4, r5, r10 come back unchanged)
- *   3    -> crack the panel
- *   1    -> break the panel
- *   else -> set the panel type */
-static struct PanelChangeRegs dispatch_panel_change(u32 panel_arg0, u32 panel_arg1,
-                                                    u32 change_kind, u32 type_arg,
-                                                    u32 r4_in, u32 r5_in, u32 r10_in) {
-    struct PanelChangeRegs out;
+ *   PANEL_CHANGE_NONE  -> nothing to do (caller's values come back unchanged)
+ *   PANEL_CHANGE_CRACK -> crack the panel
+ *   PANEL_CHANGE_BREAK -> break the panel
+ *   else               -> set the panel type */
+static struct PanelChangeResult dispatch_panel_change(u32 panel_x, u32 panel_y,
+                                                      u32 change_kind, u32 panel_type,
+                                                      u32 caller_a, u32 caller_b) {
+    struct PanelChangeResult out;
 
-    if (change_kind == 0xFF) {
-        out.r4 = r4_in;
-        out.r5 = r5_in;
-        out.r10 = r10_in;
+    if (change_kind == PANEL_CHANGE_NONE) {
+        out.value_a = caller_a;
+        out.value_b = caller_b;
         return out;
     }
 
-    if (change_kind == 3) {
-        call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC crack = call_object_crackPanel_battle_objectDispatchPanelChange_80C6CFC(panel_arg0, panel_arg1);
-        out.r4 = crack.r4;
-        out.r5 = crack.r5;
-        out.r10 = crack.r10;
+    if (change_kind == PANEL_CHANGE_CRACK) {
+        call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC crack = call_object_crackPanel_battle_objectDispatchPanelChange_80C6CFC(panel_x, panel_y);
+        out.value_a = crack.value_a;
+        out.value_b = crack.value_b;
         return out;
     }
 
-    if (change_kind == 1) {
-        call_object_breakPanel_dup1_result brk = call_object_breakPanel_dup1(panel_arg0, panel_arg1);
-        out.r4 = brk.r4;
-        out.r5 = brk.r5;
-        out.r10 = brk.r10;
+    if (change_kind == PANEL_CHANGE_BREAK) {
+        call_object_breakPanel_dup1_result brk = call_object_breakPanel_dup1(panel_x, panel_y);
+        out.value_a = brk.value_a;
+        out.value_b = brk.value_b;
         return out;
     }
 
-    /* setPanelType leaves r10 as it was on entry */
-    call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC set = call_object_setPanelType_battle_objectDispatchPanelChange_80C6CFC(panel_arg0, panel_arg1,
-                                                                   change_kind, type_arg);
-    out.r4 = set.r4;
-    out.r5 = set.r5;
-    out.r10 = r10_in;
+    /* set the panel type; the callee leaves the toolkit pointer as it was */
+    call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC set_result = call_object_setPanelType_battle_objectDispatchPanelChange_80C6CFC(panel_x, panel_y,
+                                                                   change_kind, panel_type);
+    out.value_a = set_result.value_a;
+    out.value_b = set_result.value_b;
     return out;
 }
 
-/* 080C6CFC: r0 r1 r2 r7 r10 -> r4 r5 r10 */
+/* Entry point for battle_objectDispatchPanelChange_80C6CFC: thin adapter over dispatch_panel_change.
+ * The toolkit pointer is preserved by every callee, so it is not written back. */
 Next battle_objectDispatchPanelChange_80C6CFC(void) {
-    struct PanelChangeRegs out = dispatch_panel_change(R0, R1, R2, R7, R4, R5, R10);
-    R4 = out.r4;
-    R5 = out.r5;
-    R10 = out.r10;
+    struct PanelChangeResult out = dispatch_panel_change(R0, R1, R2, R7, R4, R5);
+    R4 = out.value_a;
+    R5 = out.value_b;
     RETURN_TO_CALLER();
 }
 
@@ -21369,39 +21371,38 @@ Next battle_objectWaitAndAdvancePhase_80CC208(void) {
 /* ── battleObject_rollingCannonPhaseDispatch ── */
 /* Rolling-cannon battle object: phase dispatcher (0x080CC23E).
  *
- * Reads the battle object's current phase (r5 = object pointer), looks up
- * that phase's handler in the table at off_80CC250, and calls it with
- * r0 = phase, r1 = handler address, and the dispatcher's r2/r5/r10 passed
- * through unchanged. The `mov lr, pc / bx r1 / pop {pc}` sequence makes the
- * handler return straight back to this dispatcher's caller, so whatever the
- * handler leaves in r1/r5/r8-r12 *is* this function's result and never has
+ * Reads the battle object's current phase, looks up that phase's handler in
+ * the phase jump table, and calls it with the phase, the handler address and
+ * the dispatcher's extra argument passed through unchanged. The handler
+ * returns straight back to this dispatcher's caller, so whatever the handler
+ * leaves in the output registers *is* this function's result and never has
  * to be moved. */
 
 /* register form: dispatches through a jump-table code address (the
- * `mov lr, pc; bx r1` pattern). The handler's register state — including the
- * dispatcher's output registers r1/r5/r8-r12 — must stay in the guest
- * register file, so the call is made directly on the guest registers and
- * nothing is returned. */
-static void guest_call_phase_handler(u32 phase, u32 handler, u32 arg2, u32 obj, u32 arg10) {
+ * `mov lr, pc; bx rN` pattern). The handler's register state, including the
+ * dispatcher's output registers, must stay in the guest register file, so the
+ * call is made directly on the guest registers and nothing is returned.
+ * The jump table is a ROM table with no struct, so its lookup stays here
+ * next to the call it feeds. */
+static void guest_call_phase_handler(u32 phase, u32 extra_arg, u32 obj) {
+    u32 handler = LD32(A_off_80CC250 + phase); /* no struct: phase jump table in ROM */
     R0 = phase;      /* current phase, as the original passes it */
-    R1 = handler;    /* handler address is still live in r1 at entry */
-    R2 = arg2;
+    R1 = handler;    /* handler address stays live for the callee */
+    R2 = extra_arg;
     R5 = obj;
-    R10 = arg10;
+    R10 = A_eToolkit;
     GUEST_CALL_ADDR(handler);
 }
 
 /* Call the handler for the battle object's current phase. */
-static void rolling_cannon_phase_dispatch(u32 obj_addr, u32 arg2, u32 arg10) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 phase   = obj->CurPhase;
-    u32 handler = LD32(A_off_80CC250 + phase);
-    guest_call_phase_handler(phase, handler, arg2, obj_addr, arg10);
+static void rolling_cannon_phase_dispatch(BattleObject *obj, u32 handler_arg) {
+    u32 phase = obj->CurPhase;
+    guest_call_phase_handler(phase, handler_arg, (u32)(uintptr_t)obj);
 }
 
 /* battleObject_rollingCannonPhaseDispatch(r2, r5 = obj, r10) -> r1 r5 r8-r12 */
 Next battleObject_rollingCannonPhaseDispatch(void) {
-    rolling_cannon_phase_dispatch(R5, R2, R10);
+    rolling_cannon_phase_dispatch(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -22059,8 +22060,19 @@ Next battleObject_initFromPanelSpriteAndCollision_80CC4EC(void) {
 }
 
 /* ── object_dieOrUpdateCollision_80CC562 ── */
+/* Object death / collision-update handler for one battle object.
+ *
+ * Flow: drop the object's collision data, spawn its death effect, then
+ * - battle still running (battle_status == 0, as the original branches): rebuild
+ *   the object's collision data, or
+ * - battle over: clear the collision region and mark the object destroyed.
+ *
+ * The callees take the object as a guest address, so it is converted for them.
+ * The object pointer itself stays a real BattleObject pointer for the final store.
+ */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_object_dieOrUpdateCollision_80CC562;
+typedef struct { u32 result, collision_ctx, object_addr, scratch_a, collision_mask; bool carry, overflow; } call_object_removeCollisionData_result_object_dieOrUpdateCollision_80CC562;
 /* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
 static inline call_object_removeCollisionData_result_object_dieOrUpdateCollision_80CC562 call_object_removeCollisionData_object_dieOrUpdateCollision_80CC562(u32 r4, u32 r5, u32 r7) {
     R4 = r4;
@@ -22070,7 +22082,7 @@ static inline call_object_removeCollisionData_result_object_dieOrUpdateCollision
     return (call_object_removeCollisionData_result_object_dieOrUpdateCollision_80CC562){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result_object_dieOrUpdateCollision_80CC562;
+typedef struct { u32 result, collision_ctx, object_addr, scratch_a, collision_mask; bool carry, overflow; } call_object_spawnCollisionEffect_result_object_dieOrUpdateCollision_80CC562;
 /* register form: generated wrapper: object_spawnCollisionEffect has no typed C interface yet */
 static inline call_object_spawnCollisionEffect_result_object_dieOrUpdateCollision_80CC562 call_object_spawnCollisionEffect_object_dieOrUpdateCollision_80CC562(u32 r5) {
     R5 = r5;
@@ -22078,14 +22090,14 @@ static inline call_object_spawnCollisionEffect_result_object_dieOrUpdateCollisio
     return (call_object_spawnCollisionEffect_result_object_dieOrUpdateCollision_80CC562){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_object_dieOrUpdateCollision_80CC562;
+typedef struct { u32 battle_status, present_arg, scratch; } call_battle_isBattleOver_result_object_dieOrUpdateCollision_80CC562;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_object_dieOrUpdateCollision_80CC562 call_battle_isBattleOver_object_dieOrUpdateCollision_80CC562(void) {
     GUEST_CALL(battle_isBattleOver);
     return (call_battle_isBattleOver_result_object_dieOrUpdateCollision_80CC562){ R0, R1, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8; bool z, n, c, v; } call_object_presentCollisionData_result_object_dieOrUpdateCollision_80CC562;
+typedef struct { u32 result, present_arg, scratch_a, scratch_b, collision_ctx, object_addr, scratch_c, collision_mask, collision_scratch; bool zero, negative, carry, overflow; } call_object_presentCollisionData_result_object_dieOrUpdateCollision_80CC562;
 /* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
 static inline call_object_presentCollisionData_result_object_dieOrUpdateCollision_80CC562 call_object_presentCollisionData_object_dieOrUpdateCollision_80CC562(u32 r1, u32 r5, u32 r8) {
     R1 = r1;
@@ -22095,7 +22107,7 @@ static inline call_object_presentCollisionData_result_object_dieOrUpdateCollisio
     return (call_object_presentCollisionData_result_object_dieOrUpdateCollision_80CC562){ R0, R1, R2, R3, R4, R5, R6, R7, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; } call_object_clearCollisionRegion_result_object_dieOrUpdateCollision_80CC562;
+typedef struct { u32 region; } call_object_clearCollisionRegion_result_object_dieOrUpdateCollision_80CC562;
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
 static inline call_object_clearCollisionRegion_result_object_dieOrUpdateCollision_80CC562 call_object_clearCollisionRegion_object_dieOrUpdateCollision_80CC562(u32 r5) {
     R5 = r5;
@@ -22103,43 +22115,34 @@ static inline call_object_clearCollisionRegion_result_object_dieOrUpdateCollisio
     return (call_object_clearCollisionRegion_result_object_dieOrUpdateCollision_80CC562){ R1 };
 }
 
-/* Object death / collision-update handler for one battle object.
- *
- * r4/r5/r7 describe the object (r5 is the object pointer, reused as the
- * argument of every callee); r8 is the collision scratch value the callees
- * keep up to date. r10 (the battle toolkit pointer) is not named here: it
- * arrives already set and every callee preserves it, so the generated
- * wrappers see it unchanged.
- *
- * Flow: drop the object's collision data, spawn its death effect, then
- * - battle still running: rebuild the object's collision data, or
- * - battle over: clear the collision region and mark the object destroyed.
- *
- * r5 and r8 are outputs only through the callees (removeCollisionData /
- * spawnCollisionEffect refresh r5, presentCollisionData refreshes r8), so
- * the wrapper calls leave them in place and nothing else writes them.
- */
-static void die_or_update_collision(u32 r4, u32 r5, u32 r7, u32 r8) {
-    /* Remove collision data; it may retarget the object pointer in r5. */
-    r5 = call_object_removeCollisionData_object_dieOrUpdateCollision_80CC562(r4, r5, r7).r5;
+/* Runs the death/collision update for one object. Returns the collision
+ * context left by the removal step; the adapter writes it back as the result. */
+static u32 die_or_update_collision(u32 collision_ctx, BattleObject *object, u32 collision_mask, u32 collision_scratch) {
+    u32 object_addr = (u32)(uintptr_t)object;
 
-    /* Spawn the death effect; it may retarget r5 as well. */
-    r5 = call_object_spawnCollisionEffect_object_dieOrUpdateCollision_80CC562(r5).r5;
+    /* Remove collision data; it may retarget the object. */
+    call_object_removeCollisionData_result_object_dieOrUpdateCollision_80CC562 removed =
+        call_object_removeCollisionData_object_dieOrUpdateCollision_80CC562(collision_ctx, object_addr, collision_mask);
 
-    call_battle_isBattleOver_result_object_dieOrUpdateCollision_80CC562 over = call_battle_isBattleOver_object_dieOrUpdateCollision_80CC562();
-    if (over.r0 == 0) {
-        /* Battle still running: refresh this object's collision data.
-         * r1 comes back from isBattleOver, r8 passes through unchanged. */
-        call_object_presentCollisionData_object_dieOrUpdateCollision_80CC562(over.r1, r5, r8);
+    /* Spawn the death effect. */
+    call_object_spawnCollisionEffect_result_object_dieOrUpdateCollision_80CC562 effect =
+        call_object_spawnCollisionEffect_object_dieOrUpdateCollision_80CC562(object_addr);
+
+    call_battle_isBattleOver_result_object_dieOrUpdateCollision_80CC562 over =
+        call_battle_isBattleOver_object_dieOrUpdateCollision_80CC562();
+    if (over.battle_status == 0) {
+        /* Battle still running: refresh this object's collision data. */
+        call_object_presentCollisionData_object_dieOrUpdateCollision_80CC562(over.present_arg, object_addr, collision_scratch);
     } else {
-        /* Battle finished: drop the collision region and mark destroyed. */
-        call_object_clearCollisionRegion_object_dieOrUpdateCollision_80CC562(r5);
-        G(BattleObject, r5)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
+        /* Battle finished: drop the collision region and mark the object destroyed. */
+        call_object_clearCollisionRegion_object_dieOrUpdateCollision_80CC562(object_addr);
+        object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
+    return removed.collision_ctx;
 }
 
 Next object_dieOrUpdateCollision_80CC562(void) {
-    die_or_update_collision(R4, R5, R7, R8);
+    R4 = die_or_update_collision(R4, G(BattleObject, R5), R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -37514,7 +37517,16 @@ Next battle_clearExtraVarsOwnerRef(void) {
 
 /* ── battle_spawnSelfPanelCollisionRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5; } call_object_spawnCollisionRegion_result;
+
+/* Region argument 3 is 0x10 in the high halfword; descriptor and size are the
+ * values the original passes for a self-panel region. */
+enum {
+    SELF_REGION_ARG3 = 0x10u << 16,
+    SELF_REGION_DESCRIPTOR = 0x4050604,
+    SELF_REGION_SIZE = 3,
+};
+
+typedef struct { u32 first_result, second_result, spawned_object; } call_object_spawnCollisionRegion_result;
 /* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
 static inline call_object_spawnCollisionRegion_result call_object_spawnCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -37530,50 +37542,50 @@ static inline call_object_spawnCollisionRegion_result call_object_spawnCollision
 }
 
 /* Spawns this battle object's collision region over its own panel.
- * The original builds the call arguments from the object (r5), calls
- * object_spawnCollisionRegion, then pops r4/r6/r7 back, so those registers
- * must be handed through unchanged even though the callee's wrappers leave
- * their argument values behind in them. r5's outgoing value is whatever the
- * callee left there (its own r5 argument side effect), which the wrapper
- * reports in its result. */
+ * The callee overwrites the caller's saved values, so they are handed back
+ * unchanged after the call. The object left behind by the callee is returned
+ * as the result. */
 
-/* Result of the typed helper: the callee's leftover r5 plus the registers the
- * original restores from its stack frame. */
+/* Result of the typed helper: the caller's three saved values, restored after
+ * the call, plus the object the callee left behind. */
 typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
-    u32 r7;
+    u32 caller_first;
+    u32 caller_second;
+    u32 caller_third;
+    u32 spawned_object;
 } self_region_result;
 
-static self_region_result spawn_self_panel_region(u32 obj_addr, u32 saved_r4, u32 saved_r6, u32 saved_r7) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+/* obj_addr is the object's guest address, needed as a call argument; obj is the
+ * same object as a pointer for reading its fields. */
+static self_region_result spawn_self_panel_region(BattleObject *obj, u32 obj_addr,
+                                                  u32 caller_first, u32 caller_second,
+                                                  u32 caller_third) {
     u32 panelX  = obj->PanelX;
     u32 panelY  = obj->PanelY;
     u32 element = obj->Element;
     u32 damage  = obj->DamageAndStaminaDamageCounterDisabler;
 
-    /* r3 = 0x10 << 16, r4 = region descriptor 0x4050604, r7 = size 3. */
     call_object_spawnCollisionRegion_result res =
         call_object_spawnCollisionRegion(panelX, panelY, element,
-                                         0x10u << 16, 0x4050604, obj_addr,
-                                         damage, 3);
+                                         SELF_REGION_ARG3, SELF_REGION_DESCRIPTOR, obj_addr,
+                                         damage, SELF_REGION_SIZE);
 
     self_region_result out;
-    out.r4 = saved_r4;      /* the original's pop {r4,r6,r7,pc} restores these */
-    out.r5 = res.r5;        /* r5 as the callee left it */
-    out.r6 = saved_r6;
-    out.r7 = saved_r7;
+    out.caller_first = caller_first;      /* restored after the call */
+    out.spawned_object = res.spawned_object;
+    out.caller_second = caller_second;    /* restored after the call */
+    out.caller_third = caller_third;      /* restored after the call */
     return out;
 }
 
-/* inputs: r5 (battle object), lr; outputs: r5; preserved: r4 r6 r7 */
+/* inputs: the battle object (guest address), lr; outputs: the spawned object;
+ * preserved: the caller's three saved values */
 Next battle_spawnSelfPanelCollisionRegion(void) {
-    self_region_result res = spawn_self_panel_region(R5, R4, R6, R7);
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    self_region_result res = spawn_self_panel_region(G(BattleObject, R5), R5, R4, R6, R7);
+    R4 = res.caller_first;
+    R5 = res.spawned_object;
+    R6 = res.caller_second;
+    R7 = res.caller_third;
     RETURN_TO_CALLER();
 }
 

@@ -31666,7 +31666,8 @@ Next battleObject_dispatchCurPhaseHandler_80BEE62(void) {
 
 /* ── battle_objectWaitTimerStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_sub_80BEEA2_result;
+/* out1..out7 and toolkit are the callee's other output registers; this part does not read them */
+typedef struct { u32 result, out1, out2, out3, out4, out5, out6, out7, toolkit; bool z, n, c, v; } call_sub_80BEEA2_result;
 /* register form: generated wrapper: battleObject_beginAttackPhaseAndWait_80BEEA2 has no typed C interface yet */
 static inline call_sub_80BEEA2_result call_sub_80BEEA2(u32 r1, u32 r2, u32 r3, u32 r5) {
     R1 = r1;
@@ -31683,29 +31684,37 @@ enum {
     NEXT_PHASE_battle_objectWaitTimerStep = 4,
 };
 
+/* Addends for encode_carry_overflow: one makes both carry and overflow, the other only overflows */
+#define ADDEND_CARRY_AND_OVERFLOW 0x80000000u
+#define ADDEND_OVERFLOW_ONLY 0x40000000u
+/* Addend of -1: adding it to a value x gives x - 1 with carry set when x != 0 */
+#define ADDEND_MINUS_ONE 0xFFFFFFFFu
+/* Sign bit of a 32-bit result: set when the result is negative */
+#define SIGN_BIT_battle_objectWaitTimerStep 0x80000000u
+
 typedef struct {
-    u32 value;          /* r0: frames left, or battleObject_beginAttackPhaseAndWait_80BEEA2's result once the wait is over */
+    u32 value;          /* frames left, or battleObject_beginAttackPhaseAndWait_80BEEA2's result once the wait is over */
     u32 nzValue;        /* a value with the final N and Z flags */
     u32 addendA;        /* an addition with the final C and V flags */
     u32 addendB;
 } WaitTimerResult_battle_objectWaitTimerStep;
 
-/* Addend (used twice, or paired with -1) that reproduces a given carry/overflow pair */
-static void encode_carry_overflow(WaitTimerResult_battle_objectWaitTimerStep *result, bool carry, bool overflow) {
+/* Addend (used twice, or paired with -1) that reproduces a given carry/overflow pair.
+ * Not static: other files call it directly. */
+void encode_carry_overflow(WaitTimerResult_battle_objectWaitTimerStep *result, bool carry, bool overflow) {
     if (overflow) {
-        /* 0x80000000 * 2 carries and overflows; 0x40000000 * 2 only overflows */
-        result->addendA = carry ? 0x80000000u : 0x40000000u;
+        /* ADDEND_CARRY_AND_OVERFLOW * 2 carries and overflows; ADDEND_OVERFLOW_ONLY * 2 only overflows */
+        result->addendA = carry ? ADDEND_CARRY_AND_OVERFLOW : ADDEND_OVERFLOW_ONLY;
         result->addendB = result->addendA;
     } else {
-        /* 1 + 0xFFFFFFFF carries; 0 + 0xFFFFFFFF does not */
+        /* 1 + ADDEND_MINUS_ONE carries; 0 + ADDEND_MINUS_ONE does not */
         result->addendA = carry ? 1 : 0;
-        result->addendB = 0xFFFFFFFFu;
+        result->addendB = ADDEND_MINUS_ONE;
     }
 }
 
 /* Wait 10 frames, then move the object on to its next phase and run battleObject_beginAttackPhaseAndWait_80BEEA2. */
-static WaitTimerResult_battle_objectWaitTimerStep wait_timer_step(u32 object_addr, u32 r1, u32 r2, u32 r3) {
-    BattleObject *object = G(BattleObject, object_addr);
+static WaitTimerResult_battle_objectWaitTimerStep wait_timer_step(BattleObject *object, u32 objectAddr, u32 beginArg1, u32 beginArg2, u32 beginArg3) {
     WaitTimerResult_battle_objectWaitTimerStep result;
 
     if (object->PhaseInitialized == 0) {
@@ -31722,23 +31731,23 @@ static WaitTimerResult_battle_objectWaitTimerStep wait_timer_step(u32 object_add
         result.value = remaining;
         result.nzValue = remaining;
         result.addendA = timer;
-        result.addendB = 0xFFFFFFFFu;
+        result.addendB = ADDEND_MINUS_ONE;
         return result;
     }
 
     /* also resets PhaseInitialized, which shares this halfword */
     object->CurPhaseAndPhaseInitialized = NEXT_PHASE_battle_objectWaitTimerStep;
-    call_sub_80BEEA2_result done = call_sub_80BEEA2(r1, r2, r3, object_addr);
+    call_sub_80BEEA2_result done = call_sub_80BEEA2(beginArg1, beginArg2, beginArg3, objectAddr);
 
-    result.value = done.r0;
-    result.nzValue = done.z ? 0 : (done.n ? 0x80000000u : 1);
+    result.value = done.result;
+    result.nzValue = done.z ? 0 : (done.n ? SIGN_BIT_battle_objectWaitTimerStep : 1);
     encode_carry_overflow(&result, done.c, done.v);
     return result;
 }
 
-/* battle_objectWaitTimerStep(r5 = battle object; r1-r3 passed on to battleObject_beginAttackPhaseAndWait_80BEEA2) */
+/* battle_objectWaitTimerStep: the battle object in R5; R1-R3 are passed on to battleObject_beginAttackPhaseAndWait_80BEEA2 */
 Next battle_objectWaitTimerStep(void) {
-    WaitTimerResult_battle_objectWaitTimerStep result = wait_timer_step(R5, R1, R2, R3);
+    WaitTimerResult_battle_objectWaitTimerStep result = wait_timer_step(G(BattleObject, R5), R5, R1, R2, R3);
     R0 = result.value;
     SET_FLAGS_ADD(result.addendA, result.addendB);
     SET_FLAGS_NZ(result.nzValue);

@@ -11189,8 +11189,19 @@ Next t4_0x3c_80E4A1C(void) {
 }
 
 /* ── battle_objectTickAction3_80E4A4C ── */
+/* Frame flag in the sprite's current frame flags: set when the animation has finished. */
+enum { FRAME_FLAG_ANIM_END = 0x80 };
+
+/* Action an idle object (CurAction == 0) begins on its next tick. No bn6f name exists for this action ID yet. */
+enum { ACTION_START_WHEN_IDLE = 3 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_sub_80E4A4C;
+typedef struct {
+    u32 frameFlags;      /* frame flags byte; FRAME_FLAG_ANIM_END when the animation ends */
+    u32 tileIndex;       /* tile index of the current frame */
+    u32 attributeByte;   /* attribute byte of the current frame */
+    bool c, v;
+} call_sprite_getFrameParameters_result_sub_80E4A4C;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_sub_80E4A4C call_sprite_getFrameParameters_sub_80E4A4C(u32 r5) {
     R5 = r5;
@@ -11198,7 +11209,9 @@ static inline call_sprite_getFrameParameters_result_sub_80E4A4C call_sprite_getF
     return (call_sprite_getFrameParameters_result_sub_80E4A4C){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5; } call_sub_8016C9C_result;
+typedef struct {
+    u32 objAddr;         /* guest address of the battle object, passed through unchanged */
+} call_sub_8016C9C_result;
 /* register form: generated wrapper: object_freeMemoryWrapper_8016C9C has no typed C interface yet */
 static inline call_sub_8016C9C_result call_sub_8016C9C(u32 r5) {
     R5 = r5;
@@ -11207,28 +11220,28 @@ static inline call_sub_8016C9C_result call_sub_8016C9C(u32 r5) {
 }
 
 /* Tick a battle object's current action.
- * If no action is queued (CurAction == 0), start action 3 along with its animation.
- * Otherwise ask the sprite for its frame parameters and, when the 0x80 flag is set
- * (animation finished), run the action-completion routine object_freeMemoryWrapper_8016C9C.
- * The object pointer in r5 is passed through unchanged. */
-static void battle_object_tick_action(u32 obj_addr)
+ * If no action is queued (CurAction == 0), start the idle action and its matching animation.
+ * Otherwise ask the sprite for its frame parameters and, when the animation-end flag
+ * is set, run the action-completion routine object_freeMemoryWrapper_8016C9C.
+ * obj_addr is the guest address of the same object; the sprite and completion
+ * routines take the address, not the pointer. */
+static void battle_object_tick_action(BattleObject *obj, u32 obj_addr)
 {
-    BattleObject *obj = G(BattleObject, obj_addr);
     if (obj->CurAction == 0) {
-        /* Nothing queued: begin action 3 and its matching animation. */
-        obj->CurAction = 3;
+        /* Nothing queued: begin the idle action and its matching animation. */
+        obj->CurAction = ACTION_START_WHEN_IDLE;
         obj->CurAnim = CUR_ANIM_ANIM_WAIT;
         return;
     }
 
-    u32 frameParams = call_sprite_getFrameParameters_sub_80E4A4C(obj_addr).r0;
-    if (frameParams & 0x80)
+    u32 frameFlags = call_sprite_getFrameParameters_sub_80E4A4C(obj_addr).frameFlags;
+    if (frameFlags & FRAME_FLAG_ANIM_END)
         call_sub_8016C9C(obj_addr);
 }
 
 /* battle_objectTickAction3_80E4A4C(r5 = battle object) -> r5 unchanged */
 Next battle_objectTickAction3_80E4A4C(void) {
-    battle_object_tick_action(R5);
+    battle_object_tick_action(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
