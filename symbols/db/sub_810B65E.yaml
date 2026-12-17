@@ -3,14 +3,38 @@ address: '0x0810B65E'
 kind: function
 previous_names: []
 status: probable
-summary: 'Swordy-family panel picker: ignores the object''s column and picks a row panel (object_getPanelsIgnoreColumnFiltered
-  / object_getPanelsInRowFiltered), then rolls GetPositiveSignedRNG % count (svc 6).'
+summary: 'Proposed name: aiSwordy_pickRandomFreePanel_810B65E. Swordy-family panel picker: ignores the
+  object''s column and picks a row panel (object_getPanelsIgnoreColumnFiltered / object_getPanelsInRowFiltered),
+  then rolls GetPositiveSignedRNG % count (svc 6).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_810B65E:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG at body line 24 with svc 6 at line 26
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: sub_810B49C is a Swordy variant step and calls this function, and the existing entry describes
+    this function as the Swordy-family panel picker. The name follows that role.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B65E|aiSwordy_pickRandomFreePanel_810B65E'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: The function first reserves the panel under the object's own position, then runs the column-ignoring
+    filtered scan and, if that finds nothing, the in-row filtered scan. It then picks one entry with GetPositiveSignedRNG
+    modulo the count, unpacks the column (low 3 bits) and row (high nibble), and releases its own reservation
+    before returning.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: The reservation of the object's own panel before the scans suggests the object's current panel
+    is kept out of the candidate pool. The release before return means the reservation is only temporary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related: []
