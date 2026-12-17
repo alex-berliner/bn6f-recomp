@@ -7854,7 +7854,7 @@ Next ai_stepTimerCountdown(void) {
 
 /* ── ai_checkGuardFrame ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_ai_checkGuardFrame;
+typedef struct { u32 FrameParams, TileIndex, AttrByte; bool c, v; } call_sprite_getFrameParameters_result_ai_checkGuardFrame;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_ai_checkGuardFrame call_sprite_getFrameParameters_ai_checkGuardFrame(u32 r5) {
     R5 = r5;
@@ -7862,7 +7862,7 @@ static inline call_sprite_getFrameParameters_result_ai_checkGuardFrame call_spri
     return (call_sprite_getFrameParameters_result_ai_checkGuardFrame){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_ai_checkGuardFrame;
+typedef struct { u32 FlagsResult, Scratch; } call_object_setFlag1_result_ai_checkGuardFrame;
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_ai_checkGuardFrame call_object_setFlag1_ai_checkGuardFrame(u32 r0, u32 r5) {
     R0 = r0;
@@ -7877,20 +7877,23 @@ enum {
 };
 
 /* When the attacker's animation reaches its guard frame, switch to animation 0,
- * raise the object's guard flag and set up the attack's element fields. */
+ * raise the object's guard flag and set up the attack's element fields.
+ * The original stored HitElement and AttackElement with one 16-bit write and then
+ * cleared AttackElement again; the two byte stores below leave the same bytes. */
 static void check_guard_frame(BattleObject *object, AIAttackVars *attack_vars) {
-    u32 frame_params = call_sprite_getFrameParameters_ai_checkGuardFrame((uintptr_t)object).r0;
+    u32 frame_params = call_sprite_getFrameParameters_ai_checkGuardFrame((uintptr_t)object).FrameParams;
 
     if (!(frame_params & FRAME_FLAG_GUARD_START))
         return;
 
     object->CurAnim = 0;
     call_object_setFlag1_ai_checkGuardFrame(OBJECT_FLAGS_GUARD, (uintptr_t)object);
-    ST16(attack_vars + oAIAttackVars_HitElement, GUARD_HIT_ELEMENT);
+    attack_vars->HitElement = GUARD_HIT_ELEMENT;
     attack_vars->AttackElement = 0;
 }
 
-/* ai_checkGuardFrame(r5 = battle object, r7 = AI attack vars); r5 is left unchanged */
+/* ai_checkGuardFrame: battle object in the object register, AI attack vars in R7;
+ * the object register is left unchanged */
 Next ai_checkGuardFrame(void) {
     check_guard_frame(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -10347,8 +10350,15 @@ Next ai_resetAnimOnFrameFlag(void) {
 }
 
 /* ── ai_spawnFirstAttackVariant ── */
+/* Attack variant slots tried in order by ai_spawnFirstAttackVariant. */
+enum { ATTACK_VARIANT_SLOTS = 5 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_ai_attackSpawnVariant_result;
+typedef struct {
+    u32 spawned;
+    u32 leftover_a, leftover_b, leftover_c, leftover_d, leftover_e;
+    u32 leftover_f, leftover_g, leftover_h, leftover_i, leftover_j, leftover_k;
+} call_ai_attackSpawnVariant_result;
 /* register form: generated wrapper: ai_attackSpawnVariant has no typed C interface yet */
 static inline call_ai_attackSpawnVariant_result call_ai_attackSpawnVariant(u32 r0, u32 r5, u32 r7) {
     R0 = r0;
@@ -10359,22 +10369,22 @@ static inline call_ai_attackSpawnVariant_result call_ai_attackSpawnVariant(u32 r
 }
 
 /* Attempt to spawn up to `count` attack variants by iterating through
- * variant slots 0..4, calling ai_attackSpawnVariant for each.
+ * variant slots 0..ATTACK_VARIANT_SLOTS-1, calling ai_attackSpawnVariant for each.
  * Clears the secondary attack-boost flag before starting.
- * All output registers (r1, r2, r5, r7, r8, r9, r10, r11, r12) are
- * left set by the final wrapper call to ai_attackSpawnVariant. */
-static void ai_spawnFirstAttackVariant_body(u32 count, u32 r5, u32 r7_addr) {
-    AIAttackVars *r7 = G(AIAttackVars, r7_addr);
+ * ai_vars_addr is the guest address the callee receives; ai_vars is the
+ * same block viewed as a struct. */
+static void ai_spawnFirstAttackVariant_body(u32 count, u32 alliance, u32 ai_vars_addr,
+                                            AIAttackVars *ai_vars) {
     /* Reset the secondary attack-boost flag. */
-    r7->AttackBoost2 = 0;
+    ai_vars->AttackBoost2 = 0;
 
-    /* Try each of 5 attack-variant slots. */
-    for (u32 variant_idx = 0; variant_idx < 5; variant_idx++) {
+    /* Try each attack-variant slot in turn. */
+    for (u32 slot = 0; slot < ATTACK_VARIANT_SLOTS; slot++) {
         call_ai_attackSpawnVariant_result res =
-            call_ai_attackSpawnVariant(variant_idx, r5, r7_addr);
+            call_ai_attackSpawnVariant(slot, alliance, ai_vars_addr);
 
-        /* Non-zero return means a variant was actually spawned. */
-        if (res.r0 != 0) {
+        /* Non-zero means a variant was actually spawned. */
+        if (res.spawned != 0) {
             count--;
             if (count == 0)
                 break;  /* All requested variants have been spawned. */
@@ -10382,10 +10392,10 @@ static void ai_spawnFirstAttackVariant_body(u32 count, u32 r5, u32 r7_addr) {
     }
 }
 
-/* ai_spawnFirstAttackVariant(r0 = count, r5, r7 = AI vars, r10) ->
+/* ai_spawnFirstAttackVariant(r0 = count, r5 = alliance, r7 = AI vars address, r10) ->
  *   r1 r2 r5 r7 r8 r9 r10 r11 r12 (all leftovers from the wrapper call) */
 Next ai_spawnFirstAttackVariant(void) {
-    ai_spawnFirstAttackVariant_body(R0, R5, R7);
+    ai_spawnFirstAttackVariant_body(R0, R5, R7, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -10956,10 +10966,10 @@ Next battleObject_tryUseSelectedChip_8111FAE(void) {
  * with, and that byte selects one of three follow-up handlers from a small
  * jump table (no element / charged line attack / exit the attack state after
  * a delay).  This function just loads the entry and runs it; the handler
- * works on the AI state that arrived in r5/r7/r10.
+ * works on the AI state object passed in.
  *
- * r1, r5, r8-r12 after the call are whatever the handler left there, so they
- * are this function's outputs and must pass straight through. */
+ * Whatever the handler leaves in the guest register file afterwards is this
+ * function's result, so it passes straight through. */
 
 /* Register form: the call target comes from a jump table, and the handler's
  * r1/r5/r8-r12 results are this function's outputs -- they exist only in the
@@ -10980,14 +10990,16 @@ static void run_hit_element_handler_sub_81120E4(u32 varsAddr, u32 r5, u32 r10) {
     GUEST_CALL_ADDR(handler);
 }
 
-/* Typed view of ai_attackDispatchHitElementStep_81120E4: r5/r10 are the AI state pointers, r7 points at
- * the attack variable block.  The handler's r1/r5/r8-r12 are the outputs. */
-static void attack_hit_element_step(u32 varsAddr, u32 r5, u32 r10) {
-    run_hit_element_handler_sub_81120E4(varsAddr, r5, r10);
+/* Typed view of the step: varsAddr points at the attack variable block and
+ * aiState is the AI state object the handler operates on.  The toolkit is
+ * always the global eToolkit, so it is handed to the handler from here
+ * rather than taken as a parameter. */
+static void attack_hit_element_step(u32 varsAddr, u32 aiState) {
+    run_hit_element_handler_sub_81120E4(varsAddr, aiState, A_eToolkit);
 }
 
 Next ai_attackDispatchHitElementStep_81120E4(void) {
-    attack_hit_element_step(R7, R5, R10);
+    attack_hit_element_step(R7, R5);
     RETURN_TO_CALLER();
 }
 
@@ -21010,10 +21022,12 @@ Next spawn_effectOnFacingPanel(void) {
 /* ── ai_dispatchScriptIdTick_8115E4C ── */
 /* Call one script handler through its code address.
  * register form: the handler is reached through a jump table, and r4/r6 (the caller's
- * values, r6 = AI state) must survive it even if the handler changes them. */
-static void call_script_handler_sub_8115E4C(u32 script_id, u32 handler) {
+ * values, r6 = AI state) must survive it even if the handler changes them.
+ * The handler address is read from the jump table here because the table has no struct. */
+static void call_script_handler_sub_8115E4C(u32 script_id) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
+    u32 handler = LD32(A_off_8115E60 + script_id); /* no struct: script handler jump table */
 
     R0 = script_id;
     R1 = handler;
@@ -21025,16 +21039,15 @@ static void call_script_handler_sub_8115E4C(u32 script_id, u32 handler) {
 
 /* Run the current step of this AI's attack script.
  * ScriptId is a byte offset into the handler table (0, 4 or 8). */
-static void run_ai_script_step(u32 ai_state) {
-    u32 script_id = LD8(ai_state + oAIState_ScriptId);
-    u32 handler = LD32(A_off_8115E60 + script_id);
+static void run_ai_script_step(AIState *ai_state) {
+    u32 script_id = ai_state->ScriptId;
 
-    call_script_handler_sub_8115E4C(script_id, handler);
+    call_script_handler_sub_8115E4C(script_id);
 }
 
 /* ai_dispatchScriptIdTick_8115E4C(r6 = AI state); the other registers pass through to and from the handler */
 Next ai_dispatchScriptIdTick_8115E4C(void) {
-    run_ai_script_step(R6);
+    run_ai_script_step(G(AIState, R6));
     RETURN_TO_CALLER();
 }
 
@@ -21505,16 +21518,16 @@ Next sub_811606A(void) {
 
 /* ── battle_pickPanelNearClosestEnemy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_pickPanelNearClosestEnemy;
+typedef struct { BattleObject *closestEnemy; u32 preservedA, preservedB, preservedC, preservedD; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_pickPanelNearClosestEnemy;
 /* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
 static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_pickPanelNearClosestEnemy call_battleObject_findClosestEnemyBattleObject_80103F8_battle_pickPanelNearClosestEnemy(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(battleObject_findClosestEnemyBattleObject_80103F8);
-    return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_pickPanelNearClosestEnemy){ R0, R4, R5, R6, R7 };
+    return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_pickPanelNearClosestEnemy){ G(BattleObject, R0), R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy;
+typedef struct { u32 paramWord, argsPointer; } call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy call_GetAllianceDependentPanelParamArgs_battle_pickPanelNearClosestEnemy(u32 r3, u32 r5) {
     R3 = r3;
@@ -21523,7 +21536,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNea
     return (call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1; } call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnemy;
+typedef struct { u32 pickedPanelX, pickedPanelY; } call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnemy;
 /* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
 static inline call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnemy call_panelFlagCheck_8015D80_battle_pickPanelNearClosestEnemy(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -21536,26 +21549,27 @@ static inline call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnem
     return (call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnemy){ R0, R1 };
 }
 
-/* Look for a valid panel around the closest opposing battle object. */
-static call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnemy pick_panel_near_closest_enemy_battle_pickPanelNearClosestEnemy(u32 object) {
-    u32 enemyAlliance = LD8(object + oBattleObject_Alliance) ^ 1;
-    u32 enemy = call_battleObject_findClosestEnemyBattleObject_80103F8_battle_pickPanelNearClosestEnemy(
-        enemyAlliance, object).r0;
-    u32 enemyY = LD8(enemy + 0x13);
-    u32 enemyX = LD8(enemy + 0x12);
+/* Look for a valid panel around the closest opposing battle object.
+ * objectAddress is the guest address of object (the callees take addresses). */
+static call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnemy pick_panel_near_closest_enemy_battle_pickPanelNearClosestEnemy(u32 objectAddress, BattleObject *object) {
+    u32 enemyAlliance = object->Alliance ^ 1;
+    BattleObject *enemy = call_battleObject_findClosestEnemyBattleObject_80103F8_battle_pickPanelNearClosestEnemy(
+        enemyAlliance, objectAddress).closestEnemy;
+    u32 enemyY = enemy->PanelY;
+    u32 enemyX = enemy->PanelX;
 
     call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy params =
-        call_GetAllianceDependentPanelParamArgs_battle_pickPanelNearClosestEnemy(A_byte_8116190, object);
+        call_GetAllianceDependentPanelParamArgs_battle_pickPanelNearClosestEnemy(A_byte_8116190, objectAddress);
 
     return call_panelFlagCheck_8015D80_battle_pickPanelNearClosestEnemy(
-        enemyX, enemyY, params.r2, params.r3, A_byte_8116180, object);
+        enemyX, enemyY, params.paramWord, params.argsPointer, A_byte_8116180, objectAddress);
 }
 
 Next battle_pickPanelNearClosestEnemy(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnemy panel = pick_panel_near_closest_enemy_battle_pickPanelNearClosestEnemy(R5);
-    R0 = panel.r0;
-    R1 = panel.r1;
+    call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnemy panel = pick_panel_near_closest_enemy_battle_pickPanelNearClosestEnemy(R5, G(BattleObject, R5));
+    R0 = panel.pickedPanelX;
+    R1 = panel.pickedPanelY;
     R4 = saved4;
     R5 = saved5;
     R6 = saved6, R7 = saved7;

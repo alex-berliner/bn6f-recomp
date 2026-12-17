@@ -5052,39 +5052,44 @@ Next GetGroundmanMinigameGridOffsetsForMap(void) {
 
 /* ── ConvertGroundmanMinigameGridCoordsToMapCoords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_GetGroundmanMinigameGridOffsetsForMap_result_ConvertGroundmanMinigameGridCoordsToMapCoords;
+typedef struct { u32 offset_x; u32 offset_y; } call_GetGroundmanMinigameGridOffsetsForMap_result_ConvertGroundmanMinigameGridCoordsToMapCoords;
 /* register form: generated wrapper: GetGroundmanMinigameGridOffsetsForMap has no typed C interface yet */
 static inline call_GetGroundmanMinigameGridOffsetsForMap_result_ConvertGroundmanMinigameGridCoordsToMapCoords call_GetGroundmanMinigameGridOffsetsForMap_ConvertGroundmanMinigameGridCoordsToMapCoords(void) {
     GUEST_CALL(GetGroundmanMinigameGridOffsetsForMap);
     return (call_GetGroundmanMinigameGridOffsetsForMap_result_ConvertGroundmanMinigameGridCoordsToMapCoords){ R0, R1 };
 }
 
+/* A packed grid cell holds the column in the low byte and the row in the high byte. */
+#define GROUNDMAN_CELL_STRIDE 256   /* packed cell: column + row * stride */
+#define GROUNDMAN_CELL_CENTRE 0x80  /* grid cell index of the grid centre */
+#define MAP_COORD_BIAS 0x10         /* added to each axis after the grid offset is removed */
+
 /* Converts a packed groundman minigame grid cell to map coordinates.
  * The cell arrives as one word: BIOS Div by 256 gives the column (remainder)
- * and the row (quotient). Each is centred on 0x80, scaled by 32, shifted by
- * this map's grid offset, biased by 16, and placed in the upper halfword. */
+ * and the row (quotient). Each is centred on the grid middle, scaled by 32,
+ * shifted by this map's grid offset, biased, and placed in the upper halfword. */
 typedef struct {
     u32 x;
     u32 y;
 } MapCoords;
 
-static MapCoords convert_groundman_grid_to_map(u32 packed) {
-    s32 cell_x = (s32)packed % 256;
-    s32 cell_y = (s32)packed / 256;
+static MapCoords convert_groundman_grid_to_map(u32 packed_cell) {
+    s32 cell_column = (s32)packed_cell % GROUNDMAN_CELL_STRIDE;
+    s32 cell_row = (s32)packed_cell / GROUNDMAN_CELL_STRIDE;
 
-    /* Centre on 0x80 and scale by 32. */
-    u32 x = ((u32)cell_x - 0x80) << 5;
-    u32 y = ((u32)cell_y - 0x80) << 5;
+    /* Centre on the grid middle and scale by 32. */
+    u32 scaled_x = ((u32)cell_column - GROUNDMAN_CELL_CENTRE) << 5;
+    u32 scaled_y = ((u32)cell_row - GROUNDMAN_CELL_CENTRE) << 5;
 
-    /* Subtract this map's grid offset, add 16, and place in the upper halfword. */
-    call_GetGroundmanMinigameGridOffsetsForMap_result_ConvertGroundmanMinigameGridCoordsToMapCoords off = call_GetGroundmanMinigameGridOffsetsForMap_ConvertGroundmanMinigameGridCoordsToMapCoords();
+    /* Subtract this map's grid offset, add the bias, and place in the upper halfword. */
+    call_GetGroundmanMinigameGridOffsetsForMap_result_ConvertGroundmanMinigameGridCoordsToMapCoords grid_offsets = call_GetGroundmanMinigameGridOffsetsForMap_ConvertGroundmanMinigameGridCoordsToMapCoords();
     MapCoords out;
-    out.x = ((x - off.r0) + 0x10) << 16;
-    out.y = ((y - off.r1) + 0x10) << 16;
+    out.x = ((scaled_x - grid_offsets.offset_x) + MAP_COORD_BIAS) << 16;
+    out.y = ((scaled_y - grid_offsets.offset_y) + MAP_COORD_BIAS) << 16;
     return out;
 }
 
-/* ConvertGroundmanMinigameGridCoordsToMapCoords(r0 = packed cell) -> r0 = x, r1 = y, r2 = 0 */
+/* ConvertGroundmanMinigameGridCoordsToMapCoords(packed cell) -> map x, map y; third output is 0 */
 Next ConvertGroundmanMinigameGridCoordsToMapCoords(void) {
     MapCoords coords = convert_groundman_grid_to_map(R0);
     R0 = coords.x;
