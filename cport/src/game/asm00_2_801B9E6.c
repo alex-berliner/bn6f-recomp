@@ -5277,6 +5277,12 @@ Next battle_loadBgTileset_801DE82(void) {
 }
 
 /* ── custGauge_Init_801DED0 ── */
+/* Customization gauge constants. */
+#define CUST_GAUGE_VRAM_ADDR       0x0600C440  /* VRAM address of the gauge tiles */
+#define CUST_GAUGE_TILES_BYTES     0x380       /* size of the gauge tile data in bytes */
+#define CUST_GAUGE_REQUEST_BITS    0x10        /* request bit that marks the gauge for update */
+#define CUST_GAUGE_DISPATCH_MASK   0x10        /* setup-routine mask for the gauge scene */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_cust_gauge(void);
 /* generated wrapper: ClearCustGauge calls its typed function clear_cust_gauge directly (C values, no guest registers) */
@@ -5284,7 +5290,7 @@ static inline void call_ClearCustGauge_custGauge_Init_801DED0(void) {
     clear_cust_gauge();
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0;
+typedef struct { u32 queue_entry, source, dest, size, copy_type; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0 call_QueueEightWordAlignedGFXTransfer_custGauge_Init_801DED0(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -5294,7 +5300,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED
     return (call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_custGauge_Init_801DED0;
+typedef struct { u32 request_bits, request_addr; } call_eStruct2035280_SetRequestBits_801BECC_result_custGauge_Init_801DED0;
 /* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
 static inline call_eStruct2035280_SetRequestBits_801BECC_result_custGauge_Init_801DED0 call_eStruct2035280_SetRequestBits_801BECC_custGauge_Init_801DED0(u32 r0) {
     R0 = r0;
@@ -5302,7 +5308,7 @@ static inline call_eStruct2035280_SetRequestBits_801BECC_result_custGauge_Init_8
     return (call_eStruct2035280_SetRequestBits_801BECC_result_custGauge_Init_801DED0){ R1, R2 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_dispatch_801DA48_result_custGauge_Init_801DED0;
+typedef struct { u32 work_a, work_b, battle_state, work_c, work_d, work_e, work_f, toolkit, work_g, work_h; bool v; } call_dispatch_801DA48_result_custGauge_Init_801DED0;
 /* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
 static inline call_dispatch_801DA48_result_custGauge_Init_801DED0 call_dispatch_801DA48_custGauge_Init_801DED0(u32 r0) {
     R0 = r0;
@@ -5315,11 +5321,11 @@ static inline call_dispatch_801DA48_result_custGauge_Init_801DED0 call_dispatch_
 void custGauge_Init(void) {
     call_ClearCustGauge_custGauge_Init_801DED0();
 
-    /* Copy the gauge tiles (0x380 bytes) into VRAM at 0x0600C440. */
-    call_QueueEightWordAlignedGFXTransfer_custGauge_Init_801DED0(A_custGaugeGfxTiles, 0x600C440, 0x380);
+    /* Copy the gauge tiles into VRAM. */
+    call_QueueEightWordAlignedGFXTransfer_custGauge_Init_801DED0(A_custGaugeGfxTiles, CUST_GAUGE_VRAM_ADDR, CUST_GAUGE_TILES_BYTES);
 
-    call_eStruct2035280_SetRequestBits_801BECC_custGauge_Init_801DED0(0x10);
-    call_dispatch_801DA48_custGauge_Init_801DED0(0x10);
+    call_eStruct2035280_SetRequestBits_801BECC_custGauge_Init_801DED0(CUST_GAUGE_REQUEST_BITS);
+    call_dispatch_801DA48_custGauge_Init_801DED0(CUST_GAUGE_DISPATCH_MASK);
 }
 
 /* custGauge_Init_801DED0: no register results. The callees leave r4-r12 as the

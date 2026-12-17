@@ -195,7 +195,7 @@ Next reqBBS_draw_chatbox(void) {
 
 /* ── reqBBS_813ED40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40;
+typedef struct { u32 result; bool carry, overflow; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40 call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -210,18 +210,17 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40 call_Q
 #define BBS_TRANSFER_SIZE     0x80
 
 /* Queue the BBS graphics at byte_813DEC4 for transfer into the BG tile ID blocks. */
-static void queue_bbs_tile_transfer(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 tileIdBlocks = toolkit->iBGTileIdBlocks_Ptr;
+static void queue_bbs_tile_transfer(void) {
+    u32 tile_id_blocks = eToolkit.iBGTileIdBlocks_Ptr;
 
     call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(A_byte_813DEC4,
-                                          tileIdBlocks + BBS_TILE_BLOCK_OFFSET,
+                                          tile_id_blocks + BBS_TILE_BLOCK_OFFSET,
                                           BBS_TRANSFER_SIZE);
 }
 
-/* reqBBS_813ED40(r10 = toolkit) */
+/* reqBBS_813ED40: queues the BBS graphics for the request board screen */
 Next reqBBS_813ED40(void) {
-    queue_bbs_tile_transfer(R10);
+    queue_bbs_tile_transfer();
     RETURN_TO_CALLER();
 }
 
@@ -2764,7 +2763,7 @@ Next reqBBS_renderSelectedEntry_HeaderText(void) {
 
 /* ── reqBBS_8140588 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588;
+typedef struct { u32 queue_result; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588 call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2774,19 +2773,21 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588 call_Q
     return (call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588){ R3 };
 }
 
+/* Byte offset of the BBS tile block inside the toolkit's iBGTileIdBlocks table. */
+enum { BBS_TILE_BLOCK_TABLE_OFFSET = 0x180 };
+/* Length in bytes of one BBS tile block transfer. */
+enum { BBS_TILE_BLOCK_BYTES = 0x80 };
+
 /* Queue an 8-word-aligned GFX transfer of the BBS tile block from the
- * toolkit's iBGTileIdBlocks pointer, starting 0x180 bytes in, into VRAM
- * source 0x80 bytes long. Source is the byte_813F22C table. */
-static void queue_bbs_tile_block_transfer(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 tile_blocks = toolkit->iBGTileIdBlocks_Ptr;
-    u32 dest = tile_blocks + (6 << 6);   /* 0x180 offset into the block table */
-    call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(A_byte_813F22C, dest, 0x80);
+ * toolkit's iBGTileIdBlocks table into VRAM. Source is the byte_813F22C table. */
+static void queue_bbs_tile_block_transfer(void) {
+    u32 dest = eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_TABLE_OFFSET;
+    call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(A_byte_813F22C, dest, BBS_TILE_BLOCK_BYTES);
 }
 
-/* reqBBS_8140588: r10 = toolkit pointer. Preserves r4-r7 and r5 (the output). */
+/* reqBBS_8140588: queues the BBS tile block transfer for the global toolkit. */
 Next reqBBS_8140588(void) {
-    queue_bbs_tile_block_transfer(R10);
+    queue_bbs_tile_block_transfer();
     RETURN_TO_CALLER();
 }
 
@@ -3785,23 +3786,33 @@ Next reqBBS_clearFlag_8140A0C(void) {
 }
 
 /* ── reqBBS_setFlags_8140A24 ── */
+/* Event word that holds the request-board (BBS) flags. */
+#define BBS_EVENT_WORD 0x16
+/* Range A: first byte flag and entry count (EVENT_1640). */
+#define BBS_RANGE_A_FIRST_FLAG 0x40
+#define BBS_RANGE_A_ENTRY_COUNT 0x40
+/* Range B: first byte flag and entry count (EVENT_16C0). */
+#define BBS_RANGE_B_FIRST_FLAG 0xC0
+#define BBS_RANGE_B_ENTRY_COUNT 0x10
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRangeFromImmediate_result;
+/* The callee leaves these values in its argument and scratch registers; this part does not use them. */
+typedef struct { u32 flag_word, flag_mask, flag_count, flag_cursor, flag_end; } call_SetEventFlagRangeFromImmediate_result;
 /* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagRangeFromImmediate_result call_SetEventFlagRangeFromImmediate(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_SetEventFlagRangeFromImmediate_result call_SetEventFlagRangeFromImmediate(u32 event_word, u32 first_flag, u32 entry_count) {
+    R0 = event_word;
+    R1 = first_flag;
+    R2 = entry_count;
     GUEST_CALL(SetEventFlagRangeFromImmediate);
     return (call_SetEventFlagRangeFromImmediate_result){ R1, R2, R3, R4, R5 };
 }
 
 /* Sets the two event-flag ranges used by the BBS request (EVENT_1640 and EVENT_16C0). */
 static void set_reqbbs_event_flags(void) {
-    /* EVENT_1640: entry 0x16, byte flag 0x40, 0x40 entries */
-    call_SetEventFlagRangeFromImmediate(0x16, 0x40, 0x40);
-    /* EVENT_16C0: entry 0x16, byte flag 0xC0, 0x10 entries */
-    call_SetEventFlagRangeFromImmediate(0x16, 0xC0, 0x10);
+    /* EVENT_1640 */
+    call_SetEventFlagRangeFromImmediate(BBS_EVENT_WORD, BBS_RANGE_A_FIRST_FLAG, BBS_RANGE_A_ENTRY_COUNT);
+    /* EVENT_16C0 */
+    call_SetEventFlagRangeFromImmediate(BBS_EVENT_WORD, BBS_RANGE_B_FIRST_FLAG, BBS_RANGE_B_ENTRY_COUNT);
 }
 
 /* reqBBS_setFlags_8140A24: no result in r0 beyond 0; r1 r2 r3 r5 are left by the callee. */
@@ -3813,7 +3824,7 @@ Next reqBBS_setFlags_8140A24(void) {
 
 /* ── reqBBS_setFlags_8140A40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40;
+typedef struct { u32 entry_idx_after, byte_idx_after, count_after, temp_a, temp_b; } call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40;
 /* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40 call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -3826,13 +3837,15 @@ static inline call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40
 /* Event flag ranges that the request BBS sets on entry (bn6f reqBBS.s). */
 #define EVENT_16F3_ENTRY_IDX 0x16
 #define EVENT_16F3_BYTE_IDX  0xF3
+#define EVENT_16F3_FLAG_COUNT 0xD
 #define EVENT_16C0_ENTRY_IDX 0x16
 #define EVENT_16C0_BYTE_IDX  0xC0
+#define EVENT_16C0_FLAG_COUNT 0x10
 
 /* Sets the EVENT_16F3 range (13 entries) and the EVENT_16C0 range (16 entries). */
 static void set_reqbbs_event_flags_reqBBS_setFlags_8140A40(void) {
-    call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(EVENT_16F3_ENTRY_IDX, EVENT_16F3_BYTE_IDX, 0xD);
-    call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(EVENT_16C0_ENTRY_IDX, EVENT_16C0_BYTE_IDX, 0x10);
+    call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(EVENT_16F3_ENTRY_IDX, EVENT_16F3_BYTE_IDX, EVENT_16F3_FLAG_COUNT);
+    call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(EVENT_16C0_ENTRY_IDX, EVENT_16C0_BYTE_IDX, EVENT_16C0_FLAG_COUNT);
 }
 
 /* reqBBS_setFlags_8140A40: returns 0 in r0. The callee leaves r1 r2 r3 r5 as they are. */

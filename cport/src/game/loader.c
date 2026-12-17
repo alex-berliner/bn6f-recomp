@@ -2986,7 +2986,11 @@ Next HomePages_UnkFunction_806c4b0(void) {
 
 /* ── homePages_loadGfxAnimAndSetFlag16F1_806C4F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
+/* Working values LoadGFXAnim leaves behind; the caller does not read them. */
+typedef struct {
+    u32 load_status, source_cursor, tile_count, vram_offset, palette_index,
+        anim_entry, frame_counter, toolkit, dest_addr, scratch;
+} call_LoadGFXAnim_result;
 /* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
 static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
     R0 = r0;
@@ -2994,7 +2998,11 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
     return (call_LoadGFXAnim_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C4F8;
+/* Working values SetEventFlagFromImmediate leaves behind; the caller does not read them. */
+typedef struct {
+    u32 flag_group, flag_index, flag_addr;
+    bool z, n, c, v;
+} call_SetEventFlagFromImmediate_result_sub_806C4F8;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806C4F8 call_SetEventFlagFromImmediate_sub_806C4F8(u32 r0, u32 r1) {
     R0 = r0;
@@ -3006,19 +3014,22 @@ static inline call_SetEventFlagFromImmediate_result_sub_806C4F8 call_SetEventFla
 #define EVENT_16F1_GROUP 0x16
 #define EVENT_16F1_INDEX 0xF1
 
+/* The caller mode and step that skip the whole load. */
+#define SKIP_LOAD_MODE 1
+#define SKIP_LOAD_STEP 2
+
 /* Load the GFX animation script at off_806C1C4 and set event flag 0x16F1,
- * unless the caller passes (mode 1, step 2), in which case nothing happens.
- * Registers left by the callees (r1-r3, r8-r11) remain as the original
- * leaves them, because the wrapper calls set them directly. */
+ * unless the caller passes (SKIP_LOAD_MODE, SKIP_LOAD_STEP), in which case nothing happens.
+ * The values the callees leave behind are not used here; the wrappers keep them as the original does. */
 static void load_anim_and_set_flag_16F1(u32 mode, u32 step) {
-    if (mode == 1 && step == 2)
+    if (mode == SKIP_LOAD_MODE && step == SKIP_LOAD_STEP)
         return;
 
     call_LoadGFXAnim(A_off_806C1C4);
     call_SetEventFlagFromImmediate_sub_806C4F8(EVENT_16F1_GROUP, EVENT_16F1_INDEX);
 }
 
-/* homePages_loadGfxAnimAndSetFlag16F1_806C4F8(r0 = mode, r1 = step) */
+/* homePages_loadGfxAnimAndSetFlag16F1_806C4F8(mode, step) */
 Next homePages_loadGfxAnimAndSetFlag16F1_806C4F8(void) {
     load_anim_and_set_flag_16F1(R0, R1);
     RETURN_TO_CALLER();

@@ -4588,7 +4588,7 @@ Next sub_8027A84(void) {
 
 /* ── screenFadeWaitStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result;
+typedef struct { u32 fadeArg; u32 fadeOut2; u32 fadeOut3; u32 objectPtr; bool c, v; } call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
@@ -4597,25 +4597,29 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     return (call_SetScreenFade_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* screenFadeWaitStep: advances the fade counter at [base+0x40] by one each call.
- * Once it reaches 16, resets the counter, starts SetScreenFade(4, 0x20), and sets
- * the halfword at [base+2] to 8. Returns base (r5), as the callee left it. */
-static u32 screen_fade_wait_step(u32 base) {
-    u32 steps = LD32(base + 0x40) + 1;
-    ST32(base + 0x40, steps);
-    if ((s32)steps < 0x10)
-        return base;
+enum {
+    FADE_WAIT_FRAMES_screenFadeWaitStep = 16,
+    WAIT_FADE_ID = 4,
+    WAIT_FADE_PARAM = 0x20,
+    STATE_PHASE_AFTER_FADE = 8,
+};
 
-    ST32(base + 0x40, 0);
-    call_SetScreenFade_result fade = call_SetScreenFade(4, 0x20);
-    base = fade.r5;                 /* the original stores through the r5 the callee left */
-    ST16(base + 2, 8);
-    return base;
+/* Advances the frame counter by one each call. Once it reaches 16 frames, resets
+ * the counter, starts a screen fade and moves the state phase on.
+ * The state pointer is untouched; the fade routine leaves it in place. */
+static void screen_fade_wait_step(BattleState *state) {
+    state->ChipUseFrameCounter++;
+    if ((s32)state->ChipUseFrameCounter < FADE_WAIT_FRAMES_screenFadeWaitStep)
+        return;
+
+    state->ChipUseFrameCounter = 0;
+    call_SetScreenFade(WAIT_FADE_ID, WAIT_FADE_PARAM);
+    state->StatePhaseAndInitFlag = STATE_PHASE_AFTER_FADE;
 }
 
-/* screenFadeWaitStep(r5 = base) -> r5 */
+/* screenFadeWaitStep(r5 = battle state); the pointer register stays as the callee left it */
 Next screenFadeWaitStep(void) {
-    R5 = screen_fade_wait_step(R5);
+    screen_fade_wait_step(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

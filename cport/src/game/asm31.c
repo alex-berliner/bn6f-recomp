@@ -11492,7 +11492,7 @@ Next battle_spawnType14Object(void) {
 
 /* ── battle_spawnPanelElementCollisionRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5; } call_object_spawnDimmingCollisionRegion_result_battle_spawnPanelElementCollisionRegion;
+typedef struct { u32 region_object, region_slot; } call_object_spawnDimmingCollisionRegion_result_battle_spawnPanelElementCollisionRegion;
 /* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
 static inline call_object_spawnDimmingCollisionRegion_result_battle_spawnPanelElementCollisionRegion call_object_spawnDimmingCollisionRegion_battle_spawnPanelElementCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -11512,9 +11512,9 @@ static inline call_object_spawnDimmingCollisionRegion_result_battle_spawnPanelEl
 #define PANEL_ELEMENT_REGION_FLAGS  0x3
 
 /* Spawn a dimming-attack collision region on the object's panel, carrying the
- * object's element and damage. */
-static void spawn_panel_element_collision_region(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * object's element and damage. The object's address is passed on as the
+ * region's owner. */
+static void spawn_panel_element_collision_region(BattleObject *object, u32 object_addr) {
     u32 panel_x = object->PanelX;
     u32 panel_y = object->PanelY;
     u32 element = object->Element;
@@ -11530,7 +11530,7 @@ static void spawn_panel_element_collision_region(u32 object_addr) {
 Next battle_spawnPanelElementCollisionRegion(void) {
     /* r4, r6 and r7 carry arguments to the callee but are preserved for our caller */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_panel_element_collision_region(R5);
+    spawn_panel_element_collision_region(G(BattleObject, R5), R5);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -19173,7 +19173,7 @@ Next battle_slideToOwnPanelSetup(void) {
 
 /* ── battle_spawnOwnPanelAttackRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_object_spawnDimmingCollisionRegion_result_battle_spawnOwnPanelAttackRegion;
+typedef struct { u32 region; } call_object_spawnDimmingCollisionRegion_result_battle_spawnOwnPanelAttackRegion;
 /* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
 static inline call_object_spawnDimmingCollisionRegion_result_battle_spawnOwnPanelAttackRegion call_object_spawnDimmingCollisionRegion_battle_spawnOwnPanelAttackRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -19190,27 +19190,28 @@ static inline call_object_spawnDimmingCollisionRegion_result_battle_spawnOwnPane
 
 /* Collision parameters for the region, passed through to the spawner */
 #define OWN_PANEL_REGION_FLAGS  0x15050A01  /* meaning of the individual bytes not identified */
-#define OWN_PANEL_REGION_PARAM  3           /* r7 argument of the spawner */
+#define OWN_PANEL_REGION_PARAM  3           /* last argument of the spawner */
 
 /* Spawn a dimming attack's collision region on the panel the object is standing on,
- * carrying the object's element and damage. Returns the r5 the spawner leaves behind. */
-static u32 spawn_own_panel_attack_region(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * carrying the object's element and damage. Returns the spawned region. */
+static u32 spawn_own_panel_attack_region(BattleObject *object) {
     u32 panel_x = object->PanelX;
     u32 panel_y = object->PanelY;
     u32 element = object->Element;
     /* damage and stamina damage counter disabler, read as one word */
     u32 damage = object->DamageAndStaminaDamageCounterDisabler;
+    /* guest address of the object, which the spawner takes as its owner argument */
+    u32 object_addr = (u32)(uintptr_t)object;
 
     return call_object_spawnDimmingCollisionRegion_battle_spawnOwnPanelAttackRegion(
         panel_x, panel_y, element, 0,
-        OWN_PANEL_REGION_FLAGS, object_addr, damage, OWN_PANEL_REGION_PARAM).r5;
+        OWN_PANEL_REGION_FLAGS, object_addr, damage, OWN_PANEL_REGION_PARAM).region;
 }
 
 /* battle_spawnOwnPanelAttackRegion(r5 = battle object) -> r5; r4, r6, r7 preserved */
 Next battle_spawnOwnPanelAttackRegion(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R5 = spawn_own_panel_attack_region(R5);
+    R5 = spawn_own_panel_attack_region(G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -21607,7 +21608,7 @@ Next snakearmRelatedObject_action0x0_80BC920(void) {
 
 /* ── snakearmRelatedObject_action0x4_80BC958 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958;
+typedef struct { u32 hp, object; } call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958;
 /* register form: generated wrapper: GetRelatedObject1HP has no typed C interface yet */
 static inline call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958 call_GetRelatedObject1HP_snakearmRelatedObject_action0x4_80BC958(u32 r5) {
     R5 = r5;
@@ -21628,27 +21629,23 @@ enum {
 };
 
 /* Keep the sprite updating while the related object is alive; once its HP is 0,
- * switch this object to its destroy action.
- * Returns the caller's object pointer, which the original saves and restores
- * around the calls. */
-static u32 snakearm_related_update(u32 object) {
-    call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958 related = call_GetRelatedObject1HP_snakearmRelatedObject_action0x4_80BC958(object);
-    u32 self = related.r5; /* r5 as the HP lookup leaves it */
+ * switch this object to its destroy action. The object itself is left unchanged. */
+static void snakearm_related_update(BattleObject *object) {
+    call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958 related =
+        call_GetRelatedObject1HP_snakearmRelatedObject_action0x4_80BC958((u32)(uintptr_t)object);
 
-    if (related.r0 != 0) {
-        call_UpdateBattleObjectSpriteIfStatusPermits_snakearmRelatedObject_action0x4_80BC958(self);
+    if (related.hp != 0) {
+        call_UpdateBattleObjectSpriteIfStatusPermits_snakearmRelatedObject_action0x4_80BC958((u32)(uintptr_t)object);
     } else {
-        ST8(self + oBattleObject_CurAnim, SNAKEARM_ANIM_DESTROY);
-        ST8(self + oBattleObject_CurAction, SNAKEARM_ACTION_DESTROY);
-        ST8(self + oBattleObject_CurPhase, 0);
+        object->CurAnim = SNAKEARM_ANIM_DESTROY;
+        object->CurAction = SNAKEARM_ACTION_DESTROY;
+        object->CurPhase = 0;
     }
-
-    return object;
 }
 
-/* snakearmRelatedObject_action0x4_80BC958(r5 = battle object) -> r5 (unchanged) */
+/* snakearmRelatedObject_action0x4_80BC958(battle object in, unchanged) */
 Next snakearmRelatedObject_action0x4_80BC958(void) {
-    R5 = snakearm_related_update(R5);
+    snakearm_related_update(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

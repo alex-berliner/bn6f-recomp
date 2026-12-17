@@ -2083,7 +2083,7 @@ Next GetMaxAndCurHPForCurPETNavi_80010D4(void) {
 
 /* ── pet_clampNaviStatToCap_80010EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result;
+typedef struct { u32 stat_value, extra_output; } call_GetCurPETNaviStatsHword_result;
 /* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
 static inline call_GetCurPETNaviStatsHword_result call_GetCurPETNaviStatsHword(u32 r0, u32 r1) {
     R0 = r0;
@@ -2092,7 +2092,7 @@ static inline call_GetCurPETNaviStatsHword_result call_GetCurPETNaviStatsHword(u
     return (call_GetCurPETNaviStatsHword_result){ R0, R3 };
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_SetCurPETNaviStatsHword_result;
+typedef struct { u32 result_a, result_b, result_c; bool carry, overflow; } call_SetCurPETNaviStatsHword_result;
 /* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
 static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2102,14 +2102,19 @@ static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u
     return (call_SetCurPETNaviStatsHword_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Caps stat 0x42 of the navi at the value passed in (signed compare), then
- * stores the result as stat 0x40. The saved registers r4-r7 are restored by the
- * original's pop, so nothing is returned. */
+/* Navi stat IDs: the clamped stat is written, and its cap is read from the stat beside it. */
+enum {
+    NAVI_STAT_CLAMPED = 0x40,   /* stat: value being clamped and stored */
+    NAVI_STAT_CAP     = 0x42,   /* stat: cap for NAVI_STAT_CLAMPED */
+};
+
+/* Caps the requested value at the navi's cap stat (signed compare), then
+ * stores the result as the clamped stat. Nothing is returned. */
 void cap_navi_stat_and_store(u32 navi, u32 value) {
-    u32 limit = call_GetCurPETNaviStatsHword(navi, 0x42).r0;
+    u32 limit = call_GetCurPETNaviStatsHword(navi, NAVI_STAT_CAP).stat_value;
     if ((s32)value > (s32)limit)
         value = limit;
-    call_SetCurPETNaviStatsHword(navi, 0x40, value);
+    call_SetCurPETNaviStatsHword(navi, NAVI_STAT_CLAMPED, value);
 }
 
 /* pet_clampNaviStatToCap_80010EC(r0 = navi, r1 = value) */

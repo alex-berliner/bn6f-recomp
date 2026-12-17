@@ -669,9 +669,10 @@ static u32 run_npc_command(u32 npc, u32 script) {
 }
 
 /* Run an NPC's primary animation script until it sets TerminateScript or the
- * script's command handlers stop it. Each command handler advances the cursor. */
-static void run_npc_primary_script(u32 npc_addr) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+ * script's command handlers stop it. Each command handler advances the cursor.
+ * npc_addr is the guest address of the object, which the command handlers need;
+ * npc is the same object viewed as a struct. */
+static void run_npc_primary_script(u32 npc_addr, OverworldNPCObject *npc) {
     while (npc->TerminateScript_19 == 0) {
         u32 script = npc->AnimationScriptPtr;
         u32 next_script = run_npc_command(npc_addr, script);
@@ -681,7 +682,7 @@ static void run_npc_primary_script(u32 npc_addr) {
 
 /* npc_runPrimaryScript_809ebdc: r5 = NPC object; returns with r2, r5, r10, r11 as left by the handlers. */
 Next npc_runPrimaryScript_809ebdc(void) {
-    run_npc_primary_script(R5);
+    run_npc_primary_script(R5, G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2332,7 +2333,7 @@ static inline u32 call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(
     return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
-typedef struct { u32 r0; } call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_mystery_data_taken;
+typedef struct { u32 result; } call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_mystery_data_taken;
 /* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
 static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_mystery_data_taken call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken(u32 r5) {
     R5 = r5;
@@ -2340,28 +2341,32 @@ static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_mystery_
     return (call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_mystery_data_taken){ R0 };
 }
 
+/* Size of the wait_mystery_data_taken script command in bytes:
+ * the opcode followed by the 16-bit mystery data id. */
+enum { WAIT_MYSTERY_DATA_TAKEN_COMMAND_BYTES = 3 };
+
 /* NPCCommand_wait_mystery_data_taken (0x0809F338): put the NPC into the
  * "wait for mystery data to be taken" state, record the mystery data id
  * that follows the opcode, disable the NPC's script, and advance the
- * script position past this 3-byte command. Returns the new script position. */
-static u32 npc_command_wait_mystery_data_taken(u32 npc, u32 script_pos) {
+ * script position past this command. Returns the new script position. */
+static u32 npc_command_wait_mystery_data_taken(OverworldNPCObject *npc, u32 script_pos) {
     u32 mystery_data_id;
 
-    ST8(npc + oOverworldNPCObject_CurAction, MOVEMENT_FLAG_WAIT_MYSTERY_DATA_TAKEN);
-    ST16(npc + oOverworldNPCObject_MovementFlag_0a_Unk_0b, 0);
+    npc->CurAction = MOVEMENT_FLAG_WAIT_MYSTERY_DATA_TAKEN;
+    npc->MovementFlag_0a_Unk_0b = 0;
 
     /* The mystery data id is a halfword in the script right after the opcode. */
     mystery_data_id = call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(script_pos + 1);
-    ST32(npc + oOverworldNPCObject_MysteryDataId, mystery_data_id);
+    npc->MysteryDataId = mystery_data_id;
 
-    call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken(npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken((u32)(uintptr_t)npc);
 
-    return script_pos + 3;
+    return script_pos + WAIT_MYSTERY_DATA_TAKEN_COMMAND_BYTES;
 }
 
 /* NPCCommand_wait_mystery_data_taken: r5 = NPC object, r6 = script position -> r6 */
 Next NPCCommand_wait_mystery_data_taken(void) {
-    R6 = npc_command_wait_mystery_data_taken(R5, R6);
+    R6 = npc_command_wait_mystery_data_taken(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 

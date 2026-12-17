@@ -2622,14 +2622,14 @@ Next owPlayer_setS200ace0_fixedAnimationSelect_809e13c(void) {
 
 /* ── owPlayer_RequestFixedAnimation_809E14C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result;
+typedef struct { u32 busyState; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result;
 /* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
 static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result call_owPlayer_isBusyOrCutsceneActive_809E462(void) {
     GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
     return (call_owPlayer_isBusyOrCutsceneActive_809E462_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C;
+typedef struct { u32 flagStatus, flagResult; } call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(u32 r0, u32 r1) {
     R0 = r0;
@@ -2638,22 +2638,31 @@ static inline call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimati
     return (call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C){ R1, R3 };
 }
 
+/* Event flag EVENT_1719, passed to SetEventFlagFromImmediate as two bytes */
+enum {
+    EVENT_1719_FLAG_HIGH_BYTE = 0x17,
+    EVENT_1719_FLAG_LOW_BYTE = 0x19,
+};
+
 /* Ask the player to play a fixed animation. If the player is idle, store the
  * animation as the selected fixed animation and raise EVENT_1719. Otherwise
- * queue it as pending. r3 is returned unchanged on the pending path. */
-static u32 request_fixed_animation(u32 animationId, u32 r3_in) {
-    u32 r3_out = r3_in;
+ * keep it as pending. passthroughValue is returned unchanged on the pending path. */
+u32 request_fixed_animation(u32 animationId, u32 passthroughValue) {
+    u32 resultValue = passthroughValue;
 
     if (call_owPlayer_isBusyOrCutsceneActive_809E462().z) {
         /* Not busy or in a cutscene: select the animation and set the event flag */
-        ST8(A_eStruct200ace0 + oS200ace0_owPlayerFixedAnimationSelect_02, animationId);
-        r3_out = call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(0x17, 0x19).r3;
+        eStruct200ace0.owPlayerFixedAnimationSelect_02 = animationId;
+        resultValue = call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(
+            EVENT_1719_FLAG_HIGH_BYTE, EVENT_1719_FLAG_LOW_BYTE).flagResult;
     } else {
-        /* Busy: keep the request until the player is free */
-        ST8(A_eStruct200ace0 + oS200ace0_PendingFixedAnimationId, animationId);
+        /* Busy: keep the request until the player is free. The original stores
+         * only the low byte of the 32-bit pending slot, so the upper bytes are kept. */
+        eStruct200ace0.PendingFixedAnimationId =
+            (eStruct200ace0.PendingFixedAnimationId & ~0xFF) | (animationId & 0xFF);
     }
 
-    return r3_out;
+    return resultValue;
 }
 
 /* owPlayer_RequestFixedAnimation_809E14C: r0 = animation id, r10 = context.

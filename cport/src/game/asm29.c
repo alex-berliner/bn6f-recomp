@@ -15073,8 +15073,13 @@ Next ow_startLogoutEffect(void) {
 }
 
 /* ── sprite_frameTickMarkState8_80A9F30 ── */
+/* Frame flag: when set, the object is marked for this frame. */
+#define FRAME_FLAG_MARK_OBJECT 0x80
+/* Object state written when the object is marked. */
+#define OBJECT_STATE_MARKED 8
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_sprite_getFrameParameters_result_sub_80A9F30;
+typedef struct { u32 frame_flags; } call_sprite_getFrameParameters_result_sub_80A9F30;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_sub_80A9F30 call_sprite_getFrameParameters_sub_80A9F30(u32 r5) {
     R5 = r5;
@@ -15082,7 +15087,7 @@ static inline call_sprite_getFrameParameters_result_sub_80A9F30 call_sprite_getF
     return (call_sprite_getFrameParameters_result_sub_80A9F30){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_sub_80A9F30;
+typedef struct { u32 word0, word1, word2, word3; bool z, n, c, v; } call_sprite_update_result_sub_80A9F30;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_sub_80A9F30 call_sprite_update_sub_80A9F30(u32 r5) {
     R5 = r5;
@@ -15090,28 +15095,25 @@ static inline call_sprite_update_result_sub_80A9F30 call_sprite_update_sub_80A9F
     return (call_sprite_update_result_sub_80A9F30){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Per-frame sprite work for the object whose pointer is in r5:
- *  - sprite_getFrameParameters reports the current animation frame's parameters;
- *    when bit 0x80 is set, the game writes 8 into the object's flag byte at +8.
- *  - sprite_update then advances the sprite animator.
- * r2/r3 (and the condition flags) are simply whatever sprite_update leaves
- * behind; the wrapper call already places them in the register file.
- * r8's exit value is the value it had on entry -- the original saves it around
- * the calls and restores it afterwards -- so it is passed through unchanged. */
-static u32 sprite_frame_tick(u32 obj, u32 r8_entry) {
-    u32 frame_params = call_sprite_getFrameParameters_sub_80A9F30(obj).r0;
+/* Per-frame sprite work for one object:
+ *  - read the current animation frame's flags; when the mark flag is set,
+ *    the object's state becomes OBJECT_STATE_MARKED;
+ *  - then advance the sprite animator.
+ * The sprite animator's leftover results are not used here. */
+static void sprite_frame_tick(BattleObject *obj) {
+    u32 frame_flags = call_sprite_getFrameParameters_sub_80A9F30((u32)obj).frame_flags;
 
-    if ((frame_params & 0x80) != 0)
-        ST8(obj + 8, 8);              /* mark the object for this frame */
+    if ((frame_flags & FRAME_FLAG_MARK_OBJECT) != 0)
+        obj->CurState = OBJECT_STATE_MARKED;
 
-    call_sprite_update_sub_80A9F30(obj);
-    return r8_entry;                  /* r8 restored to its entry value */
+    call_sprite_update_sub_80A9F30((u32)obj);
 }
 
-/* sprite_frameTickMarkState8_80A9F30(r5 = object pointer) -> r2 r3 from sprite_update, r8 unchanged */
+/* sprite_frameTickMarkState8_80A9F30(object pointer in the object register) -> no results; the saved register is restored */
 Next sprite_frameTickMarkState8_80A9F30(void) {
-    u32 r8_out = sprite_frame_tick(R5, R8);
-    R8 = r8_out;
+    u32 preserved_r8 = R8;
+    sprite_frame_tick(G(BattleObject, R5));
+    R8 = preserved_r8;
     RETURN_TO_CALLER();
 }
 
