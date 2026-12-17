@@ -2694,7 +2694,7 @@ Next object_clearFlag2(void) {
 
 /* ── object_getFlag2 ── */
 /* Returns the ObjectFlags2 word of the collision data attached to a battle object. */
-static u32 get_object_flags2(u32 object) {
+u32 get_object_flags2(u32 object) {
     u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
     return LD32(collision_data + oCollisionData_ObjectFlags2);
 }

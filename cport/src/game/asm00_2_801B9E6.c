@@ -361,15 +361,16 @@ Next battle_object_postAction4CheckClearFlags_801BA92(void) {
 }
 
 /* ── battle_checkObjectAction6Flag_801BABE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
-static inline u32 call_object_getFlag2(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag2);
-    return R0;
+u32 get_object_flags2(u32 object);
+/* generated wrapper: object_getFlag2 calls its typed function get_object_flags2 directly (C values, no guest registers) */
+static inline u32 call_object_getFlag2(u32 object) {
+    return get_object_flags2(object);
 }
 
-typedef struct { u32 r3; } call_battleObject_clearHitFlags_801A29A_result;
+typedef struct {
+    u32 hitState;
+} call_battleObject_clearHitFlags_801A29A_result;
+
 /* register form: generated wrapper: battleObject_clearHitFlags_801A29A has no typed C interface yet */
 static inline call_battleObject_clearHitFlags_801A29A_result call_battleObject_clearHitFlags_801A29A(u32 r5) {
     R5 = r5;
@@ -377,30 +378,34 @@ static inline call_battleObject_clearHitFlags_801A29A_result call_battleObject_c
     return (call_battleObject_clearHitFlags_801A29A_result){ R3 };
 }
 
-/* Check whether the object's current action is action 6 and, if so, whether its
- * flag 2 is set. Action 6 with flag 2 set clears the object's hit flags.
- * Returns 0 if the action is not 6, 1 if it is 6 but flag 2 is clear,
- * and 2 if it is 6, flag 2 was set, and the hit flags were cleared. */
-static u32 check_object_action6_flag(u32 object) {
-    u32 current_action;
-    u32 flags;
+enum {
+    HIT_CLEAR_REQUIRED_ACTION = 6,
+    ACTION6_CLEAR_HIT_MASK = 0x02,
+    ACTION6_INACTIVE = 0,
+    ACTION6_FLAG_CLEAR = 1,
+    ACTION6_HIT_CLEARED = 2
+};
 
-    current_action = LD8(object + oBattleObject_CurAction);
-    if (current_action != 6)
-        return 0;
+/* Clear the object's hit state when action 6 has the required collision flag. */
+static u32 check_object_action6_flag(BattleObject *object, u32 objectAddress,
+                                     u32 *returnedObject) {
+    *returnedObject = objectAddress;
 
-    flags = call_object_getFlag2(object);
-    if ((flags & 2) == 0)
-        return 1;
+    if (object->CurAction != HIT_CLEAR_REQUIRED_ACTION)
+        return ACTION6_INACTIVE;
 
-    call_battleObject_clearHitFlags_801A29A(object);
-    return 2;
+    u32 flags = call_object_getFlag2(objectAddress);
+    if ((flags & ACTION6_CLEAR_HIT_MASK) == 0)
+        return ACTION6_FLAG_CLEAR;
+
+    call_battleObject_clearHitFlags_801A29A(objectAddress);
+    return ACTION6_HIT_CLEARED;
 }
 
-/* battle_checkObjectAction6Flag_801BABE(r5 = object) -> r0 = result.
- * r4 is restored by the original's pop, so it is left untouched here. */
 Next battle_checkObjectAction6Flag_801BABE(void) {
-    R0 = check_object_action6_flag(R5);
+    u32 returnedObject;
+    R0 = check_object_action6_flag(G(BattleObject, R5), R5, &returnedObject);
+    R5 = returnedObject;
     RETURN_TO_CALLER();
 }
 

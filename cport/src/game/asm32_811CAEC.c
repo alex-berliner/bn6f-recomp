@@ -2053,6 +2053,144 @@ Next battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_dispatchGuiSpriteSubstate_811E57C ── */
+static void call_gui_sprite_handler(u32 handler, u32 substate) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = substate;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void dispatch_gui_sprite_substate(u32 sprite) {
+    /* The substate is a byte offset into the handler table. */
+    u8 substate = LD8(sprite + 8);
+    u32 handler = LD32(A_off_811E590 + substate);
+    call_gui_sprite_handler(handler, substate);
+}
+
+Next battleObject_dispatchGuiSpriteSubstate_811E57C(void) {
+    dispatch_gui_sprite_substate(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── initGuiTopRightSprite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_initGuiTopRightSprite;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result_initGuiTopRightSprite call_initGuiSprite_8002770_initGuiTopRightSprite(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result_initGuiTopRightSprite){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_initGuiTopRightSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_initGuiTopRightSprite;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_initGuiTopRightSprite call_sprite_loadAnimationData_initGuiTopRightSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_initGuiTopRightSprite){ R2, R4, R5 };
+}
+
+typedef struct { u32 r1; } call_sprite_noShadow_result_initGuiTopRightSprite;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_initGuiTopRightSprite call_sprite_noShadow_initGuiTopRightSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_initGuiTopRightSprite){ R1 };
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_initGuiTopRightSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_initGuiTopRightSprite;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_initGuiTopRightSprite call_sprite_setSubEntryPaletteBank_800304A_initGuiTopRightSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_initGuiTopRightSprite){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_initGuiTopRightSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_initGuiTopRightSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_initGuiTopRightSprite;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_initGuiTopRightSprite call_sprite_setPriority_8002E14_initGuiTopRightSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_initGuiTopRightSprite){ R2 };
+}
+
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_initGuiTopRightSprite;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_initGuiTopRightSprite call_sprite_setCoordinates_initGuiTopRightSprite(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_initGuiTopRightSprite){ R3 };
+}
+
+typedef struct { u32 r2, r3, r5; } call_gui_tickTopRightSprite_811E5EC_result;
+/* register form: generated wrapper: gui_tickTopRightSprite_811E5EC has no typed C interface yet */
+static inline call_gui_tickTopRightSprite_811E5EC_result call_gui_tickTopRightSprite_811E5EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(gui_tickTopRightSprite_811E5EC);
+    return (call_gui_tickTopRightSprite_811E5EC_result){ R2, R3, R5 };
+}
+
+static void init_gui_top_right_sprite(u32 initArg, u32 sprite) {
+    ST8(sprite, 0x23);
+    sprite = call_initGuiSprite_8002770_initGuiTopRightSprite(0x3A, initArg, sprite).r5;
+
+    /* Load the initial animation without a shadow. */
+    call_sprite_setAnimation_initGuiTopRightSprite(0, sprite);
+    sprite = call_sprite_loadAnimationData_initGuiTopRightSprite(sprite).r5;
+    call_sprite_noShadow_initGuiTopRightSprite(sprite);
+
+    /* Set up the sprite's graphics, palette and display priority. */
+    call_slotList_storeHalfwordAndClearField_800306C_initGuiTopRightSprite(0x280, sprite);
+    call_sprite_setSubEntryPaletteBank_800304A_initGuiTopRightSprite(10, sprite);
+    call_sprite_setPalette_initGuiTopRightSprite(0, sprite);
+    call_sprite_setSubRecordFieldA_8003060_initGuiTopRightSprite(0, sprite);
+    call_sprite_setPriority_8002E14_initGuiTopRightSprite(0, sprite);
+    call_sprite_setCoordinates_initGuiTopRightSprite(216, 14, sprite);
+
+    /* Enter the active state and run the first update. */
+    ST8(sprite + 8, 4);
+    call_gui_tickTopRightSprite_811E5EC(sprite);
+}
+
+Next initGuiTopRightSprite(void) {
+    init_gui_top_right_sprite(R1, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_resetToCenter ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */

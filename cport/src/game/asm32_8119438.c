@@ -4696,6 +4696,113 @@ Next object_dispatchStateHandler(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_initCenteredSprite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_object_initCenteredSprite;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result_object_initCenteredSprite call_initGuiSprite_8002770_object_initCenteredSprite(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result_object_initCenteredSprite){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_object_initCenteredSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_initCenteredSprite;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_object_initCenteredSprite call_sprite_loadAnimationData_object_initCenteredSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_object_initCenteredSprite){ R2, R4, R5 };
+}
+
+typedef struct { u32 r1; } call_sprite_noShadow_result_object_initCenteredSprite;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_object_initCenteredSprite call_sprite_noShadow_object_initCenteredSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_object_initCenteredSprite){ R1 };
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_object_initCenteredSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_object_initCenteredSprite;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_object_initCenteredSprite call_sprite_setSubEntryPaletteBank_800304A_object_initCenteredSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_object_initCenteredSprite){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_object_initCenteredSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_object_initCenteredSprite;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_object_initCenteredSprite call_sprite_setPriority_8002E14_object_initCenteredSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_object_initCenteredSprite){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_object_initCenteredSprite(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r2, r3, r5; } call_object_updateSpriteTimerState8_result;
+/* register form: generated wrapper: object_updateSpriteTimerState8 has no typed C interface yet */
+static inline call_object_updateSpriteTimerState8_result call_object_updateSpriteTimerState8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpriteTimerState8);
+    return (call_object_updateSpriteTimerState8_result){ R2, R3, R5 };
+}
+
+static void init_centered_sprite(u32 object, u32 spriteParam) {
+    ST8(object, 0x23);
+    call_initGuiSprite_8002770_object_initCenteredSprite(0x3D, spriteParam, object);
+    call_sprite_setAnimation_object_initCenteredSprite(4, object);
+    call_sprite_loadAnimationData_object_initCenteredSprite(object);
+    call_sprite_noShadow_object_initCenteredSprite(object);
+
+    call_slotList_storeHalfwordAndClearField_800306C_object_initCenteredSprite(0x3C0, object);
+    call_sprite_setSubEntryPaletteBank_800304A_object_initCenteredSprite(15, object);
+    call_sprite_setSubRecordFieldA_8003060_object_initCenteredSprite(0, object);
+    call_sprite_setPriority_8002E14_object_initCenteredSprite(1, object);
+
+    /* Center horizontally before reusing the Y coordinate field as a timer. */
+    call_sprite_setCoordinates_object_initCenteredSprite(120, LD32(object + 4), object);
+    ST8(object + 8, 4);
+    ST8(object + 4, 16);
+    call_object_updateSpriteTimerState8(object);
+}
+
+Next object_initCenteredSprite(void) {
+    init_centered_sprite(R5, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_updateSpriteTimerState8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 SpriteStatus, SpriteFrame, SpriteTempA, SpriteStructPtr, Object; } call_sprite_update_result_object_updateSpriteTimerState8;
@@ -5221,6 +5328,32 @@ static void update_object_sprite(u32 object) {
 /* sprite_updateCurrentObject_811C298(r5 = object) */
 Next sprite_updateCurrentObject_811C298(void) {
     update_object_sprite(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_setCoordinatesFromTable ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_sprite_setCoordinatesFromTable;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sprite_setCoordinatesFromTable call_sprite_setCoordinates_sprite_setCoordinatesFromTable(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sprite_setCoordinatesFromTable){ R3 };
+}
+
+/* Position the sprite relative to (176, 64) using the selected offset pair. */
+static void set_sprite_coordinates_from_table(u32 index, u32 sprite) {
+    u32 entry = A_byte_811C460 + index * 4;
+    s32 x = LDS16(entry) + 0xB0;
+    s32 y = LDS16(entry + 2) + 0x40;
+
+    call_sprite_setCoordinates_sprite_setCoordinatesFromTable(x, y, sprite);
+}
+
+Next sprite_setCoordinatesFromTable(void) {
+    set_sprite_coordinates_from_table(R0, R5);
     RETURN_TO_CALLER();
 }
 

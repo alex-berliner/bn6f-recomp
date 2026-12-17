@@ -242,12 +242,10 @@ Next subsystem_launchBBS(void) {
 
 /* ── subsystem_launchReqBBS ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_reqBBS_init_s_2005780_result;
-/* register form: generated wrapper: reqBBS_init_s_2005780 has no typed C interface yet */
-static inline call_reqBBS_init_s_2005780_result call_reqBBS_init_s_2005780(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_init_s_2005780);
-    return (call_reqBBS_init_s_2005780_result){ R2 };
+u32 reqBBS_reset_gui_for_entry(u32 index);
+/* generated wrapper: reqBBS_init_s_2005780 calls its typed function reqBBS_reset_gui_for_entry directly (C values, no guest registers) */
+static inline void call_reqBBS_init_s_2005780(u32 index) {
+    reqBBS_reset_gui_for_entry(index);
 }
 
 void copy_overworld_player_to_game_state(void);
@@ -256,7 +254,7 @@ static inline void call_updatePlayerGameState_800107A_subsystem_launchReqBBS(voi
     copy_overworld_player_to_game_state();
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_subsystem_launchReqBBS;
+typedef struct { u32 fadeArg, fadeSlot, fadeParams, fadeState; bool c, v; } call_SetScreenFade_result_subsystem_launchReqBBS;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_subsystem_launchReqBBS call_SetScreenFade_subsystem_launchReqBBS(u32 r0, u32 r1) {
     R0 = r0;
@@ -265,30 +263,39 @@ static inline call_SetScreenFade_result_subsystem_launchReqBBS call_SetScreenFad
     return (call_SetScreenFade_result_subsystem_launchReqBBS){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+enum {
+    BBS_FADE_ID = 0xC,
+    BBS_FADE_SPEED = 0x10,
+    SUBSYSTEM_OVERWORLD_SCENE_STEP = 0x30
+};
+
 /* subsystem_launchReqBBS: switch to the BBS subsystem.
- * Calls reqBBS_init with the incoming r0, saves the current map group as the
- * last one, updates the player's game state, and starts a screen fade. Then
- * sets the subsystem index to 0x30 in the game state loaded from the toolkit.
- * The saved registers are restored on return, so only the callees' results remain. */
-static void launch_req_bbs(u32 initArg, u32 toolkit) {
+ * Resets the Request BBS GUI entry, remembers the current map group as the
+ * last one (copied as 16 bits, like the original), saves the player's position
+ * into the game state, starts a screen fade, then sets the subsystem index so
+ * the overworld scene step runs.
+ * Returns the value the screen fade call leaves in its second result slot. */
+static u32 launch_req_bbs(u32 initArg) {
     call_reqBBS_init_s_2005780(initArg);
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u16 mapGroup = LD16(gameState + oGameState_MapGroup);
-    ST16(gameState + oGameState_LastMapGroup, mapGroup);
+    GameState *state = eToolkit.GameStatePtr;
+    *(u16 *)&state->LastMapGroup = *(u16 *)&state->MapGroup;
 
     call_updatePlayerGameState_800107A_subsystem_launchReqBBS();
 
-    call_SetScreenFade_subsystem_launchReqBBS(0xC, 0x10);
+    call_SetScreenFade_result_subsystem_launchReqBBS fade =
+        call_SetScreenFade_subsystem_launchReqBBS(BBS_FADE_ID, BBS_FADE_SPEED);
 
     /* Trigger gamestate_runOverworldSceneStep_80055CE via cbGameState_80050EC. */
-    ST8(gameState + oGameState_SubsystemIndex, 0x30);
+    state->SubsystemIndex = SUBSYSTEM_OVERWORLD_SCENE_STEP;
+
+    return fade.fadeSlot;
 }
 
-/* subsystem_launchReqBBS(r0, r10) -> nothing; r2/r3 come from the callees,
+/* subsystem_launchReqBBS(r0) -> r2; r3 is left by the callees,
  * r4-r7 are restored from the stack by the original's pop. */
 Next subsystem_launchReqBBS(void) {
-    launch_req_bbs(R0, R10);
+    R2 = launch_req_bbs(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3092,14 +3099,25 @@ Next reset_flags32_20093A4(void) {
 }
 
 /* ── camera_resetToOrigin_8007338 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void map_tiles_reset_dimensions_to_default(void);
 /* generated wrapper: mapTiles_ResetDimensionsToDefault_80303E8 calls its typed function map_tiles_reset_dimensions_to_default directly (C values, no guest registers) */
 static inline void call_mapTiles_ResetDimensionsToDefault_80303E8(void) {
     map_tiles_reset_dimensions_to_default();
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result;
+typedef struct {
+    u32 cameraField14;
+    u32 mapNumber;
+    u32 savedValueA;
+    u32 savedValueB;
+    u32 savedValueC;
+    u32 savedValueD;
+    u32 savedValueE;
+    u32 toolkit;
+    u32 updateResult;
+    u32 savedValueF;
+} call_camera_init_802FF4C_result;
+
 /* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
 static inline call_camera_init_802FF4C_result call_camera_init_802FF4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -3111,7 +3129,10 @@ static inline call_camera_init_802FF4C_result call_camera_init_802FF4C(u32 r0, u
     return (call_camera_init_802FF4C_result){ R1, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result;
+typedef struct {
+    u32 camera;
+} call_camera_writeUnk03_14_80301b2_result;
+
 /* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
 static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
     R0 = r0;
@@ -3120,19 +3141,18 @@ static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14
     return (call_camera_writeUnk03_14_80301b2_result){ R2 };
 }
 
-/* camera_resetToOrigin_8007338: reset the map tile dimensions, then reset the
- * camera to the origin. The second camera call takes the r1 value left by the first. */
+enum { CAMERA_RESET_MAP_GROUP = 0xF0 };
+
+/* Restore the default tile grid and snap the camera to the origin. */
 void camera_reset_to_origin(void) {
     call_mapTiles_ResetDimensionsToDefault_80303E8();
 
-    /* camera_init(player_x = 0, player_y = 0, player_z = 0, map_group = 0xF0, map_number = 0) */
-    call_camera_init_802FF4C_result init = call_camera_init_802FF4C(0, 0, 0, 0xF0, 0);
+    call_camera_init_802FF4C_result init =
+        call_camera_init_802FF4C(0, 0, 0, CAMERA_RESET_MAP_GROUP, 0);
 
-    /* The original passes r1 from camera_init straight through, with r0 = 0. */
-    call_camera_writeUnk03_14_80301b2(0, init.r1);
+    call_camera_writeUnk03_14_80301b2(0, init.cameraField14);
 }
 
-/* No register results: r5-r12 are left by the callees, and the flags are clobbered. */
 Next camera_resetToOrigin_8007338(void) {
     camera_reset_to_origin();
     RETURN_TO_CALLER();
@@ -4416,7 +4436,11 @@ Next battle_state_endPhaseWithEffect_80079A8(void) {
 
 /* ── battle_state_finishBattlePhase_80079d0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool v; } call_battle_doBothTrackedIdsMatch_800B46C_result;
+typedef struct {
+    u32 bothMatch, firstId, secondId, trackedId;
+    bool overflow;
+} call_battle_doBothTrackedIdsMatch_800B46C_result;
+
 /* register form: generated wrapper: battle_doBothTrackedIdsMatch_800B46C has no typed C interface yet */
 static inline call_battle_doBothTrackedIdsMatch_800B46C_result call_battle_doBothTrackedIdsMatch_800B46C(u32 r0) {
     R0 = r0;
@@ -4430,55 +4454,34 @@ static inline void call_battle_resetLinkSyncFlags_800B460(void) {
     battle_resetLinkSyncFlags();
 }
 
-typedef struct { u32 r5, r6, r7; } call_battle_copyStructsIncludingBattleStats_800b2d8_result;
+typedef struct {
+    BattleState *battleState;
+    u32 copySource, copyDestination;
+} call_battle_copyStructsIncludingBattleStats_800b2d8_result;
+
 /* register form: generated wrapper: battle_copyStructsIncludingBattleStats_800b2d8 has no typed C interface yet */
 static inline call_battle_copyStructsIncludingBattleStats_800b2d8_result call_battle_copyStructsIncludingBattleStats_800b2d8(void) {
     GUEST_CALL(battle_copyStructsIncludingBattleStats_800b2d8);
-    return (call_battle_copyStructsIncludingBattleStats_800b2d8_result){ R5, R6, R7 };
+    return (call_battle_copyStructsIncludingBattleStats_800b2d8_result){ G(BattleState, R5), R6, R7 };
 }
-
-/* battle_state_finishBattlePhase_80079d0 (080079D0-080079F0):
- * If the tracked battle IDs match, reset the link-sync flags, copy the battle
- * structs, and advance the battle state to the reveal-field-columns phase.
- * Otherwise nothing changes. */
 
 #define TRACKED_ID_PAIR                   0x12345678u
 #define BATTLE_PHASE_REVEAL_FIELD_COLUMNS 0x0Cu
 
-typedef struct {
-    u32 r5, r6, r7;
-} FinishPhaseRegs;
-
-static FinishPhaseRegs battle_finish_phase(u32 r5, u32 r6, u32 r7) {
-    FinishPhaseRegs out = { r5, r6, r7 };
-
-    /* Nothing to do unless the tracked IDs match. */
-    if (call_battle_doBothTrackedIdsMatch_800B46C(TRACKED_ID_PAIR).r0 == 0)
-        return out;
+/* Wait for both tracked IDs before saving battle stats and revealing the field. */
+static void battle_finish_phase(void) {
+    if (!call_battle_doBothTrackedIdsMatch_800B46C(TRACKED_ID_PAIR).bothMatch)
+        return;
 
     call_battle_resetLinkSyncFlags_800B460();
 
-    /* The copy routine returns the battle state pointer in r5 (and r6/r7),
-     * which the phase update below writes through. */
-    {
-        call_battle_copyStructsIncludingBattleStats_800b2d8_result copied =
-            call_battle_copyStructsIncludingBattleStats_800b2d8();
-
-        ST8(copied.r5 + oBattleState_StatePhase, BATTLE_PHASE_REVEAL_FIELD_COLUMNS);
-
-        out.r5 = copied.r5;
-        out.r6 = copied.r6;
-        out.r7 = copied.r7;
-    }
-    return out;
+    BattleState *state =
+        call_battle_copyStructsIncludingBattleStats_800b2d8().battleState;
+    state->StatePhase = BATTLE_PHASE_REVEAL_FIELD_COLUMNS;
 }
 
-/* battle_state_finishBattlePhase_80079d0: r5 r10 lr -> r5 r6 r7 */
 Next battle_state_finishBattlePhase_80079d0(void) {
-    FinishPhaseRegs out = battle_finish_phase(R5, R6, R7);
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    battle_finish_phase();
     RETURN_TO_CALLER();
 }
 

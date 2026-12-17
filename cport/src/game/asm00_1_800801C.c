@@ -1218,7 +1218,11 @@ Next battle_updateLoseSequence(void) {
 
 /* ── clearWorkArea_8008D40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result_sub_8008D40;
+typedef struct {
+    u32 destination, byteCount, savedValue, savedExtra;
+    bool z, n, c, v;
+} call_ZeroFillByWord_result_sub_8008D40;
+
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_sub_8008D40 call_ZeroFillByWord_sub_8008D40(u32 r0, u32 r1) {
     R0 = r0;
@@ -1227,14 +1231,13 @@ static inline call_ZeroFillByWord_result_sub_8008D40 call_ZeroFillByWord_sub_800
     return (call_ZeroFillByWord_result_sub_8008D40){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear the 12-byte work area at 0x203CA70 (three words) with ZeroFillByWord.
- * ZeroFillByWord leaves r0-r3 and the NZCV flags behind as its own outputs;
- * the wrapper call preserves them, so nothing else needs to be written. */
+enum { WORK_AREA_SIZE_BYTES = 12 };
+
+/* Clear all three words of the work area. */
 static void clear_work_area_203CA70(void) {
-    call_ZeroFillByWord_sub_8008D40(A_dword_203CA70, 0xC);
+    call_ZeroFillByWord_sub_8008D40(A_dword_203CA70, WORK_AREA_SIZE_BYTES);
 }
 
-/* clearWorkArea_8008D40() -> r0 r1 r2 r3 nz c v (all left by ZeroFillByWord) */
 Next clearWorkArea_8008D40(void) {
     clear_work_area_203CA70();
     RETURN_TO_CALLER();
@@ -2994,29 +2997,22 @@ Next battleObject_mergeHitPoints_8009720(void) {
 }
 
 /* ── battle_runStatePhaseHandler_8009734 ── */
-/* Run the handler for the current phase of battle state 4.
- * The state phase is a byte offset into the handler table (0, 4 or 8):
- *   battle_state4EventWaitHandler, battle_state4WaitLinkReady,
- *   battle_phaseWait10framesThenSetPhase8.
- * The handlers find the battle state in r5, and whatever they leave in the registers
- * and flags is passed on to our caller. */
 static void call_battle_phase_handler_sub_8009734(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = phase;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
 }
 
-static void run_battle_state4_phase(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+/* StatePhase is a byte offset into the battle state 4 handler table. */
+static void run_battle_state4_phase(BattleState *battle_state, const u32 *handlers) {
     u32 phase = battle_state->StatePhase;
-    u32 handler = LD32(A_off_8009748 + phase);
+    u32 handler = handlers[phase / sizeof(*handlers)];
 
     call_battle_phase_handler_sub_8009734(phase, handler);
 }
 
-/* battle_runStatePhaseHandler_8009734(r5 = battle state) */
 Next battle_runStatePhaseHandler_8009734(void) {
-    run_battle_state4_phase(R5);
+    run_battle_state4_phase(G(BattleState, R5), G(u32, A_off_8009748));
     RETURN_TO_CALLER();
 }
 
@@ -3629,7 +3625,7 @@ Next battle_advanceIndexFromPauseIntro_80099E0(void) {
 
 /* ── battle_pauseIntroResumeStateStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_pauseIntroResumeStateStep;
+typedef struct { u32 requestAddress, requestBits; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_pauseIntroResumeStateStep;
 /* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
 static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_pauseIntroResumeStateStep call_eStruct2035280_SetRequestBits_801BECC_battle_pauseIntroResumeStateStep(u32 r0) {
     R0 = r0;
@@ -3637,7 +3633,11 @@ static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_pauseIntr
     return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_pauseIntroResumeStateStep){ R1, R2 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep;
+typedef struct {
+    u32 dispatchData, dispatchTarget, requestMask, battleState;
+    u32 dispatchIndex, dispatchTable, sceneData, sceneContext;
+    u32 toolkit, setupData, setupContext;
+} call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep;
 /* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
 static inline call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep call_dispatch_801DA48_battle_pauseIntroResumeStateStep(u32 r0) {
     R0 = r0;
@@ -3645,55 +3645,39 @@ static inline call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep call
     return (call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5; } call_battle_sceneFrameSetup_801DA24_result;
-/* register form: generated wrapper: battle_sceneFrameSetup_801DA24 has no typed C interface yet */
-static inline call_battle_sceneFrameSetup_801DA24_result call_battle_sceneFrameSetup_801DA24(void) {
-    GUEST_CALL(battle_sceneFrameSetup_801DA24);
-    return (call_battle_sceneFrameSetup_801DA24_result){ R5 };
+void battle_setupSceneFrame(u32 toolkit);
+/* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
+static inline void call_battle_sceneFrameSetup_801DA24(void) {
+    battle_setupSceneFrame(A_eToolkit);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_eStruct2035280_postEvent_801E0A0_result;
-/* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
-static inline call_battle_eStruct2035280_postEvent_801E0A0_result call_battle_eStruct2035280_postEvent_801E0A0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
-    return (call_battle_eStruct2035280_postEvent_801E0A0_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+typedef struct {
+    u32 dispatchData, dispatchTarget, requestMask, battleState;
+    u32 dispatchIndex, dispatchTable, sceneData, sceneContext;
+    u32 toolkit, setupData, setupContext;
+} call_battle_eStruct2035280_postEvent_801E0A0_result;
+void post_battle_event(u32 event_kind, u32 event_arg);
+/* generated wrapper: battle_eStruct2035280_postEvent_801E0A0 calls its typed function post_battle_event directly (C values, no guest registers) */
+static inline void call_battle_eStruct2035280_postEvent_801E0A0(u32 event_kind, u32 event_arg) {
+    post_battle_event(event_kind, event_arg);
 }
 
-/* Resume step of the battle-intro pause sequence: ask the battle event system to
- * advance its state (request bits 0x404), run the dispatch for that request,
- * refresh the scene frame, then post the empty "step done" event.
- * All resulting register side effects (r2 r3 r5 r8-r12) come from the final
- * postEvent call; the earlier calls' results are consumed by it. */
-static call_battle_eStruct2035280_postEvent_801E0A0_result pause_intro_resume(void) {
-    call_eStruct2035280_SetRequestBits_801BECC_battle_pauseIntroResumeStateStep(0x404);   /* set request bits 0x404 */
-    call_dispatch_801DA48_battle_pauseIntroResumeStateStep(0x404);                        /* dispatch that request */
-    call_battle_sceneFrameSetup_801DA24();               /* refresh the scene frame */
-    return call_battle_eStruct2035280_postEvent_801E0A0(0, 0);
+enum { BATTLE_INTRO_RESUME_REQUEST_BITS = 0x404 };
+
+/* Resume the battle intro and signal completion after refreshing the scene. */
+static void pause_intro_resume(void) {
+    call_eStruct2035280_SetRequestBits_801BECC_battle_pauseIntroResumeStateStep(BATTLE_INTRO_RESUME_REQUEST_BITS);
+    call_dispatch_801DA48_battle_pauseIntroResumeStateStep(BATTLE_INTRO_RESUME_REQUEST_BITS);
+    call_battle_sceneFrameSetup_801DA24();
+    call_battle_eStruct2035280_postEvent_801E0A0(0, 0);
 }
 
-/* battle_pauseIntroResumeStateStep() -> r2 r3 r5 r8 r9 r10 r11 r12 */
 Next battle_pauseIntroResumeStateStep(void) {
-    call_battle_eStruct2035280_postEvent_801E0A0_result res = pause_intro_resume();
-    R2 = res.r2, R3 = res.r3, R5 = res.r5, R8 = res.r8,
-    R9 = res.r9, R10 = res.r10, R11 = res.r11, R12 = res.r12;
+    pause_intro_resume();
     RETURN_TO_CALLER();
 }
 
 /* ── battle_stateDispatchStep_8009A88 ── */
-/* Battle main-loop state dispatcher (0x08009A88).
- *
- * Reads the battle state's phase byte and jumps to the matching step handler
- * through a table of three Thumb entry points:
- *   phase 0 -> battleState4EventWaitOrSkip
- *   phase 1 -> battle_stateCrossNetBattleIntroStep
- *   phase 2 -> battle_stateWait10FramesThenGotoPhaseC
- * The handler is called with r0 = phase byte and r1 = its own address; the
- * phase table is indexed with the raw byte (no <<2), so phases are stored as
- * word offsets. Whatever the handler leaves in r2-r12 is passed straight
- * through to our caller. */
-
 /* register form: the handler address comes from the phase table, not a known
  * function, so this call must go through GUEST_CALL_ADDR. It receives
  * r0 = phase, r1 = handler address and leaves the handler's register results
@@ -3705,16 +3689,16 @@ static u32 call_battle_state_handler_sub_8009A88(u32 handler, u32 phase) {
     return R0;
 }
 
-/* Dispatch the battle state's current phase to its step handler. */
-static void battle_state_dispatch_step(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+/* The battle phase is a byte offset into the step handler table. */
+static void battle_state_dispatch_step(BattleState *battle_state,
+                                       const u32 *phase_handlers) {
     u32 phase = battle_state->StatePhase;
-    u32 handler = LD32(A_off_8009A9C + phase);
+    u32 handler = phase_handlers[phase / sizeof(*phase_handlers)];
     call_battle_state_handler_sub_8009A88(handler, phase);
 }
 
 Next battle_stateDispatchStep_8009A88(void) {
-    battle_state_dispatch_step(R5);
+    battle_state_dispatch_step(G(BattleState, R5), G(u32, A_off_8009A9C));
     RETURN_TO_CALLER();
 }
 
@@ -4087,9 +4071,6 @@ Next battle_transitionFrameStep(void) {
 }
 
 /* ── battle_runStatePhaseHandler_8009D78 ── */
-/* Run the handler for the battle state's current phase.
- * StatePhase is a byte offset into the handler table (0, 4 or 8). */
-
 /* register form: calls a phase handler through its code address */
 static void call_phase_handler_sub_8009D78(u32 phase, u32 handler) {
     R0 = phase;
@@ -4097,17 +4078,17 @@ static void call_phase_handler_sub_8009D78(u32 phase, u32 handler) {
     GUEST_CALL_ADDR(handler);
 }
 
-static void run_battle_state_phase(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+static void run_battle_state_phase(BattleState *battle_state, const u32 *phase_handlers) {
+    /* StatePhase is a byte offset into the phase handler table. */
     u32 phase = battle_state->StatePhase;
-    u32 handler = LD32(A_off_8009D8C + phase);
+    u32 handler = phase_handlers[phase / sizeof(*phase_handlers)];
 
     call_phase_handler_sub_8009D78(phase, handler);
 }
 
 /* battle_runStatePhaseHandler_8009D78(r5 = battle state) */
 Next battle_runStatePhaseHandler_8009D78(void) {
-    run_battle_state_phase(R5);
+    run_battle_state_phase(G(BattleState, R5), G(u32, A_off_8009D8C));
     RETURN_TO_CALLER();
 }
 

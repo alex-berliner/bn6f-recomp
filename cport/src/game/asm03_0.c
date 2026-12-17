@@ -6272,7 +6272,10 @@ Next battle_endActionSetup_8028310(void) {
 
 /* ── battle_loadGfxChunkBySelector_8028320 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320;
+typedef struct {
+    u32 queueState, savedContext, savedObject, savedData, selector;
+    bool z, n, c, v;
+} call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320 call_QueueEightWordAlignedGFXTransfer_battle_loadGfxChunkBySelector_8028320(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -6282,7 +6285,9 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBy
     return (call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320;
+typedef struct {
+    u32 destination, transferSize, remainingRows, savedContext, savedObject, savedData, selector;
+} call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320;
 /* register form: generated wrapper: battle_loadGfxChunkBySelectorWithRows_802868C has no typed C interface yet */
 static inline call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320 call_battle_loadGfxChunkBySelectorWithRows_802868C_battle_loadGfxChunkBySelector_8028320(u32 r0, u32 r1, u32 r3) {
     R0 = r0;
@@ -6292,43 +6297,34 @@ static inline call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_l
     return (call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-/* Output registers of battle_loadGfxChunkBySelector_8028320. */
-typedef struct {
-    u32 r1, r3, r4, r7;
-} battle_gfx_chunk_regs;
+enum {
+    BATTLE_GFX_FIXED_CHUNK_OFFSET = 0x300,
+    BATTLE_GFX_FIXED_CHUNK_SIZE = 0x100,
+    BATTLE_GFX_ROW_COUNT = 3,
+    BATTLE_GFX_ROW_SIZE = 0x40,
+    BATTLE_GFX_ROWS_SIZE = BATTLE_GFX_ROW_COUNT * BATTLE_GFX_ROW_SIZE
+};
 
-/* Load a GFX chunk for the given selector.
- * Selector 1 queues a fixed 0x100-byte transfer from byte_86E79CC + 0x300.
- * Any other selector loads the rows chunk from byte_802A700 and returns r1 + 0xC0.
- * r1 is passed through unchanged on the selector-1 path. */
-static battle_gfx_chunk_regs load_gfx_chunk_by_selector(u32 r1_in, u32 selector) {
-    battle_gfx_chunk_regs out;
-
+/* Queue the fixed graphics chunk or load three rows from the graphics table. */
+static u32 load_gfx_chunk_by_selector(u32 destination, u32 selector) {
     if (selector == 1) {
-        call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320 q =
-            call_QueueEightWordAlignedGFXTransfer_battle_loadGfxChunkBySelector_8028320(A_byte_86E79CC + 0x300, r1_in, 0x100);
-        out.r1 = r1_in;
-        out.r3 = q.r3;
-        out.r4 = q.r4;
-        out.r7 = q.r7;
-    } else {
-        call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320 rows =
-            call_battle_loadGfxChunkBySelectorWithRows_802868C_battle_loadGfxChunkBySelector_8028320(A_byte_802A700, r1_in, 3);
-        out.r1 = rows.r1 + 0xC0;
-        out.r3 = rows.r3;
-        out.r4 = rows.r4;
-        out.r7 = rows.r7;
+        call_QueueEightWordAlignedGFXTransfer_battle_loadGfxChunkBySelector_8028320(
+            A_byte_86E79CC + BATTLE_GFX_FIXED_CHUNK_OFFSET,
+            destination, BATTLE_GFX_FIXED_CHUNK_SIZE);
+        return destination;
     }
-    return out;
+
+    call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320 rows =
+        call_battle_loadGfxChunkBySelectorWithRows_802868C_battle_loadGfxChunkBySelector_8028320(
+            A_byte_802A700, destination, BATTLE_GFX_ROW_COUNT);
+
+    /* Advance another three rows past the destination returned by the loader. */
+    return rows.destination + BATTLE_GFX_ROWS_SIZE;
 }
 
-/* battle_loadGfxChunkBySelector_8028320(r1, r7 = selector) -> r1, r3, r4, r7 */
+/* battle_loadGfxChunkBySelector_8028320(r1 = destination, r7 = selector) -> r1 */
 Next battle_loadGfxChunkBySelector_8028320(void) {
-    battle_gfx_chunk_regs regs = load_gfx_chunk_by_selector(R1, R7);
-    R1 = regs.r1;
-    R3 = regs.r3;
-    R4 = regs.r4;
-    R7 = regs.r7;
+    R1 = load_gfx_chunk_by_selector(R1, R7);
     RETURN_TO_CALLER();
 }
 

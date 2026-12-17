@@ -884,35 +884,43 @@ static inline void call_SWI_CpuFastSet_FillByEightWords(u32 r0, u32 r1, u32 r2) 
     GUEST_CALL(SWI_CpuFastSet);
 }
 
-/* FillByEightWords: fill (byte_count / 4) words at dest with value, using the
- * CpuFastSet fill mode. The original pushes r0-r3 and lr onto the stack, stages
- * value in the word just below that frame, and calls CpuFastSet with that word
- * as the source. The pop restores r0-r3 on return, so the adapter restores them too.
- * The stack frame is written from the SP passed in, so no guest register is used
- * in the typed code. */
-static void fill_by_eight_words(u32 dest, u32 byte_count, u32 value,
-                                u32 saved_r3, u32 return_addr, u32 sp) {
-    /* push {r0-r3,lr}: the saved values sit in the 20 bytes below the entry SP */
-    ST32(sp - 20, dest);
-    ST32(sp - 16, byte_count);
-    ST32(sp - 12, value);
-    ST32(sp - 8, saved_r3);
-    ST32(sp - 4, return_addr);
+enum {
+    CPU_FAST_SET_FILL_MODE = 0x01000000u,
+    FILL_SOURCE_WORD = 0,
+    FILL_SAVED_DEST,
+    FILL_SAVED_BYTE_COUNT,
+    FILL_SAVED_VALUE,
+    FILL_SAVED_CALLER_WORD,
+    FILL_RETURN_ADDRESS,
+    FILL_FRAME_WORDS
+};
 
-    /* sub sp, #4; str value, [sp]: the fill source word, then CpuFastSet with fill mode */
-    ST32(sp - 24, value);
-    call_SWI_CpuFastSet_FillByEightWords(sp - 24, dest, 0x01000000u | (byte_count >> 2));
+/* Stage the fill value on the guest stack for CpuFastSet's fixed-source mode. */
+static void fill_by_eight_words(u32 dest, u32 byte_count, u32 value,
+                                u32 caller_word, u32 return_addr,
+                                volatile u32 *frame, u32 source_addr) {
+    /* Preserve the caller's stack image before staging the source word. */
+    frame[FILL_SAVED_DEST] = dest;
+    frame[FILL_SAVED_BYTE_COUNT] = byte_count;
+    frame[FILL_SAVED_VALUE] = value;
+    frame[FILL_SAVED_CALLER_WORD] = caller_word;
+    frame[FILL_RETURN_ADDRESS] = return_addr;
+    frame[FILL_SOURCE_WORD] = value;
+
+    call_SWI_CpuFastSet_FillByEightWords(source_addr, dest,
+                                        CPU_FAST_SET_FILL_MODE | (byte_count >> 2));
 }
 
-/* FillByEightWords(r0 = dest, r1 = byte count, r2 = fill value) -> r1 unchanged.
- * The wrapper call clobbers r0-r3, so they are restored from the entry values. */
+/* FillByEightWords(r0 = dest, r1 = byte count, r2 = fill value) preserves r0-r3. */
 Next FillByEightWords(void) {
-    u32 entry_r0 = R0, entry_r1 = R1, entry_r2 = R2, entry_r3 = R3;
-    fill_by_eight_words(entry_r0, entry_r1, entry_r2, entry_r3, LR, SP);
-    R0 = entry_r0;
-    R1 = entry_r1;
-    R2 = entry_r2;
-    R3 = entry_r3;
+    u32 dest = R0, byte_count = R1, value = R2, caller_word = R3;
+    u32 source_addr = SP - FILL_FRAME_WORDS * sizeof(u32);
+    fill_by_eight_words(dest, byte_count, value, caller_word, LR,
+                        G(u32, source_addr), source_addr);
+    R0 = dest;
+    R1 = byte_count;
+    R2 = value;
+    R3 = caller_word;
     RETURN_TO_CALLER();
 }
 
@@ -3608,19 +3616,18 @@ Next SetBGScrollCallbacks(void) {
 }
 
 /* ── SetDummyBGScrollCallbacks ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetInterruptCallback_result_SetDummyBGScrollCallbacks;
-/* register form: generated wrapper: SetInterruptCallback has no typed C interface yet */
-static inline call_SetInterruptCallback_result_SetDummyBGScrollCallbacks call_SetInterruptCallback_SetDummyBGScrollCallbacks(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+void set_interrupt_callback(u32 interrupt_idx, u32 callback) __attribute__((weak));
+
+enum { HBLANK_INTERRUPT_SLOT = 4 };
+
+/* register form: the standalone build may lack the typed interrupt setter */
+static void install_hblank_interrupt(u32 interrupt_idx, u32 callback) {
+    R0 = interrupt_idx;
+    R1 = callback;
     GUEST_CALL(SetInterruptCallback);
-    return (call_SetInterruptCallback_result_SetDummyBGScrollCallbacks){ R2, R3, R4 };
 }
 
-/* Points both scroll-callback slots and the HBlank slot at do-nothing
- * handlers, then registers the HBlank handler with the interrupt system.
- * Returns the HBlank handler address, which the original leaves in r1. */
+/* Disable BG scrolling and install the dummy HBlank handler. */
 u32 install_dummy_bg_scroll_callbacks(void) {
     u32 empty_scroll_handler = A_nullsub_39 + 1;
     u32 empty_hblank_handler = A_nullsub_38 + 1;
@@ -3629,12 +3636,14 @@ u32 install_dummy_bg_scroll_callbacks(void) {
     eBGScrollCallbacks.Callback1 = empty_scroll_handler;
     eBGScrollCallbacks.HBlankCallback = empty_hblank_handler;
 
-    /* Interrupt slot 4 is HBlank. */
-    call_SetInterruptCallback_SetDummyBGScrollCallbacks(4, empty_hblank_handler);
+    if (set_interrupt_callback)
+        set_interrupt_callback(HBLANK_INTERRUPT_SLOT, empty_hblank_handler);
+    else
+        install_hblank_interrupt(HBLANK_INTERRUPT_SLOT, empty_hblank_handler);
+
     return empty_hblank_handler;
 }
 
-/* SetDummyBGScrollCallbacks: installs the dummy BG scroll and HBlank handlers. */
 Next SetDummyBGScrollCallbacks(void) {
     R1 = install_dummy_bg_scroll_callbacks();
     RETURN_TO_CALLER();

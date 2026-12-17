@@ -5888,22 +5888,15 @@ static void call_jump_table_target(u32 type, u32 target) {
     GUEST_CALL_ADDR(target);
 }
 
-/* Dispatch a battle object's per-type handler: the byte at [object+3]
- * selects an entry (a Thumb address) from the jump table at A_off_802BEC8,
- * which is then called with the original's register state. */
-static void sub_802BEB4_dispatch(u32 object_ptr) {
-    u32 type = LD8(object_ptr + 3);
-    u32 target = LD32(A_off_802BEC8 + type);
+/* The object's list index is a byte offset into the handler table. */
+static void dispatch_battle_object(ObjectHeader *obj, const u32 *handlers) {
+    u32 type = obj->ListIndex;
+    u32 target = handlers[type / sizeof(*handlers)];
     call_jump_table_target(type, target);
 }
 
-/* battle_objectDispatchByType_802BEB4(r5 = object pointer): jump-table trampoline to one of the three
- * per-type handlers. The push/pop of lr around the call only preserves the
- * caller's return address, which the call mechanism already handles; all
- * result registers are whatever the callee leaves behind, so the adapter
- * computes nothing itself. */
 Next battle_objectDispatchByType_802BEB4(void) {
-    sub_802BEB4_dispatch(R5);
+    dispatch_battle_object(G(ObjectHeader, R5), G(u32, A_off_802BEC8));
     RETURN_TO_CALLER();
 }
 
@@ -6643,19 +6636,12 @@ Next battle_chipSelectWaitButtonThenBranch_802C280(void) {
 }
 
 /* ── battle_advanceFade_802C328 ── */
-/* battle_advanceFade_802C328: 0802C328-0802C348 THUMB, bn6f asm03_0.s:12588 */
-/*   inputs:  r5 lr
- *   outputs: nz c v r0 r1 r2 r3 r5 lr
- *   clobbers (unused by callers): -
- *   preserved: r5 */
-
 #define FADE_INIT_DURATION  0xC
 #define FADE_INIT_MODE      0x10
-#define FADE_INIT_FLAG      4      /* byte at battle_state+3: marks fade as started */
-#define FADE_ACTIVE_STATE   8      /* word at battle_state: state when fade still running */
+#define FADE_ACTIVE_STATE   8
 
 /* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void call_set_screen_fade(u32 duration, u32 mode) {
+void call_set_screen_fade(u32 duration, u32 mode) {
     R0 = duration;
     R1 = mode;
     GUEST_CALL(SetScreenFade);
@@ -6664,36 +6650,30 @@ static void call_set_screen_fade(u32 duration, u32 mode) {
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
 static u32 call_is_screen_fade_active_sub_802C328(bool *out_active) {
     GUEST_CALL(IsScreenFadeActive);
-    *out_active = !ZERO_FLAG();   /* Z=1 → fade complete (inactive); Z=0 → still fading */
+    *out_active = !ZERO_FLAG();
     return R0;
 }
 
-/*
- * Advance the battle screen-fade state machine.
- * If fade hasn't been initiated yet (byte flag == 0), start it and mark flag.
- * Then poll whether the fade is still in progress; if so, write state 8 to the
- * battle-object word and return 8.  Otherwise return IsScreenFadeActive's r0.
- * Flags (nz/c/v) and r1–r3 are left untouched by IsScreenFadeActive's GUEST_CALL.
- */
-static u32 advance_battle_fade(u32 battle_state) {
-    if (LD8(battle_state + 3) == 0) {
+static u32 advance_battle_fade(BattleState *state) {
+    if (state->SubPhaseInitFlag == 0) {
         call_set_screen_fade(FADE_INIT_DURATION, FADE_INIT_MODE);
-        ST8(battle_state + 3, FADE_INIT_FLAG);
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     }
 
-    bool fade_still_running;
-    u32 fade_r0 = call_is_screen_fade_active_sub_802C328(&fade_still_running);
+    bool fade_active;
+    u32 fade_status = call_is_screen_fade_active_sub_802C328(&fade_active);
 
-    if (fade_still_running) {
-        ST32(battle_state, FADE_ACTIVE_STATE);
+    if (fade_active) {
+        /* Set the entire state word, clearing the subphase and its init flag. */
+        *(u32 *)state = FADE_ACTIVE_STATE;
         return FADE_ACTIVE_STATE;
     }
 
-    return fade_r0;
+    return fade_status;
 }
 
 Next battle_advanceFade_802C328(void) {
-    R0 = advance_battle_fade(R5);
+    R0 = advance_battle_fade(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9890,7 +9870,12 @@ Next sub_802DD1E(void) {
 
 /* ── battle_isAllianceActiveAndAiFlag0x4000_802DD2A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result;
+typedef struct {
+    u32 statValue;
+    u32 statSelector;
+    u32 naviStats;
+} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result;
+
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result call_GetBattleNaviStatsByte_AllianceFromBattleObject(u32 r1, u32 r5) {
     R1 = r1;
@@ -9899,7 +9884,11 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result call_G
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result){ R0, R1, R6 };
 }
 
-typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A;
+typedef struct {
+    u32 flags;
+    u32 aiData;
+} call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A;
+
 /* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
 static inline call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A call_GetAIDataUnk0x48Flag_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(u32 r5) {
     R5 = r5;
@@ -9907,44 +9896,40 @@ static inline call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0
     return (call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A){ R0, R3 };
 }
 
-/* battle_isAllianceActiveAndAiFlag0x4000_802DD2A: 0802DD2A-0802DD4A THUMB, bn6f asm03_0.s:17134
- * Returns r0 = 1 if the battle object's alliance is active and its AI data has flag 0x4000 set,
- * else 0. r1 is 0x2000 on the success path, 0x4000 when only the AI flag test fails, and the
- * first call's r1 when the alliance check fails. r3, r6 and r7 are left as the callees leave them
- * (r7 is restored by the original's pop). */
+enum {
+    NAVI_STAT_ALLIANCE_ACTIVE = 0x29,
+    ALLIANCE_REQUIRED_AI_FLAG = 0x4000,
+    ALLIANCE_AI_SUCCESS_MASK = 0x2000
+};
+
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 activeAndFlagged;
+    u32 selectorOrMask;
 } AllianceAiResult;
 
-static AllianceAiResult battle_alliance_ai_check(u32 battleObject) {
-    AllianceAiResult out;
+static AllianceAiResult battle_alliance_ai_check(u32 battleObjectAddr) {
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result alliance =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x29, battleObject);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject(
+            NAVI_STAT_ALLIANCE_ACTIVE, battleObjectAddr);
 
-    /* Alliance check failed: result 0, r1 as the callee left it. */
-    out.r0 = 0;
-    out.r1 = alliance.r1;
-    if (alliance.r0 == 0)
-        return out;
+    /* Inactive alliances skip the AI check and retain the stats selector. */
+    if (alliance.statValue == 0)
+        return (AllianceAiResult){ 0, alliance.statSelector };
 
-    /* AI flag test; the original loads 0x4000 into r1 before the tst. */
-    call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A ai = call_GetAIDataUnk0x48Flag_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(battleObject);
-    out.r1 = 0x4000;
-    if ((ai.r0 & 0x4000) == 0)
-        return out;
+    u32 aiFlags =
+        call_GetAIDataUnk0x48Flag_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(
+            battleObjectAddr).flags;
 
-    /* Active and flagged. */
-    out.r0 = 1;
-    out.r1 = 0x2000;
-    return out;
+    if ((aiFlags & ALLIANCE_REQUIRED_AI_FLAG) == 0)
+        return (AllianceAiResult){ 0, ALLIANCE_REQUIRED_AI_FLAG };
+
+    return (AllianceAiResult){ 1, ALLIANCE_AI_SUCCESS_MASK };
 }
 
-/* Thin adapter: r5 -> r0, r1 */
 Next battle_isAllianceActiveAndAiFlag0x4000_802DD2A(void) {
     AllianceAiResult result = battle_alliance_ai_check(R5);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.activeAndFlagged;
+    R1 = result.selectorOrMask;
     RETURN_TO_CALLER();
 }
 

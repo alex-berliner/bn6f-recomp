@@ -3406,7 +3406,7 @@ Next battle_damagePlayerLeave1HP_8013FD0(void) {
 
 /* ── battle_applyNaviStatDamageTick_8013FF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; bool c, v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_applyNaviStatDamageTick_8013FF8;
+typedef struct { u32 statValue, statField, naviStats; bool c, v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_applyNaviStatDamageTick_8013FF8;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_applyNaviStatDamageTick_8013FF8 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_applyNaviStatDamageTick_8013FF8(u32 r1, u32 r5) {
     R1 = r1;
@@ -3415,7 +3415,7 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_applyNaviStatDamageTick_8013FF8){ R0, R1, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool c, v; } call_object_subtractHP_result;
+typedef struct { u32 remainingHP; bool c, v; } call_object_subtractHP_result;
 /* register form: generated wrapper: object_subtractHP has no typed C interface yet */
 static inline call_object_subtractHP_result call_object_subtractHP(u32 r0, u32 r5) {
     R0 = r0;
@@ -3424,32 +3424,33 @@ static inline call_object_subtractHP_result call_object_subtractHP(u32 r0, u32 r
     return (call_object_subtractHP_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Navi stat damage tick: if the object's stat byte (alliance query, field 0x3D) is
- * nonzero and its HP is not 1, subtract damage from its HP. The damage is the stat
- * when HP >= stat, otherwise HP - 1, so HP never drops below 1 here. */
-static void navi_stat_damage_tick(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_applyNaviStatDamageTick_8013FF8(0x3D, object_addr).r0;
-    if (stat == 0)
+enum { NAVI_STAT_DAMAGE_TICK = 0x3D };
+
+/* Apply the damage tick configured for the object's alliance. */
+static void navi_stat_damage_tick(BattleObject *object, u32 object_addr) {
+    u32 tickDamage =
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_applyNaviStatDamageTick_8013FF8(
+            NAVI_STAT_DAMAGE_TICK, object_addr).statValue;
+    if (tickDamage == 0)
         return;
 
     s32 hp = object->HP;
     if (hp == 1)
         return;
 
-    s32 cap = stat - 1;
+    /* Only reduce the damage when it strictly exceeds current HP. */
+    s32 damageThreshold = tickDamage - 1;
     u32 damage;
-    if (hp > cap)
-        damage = stat;
+    if (hp > damageThreshold)
+        damage = tickDamage;
     else
         damage = hp - 1;
 
     call_object_subtractHP(damage, object_addr);
 }
 
-/* battle_applyNaviStatDamageTick_8013FF8: r5 = battle object. No results. */
 Next battle_applyNaviStatDamageTick_8013FF8(void) {
-    navi_stat_damage_tick(R5);
+    navi_stat_damage_tick(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -5132,8 +5133,7 @@ Next battle_stepSlotsAndCheckBeastGate_801486C(void) {
 }
 
 /* ── battle_dispatchBeastOutEvent_80148CC ── */
-/* Calls a stage handler through its code address (the original's mov lr, pc; bx r1).
- * The handler gets r0 = stage and r1 = handler. */
+/* Calls a stage handler through its code address. */
 /* register form: calls through a code address read from a table */
 static void call_beast_out_stage(u32 stage, u32 handler) {
     R0 = stage;
@@ -5141,18 +5141,16 @@ static void call_beast_out_stage(u32 stage, u32 handler) {
     GUEST_CALL_ADDR(handler);
 }
 
-/* Reads the beast-out stage from the event byte at event_addr+1 and runs its handler.
- * Stages: 0 = toggle battle screen fade, 1 = cross, 2 = beast-out intro. */
-static void dispatch_beast_out_stage(u32 event_addr) {
-    u32 stage = LD8(event_addr + 1);
-    u32 handler = LD32(A_off_80148E0 + stage);
+/* The actor's index is a byte offset into the Beast Out handler table. */
+static void dispatch_beast_out_stage(ObjectHeader *actor, const u8 *handlers) {
+    u32 stage = actor->Index;
+    u32 handler = *(const u32 *)&handlers[stage];
     call_beast_out_stage(stage, handler);
 }
 
-/* The handler chain clobbers LR, so keep the caller's return address and restore it before returning. */
 Next battle_dispatchBeastOutEvent_80148CC(void) {
     u32 return_address = LR;
-    dispatch_beast_out_stage(R5);
+    dispatch_beast_out_stage(G(ObjectHeader, R5), G(u8, A_off_80148E0));
     LR = return_address;
     RETURN_TO_CALLER();
 }
@@ -13630,33 +13628,36 @@ Next battleObject_updateSprite_8016E64(void) {
 
 /* ── battleObject_dispatchPhaseByPaused_80170C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_battleObject_dispatchPhaseByPaused_80170C4;
+typedef struct {
+    u32 paused, battle_state;
+    bool z, n;
+} call_battle_isPaused_result_battleObject_dispatchPhaseByPaused_80170C4;
+
 /* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_battleObject_dispatchPhaseByPaused_80170C4 call_battle_isPaused_battleObject_dispatchPhaseByPaused_80170C4(void) {
     GUEST_CALL(battle_isPaused);
     return (call_battle_isPaused_result_battleObject_dispatchPhaseByPaused_80170C4){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Run the handler for the object's current phase, unless the battle is paused. */
 static void call_phase_handler_battleObject_dispatchPhaseByPaused_80170C4(u32 phase_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = phase_offset;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_phase_unless_paused(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    if (!call_battle_isPaused_battleObject_dispatchPhaseByPaused_80170C4().z)     /* Z clear while the battle is paused */
+/* Run the object's current phase handler while the battle is unpaused. */
+static void dispatch_phase_unless_paused(BattleObject *object, const u32 *phase_handlers) {
+    if (!call_battle_isPaused_battleObject_dispatchPhaseByPaused_80170C4().z)
         return;
 
-    /* CurPhase is a byte offset into the table of phase handlers (destroy, wind recovery) */
+    /* CurPhase is a byte offset into the phase handler table. */
     u32 phase_offset = object->CurPhase;
-    call_phase_handler_battleObject_dispatchPhaseByPaused_80170C4(phase_offset, LD32(A_off_80170DC + phase_offset));
+    u32 handler = phase_handlers[phase_offset / sizeof(*phase_handlers)];
+    call_phase_handler_battleObject_dispatchPhaseByPaused_80170C4(phase_offset, handler);
 }
 
-/* battleObject_dispatchPhaseByPaused_80170C4(r5 = battle object; r3 is passed on to the handler) */
 Next battleObject_dispatchPhaseByPaused_80170C4(void) {
-    dispatch_phase_unless_paused(R5);
+    dispatch_phase_unless_paused(G(BattleObject, R5), G(u32, A_off_80170DC));
     RETURN_TO_CALLER();
 }
 

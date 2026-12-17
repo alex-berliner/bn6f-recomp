@@ -490,7 +490,11 @@ Next ai_startChatScriptAtScenarioState2_8089792(void) {
 
 /* ── battle_tickChipLockoutAndFade_80897E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_tickChipLockoutAndFade_80897E8;
+typedef struct {
+    u32 maskedFlags;
+    bool z, n;
+} call_chatbox_mask_eFlags2009F38_result_battle_tickChipLockoutAndFade_80897E8;
+
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_battle_tickChipLockoutAndFade_80897E8 call_chatbox_mask_eFlags2009F38_battle_tickChipLockoutAndFade_80897E8(u32 r0) {
     R0 = r0;
@@ -498,7 +502,10 @@ static inline call_chatbox_mask_eFlags2009F38_result_battle_tickChipLockoutAndFa
     return (call_chatbox_mask_eFlags2009F38_result_battle_tickChipLockoutAndFade_80897E8){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutAndFade_80897E8;
+typedef struct {
+    bool z, n, c, v;
+} call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutAndFade_80897E8;
+
 /* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
 static inline call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutAndFade_80897E8 call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutAndFade_80897E8(u32 r5) {
     R5 = r5;
@@ -506,7 +513,11 @@ static inline call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutA
     return (call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutAndFade_80897E8){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result;
+typedef struct {
+    u32 fadeLevel, fadeParams, fadeSlot, stateAddr;
+    bool c, v;
+} call_SetScreenFade_result;
+
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
@@ -515,30 +526,25 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     return (call_SetScreenFade_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Ticks the chip lockout and, when it expires while no chatbox flag is set,
- * fades the screen and writes 0x24 to the byte at state_addr (the original's [r5]).
- * The original's pop restores r5 on return, so the caller's r5 is unchanged. */
-#define CHATBOX_BLOCK_FLAG        0x80
-#define LOCKOUT_FADE_MODE         4
-#define LOCKOUT_FADE_LEVEL        0xFF
-#define LOCKOUT_STATE_VALUE       0x24
+#define CHATBOX_BLOCK_FLAG       0x80
+#define LOCKOUT_FADE_MODE        4
+#define LOCKOUT_FADE_LEVEL       0xFF
+#define LOCKOUT_STATE_VALUE      0x24
 
 static void tick_lockout_and_fade(u32 state_addr) {
-    /* Do nothing while the chatbox flag is set (Z clear). */
+    /* Pause the chip lockout while the chatbox blocks battle progression. */
     if (!call_chatbox_mask_eFlags2009F38_battle_tickChipLockoutAndFade_80897E8(CHATBOX_BLOCK_FLAG).z)
         return;
 
-    /* Do nothing while the lockout is still running (Z set). */
     if (call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutAndFade_80897E8(state_addr).z)
         return;
 
-    /* Lockout expired: fade the screen, then mark the state byte.
-     * SetScreenFade returns the r5 it left behind, and the store uses that value. */
+    /* Start the fade and advance the battle state when the lockout expires. */
     call_SetScreenFade_result fade = call_SetScreenFade(LOCKOUT_FADE_MODE, LOCKOUT_FADE_LEVEL);
-    ST8(fade.r5, LOCKOUT_STATE_VALUE);
+    u8 *battle_state = (u8 *)(uintptr_t)fade.stateAddr;
+    *battle_state = LOCKOUT_STATE_VALUE;
 }
 
-/* battle_tickChipLockoutAndFade_80897E8: r5 -> r0 = 1 (other registers as the callees leave them). */
 Next battle_tickChipLockoutAndFade_80897E8(void) {
     tick_lockout_and_fade(R5);
     R0 = 1;

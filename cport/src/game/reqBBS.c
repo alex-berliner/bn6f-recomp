@@ -315,7 +315,7 @@ static inline void call_ZeroFillByWord_reqBBS_init_s_2005780(u32 r0, u32 r1) {
  * survive the reset; everything else in the GUI block is cleared, then the
  * index is stored and the entry pointer is set to that entry's text.
  * Returns reqBBS_textualPointers, which the original leaves in r2. */
-static u32 reqBBS_reset_gui_for_entry(u32 index) {
+u32 reqBBS_reset_gui_for_entry(u32 index) {
 
     /* Keep the three point-count bytes across the clear. */
     u8 numPoints = eReqBBSGui.NumPoints;

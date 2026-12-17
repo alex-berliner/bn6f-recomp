@@ -1804,7 +1804,19 @@ static inline void call_renderInfo_80017A0(void) {
     clear_render_mosaic_size(A_eToolkit);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlayMusic_result;
+typedef struct {
+    u32 musicResult;
+    u32 musicArgument;
+    u32 musicScratch;
+    u32 savedContext;
+    u32 sceneState;
+    u32 savedData;
+    u32 savedWork;
+    u32 toolkit;
+    bool carry;
+    bool overflow;
+} call_PlayMusic_result;
+
 /* register form: generated wrapper: PlayMusic has no typed C interface yet */
 static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
     R0 = r0;
@@ -1813,26 +1825,25 @@ static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
     return (call_PlayMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* transmission_BeginTransmissionScene_80341F8 (080341F8-08034218 THUMB, bn6f asm03_1_0.s:1319)
- * Starts the transmission scene: marks the scene state byte at r5 as 4, sets the LCD
- * control value, runs the two render-info setup routines, and starts the transmission song.
- * The wrappers keep r10 as on entry, so the adapter leaves it alone. */
-static void begin_transmission_scene(u32 r2, u32 scene_state_addr) {
-    /* Scene state 4 marks the transmission scene as active. */
-    ST8(scene_state_addr, 4);
+enum {
+    TRANSMISSION_SCENE_ACTIVE = 4,
+    TRANSMISSION_LCD_CONTROL = 0x40
+};
 
-    /* 0x40 is the LCD control value for this scene (from the original literal pool). */
-    call_SetRenderInfoLCDControl_transmission_BeginTransmissionScene_80341F8(0x40);
+/* Activate the transmission screen and start its background music. */
+static void begin_transmission_scene(u32 music_argument, u8 *scene_state) {
+    *scene_state = TRANSMISSION_SCENE_ACTIVE;
+
+    /* Configure the display and reset the render counters. */
+    call_SetRenderInfoLCDControl_transmission_BeginTransmissionScene_80341F8(TRANSMISSION_LCD_CONTROL);
     call_renderInfo_8001788();
     call_renderInfo_80017A0();
 
-    /* The song call takes r2 from the caller unchanged. */
-    call_PlayMusic(SONG_TRANSMISSION, r2);
+    call_PlayMusic(SONG_TRANSMISSION, music_argument);
 }
 
-/* Entry point: inputs r2 (music argument), r5 (scene state address); no outputs. */
 Next transmission_BeginTransmissionScene_80341F8(void) {
-    begin_transmission_scene(R2, R5);
+    begin_transmission_scene(R2, G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3936,24 +3947,24 @@ static u32 call_internet_bg_anim_loader(u32 table_offset, u32 loader, u32 game_s
     return R3;
 }
 
-/* Load the background animation for the current map group. Only the Internet map groups
- * have one here; other map groups do nothing.
- * Returns the value left in r3: the game state pointer, or whatever the loader left there. */
-static u32 load_bg_anim_for_map_group(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+/* Only Internet map groups have background animation loaders in this table. */
+static u32 load_bg_anim_for_map_group(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
 
-    if ((s32)map_group < (s32)INTERNET_MAP_GROUP_START)
+    if (map_group < INTERNET_MAP_GROUP_START)
         return (uintptr_t)game_state;
 
-    u32 table_offset = (map_group - INTERNET_MAP_GROUP_START) * 4;
-    u32 loader = LD32(A_InternetLoadBGAnimJumptable + table_offset);
+    const u32 *loaders = (const u32 *)A_InternetLoadBGAnimJumptable;
+    u32 loader_index = map_group - INTERNET_MAP_GROUP_START;
+    u32 table_offset = loader_index * sizeof(*loaders);
+    u32 loader = loaders[loader_index];
+
     return call_internet_bg_anim_loader(table_offset, loader, (uintptr_t)game_state);
 }
 
-/* LoadBGAnimForMapGroup(r10 = toolkit) */
 Next LoadBGAnimForMapGroup(void) {
-    R3 = load_bg_anim_for_map_group(G(Toolkit, R10));
+    R3 = load_bg_anim_for_map_group();
     RETURN_TO_CALLER();
 }
 
@@ -4375,11 +4386,13 @@ Next battle_spawnObjectListByIndex_8035450(void) {
 
 /* ── testSetClearFlags_803553c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_clearSetFlags_80355a8_result;
-/* register form: generated wrapper: clearSetFlags_80355a8 has no typed C interface yet */
-static inline call_clearSetFlags_80355a8_result call_clearSetFlags_80355a8(void) {
-    GUEST_CALL(clearSetFlags_80355a8);
-    return (call_clearSetFlags_80355a8_result){ R4, R5, R6, R7 };
+typedef struct {
+    u32 savedState, savedObject, savedContext, savedData;
+} call_clearSetFlags_80355a8_result;
+u32 reset_story_event_flags(void);
+/* generated wrapper: clearSetFlags_80355a8 calls its typed function reset_story_event_flags directly (C values, no guest registers) */
+static inline void call_clearSetFlags_80355a8(void) {
+    reset_story_event_flags();
 }
 
 typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_testSetClearFlags_803553c;
@@ -4398,7 +4411,9 @@ static inline void call_SetEventFlagFromImmediate_testSetClearFlags_803553c(u32 
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r1, r3; } call_ClearEventFlagFromImmediate_result_testSetClearFlags_803553c;
+typedef struct {
+    u32 flagIndex, flagMask;
+} call_ClearEventFlagFromImmediate_result_testSetClearFlags_803553c;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline call_ClearEventFlagFromImmediate_result_testSetClearFlags_803553c call_ClearEventFlagFromImmediate_testSetClearFlags_803553c(u32 r0, u32 r1) {
     R0 = r0;
@@ -4407,62 +4422,75 @@ static inline call_ClearEventFlagFromImmediate_result_testSetClearFlags_803553c 
     return (call_ClearEventFlagFromImmediate_result_testSetClearFlags_803553c){ R1, R3 };
 }
 
-/* Helper: if the given event flag is set, set the paired derived flag. */
-static void set_if_tested(u32 page, u32 test_index,
-                          u32 set_page, u32 set_index) {
-    if (!call_TestEventFlagFromImmediate_testSetClearFlags_803553c(page, test_index).z)
-        call_SetEventFlagFromImmediate_testSetClearFlags_803553c(set_page, set_index);
+/* Set the derived story flag when its source flag is set. */
+static void set_derived_story_flag(u32 sourceFlag, u32 derivedFlag) {
+    if (!call_TestEventFlagFromImmediate_testSetClearFlags_803553c(
+            sourceFlag >> 8, sourceFlag & 0xFF).z) {
+        call_SetEventFlagFromImmediate_testSetClearFlags_803553c(
+            derivedFlag >> 8, derivedFlag & 0xFF);
+    }
 }
 
-/* testSetClearFlags: refresh five "if TEST then SET" event-flag pairs, then
- * unconditionally clear EVENT_120.  R4-R7 are left by clearSetFlags_80355a8
- * (also the preserved values), R3 by the trailing ClearEventFlagFromImmediate. */
-static void do_test_set_clear_flags(void) {
+/* Rebuild the derived story flags, then clear the refresh trigger. */
+static void synchronize_story_flags(void) {
     call_clearSetFlags_80355a8();
 
-    set_if_tested(6,   0x7B, 6,   0x82);  /* EVENT_67B -> EVENT_682 */
-    set_if_tested(8,   0x56, 8,   0x5F);  /* EVENT_856 -> EVENT_85F */
-    set_if_tested(0xA, 0x44, 0xA, 0xBA);  /* EVENT_A44 -> EVENT_ABA */
-    set_if_tested(0xC, 0x6D, 0xC, 0xDC);  /* EVENT_C6D -> EVENT_CDC */
-    set_if_tested(0xC, 0xA7, 0xC, 0xE0);  /* EVENT_CA7 -> EVENT_CE0 */
+    set_derived_story_flag(EVENT_67B, EVENT_682);
+    set_derived_story_flag(EVENT_856, EVENT_85F);
+    set_derived_story_flag(EVENT_A44, EVENT_ABA);
+    set_derived_story_flag(EVENT_C6D, EVENT_CDC);
+    set_derived_story_flag(EVENT_CA7, EVENT_CE0);
 
-    call_ClearEventFlagFromImmediate_testSetClearFlags_803553c(1, 0x20);  /* clear EVENT_120 */
+    call_ClearEventFlagFromImmediate_testSetClearFlags_803553c(
+        EVENT_120 >> 8, EVENT_120 & 0xFF);
 }
 
-/* testSetClearFlags_803553c(r10, lr) -> r3 r4 r5 r7 */
 Next testSetClearFlags_803553c(void) {
-    do_test_set_clear_flags();
+    synchronize_story_flags();
     R0 = 0;
     RETURN_TO_CALLER();
 }
 
 /* ── clearSetFlags_80355a8 ── */
-/* clearSetFlags_80355a8: clear the five event flags listed below and set EVENT_120.
- * r4-r7 (and r10) are preserved; r0 returns 0.
- * Event flags are addressed as (word index in r0, bit mask in r1). */
-
-static void clear_event_flag(u32 word, u32 bits) {
-    R0 = word;
-    R1 = bits;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_clearSetFlags_80355a8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-static void set_event_flag(u32 word, u32 bits) {
-    R0 = word;
-    R1 = bits;
+typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R1, R3 };
+}
+
+void clear_event_flag(u32 word, u32 bits) {
+    call_ClearEventFlagFromImmediate_clearSetFlags_80355a8(word, bits);
+}
+
+void set_event_flag(u32 word, u32 bits) {
+    call_SetEventFlagFromImmediate(word, bits);
+}
+
+/* Reset five story flags and set EVENT_120. */
+u32 reset_story_event_flags(void) {
+    clear_event_flag(EVENT_682 >> 8, EVENT_682 & 0xFF);
+    clear_event_flag(EVENT_85F >> 8, EVENT_85F & 0xFF);
+    clear_event_flag(EVENT_ABA >> 8, EVENT_ABA & 0xFF);
+    clear_event_flag(EVENT_CDC >> 8, EVENT_CDC & 0xFF);
+    clear_event_flag(EVENT_CE0 >> 8, EVENT_CE0 & 0xFF);
+
+    set_event_flag(EVENT_120 >> 8, EVENT_120 & 0xFF);
+    return 0;
 }
 
 Next clearSetFlags_80355a8(void) {
-    clear_event_flag(6, 0x82);   /* EVENT_682 */
-    clear_event_flag(8, 0x5F);   /* EVENT_85F */
-    clear_event_flag(10, 0xBA);  /* EVENT_ABA */
-    clear_event_flag(12, 0xDC);  /* EVENT_CDC */
-    clear_event_flag(12, 0xE0);  /* EVENT_CE0 */
-
-    set_event_flag(1, 0x20);     /* EVENT_120 */
-
-    R0 = 0;
+    R0 = reset_story_event_flags();
     RETURN_TO_CALLER();
 }
 

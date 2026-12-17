@@ -39,8 +39,6 @@
   "applyLayerEffectToOWObject_8035694": {"guest_call": 1, "regs": 15, "return": 1},
   "asm00_1_800801C.c:update_battle_end_wait": {"regs": 1},
   "asm03_0_80299B6.c:play_transformation_sound": {"guest_call": 1, "regs": 3},
-  "asm03_1_0.c:clear_event_flag": {"guest_call": 1, "regs": 2},
-  "asm03_1_0.c:set_event_flag": {"guest_call": 1, "regs": 2},
   "asm24.c:pet_tryStartRandomEncounterStep": {"regs": 1},
   "battleObj_dispatchSubstateAndRefresh_8049FA4": {"guest_call": 8, "regs": 3, "return": 1},
   "battleObject_applyAIDataToAttackTable_8123BC0": {"guest_call": 1, "regs": 13, "return": 1},
