@@ -622,17 +622,15 @@ static void emit_tst_r0(u32 val) {
 }
 
 /* Wait-close action for an in-chatbox overworld NPC.
- * Returns the game-state pointer (R7 output); R0 and flags are produced
- * by the helpers (callee on paths 1 & 3, emit_tst_r0 on path 2). */
-static u32 npc_wait_close(u32 npc_ptr_addr, u32 toolkit_ptr_addr, u32 r7_in) {
-    OverworldNPCObject *npc_ptr = G(OverworldNPCObject, npc_ptr_addr);
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
-    /* Path 1: direction-lock event is set → early return, callee's R0-R3/flags stand. */
+ * Returns the game-state pointer, or state_on_entry unchanged when the
+ * direction-lock event is set. The status flags come from the helper that ran last. */
+static u32 npc_wait_close(OverworldNPCObject *npc, u32 state_on_entry) {
+    /* Path 1: direction-lock event is set; the callee's results and flags stand. */
     if (test_event_cur_dir_locked())
-        return r7_in;
+        return state_on_entry;
 
-    /* Path 2/3: read the close-animation gate from the game state. */
-    GameState *game_state_ptr = G(GameState, toolkit_ptr->GameStatePtr);
+    /* Read the close-animation gate from the game state. */
+    GameState *game_state_ptr = eToolkit.GameStatePtr;
     u8 anim_state = game_state_ptr->OWPlayerBusyOrCutscene;
 
     if (anim_state != 0) {
@@ -640,15 +638,15 @@ static u32 npc_wait_close(u32 npc_ptr_addr, u32 toolkit_ptr_addr, u32 r7_in) {
         return (uintptr_t)game_state_ptr;
     }
 
-    /* Path 3: animation finished – clear NPC sub-state byte and reset to standard. */
-    npc_ptr->MovementCoordOffset = 0;
+    /* Path 3: animation finished. Clear the NPC sub-state byte and reset to standard. */
+    npc->MovementCoordOffset = 0;
     npc_reset_to_standard((uintptr_t)game_state_ptr);
     return (uintptr_t)game_state_ptr;
 }
 
-/* npc_inChatbox_curAction_waitClose_809EBBC(r5 = npc, r10 = toolkit) → r7 */
+/* npc_inChatbox_curAction_waitClose_809EBBC(npc, game-state pointer in) -> game-state pointer */
 Next npc_inChatbox_curAction_waitClose_809EBBC(void) {
-    R7 = npc_wait_close(R5, R10, R7);
+    R7 = npc_wait_close(G(OverworldNPCObject, R5), R7);
     RETURN_TO_CALLER();
 }
 

@@ -4358,7 +4358,13 @@ Next battle_setupChipSelectEStructs(void) {
 
 /* ── battle_spawnChipSelectHeaderEntries_81340DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnChipSelectHeaderEntries_81340DC;
+
+/* Chip-select header layout: the eStruct entry index, and the sprite position (x, y). */
+#define CHIP_SELECT_HEADER_ENTRY 3     /* eStruct entry index of the header */
+#define CHIP_SELECT_HEADER_X     0xC0  /* header sprite x */
+#define CHIP_SELECT_HEADER_Y     3     /* header sprite y */
+
+typedef struct { u32 walk_cursor, record_ptr, last_slot, last_param; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnChipSelectHeaderEntries_81340DC;
 /* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
 static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnChipSelectHeaderEntries_81340DC call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnChipSelectHeaderEntries_81340DC(u32 r0) {
     R0 = r0;
@@ -4366,7 +4372,7 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spa
     return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnChipSelectHeaderEntries_81340DC){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC;
+typedef struct { u32 resource_ptr, entry_detail; bool entry_unused, high_bit_set; } call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
 static inline call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC call_getStructFrom2008450_battle_spawnChipSelectHeaderEntries_81340DC(u32 r0) {
     R0 = r0;
@@ -4374,7 +4380,7 @@ static inline call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntri
     return (call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result_battle_spawnChipSelectHeaderEntries_81340DC;
+typedef struct { u32 scratch; } call_sprite_setCoordinates_result_battle_spawnChipSelectHeaderEntries_81340DC;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline call_sprite_setCoordinates_result_battle_spawnChipSelectHeaderEntries_81340DC call_sprite_setCoordinates_battle_spawnChipSelectHeaderEntries_81340DC(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -4385,19 +4391,23 @@ static inline call_sprite_setCoordinates_result_battle_spawnChipSelectHeaderEntr
 }
 
 /* Spawn the chip-select header entries: load the record table, then place the
- * header sprite at (0xC0, 3) if getStructFrom2008450(3) returns a struct.
- * The callees clobber R4-R7 and LR, so the adapter restores them as the original's pop does. */
+ * header sprite at (CHIP_SELECT_HEADER_X, CHIP_SELECT_HEADER_Y) if the header
+ * eStruct entry is in use. The callees clobber the saved registers and the
+ * return address; the adapter restores them. */
 static void spawn_chip_select_header_entries(void) {
     call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnChipSelectHeaderEntries_81340DC(A_byte_813314C);
 
-    call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC header = call_getStructFrom2008450_battle_spawnChipSelectHeaderEntries_81340DC(3);
-    if (header.z)
+    call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC header =
+        call_getStructFrom2008450_battle_spawnChipSelectHeaderEntries_81340DC(CHIP_SELECT_HEADER_ENTRY);
+    if (header.entry_unused)
         return;
 
-    call_sprite_setCoordinates_battle_spawnChipSelectHeaderEntries_81340DC(0xC0, 3, header.r1);
+    call_sprite_setCoordinates_battle_spawnChipSelectHeaderEntries_81340DC(
+        CHIP_SELECT_HEADER_X, CHIP_SELECT_HEADER_Y, header.resource_ptr);
 }
 
-/* battle_spawnChipSelectHeaderEntries_81340DC: inputs lr; outputs r5 r7 (restored to entry values) */
+/* battle_spawnChipSelectHeaderEntries_81340DC: takes the return address and
+ * restores the callee-saved registers and the return address on exit. */
 Next battle_spawnChipSelectHeaderEntries_81340DC(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, return_addr = LR;
 
@@ -15113,7 +15123,7 @@ Next chatbox_queueCmd8C_ifFlag80Clear_813759C(void) {
 
 /* ── battleObject_beastSpDialogInjectKeyStep_81375AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ow_forceKeyState_result;
+typedef struct { u32 keyMask; } call_ow_forceKeyState_result;
 /* register form: generated wrapper: ow_forceKeyState has no typed C interface yet */
 static inline call_ow_forceKeyState_result call_ow_forceKeyState(u32 r0) {
     R0 = r0;
@@ -15121,33 +15131,28 @@ static inline call_ow_forceKeyState_result call_ow_forceKeyState(u32 r0) {
     return (call_ow_forceKeyState_result){ R2 };
 }
 
-/* Byte offsets and values in the entry record at r7 (bn6f: ldrb [r7,#2] / [r7,#3]). */
-#define OW_ENTRY_KIND_OFFSET      2
-#define OW_ENTRY_SUBKIND_OFFSET   3
+/* Values identifying the trigger entry. */
 #define OW_ENTRY_KIND_TRIGGER     0x2C
 #define OW_ENTRY_SUBKIND_TRIGGER  0x30
 
-/* Key state passed to ow_forceKeyState (the original loads 1 into r0). */
+/* Key state passed to ow_forceKeyState. */
 #define OW_FORCED_KEY_STATE       1
 
-/* Value written to the state byte at r5 when the trigger matches. */
-#define OW_STATE_BYTE_VALUE       0x90
-
-/* If the entry at entryAddr is the trigger entry, force the overworld key state
- * and write the marker byte to stateByteAddr. Otherwise do nothing.
- * The callee leaves r2 set, so no value is returned for it. */
-static void force_key_for_trigger(u32 stateByteAddr, u32 entryAddr) {
-    if (LD8(entryAddr + OW_ENTRY_KIND_OFFSET) != OW_ENTRY_KIND_TRIGGER)
+/* If the entry is the trigger entry, force the overworld key state
+ * and write the marker flags to the state object. Otherwise do nothing.
+ * The callee leaves its result in a register the caller keeps, so no value is returned. */
+static void force_key_for_trigger(BattleObject *stateObj, BattleObject *entry) {
+    if (entry->Type != OW_ENTRY_KIND_TRIGGER)
         return;
-    if (LD8(entryAddr + OW_ENTRY_SUBKIND_OFFSET) != OW_ENTRY_SUBKIND_TRIGGER)
+    if (entry->ListIndex != OW_ENTRY_SUBKIND_TRIGGER)
         return;
     call_ow_forceKeyState(OW_FORCED_KEY_STATE);
-    ST8(stateByteAddr, OW_STATE_BYTE_VALUE);
+    stateObj->Flags = (OBJECT_FLAG_UPDATE_DURING_TIMESTOP | OBJECT_FLAG_UNK_80);
 }
 
-/* battleObject_beastSpDialogInjectKeyStep_81375AC(r5 = state byte address, r7 = entry address) */
+/* battleObject_beastSpDialogInjectKeyStep_81375AC(r5 = state object, r7 = entry) */
 Next battleObject_beastSpDialogInjectKeyStep_81375AC(void) {
-    force_key_for_trigger(R5, R7);
+    force_key_for_trigger(G(BattleObject, R5), G(BattleObject, R7));
     RETURN_TO_CALLER();
 }
 

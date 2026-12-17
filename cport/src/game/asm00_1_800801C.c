@@ -4541,14 +4541,18 @@ Next getRecordFlagBit3(void) {
 
 /* ── battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4;
+
+/* Battle flag bit that marks the battle as blocked, tested by this check. */
+enum { PAUSE_FLAGS_BLOCK_BIT = 0x20 };
+
+typedef struct { u32 value; bool z, n; } call_battle_isTimeStop_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 call_battle_isTimeStop_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; } call_battle_isPaused_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4;
+typedef struct { u32 paused_flag, value; } call_battle_isPaused_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4;
 /* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 call_battle_isPaused_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
     GUEST_CALL(battle_isPaused);
@@ -4561,11 +4565,12 @@ static inline u32 call_battle_getFlags_battle_isTimeStopPauseOrBattleFlags0x20_8
     return R0;
 }
 
-/* Result of the pause/flags check: r0 = 1 if the battle is time-stopped, paused,
- * or has flag 0x20 set, else 0. r1 is whatever the last call left there. */
+/* Result of the pause/flags check: blocked = 1 if the battle is time-stopped, paused,
+ * or has the blocking flag set, else 0. secondary is the value left by the last call
+ * (or the blocking mask on the flag-test path). */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 blocked;
+    u32 secondary;
 } PauseFlagCheckResult;
 
 static PauseFlagCheckResult battle_pause_flag_check(void) {
@@ -4574,31 +4579,31 @@ static PauseFlagCheckResult battle_pause_flag_check(void) {
     /* Time stop active (Z clear): the battle counts as blocked. */
     call_battle_isTimeStop_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 time_stop = call_battle_isTimeStop_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4();
     if (!time_stop.z) {
-        out.r0 = 1;
-        out.r1 = time_stop.r1;
+        out.blocked = 1;
+        out.secondary = time_stop.value;
         return out;
     }
 
     /* Not paused: the check passes with no block. */
     call_battle_isPaused_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 paused = call_battle_isPaused_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4();
-    if (paused.r0 == 0) {
-        out.r0 = 1;
-        out.r1 = paused.r1;
+    if (paused.paused_flag == 0) {
+        out.blocked = 1;
+        out.secondary = paused.value;
         return out;
     }
 
-    /* Blocked only if flag 0x20 is set. The original sets r1 = 0x20 before the test. */
+    /* Blocked only if the blocking flag bit is set. The bit is also the secondary value on this path. */
     u32 flags = call_battle_getFlags_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4();
-    out.r1 = 0x20;
-    out.r0 = (flags & 0x20) ? 1 : 0;
+    out.secondary = PAUSE_FLAGS_BLOCK_BIT;
+    out.blocked = (flags & PAUSE_FLAGS_BLOCK_BIT) ? 1 : 0;
     return out;
 }
 
 /* battle_isTimeStopPauseOrBattleFlags0x20_800a0a4: r10 lr -> r0 r1 lr */
 Next battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
     PauseFlagCheckResult res = battle_pause_flag_check();
-    R0 = res.r0;
-    R1 = res.r1;
+    R0 = res.blocked;
+    R1 = res.secondary;
     RETURN_TO_CALLER();
 }
 
@@ -5720,21 +5725,29 @@ Next getBattleSettingsFromList0(void) {
 
 /* ── isSameSubsystem_800A732 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_IsCurSubsystemInUse_result;
+typedef struct { u32 in_use_flag, in_use_detail; bool z, n; } call_IsCurSubsystemInUse_result;
 /* register form: generated wrapper: IsCurSubsystemInUse has no typed C interface yet */
 static inline call_IsCurSubsystemInUse_result call_IsCurSubsystemInUse(void) {
     GUEST_CALL(IsCurSubsystemInUse);
     return (call_IsCurSubsystemInUse_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* isSameSubsystem_800A732: returns TRUE (1) or FALSE (0) in r0, with N/Z set from that value.
- * If the callee's Z flag is set, the original returns TRUE and leaves r2/r3 as the callee left them.
- * Otherwise it sets r2 = 2 and r3 = eStruct203F7D8, and the result is TRUE when bit 1 of
- * eStruct203F7D8+1 is set. The original pushes and pops r4, so r4 is left unchanged. */
+/* Bit 1 of the shared subsystem state byte: set while the subsystems count as the same. */
+#define SAME_SUBSYSTEM_FLAG (1u << 1)
+/* Argument the check passes on the fall-through (busy) path. */
+#define FALL_THROUGH_SUBSYSTEM_ARG 2u
+/* All bits set: selects the fall-through values in the adapter's bit-merge. */
+#define ALL_BITS_SET 0xFFFFFFFFu
+
+/* isSameSubsystem_800A732: returns TRUE (1) or FALSE (0) as its result, with N/Z set from that value.
+ * If nothing is in use, the result is TRUE and the callee's extra result values are kept as they are.
+ * Otherwise the adapter sets the fall-through argument and the subsystem table pointer, and the result
+ * is TRUE when bit 1 of the shared subsystem state byte is set. The original pushes and pops the
+ * preserved register, so it is left unchanged. */
 
 typedef struct {
     u32 result;             /* 1 = TRUE, 0 = FALSE */
-    u32 fall_through_mask;  /* all ones when r2/r3 are set here, zero when they keep the callee's values */
+    u32 fall_through_mask;  /* all ones when the adapter sets the fall-through values, zero when it keeps the callee's values */
 } SubsystemCheck;
 
 static SubsystemCheck is_same_subsystem(void) {
@@ -5742,25 +5755,26 @@ static SubsystemCheck is_same_subsystem(void) {
     call_IsCurSubsystemInUse_result in_use = call_IsCurSubsystemInUse();
 
     if (in_use.z) {
-        /* Callee's Z set: TRUE, r2/r3 left as the callee set them. */
+        /* Nothing in use: TRUE, and the callee's extra results are kept as the callee left them. */
         out.result = 1u;
         out.fall_through_mask = 0u;
         return out;
     }
 
-    /* Fall-through: r2 = 2 and r3 = eStruct203F7D8 are set by the adapter via the mask. */
-    u32 subsystem_flags = LD8(A_eStruct203F7D8 + 1);
-    out.fall_through_mask = 0xFFFFFFFFu;
-    out.result = ((subsystem_flags & 2u) != 0) ? 1u : 0u;
+    /* Busy: TRUE only when bit 1 of the shared subsystem state byte is set. */
+    u32 subsystem_flags = eStruct203F7D8.Unk_01;
+    out.fall_through_mask = ALL_BITS_SET;
+    out.result = ((subsystem_flags & SAME_SUBSYSTEM_FLAG) != 0) ? 1u : 0u;
     return out;
 }
 
-/* isSameSubsystem_800A732: no inputs; outputs nz r2 r3 r4 (r4 is preserved, so it is not written). */
+/* isSameSubsystem_800A732: no inputs; sets the flags and the two result values, and leaves the preserved value unwritten. */
 Next isSameSubsystem_800A732(void) {
     SubsystemCheck check = is_same_subsystem();
     R0 = check.result;
-    /* On the fall-through path r2 = 2 and r3 = eStruct203F7D8; otherwise keep the callee's R2/R3. */
-    R2 = (check.fall_through_mask & 2u) | (~check.fall_through_mask & R2);
+    /* On the fall-through path the second result is FALL_THROUGH_SUBSYSTEM_ARG and the third is the
+     * address of eStruct203F7D8; otherwise the callee's values are kept. */
+    R2 = (check.fall_through_mask & FALL_THROUGH_SUBSYSTEM_ARG) | (~check.fall_through_mask & R2);
     R3 = (check.fall_through_mask & A_eStruct203F7D8) | (~check.fall_through_mask & R3);
     SET_FLAGS_NZ(check.result);
     RETURN_TO_CALLER();

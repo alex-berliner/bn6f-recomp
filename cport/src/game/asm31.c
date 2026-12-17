@@ -19962,7 +19962,7 @@ Next battle_collectStandardObjectIds(void) {
 
 /* ── battle_buildKind51Desc ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r7; } call_object_spawnLinkedCopy_result;
+typedef struct { u32 spawnArg, sourceObject, spawnedObject; } call_object_spawnLinkedCopy_result;
 /* register form: generated wrapper: object_spawnLinkedCopy has no typed C interface yet */
 static inline call_object_spawnLinkedCopy_result call_object_spawnLinkedCopy(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -19976,7 +19976,7 @@ static inline call_object_spawnLinkedCopy_result call_object_spawnLinkedCopy(u32
     return (call_object_spawnLinkedCopy_result){ R3, R5, R7 };
 }
 
-typedef struct { u32 r0; } call_object_getFlip_result_battle_buildKind51Desc;
+typedef struct { u32 facing; } call_object_getFlip_result_battle_buildKind51Desc;
 /* register form: generated wrapper: object_getFlip has no typed C interface yet */
 static inline call_object_getFlip_result_battle_buildKind51Desc call_object_getFlip_battle_buildKind51Desc(u32 r5) {
     R5 = r5;
@@ -19991,30 +19991,31 @@ typedef struct {
 
 /* Spawn a linked copy of the object on its own panel, carrying over its element
  * and damage word, and return the object's Y and Z coordinates.
- * spawnArg3 is passed through untouched to the spawn routine. */
-static Kind51Position build_kind51_desc(u32 obj_addr, u32 spawnArg3) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * spawnArg is passed through untouched to the spawn routine.
+ * objAddr is the guest address of obj (the callees take it as a number). */
+static Kind51Position build_kind51_desc(BattleObject *obj, u32 objAddr, u32 spawnArg) {
     Kind51Position position;
     u32 panelX = obj->PanelX;
     u32 panelY = obj->PanelY;
     u32 element = obj->Element;
     u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
 
-    call_object_spawnLinkedCopy(panelX, panelY, element, spawnArg3, 1, obj_addr, damage);
+    call_object_spawnLinkedCopy(panelX, panelY, element, spawnArg, 1, objAddr, damage);
 
-    /* The original packs the flip with 0x51 into r4, then discards it when it
-     * restores r4, so only the call itself remains. */
-    call_object_getFlip_battle_buildKind51Desc(obj_addr);
+    /* The original packs the flip with 0x51 into a register it later
+     * restores, so only the call itself remains. */
+    call_object_getFlip_battle_buildKind51Desc(objAddr);
 
-    position.y = LD32(obj_addr + oBattleObject_Y);
-    position.z = LD32(obj_addr + oBattleObject_Z);
+    /* the original reads the full 32-bit words at the Y and Z members */
+    position.y = *(u32 *)&obj->Y;
+    position.z = *(u32 *)&obj->Z;
     return position;
 }
 
 /* battle_buildKind51Desc(r3 = spawn argument, r5 = object) -> r2 = Y, r3 = Z */
 Next battle_buildKind51Desc(void) {
     u32 savedR4 = R4, savedR6 = R6;
-    Kind51Position position = build_kind51_desc(R5, R3);
+    Kind51Position position = build_kind51_desc(G(BattleObject, R5), R5, R3);
     R2 = position.y;
     R3 = position.z;
     R4 = savedR4;
@@ -21650,29 +21651,30 @@ Next snakearmRelatedObject_action0x4_80BC958(void) {
 
 /* ── snakearmRelatedObject_action0x8_80BC976 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_snakearmRelatedObject_action0x8_80BC976;
+typedef struct { u32 paused_value; u32 aux_result; bool z, n; } call_battle_isPaused_result_snakearmRelatedObject_action0x8_80BC976;
 /* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_snakearmRelatedObject_action0x8_80BC976 call_battle_isPaused_snakearmRelatedObject_action0x8_80BC976(void) {
     GUEST_CALL(battle_isPaused);
     return (call_battle_isPaused_result_snakearmRelatedObject_action0x8_80BC976){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_snakearmRelatedObject_action0x8_80BC976;
+typedef struct { u32 time_stop_value; u32 aux_result; bool z, n; } call_battle_isTimeStop_result_snakearmRelatedObject_action0x8_80BC976;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_snakearmRelatedObject_action0x8_80BC976 call_battle_isTimeStop_snakearmRelatedObject_action0x8_80BC976(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result_snakearmRelatedObject_action0x8_80BC976){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r5; } call_UpdateBattleObjectSprite_result_snakearmRelatedObject_action0x8_80BC976;
+/* address: the object's guest address as returned in r5; object: the same object as a BattleObject pointer */
+typedef struct { u32 address; BattleObject *object; } call_UpdateBattleObjectSprite_result_snakearmRelatedObject_action0x8_80BC976;
 /* register form: generated wrapper: UpdateBattleObjectSprite has no typed C interface yet */
 static inline call_UpdateBattleObjectSprite_result_snakearmRelatedObject_action0x8_80BC976 call_UpdateBattleObjectSprite_snakearmRelatedObject_action0x8_80BC976(u32 r5) {
     R5 = r5;
     GUEST_CALL(UpdateBattleObjectSprite);
-    return (call_UpdateBattleObjectSprite_result_snakearmRelatedObject_action0x8_80BC976){ R5 };
+    return (call_UpdateBattleObjectSprite_result_snakearmRelatedObject_action0x8_80BC976){ R5, G(BattleObject, R5) };
 }
 
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x8_80BC976;
+typedef struct { u32 frame_flags; u32 tile_index; u32 attr_byte; bool c, v; } call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x8_80BC976;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x8_80BC976 call_sprite_getFrameParameters_snakearmRelatedObject_action0x8_80BC976(u32 r5) {
     R5 = r5;
@@ -21680,24 +21682,25 @@ static inline call_sprite_getFrameParameters_result_snakearmRelatedObject_action
     return (call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x8_80BC976){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Frame-parameter flag in r0 of sprite_getFrameParameters: the animation has reached its last frame. */
+/* Frame-flags bit returned by sprite_getFrameParameters: the animation has reached its last frame. */
 #define SNAKEARM_FRAME_ANIM_END_snakearmRelatedObject_action0x8_80BC976 0x80
 
 /* Action of a snake-arm object: advance its sprite and destroy the object once the animation ends.
  * Nothing happens while the battle is paused or time is stopped.
- * Returns the object pointer as it was on entry (the original restores r5). */
-static u32 snakearm_destroy_when_anim_ends(u32 obj) {
+ * Returns the object unchanged. */
+static u32 snakearm_destroy_when_anim_ends(u32 object) {
     if (!call_battle_isPaused_snakearmRelatedObject_action0x8_80BC976().z)
-        return obj;
+        return object;
     if (!call_battle_isTimeStop_snakearmRelatedObject_action0x8_80BC976().z)
-        return obj;
+        return object;
 
-    u32 sprite_obj = call_UpdateBattleObjectSprite_snakearmRelatedObject_action0x8_80BC976(obj).r5;
-    u32 frame_params = call_sprite_getFrameParameters_snakearmRelatedObject_action0x8_80BC976(sprite_obj).r0;
+    call_UpdateBattleObjectSprite_result_snakearmRelatedObject_action0x8_80BC976 updated =
+        call_UpdateBattleObjectSprite_snakearmRelatedObject_action0x8_80BC976(object);
+    u32 frame_flags = call_sprite_getFrameParameters_snakearmRelatedObject_action0x8_80BC976(updated.address).frame_flags;
 
-    if (frame_params & SNAKEARM_FRAME_ANIM_END_snakearmRelatedObject_action0x8_80BC976)
-        G(BattleObject, sprite_obj)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-    return obj;
+    if (frame_flags & SNAKEARM_FRAME_ANIM_END_snakearmRelatedObject_action0x8_80BC976)
+        updated.object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
+    return object;
 }
 
 Next snakearmRelatedObject_action0x8_80BC976(void) {

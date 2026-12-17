@@ -3285,8 +3285,15 @@ Next battle_incrementNaviStatsCounter(void) {
 }
 
 /* ── battle_RollNaviStatChance_8013FAE ── */
+/* Navi stat chance: the NaviStats byte read for the roll (chance), and the
+ * mask that turns the GetRNG value into a d8 roll (0..7). */
+enum {
+    NAVI_STAT_CHANCE_BYTE = 0x11,   /* NaviStats byte: chance stat */
+    NAVI_STAT_ROLL_MASK = 7,        /* d8: roll 0..7 */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_RollNaviStatChance_8013FAE;
+typedef struct { u32 alliance; u32 unused_1; u32 unused_2; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_RollNaviStatChance_8013FAE;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_RollNaviStatChance_8013FAE call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_RollNaviStatChance_8013FAE(u32 r1, u32 r5) {
     R1 = r1;
@@ -3295,7 +3302,7 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_RollNaviStatChance_8013FAE){ R0, R1, R6 };
 }
 
-typedef struct { u32 r0, r2, r3, r7; } call_GetRNG_result_battle_RollNaviStatChance_8013FAE;
+typedef struct { u32 rng_value; u32 unused_1; u32 unused_2; u32 unused_3; } call_GetRNG_result_battle_RollNaviStatChance_8013FAE;
 /* register form: generated wrapper: GetRNG has no typed C interface yet */
 static inline call_GetRNG_result_battle_RollNaviStatChance_8013FAE call_GetRNG_battle_RollNaviStatChance_8013FAE(void) {
     GUEST_CALL(GetRNG);
@@ -3304,27 +3311,25 @@ static inline call_GetRNG_result_battle_RollNaviStatChance_8013FAE call_GetRNG_b
 
 /* battle_RollNaviStatChance_8013FAE: 08013FAE-08013FD0 THUMB, bn6f asm00_2.s:12545
  *
- * Looks up the alliance byte of the battle object. Alliance 0 gives no chance
- * (result 0). Otherwise roll 0..7 and succeed (result 1) when the roll is at
- * most alliance - 1, compared as signed values. r4 is saved and restored by
- * the original's push/pop, so the adapter never writes it. */
+ * Looks up the chance stat of the battle object's side. A stat of 0 gives no
+ * chance (result 0). Otherwise roll 0..7 and succeed (result 1) when the roll
+ * is at most stat - 1, compared as signed values. */
 static u32 navi_stat_chance_roll(u32 battle_object) {
-    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_RollNaviStatChance_8013FAE(0x11, battle_object).r0;
+    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_RollNaviStatChance_8013FAE(
+        NAVI_STAT_CHANCE_BYTE, battle_object).alliance;
 
     /* No alliance: the roll never succeeds. */
     if (alliance == 0)
         return 0;
 
-    {
-        s32 roll = call_GetRNG_battle_RollNaviStatChance_8013FAE().r0 & 7;
-        s32 limit = alliance - 1;
+    s32 roll = call_GetRNG_battle_RollNaviStatChance_8013FAE().rng_value & NAVI_STAT_ROLL_MASK;
+    s32 limit = alliance - 1;
 
-        return (roll <= limit) ? 1 : 0;
-    }
+    return (roll <= limit) ? 1 : 0;
 }
 
 /* 08013FAE: push {r4,lr} ... pop {r4,pc}
- * Input: r5 (battle object). Output: r0 (result). r4 is unchanged. */
+ * Input: the battle object. Output: the result. The saved register is never written. */
 Next battle_RollNaviStatChance_8013FAE(void) {
     R0 = navi_stat_chance_roll(R5);
     RETURN_TO_CALLER();
@@ -9659,7 +9664,7 @@ Next battle_tickNaviCountdownTimer_8015A38(void) {
 
 /* ── battleObject_findPanelTwoAhead_8015B00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result;
+typedef struct { u32 front_direction; } call_object_getFrontDirection_result;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
     R5 = r5;
@@ -9667,7 +9672,11 @@ static inline call_object_getFrontDirection_result call_object_getFrontDirection
     return (call_object_getFrontDirection_result){ R0 };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5; bool c, v; } call_object_checkPanelParameters_result_sub_8015B00;
+typedef struct {
+    u32 matches;                 /* 1 if the panel has the required flags and none of the forbidden ones */
+    u32 scratch_a, scratch_b, scratch_c, scratch_d;   /* values the check leaves behind; unused here */
+    bool carry, overflow;
+} call_object_checkPanelParameters_result_sub_8015B00;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_sub_8015B00 call_object_checkPanelParameters_sub_8015B00(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -9689,14 +9698,13 @@ typedef struct {
 
 /* Check the panel two columns in front of the object, in its own row,
  * against the required/forbidden panel flags. */
-static PanelTwoAhead find_panel_two_ahead(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 direction = call_object_getFrontDirection(object_addr).r0;
-    u32 x = direction + direction + object->PanelX;
+static PanelTwoAhead find_panel_two_ahead(BattleObject *object, u32 object_addr) {
+    u32 front_direction = call_object_getFrontDirection(object_addr).front_direction;
+    u32 x = front_direction + front_direction + object->PanelX;
     u32 y = object->PanelY;
 
     bool panel_ok = call_object_checkPanelParameters_sub_8015B00(
-        x, y, TWO_AHEAD_REQUIRED_PANEL_FLAGS, TWO_AHEAD_FORBIDDEN_PANEL_FLAGS).r0 != 0;
+        x, y, TWO_AHEAD_REQUIRED_PANEL_FLAGS, TWO_AHEAD_FORBIDDEN_PANEL_FLAGS).matches != 0;
 
     PanelTwoAhead result;
     result.panel_x = panel_ok ? x : 0;
@@ -9704,10 +9712,10 @@ static PanelTwoAhead find_panel_two_ahead(u32 object_addr) {
     return result;
 }
 
-/* battleObject_findPanelTwoAhead_8015B00(r5 = battle object) -> r0 = panel X (0 if rejected), r1 = panel Y.
- * r2, r3, r5, C and V are left as object_checkPanelParameters set them. */
+/* battleObject_findPanelTwoAhead_8015B00(battle object) -> panel X (0 if rejected), panel Y.
+ * The flags are left as the panel check set them. */
 Next battleObject_findPanelTwoAhead_8015B00(void) {
-    PanelTwoAhead panel = find_panel_two_ahead(R5);
+    PanelTwoAhead panel = find_panel_two_ahead(G(BattleObject, R5), R5);
     R0 = panel.panel_x;
     R1 = panel.panel_y;
     RETURN_TO_CALLER();

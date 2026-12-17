@@ -1368,10 +1368,12 @@ Next RobotControlComp_LoadBGAnim(void) {
 /* Per-map handler table used by the robot control computer (one entry per map number). */
 #define ROBOT_CONTROL_MAP_HANDLERS A_off_8066534
 
-/* register form: indirect call through a jump-table entry; the original enters the handler
- * with r5 = game state, r6 = table offset, r7 = handler address, and pops r4-r7 afterwards. */
-static void call_map_handler_RobotControlComp_UnkFunction_806651c(u32 gameState, u32 tableOffset, u32 handler) {
+/* register form: indirect call through a jump-table entry; the table has no struct, so the
+ * handler address is read here. The original enters the handler with r5 = game state,
+ * r6 = table offset, r7 = handler address, and pops r4-r7 afterwards. */
+static void call_map_handler_RobotControlComp_UnkFunction_806651c(u32 gameState, u32 tableOffset) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    u32 handler = LD32(ROBOT_CONTROL_MAP_HANDLERS + tableOffset);
     R5 = gameState;
     R6 = tableOffset;
     R7 = handler;
@@ -1383,16 +1385,15 @@ static void call_map_handler_RobotControlComp_UnkFunction_806651c(u32 gameState,
 }
 
 /* Run the robot-control handler for the current map (all known entries are nullsubs). */
-static void robot_control_run_map_handler(Toolkit *toolkit) {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+static void robot_control_run_map_handler(void) {
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 tableOffset = gameState->MapNumber << 2;
-    u32 handler = LD32(ROBOT_CONTROL_MAP_HANDLERS + tableOffset);
-    call_map_handler_RobotControlComp_UnkFunction_806651c((uintptr_t)gameState, tableOffset, handler);
+    call_map_handler_RobotControlComp_UnkFunction_806651c((uintptr_t)gameState, tableOffset);
 }
 
-/* RobotControlComp_UnkFunction_806651c(r10 = toolkit) */
+/* RobotControlComp_UnkFunction_806651c() */
 Next RobotControlComp_UnkFunction_806651c(void) {
-    robot_control_run_map_handler(G(Toolkit, R10));
+    robot_control_run_map_handler();
     RETURN_TO_CALLER();
 }
 
@@ -5223,25 +5224,26 @@ Next Underground_LoadBGAnim(void) {
 }
 
 /* ── Underground_UnkFunction_8079468 ── */
-/* Call a map handler through its code address (Thumb bit included). */
-static void call_underground_map_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call the handler for a map from the per-map handler table, through its code address
+ * (Thumb bit included). */
+static void call_underground_map_handler(u32 map_number) { /* register form: reads a code address from a ROM table and calls through it */
+    u32 handler = LD32(A_off_8079480 + map_number * sizeof(u32));
     GUEST_CALL_ADDR(handler);
 }
 
 /* Run the Underground handler for the current map.
  * Both table entries are currently empty stubs. */
-static void run_underground_map_handler(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+static void run_underground_map_handler(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 handler = LD32(A_off_8079480 + map_number * 4);
 
-    call_underground_map_handler(handler);
+    call_underground_map_handler(map_number);
 }
 
-/* Underground_UnkFunction_8079468(r10 = toolkit); r4-r7 are preserved across the handler. */
+/* Underground_UnkFunction_8079468(); the saved registers are preserved across the handler. */
 Next Underground_UnkFunction_8079468(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_underground_map_handler(G(Toolkit, R10));
+    run_underground_map_handler();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

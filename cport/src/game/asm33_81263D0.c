@@ -10464,26 +10464,27 @@ Next sub_8129F04(void) {
 
 /* ── object_drawByKindThenCommit_8129F28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_drawIfFlagSet_812B504_result;
+typedef struct { u32 result, scratch1, scratch2, scratch3, scratch4, object, state, scratch7; bool z, n, c, v; } call_sprite_drawIfFlagSet_812B504_result;
 /* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
-static inline call_sprite_drawIfFlagSet_812B504_result call_sprite_drawIfFlagSet_812B504(u32 r5) {
-    R5 = r5;
+static inline call_sprite_drawIfFlagSet_812B504_result call_sprite_drawIfFlagSet_812B504(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(sprite_drawIfFlagSet_812B504);
     return (call_sprite_drawIfFlagSet_812B504_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Drawing one battle object (object_drawByKindThenCommit_8129F28).
  *
- * The record pointer arrives in r5; the kind byte at record+2 selects one of
+ * The object pointer is passed in; the kind byte at object+2 selects one of
  * two draw routines through the two-entry jump table at off_8129F40. That
- * handler does the type-specific work and hands back updated state in
- * r5/r6/r10/r11. Afterwards sprite_drawIfFlagSet_812B504 commits the sprite
- * to the OAM if the record's visibility flag is set; it takes the record in
- * r5, updates r5/r6 again and preserves r10 (and never touches r11). */
+ * handler does the type-specific work and hands back the updated object
+ * pointer, state, toolkit and auxiliary value. Afterwards
+ * sprite_drawIfFlagSet_812B504 commits the sprite to the OAM if the object's
+ * visibility flag is set; it updates the object pointer and state again and
+ * leaves the toolkit and auxiliary value alone. */
 
-/* Register results of a draw step: the outputs of object_drawByKindThenCommit_8129F28. */
+/* Results of a draw step: the outputs of object_drawByKindThenCommit_8129F28. */
 typedef struct {
-    u32 r5, r6, r10, r11;
+    u32 object, state, toolkit, aux;
 } DrawState;
 
 /* register form: the draw routine is reached through a jump table
@@ -10510,27 +10511,32 @@ static DrawState call_draw_handler(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
     return out;
 }
 
-/* Dispatch on the record's kind byte, then commit the sprite if visible. */
-static DrawState draw_object(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
-                             u32 r8, u32 r9, u32 r10, u32 r11, u32 r12)
+/* Dispatch on the object's kind byte, then commit the sprite if visible. */
+static DrawState draw_object(u32 scratch_a, u32 scratch_b, u32 scratch_c,
+                             u32 object_addr, u32 object_state,
+                             u32 scratch_d, u32 scratch_e, u32 aux, u32 scratch_f)
 {
-    DrawState st = call_draw_handler(r2, r3, r4, r5, r6, r8, r9, r10, r11, r12);
+    /* the toolkit is always the global eToolkit */
+    DrawState st = call_draw_handler(scratch_a, scratch_b, scratch_c,
+                                     object_addr, object_state,
+                                     scratch_d, scratch_e, A_eToolkit,
+                                     aux, scratch_f);
 
     call_sprite_drawIfFlagSet_812B504_result committed =
-        call_sprite_drawIfFlagSet_812B504(st.r5);
+        call_sprite_drawIfFlagSet_812B504(st.object);
 
-    st.r5 = committed.r5;
-    st.r6 = committed.r6;
-    /* r10 survives the sprite call unchanged; r11 is not touched by it. */
+    st.object = committed.object;
+    st.state = committed.state;
+    /* the toolkit and aux survive the sprite call unchanged */
     return st;
 }
 
 Next object_drawByKindThenCommit_8129F28(void) {
-    DrawState st = draw_object(R2, R3, R4, R5, R6, R8, R9, R10, R11, R12);
-    R5 = st.r5;
-    R6 = st.r6;
-    R10 = st.r10;
-    R11 = st.r11;
+    DrawState st = draw_object(R2, R3, R4, R5, R6, R8, R9, R11, R12);
+    R5 = st.object;
+    R6 = st.state;
+    R10 = st.toolkit;
+    R11 = st.aux;
     RETURN_TO_CALLER();
 }
 
