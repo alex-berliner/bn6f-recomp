@@ -1082,7 +1082,7 @@ static void clear_chatbox_flag_block(u32 flag_bits) {
  * on exit. r2/r3 and the c/v flags the caller sees are whatever
  * chatbox_clear_eFlags2009F38 (the last callee) left behind, exactly as in
  * the original; r4-r7 are untouched. */
-static u32 reset_to_opening_state(u32 toolkit_addr) {
+u32 reset_to_opening_state(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     set_lcd_render_info(0x40);
     call_sub_809F68C();

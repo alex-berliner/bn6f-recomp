@@ -3070,6 +3070,71 @@ Next ow_getAreaMapTilesOffset(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_countSetEventFlags ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4; } call_e_getFlagTotal_result;
+/* register form: generated wrapper: e_getFlagTotal has no typed C interface yet */
+static inline call_e_getFlagTotal_result call_e_getFlagTotal(void) {
+    GUEST_CALL(e_getFlagTotal);
+    return (call_e_getFlagTotal_result){ R0, R4 };
+}
+
+typedef struct { u32 r0, r6; } call_ow_getEventFlagIds_result;
+/* register form: generated wrapper: ow_getEventFlagIds has no typed C interface yet */
+static inline call_ow_getEventFlagIds_result call_ow_getEventFlagIds(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ow_getEventFlagIds);
+    return (call_ow_getEventFlagIds_result){ R0, R6 };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_e_countSetEventFlags;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_e_countSetEventFlags call_TestEventFlag_e_countSetEventFlags(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_e_countSetEventFlags){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Count how many event flags are set, walking the flag list from the first id.
+ * Returns the number of set flags and the total number of flags. */
+typedef struct {
+    u32 set_count;
+    u32 flag_total;
+} FlagCount;
+
+static FlagCount count_set_event_flags_e_countSetEventFlags(void) {
+    FlagCount result;
+    u32 flag_total = call_e_getFlagTotal().r0;
+    u32 flag = call_ow_getEventFlagIds(0).r0;
+    u32 remaining = flag_total;
+    u32 set_count = 0;
+    s32 before;
+
+    /* The original runs the body at least once, then continues while the
+     * pre-decrement count is signed-greater than 1 (same as remaining > 0 after decrement). */
+    do {
+        if (!call_TestEventFlag_e_countSetEventFlags(flag).z)    /* Z clear means the flag is set */
+            set_count++;
+        flag++;
+        before = (s32)remaining;
+        remaining--;
+    } while (before > 1);
+
+    result.set_count = set_count;
+    result.flag_total = call_e_getFlagTotal().r0;
+    return result;
+}
+
+/* e_countSetEventFlags: - -> r0 (set count), r1 (total); flags from cmp r0, r1.
+ * r5 and r7 are restored by the original's pop, so they stay as on entry. */
+Next e_countSetEventFlags(void) {
+    FlagCount counts = count_set_event_flags_e_countSetEventFlags();
+    R0 = counts.set_count;
+    R1 = counts.flag_total;
+    SET_FLAGS_CMP(counts.set_count, counts.flag_total);
+    RETURN_TO_CALLER();
+}
+
 /* ── groundmanMinigame_getCountdownStart_8143BFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; bool v; } call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getCountdownStart_8143BFC;

@@ -142,6 +142,26 @@ Next battleObject_copyBeastSpChipData_813B7EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_813B7FC ── */
+/* Copies 49 bytes from src into dst in an interleaved pattern: rows 6 down to 0,
+ * and within each row byte k goes to dst[row + 7k]. Memory accesses happen in
+ * the same order as the original. */
+static void copy_interleaved_rows(u32 dst, u32 src) {
+    for (s32 row = 6; row >= 0; row--) {
+        for (u32 col = 0; col < 49; col += 7) {
+            ST8(dst + (u32)row + col, LD8(src));
+            src++;
+        }
+    }
+}
+
+/* sub_813B7FC(r4 = dst, r7 = src). r5 and r6 are restored by the original's pop,
+ * so the adapter leaves them untouched. */
+Next sub_813B7FC(void) {
+    copy_interleaved_rows(R4, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── copy_reverse7x7Grid ── */
 #define GRID_SIDE 7
 
@@ -175,6 +195,18 @@ static void store_byte_20096D8(u32 value) {
 Next storeWorkByte_813B920(void) {
     store_byte_20096D8(R0);
     R1 = A_byte_20096D8;
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_getPlacementCursorStep ── */
+/* Cursor step for navicust piece placement, stored as one byte in RAM. */
+static u32 navicust_get_placement_cursor_step(void) {
+    return LD8(A_byte_20096D8);
+}
+
+/* navicust_getPlacementCursorStep() -> r0 (the original leaves r1 holding the address; clobbered) */
+Next navicust_getPlacementCursorStep(void) {
+    R0 = navicust_get_placement_cursor_step();
     RETURN_TO_CALLER();
 }
 
@@ -390,6 +422,35 @@ Next textScript_resetBuffers(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_813BA80 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyWords_result_sub_813BA80;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_sub_813BA80 call_CopyWords_sub_813BA80(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_sub_813BA80){ R2, R3 };
+}
+
+/* Refills the two toolkit-owned buffers: the 0x40-unit text script block,
+ * then the 0x188-unit table. Each destination pointer is read from the toolkit
+ * just before its copy, as the original does. */
+static void refill_text_script_buffers(void) {
+    u32 text_dest = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
+    call_CopyWords_sub_813BA80(A_eTextScript201BA00, text_dest, 0x40);
+
+    u32 table_dest = LD32(A_eToolkit + oToolkit_Unk2004190_Ptr);
+    call_CopyWords_sub_813BA80(A_byte_201BA40, table_dest, 0x188);
+}
+
+/* sub_813BA80: no arguments, no results. */
+Next sub_813BA80(void) {
+    refill_text_script_buffers();
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_813BAA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c; } call_CopyWords_result;
@@ -414,6 +475,34 @@ void copy_toolkit_buffers(u32 toolkit) {
 /* sub_813BAA8(r10 = toolkit) -> (no outputs) */
 Next sub_813BAA8(void) {
     copy_toolkit_buffers(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_loadToolkitSceneBuffers ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c; } call_CopyWords_result_t4_loadToolkitSceneBuffers;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_t4_loadToolkitSceneBuffers call_CopyWords_t4_loadToolkitSceneBuffers(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_t4_loadToolkitSceneBuffers){ R1, R2, R3, CARRY_FLAG() };
+}
+
+/* Copies the two toolkit scene buffers from the toolkit's saved source pointers
+ * into their fixed work areas (0x40 words, then 0x188 bytes). */
+static void load_toolkit_scene_buffers(void) {
+    u32 first_source = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
+    call_CopyWords_t4_loadToolkitSceneBuffers(A_byte_201BC40, first_source, 0x40);
+
+    u32 second_source = LD32(A_eToolkit + oToolkit_Unk2004190_Ptr);
+    call_CopyWords_t4_loadToolkitSceneBuffers(A_byte_201BC80, second_source, 0x188);
+}
+
+/* t4_loadToolkitSceneBuffers: no inputs or outputs; the original leaves r3 preserved. */
+Next t4_loadToolkitSceneBuffers(void) {
+    load_toolkit_scene_buffers();
     RETURN_TO_CALLER();
 }
 
@@ -2713,6 +2802,110 @@ Next navicust_NCP_Fish(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_NCP_Battery ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Battery;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Battery call_SetCurPETNaviStatsByte_navicust_NCP_Battery(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Battery){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Sets the NCP battery navicust stats: arguments (0, 0x27, 8) passed to SetCurPETNaviStatsByte. */
+static void set_ncp_battery_stats(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_Battery(0, 0x27, 8);
+}
+
+/* navicust_NCP_Battery: no inputs or outputs. */
+Next navicust_NCP_Battery(void) {
+    set_ncp_battery_stats();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Jungle ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Jungle;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Jungle call_SetCurPETNaviStatsByte_navicust_NCP_Jungle(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Jungle){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* navicust_NCP_Jungle: sets PET navi stats byte 0x27 to 0x10, with the first argument 0.
+ * Takes no inputs and returns nothing; the original's r0-r3 are clobbered anyway. */
+static void set_jungle_ncp_navi_stat(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_Jungle(0, 0x27, 0x10);
+}
+
+/* navicust_NCP_Jungle: no inputs, no outputs. */
+Next navicust_NCP_Jungle(void) {
+    set_jungle_ncp_navi_stat();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Collect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_Collect;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_Collect call_GetCurPETNaviStatsByte_navicust_NCP_Collect(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_Collect){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Collect;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Collect call_SetCurPETNaviStatsByte_navicust_NCP_Collect(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Collect){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* navicust_NCP_Collect: set bit 0x02 in the PET navi-stats byte at 0x26 (the NCP-collected flag). */
+static void navicust_ncp_collect(void) {
+    call_GetCurPETNaviStatsByte_result_navicust_NCP_Collect stats = call_GetCurPETNaviStatsByte_navicust_NCP_Collect(0, 0x26);
+    call_SetCurPETNaviStatsByte_navicust_NCP_Collect(0, 0x26, 2u | stats.r0);
+}
+
+/* navicust_NCP_Collect has no register outputs and leaves the flags to its callee. */
+Next navicust_NCP_Collect(void) {
+    navicust_ncp_collect();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Millions ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Millions;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Millions call_SetCurPETNaviStatsByte_navicust_NCP_Millions(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Millions){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Sets the PET navi stats byte 0x33 to 1 (argument 0 is 0, as in the original).
+ * The original returns nothing and leaves r0-r3 to the callee. */
+static void set_navicust_ncp_millions(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_Millions(0, 0x33, 1);
+}
+
+/* navicust_NCP_Millions: 0813C9B0, bn6f asm37_0.s:2696 (no register outputs) */
+Next navicust_NCP_Millions(void) {
+    set_navicust_ncp_millions();
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_NCP_Humor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Humor;
@@ -3570,6 +3763,30 @@ Next pet_processPETNaviStatSlots_813CBCC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_setCurNaviStatsFlag31 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_pet_setCurNaviStatsFlag31;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_pet_setCurNaviStatsFlag31 call_SetCurPETNaviStatsByte_pet_setCurNaviStatsFlag31(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_pet_setCurNaviStatsFlag31){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set flag 0x31 on the current PET navi stats (the first argument is the navi slot, 0 = current). */
+static void set_curNaviStatsFlag31(void) {
+    /* SetCurPETNaviStatsByte leaves its results in the output registers, including r2. */
+    call_SetCurPETNaviStatsByte_pet_setCurNaviStatsFlag31(0, 0x31, 1);
+}
+
+/* pet_setCurNaviStatsFlag31(void) -> r2 is whatever SetCurPETNaviStatsByte left there. */
+Next pet_setCurNaviStatsFlag31(void) {
+    set_curNaviStatsFlag31();
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_setCurNaviStatsFlag24_813CD00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_sub_813CD00;
@@ -3748,6 +3965,27 @@ static void clear_cur_navi_stats_byte19(u32 passthrough_r2) {
 
 Next pet_clearCurNaviStatsByte19(void) {
     clear_cur_navi_stats_byte19(R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_setCurNaviStatsByte63 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte63_result_pet_setCurNaviStatsByte63;
+/* register form: generated wrapper: pet_clearCurNaviStatsByte63 has no typed C interface yet */
+static inline call_pet_clearCurNaviStatsByte63_result_pet_setCurNaviStatsByte63 call_pet_clearCurNaviStatsByte63_pet_setCurNaviStatsByte63(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(pet_clearCurNaviStatsByte63);
+    return (call_pet_clearCurNaviStatsByte63_result_pet_setCurNaviStatsByte63){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Calls pet_clearCurNaviStatsByte63 with r2 = 4 and returns the r2 that callee leaves behind. */
+static u32 set_cur_navi_stats_byte63(void) {
+    return call_pet_clearCurNaviStatsByte63_pet_setCurNaviStatsByte63(4).r2;
+}
+
+/* pet_setCurNaviStatsByte63(void) -> r2 */
+Next pet_setCurNaviStatsByte63(void) {
+    R2 = set_cur_navi_stats_byte63();
     RETURN_TO_CALLER();
 }
 

@@ -17250,6 +17250,145 @@ Next ow_initCreditsOverworld(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_perFrameUpdateAndRender ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillObjectInteractionAreas_800378C_result;
+/* register form: generated wrapper: ZeroFillObjectInteractionAreas_800378C has no typed C interface yet */
+static inline call_ZeroFillObjectInteractionAreas_800378C_result call_ZeroFillObjectInteractionAreas_800378C(void) {
+    GUEST_CALL(ZeroFillObjectInteractionAreas_800378C);
+    return (call_ZeroFillObjectInteractionAreas_800378C_result){ R2 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_TryUpdateEachOWPlayerObject_8003BA2_result;
+/* register form: generated wrapper: TryUpdateEachOWPlayerObject_8003BA2 has no typed C interface yet */
+static inline call_TryUpdateEachOWPlayerObject_8003BA2_result call_TryUpdateEachOWPlayerObject_8003BA2(u32 r8, u32 r9, u32 r11, u32 r12) {
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(TryUpdateEachOWPlayerObject_8003BA2);
+    return (call_TryUpdateEachOWPlayerObject_8003BA2_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_TryUpdateEachOverworldNPCObject_800461E_result;
+/* register form: generated wrapper: TryUpdateEachOverworldNPCObject_800461E has no typed C interface yet */
+static inline call_TryUpdateEachOverworldNPCObject_800461E_result call_TryUpdateEachOverworldNPCObject_800461E(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(TryUpdateEachOverworldNPCObject_800461E);
+    return (call_TryUpdateEachOverworldNPCObject_800461E_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_TryUpdateEachOverworldMapObject_80048D2_result;
+/* register form: generated wrapper: TryUpdateEachOverworldMapObject_80048D2 has no typed C interface yet */
+static inline call_TryUpdateEachOverworldMapObject_80048D2_result call_TryUpdateEachOverworldMapObject_80048D2(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(TryUpdateEachOverworldMapObject_80048D2);
+    return (call_TryUpdateEachOverworldMapObject_80048D2_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_checkOWObjectInteractions_80037f4_result;
+/* register form: generated wrapper: checkOWObjectInteractions_80037f4 has no typed C interface yet */
+static inline call_checkOWObjectInteractions_80037f4_result call_checkOWObjectInteractions_80037f4(void) {
+    GUEST_CALL(checkOWObjectInteractions_80037f4);
+    return (call_checkOWObjectInteractions_80037f4_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_802FFF4_result;
+/* register form: generated wrapper: camera_802FFF4 has no typed C interface yet */
+static inline call_camera_802FFF4_result call_camera_802FFF4(void) {
+    GUEST_CALL(camera_802FFF4);
+    return (call_camera_802FFF4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void sprite_set_render_flush_state(void);
+/* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
+static inline void call_sprite_setRenderFlushState_80027B4(void) {
+    sprite_set_render_flush_state();
+}
+
+void sprite_resetPaletteCount(void);
+/* generated wrapper: sprite_resetPaletteCount_800286C calls its typed function sprite_resetPaletteCount directly (C values, no guest registers) */
+static inline void call_sprite_resetPaletteCount_800286C(void) {
+    sprite_resetPaletteCount();
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_renderAll_8003BF4_result;
+/* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
+static inline call_owMapObject_renderAll_8003BF4_result call_owMapObject_renderAll_8003BF4(void) {
+    GUEST_CALL(owMapObject_renderAll_8003BF4);
+    return (call_owMapObject_renderAll_8003BF4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 has no typed C interface yet */
+static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98(void) {
+    GUEST_CALL(scene_perFrame_paletteGroupRecordInit_8003E98);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result;
+/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
+static inline call_npc_drawSprites_800467C_result call_npc_drawSprites_800467C(void) {
+    GUEST_CALL(npc_drawSprites_800467C);
+    return (call_npc_drawSprites_800467C_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void finalize_battle_sprite_group_queue(void);
+/* generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 calls its typed function finalize_battle_sprite_group_queue directly (C values, no guest registers) */
+static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298(void) {
+    finalize_battle_sprite_group_queue();
+}
+
+void finish_sprite_group(void);
+/* generated wrapper: sprite_finishGroup_8004590 calls its typed function finish_sprite_group directly (C values, no guest registers) */
+static inline void call_sprite_finishGroup_8004590(void) {
+    finish_sprite_group();
+}
+
+typedef struct { u32 r2, r4, r5, r6, r8, r9, r10, r11, r12; } call_owMapObject_queueSprites_8004934_result;
+/* register form: generated wrapper: owMapObject_queueSprites_8004934 has no typed C interface yet */
+static inline call_owMapObject_queueSprites_8004934_result call_owMapObject_queueSprites_8004934(void) {
+    GUEST_CALL(owMapObject_queueSprites_8004934);
+    return (call_owMapObject_queueSprites_8004934_result){ R2, R4, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+/* Per-frame overworld update: clear interaction areas, update every object,
+ * check interactions, set up the camera and palettes, draw, then queue sprites.
+ * r8 r9 r11 r12 feed the player-object update. The r2 value that the player
+ * update leaves behind is passed along the NPC and map-object updates. */
+static void overworld_frame_update_and_render(u32 r8, u32 r9, u32 r11, u32 r12) {
+    /* Reset the per-frame object interaction areas. */
+    call_ZeroFillObjectInteractionAreas_800378C();
+
+    /* Update the player objects, then the NPCs and map objects. */
+    u32 player_update_r2 = call_TryUpdateEachOWPlayerObject_8003BA2(r8, r9, r11, r12).r2;
+    u32 npc_update_r2 = call_TryUpdateEachOverworldNPCObject_800461E(player_update_r2).r2;
+    call_TryUpdateEachOverworldMapObject_80048D2(npc_update_r2);
+
+    /* Resolve object interactions and move the camera. */
+    call_checkOWObjectInteractions_80037f4();
+    call_camera_802FFF4();
+
+    /* Reset the sprite flush state and palette counter for this frame. */
+    call_sprite_setRenderFlushState_80027B4();
+    call_sprite_resetPaletteCount_800286C();
+
+    /* Render the map objects, then set up palette groups and draw NPC sprites. */
+    call_owMapObject_renderAll_8003BF4();
+    call_scene_perFrame_paletteGroupRecordInit_8003E98();
+    call_npc_drawSprites_800467C();
+
+    /* Finish the battle sprite group and queue the map object sprites. */
+    call_sprite_finalizeBattleSpriteGroupQueue_8004298();
+    call_sprite_finishGroup_8004590();
+    call_owMapObject_queueSprites_8004934();
+}
+
+/* ow_perFrameUpdateAndRender: no direct results. The callees write the output
+ * registers (r4 r5 r6 r8 r9 r10 r11 r12) as the original does. */
+Next ow_perFrameUpdateAndRender(void) {
+    overworld_frame_update_and_render(R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_freeAllOfType25 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
@@ -17280,6 +17419,89 @@ static void free_all_objects_of_type_25(u32 forwarded_a, u32 forwarded_b, u32 fo
  * registers are left as the callee leaves them */
 Next object_freeAllOfType25(void) {
     free_all_objects_of_type_25(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── bg_copyTilesetStrip ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; } call_call_sub_3005EBA_result_bg_copyTilesetStrip;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_bg_copyTilesetStrip call_call_sub_3005EBA_bg_copyTilesetStrip(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_bg_copyTilesetStrip){ R6, R7 };
+}
+
+typedef struct { u32 r2; } call_CopyBackgroundTiles_result_bg_copyTilesetStrip;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_bg_copyTilesetStrip call_CopyBackgroundTiles_bg_copyTilesetStrip(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_bg_copyTilesetStrip){ R2 };
+}
+
+/* Build a 2-row strip of 2x2 tile blocks in a stack buffer, upload a palette/tile
+ * region via sub_3005EBA, then copy the strip into the background tile map.
+ * Returns r2 from CopyBackgroundTiles. */
+static u32 bg_copyTilesetStrip_impl(u32 strip, u32 tileset) {
+    u32 tile = LD8(tileset + 0xD) * 0x30 + 0xD000;
+    u32 width = LD8(strip + 3);
+    u32 count = width;
+    u32 top, bottom;
+    u32 palette;
+    u32 result;
+
+    /* register form: the tile ID buffer lives on the guest stack and its address is passed to a callee */
+    SP -= 0x60;
+    top = SP;
+    bottom = SP + width * 2;
+
+    /* Each iteration lays out one 2x2 block: two tiles in the top row, two in the bottom row */
+    do {
+        ST16(top, tile);
+        ST16(top + 2, tile + 1);
+        ST16(bottom, tile + 2);
+        ST16(bottom + 2, tile + 3);
+        tile += 4;
+        top += 4;
+        bottom += 4;
+        count -= 2;
+    } while (count != 0);
+
+    palette = ((LD8(tileset + 0xC) + 0xA0) & 0xFF) >> 3;
+
+    /* register form: the original keeps this value on the stack across the call */
+    SP -= 4;
+    ST32(SP, palette);
+    call_call_sub_3005EBA_bg_copyTilesetStrip(0, palette, 1, 0xD300, 0x20, 2);
+    palette = LD32(SP);
+    SP += 4;
+
+    result = call_CopyBackgroundTiles_bg_copyTilesetStrip(LD8(strip + 2), palette, 1, SP, width, 2).r2;
+
+    SP += 0x60;
+    return result;
+}
+
+/* bg_copyTilesetStrip(r3 = strip descriptor, r5 = tileset info) -> r2; r3-r5 restored */
+Next bg_copyTilesetStrip(void) {
+    u32 saved_r3 = R3;
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    R2 = bg_copyTilesetStrip_impl(saved_r3, saved_r5);
+    R3 = saved_r3;
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
