@@ -2387,7 +2387,7 @@ static inline void call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioIt
     GUEST_CALL(ZeroFillByWord);
 }
 
-typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_keyItems_RemoveFromInventoryAndGive_803CDF8_result;
+typedef struct { u32 scratch, workPtr, savedBase, workIndex, auxValue, auxPtr, toolkit, listPtr, listEnd; } call_keyItems_RemoveFromInventoryAndGive_803CDF8_result;
 /* register form: generated wrapper: keyItems_RemoveFromInventoryAndGive_803CDF8 has no typed C interface yet */
 static inline call_keyItems_RemoveFromInventoryAndGive_803CDF8_result call_keyItems_RemoveFromInventoryAndGive_803CDF8(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -2404,51 +2404,60 @@ static inline call_keyItems_RemoveFromInventoryAndGive_803CDF8_result call_keyIt
 /* keyItems_ResetInventoryAndGrantScenarioItems_803CD74: 0803CD74-0803CD98 THUMB, bn6f asm03_1_1.s:8931
  *
  * Clears the key item inventory, then grants two scenario items:
- * item 0x75 x4, then item 0x00 x1.
+ * the scenario starter item x4, then key item 0 x1.
  *
- * The original pushes and pops r4-r7, so r4-r7 leave the function
- * with their entry values even though the calls below may change r5 and r7.
+ * The original saves and restores the callee-saved registers, so the
+ * first two working values leave the function with their entry values
+ * even though the calls below may change them.
  */
 
 #define KEY_ITEMS_BUFFER_BYTES 0x190
 
+enum {
+    KEY_ITEM_SCENARIO_STARTER = 0x75,
+    STARTER_KEY_ITEM_COUNT = 4,
+    SECOND_KEY_ITEM_COUNT = 1,
+};
+
 typedef struct {
-    u32 r5, r7, r8, r9, r10, r11, r12;
+    u32 workPtr, workIndex, auxValue, auxPtr, toolkit, listPtr, listEnd;
 } KeyItemsResetResult;
 
-static KeyItemsResetResult keyItems_ResetAndGrantScenarioItems(u32 r5, u32 r7, u32 r9,
-                                                               u32 toolkit, u32 r11, u32 r12) {
+static KeyItemsResetResult keyItems_ResetAndGrantScenarioItems(u32 workPtr, u32 workIndex, u32 auxPtr,
+                                                               u32 listPtr, u32 listEnd) {
     /* Clear the whole key item inventory buffer. */
-    u32 keyItemsBuffer = LD32(toolkit + oToolkit_KeyItemsPtr);
+    u32 keyItemsBuffer = eToolkit.KeyItemsPtr;
     call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioItems_803CD74(keyItemsBuffer, KEY_ITEMS_BUFFER_BYTES);
 
-    /* Grant item 0x75, quantity 4. */
+    /* Grant the scenario starter key item, quantity 4. */
     call_keyItems_RemoveFromInventoryAndGive_803CDF8_result first =
-        call_keyItems_RemoveFromInventoryAndGive_803CDF8(0x75, 4, r5, r7, r9, r11, r12);
+        call_keyItems_RemoveFromInventoryAndGive_803CDF8(KEY_ITEM_SCENARIO_STARTER,
+                                                         STARTER_KEY_ITEM_COUNT,
+                                                         workPtr, workIndex, auxPtr, listPtr, listEnd);
 
-    /* Grant item 0x00, quantity 1, using the state left by the first grant. */
+    /* Grant key item 0, quantity 1, using the state left by the first grant. */
     call_keyItems_RemoveFromInventoryAndGive_803CDF8_result second =
-        call_keyItems_RemoveFromInventoryAndGive_803CDF8(0, 1, first.r5, first.r7,
-                                                         first.r9, first.r11, first.r12);
+        call_keyItems_RemoveFromInventoryAndGive_803CDF8(0, SECOND_KEY_ITEM_COUNT, first.workPtr, first.workIndex,
+                                                         first.auxPtr, first.listPtr, first.listEnd);
 
-    /* r5 and r7 are restored to their entry values by the original's pop. */
+    /* The first two working values are restored to their entry values by the original's pop. */
     KeyItemsResetResult out = {
-        .r5 = r5,
-        .r7 = r7,
-        .r8 = second.r8,
-        .r9 = second.r9,
-        .r10 = second.r10,
-        .r11 = second.r11,
-        .r12 = second.r12,
+        .workPtr = workPtr,
+        .workIndex = workIndex,
+        .auxValue = second.auxValue,
+        .auxPtr = second.auxPtr,
+        .toolkit = second.toolkit,
+        .listPtr = second.listPtr,
+        .listEnd = second.listEnd,
     };
     return out;
 }
 
 /* keyItems_ResetInventoryAndGrantScenarioItems_803CD74 (THUMB entry point) */
 Next keyItems_ResetInventoryAndGrantScenarioItems_803CD74(void) {
-    KeyItemsResetResult res = keyItems_ResetAndGrantScenarioItems(R5, R7, R9, R10, R11, R12);
-    R5 = res.r5, R7 = res.r7, R8 = res.r8, R9 = res.r9,
-    R10 = res.r10, R11 = res.r11, R12 = res.r12;
+    KeyItemsResetResult res = keyItems_ResetAndGrantScenarioItems(R5, R7, R9, R11, R12);
+    R5 = res.workPtr, R7 = res.workIndex, R8 = res.auxValue, R9 = res.auxPtr,
+    R10 = res.toolkit, R11 = res.listPtr, R12 = res.listEnd;
     RETURN_TO_CALLER();
 }
 
@@ -3991,8 +4000,15 @@ Next battle_pollSIOLinkIfActive_803DE72(void) {
 }
 
 /* ── eLinkState_ResetForNewUse_803DE88 ── */
+/* Clear lengths passed to ZeroFillByHalfword for each work buffer. */
+enum {
+    LINK_STATE_CLEAR_LENGTH = 0x58,
+    SIDE_BUFFER_A_CLEAR_LENGTH = 0x10,
+    SIDE_BUFFER_B_CLEAR_LENGTH = 0x40,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByHalfword_result_eLinkState_ResetForNewUse_803DE88;
+typedef struct { u32 out_a, out_b, out_c; bool carry, overflow; } call_ZeroFillByHalfword_result_eLinkState_ResetForNewUse_803DE88;
 /* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
 static inline call_ZeroFillByHalfword_result_eLinkState_ResetForNewUse_803DE88 call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(u32 r0, u32 r1) {
     R0 = r0;
@@ -4002,15 +4018,15 @@ static inline call_ZeroFillByHalfword_result_eLinkState_ResetForNewUse_803DE88 c
 }
 
 /* Clears three work buffers for a fresh link session, then stores the caller's
- * value at eLinkState+0x58. The fills run first, in the original order. */
-void reset_link_state_for_new_use(u32 value) {
-    call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_eLinkState, 0x58);
-    call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_byte_200DD10, 0x10);
-    call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_unk_2009480, 0x40);
-    ST32(A_eLinkState + 0x58, value);
+ * state pointer in eLinkState.Unk_58. The fills run first, in the original order. */
+void reset_link_state_for_new_use(u32 state_ptr) {
+    call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_eLinkState, LINK_STATE_CLEAR_LENGTH);
+    call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_byte_200DD10, SIDE_BUFFER_A_CLEAR_LENGTH);
+    call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_unk_2009480, SIDE_BUFFER_B_CLEAR_LENGTH);
+    eLinkState.Unk_58 = state_ptr;
 }
 
-/* eLinkState_ResetForNewUse_803DE88(r0 = value) -> nothing.
+/* eLinkState_ResetForNewUse_803DE88(r0 = state pointer) -> nothing.
  * r2, r3, c and v are left by the last ZeroFillByHalfword call, as in the original. */
 Next eLinkState_ResetForNewUse_803DE88(void) {
     reset_link_state_for_new_use(R0);

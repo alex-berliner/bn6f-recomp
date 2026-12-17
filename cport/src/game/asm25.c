@@ -2749,39 +2749,34 @@ Next checkCurrentMapEventFlag_80902DC(void) {
 
 /* ── ow_checkPlayerPosChanged_8090308 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_8090308;
+typedef struct { u32 currentX, currentY; } call_ReadOWPlayerObjectCoords_result_sub_8090308;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
 static inline call_ReadOWPlayerObjectCoords_result_sub_8090308 call_ReadOWPlayerObjectCoords_sub_8090308(void) {
     GUEST_CALL(ReadOWPlayerObjectCoords);
     return (call_ReadOWPlayerObjectCoords_result_sub_8090308){ R0, R1 };
 }
 
-/* Second coordinate pair kept in the overworld player object. */
-#define OW_PLAYER_STORED_X 0x28
-#define OW_PLAYER_STORED_Y 0x2C
-
 typedef struct {
     u32 differs;            /* 1 if the player's coords differ from the stored pair */
-    u32 storedX, storedY;
+    u32 storedX, storedY;   /* the pair kept in the player object (NextX, NextY) */
 } PlayerCoordsCheck;
 
 /* Compare the overworld player's coordinates with the pair stored in the player object. */
-static PlayerCoordsCheck check_player_coords_differ(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static PlayerCoordsCheck check_player_coords_differ(void) {
     call_ReadOWPlayerObjectCoords_result_sub_8090308 coords = call_ReadOWPlayerObjectCoords_sub_8090308();
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     PlayerCoordsCheck check;
 
     check.storedX = player->NextX;
     check.storedY = player->NextY;
-    check.differs = coords.r0 != check.storedX || coords.r1 != check.storedY;
+    check.differs = coords.currentX != check.storedX || coords.currentY != check.storedY;
     return check;
 }
 
 /* ow_checkPlayerPosChanged_8090308(r10 = toolkit) -> r0 = differs (also in NZ; C and V clear), r2/r3 = stored coords */
 Next ow_checkPlayerPosChanged_8090308(void) {
-    PlayerCoordsCheck check = check_player_coords_differ(R10);
+    PlayerCoordsCheck check = check_player_coords_differ();
     R0 = check.differs;
     R2 = check.storedX;
     R3 = check.storedY;

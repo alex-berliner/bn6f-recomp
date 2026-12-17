@@ -8255,35 +8255,47 @@ Next req_takeOrderedChips(void) {
 /* ── sub_804A9A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_queueAnimatedOamStep_804A9F0 has no typed C interface yet */
-static inline void call_sub_804A9F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
+static inline void call_sub_804A9F0(u32 xOffset, u32 paramA, u32 paramB, u32 paramC,
+                                    u32 layoutTable, u32 context, u32 paramD) {
+    R0 = xOffset;
+    R1 = paramA;
+    R2 = paramB;
+    R3 = paramC;
+    R4 = layoutTable;
+    R5 = context;
+    R6 = paramD;
     GUEST_CALL(battleObject_queueAnimatedOamStep_804A9F0);
 }
 
 enum {
     SCREEN_WIDTH_PX = 240,
     TILE_PX = 8,
+    /* fixed layout starts 30 tiles in from the right edge (evaluates to 0) */
+    FIXED_LAYOUT_X_OFFSET_PX = SCREEN_WIDTH_PX - 30 * TILE_PX,
+    /* the four numeric arguments below are known only from their values */
+    FIXED_LAYOUT_PARAM_A = 0x20,        /* callee arg 2 */
+    FIXED_LAYOUT_PARAM_B = 0x2A,        /* callee arg 3 */
+    FIXED_LAYOUT_PARAM_C = 0x13,        /* callee arg 4 */
+    FIXED_LAYOUT_PARAM_D = 0x40000000,  /* callee arg 7 */
 };
 
 /* Call battleObject_queueAnimatedOamStep_804A9F0 with the fixed layout data at byte_804A29C.
- * `context` is the caller's r5, handed through to the callee. The meaning of the
+ * `context` is the caller's context, handed through to the callee. The meaning of the
  * numeric arguments is inferred only from their values. */
 static void sub_804A9A0_run_fixed_layout(u32 context) {
-    u32 xOffset = SCREEN_WIDTH_PX - 30 * TILE_PX;   /* 0 */
-
-    call_sub_804A9F0(xOffset, 0x20, 0x2A, 0x13, A_byte_804A29C, context, 0x40000000);
+    call_sub_804A9F0(FIXED_LAYOUT_X_OFFSET_PX,
+                     FIXED_LAYOUT_PARAM_A,
+                     FIXED_LAYOUT_PARAM_B,
+                     FIXED_LAYOUT_PARAM_C,
+                     A_byte_804A29C,
+                     context,
+                     FIXED_LAYOUT_PARAM_D);
 }
 
-/* sub_804A9A0(r5 = context); r4-r7 are left as the caller had them */
+/* sub_804A9A0(context); the saved registers r4-r7 are restored afterwards */
 Next sub_804A9A0(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    sub_804A9A0_run_fixed_layout(savedR5);
+    sub_804A9A0_run_fixed_layout(R5);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;

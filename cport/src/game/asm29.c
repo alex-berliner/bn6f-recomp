@@ -2082,29 +2082,33 @@ Next pickBBSMsgForMapGroup_80A5764(void) {
 }
 
 /* ── battleObject_dispatchAICustomOp_80A57AC ── */
-/* Calls through a code address read from a table. Register form: the target
- * and the table index are placed in r0 and r1 for the callee, and the call
- * goes through r0 with lr set to the return point, as bx-based dispatch does. */
+/* Calls through a code address read from a table. Register form: the table
+ * slot address and the table index come in as the first two parameters and are
+ * placed in r0 and r1 for the callee. The handler address is read from the
+ * slot (the table is indexed unscaled, as the original does), and the call goes
+ * through that address with lr set to the return point, as bx-based dispatch
+ * does. */
 static void call_guest_addr(u32 target, u32 index) {
+    /* register form: no struct for the custom-op handler table */
+    target = LD32(target + index);
     GUEST_CALL_ADDR(target);
 }
 
-/* Look up the AI custom-op handler for this battle object by its op byte
- * (offset 8) and call it. The handler receives the battle object in r5 and
- * the table index in r1, and leaves its results in the guest registers. */
-static void dispatch_ai_custom_op(u32 battleObject) {
-    u32 opIndex = LD8(battleObject + 8);
-    u32 handler = LD32(A_off_80A57C0 + opIndex);
-    call_guest_addr(handler, opIndex);
+/* Look up the AI custom-op handler for this AI data by its B-button ability
+ * byte and call it. The handler receives the AI data and the table index, and
+ * leaves its results in the guest registers. */
+static void dispatch_ai_custom_op(AIData *aiData) {
+    u32 abilityIndex = aiData->BLeftAbility;
+    call_guest_addr(A_off_80A57C0, abilityIndex);
 }
 
-/* Dispatch the AI custom op for the battle object in r5. r6 is set to the
+/* Dispatch the AI custom op for the AI data in r5. r6 is set to the
  * shared unk_2011A90 buffer before the handler runs, and the caller's return
  * address is restored afterward. */
 Next battleObject_dispatchAICustomOp_80A57AC(void) {
     u32 returnAddr = LR;
     R6 = A_unk_2011A90;
-    dispatch_ai_custom_op(R5);
+    dispatch_ai_custom_op(G(AIData, R5));
     LR = returnAddr;
     RETURN_TO_CALLER();
 }
@@ -12368,7 +12372,12 @@ static inline void call_sprite_setPriority_8002E14_owMapObject_weatherTornado_se
     GUEST_CALL(sprite_setPriority_8002E14);
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_setPriority_80A91F4;
+typedef struct {
+    u32 priority;      /* layer-effect result: sprite priority */
+    u32 scratch_1;     /* left behind by the layer-effect code */
+    u32 object;        /* layer-effect result: object pointer */
+    u32 scratch_2, scratch_3, scratch_4, scratch_5, scratch_6, scratch_7, scratch_8;
+} call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_setPriority_80A91F4;
 /* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
 static inline call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_setPriority_80A91F4 call_applyLayerEffectToOWObject_8035694_owMapObject_weatherTornado_setPriority_80A91F4(u32 r0) {
     R0 = r0;
@@ -12376,33 +12385,34 @@ static inline call_applyLayerEffectToOWObject_8035694_result_owMapObject_weather
     return (call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_setPriority_80A91F4){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
+/* EVENT_BE6 (bank 11, flag 0xE6) marks the tornado as a foreground overlay.
+ * The layer record sits 0xC bytes into the object. */
+enum {
+    TORNADO_EVENT_BANK = 0xB,
+    TORNADO_EVENT_FLAG_owMapObject_weatherTornado_setPriority_80A91F4 = 0xE6,
+    TORNADO_LAYER_RECORD_OFFSET = 0xC
+};
+
 /* Weather "tornado" overworld map object: sprite priority update.
  *
- * r5 holds the object's work area; the BE6 event flag says whether the
- * tornado is currently rendered as a foreground overlay. When it is, the
- * sprite is forced to priority 1 (in front of the map). Otherwise the
- * priority is derived by the generic layer-effect code, which is pointed at
- * the layer record at r5+0xC and leaves both the priority value (r0) and the
- * object pointer (r5) behind for sprite_setPriority.
- *
- * The other output registers (r6, r8-r12) are only values left behind by
- * applyLayerEffectToOWObject on the layer-effect path; the wrapper call
- * already leaves them in the guest registers, and on the flag-set path the
- * original leaves them unchanged, so nothing needs to be written here. */
+ * When the BE6 overlay flag is set, the sprite is forced to priority 1
+ * (in front of the map). Otherwise the priority comes from the generic
+ * layer-effect code, which is pointed at the object's layer record and
+ * returns both the priority and the object pointer for the sprite call. */
 void tornado_set_priority(u32 obj) {
-    if (call_TestEventFlagFromImmediate_owMapObject_weatherTornado_setPriority_80A91F4(0xB, 0xE6).z) {   /* EVENT_BE6: bank 11, flag 0xE6; Z set = flag clear */
-        /* Tornado not overlaying: let the layer effect decide the priority. */
+    if (call_TestEventFlagFromImmediate_owMapObject_weatherTornado_setPriority_80A91F4(TORNADO_EVENT_BANK, TORNADO_EVENT_FLAG_owMapObject_weatherTornado_setPriority_80A91F4).z) {
+        /* Flag clear: the tornado is not overlaying, so let the layer effect decide. */
         call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_setPriority_80A91F4 effect =
-            call_applyLayerEffectToOWObject_8035694_owMapObject_weatherTornado_setPriority_80A91F4(obj + 0xC);
-        call_sprite_setPriority_8002E14_owMapObject_weatherTornado_setPriority_80A91F4(effect.r0, effect.r5);
+            call_applyLayerEffectToOWObject_8035694_owMapObject_weatherTornado_setPriority_80A91F4(obj + TORNADO_LAYER_RECORD_OFFSET);
+        call_sprite_setPriority_8002E14_owMapObject_weatherTornado_setPriority_80A91F4(effect.priority, effect.object);
     } else {
-        /* Tornado overlaying: force high sprite priority. */
+        /* Flag set: the tornado overlays the map, so force high sprite priority. */
         call_sprite_setPriority_8002E14_owMapObject_weatherTornado_setPriority_80A91F4(1, obj);
     }
 }
 
-/* owMapObject_weatherTornado_setPriority_80A91F4(r5 = object, r10 = context)
- * -> r5 r6 r8 r9 r10 r11 r12 */
+/* owMapObject_weatherTornado_setPriority_80A91F4(object = R5)
+ * -> the object's sprite priority is updated */
 Next owMapObject_weatherTornado_setPriority_80A91F4(void) {
     tornado_set_priority(R5);
     RETURN_TO_CALLER();
