@@ -2,7 +2,8 @@ name: sub_810D258
 address: '0x0810D258'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_810D258. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,22 @@ evidence:
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D26C, off_810D554.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D258' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: The routine loads the hit element byte from the attack vars (r7 + oAIAttackVars_HitElement),
+    uses it as an index into the pointer table at off_810D268, and calls the handler through mov lr, pc
+    and bx r1. The table entries are five handler routines, so the routine is a per-element dispatcher.
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: off_810D26C is the five-entry handler table this routine reads, and off_810D554 is an AI handler
+    table that refers to it, which places the dispatch inside the attack AI flow.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D258|aiAttack_dispatchHitElementHandler_810D258'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
 - What sub_810D258 does; its entry would settle this label.

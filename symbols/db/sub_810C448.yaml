@@ -2,7 +2,8 @@ name: sub_810C448
 address: '0x0810C448'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_810C448. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,22 @@ evidence:
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C45C, off_810C6F0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C448' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-16'
+  detail: The routine reads the attack's HitElement byte at oAIAttackVars_HitElement, loads the matching
+    code address from the table at off_810C45C, and calls it with mov lr, pc and bx r1. It passes the
+    attack variables in r7.
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-16'
+  detail: off_810C45C is the four-entry handler table it reads, and the state handler table off_810C6F0
+    refers to the same dispatch data, so it belongs to the attack code path.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C448|aiAttack_dispatchHitElementHandler_810C448'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
 - What sub_810C448 does; its entry would settle this label.

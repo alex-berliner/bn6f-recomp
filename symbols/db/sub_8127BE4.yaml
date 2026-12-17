@@ -2,9 +2,9 @@ name: sub_8127BE4
 address: '0x08127BE4'
 kind: function
 status: probable
-summary: 'E-Mail sort menu (HandleEmailMenu81279F8 sub-state 0xC, opened by START in the mail list): UP/DOWN pick
-  a sort order (dword_8127C54), A applies it to byte_2000FE0 (same order again flips bit 4 of byte_2000FE1), B or
-  START closes it.'
+summary: 'Proposed name: emailMenu_sortMenuInputTick_8127BE4. E-Mail sort menu (HandleEmailMenu81279F8
+  sub-state 0xC, opened by START in the mail list): UP/DOWN pick a sort order (dword_8127C54), A applies
+  it to byte_2000FE0 (same order again flips bit 4 of byte_2000FE1), B or START closes it.'
 evidence:
 - method: runtime
   date: '2026-12-06'
@@ -15,6 +15,31 @@ evidence:
   reproduce: ./wf scenario build scn_w4m_mail && ./wf scenario map scn_w4m_mail --spare && python3 tools/verify/coverage.py
     target --spare --by-route
   result: 'scn_w4m_mail: 3 target functions only here; suite 0 mismatches'
+- method: caller-analysis
+  date: '2026-12-17'
+  detail: emailMenu_runSubStateTick_8127ACC dispatches to this function as the email menu sub-state handler,
+    so it is one per-frame tick of that menu's input loop.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127BE4|emailMenu_sortMenuInputTick_8127BE4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-17'
+  detail: START or B (mask JOYPAD_START | JOYPAD_B) sets the state byte at offset 2 to 4 and plays the
+    exit sound. A plays the select sound, reads the sort order from dword_8127C54 indexed by the cursor
+    halfword at offset 0x2a, and writes it to byte_2000FE0. Choosing the same order again toggles bit
+    4 of byte_2000FE1, and the menu then redraws through battle_fieldLockApply, npc_renderEntryRows and
+    bg_ReloadBackgroundRegion_5_3_81281C0.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-17'
+  detail: With no A, B or START press, the d-pad path calls menu_moveCursorUpDown_811FA22 with keys 0x40
+    and 0x80 and stores the new cursor index back at offset 0x2a. The function ends by calling battleObject_animateAndQueueOam
+    and sub_812848C, which are the common per-frame updates.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 open_questions: []
 sources:
 - Claude session 2026-12-06 (menu scenarios, scn_w4m_*)
