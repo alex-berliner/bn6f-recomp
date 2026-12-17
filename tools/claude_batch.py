@@ -1331,14 +1331,42 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
                                                         "--order", a.order, "--limit", str(a.new - len(rows))], a.blocked)]
                 if len(rows) >= a.new:
                     break
-        p["convert_new"] += [n for n, _ in rows]
-        p["names"] += [n for n, _ in rows]
-        p["parts"].append("new " + ", ".join(f"{s} {sum(1 for _, x in rows if x == s)}" for s in dict.fromkeys(x for _, x in rows)))
+        retry = retry_on_codex(a, a.new - len(rows), {n for n, _ in rows}) if len(rows) < a.new else []
+        p["convert_new"] += [n for n, _ in rows] + [n for n, _ in retry]
+        p["names"] += [n for n, _ in rows] + [n for n, _ in retry]
+        p["parts"].append("new " + ", ".join(f"{s} {sum(1 for _, x in rows if x == s)}" for s in dict.fromkeys(x for _, x in rows))
+                          + (f"; retried on {LADDER.split(',')[0]} {len(retry)} (failed before on other rungs)" if retry else ""))
     p["names"] = list(dict.fromkeys(p["names"]))
     p["retype_n"] = len(p["convert_retype"])
     p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS | PTRS and rfile(n).exists() and not res(n).get("retype"))
     p["desc"] = "; ".join(p["parts"]) or "nothing picked"
     return p
+
+
+def retry_on_codex(a: Any, want: int, taken: set[str]) -> list[tuple[str, str]]:
+    """When the new pool is short (executed, captured, never tried: tools/claude_convert.py candidates) and the
+    batch's ladder starts with a Codex rung: up to WANT functions that failed on every rung tried so far but never
+    on this one. Their old result moves to result.prev-N.json, so convert() runs them again with the full ladder.
+    Without a Codex rung nothing is retried: the Claude rungs already failed them."""
+    rung = LADDER.split(",")[0] if LADDER else ""
+    if want <= 0 or not rung.startswith("codex:") or PLAN_ONLY:
+        return []
+    out = []
+    for n, _, src in pick(["--max-bytes", str(a.max_bytes), "--order", a.order, "--retry-failed"], a.blocked):
+        if len(out) >= want:
+            break
+        f = OUT / n / "result.json"
+        if n in taken or not f.exists():
+            continue
+        r = json.loads(f.read_text())
+        if r.get("passed") or r.get("skipped") or any(x.get("model") == rung for x in r.get("attempts", [])):
+            continue
+        k = 1
+        while (f.parent / f"result.prev-{k}.json").exists():
+            k += 1
+        f.rename(f.parent / f"result.prev-{k}.json")
+        out.append((n, src))
+    return out
 
 
 def one_batch(a: Any, st: dict[str, Any]) -> bool:
