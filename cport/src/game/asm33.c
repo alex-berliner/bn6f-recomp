@@ -5357,29 +5357,33 @@ Next battle_runIntro_812508C_812509C(void) {
 }
 
 /* ── battle_runUpdatesAndCheckFade_81250E0 ── */
-/* Run five battle sub-updates, then check if a screen fade is active.
- * If active: write 8 to [ptr+1] and output r0=8 (flags N=0,Z=0 from MOV).
- * If not active: output r0 from IsScreenFadeActive (flags N=0,Z=1).
- * C and V are always IsScreenFadeActive's (MOV/CMP don't alter them here).
- * Returns a value whose zero/nonzero lets the adapter reproduce N/Z correctly. */
+/* Scene state value and fade-check result used when a screen fade is running. */
+enum {
+    SCENE_STATE_FADE_RUNNING = 8,
+    FADE_CHECK_RESULT_ACTIVE = 8,
+};
+
+/* Run five battle sub-updates, then check whether a screen fade is active.
+ * If a fade is active, set the scene state to the fade-running value and report it.
+ * Otherwise report the fade-check result and flag the result as zero. */
 
 /* register form: calls battle_queueIntroRevealOamEntries_812674C outside this file, which has no typed C interface yet */
-static void call_sub_812674C(void) {
+static void call_battle_queueIntroRevealOamEntries_812674C_battle_runUpdatesAndCheckFade_81250E0(void) {
     GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
 }
 
 /* register form: calls sprite_queueBattleOamEntry outside this file, which has no typed C interface yet */
-static void call_sub_81267A8(void) {
+static void call_sprite_queueBattleOamEntry_battle_runUpdatesAndCheckFade_81250E0(void) {
     GUEST_CALL(sprite_queueBattleOamEntry);
 }
 
 /* register form: calls battle_runTransition_8125444 outside this file, which has no typed C interface yet */
-static void call_sub_8125444(void) {
+static void call_battle_runTransition_8125444_battle_runUpdatesAndCheckFade_81250E0(void) {
     GUEST_CALL(battle_runTransition_8125444);
 }
 
 /* register form: calls battle_drawCustFolderSlots_8125D10 outside this file, which has no typed C interface yet */
-static void call_sub_8125D10_sub_81250E0(void) {
+static void call_battle_drawCustFolderSlots_8125D10_battle_runUpdatesAndCheckFade_81250E0(void) {
     GUEST_CALL(battle_drawCustFolderSlots_8125D10);
 }
 
@@ -5389,37 +5393,39 @@ static void call_sub_81264F4(void) {
 }
 
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static u32 call_is_screen_fade_active_sub_81250E0(bool *fade_is_active) {
+static u32 call_is_screen_fade_active(bool *fade_is_active) {
     GUEST_CALL(IsScreenFadeActive);
-    *fade_is_active = !ZERO_FLAG();   /* Z clear → fade is active */
+    *fade_is_active = !ZERO_FLAG();   /* Z clear: fade is active */
     return R0;
 }
 
-static u32 battle_update_and_fade_check(u32 fade_ptr, u32 *out_r0) {
-    call_sub_812674C();
-    call_sub_81267A8();
-    call_sub_8125444();
-    call_sub_8125D10_sub_81250E0();
+/* Returns 1 when a fade was active (flags N=0, Z=0) and 0 otherwise (flags N=0, Z=1).
+ * The fade-check result is written through result_out in both cases. */
+static u32 battle_update_and_fade_check(BattleState *scene, u32 *result_out) {
+    call_battle_queueIntroRevealOamEntries_812674C_battle_runUpdatesAndCheckFade_81250E0();
+    call_sprite_queueBattleOamEntry_battle_runUpdatesAndCheckFade_81250E0();
+    call_battle_runTransition_8125444_battle_runUpdatesAndCheckFade_81250E0();
+    call_battle_drawCustFolderSlots_8125D10_battle_runUpdatesAndCheckFade_81250E0();
     call_sub_81264F4();
 
     bool fade_active;
-    u32 ret = call_is_screen_fade_active_sub_81250E0(&fade_active);
+    u32 fade_status = call_is_screen_fade_active(&fade_active);
 
     if (fade_active) {
-        ST8(fade_ptr + 1, 8);
-        *out_r0 = 8;
-        return 8;     /* SET_FLAGS_NZ(8) → N=0, Z=0, matching MOV r0,#8 */
+        scene->Index_01 = SCENE_STATE_FADE_RUNNING;
+        *result_out = FADE_CHECK_RESULT_ACTIVE;
+        return 1;     /* nonzero: flags N=0, Z=0 */
     }
-    *out_r0 = ret;
-    return 0;         /* SET_FLAGS_NZ(0) → N=0, Z=1, matching IsScreenFadeActive's Z */
+    *result_out = fade_status;
+    return 0;         /* zero: flags N=0, Z=1 */
 }
 
-/* battle_runUpdatesAndCheckFade_81250E0() → nz, r0, c, v */
+/* battle_runUpdatesAndCheckFade_81250E0() -> nz, result, c, v */
 Next battle_runUpdatesAndCheckFade_81250E0(void) {
-    u32 r0_val;
-    u32 flag_enc = battle_update_and_fade_check(R5, &r0_val);
-    R0 = r0_val;
-    SET_FLAGS_NZ(flag_enc);
+    u32 result;
+    u32 flag_source = battle_update_and_fade_check(G(BattleState, R5), &result);
+    R0 = result;
+    SET_FLAGS_NZ(flag_source);
     RETURN_TO_CALLER();
 }
 

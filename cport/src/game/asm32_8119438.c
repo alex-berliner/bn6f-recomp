@@ -4168,29 +4168,30 @@ Next battle_petNaviDisplaySetEntryStatus_811B48C(void) {
 
 /* ── submenu_runModeHandler_811BD64 ── */
 /* Run the submenu's current mode handler.
- * The handler is picked from the table at A_off_811BD7C by the byte at object+8.
- * The handler runs with r5 = object, r6 = submenu, r10 = toolkit. r6 is restored afterwards. */
+ * The handler is picked from the table at A_off_811BD7C by the object's current state byte.
+ * The handler runs with the object in its object register, the submenu in its submenu register,
+ * and the toolkit as eToolkit. The submenu register is restored afterwards. */
 
 /* register form: the handler reads the submenu pointer from r6, which C cannot pass as a
- * parameter, and the original restores r6 after the call, so the caller's r6 is preserved. */
-static void call_submenu_handler_submenu_runModeHandler_811BD64(u32 handler_address, u32 mode_index, u32 submenu) {
+ * parameter, and the original restores r6 after the call, so the caller's r6 is preserved.
+ * The handler address comes from the mode handler table, which has no struct. */
+static void call_submenu_handler_submenu_runModeHandler_811BD64(u32 mode_index, u32 submenu) {
+    u32 handler_address = LD32(A_off_811BD7C + mode_index); /* no struct: submenu mode handler table */
     u32 saved_r6 = R6;
     R6 = submenu;
     GUEST_CALL_ADDR(handler_address);
     R6 = saved_r6;
 }
 
-static void run_submenu_mode(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    SubMenu *submenu = toolkit->SubmenuPtr;
-    u32 mode_index = LD8(object + 8);
-    u32 handler_address = LD32(A_off_811BD7C + mode_index);
-    call_submenu_handler_submenu_runModeHandler_811BD64(handler_address, mode_index, (uintptr_t)submenu);
+static void run_submenu_mode(BattleObject *object) {
+    SubMenu *submenu = eToolkit.SubmenuPtr;
+    u32 mode_index = object->CurState;
+    call_submenu_handler_submenu_runModeHandler_811BD64(mode_index, (uintptr_t)submenu);
 }
 
-/* submenu_runModeHandler_811BD64(r5 = object, r10 = toolkit) -> no results; the handler sets its own outputs */
+/* submenu_runModeHandler_811BD64(r5 = object) -> no results; the handler sets its own outputs */
 Next submenu_runModeHandler_811BD64(void) {
-    run_submenu_mode(R5, R10);
+    run_submenu_mode(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

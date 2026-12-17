@@ -8216,8 +8216,11 @@ Next battle_setObjectToArmAnchorPos_8110D18(void) {
 }
 
 /* ── object_hasNextXPanelProperty ── */
+/* Mask of the panel property bits: wall, hazard, special panel flag. */
+#define PANEL_PROPERTY_MASK 0x3800000u
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r5, r6; } call_convertXYToPanelXY_800E258_result_object_hasNextXPanelProperty;
+typedef struct { u32 panel_col, panel_row, sub_panel_x, sub_panel_y; } call_convertXYToPanelXY_800E258_result_object_hasNextXPanelProperty;
 /* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
 static inline call_convertXYToPanelXY_800E258_result_object_hasNextXPanelProperty call_convertXYToPanelXY_800E258_object_hasNextXPanelProperty(u32 r0, u32 r1) {
     R0 = r0;
@@ -8226,46 +8229,46 @@ static inline call_convertXYToPanelXY_800E258_result_object_hasNextXPanelPropert
     return (call_convertXYToPanelXY_800E258_result_object_hasNextXPanelProperty){ R0, R1, R5, R6 };
 }
 
-typedef struct { u32 r0, r3; } call_object_getPanelParameters_result_object_hasNextXPanelProperty;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_object_hasNextXPanelProperty call_object_getPanelParameters_object_hasNextXPanelProperty(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result_object_hasNextXPanelProperty){ R0, R3 };
-}
+/* get_panel_parameters: returns the panel status flags word at (panel_col, panel_row), 0 if off the field. */
+u32 get_panel_parameters(u32 object, u32 extra);
 
 /* Check whether the panel one X-velocity-step ahead of the battle object
- * has any property flagged by the ROM-resident mask 0x3800000.
+ * has any property flagged by PANEL_PROPERTY_MASK.
  * Returns 1 if any masked bits are set, 0 otherwise. */
-static u32 object_hasNextXPanelProperty_impl(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    /* World-space X = position + velocity (the "next" panel along X) */
-    u32 target_x = LD32(object_addr + oBattleObject_X)
-                 + object->XVelocity;
-    u32 target_y = LD32(object_addr + oBattleObject_Y);
+static u32 object_hasNextXPanelProperty_impl(BattleObject *object) {
+    /* The original reads X and Y as 32-bit words at the object's X and Y
+     * fields. The header types both as u16, so each read takes 4 bytes from
+     * the member's own address, which keeps the original width. Caveat: if the
+     * header gains u32 members for these fields, use them instead, and check
+     * that the object is 4-byte aligned, since a word read at an unaligned
+     * address rotates on the GBA. */
+    u32 object_x_word = *(const u32 *)&object->X;
+    u32 object_y_word = *(const u32 *)&object->Y;
 
-    /* Convert world coordinates to a panel (col, row) */
+    /* World-space X = position + velocity (the "next" panel along X) */
+    u32 target_x = object_x_word + object->XVelocity;
+    u32 target_y = object_y_word;
+
+    /* Convert world coordinates to a panel (column, row) */
     call_convertXYToPanelXY_800E258_result_object_hasNextXPanelProperty panel =
         call_convertXYToPanelXY_800E258_object_hasNextXPanelProperty(target_x, target_y);
 
-    /* Fetch that panel's parameter word */
-    call_object_getPanelParameters_result_object_hasNextXPanelProperty params =
-        call_object_getPanelParameters_object_hasNextXPanelProperty(panel.r0, panel.r1);
+    /* Fetch that panel's status flags word */
+    u32 panel_params = get_panel_parameters(panel.panel_col, panel.panel_row);
 
-    /* AND with the literal-pool mask and test for any set bits */
-    return (params.r0 & 0x3800000u) ? 1u : 0u;
+    /* Test the property bits for any set bit */
+    return (panel_params & PANEL_PROPERTY_MASK) ? 1u : 0u;
 }
 
 /* object_hasNextXPanelProperty(r5 = battle object ptr) -> r0 = 0 or 1 */
 Next object_hasNextXPanelProperty(void) {
-    R0 = object_hasNextXPanelProperty_impl(R5);
+    R0 = object_hasNextXPanelProperty_impl(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_checkNextPanelFlags ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r5, r6; } call_convertXYToPanelXY_800E258_result;
+typedef struct { u32 panel_x, panel_y, spare_a, spare_b; } call_convertXYToPanelXY_800E258_result;
 /* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
 static inline call_convertXYToPanelXY_800E258_result call_convertXYToPanelXY_800E258(u32 r0, u32 r1) {
     R0 = r0;
@@ -8274,7 +8277,7 @@ static inline call_convertXYToPanelXY_800E258_result call_convertXYToPanelXY_800
     return (call_convertXYToPanelXY_800E258_result){ R0, R1, R5, R6 };
 }
 
-typedef struct { u32 r0, r3; } call_object_getPanelParameters_result_ai_checkNextPanelFlags;
+typedef struct { u32 flags, spare; } call_object_getPanelParameters_result_ai_checkNextPanelFlags;
 /* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
 static inline call_object_getPanelParameters_result_ai_checkNextPanelFlags call_object_getPanelParameters_ai_checkNextPanelFlags(u32 r0, u32 r1) {
     R0 = r0;
@@ -8287,41 +8290,37 @@ static inline call_object_getPanelParameters_result_ai_checkNextPanelFlags call_
  * (literal pool word read at 0x8110DB0). */
 #define PANEL_FLAG_MASK 0x03800000u
 
-/* Result of the check plus the registers the original leaves behind:
- * r5 and r7 are pushed/popped around the calls, so they come out unchanged. */
+/* Result of the check. The object is returned so the adapter can put it
+ * back in its register: the coordinate conversion clobbers it. */
 typedef struct {
-    u32 result; /* 1 if the panel ahead is blocked, 0 otherwise */
-    u32 obj;    /* battle object pointer (r5) */
-    u32 r7;     /* preserved r7 */
+    u32 blocked;        /* 1 if the panel ahead is blocked, 0 otherwise */
+    BattleObject *obj;  /* the battle object the check was made for */
 } CheckNextPanelResult;
 
 /* Look at the panel an object is about to move onto (current X, Y plus Y
  * velocity) and report whether its parameters have any of PANEL_FLAG_MASK set.
- * The original also loads the object's Z into r2 for convertXYToPanelXY, but
- * that helper's contract only takes x and y, so it is not forwarded here. */
-static CheckNextPanelResult check_next_panel(BattleObject *obj, u32 r7) {
-    u32 x = LD32((uintptr_t)obj + oBattleObject_X);
-    u32 y = LD32((uintptr_t)obj + oBattleObject_Y) + obj->YVelocity;
+ * X and Y are 16-bit fields in the object. */
+static CheckNextPanelResult check_next_panel(BattleObject *obj) {
+    u32 x = obj->X;
+    u32 y = obj->Y + obj->YVelocity;
 
     call_convertXYToPanelXY_800E258_result panel =
         call_convertXYToPanelXY_800E258(x, y);
     call_object_getPanelParameters_result_ai_checkNextPanelFlags params =
-        call_object_getPanelParameters_ai_checkNextPanelFlags(panel.r0, panel.r1);
+        call_object_getPanelParameters_ai_checkNextPanelFlags(panel.panel_x, panel.panel_y);
 
     CheckNextPanelResult out;
-    out.result = (params.r0 & PANEL_FLAG_MASK) != 0 ? 1u : 0u;
-    out.obj = (uintptr_t)obj;
-    out.r7 = r7;
+    out.blocked = (params.flags & PANEL_FLAG_MASK) != 0 ? 1u : 0u;
+    out.obj = obj;
     return out;
 }
 
 /* ai_checkNextPanelFlags(r5 = battle object) -> r0 = 1 if the next panel is
- * blocked, else 0. r5 and r7 end as they entered. */
+ * blocked, else 0. The object register is restored to its entry value. */
 Next ai_checkNextPanelFlags(void) {
-    CheckNextPanelResult res = check_next_panel(G(BattleObject, R5), R7);
-    R0 = res.result;
-    R5 = res.obj;
-    R7 = res.r7;
+    CheckNextPanelResult res = check_next_panel(G(BattleObject, R5));
+    R0 = res.blocked;
+    R5 = (uintptr_t)res.obj;
     RETURN_TO_CALLER();
 }
 
@@ -22742,8 +22741,14 @@ Next npc_tickDisappearTimer_81169D8(void) {
 }
 
 /* ── battle_reloadObjectSprite_8116A04 ── */
+/* Constant for the frame flag bits (6 and 7) that request a sprite reload. */
+enum { FRAME_RELOAD_FLAG_MASK = 0xC0 };
+
+/* Action the object enters after its sprite is reloaded. */
+enum { ACTION_AFTER_SPRITE_RELOAD = 8 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_reloadObjectSprite_8116A04;
+typedef struct { u32 frameFlags, tileIndex, attributeByte; bool c, v; } call_sprite_getFrameParameters_result_battle_reloadObjectSprite_8116A04;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_battle_reloadObjectSprite_8116A04 call_sprite_getFrameParameters_battle_reloadObjectSprite_8116A04(u32 r5) {
     R5 = r5;
@@ -22758,7 +22763,7 @@ static inline void call_sprite_setAnimation_battle_reloadObjectSprite_8116A04(u3
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battle_reloadObjectSprite_8116A04;
+typedef struct { u32 loaderStatus, spriteDataAddr, objectAddr; } call_sprite_loadAnimationData_result_battle_reloadObjectSprite_8116A04;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_battle_reloadObjectSprite_8116A04 call_sprite_loadAnimationData_battle_reloadObjectSprite_8116A04(u32 r5) {
     R5 = r5;
@@ -22772,7 +22777,7 @@ static inline void call_sprite_noShadow_battle_reloadObjectSprite_8116A04(u32 r5
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r5; } call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result_battle_reloadObjectSprite_8116A04;
+typedef struct { u32 objectAddr; } call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result_battle_reloadObjectSprite_8116A04;
 /* register form: generated wrapper: battle_queueOamEntriesForBattleObjectStateShadow_8116A44 has no typed C interface yet */
 static inline call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result_battle_reloadObjectSprite_8116A04 call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_battle_reloadObjectSprite_8116A04(void) {
     GUEST_CALL(battle_queueOamEntriesForBattleObjectStateShadow_8116A44);
@@ -22780,27 +22785,27 @@ static inline call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_resu
 }
 
 /* Reloads a battle object's sprite when its frame flags have bits 6 or 7 set.
- * Returns the object pointer, which the calls that return r5 may reassign.
+ * Returns the object, which the calls that return it may reassign.
  * Original: battle_reloadObjectSprite_8116A04 (0x08116A04). */
-static u32 reload_battle_object_sprite(u32 objectAddr) {
-    u32 frameFlags = call_sprite_getFrameParameters_battle_reloadObjectSprite_8116A04(objectAddr).r0;
+static BattleObject *reload_battle_object_sprite(BattleObject *obj) {
+    u32 frameFlags = call_sprite_getFrameParameters_battle_reloadObjectSprite_8116A04((u32)obj).frameFlags;
 
     /* Nothing to reload unless bits 6 and 7 of the frame flags are set. */
-    if ((frameFlags & 0xC0) == 0)
-        return objectAddr;
+    if ((frameFlags & FRAME_RELOAD_FLAG_MASK) == 0)
+        return obj;
 
-    call_sprite_setAnimation_battle_reloadObjectSprite_8116A04(0, objectAddr);
-    objectAddr = call_sprite_loadAnimationData_battle_reloadObjectSprite_8116A04(objectAddr).r5;
-    call_sprite_noShadow_battle_reloadObjectSprite_8116A04(objectAddr);
-    objectAddr = call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_battle_reloadObjectSprite_8116A04().r5;
+    call_sprite_setAnimation_battle_reloadObjectSprite_8116A04(0, (u32)obj);
+    obj = (BattleObject *)call_sprite_loadAnimationData_battle_reloadObjectSprite_8116A04((u32)obj).objectAddr;
+    call_sprite_noShadow_battle_reloadObjectSprite_8116A04((u32)obj);
+    obj = (BattleObject *)call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_battle_reloadObjectSprite_8116A04().objectAddr;
 
-    /* Store 8 into the object's state byte at offset +9. */
-    ST8(objectAddr + 9, 8);
-    return objectAddr;
+    /* Set the object's current action to the state used after a sprite reload. */
+    obj->CurAction = ACTION_AFTER_SPRITE_RELOAD;
+    return obj;
 }
 
 Next battle_reloadObjectSprite_8116A04(void) {
-    R5 = reload_battle_object_sprite(R5);
+    R5 = (u32)reload_battle_object_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -23618,14 +23623,15 @@ Next battle_objectRunBehaviorStep_8116D6C(void) {
 /* ── battle_moveSpriteLeftUntilX170_8116D90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
-static inline void call_sprite_addCoordinates(u32 r0, u32 r1, u32 r5) {
+static inline u32 call_sprite_addCoordinates(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
     GUEST_CALL(sprite_addCoordinates);
+    return R5;
 }
 
-typedef struct { u32 r0, r1, r3; } call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90;
+typedef struct { u32 x, y, base; } call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90;
 /* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
 static inline call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90 call_sprite_getCoordinates_battle_moveSpriteLeftUntilX170_8116D90(u32 r5) {
     R5 = r5;
@@ -23633,7 +23639,7 @@ static inline call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8
     return (call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90){ R0, R1, R3 };
 }
 
-typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90;
+typedef struct { u32 base; bool c, v; } call_sprite_setCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline call_sprite_setCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90 call_sprite_setCoordinates_battle_moveSpriteLeftUntilX170_8116D90(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -23645,28 +23651,32 @@ static inline call_sprite_setCoordinates_result_battle_moveSpriteLeftUntilX170_8
 
 /* battle_moveSpriteLeftUntilX170_8116D90 at 0x08116D90.
  * Moves the sprite 16 px left. Once its X is at or left of 170 (0xAA),
- * it snaps X to 170 and sets the byte at +9 to 4. */
+ * it snaps X to 170 and advances the object's action to 4.
+ * Returns the object value left behind by the add-coordinates call. */
 
-#define MOVE_STEP_LEFT   0xFFFFFFF0u  /* -16 */
-#define MOVE_STOP_X      0xAA         /* 170 */
-#define STATE_AFTER_STOP 4
+#define MOVE_STEP_LEFT          0xFFFFFFF0u  /* -16 */
+#define MOVE_STOP_X             0xAA         /* 170 */
+#define ACTION_REACHED_STOP_X   4
 
-static void move_sprite_left_until_x170(u32 sprite) {
-    call_sprite_addCoordinates(MOVE_STEP_LEFT, 0, sprite);
+/* obj is the battle object; object_addr is the same object's guest address,
+ * which the sprite coordinate functions take. */
+static u32 move_sprite_left_until_x170(BattleObject *obj, u32 object_addr) {
+    u32 object_after_move = call_sprite_addCoordinates(MOVE_STEP_LEFT, 0, object_addr);
 
-    call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90 pos = call_sprite_getCoordinates_battle_moveSpriteLeftUntilX170_8116D90(sprite);
+    call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90 pos = call_sprite_getCoordinates_battle_moveSpriteLeftUntilX170_8116D90(object_addr);
 
     /* Signed compare, as the original's bgt: stop once X is past the limit. */
-    if ((s32)pos.r0 > MOVE_STOP_X)
-        return;
+    if ((s32)pos.x > MOVE_STOP_X)
+        return object_after_move;
 
-    call_sprite_setCoordinates_battle_moveSpriteLeftUntilX170_8116D90(MOVE_STOP_X, pos.r1, sprite);
-    ST8(sprite + 9, STATE_AFTER_STOP);
+    call_sprite_setCoordinates_battle_moveSpriteLeftUntilX170_8116D90(MOVE_STOP_X, pos.y, object_addr);
+    obj->CurAction = ACTION_REACHED_STOP_X;
+    return object_after_move;
 }
 
-/* Adapter: r5 = sprite. No results or flags. */
+/* Adapter: the object comes in the object register, which is written back with the value the move call left. */
 Next battle_moveSpriteLeftUntilX170_8116D90(void) {
-    move_sprite_left_until_x170(R5);
+    R5 = move_sprite_left_until_x170(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

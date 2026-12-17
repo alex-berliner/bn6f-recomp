@@ -906,7 +906,7 @@ static inline void call_sprite_setAnimation_sprite_playAltAnimationOnce(u32 r0, 
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sprite_playAltAnimationOnce;
+typedef struct { u32 unusedA, unusedB, sprite; } call_sprite_loadAnimationData_result_sprite_playAltAnimationOnce;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_sprite_playAltAnimationOnce call_sprite_loadAnimationData_sprite_playAltAnimationOnce(u32 r5) {
     R5 = r5;
@@ -922,33 +922,32 @@ static inline void call_sprite_noShadow_sprite_playAltAnimationOnce(u32 r5) {
 
 /* Play the object's alternate animation exactly once.
  *
- * The byte at sprite+0x09 counts how many times the alternate animation has
- * been started; once it is positive (already running), do nothing. Otherwise
- * bump the counter and kick off the alternate animation: set the "one-shot"
- * animation state, select animation slot 1, load its graphics data, and clear
- * the shadow. Returns the (possibly updated by loadAnimationData) sprite
- * pointer, which the callers expect back in r5. */
-static u32 play_alt_animation_once(u32 sprite) {
-    u32 started = LD8(sprite + 9);
+ * The object's started counter says how many times the alternate
+ * animation has been started; once it is nonzero (already running), do
+ * nothing. Otherwise bump the counter and kick off the alternate animation:
+ * set the "one-shot" animation state, select animation slot 1, load its
+ * graphics data, and clear the shadow. Returns the (possibly updated by
+ * loadAnimationData) sprite address, which the callers expect back.
+ * obj and spriteAddr are the same object: the typed view and its guest address. */
+static u32 play_alt_animation_once(BattleObject *obj, u32 spriteAddr) {
+    if (obj->CurAction != 0)
+        return spriteAddr;                  /* alternate animation already in progress */
 
-    if (started != 0)
-        return sprite;                      /* alternate animation already in progress */
+    obj->CurAction++;                       /* mark it as started */
 
-    ST8(sprite + 9, started + 1);           /* mark it as started */
+    call_sprite_setUnk0x2c_sprite_playAltAnimationOnce(1, spriteAddr);      /* enable one-shot animation mode */
+    call_sprite_setAnimation_sprite_playAltAnimationOnce(1, spriteAddr);    /* select the alternate animation slot */
 
-    call_sprite_setUnk0x2c_sprite_playAltAnimationOnce(1, sprite);      /* enable one-shot animation mode */
-    call_sprite_setAnimation_sprite_playAltAnimationOnce(1, sprite);    /* select the alternate animation slot */
+    call_sprite_loadAnimationData_result_sprite_playAltAnimationOnce loaded = call_sprite_loadAnimationData_sprite_playAltAnimationOnce(spriteAddr);
+    spriteAddr = loaded.sprite;             /* loadAnimationData may update the sprite address */
 
-    call_sprite_loadAnimationData_result_sprite_playAltAnimationOnce res = call_sprite_loadAnimationData_sprite_playAltAnimationOnce(sprite);
-    sprite = res.r5;                        /* loadAnimationData may update r5 */
-
-    call_sprite_noShadow_sprite_playAltAnimationOnce(sprite);           /* this animation has no shadow sprite */
-    return sprite;
+    call_sprite_noShadow_sprite_playAltAnimationOnce(spriteAddr);           /* this animation has no shadow sprite */
+    return spriteAddr;
 }
 
 /* sprite_playAltAnimationOnce(r5 = sprite) -> r5 */
 Next sprite_playAltAnimationOnce(void) {
-    R5 = play_alt_animation_once(R5);
+    R5 = play_alt_animation_once(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
