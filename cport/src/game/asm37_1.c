@@ -3657,7 +3657,7 @@ Next init_setRandomTimer(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8143220 ── */
+/* ── ow_cybercrowRearmRandomCountdown_8143220 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r6; } call_ow_cybercrowGetCrowRecord_result_sub_8143220;
 /* register form: generated wrapper: ow_cybercrowGetCrowRecord has no typed C interface yet */
@@ -3704,8 +3704,8 @@ static crow_saved_regs reseed_crow_record(u32 crowId, u32 savedR4, u32 savedR5, 
     return saved;
 }
 
-/* sub_8143220(r0 = crowId) -> r4 r5 r7 restored to their entry values */
-Next sub_8143220(void) {
+/* ow_cybercrowRearmRandomCountdown_8143220(r0 = crowId) -> r4 r5 r7 restored to their entry values */
+Next ow_cybercrowRearmRandomCountdown_8143220(void) {
     crow_saved_regs saved = reseed_crow_record(R0, R4, R5, R7);
     R4 = saved.r4;
     R5 = saved.r5;

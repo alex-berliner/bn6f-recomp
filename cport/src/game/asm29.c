@@ -10924,10 +10924,10 @@ static inline call_GetRNG_result_sub_80A8CCC call_GetRNG_sub_80A8CCC(void) {
     return (call_GetRNG_result_sub_80A8CCC){ R0, R2, R3, R7 };
 }
 
-/* register form: generated wrapper: sub_8143220 has no typed C interface yet */
+/* register form: generated wrapper: ow_cybercrowRearmRandomCountdown_8143220 has no typed C interface yet */
 static inline void call_sub_8143220_sub_80A8CCC(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8143220);
+    GUEST_CALL(ow_cybercrowRearmRandomCountdown_8143220);
 }
 
 enum {
@@ -10956,7 +10956,7 @@ static u32 random_jitter(void) {
 
 /* Effect update. While in the countdown state, wait for the timer to run out,
  * then shift the effect's value at +4 by a random amount. Outside the wait,
- * call sub_8143220 with the object's byte at +4. */
+ * call ow_cybercrowRearmRandomCountdown_8143220 with the object's byte at +4. */
 static void update_jittering_effect(u32 object, u32 effect) {
     if (LD8(effect) == STATE_COUNTDOWN) {
         s32 timer = (s32)LD16(effect + 2) - 1;
@@ -11201,10 +11201,10 @@ static inline call_init_setRandomTimer_result call_init_setRandomTimer(u32 r0) {
     return (call_init_setRandomTimer_result){ R4, R5, R7 };
 }
 
-/* register form: generated wrapper: sub_8143220 has no typed C interface yet */
+/* register form: generated wrapper: ow_cybercrowRearmRandomCountdown_8143220 has no typed C interface yet */
 static inline void call_sub_8143220(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8143220);
+    GUEST_CALL(ow_cybercrowRearmRandomCountdown_8143220);
 }
 
 /* Sound played when the cutscene starts (0x23 + 0xFF) */
