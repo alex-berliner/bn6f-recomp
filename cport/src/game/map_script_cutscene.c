@@ -4043,89 +4043,104 @@ Next CutsceneCmd_jump_if_var_equal(void) {
 
 /* ── MapScriptCutsceneCmd_jump_if_battle_result_equals ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
+typedef struct { u32 value; u32 cursor; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_equals(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_equals(u32 read_size, u32 script_pos) {
+    R6 = read_size;
+    R7 = script_pos;
     GUEST_CALL(ReadMapScriptByte);
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals){ R4, R7 };
 }
 
-typedef struct { u32 r0, r1; } call_eStruct200A008_getBattleResult_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
+typedef struct { u32 battle_result; u32 aux; } call_eStruct200A008_getBattleResult_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
 /* register form: generated wrapper: eStruct200A008_getBattleResult has no typed C interface yet */
 static inline call_eStruct200A008_getBattleResult_result_MapScriptCutsceneCmd_jump_if_battle_result_equals call_eStruct200A008_getBattleResult_MapScriptCutsceneCmd_jump_if_battle_result_equals(void) {
     GUEST_CALL(eStruct200A008_getBattleResult);
     return (call_eStruct200A008_getBattleResult_result_MapScriptCutsceneCmd_jump_if_battle_result_equals){ R0, R1 };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
+typedef struct { u32 value; u32 aux; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(u32 read_size, u32 script_pos) {
+    R6 = read_size;
+    R7 = script_pos;
     GUEST_CALL(ReadMapScriptWord);
     return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals){ R4, R6 };
 }
 
 /* MapScriptCutsceneCmd_jump_if_battle_result_equals: 0803793A-0803795C THUMB, bn6f map_script_cutscene.s:4504
  * Reads a map-script byte and compares a battle-result value against it. On a match,
- * reads a script word and resumes from it. Otherwise skips 6 bytes ahead.
- * Always sets the flags as for r0 = 1 (r0 itself is clobbered). */
+ * reads a script word and resumes from it. Otherwise skips the jump operand.
+ * Always sets the flags as for the value 1. */
+enum {
+    MAP_SCRIPT_READ_BYTE_SIZE = 1,
+    MAP_SCRIPT_READ_WORD_SIZE = 2,
+    JUMP_OPERAND_BYTES = 6,
+};
+
 typedef struct {
-    u32 r4;
-    u32 r7;
+    u32 value;
+    u32 script_pos;
 } BattleResultJumpState;
 
 static BattleResultJumpState jump_if_battle_result_equals(u32 script_pos) {
     BattleResultJumpState out;
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals byte_cmd = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_equals(1, script_pos);
-    u32 battle_result = call_eStruct200A008_getBattleResult_MapScriptCutsceneCmd_jump_if_battle_result_equals().r0;
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals byte_cmd = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_equals(MAP_SCRIPT_READ_BYTE_SIZE, script_pos);
+    u32 battle_result = call_eStruct200A008_getBattleResult_MapScriptCutsceneCmd_jump_if_battle_result_equals().battle_result;
 
-    if (battle_result == byte_cmd.r4) {
+    if (battle_result == byte_cmd.value) {
         /* Match: the script position comes from the word that follows. */
-        call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals word = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(2, byte_cmd.r7);
-        out.r4 = word.r4;
-        out.r7 = word.r4;
+        call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals word = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(MAP_SCRIPT_READ_WORD_SIZE, byte_cmd.cursor);
+        out.value = word.value;
+        out.script_pos = word.value;
     } else {
-        /* No match: skip past the 6-byte jump operand. */
-        out.r4 = byte_cmd.r4;
-        out.r7 = byte_cmd.r7 + 6;
+        /* No match: skip past the jump operand. */
+        out.value = byte_cmd.value;
+        out.script_pos = byte_cmd.cursor + JUMP_OPERAND_BYTES;
     }
     return out;
 }
 
 Next MapScriptCutsceneCmd_jump_if_battle_result_equals(void) {
     BattleResultJumpState state = jump_if_battle_result_equals(R7);
-    R4 = state.r4;
-    R7 = state.r7;
+    R4 = state.value;
+    R7 = state.script_pos;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptCutsceneCmd_jump_if_battle_result_not_equal ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal;
+
+/* Operand positions passed to ReadMapScriptByte / ReadMapScriptWord, relative to the cursor. */
+enum {
+    SCRIPT_OPERAND_EXPECTED_RESULT = 1,
+    SCRIPT_OPERAND_JUMP_TARGET = 2,
+};
+/* Bytes skipped when the result matches: the fallback jump target word is passed over. */
+#define RESULT_MATCH_SKIP_BYTES 6
+
+typedef struct { u32 expected_result, cursor; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(u32 operand_offset, u32 cursor) {
+    R6 = operand_offset;
+    R7 = cursor;
     GUEST_CALL(ReadMapScriptByte);
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal){ R4, R7 };
 }
 
-typedef struct { u32 r0, r1; } call_eStruct200A008_getBattleResult_result;
+typedef struct { u32 battle_result, other; } call_eStruct200A008_getBattleResult_result;
 /* register form: generated wrapper: eStruct200A008_getBattleResult has no typed C interface yet */
 static inline call_eStruct200A008_getBattleResult_result call_eStruct200A008_getBattleResult(void) {
     GUEST_CALL(eStruct200A008_getBattleResult);
     return (call_eStruct200A008_getBattleResult_result){ R0, R1 };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal;
+typedef struct { u32 jump_target, cursor; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(u32 operand_offset, u32 cursor) {
+    R6 = operand_offset;
+    R7 = cursor;
     GUEST_CALL(ReadMapScriptWord);
     return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal){ R4, R6 };
 }
@@ -4133,21 +4148,21 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_
 /* MapScriptCutsceneCmd_jump_if_battle_result_not_equal: 0803795C-0803797E THUMB, bn6f map_script_cutscene.s:4527.
  * Reads a byte from the script and compares it with the battle result. If they differ,
  * the cursor moves to the word that follows. If they match, the cursor skips 6 bytes.
- * Takes the script cursor, returns the new cursor (the original leaves r0 = 1, which is clobbered). */
+ * Takes the script cursor, returns the new cursor. */
 static u32 map_script_jump_if_battle_result_not_equal(u32 cursor) {
-    /* ReadMapScriptByte(1): the expected result byte, and the cursor after it. */
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal expected = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(1, cursor);
-    u32 expected_result = expected.r4;
-    cursor = expected.r7;
+    /* Read the expected result byte, and the cursor after it. */
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal expected = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(SCRIPT_OPERAND_EXPECTED_RESULT, cursor);
+    u32 expected_result = expected.expected_result;
+    cursor = expected.cursor;
 
-    u32 battle_result = call_eStruct200A008_getBattleResult().r0;
+    u32 battle_result = call_eStruct200A008_getBattleResult().battle_result;
 
     if (battle_result == expected_result)
-        return cursor + 6;   /* Skip the fallback jump target */
+        return cursor + RESULT_MATCH_SKIP_BYTES;   /* Skip the fallback jump target */
 
     /* Not equal: read the jump target word and continue there. */
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal target = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(2, cursor);
-    return target.r4;
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_not_equal target = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_not_equal(SCRIPT_OPERAND_JUMP_TARGET, cursor);
+    return target.jump_target;
 }
 
 /* MapScriptCutsceneCmd_jump_if_battle_result_not_equal(r7 = script cursor) -> r7 */
@@ -4158,8 +4173,14 @@ Next MapScriptCutsceneCmd_jump_if_battle_result_not_equal(void) {
 }
 
 /* ── MapScriptCutsceneCmd_jump_if_current_navi_equals ── */
+/* Script layout: [cmd][u8 navi][u32 destination]. */
+enum {
+    DEST_WORD_OFFSET = 2,   /* destination word, offset from the command byte */
+    JUMP_CMD_SIZE = 6,      /* whole command: cmd + navi byte + destination word */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals;
+typedef struct { u32 value; u32 cursor; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_current_navi_equals(u32 r6, u32 r7) {
     R6 = r6;
@@ -4168,14 +4189,14 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals){ R4, R7 };
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+typedef struct { u32 navi; u32 state_ptr; } call_GetCurPETNavi_result;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result){ R0, R3 };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current_navi_equals;
+typedef struct { u32 value; u32 spare; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current_navi_equals;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current_navi_equals call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_current_navi_equals(u32 r6, u32 r7) {
     R6 = r6;
@@ -4188,12 +4209,12 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current
  * Script layout: [cmd][u8 navi][u32 destination]. Returns the next script position:
  * the destination if the current PET navi matches, else the following command. */
 static u32 jump_if_current_navi_equals(u32 script) {
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals navi_arg = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_current_navi_equals(1, script);
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals navi_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_current_navi_equals(1, script);
 
-    if (call_GetCurPETNavi().r0 == navi_arg.r4)
-        return call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_current_navi_equals(2, navi_arg.r7).r4;
+    if (call_GetCurPETNavi().navi == navi_read.value)
+        return call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_current_navi_equals(DEST_WORD_OFFSET, navi_read.cursor).value;
 
-    return navi_arg.r7 + 6; /* skip over the whole command */
+    return navi_read.cursor + JUMP_CMD_SIZE; /* skip over the whole command */
 }
 
 /* MapScriptCutsceneCmd_jump_if_current_navi_equals(r7 = script position) -> r7, nz */
@@ -4204,8 +4225,16 @@ Next MapScriptCutsceneCmd_jump_if_current_navi_equals(void) {
 }
 
 /* ── MapScriptCutsceneCmd_jump_if_current_navi_not_equal ── */
+/* Constants for the cutscene navi check. */
+enum {
+    /* Offset of the jump target word, from the cursor after the navi id byte. */
+    TARGET_WORD_OFFSET = 2,
+    /* Cursor advance past both operands: navi id byte plus 4-byte jump target. */
+    OPERANDS_SKIP_BYTES = 6,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal;
+typedef struct { u32 byteValue, cursorAfter; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_current_navi_not_equal(u32 r6, u32 r7) {
     R6 = r6;
@@ -4214,14 +4243,14 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal){ R4, R7 };
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal;
+typedef struct { u32 naviId, gameState; } call_GetCurPETNavi_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal call_GetCurPETNavi_MapScriptCutsceneCmd_jump_if_current_navi_not_equal(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal){ R0, R3 };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result;
+typedef struct { u32 wordValue, cursorAfter; } call_ReadMapScriptWord_result;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result call_ReadMapScriptWord(u32 r6, u32 r7) {
     R6 = r6;
@@ -4232,7 +4261,7 @@ static inline call_ReadMapScriptWord_result call_ReadMapScriptWord(u32 r6, u32 r
 
 /* Cutscene script command "jump_if_current_navi_not_equal".
  *
- * The script cursor (r7) points at two operands: a navi id byte followed by a
+ * The script cursor points at two operands: a navi id byte followed by a
  * 4-byte jump target. If the id differs from the navi currently installed in
  * the PET, execution jumps to the target (the cursor becomes the target
  * address); otherwise the cursor skips past both operands and play continues.
@@ -4241,21 +4270,22 @@ static inline call_ReadMapScriptWord_result call_ReadMapScriptWord(u32 r6, u32 r
 static u32 jump_if_current_navi_not_equal(u32 pos) {
     /* Read the navi id operand (1-byte script read); the callee also reports
      * the cursor position it leaves behind. */
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal id = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_current_navi_not_equal(1, pos);
-    u32 wantedNavi = id.r4;
-    u32 afterId    = id.r7;
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal id =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_current_navi_not_equal(1, pos);
+    u32 wantedNavi = id.byteValue;
+    u32 afterId    = id.cursorAfter;
 
     /* Which navi is installed in the PET right now? */
-    u32 currentNavi = call_GetCurPETNavi_MapScriptCutsceneCmd_jump_if_current_navi_not_equal().r0;
+    u32 currentNavi = call_GetCurPETNavi_MapScriptCutsceneCmd_jump_if_current_navi_not_equal().naviId;
 
     if (currentNavi != wantedNavi) {
         /* Different navi: take the branch, i.e. continue at the word target. */
-        call_ReadMapScriptWord_result target = call_ReadMapScriptWord(2, afterId);
-        return target.r4;
+        call_ReadMapScriptWord_result target = call_ReadMapScriptWord(TARGET_WORD_OFFSET, afterId);
+        return target.wordValue;
     }
 
     /* Same navi: fall through past the id byte and the jump target. */
-    return afterId + 6;
+    return afterId + OPERANDS_SKIP_BYTES;
 }
 
 /* MapScriptCutsceneCmd_jump_if_current_navi_not_equal
@@ -5820,7 +5850,7 @@ Next MapScriptCutsceneCmd_play_sound(void) {
 
 /* ── MapScriptCutsceneCmd_play_music ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_music;
+typedef struct { u32 song_id, script_ptr; } call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_music;
 /* register form: generated wrapper: ReadMapScriptSignedHalfword has no typed C interface yet */
 static inline call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_music call_ReadMapScriptSignedHalfword_MapScriptCutsceneCmd_play_music(u32 r6, u32 r7) {
     R6 = r6;
@@ -5829,14 +5859,14 @@ static inline call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_
     return (call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_music){ R4, R7 };
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_playCertainMapMusicBasedOnEventByte_8036e44_result;
+typedef struct { u32 out_a, event_track, out_c, out_d, out_e, out_f; } call_playCertainMapMusicBasedOnEventByte_8036e44_result;
 /* register form: generated wrapper: playCertainMapMusicBasedOnEventByte_8036e44 has no typed C interface yet */
 static inline call_playCertainMapMusicBasedOnEventByte_8036e44_result call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
     GUEST_CALL(playCertainMapMusicBasedOnEventByte_8036e44);
     return (call_playCertainMapMusicBasedOnEventByte_8036e44_result){ R1, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMapMusic_result;
+typedef struct { u32 out_a, track_id, out_c, out_d, out_e, out_f, script_ptr, toolkit_out; } call_PlayMapMusic_result;
 /* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
 static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
     R2 = r2;
@@ -5844,7 +5874,7 @@ static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
     return (call_PlayMapMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMusic_result;
+typedef struct { u32 out_a, track_id, out_c, out_d, out_e, out_f, script_ptr, toolkit_out; } call_PlayMusic_result;
 /* register form: generated wrapper: PlayMusic has no typed C interface yet */
 static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
     R0 = r0;
@@ -5853,32 +5883,42 @@ static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
     return (call_PlayMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
 }
 
+/* Size of the play-music command in the script: opcode plus a halfword song id. */
+enum { PLAY_MUSIC_COMMAND_SIZE = 3 };
+
 /* Cutscene command: play music. The halfword that follows is a song id. A negative
  * value selects the map's event-byte music instead. Returns the script pointer
- * advanced past the 3-byte command. The original leaves r2 unchanged on the
- * song-id path, so it is passed in as param2. */
-static u32 map_script_play_music(u32 param2, u32 script) {
+ * advanced past the command. The song id read and the final track value are
+ * handed back through out-parameters. The track value stays as passed in on the
+ * song-id path. */
+static u32 map_script_play_music(u32 *track_id, u32 script, u32 *song_id_out) {
     call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_music song =
         call_ReadMapScriptSignedHalfword_MapScriptCutsceneCmd_play_music(1, script);
-    script = song.r7;
+    script = song.script_ptr;
+    *song_id_out = song.song_id;
 
-    if ((s32)song.r4 < 0) {
+    if ((s32)song.song_id < 0) {
         /* Event-byte music, then the map's default music. */
         call_playCertainMapMusicBasedOnEventByte_8036e44_result event_music =
             call_playCertainMapMusicBasedOnEventByte_8036e44();
-        call_PlayMapMusic_result map_music = call_PlayMapMusic(event_music.r2);
-        script = map_music.r7;
+        call_PlayMapMusic_result map_music = call_PlayMapMusic(event_music.event_track);
+        script = map_music.script_ptr;
+        *track_id = map_music.track_id;
     } else {
-        call_PlayMusic_result music = call_PlayMusic(song.r4, param2);
-        script = music.r7;
+        call_PlayMusic_result music = call_PlayMusic(song.song_id, *track_id);
+        script = music.script_ptr;
     }
 
-    return script + 3;
+    return script + PLAY_MUSIC_COMMAND_SIZE;
 }
 
-/* sub_80380C8(r2 = param2, r7 = script pointer) -> r7 advanced by 3, flags from mov r0, #1 */
+/* sub_80380C8(r2 = track, r7 = script pointer) -> r7 advanced, r4 = song id, r2 = track, flags from mov r0, #1 */
 Next MapScriptCutsceneCmd_play_music(void) {
-    R7 = map_script_play_music(R2, R7);
+    u32 track_id = R2;
+    u32 song_id;
+    R7 = map_script_play_music(&track_id, R7, &song_id);
+    R4 = song_id;
+    R2 = track_id;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

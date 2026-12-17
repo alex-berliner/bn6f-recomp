@@ -8067,7 +8067,17 @@ Next ai_setupBeastPwrAtkVars(void) {
 
 /* ── ai_beastSpAtkInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit;
+typedef struct {
+    u32 damageTotal;      /* running damage total returned by the helper */
+    u32 helperScratch1;
+    u32 helperScratch2;
+    u32 helperScratch3;
+    u32 helperScratch4;
+    u32 basePowerLeft;    /* base power value the helper leaves behind */
+    u32 helperScratch6;
+    bool carry;
+    bool overflow;
+} call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit;
 /* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
 static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit call_battle_beastPwrAtk_addScaledBase_8012642_ai_beastSpAtkInit(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -8077,17 +8087,25 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtk
     return (call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Result of the typed init: the next AI-script opcode (r0) plus the r5 value
- * handed back by the damage helper (the original leaves r5 as the callee set it). */
+/* Named values for the Beast-Out special attack setup. */
+enum {
+    BEAST_SP_ATK_SCALE_SEED = 0x32,      /* first argument to the scaled-base helper */
+    BEAST_SP_ATK_SCALE_BASE = 0xA,       /* second argument to the scaled-base helper */
+    BEAST_SP_ATK_CHARGE_CYCLES = 2,      /* charge cycles set at init */
+    AI_OPCODE_NEXT_BEAST_SP_ATK = 0x52,  /* AI script opcode returned to the script engine */
+};
+
+/* Result of the typed init: the next AI-script opcode plus the base power
+ * value handed back by the damage helper. */
 typedef struct {
     u32 nextOpcode;
-    u32 r5;
+    u32 basePowerLeft;
 } BeastSpAtkInitResult;
 
 /* Initialise the Beast-Out special-attack state of the AI whose attack vars
- * live at aiVars (r7): clear the charge/delay bookkeeping, seed the extra
- * damage, compute the base damage from the AI's power (r5, the helper also
- * reads r10 itself), and mark the attack as initialised. */
+ * are passed in: clear the charge/delay bookkeeping, seed the extra damage,
+ * compute the base damage from the AI's power (the helper also reads the
+ * toolkit itself), and mark the attack as initialised. */
 static BeastSpAtkInitResult beast_sp_atk_init(AIAttackVars *aiVars, u32 basePower) {
     aiVars->ChargeReadyFlag = 0;
     aiVars->ChipUseDelay = 0;
@@ -8095,22 +8113,22 @@ static BeastSpAtkInitResult beast_sp_atk_init(AIAttackVars *aiVars, u32 basePowe
     aiVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SPECIAL;
 
     call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit scaled =
-        call_battle_beastPwrAtk_addScaledBase_8012642_ai_beastSpAtkInit(0x32, 0xA, basePower);
-    aiVars->Damage = scaled.r0;
+        call_battle_beastPwrAtk_addScaledBase_8012642_ai_beastSpAtkInit(BEAST_SP_ATK_SCALE_SEED, BEAST_SP_ATK_SCALE_BASE, basePower);
+    aiVars->Damage = scaled.damageTotal;
 
     aiVars->InitFlag = 0;
-    aiVars->ChargeCycles = 2;
+    aiVars->ChargeCycles = BEAST_SP_ATK_CHARGE_CYCLES;
 
-    BeastSpAtkInitResult out = { .nextOpcode = 0x52, .r5 = scaled.r5 };
+    BeastSpAtkInitResult out = { .nextOpcode = AI_OPCODE_NEXT_BEAST_SP_ATK, .basePowerLeft = scaled.basePowerLeft };
     return out;
 }
 
 /* ai_beastSpAtkInit(r5 = base power, r7 = AI attack vars, r10 read by the helper)
- * -> r0 = next script opcode (0x52), r5 = value left by the damage helper */
+ * -> r0 = next script opcode (0x52), r5 = base power left by the damage helper */
 Next ai_beastSpAtkInit(void) {
     BeastSpAtkInitResult out = beast_sp_atk_init(G(AIAttackVars, R7), R5);
     R0 = out.nextOpcode;
-    R5 = out.r5;
+    R5 = out.basePowerLeft;
     RETURN_TO_CALLER();
 }
 

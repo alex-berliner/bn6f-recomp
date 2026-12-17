@@ -2736,16 +2736,16 @@ Next object_setPanelType(void) {
 
 /* ── object_setPanelAlliance ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getPanelDataOffset_result_object_setPanelAlliance;
+typedef struct { PanelData *panel; } call_object_getPanelDataOffset_result_object_setPanelAlliance;
 /* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
 static inline call_object_getPanelDataOffset_result_object_setPanelAlliance call_object_getPanelDataOffset_object_setPanelAlliance(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_setPanelAlliance){ R0 };
+    return (call_object_getPanelDataOffset_result_object_setPanelAlliance){ G(PanelData, R0) };
 }
 
-typedef struct { u32 r3, r7; } call_object_updatePanelParameters_result_object_setPanelAlliance;
+typedef struct { u32 updateValue, updateContext; } call_object_updatePanelParameters_result_object_setPanelAlliance;
 /* register form: generated wrapper: object_updatePanelParameters has no typed C interface yet */
 static inline call_object_updatePanelParameters_result_object_setPanelAlliance call_object_updatePanelParameters_object_setPanelAlliance(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -2758,47 +2758,48 @@ static inline call_object_updatePanelParameters_result_object_setPanelAlliance c
     return (call_object_updatePanelParameters_result_object_setPanelAlliance){ R3, R7 };
 }
 
-/* Results of object_setPanelAlliance: r3 and r7 as the callee leaves them, and
- * r4..r6 as they were on entry (the original restores them from the stack). */
+/* Results of object_setPanelAlliance: the last value and context as the
+ * callee leaves them, and three values handed back exactly as they came in
+ * (the original restores them from the stack). */
 typedef struct {
-    u32 r3;
-    u32 r4;
-    u32 r5;
-    u32 r6;
-    u32 r7;
+    u32 lastValue;
+    u32 preservedFirst;
+    u32 preservedSecond;
+    u32 preservedThird;
+    u32 context;
 } PanelAllianceResult;
 
 /* Sets the alliance of the panel at (object, position). If the panel has a type,
  * stores the new alliance, clears its claim timer, and refreshes the panel's
- * parameters. Otherwise the panel is left untouched. r4..r6 are returned as
- * passed in, because the original pops them unchanged. */
+ * parameters. Otherwise the panel is left untouched. The preserved values are
+ * returned as passed in, because the original pops them unchanged. */
 static PanelAllianceResult set_panel_alliance(u32 object, u32 position, u32 alliance,
-                                              u32 entryR4, u32 entryR5, u32 entryR6,
-                                              u32 r7) {
+                                              u32 preservedFirst, u32 preservedSecond,
+                                              u32 preservedThird, u32 context) {
     PanelAllianceResult result;
     call_object_getPanelDataOffset_result_object_setPanelAlliance lookup =
         call_object_getPanelDataOffset_object_setPanelAlliance(object, position);
-    u32 panelData = lookup.r0;
-    u8 panelType = LD8(panelData + oPanelData_Type);
+    PanelData *panel = lookup.panel;
+    u8 panelType = panel->Type;
 
-    /* Empty panel: r3 holds the zero type and r7 is unchanged. */
-    result.r3 = panelType;
-    result.r4 = entryR4;
-    result.r5 = entryR5;
-    result.r6 = entryR6;
-    result.r7 = r7;
+    /* Empty panel: the last value is the zero type and the context is unchanged. */
+    result.lastValue = panelType;
+    result.preservedFirst = preservedFirst;
+    result.preservedSecond = preservedSecond;
+    result.preservedThird = preservedThird;
+    result.context = context;
     if (panelType == 0)
         return result;
 
-    ST8(panelData + oPanelData_Alliance, alliance);
-    ST16(panelData + oPanelData_ClaimTimer, 0);
+    panel->Alliance = alliance;
+    panel->ClaimTimer = 0;
 
-    /* The callee reads object, position and alliance from r4..r6 and r7 from r7. */
+    /* The callee takes the object, position and alliance again, plus the context. */
     call_object_updatePanelParameters_result_object_setPanelAlliance update =
         call_object_updatePanelParameters_object_setPanelAlliance(object, position, object, position,
-                                          alliance, r7);
-    result.r3 = update.r3;
-    result.r7 = update.r7;
+                                          alliance, context);
+    result.lastValue = update.updateValue;
+    result.context = update.updateContext;
     return result;
 }
 
@@ -2807,11 +2808,11 @@ static PanelAllianceResult set_panel_alliance(u32 object, u32 position, u32 alli
 Next object_setPanelAlliance(void) {
     PanelAllianceResult result =
         set_panel_alliance(R0, R1, R2, R4, R5, R6, R7);
-    R3 = result.r3;
-    R4 = result.r4;
-    R5 = result.r5;
-    R6 = result.r6;
-    R7 = result.r7;
+    R3 = result.lastValue;
+    R4 = result.preservedFirst;
+    R5 = result.preservedSecond;
+    R6 = result.preservedThird;
+    R7 = result.context;
     RETURN_TO_CALLER();
 }
 

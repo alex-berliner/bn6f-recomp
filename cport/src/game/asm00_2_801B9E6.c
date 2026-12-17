@@ -1153,24 +1153,24 @@ Next object_updateSpritePaused(void) {
 /* ── battleObject_updateSpriteAnimIfChanged_801BCD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline void call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 animIndex, u32 objAddr) {
+    R0 = animIndex;
+    R5 = objAddr;
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0;
+typedef struct { u32 spriteDataPtr, objAddr; } call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0 call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 r5) {
-    R5 = r5;
+static inline call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0 call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 objAddr) {
+    R5 = objAddr;
     GUEST_CALL(sprite_loadAnimationData);
     return (call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0){ R4, R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0;
+typedef struct { u32 value0, value1, value2, value3, value4, value5; bool zeroFlag, negativeFlag, carryFlag, overflowFlag; } call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 objAddr) {
+    R5 = objAddr;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -1181,28 +1181,29 @@ static inline call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_8
  * current animation differs from the last one applied, load the new animation, remember it,
  * and then update the sprite.
  *
- * Returns r0, r1, and a flagResult whose N and Z match the last flag-setting instruction.
+ * Returns two values and a flagResult whose N and Z match the last flag-setting instruction.
  * C and V are not set here: the early path leaves them as they were on entry, and the update
  * path leaves them as sprite_update left them.
  */
 
 #define OBJECT_FLAG_SKIP_ANIM 0x08  /* header flag bit: skip the animation update */
+#define NEGATIVE_BIT 0x80000000u    /* bit 31: the N flag of a result */
 
 typedef struct {
-    u32 r0Value;     /* value r0 holds on return */
-    u32 r1Value;     /* value r1 holds on return */
-    u32 flagResult;  /* result whose N and Z match the flags left by the last flag-setting instruction */
+    u32 firstValue;   /* first value returned to the caller */
+    u32 secondValue;  /* second value returned to the caller */
+    u32 flagResult;   /* result whose N and Z match the flags left by the last flag-setting instruction */
 } AnimUpdateResult;
 
-static AnimUpdateResult battleObject_updateSpriteAnimIfChanged(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+/* obj and objAddr are the same object: obj for its fields, objAddr for the sprite calls */
+static AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, u32 objAddr) {
     AnimUpdateResult res;
     u8 objFlags = obj->Flags;
 
-    /* Skip path: TST left a nonzero result (bit 3 set), so N=0 and Z=0. */
+    /* Skip path: the flag test left a nonzero result (bit 3 set), so N=0 and Z=0. */
     if (objFlags & OBJECT_FLAG_SKIP_ANIM) {
-        res.r0Value = objFlags;
-        res.r1Value = OBJECT_FLAG_SKIP_ANIM;
+        res.firstValue = objFlags;
+        res.secondValue = OBJECT_FLAG_SKIP_ANIM;
         res.flagResult = OBJECT_FLAG_SKIP_ANIM;
         return res;
     }
@@ -1211,19 +1212,19 @@ static AnimUpdateResult battleObject_updateSpriteAnimIfChanged(u32 obj_addr) {
     u8 curAnim = obj->CurAnim;
     u8 curAnimCopy = obj->CurAnimCopy;
     if (curAnim != curAnimCopy) {
-        call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(curAnim, obj_addr);
-        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(obj_addr);
+        call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(curAnim, objAddr);
+        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(objAddr);
         obj->CurAnimCopy = obj->CurAnim;
     }
 
-    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(obj_addr);
-    res.r0Value = upd.r0;
-    res.r1Value = upd.r1;
+    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(objAddr);
+    res.firstValue = upd.value0;
+    res.secondValue = upd.value1;
     /* Encode N and Z of the sprite_update result so SET_FLAGS_NZ reproduces them:
      * N set gives bit 31; Z set gives zero; neither gives a nonzero value with bit 31 clear. */
-    if (upd.n)
-        res.flagResult = 0x80000000u;
-    else if (upd.z)
+    if (upd.negativeFlag)
+        res.flagResult = NEGATIVE_BIT;
+    else if (upd.zeroFlag)
         res.flagResult = 0;
     else
         res.flagResult = 1;
@@ -1232,9 +1233,9 @@ static AnimUpdateResult battleObject_updateSpriteAnimIfChanged(u32 obj_addr) {
 
 /* battleObject_updateSpriteAnimIfChanged_801BCD0(r5 = object) -> r0 r1 nz c v */
 Next battleObject_updateSpriteAnimIfChanged_801BCD0(void) {
-    AnimUpdateResult res = battleObject_updateSpriteAnimIfChanged(R5);
-    R0 = res.r0Value;
-    R1 = res.r1Value;
+    AnimUpdateResult res = battleObject_updateSpriteAnimIfChanged(G(BattleObject, R5), R5);
+    R0 = res.firstValue;
+    R1 = res.secondValue;
     SET_FLAGS_NZ(res.flagResult);
     RETURN_TO_CALLER();
 }
@@ -5801,7 +5802,7 @@ Next battle_hudRedrawClearFlag_801E060(void) {
 
 /* ── e_copyHudTiles ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_CopyBackgroundTiles_result_e_copyHudTiles;
+typedef struct { u32 tile_cursor, rows_left, cols_left, kept_first, kept_second; bool v; } call_CopyBackgroundTiles_result_e_copyHudTiles;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_e_copyHudTiles call_CopyBackgroundTiles_e_copyHudTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -5814,7 +5815,7 @@ static inline call_CopyBackgroundTiles_result_e_copyHudTiles call_CopyBackground
     return (call_CopyBackgroundTiles_result_e_copyHudTiles){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles;
+typedef struct { u32 aux, flags; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles;
 /* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
 static inline call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles call_flagSetBits_eStruct2035280_801BEB8_e_copyHudTiles(u32 r0) {
     R0 = r0;
@@ -5823,6 +5824,13 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles call
 }
 
 #define HUD_FLAG_TILES_DRAWN 0x800000u   /* bit 23 of the eStruct2035280 flags */
+
+/* Top-left corner of the HUD block in background block 3, and its size in tiles. */
+#define HUD_TILE_COLUMN      24
+#define HUD_TILE_ROW         0
+#define HUD_BG_BLOCK         3
+#define HUD_TILE_WIDTH       6
+#define HUD_TILE_HEIGHT      2
 
 /* Final condition flags, encoded as operands for the adapter. */
 typedef struct {
@@ -5836,7 +5844,9 @@ static HudCopyFlags copy_hud_tiles(void) {
     HudCopyFlags flags;
 
     call_CopyBackgroundTiles_result_e_copyHudTiles copy =
-        call_CopyBackgroundTiles_e_copyHudTiles(24, 0, 3, A_hudFixedTileBlock_801EDFC, 6, 2);
+        call_CopyBackgroundTiles_e_copyHudTiles(HUD_TILE_COLUMN, HUD_TILE_ROW, HUD_BG_BLOCK,
+                                                A_hudFixedTileBlock_801EDFC,
+                                                HUD_TILE_WIDTH, HUD_TILE_HEIGHT);
     call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles set =
         call_flagSetBits_eStruct2035280_801BEB8_e_copyHudTiles(HUD_FLAG_TILES_DRAWN);
 

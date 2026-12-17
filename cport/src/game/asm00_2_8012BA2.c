@@ -826,7 +826,7 @@ Next battle_ai_updatePowerAttackCharge_8012EBC(void) {
 
 /* ── returnBoolIfAIDataFlagsAreSet_8012F3E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetAIData_Unk_44_Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E;
+typedef struct { u32 flags; u32 aux; } call_GetAIData_Unk_44_Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E;
 /* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
 static inline call_GetAIData_Unk_44_Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E call_GetAIData_Unk_44_Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(u32 r5) {
     R5 = r5;
@@ -834,7 +834,7 @@ static inline call_GetAIData_Unk_44_Flag_result_returnBoolIfAIDataFlagsAreSet_80
     return (call_GetAIData_Unk_44_Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E;
+typedef struct { u32 flags; u32 ai_data; } call_GetAIDataUnk0x48Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E;
 /* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
 static inline call_GetAIDataUnk0x48Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E call_GetAIDataUnk0x48Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(u32 r5) {
     R5 = r5;
@@ -842,18 +842,23 @@ static inline call_GetAIDataUnk0x48Flag_result_returnBoolIfAIDataFlagsAreSet_801
     return (call_GetAIDataUnk0x48Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E){ R0, R3 };
 }
 
+/* AI flag masks checked by ai_data_flags_are_set */
+static const u32 AI_FLAGS_44_BLOCK_MASK = 0x1000002Fu; /* any of these set in the first flag word rejects */
+static const u32 AI_FLAGS_48_BLOCK_BIT  = 0x200u;      /* set in the second flag word rejects */
+static const u32 AI_FLAGS_48_NEEDED_BIT = 0x10u;       /* must be set in the second flag word (A button held) */
+
 /* Returns 1 if the AI data flags that gate this action are all in the expected
- * state, else 0. Checks the 0x1000002F mask on the first flag word, then the 0x200
- * mask and the 0x10 bit on the second. Any set bit in the first two checks rejects. */
+ * state, else 0. Checks the block mask on the first flag word, then the block bit
+ * and the needed bit on the second. Any set bit in the first two checks rejects. */
 static u32 ai_data_flags_are_set(u32 ai_data) {
-    u32 flags_44 = call_GetAIData_Unk_44_Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(ai_data).r0;
-    if (flags_44 & 0x1000002Fu)
+    u32 flags_44 = call_GetAIData_Unk_44_Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(ai_data).flags;
+    if (flags_44 & AI_FLAGS_44_BLOCK_MASK)
         return 0;
 
-    u32 flags_48 = call_GetAIDataUnk0x48Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(ai_data).r0;
-    if (flags_48 & 0x200u)
+    u32 flags_48 = call_GetAIDataUnk0x48Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(ai_data).flags;
+    if (flags_48 & AI_FLAGS_48_BLOCK_BIT)
         return 0;
-    if (!(flags_48 & 0x10u))
+    if (!(flags_48 & AI_FLAGS_48_NEEDED_BIT))
         return 0;
 
     return 1;

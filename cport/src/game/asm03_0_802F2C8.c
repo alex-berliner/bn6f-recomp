@@ -3232,6 +3232,9 @@ Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
 }
 
 /* ── battle_setupMessageWindow_80313B0 ── */
+/* Window size in pixels used for the message window's scroll (the 0x20 window). */
+enum { MESSAGE_WINDOW_SIZE = 0x20 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
 static inline u32 call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(u32 r0, u32 r5) {
@@ -3241,7 +3244,7 @@ static inline u32 call_battle_scrollAccumulateStep_8031176_battle_setupMessageWi
     return R0;
 }
 
-typedef struct { u32 r0, r4, r6, r7, r8, r9; } call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0;
+typedef struct { u32 delta_x, delta_y, scratch_a, scratch_b, scratch_c, scratch_d; } call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0;
 /* register form: generated wrapper: camera_computeScrollDelta_8030E8C has no typed C interface yet */
 static inline call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0 call_camera_computeScrollDelta_8030E8C_battle_setupMessageWindow_80313B0(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -3254,7 +3257,7 @@ static inline call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageW
     return (call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0){ R0, R4, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0;
+typedef struct { u32 result_a, result_b, result_c; bool carry, overflow; } call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0;
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
 static inline call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0 call_camera_moveByDelta_80310B0_battle_setupMessageWindow_80313B0(u32 r0, u32 r1) {
     R0 = r0;
@@ -3263,39 +3266,40 @@ static inline call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_8
     return (call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Result registers of battle_setupMessageWindow_80313B0. */
+/* Values the message window setup leaves for the caller. */
 typedef struct {
-    u32 r0, r1, r2, r5, r12;
-} MessageWindowRegs;
+    u32 object, preserved_a, preserved_b, scroll_accum, request_flags;
+} MessageWindowOutputs;
 
-/* Start the message window's camera scroll: accumulate a scroll step, compute the
- * scroll delta for a 0x20 window at speed 1, move the camera by that delta, and set
- * bit 0 of the caller's r12. r0, r1, r2 and r5 are restored to their entry values. */
-static MessageWindowRegs battle_setupMessageWindow(u32 entry_r0, u32 entry_r1, u32 entry_r2,
-                                                   u32 entry_r5, u32 entry_r12) {
-    MessageWindowRegs out;
+/* Start the message window's camera scroll: accumulate a scroll step for the object,
+ * compute the scroll delta for a message-sized window at speed 1, move the camera by
+ * that delta, and set bit 0 of the request flags. The arguments the original restores
+ * (object, preserved_a, preserved_b, scroll_accum) are returned unchanged. */
+static MessageWindowOutputs battle_setupMessageWindow(u32 object, u32 preserved_a, u32 preserved_b,
+                                                      u32 scroll_accum, u32 request_flags) {
+    MessageWindowOutputs out;
 
-    u32 scroll_step = call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(entry_r0, entry_r5);
+    u32 scroll_step = call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(object, scroll_accum);
     call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0 delta =
-        call_camera_computeScrollDelta_8030E8C_battle_setupMessageWindow_80313B0(scroll_step, 0x20, 0x20, 0, 0x20, 1);
-    call_camera_moveByDelta_80310B0_battle_setupMessageWindow_80313B0(delta.r0, 0);
+        call_camera_computeScrollDelta_8030E8C_battle_setupMessageWindow_80313B0(scroll_step, MESSAGE_WINDOW_SIZE, MESSAGE_WINDOW_SIZE, 0, MESSAGE_WINDOW_SIZE, 1);
+    call_camera_moveByDelta_80310B0_battle_setupMessageWindow_80313B0(delta.delta_x, 0);
 
-    /* The original restores r0-r2 and r5 from the stack, so they return unchanged. */
-    out.r0 = entry_r0;
-    out.r1 = entry_r1;
-    out.r2 = entry_r2;
-    out.r5 = entry_r5;
-    out.r12 = entry_r12 | 1;
+    /* The original restores these from the stack, so they return unchanged. */
+    out.object = object;
+    out.preserved_a = preserved_a;
+    out.preserved_b = preserved_b;
+    out.scroll_accum = scroll_accum;
+    out.request_flags = request_flags | 1;
     return out;
 }
 
 Next battle_setupMessageWindow_80313B0(void) {
-    MessageWindowRegs out = battle_setupMessageWindow(R0, R1, R2, R5, R12);
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R5 = out.r5;
-    R12 = out.r12;  /* R3 is left as camera_moveByDelta leaves it; flags are clobbered */
+    MessageWindowOutputs out = battle_setupMessageWindow(R0, R1, R2, R5, R12);
+    R0 = out.object;
+    R1 = out.preserved_a;
+    R2 = out.preserved_b;
+    R5 = out.scroll_accum;
+    R12 = out.request_flags;  /* R3 is left as camera_moveByDelta leaves it; flags are clobbered */
     RETURN_TO_CALLER();
 }
 
@@ -3383,7 +3387,9 @@ static inline u32 call_battle_scrollAccumulateStep_8031176(u32 r0, u32 r5) {
     return R0;
 }
 
-typedef struct { u32 r1, r4, r6, r7, r8, r9; } call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC;
+typedef struct {
+    u32 wedgeOffset, lineA, lineB, wedgeA, wedgeB, wedgeC;
+} call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC;
 /* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
 static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollTickStepOrStop_80313FC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -3396,7 +3402,10 @@ static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollT
     return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC){ R1, R4, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC;
+typedef struct {
+    u32 cameraX, cameraY, cameraZ;
+    bool carry, overflow;
+} call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC;
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
 static inline call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC call_camera_moveByDelta_80310B0_battle_scrollTickStepOrStop_80313FC(u32 r0, u32 r1) {
     R0 = r0;
@@ -3405,42 +3414,50 @@ static inline call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop
     return (call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+enum {
+    /* extent passed to the wedge hit test (three equal extent arguments) */
+    WEDGE_HIT_EXTENT = 0x20,
+    /* bit 1 of the status flags: the scroll has arrived at its target */
+    SCROLL_ARRIVED_FLAG = 2,
+};
+
 /* battle_scrollTickStepOrStop_80313FC (080313FC): advance the scroll step, hit-test
- * the scroll wedge, nudge the camera, and set bit 1 of r12 (the stop/step flag).
- * The original pops r0-r2 and r5 back off the stack, so those come back unchanged. */
+ * the scroll wedge, nudge the camera, and set the arrived flag in the status flags.
+ * The original restores its input arguments from the stack, so those come back unchanged. */
 typedef struct {
-    u32 r0, r1, r2, r3, r5, r12;
+    u32 scrollInput, callerArg1, callerArg2, cameraX, scrollObject, statusFlags;
 } battle_scrollTickResult;
 
-static battle_scrollTickResult battle_scrollTickStepOrStop(u32 r0, u32 r1, u32 r2,
-                                                           u32 r5, u32 r12) {
+static battle_scrollTickResult battle_scrollTickStepOrStop(u32 scrollInput, u32 callerArg1, u32 callerArg2,
+                                                           u32 scrollObject, u32 statusFlags) {
     battle_scrollTickResult out;
 
     /* Advance the scroll and test the new position against the wedge */
-    u32 stepResult = call_battle_scrollAccumulateStep_8031176(r0, r5);
-    call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC hit =
-        call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollTickStepOrStop_80313FC(stepResult, 0, 0x20, 0x20, 0x20, 1);
+    u32 scrollDelta = call_battle_scrollAccumulateStep_8031176(scrollInput, scrollObject);
+    call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC wedgeHit =
+        call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollTickStepOrStop_80313FC(scrollDelta, 0, WEDGE_HIT_EXTENT, WEDGE_HIT_EXTENT, WEDGE_HIT_EXTENT, 1);
 
     /* Move the camera by zero along the hit-test result */
-    call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC cam = call_camera_moveByDelta_80310B0_battle_scrollTickStepOrStop_80313FC(0, hit.r1);
+    call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC cameraMove =
+        call_camera_moveByDelta_80310B0_battle_scrollTickStepOrStop_80313FC(0, wedgeHit.wedgeOffset);
 
-    out.r0 = r0;          /* restored from the stack by the original */
-    out.r1 = r1;          /* restored from the stack by the original */
-    out.r2 = r2;          /* restored from the stack by the original */
-    out.r3 = cam.r3;      /* left behind by the camera call */
-    out.r5 = r5;          /* restored from the stack by the original */
-    out.r12 = r12 | 2;    /* set the stop/step flag */
+    out.scrollInput = scrollInput;                 /* restored unchanged */
+    out.callerArg1 = callerArg1;                   /* restored unchanged */
+    out.callerArg2 = callerArg2;                   /* restored unchanged */
+    out.cameraX = cameraMove.cameraX;              /* left behind by the camera call */
+    out.scrollObject = scrollObject;               /* restored unchanged */
+    out.statusFlags = statusFlags | SCROLL_ARRIVED_FLAG;
     return out;
 }
 
 Next battle_scrollTickStepOrStop_80313FC(void) {
     battle_scrollTickResult res = battle_scrollTickStepOrStop(R0, R1, R2, R5, R12);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
-    R12 = res.r12;
+    R0 = res.scrollInput;
+    R1 = res.callerArg1;
+    R2 = res.callerArg2;
+    R3 = res.cameraX;
+    R5 = res.scrollObject;
+    R12 = res.statusFlags;
     RETURN_TO_CALLER();
 }
 

@@ -6348,7 +6348,7 @@ static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r1, r2, r5; } call_SetScreenFade_result;
+typedef struct { u32 entry_addr, fade_table_entry, fade_slot; } call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
@@ -6357,7 +6357,10 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     return (call_SetScreenFade_result){ R1, R2, R5 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_timer_tickCountdownTable_8035738_result_gameState_beginEndingSequence_800596C;
+typedef struct {
+    u32 remaining_timers, timer_addr, timer_end_addr, timer_step, timer_value;
+    bool carry, overflow;
+} call_timer_tickCountdownTable_8035738_result_gameState_beginEndingSequence_800596C;
 /* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
 static inline call_timer_tickCountdownTable_8035738_result_gameState_beginEndingSequence_800596C call_timer_tickCountdownTable_8035738_gameState_beginEndingSequence_800596C(void) {
     GUEST_CALL(timer_tickCountdownTable_8035738);
@@ -6371,17 +6374,21 @@ static inline call_timer_tickCountdownTable_8035738_result_gameState_beginEnding
 #define FADE_ARG_0                 0xC
 #define FADE_ARG_1                 0x10
 
-static void gameState_beginEndingSequence(u32 game_state_addr) {
-    GameState *game_state = G(GameState, game_state_addr);
-    call_SetEventFlagFromImmediate(0x17, 3);      /* EVENT_1703 */
-    call_SetEventFlagFromImmediate(0x17, 0x38);   /* EVENT_1738 */
+/* Event flags are passed as two bytes: a shared high byte and a per-event low byte. */
+#define ENDING_EVENT_HIGH_BYTE     0x17
+#define EVENT_1703_LOW_BYTE        3
+#define EVENT_1738_LOW_BYTE        0x38
+
+static void gameState_beginEndingSequence(GameState *game_state) {
+    call_SetEventFlagFromImmediate(ENDING_EVENT_HIGH_BYTE, EVENT_1703_LOW_BYTE);
+    call_SetEventFlagFromImmediate(ENDING_EVENT_HIGH_BYTE, EVENT_1738_LOW_BYTE);
     call_SetScreenFade(FADE_ARG_0, FADE_ARG_1);
     call_timer_tickCountdownTable_8035738_gameState_beginEndingSequence_800596C();
     game_state->SubsystemIndex = SUBSYSTEM_OVERWORLD_RENDER;
 }
 
 Next gameState_beginEndingSequence_800596C(void) {
-    gameState_beginEndingSequence(R5);
+    gameState_beginEndingSequence(G(GameState, R5));
     RETURN_TO_CALLER();
 }
 

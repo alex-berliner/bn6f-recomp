@@ -1638,7 +1638,7 @@ Next battle_runBattleIntroSpawnStep_80091F0(void) {
 
 /* ── task484_RunFrame_800927C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result;
+typedef struct { u32 Result1, Result2; } call_eStruct2035280_SetRequestBits_801BECC_result;
 /* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
 static inline call_eStruct2035280_SetRequestBits_801BECC_result call_eStruct2035280_SetRequestBits_801BECC(u32 r0) {
     R0 = r0;
@@ -1646,7 +1646,7 @@ static inline call_eStruct2035280_SetRequestBits_801BECC_result call_eStruct2035
     return (call_eStruct2035280_SetRequestBits_801BECC_result){ R1, R2 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result;
+typedef struct { u32 Out2, Out3, Out4, Out5, Out6, Out7, Out8, Out9, Out10, Out11, Out12; bool c, v; } call_dispatch_801DA48_result;
 /* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
 static inline call_dispatch_801DA48_result call_dispatch_801DA48(u32 r0) {
     R0 = r0;
@@ -1654,7 +1654,7 @@ static inline call_dispatch_801DA48_result call_dispatch_801DA48(u32 r0) {
     return (call_dispatch_801DA48_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_initSceneStart_801E5F8_result;
+typedef struct { u32 BattleState, Out8, Out9, Out10, Out11, Out12; } call_battle_initSceneStart_801E5F8_result;
 /* register form: generated wrapper: battle_initSceneStart_801E5F8 has no typed C interface yet */
 static inline call_battle_initSceneStart_801E5F8_result call_battle_initSceneStart_801E5F8(void) {
     GUEST_CALL(battle_initSceneStart_801E5F8);
@@ -1673,13 +1673,16 @@ static inline void call_battle_eStruct2035280_postEvent_801E0A0_task484_RunFrame
     post_battle_event(event_kind, event_arg);
 }
 
+/* ID of the battle task this frame function runs (the task 0x484 of the game) */
+static const u32 TASK_RUN_FRAME_ID = 0x484;
+
 /* task484_RunFrame_800927C: 0800927C-080092A0 THUMB, bn6f asm00_1.s:13820.
  * Runs one frame of task 0x484: sets its request bits, dispatches it, runs the
  * battle scene init and frame setup, then posts an event with arguments (0, 0).
  * The outputs come from the last callee and are left in place by its wrapper. */
 void run_task484_frame(void) {
-    call_eStruct2035280_SetRequestBits_801BECC(0x484);
-    call_dispatch_801DA48(0x484);
+    call_eStruct2035280_SetRequestBits_801BECC(TASK_RUN_FRAME_ID);
+    call_dispatch_801DA48(TASK_RUN_FRAME_ID);
     call_battle_initSceneStart_801E5F8();
     call_battle_sceneFrameSetup_801DA24_task484_RunFrame_800927C();
     call_battle_eStruct2035280_postEvent_801E0A0_task484_RunFrame_800927C(0, 0);
@@ -1759,7 +1762,7 @@ Next battle_runState4CountdownOrAdvance_80092C0(void) {
 
 /* ── battle_stateIntroEffectWait ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_dispatchKindEffect_801E792_result;
+typedef struct { u32 out1, out2, out3, out4, out5, out6, out7, out8, out9, out10, out11, out12; bool c, v; } call_battle_dispatchKindEffect_801E792_result;
 /* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
 static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatchKindEffect_801E792(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -1774,41 +1777,47 @@ static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatch
     return (call_battle_dispatchKindEffect_801E792_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result;
+typedef struct { u32 readyState, readyAux1, readyAux2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result;
 /* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
 static inline call_comm_checkCrossNetBattleReady_801E754_result call_comm_checkCrossNetBattleReady_801E754(void) {
     GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
     return (call_comm_checkCrossNetBattleReady_801E754_result){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Phase the battle state moves to once the intro effect has finished waiting. */
+#define BATTLE_PHASE_AFTER_INTRO_EFFECT 8
+
 /* Intro-effect wait state. On the first visit, plays the kind-effect dispatch for
  * the state's event count and moves the sub-phase to 4. On later visits it waits
- * until the cross-net battle is ready, then advances the state to phase 8.
- * pass2..pass7 are forwarded unchanged to battle_dispatchKindEffect_801E792. */
-static void battle_stateIntroEffectWait_body(u32 state_addr, u32 pass2, u32 pass3,
-                                             u32 pass4, u32 pass6, u32 pass7) {
-    BattleState *state = G(BattleState, state_addr);
+ * until the cross-net battle is ready, then advances the state to the phase above.
+ * state_addr is the guest address of the state, passed on to the sub-effect as its
+ * state argument. The effectArg values are forwarded unchanged to
+ * battle_dispatchKindEffect_801E792. */
+static void battle_stateIntroEffectWait_body(BattleState *state, u32 state_addr,
+                                             u32 effectArg2, u32 effectArg3,
+                                             u32 effectArg4, u32 effectArg6,
+                                             u32 effectArg7) {
     u8 subPhaseInit = state->SubPhaseInitFlag;
 
     if (subPhaseInit == 0) {
         /* First visit: dispatch the intro effect for this event count. */
         u8 eventCount = state->State4EventCount;
-        call_battle_dispatchKindEffect_801E792(0, eventCount, pass2, pass3, pass4,
-                                               state_addr, pass6, pass7);
+        call_battle_dispatchKindEffect_801E792(0, eventCount, effectArg2, effectArg3, effectArg4,
+                                               state_addr, effectArg6, effectArg7);
         state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return;
     }
 
     /* Later visits: wait for the cross-net battle to become ready. */
-    if (call_comm_checkCrossNetBattleReady_801E754().r0 != 0)
+    if (call_comm_checkCrossNetBattleReady_801E754().readyState != 0)
         return;
 
-    state->StatePhaseAndInitFlag = 8;
+    state->StatePhaseAndInitFlag = BATTLE_PHASE_AFTER_INTRO_EFFECT;
 }
 
-/* battle_stateIntroEffectWait: r2 r3 r4 r5 r6 r7 are the inputs; r5 is the battle state pointer. */
+/* battle_stateIntroEffectWait: the state's guest address and six pass-through arguments are the inputs. */
 Next battle_stateIntroEffectWait(void) {
-    battle_stateIntroEffectWait_body(R5, R2, R3, R4, R6, R7);
+    battle_stateIntroEffectWait_body(G(BattleState, R5), R5, R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -3073,7 +3082,7 @@ Next battle_state4EventWaitHandler(void) {
 
 /* ── battle_state4WaitLinkReady ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_dispatchKindEffect_801E792_result_battle_state4WaitLinkReady;
+typedef struct { u32 effect_out1, effect_out2, effect_out3, effect_out4, effect_out5, effect_out6, effect_out7, effect_out8, effect_out9, effect_out10, effect_out11, effect_out12; bool c, v; } call_battle_dispatchKindEffect_801E792_result_battle_state4WaitLinkReady;
 /* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
 static inline call_battle_dispatchKindEffect_801E792_result_battle_state4WaitLinkReady call_battle_dispatchKindEffect_801E792_battle_state4WaitLinkReady(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -3088,7 +3097,7 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_state4WaitLin
     return (call_battle_dispatchKindEffect_801E792_result_battle_state4WaitLinkReady){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result_battle_state4WaitLinkReady;
+typedef struct { u32 cross_net_status, extra_out1, extra_out2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result_battle_state4WaitLinkReady;
 /* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
 static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_state4WaitLinkReady call_comm_checkCrossNetBattleReady_801E754_battle_state4WaitLinkReady(void) {
     GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
@@ -3102,21 +3111,20 @@ enum {
 
 /* Battle state 4: on the first frame, dispatch the kind effects; on later frames, wait until
  * the cross-net battle check returns 0, then move on to the next phase.
- * effect_r2..effect_r7 are handed through unchanged to the effect dispatcher.
- * Returns the value the original leaves in r0 (its N/Z flags reflect the same value). */
-static u32 wait_link_ready(u32 battle_state_addr, u32 effect_r2, u32 effect_r3, u32 effect_r4,
-                           u32 effect_r6, u32 effect_r7) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+ * effect_a..effect_e are handed through unchanged to the effect dispatcher.
+ * Returns the value the original leaves in its result (its N/Z flags reflect the same value). */
+static u32 wait_link_ready(BattleState *battle_state, u32 battle_state_addr, u32 effect_a, u32 effect_b,
+                           u32 effect_c, u32 effect_d, u32 effect_e) {
     if (battle_state->SubPhaseInitFlag == 0) {
         u32 event_count = battle_state->State4EventCount;
 
-        call_battle_dispatchKindEffect_801E792_battle_state4WaitLinkReady(0, event_count, effect_r2, effect_r3, effect_r4,
-                                               battle_state_addr, effect_r6, effect_r7);
+        call_battle_dispatchKindEffect_801E792_battle_state4WaitLinkReady(0, event_count, effect_a, effect_b, effect_c,
+                                               battle_state_addr, effect_d, effect_e);
         battle_state->SubPhaseInitFlag = WAIT_LINK_SUBPHASE_STARTED;
         return WAIT_LINK_SUBPHASE_STARTED;
     }
 
-    u32 not_ready = call_comm_checkCrossNetBattleReady_801E754_battle_state4WaitLinkReady().r0;
+    u32 not_ready = call_comm_checkCrossNetBattleReady_801E754_battle_state4WaitLinkReady().cross_net_status;
     if (not_ready != 0)
         return not_ready;
 
@@ -3124,9 +3132,10 @@ static u32 wait_link_ready(u32 battle_state_addr, u32 effect_r2, u32 effect_r3, 
     return WAIT_LINK_NEXT_PHASE;
 }
 
-/* battle_state4WaitLinkReady(r5 = battle state, r2-r4, r6, r7 = passed to the effect dispatch) */
+/* battle_state4WaitLinkReady: the battle state pointer comes from the object in the state slot,
+ * the other arguments are passed to the effect dispatch. */
 Next battle_state4WaitLinkReady(void) {
-    R0 = wait_link_ready(R5, R2, R3, R4, R6, R7);
+    R0 = wait_link_ready(G(BattleState, R5), R5, R2, R3, R4, R6, R7);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

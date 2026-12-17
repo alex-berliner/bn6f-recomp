@@ -1502,7 +1502,7 @@ Next custMenu_dispatchState_802A2B0(void) {
 
 /* ── fadeScreenAndAdvanceState_802A2E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_chipSelect_selectedSlotChipHasAttr20_802A394_result;
+typedef struct { u32 hasAttr20, out1, out2, out3, out4, stateAddr, out6, out7; } call_chipSelect_selectedSlotChipHasAttr20_802A394_result;
 /* register form: generated wrapper: chipSelect_selectedSlotChipHasAttr20_802A394 has no typed C interface yet */
 static inline call_chipSelect_selectedSlotChipHasAttr20_802A394_result call_chipSelect_selectedSlotChipHasAttr20_802A394(u32 r5) {
     R5 = r5;
@@ -1510,7 +1510,7 @@ static inline call_chipSelect_selectedSlotChipHasAttr20_802A394_result call_chip
     return (call_chipSelect_selectedSlotChipHasAttr20_802A394_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_fadeScreenAndAdvanceState_802A2E8;
+typedef struct { u32 out1, out2, out3, stateAddr; bool c, v; } call_SetScreenFade_result_fadeScreenAndAdvanceState_802A2E8;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_fadeScreenAndAdvanceState_802A2E8 call_SetScreenFade_fadeScreenAndAdvanceState_802A2E8(u32 r0, u32 r1) {
     R0 = r0;
@@ -1527,24 +1527,31 @@ static void call_loc_8006274(u32 a1, u32 a2) { /* register form: calls through a
     GUEST_CALL_ADDR(0x08006274);
 }
 
+enum {
+    FADE_ID_FIRST = 0x54,
+    FADE_ID_SECOND = 0x5C,
+    FADE_LENGTH_FRAMES = 0xA,
+    STATE_STEP_AFTER_FADE = 4
+};
+
 /* If the selected slot's chip has attribute 20, start the screen fade and
  * advance the state machine: reset the fade sequence index and set the
- * jump offset to 4. Does nothing if the check fails.
- * The callees preserve r5, so `state` is still the state pointer afterwards. */
-static void fade_and_advance_state(u32 state) {
-    if (call_chipSelect_selectedSlotChipHasAttr20_802A394(state).r0 == 0)
+ * jump offset to the post-fade step. Does nothing if the check fails.
+ * The callees preserve the state pointer, so it is still valid afterwards. */
+static void fade_and_advance_state(S20364C0 *state) {
+    if (call_chipSelect_selectedSlotChipHasAttr20_802A394((u32)(uintptr_t)state).hasAttr20 == 0)
         return;
 
-    call_SetScreenFade_fadeScreenAndAdvanceState_802A2E8(0x54, 0xA);
-    call_loc_8006274(0x5C, 0xA);
+    call_SetScreenFade_fadeScreenAndAdvanceState_802A2E8(FADE_ID_FIRST, FADE_LENGTH_FRAMES);
+    call_loc_8006274(FADE_ID_SECOND, FADE_LENGTH_FRAMES);
 
-    ST8(state + oS20364C0_FadeSeqIndex, 0);
-    ST8(state + oS20364C0_JumpOffset12, 4);
+    state->FadeSeqIndex = 0;
+    state->JumpOffset12 = STATE_STEP_AFTER_FADE;
 }
 
 /* Entry point. Outputs and flags are not in the contract, so this only returns. */
 Next fadeScreenAndAdvanceState_802A2E8(void) {
-    fade_and_advance_state(R5);
+    fade_and_advance_state(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 

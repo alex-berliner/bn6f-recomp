@@ -1113,7 +1113,7 @@ static inline void call_sprite_setCoordinates_sub_811E090(u32 r0, u32 r1, u32 r5
     GUEST_CALL(sprite_setCoordinates);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_811E090;
+typedef struct { u32 value0, value1, value2, value3, value4, value5; bool zero, negative, carry, overflow; } call_sprite_update_result_sub_811E090;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_sub_811E090 call_sprite_update_sub_811E090(u32 r5) {
     R5 = r5;
@@ -1121,26 +1121,30 @@ static inline call_sprite_update_result_sub_811E090 call_sprite_update_sub_811E0
     return (call_sprite_update_result_sub_811E090){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Set bit 1 of the sprite's flags byte when the owner's byte at +0xE is zero,
- * clear it otherwise. Then place the sprite at (0xBC, 0xA) and update it.
- * The sprite_update wrapper leaves r2, r3 and r5 as the original does. */
-static void update_sprite_flag_and_place(u32 sprite, u32 owner) {
-    const u8 facing_bit = 0x02;
-    u8 flags = LD8(sprite);
+/* Beast-out sprite position on the battle field. */
+enum { BEAST_OUT_SPRITE_X = 0xBC, BEAST_OUT_SPRITE_Y = 0x0A };
 
-    if (LD8(owner + 0x0E) == 0)
+/* Set the facing bit in the sprite's flags when the owner's element is zero,
+ * clear it otherwise. Then place the sprite at the beast-out position and update it. */
+static void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner) {
+    const u8 facing_bit = 0x02;
+    u8 flags = sprite->Flags;
+    u32 sprite_addr = (u32)(uintptr_t)sprite;
+
+    if (owner->Element == 0)
         flags = flags | facing_bit;
     else
         flags = flags & ~facing_bit;
 
-    ST8(sprite, flags);
-    call_sprite_setCoordinates_sub_811E090(0xBC, 0x0A, sprite);
-    call_sprite_update_sub_811E090(sprite);
+    sprite->Flags = flags;
+    call_sprite_setCoordinates_sub_811E090(BEAST_OUT_SPRITE_X, BEAST_OUT_SPRITE_Y, sprite_addr);
+    call_sprite_update_sub_811E090(sprite_addr);
 }
 
-/* sub_811E090(r5 = sprite, r6 = owner) -> r2 r3 r5 (set by sprite_update) */
+/* sub_811E090: the object in the sprite slot and its owner are passed in; the result
+ * is whatever sprite_update leaves behind. */
 Next sub_811E090(void) {
-    update_sprite_flag_and_place(R5, R6);
+    update_sprite_flag_and_place(G(ObjectHeader, R5), G(BattleObject, R6));
     RETURN_TO_CALLER();
 }
 

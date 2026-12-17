@@ -407,7 +407,7 @@ Next sub_810D258(void) {
 
 /* ── battle_getAttackTargetCountByNameRange ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_object_getEnemyByNameRange_result;
+typedef struct { u32 count, alliance, arrayCursor, attackerAddr, loopState, slotState; } call_object_getEnemyByNameRange_result;
 /* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
 static inline call_object_getEnemyByNameRange_result call_object_getEnemyByNameRange(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -422,47 +422,53 @@ static inline call_object_getEnemyByNameRange_result call_object_getEnemyByNameR
     return (call_object_getEnemyByNameRange_result){ R0, R3, R4, R5, R6, R7 };
 }
 
-/* Result of battle_getAttackTargetCountByNameRange: the summed target count, plus
- * the entry values of r4 and r6 that the original restores with its pop. */
-struct AttackTargetCount {
-    u32 count;
-    u32 r4;
-    u32 r6;
+/* Name ID ranges of the two categories of enemy objects that are counted. */
+enum {
+    FIRST_NAME_RANGE_LOW = 1,
+    FIRST_NAME_RANGE_HIGH = 0x36,
+    SECOND_NAME_RANGE_LOW = 0x3D,
+    SECOND_NAME_RANGE_HIGH = 0x184
 };
 
-/* Counts the enemy objects matching two name ranges for the attacker's alliance:
- * the first range is searched with the first call, and the second range adds
- * its count on top of the first count scaled by 4. */
-static struct AttackTargetCount count_attack_targets(u32 entryR0, u32 entryR4, u32 entryR5, u32 entryR6, u32 entryR7) {
+/* Result of battle_getAttackTargetCountByNameRange: the summed target count, plus
+ * the incoming values of two registers that the original restores on return. */
+struct AttackTargetCount {
+    u32 count;
+    u32 savedArrayCursor;
+    u32 savedLoopState;
+};
+
+/* Counts the enemy objects matching two name ranges for the attacker's alliance.
+ * The pointers of the first category are written to the output array first; the
+ * second category continues after them (the array advances by 4 bytes per entry).
+ * The attacker object is the same one for both searches. */
+static struct AttackTargetCount count_attack_targets(u32 outputArray, u32 incomingCursor, BattleObject *attacker, u32 attackerAddr, u32 incomingLoopState, u32 incomingSlotState) {
     struct AttackTargetCount out;
 
-    /* Look up the attacker's alliance in the battle object. */
-    u32 alliance = LD8(entryR5 + oBattleObject_Alliance);
-
-    /* First range: name range 1..0x36, starting from the incoming r0. */
+    /* First category. */
     call_object_getEnemyByNameRange_result first =
-        call_object_getEnemyByNameRange(entryR0, 1, 0x36, alliance, entryR0, entryR5, entryR6, entryR7);
-    u32 firstCount = first.r0;
+        call_object_getEnemyByNameRange(outputArray, FIRST_NAME_RANGE_LOW, FIRST_NAME_RANGE_HIGH, attacker->Alliance,
+                                        outputArray, attackerAddr, incomingLoopState, incomingSlotState);
+    u32 firstCount = first.count;
 
-    /* Second range: name range 0x3D with fixed parameter 0x184. The result is
-     * the second count plus the first count scaled by 4. */
-    u32 allianceAfterFirst = LD8(first.r5 + oBattleObject_Alliance);
+    /* Second category, appended after the first one's entries. */
+    u32 secondAlliance = attacker->Alliance;
     call_object_getEnemyByNameRange_result second =
-        call_object_getEnemyByNameRange((firstCount << 2) + first.r4, 0x3D, 0x184, allianceAfterFirst,
-                                        first.r4, first.r5, firstCount, first.r7);
+        call_object_getEnemyByNameRange((firstCount << 2) + first.arrayCursor, SECOND_NAME_RANGE_LOW, SECOND_NAME_RANGE_HIGH, secondAlliance,
+                                        first.arrayCursor, first.attackerAddr, firstCount, first.slotState);
 
-    out.count = second.r0 + firstCount;
-    out.r4 = entryR4;
-    out.r6 = entryR6;
+    out.count = second.count + firstCount;
+    out.savedArrayCursor = incomingCursor;
+    out.savedLoopState = incomingLoopState;
     return out;
 }
 
-/* battle_getAttackTargetCountByNameRange(r0, r4, r5, r6, r7 as on entry) -> r0 */
+/* battle_getAttackTargetCountByNameRange(output array, saved cursor, attacker, loop state, slot state) -> count */
 Next battle_getAttackTargetCountByNameRange(void) {
-    struct AttackTargetCount res = count_attack_targets(R0, R4, R5, R6, R7);
+    struct AttackTargetCount res = count_attack_targets(R0, R4, G(BattleObject, R5), R5, R6, R7);
     R0 = res.count;
-    R4 = res.r4;
-    R6 = res.r6;
+    R4 = res.savedArrayCursor;
+    R6 = res.savedLoopState;
     RETURN_TO_CALLER();
 }
 
