@@ -3954,7 +3954,7 @@ Next chatbox_completeCutsceneStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8127BE4 ── */
+/* ── emailMenu_sortMenuInputTick_8127BE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_sub_8127BE4;
 /* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
@@ -4071,7 +4071,7 @@ static void submenu_frame(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8) {
     call_sub_812848C();
 }
 
-Next sub_8127BE4(void) {
+Next emailMenu_sortMenuInputTick_8127BE4(void) {
     submenu_frame(R2, R4, R5, R6, R7, R8);
     RETURN_TO_CALLER();
 }

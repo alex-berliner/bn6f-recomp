@@ -2,8 +2,8 @@ name: sub_810C4B4
 address: '0x0810C4B4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnEffectAndHitObject_810C4B4. Code label at the start of a routine;
-  no meaning recorded yet.'
+summary: 'Proposed name: aiAttack_spawnEffectAndHitObject_810C4B4. Code label at the start of a routine; no meaning
+  recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,20 +21,19 @@ evidence:
 - method: assembly-reading
   date: '2026-12-16'
   detail: The routine stores 2 into oBattleObject_CurAnim, converts the actor panel position through object_getCoordinatesForPanels,
-    and calls spawn_t1_0x0_EffectObject with an effect ID built from alliance XOR direction flip plus
-    0x61.
+    and calls spawn_t1_0x0_EffectObject with an effect ID built from alliance XOR direction flip plus 0x61.
   refs:
   - cport/src/game/dat31.c
 - method: assembly-reading
   date: '2026-12-16'
-  detail: It then calls battle_spawnObject3COnPanel with the damage from the attack vars and writes 8
-    to oAIAttackVars_HitElement, which is the hit element that sub_810C448 dispatches on.
+  detail: It then calls battle_spawnObject3COnPanel with the damage from the attack vars and writes 8 to oAIAttackVars_HitElement,
+    which is the hit element that sub_810C448 dispatches on.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-16'
-  detail: It is one of the four entries in the table at off_810C45C, the same table that sub_810C448 uses
-    to pick a hit element handler.
+  detail: It is one of the four entries in the table at off_810C45C, the same table that sub_810C448 uses to pick
+    a hit element handler.
   refs:
   - cport/src/game/dat31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C4B4|aiAttack_spawnEffectAndHitObject_810C4B4'
@@ -48,4 +47,8 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-17'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d361a24f
   tool: tools/symdoc.py

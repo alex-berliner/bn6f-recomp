@@ -1,4 +1,4 @@
-name: sub_8127BE4
+name: emailMenu_sortMenuInputTick_8127BE4
 address: '0x08127BE4'
 kind: function
 status: probable
@@ -8,8 +8,9 @@ summary: 'Proposed name: emailMenu_sortMenuInputTick_8127BE4. E-Mail sort menu (
 evidence:
 - method: runtime
   date: '2026-12-06'
-  detail: 'Scenario scn_w4m_mail (beastsp_r11 at game frame 60928: START, DOWN x4, A, START, then A and DOWN presses):
-    this function, battleObject_animateAndQueueOam and sub_812848C run; no route opened the sort menu before.'
+  detail: 'Scenario scn_w4m_mail (beastsp_r11 at game frame 60928: START, DOWN x4, A, START, then A and
+    DOWN presses): this function, battleObject_animateAndQueueOam and sub_812848C run; no route opened
+    the sort menu before.'
   refs:
   - bn6f/asm/asm33.s
   reproduce: ./wf scenario build scn_w4m_mail && ./wf scenario map scn_w4m_mail --spare && python3 tools/verify/coverage.py
@@ -48,3 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-17'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d361a24f
+  tool: tools/symdoc.py
+- date: '2026-12-17'
+  what: rename sub_8127BE4 -> emailMenu_sortMenuInputTick_8127BE4
+  where: bn6f 94d0da66
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8127BE4
