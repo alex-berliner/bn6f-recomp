@@ -1,7 +1,8 @@
-name: sub_810B65E
+name: aiSwordy_pickRandomFreePanel_810B65E
 address: '0x0810B65E'
 kind: function
-previous_names: []
+previous_names:
+- sub_810B65E
 status: probable
 summary: 'Proposed name: aiSwordy_pickRandomFreePanel_810B65E. Swordy-family panel picker: ignores the
   object''s column and picks a row panel (object_getPanelsIgnoreColumnFiltered / object_getPanelsInRowFiltered),
@@ -46,3 +47,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f af907472
   tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: doc comment (symdb block) at the definition
+  where: bn6f ce3bb858
+  tool: tools/symdoc.py
+- date: '2026-12-16'
+  what: rename sub_810B65E -> aiSwordy_pickRandomFreePanel_810B65E
+  where: bn6f a6132057
+  tool: tools/rename_symbol.py

@@ -88923,7 +88923,7 @@ Next battle_checkAlliancePanelAtObjectPos(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810B65E ── */
+/* ── aiSwordy_pickRandomFreePanel_810B65E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_object_reservePanel_result_sub_810B65E;
 /* register form: generated wrapper: object_reservePanel has no typed C interface yet */
@@ -89059,8 +89059,8 @@ static PanelChoice_sub_810B65E choose_reserved_panel(u32 owner, u32 battleObj, u
     return choice;
 }
 
-/* sub_810B65E(r0 = owner, r5 = battle object) -> r0, r1 */
-Next sub_810B65E(void) {
+/* aiSwordy_pickRandomFreePanel_810B65E(r0 = owner, r5 = battle object) -> r0, r1 */
+Next aiSwordy_pickRandomFreePanel_810B65E(void) {
     PanelChoice_sub_810B65E choice = choose_reserved_panel(R0, R5, R7);
     R0 = choice.lowBits;
     R1 = choice.highBits;
