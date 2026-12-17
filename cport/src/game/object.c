@@ -4396,79 +4396,90 @@ Next battle_countAdjacentPanelsOfOtherAlliance_800D5F0(void) {
 
 /* ── object_checkPanelTypeMatchesValue_800D618 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618;
+typedef struct {
+    PanelData *panel;
+    u32 lookupX, lookupY, panelOffset;
+    bool carry, overflow;
+} call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618;
+
 /* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
 static inline call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618 call_object_getPanelDataOffset_object_checkPanelTypeMatchesValue_800D618(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618){ R0 ? G(PanelData, R0) : NULL, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
-
-/* object_checkPanelTypeMatchesValue_800D618
- * Looks up the panel at the given position. Returns 1 if the panel exists, its
- * type (StatusOrVariant) differs from its alliance, and the type equals the wanted
- * value; otherwise 0. The flags are those of the last compare the original makes.
- */
 
 typedef struct {
-    u32 r0, r1, r2;     /* values for R0..R2 */
-    u32 cmp_a, cmp_b;   /* operands of the final compare, which set C and V */
+    u32 matches;
+    u32 statusOrVariant;
+    u32 alliance;
+    u32 compareLeft, compareRight;
 } PanelTypeCheck;
 
-/* Returns compare operands whose CMP sets carry = c and overflow = v.
- * Used on the no-panel path, where the original keeps the lookup's C and V. */
-static void operands_for_carry_overflow_object_checkPanelTypeMatchesValue_800D618(bool c, bool v, u32 *a, u32 *b) {
-    if (c) {
-        if (v) { *a = 0x80000000u; *b = 1; }   /* C=1, V=1 */
-        else   { *a = 0;           *b = 0; }   /* C=1, V=0 */
+/* Preserve the lookup's carry and overflow when no panel was found. */
+static void operands_for_carry_overflow_object_checkPanelTypeMatchesValue_800D618(
+    bool carry, bool overflow, u32 *left, u32 *right) {
+    static const u32 signedMin = 0x80000000u;
+    static const u32 signedMax = 0x7FFFFFFFu;
+    static const u32 negativeOne = 0xFFFFFFFFu;
+
+    if (carry) {
+        if (overflow) {
+            *left = signedMin;
+            *right = 1;
+        } else {
+            *left = 0;
+            *right = 0;
+        }
     } else {
-        if (v) { *a = 0x7FFFFFFFu; *b = 0xFFFFFFFFu; } /* C=0, V=1 */
-        else   { *a = 0;           *b = 1; }            /* C=0, V=0 */
+        if (overflow) {
+            *left = signedMax;
+            *right = negativeOne;
+        } else {
+            *left = 0;
+            *right = 1;
+        }
     }
 }
 
-static PanelTypeCheck check_panel_type_matches_value(u32 offsetArg0, u32 offsetArg1, u32 wantedType) {
-    PanelTypeCheck out;
-    call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618 lookup = call_object_getPanelDataOffset_object_checkPanelTypeMatchesValue_800D618(offsetArg0, offsetArg1);
+/* Check the requested panel status, excluding statuses equal to the alliance. */
+static PanelTypeCheck check_panel_type_matches_value(u32 panelX, u32 panelY, u32 wantedType) {
+    call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618 lookup =
+        call_object_getPanelDataOffset_object_checkPanelTypeMatchesValue_800D618(panelX, panelY);
+    PanelTypeCheck result = {0};
+    PanelData *panel = lookup.panel;
 
-    out.r0 = lookup.r0;
-    out.r1 = lookup.r1;
-    out.r2 = lookup.r2;
-
-    if (lookup.r0 == 0) {
-        /* No panel: result 0, and the flags stay as the lookup left them. */
-        operands_for_carry_overflow_object_checkPanelTypeMatchesValue_800D618(lookup.c, lookup.v, &out.cmp_a, &out.cmp_b);
-        return out;
+    if (panel == NULL) {
+        /* A missing panel leaves the lookup's other results unchanged. */
+        result.statusOrVariant = lookup.lookupX;
+        result.alliance = lookup.lookupY;
+        operands_for_carry_overflow_object_checkPanelTypeMatchesValue_800D618(
+            lookup.carry, lookup.overflow, &result.compareLeft, &result.compareRight);
+        return result;
     }
 
-    u32 statusOrVariant = LD8(lookup.r0 + oPanelData_StatusOrVariant);
-    u32 alliance        = LD8(lookup.r0 + oPanelData_Alliance);
-    out.r1 = statusOrVariant;
-    out.r2 = alliance;
-    out.r0 = 0;
+    result.statusOrVariant = panel->StatusOrVariant;
+    result.alliance = panel->Alliance;
 
-    if (statusOrVariant == alliance) {
-        /* Type equals alliance: no match. Last compare was type vs alliance. */
-        out.cmp_a = statusOrVariant;
-        out.cmp_b = alliance;
-        return out;
-    }
+    result.compareLeft = result.statusOrVariant;
+    result.compareRight = result.alliance;
+    if (result.statusOrVariant == result.alliance)
+        return result;
 
-    /* Last compare was type vs wanted value. */
-    out.cmp_a = statusOrVariant;
-    out.cmp_b = wantedType;
-    if (statusOrVariant == wantedType)
-        out.r0 = 1;
-    return out;
+    result.compareRight = wantedType;
+    if (result.statusOrVariant == wantedType)
+        result.matches = 1;
+
+    return result;
 }
 
 Next object_checkPanelTypeMatchesValue_800D618(void) {
     PanelTypeCheck check = check_panel_type_matches_value(R0, R1, R2);
-    R0 = check.r0;
-    R1 = check.r1;
-    R2 = check.r2;
-    SET_FLAGS_CMP(check.cmp_a, check.cmp_b);
+    R0 = check.matches;
+    R1 = check.statusOrVariant;
+    R2 = check.alliance;
+    SET_FLAGS_CMP(check.compareLeft, check.compareRight);
     RETURN_TO_CALLER();
 }
 

@@ -3120,7 +3120,11 @@ static inline void call_ClearEventFlagFromImmediate_sub_806C55A(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C55A;
+typedef struct {
+    u32 flagResult, flagIndex, flagMask;
+    bool z, n, c, v;
+} call_SetEventFlagFromImmediate_result_sub_806C55A;
+
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806C55A call_SetEventFlagFromImmediate_sub_806C55A(u32 r0, u32 r1) {
     R0 = r0;
@@ -3129,18 +3133,21 @@ static inline call_SetEventFlagFromImmediate_result_sub_806C55A call_SetEventFla
     return (call_SetEventFlagFromImmediate_result_sub_806C55A){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* movflag splits an event flag number into r0 = high byte, r1 = low byte. */
 #define EVENT_8E_HI 0x00
 #define EVENT_8E_LO 0x8E
 #define EVENT_8F_HI 0x00
 #define EVENT_8F_LO 0x8F
 
-/* Unless called with (4, 1), clear event flag 0x8E and set event flag 0x8F.
- * The flag calls leave r1/r3 behind for the caller; on the (4, 1) path
- * nothing is touched. */
-static void switch_event_8E_to_8F(u32 arg0, u32 arg1) {
-    if (arg0 == 4 && arg1 == 1)
+enum {
+    SKIP_ADVANCE_FIRST_ARG = 4,
+    SKIP_ADVANCE_SECOND_ARG = 1
+};
+
+/* Advance story progress unless the arguments match the excluded pair. */
+static void switch_event_8E_to_8F(u32 firstArg, u32 secondArg) {
+    if (firstArg == SKIP_ADVANCE_FIRST_ARG && secondArg == SKIP_ADVANCE_SECOND_ARG)
         return;
+
     call_ClearEventFlagFromImmediate_sub_806C55A(EVENT_8E_HI, EVENT_8E_LO);
     call_SetEventFlagFromImmediate_sub_806C55A(EVENT_8F_HI, EVENT_8F_LO);
 }
@@ -3511,7 +3518,11 @@ static inline void call_ClearEventFlagFromImmediate_sub_806DC7A(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806DC7A;
+typedef struct {
+    u32 flagGroup, flagIndex, flagMask;
+    bool z, n, c, v;
+} call_SetEventFlagFromImmediate_result_sub_806DC7A;
+
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806DC7A call_SetEventFlagFromImmediate_sub_806DC7A(u32 r0, u32 r1) {
     R0 = r0;
@@ -3520,27 +3531,29 @@ static inline call_SetEventFlagFromImmediate_result_sub_806DC7A call_SetEventFla
     return (call_SetEventFlagFromImmediate_result_sub_806DC7A){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* movflag EVENT_xx expands to r0 = flag >> 8, r1 = flag & 0xFF */
 #define EVENT_8E 0x8E
 #define EVENT_8F 0x8F
 
-/* Unless called with the (2, 9) combination, clear event flag 0x8E and set 0x8F.
- * r1/r3 outputs are either untouched (skip path) or left by SetEventFlagFromImmediate. */
+enum {
+    STORY_PROGRESS_SKIP_MODE = 2,
+    STORY_PROGRESS_SKIP_SUBMODE = 9
+};
+
+/* Advance story progress from event 0x8E to 0x8F unless the mode pair prevents it. */
 static void update_events_8e_8f(u32 mode, u32 sub_mode) {
-    if (mode == 2 && sub_mode == 9)
+    if (mode == STORY_PROGRESS_SKIP_MODE && sub_mode == STORY_PROGRESS_SKIP_SUBMODE)
         return;
+
     call_ClearEventFlagFromImmediate_sub_806DC7A(EVENT_8E >> 8, EVENT_8E & 0xFF);
     call_SetEventFlagFromImmediate_sub_806DC7A(EVENT_8F >> 8, EVENT_8F & 0xFF);
 }
 
-/* storyProgress_advance8Eto8F_806DC7A(r0 = mode, r1 = sub mode) -> r1, r3 as left behind */
 Next storyProgress_advance8Eto8F_806DC7A(void) {
     update_events_8e_8f(R0, R1);
     RETURN_TO_CALLER();
 }
 
 /* ── comps1_swapStoryFlags8E8FUnlessKind4_806DC98 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806DC98(u32 r0, u32 r1) {
     R0 = r0;
@@ -3548,7 +3561,11 @@ static inline void call_ClearEventFlagFromImmediate_sub_806DC98(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806DC98;
+typedef struct {
+    u32 flagHigh, flagLow, flagMask;
+    bool z, n, c, v;
+} call_SetEventFlagFromImmediate_result_sub_806DC98;
+
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806DC98 call_SetEventFlagFromImmediate_sub_806DC98(u32 r0, u32 r1) {
     R0 = r0;
@@ -3557,17 +3574,21 @@ static inline call_SetEventFlagFromImmediate_result_sub_806DC98 call_SetEventFla
     return (call_SetEventFlagFromImmediate_result_sub_806DC98){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Unless (kind, param) is exactly (4, 0), swap the event flags: EVENT_8E off, EVENT_8F on. */
+enum {
+    COMPS1_PRESERVE_STORY_FLAGS_KIND = 4,
+    COMPS1_PRESERVE_STORY_FLAGS_PARAM = 0
+};
+
+/* Preserve the story flags for the exempt kind and parameter pair. */
 static void update_event_flags_8e_8f_sub_806DC98(u32 kind, u32 param) {
-    if (kind == 4 && param == 0)
+    if (kind == COMPS1_PRESERVE_STORY_FLAGS_KIND &&
+        param == COMPS1_PRESERVE_STORY_FLAGS_PARAM)
         return;
 
-    /* event flag numbers are passed split into high and low bytes */
     call_ClearEventFlagFromImmediate_sub_806DC98(EVENT_8E >> 8, EVENT_8E & 0xFF);
     call_SetEventFlagFromImmediate_sub_806DC98(EVENT_8F >> 8, EVENT_8F & 0xFF);
 }
 
-/* comps1_swapStoryFlags8E8FUnlessKind4_806DC98(r0 = kind, r1 = param); r1 and r3 are left as SetEventFlagFromImmediate returns them */
 Next comps1_swapStoryFlags8E8FUnlessKind4_806DC98(void) {
     update_event_flags_8e_8f_sub_806DC98(R0, R1);
     RETURN_TO_CALLER();
@@ -3582,7 +3603,11 @@ static inline void call_ClearEventFlagFromImmediate_sub_806DCB6(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806DCB6;
+typedef struct {
+    u32 flagGroup, flagIndex, flagMask;
+    bool z, n, c, v;
+} call_SetEventFlagFromImmediate_result_sub_806DCB6;
+
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806DCB6 call_SetEventFlagFromImmediate_sub_806DCB6(u32 r0, u32 r1) {
     R0 = r0;
@@ -3591,12 +3616,16 @@ static inline call_SetEventFlagFromImmediate_result_sub_806DCB6 call_SetEventFla
     return (call_SetEventFlagFromImmediate_result_sub_806DCB6){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Switch the event flags from EVENT_8E to EVENT_8F (clear 8E, set 8F),
- * except when the pair of arguments is exactly (5, 0).
- * The r1/r3 that callers see are whatever the flag setter leaves behind
- * (or the untouched entry values when nothing is done). */
+enum {
+    SKIP_FLAG_SWITCH_FIRST_ARG = 5,
+    SKIP_FLAG_SWITCH_SECOND_ARG = 0
+};
+
+/* Advance the story from EVENT_8E to EVENT_8F unless the arguments
+ * match the exception that leaves both flags unchanged. */
 static void switch_event_8e_to_8f(u32 first, u32 second) {
-    if (first == 5 && second == 0)
+    if (first == SKIP_FLAG_SWITCH_FIRST_ARG &&
+        second == SKIP_FLAG_SWITCH_SECOND_ARG)
         return;
 
     call_ClearEventFlagFromImmediate_sub_806DCB6(EVENT_8E >> 8, EVENT_8E & 0xFF);
@@ -3928,7 +3957,11 @@ static inline void call_ClearEventFlagFromImmediate_ow_swapStoryFlags(u32 r0, u3
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result;
+typedef struct {
+    u32 flagGroup, flagIndex, flagMask;
+    bool zero, negative, carry, overflow;
+} call_SetEventFlagFromImmediate_result;
+
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_ow_swapStoryFlags(u32 r0, u32 r1) {
     R0 = r0;
@@ -3937,16 +3970,21 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
     return (call_SetEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Story flag swap on entering a map: everywhere except area 2, sub-area 10,
- * clear EVENT_8E and set EVENT_8F. */
+enum {
+    STORY_FLAG_SWAP_EXCLUDED_AREA = 2,
+    STORY_FLAG_SWAP_EXCLUDED_SUB_AREA = 0xA
+};
+
+/* Advance story progress except on the map that preserves the current flags. */
 static void swap_story_flags(u32 area, u32 sub_area) {
-    if (area == 2 && sub_area == 0xA)
-        return;                                   /* this map keeps the flags as they are */
-    call_ClearEventFlagFromImmediate_ow_swapStoryFlags(0, 0x8E);    /* EVENT_8E */
-    call_SetEventFlagFromImmediate_ow_swapStoryFlags(0, 0x8F);      /* EVENT_8F */
+    if (area == STORY_FLAG_SWAP_EXCLUDED_AREA &&
+        sub_area == STORY_FLAG_SWAP_EXCLUDED_SUB_AREA)
+        return;
+
+    call_ClearEventFlagFromImmediate_ow_swapStoryFlags(0, EVENT_8E);
+    call_SetEventFlagFromImmediate_ow_swapStoryFlags(0, EVENT_8F);
 }
 
-/* ow_swapStoryFlags(r0 = area, r1 = sub-area); r1/r3 are as the flag setter leaves them */
 Next ow_swapStoryFlags(void) {
     swap_story_flags(R0, R1);
     RETURN_TO_CALLER();
@@ -4002,7 +4040,11 @@ static inline void call_ClearEventFlagFromImmediate_sub_806FFBC(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806FFBC;
+typedef struct {
+    u32 flagResult, flagIndex, flagMask;
+    bool z, n, c, v;
+} call_SetEventFlagFromImmediate_result_sub_806FFBC;
+
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806FFBC call_SetEventFlagFromImmediate_sub_806FFBC(u32 r0, u32 r1) {
     R0 = r0;
@@ -4011,17 +4053,21 @@ static inline call_SetEventFlagFromImmediate_result_sub_806FFBC call_SetEventFla
     return (call_SetEventFlagFromImmediate_result_sub_806FFBC){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Unless the id pair is (3, 4), swap the event flags: EVENT_8E off, EVENT_8F on. */
-static void swap_event_8e_for_8f(u32 major, u32 minor) {
-    if (major == 3 && minor == 4)
+enum {
+    STORY_FLAG_SWAP_EXCLUDED_MAP_GROUP = 3,
+    STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER = 4
+};
+
+/* Leave both story flags unchanged on the excluded map. */
+static void swap_event_8e_for_8f(u32 mapGroup, u32 mapNumber) {
+    if (mapGroup == STORY_FLAG_SWAP_EXCLUDED_MAP_GROUP &&
+        mapNumber == STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER)
         return;
 
-    /* the flag routines take the flag number split into high and low bytes */
     call_ClearEventFlagFromImmediate_sub_806FFBC(EVENT_8E >> 8, EVENT_8E & 0xFF);
     call_SetEventFlagFromImmediate_sub_806FFBC(EVENT_8F >> 8, EVENT_8F & 0xFF);
 }
 
-/* story_swapFlag8EFor8F_806FFBC(r0 = major id, r1 = minor id); r1 and r3 are left as the last callee set them */
 Next story_swapFlag8EFor8F_806FFBC(void) {
     swap_event_8e_for_8f(R0, R1);
     RETURN_TO_CALLER();

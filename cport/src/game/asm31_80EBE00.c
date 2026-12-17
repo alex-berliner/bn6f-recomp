@@ -43166,7 +43166,11 @@ static inline void call_object_clearFlag_ai_attackTimerStep(u32 r0, u32 r5) {
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_ai_attackTimerStep;
+typedef struct {
+    u32 objectFlags;
+    u32 collisionData;
+} call_object_setFlag1_result_ai_attackTimerStep;
+
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_ai_attackTimerStep call_object_setFlag1_ai_attackTimerStep(u32 r0, u32 r5) {
     R0 = r0;
@@ -43175,32 +43179,30 @@ static inline call_object_setFlag1_result_ai_attackTimerStep call_object_setFlag
     return (call_object_setFlag1_result_ai_attackTimerStep){ R1, R2 };
 }
 
-/* Advance the AI's attack-step timer by one tick.
- *
- * r7 points to the AI attack vars, r5 to the owning battle object. When the
- * decremented timer is still positive the tick is done. When it runs out
- * (0 or underflowed), the attack sequence finishes: the 0x40 attack flag is
- * cleared, the "currently moving" flag is set on the object, and the hit
- * element is reset to 0xC.
- *
- * Returns r1 as the original leaves it: unchanged on the early path, and on
- * the reset path whatever object_setFlag1 left behind. */
-static u32 ai_attack_timer_step(u32 object, AIAttackVars *vars, u32 r1) {
-    u32 timer = vars->StepTimer;
+enum {
+    AI_ATTACK_ACTIVE_FLAG = 0x40,
+    AI_RESET_HIT_ELEMENT = 0xC
+};
 
-    timer -= 1;
-    vars->StepTimer = timer;
+/* Count down the attack step and restore movement when it expires. */
+static u32 ai_attack_timer_step(u32 object, AIAttackVars *vars, u32 previousFlags) {
+    /* Test the full countdown result so an initially zero timer also expires. */
+    s32 remaining = vars->StepTimer - 1;
+    vars->StepTimer = remaining;
 
-    if ((s32)timer > 0)
-        return r1;
+    if (remaining > 0)
+        return previousFlags;
 
-    /* Attack step finished: reset the attack state. */
-    call_object_clearFlag_ai_attackTimerStep(0x40, object);
+    call_object_clearFlag_ai_attackTimerStep(AI_ATTACK_ACTIVE_FLAG, object);
     call_object_setFlag1_result_ai_attackTimerStep flags =
-        call_object_setFlag1_ai_attackTimerStep(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    ST16(vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+        call_object_setFlag1_ai_attackTimerStep(
+            1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
-    return flags.r1;
+    /* Reset HitElement and clear AttackElement in one halfword store. */
+    const u16 elements = AI_RESET_HIT_ELEMENT;
+    __builtin_memcpy(&vars->HitElement, &elements, sizeof(elements));
+
+    return flags.objectFlags;
 }
 
 /* ai_attackTimerStep(r5 = object, r7 = AI attack vars) -> r1 */
@@ -43715,7 +43717,11 @@ static inline void call_object_clearFlag_sub_80F8C04(u32 r0, u32 r5) {
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_80F8C04;
+typedef struct {
+    u32 object_flags;
+    u32 collision_data;
+} call_object_setFlag1_result_sub_80F8C04;
+
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_sub_80F8C04 call_object_setFlag1_sub_80F8C04(u32 r0, u32 r5) {
     R0 = r0;
@@ -43724,25 +43730,31 @@ static inline call_object_setFlag1_result_sub_80F8C04 call_object_setFlag1_sub_8
     return (call_object_setFlag1_result_sub_80F8C04){ R1, R2 };
 }
 
-/* Count down the attack's step timer. Once it runs out, swap the object's
- * flags over to "currently moving" and set the attack's hit element. */
-static void tick_step_timer_then_start_moving(u32 object, u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
-    s32 timer = (s32)attack_vars->StepTimer - 1;
+enum {
+    OBJECT_FLAG_CLEAR_ON_MOVE = 0x40
+};
 
-    attack_vars->StepTimer = timer;
-    if (timer > 0)
+/* Start moving when the attack's delay expires. */
+static void tick_step_timer_then_start_moving(u32 object, AIAttackVars *attack_vars) {
+    s32 remaining = attack_vars->StepTimer - 1;
+
+    /* Test the signed countdown before truncation to the stored halfword. */
+    attack_vars->StepTimer = remaining;
+    if (remaining > 0)
         return;
 
-    call_object_clearFlag_sub_80F8C04(0x40, object);
+    call_object_clearFlag_sub_80F8C04(OBJECT_FLAG_CLEAR_ON_MOVE, object);
     call_object_setFlag1_sub_80F8C04(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    ST16(attack_vars_addr + oAIAttackVars_HitElement, 0xC);
+
+    /* Advance the attack step and clear AttackElement in one halfword write. */
+    const u16 next_step = AI_ATTACK_STEP_INTRO;
+    __builtin_memcpy(&attack_vars->HitElement, &next_step, sizeof(next_step));
 }
 
 /* aiAttack_beginMoveAfterDelayTick_80F8C04(r5 = battle object, r7 = AI attack vars)
- * r1 is whatever object_setFlag1 leaves there when the timer expires. */
+ * r1 is left by object_setFlag1 when the delay expires. */
 Next aiAttack_beginMoveAfterDelayTick_80F8C04(void) {
-    tick_step_timer_then_start_moving(R5, R7);
+    tick_step_timer_then_start_moving(R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -53731,7 +53743,6 @@ Next aiAttack_commitFuturePanelOnTimer_80FC1DC(void) {
 }
 
 /* ── ai_attackStepTimerEnd ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
 static inline void call_object_clearFlag_ai_attackStepTimerEnd(u32 r0, u32 r5) {
     R0 = r0;
@@ -53739,7 +53750,11 @@ static inline void call_object_clearFlag_ai_attackStepTimerEnd(u32 r0, u32 r5) {
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_ai_attackStepTimerEnd;
+typedef struct {
+    u32 collisionData;
+    u32 objectFlags;
+} call_object_setFlag1_result_ai_attackStepTimerEnd;
+
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_ai_attackStepTimerEnd call_object_setFlag1_ai_attackStepTimerEnd(u32 r0, u32 r5) {
     R0 = r0;
@@ -53748,8 +53763,11 @@ static inline call_object_setFlag1_result_ai_attackStepTimerEnd call_object_setF
     return (call_object_setFlag1_result_ai_attackStepTimerEnd){ R1, R2 };
 }
 
-/* Count down the current attack step. When it runs out, clear object flag 0x40,
- * mark the object as currently moving and set the attack's hit element field to 0xC. */
+enum {
+    OBJECT_FLAG_CHARGE_HOLD = 0x40
+};
+
+/* End the charge and resume movement when the attack step expires. */
 static void attack_step_timer_end(AIAttackVars *attack_vars, u32 object) {
     s32 time_left = attack_vars->StepTimer - 1;
 
@@ -53757,13 +53775,15 @@ static void attack_step_timer_end(AIAttackVars *attack_vars, u32 object) {
     if (time_left > 0)
         return;
 
-    call_object_clearFlag_ai_attackStepTimerEnd(0x40, object);
-    call_object_setFlag1_ai_attackStepTimerEnd(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    ST16(attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+    call_object_clearFlag_ai_attackStepTimerEnd(OBJECT_FLAG_CHARGE_HOLD, object);
+    call_object_setFlag1_ai_attackStepTimerEnd(
+        1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
+
+    /* Set HitElement and clear AttackElement in one halfword write. */
+    const u16 elements = AI_ATTACK_STEP_INTRO;
+    __builtin_memcpy(&attack_vars->HitElement, &elements, sizeof(elements));
 }
 
-/* ai_attackStepTimerEnd(r5 = battle object, r7 = AI attack vars)
- * r1 is whatever object_setFlag1 leaves there, or untouched while the timer runs. */
 Next ai_attackStepTimerEnd(void) {
     attack_step_timer_end(G(AIAttackVars, R7), R5);
     RETURN_TO_CALLER();
@@ -54230,7 +54250,11 @@ static inline void call_object_clearFlag_sub_80FC3C4(u32 r0, u32 r5) {
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_80FC3C4;
+typedef struct {
+    u32 collision_data;
+    u32 object_flags;
+} call_object_setFlag1_result_sub_80FC3C4;
+
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_sub_80FC3C4 call_object_setFlag1_sub_80FC3C4(u32 r0, u32 r5) {
     R0 = r0;
@@ -54239,29 +54263,31 @@ static inline call_object_setFlag1_result_sub_80FC3C4 call_object_setFlag1_sub_8
     return (call_object_setFlag1_result_sub_80FC3C4){ R1, R2 };
 }
 
-/* Counts down the attack's step timer. While time remains, nothing else happens
- * and r1 passes through unchanged. When the timer runs out, the object's 0x40 flag
- * is cleared, the currently-moving flag is set, and the hit element becomes 0xC.
- * Returns the r1 left by the setFlag1 call, or the incoming r1 on the early path. */
-static u32 tick_attack_step_timer_sub_80FC3C4(u32 r1, u32 object, u32 attack_vars) {
-    u16 timer = LD16(attack_vars + oAIAttackVars_StepTimer);
-    s32 remaining = (s32)timer - 1;
+enum {
+    OBJECT_FLAG_CLEAR_ON_MOVE_sub_80FC3C4 = 0x40
+};
 
-    ST16(attack_vars + oAIAttackVars_StepTimer, (u16)remaining);
+/* Start moving when the attack step timer expires. */
+static u32 tick_attack_step_timer_sub_80FC3C4(u32 previous_collision_data,
+                                             u32 object,
+                                             AIAttackVars *attack) {
+    s32 remaining = attack->StepTimer - 1;
+    attack->StepTimer = remaining;
     if (remaining > 0)
-        return r1;
+        return previous_collision_data;
 
-    call_object_clearFlag_sub_80FC3C4(0x40, object);
-    r1 = call_object_setFlag1_sub_80FC3C4(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object).r1;
-    ST16(attack_vars + oAIAttackVars_HitElement, 0xC);
-    return r1;
+    call_object_clearFlag_sub_80FC3C4(OBJECT_FLAG_CLEAR_ON_MOVE_sub_80FC3C4, object);
+    call_object_setFlag1_result_sub_80FC3C4 move =
+        call_object_setFlag1_sub_80FC3C4(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
+
+    /* Set HitElement and clear AttackElement in one halfword store. */
+    u16 elements = AI_ATTACK_STEP_INTRO;
+    __builtin_memcpy(&attack->HitElement, &elements, sizeof(elements));
+    return move.collision_data;
 }
 
-/* sub_80FC3C4: 080FC3C4-080FC3E2 THUMB, bn6f asm31.s:156234
- * inputs: r5 r7 lr    outputs: r1    clobbers: nz c v r0 r2 lr    preserved: - */
 Next sub_80FC3C4(void) {
-    /* r1 is passed in so the early path can return it unchanged. */
-    R1 = tick_attack_step_timer_sub_80FC3C4(R1, R5, R7);
+    R1 = tick_attack_step_timer_sub_80FC3C4(R1, R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -55205,7 +55231,6 @@ Next sub_80FC86C(void) {
 }
 
 /* ── ai_attackStepTimerHitCFlags ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
 static inline void call_object_clearFlag_ai_attackStepTimerHitCFlags(u32 r0, u32 r5) {
     R0 = r0;
@@ -55213,7 +55238,11 @@ static inline void call_object_clearFlag_ai_attackStepTimerHitCFlags(u32 r0, u32
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_ai_attackStepTimerHitCFlags;
+typedef struct {
+    u32 collision_data;
+    u32 object_flags;
+} call_object_setFlag1_result_ai_attackStepTimerHitCFlags;
+
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_ai_attackStepTimerHitCFlags call_object_setFlag1_ai_attackStepTimerHitCFlags(u32 r0, u32 r5) {
     R0 = r0;
@@ -55222,9 +55251,11 @@ static inline call_object_setFlag1_result_ai_attackStepTimerHitCFlags call_objec
     return (call_object_setFlag1_result_ai_attackStepTimerHitCFlags){ R1, R2 };
 }
 
-/* Count down the attack's step timer. When it runs out, swap the object's flags
- * (clear 0x40, set "currently moving") and write 0xC to the attack's HitElement field.
- * r1 is left as object_setFlag1 returns it, or untouched while the timer is running. */
+enum {
+    OBJECT_FLAG_ATTACK_STEP = 0x40
+};
+
+/* Resume movement when the attack step timer expires. */
 static void attack_step_timer_hit_flags(u32 object, AIAttackVars *attack_vars) {
     s32 time_left = attack_vars->StepTimer - 1;
 
@@ -55232,12 +55263,15 @@ static void attack_step_timer_hit_flags(u32 object, AIAttackVars *attack_vars) {
     if (time_left > 0)
         return;
 
-    call_object_clearFlag_ai_attackStepTimerHitCFlags(0x40, object);
-    call_object_setFlag1_ai_attackStepTimerHitCFlags(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    ST16(attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+    call_object_clearFlag_ai_attackStepTimerHitCFlags(OBJECT_FLAG_ATTACK_STEP, object);
+    call_object_setFlag1_ai_attackStepTimerHitCFlags(
+        1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
+
+    /* The original halfword store sets HitElement and clears AttackElement. */
+    const u16 elements = AI_ATTACK_STEP_INTRO;
+    __builtin_memcpy(&attack_vars->HitElement, &elements, sizeof(elements));
 }
 
-/* ai_attackStepTimerHitCFlags(r5 = battle object, r7 = AI attack vars) -> r1 (from object_setFlag1) */
 Next ai_attackStepTimerHitCFlags(void) {
     attack_step_timer_hit_flags(R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -58068,7 +58102,6 @@ Next aiAttack_tickWindupAndCommitPanel_80FD638(void) {
 }
 
 /* ── aiAttack_tickStepTimerResumeMove_80FD664 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
 static inline void call_object_clearFlag_sub_80FD664(u32 r0, u32 r5) {
     R0 = r0;
@@ -58076,7 +58109,11 @@ static inline void call_object_clearFlag_sub_80FD664(u32 r0, u32 r5) {
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_80FD664;
+typedef struct {
+    u32 objectFlags;
+    u32 collisionData;
+} call_object_setFlag1_result_sub_80FD664;
+
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_sub_80FD664 call_object_setFlag1_sub_80FD664(u32 r0, u32 r5) {
     R0 = r0;
@@ -58085,24 +58122,23 @@ static inline call_object_setFlag1_result_sub_80FD664 call_object_setFlag1_sub_8
     return (call_object_setFlag1_result_sub_80FD664){ R1, R2 };
 }
 
-/* Count down the attack step timer. While it stays above zero, do nothing more.
- * When it runs out, clear the object's flag, mark it as currently moving and
- * set the hit element to 0xC. */
-static void attack_step_timer_tick(AIAttackVars *attack_vars, u32 object) {
-    u16 timer = attack_vars->StepTimer;
-    s32 remaining = timer - 1;
+enum { ATTACK_STEP_FLAG_TO_CLEAR_aiAttack_tickStepTimerResumeMove_80FD664 = 0x40 };
 
+/* Resume movement when the attack step timer expires. */
+static void attack_step_timer_tick(AIAttackVars *attack_vars, u32 object) {
+    s32 remaining = attack_vars->StepTimer - 1;
     attack_vars->StepTimer = remaining;
-    if (remaining > 0)          /* bgt: timer still running */
+    if (remaining > 0)
         return;
 
-    call_object_clearFlag_sub_80FD664(0x40, object);
+    call_object_clearFlag_sub_80FD664(ATTACK_STEP_FLAG_TO_CLEAR_aiAttack_tickStepTimerResumeMove_80FD664, object);
     call_object_setFlag1_sub_80FD664(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    /* The assembly stores at oAIAttackVars_HitElement (the machine translation wrote offset 0). */
-    ST16((u32)(uintptr_t)attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+
+    /* Reset HitElement and AttackElement together with one halfword store. */
+    u16 elements = AI_ATTACK_STEP_INTRO;
+    __builtin_memcpy(&attack_vars->HitElement, &elements, sizeof(elements));
 }
 
-/* aiAttack_tickStepTimerResumeMove_80FD664(r5 = object, r7 = attack vars); returns nothing, r1 comes from the callee */
 Next aiAttack_tickStepTimerResumeMove_80FD664(void) {
     attack_step_timer_tick(G(AIAttackVars, R7), R5);
     RETURN_TO_CALLER();
@@ -58495,7 +58531,7 @@ static inline void call_object_clearFlag_sub_80FD7D4(u32 r0, u32 r5) {
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result;
+typedef struct { u32 object_flags, collision_data; } call_object_setFlag1_result;
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result call_object_setFlag1_sub_80FD7D4(u32 r0, u32 r5) {
     R0 = r0;
@@ -58504,23 +58540,23 @@ static inline call_object_setFlag1_result call_object_setFlag1_sub_80FD7D4(u32 r
     return (call_object_setFlag1_result){ R1, R2 };
 }
 
-/* aiAttack_tickStepTimerAndFinish_80FD7D4 (080FD7D4): tick the attack's step timer. While it is still
- * running (timer was >= 2 before this tick), do nothing. When it expires,
- * clear the object's 0x40 flag, set the currently-moving flag, and reset the
- * hit element to 0xC. Returns r1 (the callee's r1 on the expiry path, else
- * unchanged). */
-static u32 tick_attack_step_timer(AIAttackVars *attack_vars, u32 object, u32 r1) {
-    s32 remaining = (s32)attack_vars->StepTimer - 1;
+enum { ATTACK_STEP_FLAG_TO_CLEAR = 0x40 };
+
+u32 tick_attack_step_timer(AIAttackVars *attack_vars, u32 object, u32 previous_result) {
+    s32 remaining = attack_vars->StepTimer - 1;
     attack_vars->StepTimer = remaining;
 
     if (remaining > 0)
-        return r1;
+        return previous_result;
 
-    call_object_clearFlag_sub_80FD7D4(0x40, object);
-    call_object_setFlag1_result set_result =
+    call_object_clearFlag_sub_80FD7D4(ATTACK_STEP_FLAG_TO_CLEAR, object);
+    call_object_setFlag1_result result =
         call_object_setFlag1_sub_80FD7D4(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    ST16((u32)(uintptr_t)attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
-    return set_result.r1;
+
+    /* Reset HitElement and AttackElement together in one halfword store. */
+    const u16 elements = AI_ATTACK_STEP_INTRO;
+    __builtin_memcpy(&attack_vars->HitElement, &elements, sizeof elements);
+    return result.object_flags;
 }
 
 /* aiAttack_tickStepTimerAndFinish_80FD7D4(r7 = attack vars, r5 = object) -> r1 */
@@ -58995,7 +59031,11 @@ static inline void call_object_clearFlag_ai_attackTimerExpired(u32 r0, u32 r5) {
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_ai_attackTimerExpired;
+typedef struct {
+    u32 collisionData;
+    u32 objectFlags;
+} call_object_setFlag1_result_ai_attackTimerExpired;
+
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_ai_attackTimerExpired call_object_setFlag1_ai_attackTimerExpired(u32 r0, u32 r5) {
     R0 = r0;
@@ -59004,25 +59044,30 @@ static inline call_object_setFlag1_result_ai_attackTimerExpired call_object_setF
     return (call_object_setFlag1_result_ai_attackTimerExpired){ R1, R2 };
 }
 
-/* ai_attackTimerExpired (080FD98C): count down the attack step timer. Once it
- * reaches zero, clear the object's 0x40 flag, set the "currently moving" flag,
- * and set the hit element to 0xC. The timer is stored every call. */
-static void attack_timer_tick_ai_attackTimerExpired(u32 object, u32 attackVars) {
-    s32 timer = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
-    ST16(attackVars + oAIAttackVars_StepTimer, (u16)timer);
+enum {
+    ATTACK_EXPIRY_CLEAR_FLAG = 0x40,
+    /* AI_ATTACK_STEP_INTRO describes an attack phase, not an element. */
+    ATTACK_HIT_ELEMENT_RANDOM = 0xC
+};
 
-    if (timer > 0)
+/* Count down the attack step timer and resume movement on expiry. */
+static void attack_timer_tick_ai_attackTimerExpired(u32 object, AIAttackVars *attackVars) {
+    s32 remaining = attackVars->StepTimer - 1;
+    attackVars->StepTimer = remaining;
+
+    if (remaining > 0)
         return;
 
-    call_object_clearFlag_ai_attackTimerExpired(0x40, object);
+    call_object_clearFlag_ai_attackTimerExpired(ATTACK_EXPIRY_CLEAR_FLAG, object);
     call_object_setFlag1_ai_attackTimerExpired(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
-    /* The machine translation stored HitElement at offset 0; the asm uses the field offset. */
-    ST16(attackVars + oAIAttackVars_HitElement, 0xC);
+
+    /* The halfword write sets HitElement to Random and clears AttackElement. */
+    const u16 elements = ATTACK_HIT_ELEMENT_RANDOM;
+    __builtin_memcpy(attackVars, &elements, sizeof(elements));
 }
 
-/* ai_attackTimerExpired(r5 = object, r7 = attack vars) -> r1 (left by the setFlag1 call) */
 Next ai_attackTimerExpired(void) {
-    attack_timer_tick_ai_attackTimerExpired(R5, R7);
+    attack_timer_tick_ai_attackTimerExpired(R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -86472,18 +86517,17 @@ static void call_script_state_handler(u32 script_id, u32 handler) {
     R6 = saved_r6;
 }
 
-/* Run the handler for the AI's current script (start charge attack, etc.). */
-static void dispatch_script_state(AIState *ai_state) {
-    /* The script id is already a byte offset into the handler table. */
+/* Run the handler for the enemy's current AI script state. */
+static void dispatch_script_state(AIState *ai_state, const u32 *handlers) {
+    /* Script IDs are byte offsets into the handler table. */
     u32 script_id = ai_state->ScriptId;
-    u32 handler = LD32(A_off_810AA84 + script_id);
+    u32 handler = handlers[script_id / sizeof(*handlers)];
 
     call_script_state_handler(script_id, handler);
 }
 
-/* ai_dispatchScriptStateHandlers(r6 = AI state); other registers pass through to the handler */
 Next ai_dispatchScriptStateHandlers(void) {
-    dispatch_script_state(G(AIState, R6));
+    dispatch_script_state(G(AIState, R6), G(u32, A_off_810AA84));
     RETURN_TO_CALLER();
 }
 
@@ -87733,7 +87777,12 @@ Next battle_dispatchAttackByHitElement_810B06A(void) {
 
 /* ── ai_setAttackTargetPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_ai_attackStepDispatchSubStep_result;
+typedef struct {
+    u32 dispatch_result, attack_param, substep_result, substep_state;
+    u32 object, attack_state, attack_vars, saved_context, saved_state;
+    u32 toolkit, saved_data, dispatch_temp;
+} call_ai_attackStepDispatchSubStep_result;
+
 /* register form: generated wrapper: ai_attackStepDispatchSubStep has no typed C interface yet */
 static inline call_ai_attackStepDispatchSubStep_result call_ai_attackStepDispatchSubStep(u32 r2, u32 r5, u32 r7) {
     R2 = r2;
@@ -87743,37 +87792,34 @@ static inline call_ai_attackStepDispatchSubStep_result call_ai_attackStepDispatc
     return (call_ai_attackStepDispatchSubStep_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* ai_setAttackTargetPanel: runs one attack-step dispatch, then if the
- * dispatch set the scratch flag, unpacks the target panel (X,Y) from
- * Unk_40 and writes them plus hit-element 0xC into the AI attack vars.
- *   X = Unk_40 & 0x7   (lsl #29; lsr #29)
- *   Y = Unk_40 >> 4   (full value stays in r1; strb truncates for memory)
- * Output r1 is the dispatch's r1 when scratch is zero, otherwise Y. */
-static u32 ai_set_attack_target_panel(u32 r2, u32 r5, u32 r7) {
-    call_ai_attackStepDispatchSubStep_result step =
-        call_ai_attackStepDispatchSubStep(r2, r5, r7);
+enum { TARGET_PANEL_X_MASK = 0x7 };
 
-    /* r7 may have been rewritten by the dispatch */
-    u32 vars = step.r7;
-    u32 r1   = step.r1;
+/* Unpack the target panel when the attack sub-step has selected one. */
+static u32 ai_set_attack_target_panel(AIAttackVars *vars, u32 dispatch_result) {
+    /* The scratch word spans ScratchVar and Unk_32. */
+    u32 scratch;
+    __builtin_memcpy(&scratch, &vars->ScratchVar, sizeof(scratch));
+    if (scratch == 0)
+        return dispatch_result;
 
-    if (LD32(vars + oAIAttackVars_ScratchVar) != 0) {
-        u32 packed  = G(AIAttackVars, vars)->Unk_40;
-        u32 panel_x = packed & 0x7;        /* keep low 3 bits */
-        u32 panel_y = packed >> 4;         /* full shifted value for r1 */
-        G(AIAttackVars, vars)->TargetPanelX = panel_x;
-        G(AIAttackVars, vars)->TargetPanelY = panel_y;
-        ST16(vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
-        r1 = panel_y;
-    }
+    u32 packed = vars->Unk_40;
+    u32 panel_y = packed >> 4;
 
-    return r1;
+    vars->TargetPanelX = packed & TARGET_PANEL_X_MASK;
+    vars->TargetPanelY = panel_y;
+
+    /* Set HitElement and clear AttackElement in one halfword store. */
+    u16 elements = AI_ATTACK_STEP_INTRO;
+    __builtin_memcpy(&vars->HitElement, &elements, sizeof(elements));
+
+    return panel_y;
 }
 
-/* ai_setAttackTargetPanel (0x0810b13e)
- * inputs: r2 r5 r7 | outputs: r1 r5 r8 r9 r10 r11 r12 */
 Next ai_setAttackTargetPanel(void) {
-    R1 = ai_set_attack_target_panel(R2, R5, R7);
+    call_ai_attackStepDispatchSubStep_result step =
+        call_ai_attackStepDispatchSubStep(R2, R5, R7);
+    R1 = ai_set_attack_target_panel(G(AIAttackVars, step.attack_vars),
+                                    step.dispatch_result);
     RETURN_TO_CALLER();
 }
 

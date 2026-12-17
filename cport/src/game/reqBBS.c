@@ -88,7 +88,7 @@ static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
     GUEST_CALL(ByteFill);
 }
 
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
+typedef struct { u32 fill_control, fill_word; } call_ZeroFillByWord_result;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
     R0 = r0;
@@ -97,15 +97,18 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
     return (call_ZeroFillByWord_result){ R2, R3 };
 }
 
-/* Reset the BBS buffers: fill the 0x200-byte work buffer with 0x40, then
- * zero the 0x20-byte message-count table and the 0x20-byte block at 0x2000FF0. */
+enum {
+    BBS_WORK_BUFFER_SIZE = 0x200,
+    BBS_SLOT_UNUSED = 0x40
+};
+
+/* Mark every board slot as unused and clear the BBS message counts and work data. */
 static void reset_bbs_buffers(void) {
-    call_ByteFill(A_byte_2001400, 0x200, 0x40);
+    call_ByteFill(A_byte_2001400, BBS_WORK_BUFFER_SIZE, BBS_SLOT_UNUSED);
     call_ZeroFillByWord(A_BBSMessageCounts, ZERO_FILL_SMALL_BUFFER);
     call_ZeroFillByWord(A_unk_2000FF0, ZERO_FILL_SMALL_BUFFER);
 }
 
-/* reqBBS_813E616: no inputs beyond lr, no outputs. */
 Next reqBBS_813E616(void) {
     reset_bbs_buffers();
     RETURN_TO_CALLER();
@@ -1640,7 +1643,6 @@ Next reqBBS_addRequest_813F9A0(void) {
 }
 
 /* ── reqBBS_initMemory_813F9DA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ByteFill has no typed C interface yet */
 static inline void call_ByteFill_reqBBS_initMemory_813F9DA(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -1649,7 +1651,11 @@ static inline void call_ByteFill_reqBBS_initMemory_813F9DA(u32 r0, u32 r1, u32 r
     GUEST_CALL(ByteFill);
 }
 
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA;
+typedef struct {
+    u32 fillControl;
+    u32 preservedValue;
+} call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA;
+
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA call_ZeroFillByWord_reqBBS_initMemory_813F9DA(u32 r0, u32 r1) {
     R0 = r0;
@@ -1658,15 +1664,22 @@ static inline call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA call_ZeroFill
     return (call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA){ R2, R3 };
 }
 
-/* Clears the request-BBS work memory: the 0x80-byte request entries list,
- * then the two 4-byte counters that follow it. */
+enum {
+    REQBBS_ENTRY_LIST_BYTES = 0x80,
+    REQBBS_FREE_SLOT = 0x80,
+    REQBBS_STATE_WORD_BYTES = 4
+};
+
+/* Mark every request slot free and reset the request board state. */
 static void reqBBS_clearMemory(void) {
-    call_ByteFill_reqBBS_initMemory_813F9DA(A_reqBBS_requestEntriesList, 0x80, 0x80);
-    call_ZeroFillByWord_reqBBS_initMemory_813F9DA(A_reqBBS_numRequestsSent, 4);
-    call_ZeroFillByWord_reqBBS_initMemory_813F9DA(A_unk_2000770, 4);
+    call_ByteFill_reqBBS_initMemory_813F9DA(
+        A_reqBBS_requestEntriesList, REQBBS_ENTRY_LIST_BYTES, REQBBS_FREE_SLOT);
+    call_ZeroFillByWord_reqBBS_initMemory_813F9DA(
+        A_reqBBS_numRequestsSent, REQBBS_STATE_WORD_BYTES);
+    call_ZeroFillByWord_reqBBS_initMemory_813F9DA(
+        A_unk_2000770, REQBBS_STATE_WORD_BYTES);
 }
 
-/* reqBBS_initMemory_813F9DA: clears the request-BBS memory. No register outputs. */
 Next reqBBS_initMemory_813F9DA(void) {
     reqBBS_clearMemory();
     RETURN_TO_CALLER();

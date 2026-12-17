@@ -1306,7 +1306,10 @@ Next MapScriptCutsceneCmd_clear_event_flag(void) {
 
 /* ── MapScriptCutsceneCmd_set_event_flag_range ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range;
+typedef struct {
+    u32 value, script;
+} call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range;
+
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range call_ReadMapScriptByte_MapScriptCutsceneCmd_set_event_flag_range(u32 r6, u32 r7) {
     R6 = r6;
@@ -1315,7 +1318,10 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range){ R4, R7 };
 }
 
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range;
+typedef struct {
+    u32 value, low_byte, script;
+} call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range;
+
 /* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
 static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag_range(u32 r6, u32 r7) {
     R6 = r6;
@@ -1324,7 +1330,10 @@ static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_f
     return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range){ R4, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRange_result;
+typedef struct {
+    u32 flag_address, remaining_count, flag_mask, range_result, saved_value;
+} call_SetEventFlagRange_result;
+
 /* register form: generated wrapper: SetEventFlagRange has no typed C interface yet */
 static inline call_SetEventFlagRange_result call_SetEventFlagRange(u32 r0, u32 r2) {
     R0 = r0;
@@ -1333,31 +1342,39 @@ static inline call_SetEventFlagRange_result call_SetEventFlagRange(u32 r0, u32 r
     return (call_SetEventFlagRange_result){ R1, R2, R3, R4, R5 };
 }
 
-/* Cutscene command: read a byte and a halfword from the map script stream,
- * set the event flag range they describe, and advance the stream past the
- * 4-byte command. Returns the new script stream pointer (original r7). */
-static u32 cutscene_set_event_flag_range_cmd(u32 script_ptr) {
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range byte_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_event_flag_range(1, script_ptr);
-    call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range halfword_read =
-        call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag_range(2, byte_read.r7);
+enum {
+    FLAG_RANGE_COUNT_OFFSET = 1,
+    FLAG_RANGE_START_OFFSET = 2,
+    FLAG_RANGE_COMMAND_SIZE = 4
+};
 
-    /* The halfword is the flag bitfield (r0); the byte is passed as r2. */
-    call_SetEventFlagRange(halfword_read.r4, byte_read.r4);
+/* Set consecutive event flags and advance to the next cutscene command. */
+static u32 cutscene_set_event_flag_range_cmd(u32 script, u32 *range_result) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range count =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_set_event_flag_range(
+            FLAG_RANGE_COUNT_OFFSET, script);
+    call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range first_flag =
+        call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag_range(
+            FLAG_RANGE_START_OFFSET, count.script);
 
-    return halfword_read.r7 + 4;
+    *range_result = call_SetEventFlagRange(first_flag.value, count.value).range_result;
+    return first_flag.script + FLAG_RANGE_COMMAND_SIZE;
 }
 
-/* MapScriptCutsceneCmd_set_event_flag_range: 08035DF8-08035E16 THUMB
- * Returns 1 in r0 (sets N/Z from that value). */
 Next MapScriptCutsceneCmd_set_event_flag_range(void) {
-    R7 = cutscene_set_event_flag_range_cmd(R7);
+    u32 range_result;
+    R7 = cutscene_set_event_flag_range_cmd(R7, &range_result);
+    R4 = range_result;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptCutsceneCmd_clear_event_flag_range ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_clear_event_flag_range;
+typedef struct {
+    u32 count, cursor;
+} call_ReadMapScriptByte_result_MapScriptCutsceneCmd_clear_event_flag_range;
+
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_clear_event_flag_range call_ReadMapScriptByte_MapScriptCutsceneCmd_clear_event_flag_range(u32 r6, u32 r7) {
     R6 = r6;
@@ -1366,7 +1383,10 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_clear_event_fla
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_clear_event_flag_range){ R4, R7 };
 }
 
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result;
+typedef struct {
+    u32 firstFlag, lowByte, cursor;
+} call_ReadMapScriptHalfword_result;
+
 /* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
 static inline call_ReadMapScriptHalfword_result call_ReadMapScriptHalfword(u32 r6, u32 r7) {
     R6 = r6;
@@ -1375,7 +1395,10 @@ static inline call_ReadMapScriptHalfword_result call_ReadMapScriptHalfword(u32 r
     return (call_ReadMapScriptHalfword_result){ R4, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; } call_ClearEventFlagRange_result;
+typedef struct {
+    u32 flagAddress, remainingCount, flagMask, flagValue, savedValue;
+} call_ClearEventFlagRange_result;
+
 /* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
 static inline call_ClearEventFlagRange_result call_ClearEventFlagRange(u32 r0, u32 r2) {
     R0 = r0;
@@ -1384,54 +1407,32 @@ static inline call_ClearEventFlagRange_result call_ClearEventFlagRange(u32 r0, u
     return (call_ClearEventFlagRange_result){ R1, R2, R3, R4, R5 };
 }
 
-/* Map script cutscene command: "clear a range of event flags".
- * Layout of the command in the script stream: one byte giving how many flags
- * to clear, followed by a halfword giving the first flag index. Afterwards
- * the script cursor (r7) is advanced by 6 bytes total (1 + 2 + 3 for the
- * trailing skip done here via the +4). The command returns "keep going" (1),
- * and callers branch on the flags left by the final `mov r0, #1` (Thumb
- * format-3 MOV sets N/Z), i.e. always N=0, Z=0.
- *
- * r2 and r5 are outputs only because the original leaves ClearEventFlagRange's
- * values in them; they are passed through untouched. */
+enum {
+    CLEAR_FLAG_RANGE_COUNT_OFFSET = 1,
+    CLEAR_FLAG_RANGE_FIRST_FLAG_OFFSET = 2,
+    CLEAR_FLAG_RANGE_COMMAND_SIZE = 4
+};
 
-typedef struct {
-    u32 cursor;  /* r7: updated script position */
-    u32 r2;      /* leftover register state from ClearEventFlagRange */
-    u32 r5;      /* leftover register state from ClearEventFlagRange */
-} ClearFlagRangeCmdResult;
+/* Clear consecutive event flags and advance to the next script command. */
+static u32 clear_event_flag_range(u32 cursor, u32 *flagValue) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_clear_event_flag_range count =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_clear_event_flag_range(
+            CLEAR_FLAG_RANGE_COUNT_OFFSET, cursor);
+    call_ReadMapScriptHalfword_result start =
+        call_ReadMapScriptHalfword(CLEAR_FLAG_RANGE_FIRST_FLAG_OFFSET, count.cursor);
 
-static ClearFlagRangeCmdResult clear_event_flag_range(u32 cursor /* r7 */) {
-    ClearFlagRangeCmdResult out;
+    call_ClearEventFlagRange_result cleared =
+        call_ClearEventFlagRange(start.firstFlag, count.count);
 
-    /* Read the number of flags to clear (byte operand, reader mode 1). */
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_clear_event_flag_range count_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_clear_event_flag_range(1, cursor);
-    u32 count = count_read.r4;
-    cursor = count_read.r7;
-
-    /* Read the first flag index to clear (halfword operand, reader mode 2). */
-    call_ReadMapScriptHalfword_result start_read = call_ReadMapScriptHalfword(2, cursor);
-    u32 start_flag = start_read.r4;
-    cursor = start_read.r7;
-
-    /* Clear flags start_flag .. start_flag + count - 1 (uses r10 context). */
-    call_ClearEventFlagRange_result cleared = call_ClearEventFlagRange(start_flag, count);
-
-    out.cursor = cursor + 4;
-    out.r2 = cleared.r2;
-    out.r5 = cleared.r5;
-    return out;
+    *flagValue = cleared.flagValue;
+    return start.cursor + CLEAR_FLAG_RANGE_COMMAND_SIZE;
 }
 
-/* MapScriptCutsceneCmd_clear_event_flag_range(r7 = script cursor, r10 = script context)
- *   -> nz, r2, r5, r7 */
 Next MapScriptCutsceneCmd_clear_event_flag_range(void) {
-    ClearFlagRangeCmdResult res = clear_event_flag_range(R7);
-
-    R7 = res.cursor;
-    R2 = res.r2;
-    R5 = res.r5;
-    SET_FLAGS_NZ(1);  /* from `mov r0, #1`: result 1, so N=0 Z=0 */
+    u32 flagValue;
+    R7 = clear_event_flag_range(R7, &flagValue);
+    R4 = flagValue;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -3651,8 +3652,7 @@ Next CutsceneCmd_wait_camera_script(void) {
 }
 
 /* ── CutsceneCmd_wait_var_equal ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal;
+typedef struct { u32 value, cursor; } call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal call_ReadMapScriptByte_CutsceneCmd_wait_var_equal(u32 r6, u32 r7) {
     R6 = r6;
@@ -3661,42 +3661,47 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal call_Read
     return (call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal){ R4, R7 };
 }
 
-/* CutsceneCmd_wait_var_equal (0x08037808): reads two script bytes and
- * compares the variable at varBase[index] with the second value.
- * On a match the script cursor skips 3 bytes. */
+enum {
+    WAIT_VAR_EQUAL_INDEX_OFFSET = 1,
+    WAIT_VAR_EQUAL_TARGET_OFFSET = 2,
+    WAIT_VAR_EQUAL_COMMAND_SIZE = 3
+};
+
 typedef struct {
-    u32 r4;       /* second script value (the comparison target) */
-    u32 cursor;   /* script cursor after the reads, advanced by 3 on match */
-    u32 matched;  /* 1 if the values are equal, else 0 */
+    u32 target;
+    u32 cursor;
+    u32 matched;
 } WaitVarEqualResult;
 
-static WaitVarEqualResult cutscene_wait_var_equal(u32 varBase, u32 cursor) {
-    WaitVarEqualResult res;
+/* Keep polling the script variable until it matches the target. */
+static WaitVarEqualResult cutscene_wait_var_equal(const u8 *variables, u32 cursor) {
+    call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal index_read =
+        call_ReadMapScriptByte_CutsceneCmd_wait_var_equal(WAIT_VAR_EQUAL_INDEX_OFFSET, cursor);
+    u32 current_value = variables[index_read.value];
 
-    /* First script byte gives the variable index. */
-    call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal index_read = call_ReadMapScriptByte_CutsceneCmd_wait_var_equal(1, cursor);
-    u32 var_value = LD8(varBase + index_read.r4);
+    call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal target_read =
+        call_ReadMapScriptByte_CutsceneCmd_wait_var_equal(WAIT_VAR_EQUAL_TARGET_OFFSET, index_read.cursor);
 
-    /* Second script byte gives the value to compare against. */
-    call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal value_read = call_ReadMapScriptByte_CutsceneCmd_wait_var_equal(2, index_read.r7);
+    WaitVarEqualResult result;
+    result.target = target_read.value;
+    result.cursor = target_read.cursor;
 
-    res.r4 = value_read.r4;
-    res.cursor = value_read.r7;
-    if (var_value == value_read.r4) {
-        res.cursor += 3;
-        res.matched = 1;
+    /* Advance past the command only when the variable matches. */
+    if (current_value == result.target) {
+        result.cursor += WAIT_VAR_EQUAL_COMMAND_SIZE;
+        result.matched = 1;
     } else {
-        res.matched = 0;
+        result.matched = 0;
     }
-    return res;
+
+    return result;
 }
 
-/* CutsceneCmd_wait_var_equal(r5 = var base, r7 = script cursor) -> r4, r7, r0 = matched */
 Next CutsceneCmd_wait_var_equal(void) {
-    WaitVarEqualResult res = cutscene_wait_var_equal(R5, R7);
-    R4 = res.r4;
-    R7 = res.cursor;
-    R0 = res.matched;
+    WaitVarEqualResult result = cutscene_wait_var_equal(G(u8, R5), R7);
+    R4 = result.target;
+    R7 = result.cursor;
+    R0 = result.matched;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7269,7 +7274,10 @@ Next CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(void) {
 
 /* ── CutsceneCmd_flag_cmd_8038466 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_flag_cmd_8038466;
+typedef struct {
+    u32 operand, script_ptr;
+} call_ReadMapScriptByte_result_CutsceneCmd_flag_cmd_8038466;
+
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_flag_cmd_8038466 call_ReadMapScriptByte_CutsceneCmd_flag_cmd_8038466(u32 r6, u32 r7) {
     R6 = r6;
@@ -7278,38 +7286,53 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_flag_cmd_8038466 call_Re
     return (call_ReadMapScriptByte_result_CutsceneCmd_flag_cmd_8038466){ R4, R7 };
 }
 
-typedef struct { u32 r1, r3, r4, r5, r7; } call_testSetClearFlags_803553c_result;
+typedef struct {
+    u32 flag_mask, flag_address, flag_value, context, script_ptr;
+} call_testSetClearFlags_803553c_result;
+
 /* register form: generated wrapper: testSetClearFlags_803553c has no typed C interface yet */
 static inline call_testSetClearFlags_803553c_result call_testSetClearFlags_803553c(void) {
     GUEST_CALL(testSetClearFlags_803553c);
     return (call_testSetClearFlags_803553c_result){ R1, R3, R4, R5, R7 };
 }
 
-typedef struct { u32 r1, r3, r4, r5, r7; } call_clearSetFlags_80355a8_result;
+typedef struct {
+    u32 flag_mask, flag_address, flag_value, context, script_ptr;
+} call_clearSetFlags_80355a8_result;
+
 /* register form: generated wrapper: clearSetFlags_80355a8 has no typed C interface yet */
 static inline call_clearSetFlags_80355a8_result call_clearSetFlags_80355a8(void) {
     GUEST_CALL(clearSetFlags_80355a8);
     return (call_clearSetFlags_80355a8_result){ R1, R3, R4, R5, R7 };
 }
 
-/* CutsceneCmd_flag_cmd_8038466 (0x08038466): flag command of a cutscene script.
- * Reads a script byte, sets or clears event flags depending on it, and returns
- * the script pointer advanced past this 2-byte command. */
-static u32 run_flag_cmd(u32 script_ptr) {
-    call_ReadMapScriptByte_result_CutsceneCmd_flag_cmd_8038466 read = call_ReadMapScriptByte_CutsceneCmd_flag_cmd_8038466(1, script_ptr);
-    u32 after_flags;
+enum {
+    FLAG_CMD_OPERAND_OFFSET = 1,
+    FLAG_CMD_SIZE = 2
+};
 
-    if (read.r4 == 0)
-        after_flags = call_testSetClearFlags_803553c().r7;
-    else
-        after_flags = call_clearSetFlags_80355a8().r7;
+/* Synchronize derived story flags for a zero operand, or reset them otherwise. */
+static u32 run_flag_cmd(u32 script_ptr, u32 *flag_value) {
+    u32 operand = call_ReadMapScriptByte_CutsceneCmd_flag_cmd_8038466(
+        FLAG_CMD_OPERAND_OFFSET, script_ptr).operand;
 
-    return after_flags + 2;
+    if (operand == 0) {
+        call_testSetClearFlags_803553c_result sync = call_testSetClearFlags_803553c();
+        *flag_value = sync.flag_value;
+        script_ptr = sync.script_ptr;
+    } else {
+        call_clearSetFlags_80355a8_result reset = call_clearSetFlags_80355a8();
+        *flag_value = reset.flag_value;
+        script_ptr = reset.script_ptr;
+    }
+
+    return script_ptr + FLAG_CMD_SIZE;
 }
 
-/* CutsceneCmd_flag_cmd_8038466: script pointer in r7 is advanced; returns 1 (N and Z from that result). */
 Next CutsceneCmd_flag_cmd_8038466(void) {
-    R7 = run_flag_cmd(R7);
+    u32 flag_value;
+    R7 = run_flag_cmd(R7, &flag_value);
+    R4 = flag_value;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

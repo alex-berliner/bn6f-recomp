@@ -30189,7 +30189,7 @@ static inline call_object_spawnType1_result_spawnSnakearmRelatedObject_t1_0x22_8
 /* Spawn the type-1 battle object 0x22 (used by Snakearm) at the parent's position and hand it
  * its setup values. Does nothing more if no object slot is free.
  * Returns the parent, which the caller gets back in r5. */
-static u32 spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
+u32 spawn_snakearm_object_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
                                  u32 params, u32 parent_addr, u32 extraWord) {
     BattleObject *parent = G(BattleObject, parent_addr);
     u32 child = call_object_spawnType1_spawnSnakearmRelatedObject_t1_0x22_80BE6D8(0x22, arg0, arg1, 0, params).r5;
