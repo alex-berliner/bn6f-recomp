@@ -332,6 +332,23 @@ def convert(names: list[str], retype: bool, a: Any) -> None:
         r = cc("run", *chunk, *extra, "-j", str(a.jobs), "--models", getattr(a, "ladder", "") or a.models,
                timeout=4000, blocked=a.blocked)
         say(f"run {len(chunk)} {'idiomatic' if idiom else 'retype' if retype else 'new'}:", r.stdout.strip().splitlines()[-1:] or r.stderr[-200:])
+    restore_unrun(todo)
+
+
+def restore_unrun(names: list[str]) -> int:
+    """A retried function (retry_on_codex moved its result to result.prev-N.json) whose run left no result, because
+    the call failed (a usage limit hit mid-batch: batch 254, 2026-12-17), gets its last result back. Without it the
+    function looks never tried, and a Claude-only batch would convert it again on the rungs that already failed it."""
+    back = 0
+    for n in names:
+        f = rfile(n)
+        prev = sorted(f.parent.glob("result.prev-*.json"), key=lambda p: int(p.stem.rsplit("-", 1)[1]))
+        if not f.exists() and prev:
+            prev[-1].rename(f)
+            back += 1
+    if back:
+        say(f"{back} retried functions left without a result (a failed call); their earlier result is back")
+    return back
 
 
 def reuse(names: list[str]) -> list[str]:
