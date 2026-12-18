@@ -595,14 +595,10 @@ Next sprite_updateIfFlagSet(void) {
 }
 
 /* ── battle_dispatchWeatherCompHandler_811DF1C ── */
-/* Jump-table offsets (selector byte at object+8 is a direct byte offset into this table) */
-#define WEATHER_TABLE_ENTRY_COUNT 3
-
-/* Dispatch to a weather-compensation handler via jump table at off_811DF30.
- * The selector byte (object+8) indexes by byte offset: 0, 4, or 8 selects
- * entry 0, 1, or 2 respectively.  The handler receives r1 = selector and
- * r6 = &eWeatherCompState, and returns its results in r2, r3, r5, r10, r11
- * which the caller reads directly from the register state. */
+/* Call a weather-compensation handler through its code address.
+ * The handler receives the selector and a pointer to eWeatherCompState as
+ * arguments, and leaves its results in the output registers that the caller
+ * reads directly from the register state. */
 static void call_weather_handler(u32 handler, u32 selector) {
     /* register form: r1 and r6 are argument registers consumed by the handler
      * reached through a jump-table address; C cannot express these guest ABI args */
@@ -611,15 +607,18 @@ static void call_weather_handler(u32 handler, u32 selector) {
     GUEST_CALL_ADDR(handler);
 }
 
-static void sub_811DF1C_run(u32 object) {
-    u32 selector = LD8(object + 8);
-    u32 handler  = LD32(A_off_811DF30 + selector);
+/* Pick the handler for the object's current state and run it.
+ * The state byte is a direct byte offset into the handler table (0, 4 or 8). */
+static void dispatch_weather_comp_handler(BattleObject *obj) {
+    u32 selector = obj->CurState;
+    /* Weather handler jump table, indexed by byte offset */
+    u32 handler  = off_811DF30[selector / sizeof(*off_811DF30)];
     call_weather_handler(handler, selector);
 }
 
 /* battle_dispatchWeatherCompHandler_811DF1C(r5 = battle object) -> r2,r3,r5,r10,r11 set by handler */
 Next battle_dispatchWeatherCompHandler_811DF1C(void) {
-    sub_811DF1C_run(R5);
+    dispatch_weather_comp_handler(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2070,15 +2069,16 @@ static void call_gui_sprite_handler(u32 handler, u32 substate) { /* register for
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_gui_sprite_substate(u32 sprite) {
+static void dispatch_gui_sprite_substate(BattleObject *obj) {
     /* The substate is a byte offset into the handler table. */
-    u8 substate = LD8(sprite + 8);
-    u32 handler = LD32(A_off_811E590 + substate);
+    u8 substate = obj->CurState;
+    /* GUI sprite handler table (three entries) */
+    u32 handler = off_811E590[substate / sizeof(*off_811E590)];
     call_gui_sprite_handler(handler, substate);
 }
 
 Next battleObject_dispatchGuiSpriteSubstate_811E57C(void) {
-    dispatch_gui_sprite_substate(R5);
+    dispatch_gui_sprite_substate(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2494,7 +2494,7 @@ Next object_initSpriteType23Tail(void) {
 
 /* ── sprite_setMaskFromCrowLessonFlag_811E6A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_ow_crowLessonFlagCheck_result;
+typedef struct { u32 lessonFlag, object; } call_ow_crowLessonFlagCheck_result;
 /* register form: generated wrapper: ow_crowLessonFlagCheck has no typed C interface yet */
 static inline call_ow_crowLessonFlagCheck_result call_ow_crowLessonFlagCheck(void) {
     GUEST_CALL(ow_crowLessonFlagCheck);
@@ -2508,17 +2508,18 @@ static inline void call_sprite_setUnk0x2c_sprite_setMaskFromCrowLessonFlag_811E6
     GUEST_CALL(sprite_setUnk0x2c);
 }
 
-/* Look up the mask byte for the crow lesson state and pass it to
- * sprite_setUnk0x2c, shifted into the top byte. The lesson state's r5
- * is handed through unchanged, as the original does. */
+/* Look up the sprite mask byte for the crow lesson flag and pass it to
+ * sprite_setUnk0x2c, shifted into the top byte. The object returned by the
+ * lesson check is handed through unchanged, as the original does. */
 static void set_mask_from_crow_lesson_flag(void) {
     call_ow_crowLessonFlagCheck_result lesson = call_ow_crowLessonFlagCheck();
-    u8 mask = LD8(A_byte_811E6B8 + lesson.r0);
-    call_sprite_setUnk0x2c_sprite_setMaskFromCrowLessonFlag_811E6A0((u32)mask << 24, lesson.r5);
+    /* ROM table of sprite mask bytes indexed by the lesson flag */
+    u8 spriteMask = byte_811E6B8[lesson.lessonFlag];
+    call_sprite_setUnk0x2c_sprite_setMaskFromCrowLessonFlag_811E6A0((u32)spriteMask << 24, lesson.object);
 }
 
-/* sprite_setMaskFromCrowLessonFlag_811E6A0: no register inputs; r5 is left
- * as sprite_setUnk0x2c leaves it. */
+/* sprite_setMaskFromCrowLessonFlag_811E6A0: no inputs; the object register is
+ * left as sprite_setUnk0x2c leaves it. */
 Next sprite_setMaskFromCrowLessonFlag_811E6A0(void) {
     set_mask_from_crow_lesson_flag();
     RETURN_TO_CALLER();
@@ -2532,19 +2533,20 @@ static void call_state_handler_e_dispatchByState(u32 handler) { /* register form
     GUEST_CALL_ADDR(handler);
 }
 
-/* Pick the handler for this object's state byte (at +8) and call it.
+/* Pick the handler for this object's state byte and call it.
  * The state is used as a raw byte offset into the handler table, not scaled
  * to word entries, exactly as the original does. */
-static void dispatch_by_state(u32 object) {
-    u8 state = LD8(object + 8);
-    u32 handler = LD32(A_off_811E6D4 + state);
+static void dispatch_by_state(BattleObject *object) {
+    u8 state = object->CurState;
+    /* ROM table of state handler addresses, indexed by the raw state byte */
+    u32 handler = off_811E6D4[state / sizeof(*off_811E6D4)];
     call_state_handler_e_dispatchByState(handler);
 }
 
 /* e_dispatchByState: dispatches on the object's state. Returns to the caller
  * through the handler, so the handler's results are the function's results. */
 Next e_dispatchByState(void) {
-    dispatch_by_state(R5);
+    dispatch_by_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3030,7 +3032,7 @@ Next sprite_stepSetPos22462(void) {
 
 /* ── sound_applyBiasWithSpriteFade ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade;
+typedef struct { u32 countdownShare, object; } call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade;
 /* register form: generated wrapper: groundmanMinigame_getCountdownScaled40_8143F90 has no typed C interface yet */
 static inline call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade call_groundmanMinigame_getCountdownScaled40_8143F90_sound_applyBiasWithSpriteFade(void) {
     GUEST_CALL(groundmanMinigame_getCountdownScaled40_8143F90);
@@ -3044,16 +3046,21 @@ static inline void call_sprite_setUnk0x2c_sound_applyBiasWithSpriteFade(u32 r0, 
     GUEST_CALL(sprite_setUnk0x2c);
 }
 
-/* Look up a fade value from the high halfword of the minigame countdown, scaled
- * down by 8, then apply it to the sprite. The table entry is read as a 32-bit word. */
+enum {
+    COUNTDOWN_UNITS_PER_FADE_STEP = 8   /* whole units of countdown (out of 40) sharing one table entry */
+};
+
+/* Pick the fade value for the time left in the Groundman minigame and apply it to
+ * the current object's sprite. The countdown share is 16.16 fixed point, so only
+ * its whole part selects the table entry, which is read as a 32-bit word. */
 static void apply_sprite_fade_bias(void) {
     call_groundmanMinigame_getCountdownScaled40_8143F90_result_sound_applyBiasWithSpriteFade countdown =
         call_groundmanMinigame_getCountdownScaled40_8143F90_sound_applyBiasWithSpriteFade();
 
-    u32 tableIndex = (countdown.r0 >> 16) / 8;
-    u32 fadeValue = LD32(A_byte_811E8FC + tableIndex * 4);
+    u32 fadeStep = (countdown.countdownShare >> 16) / COUNTDOWN_UNITS_PER_FADE_STEP;
+    u32 fadeValue = byte_811E8FC[fadeStep];   /* Fade value table has no typed declaration */
 
-    call_sprite_setUnk0x2c_sound_applyBiasWithSpriteFade(fadeValue, countdown.r5);
+    call_sprite_setUnk0x2c_sound_applyBiasWithSpriteFade(fadeValue, countdown.object);
 }
 
 /* sound_applyBiasWithSpriteFade: no arguments, no results. r5 is left by the sprite call. */
@@ -3067,18 +3074,19 @@ Next sound_applyBiasWithSpriteFade(void) {
 
 /* One-call helper: calls a variant handler through its code address.
  * Passes r0 = handler, r1 = variant index, r6 = eStruct2001010. */
-static void call_variant_handler(u32 handler, u32 variant, u32 struct_ptr) { /* register form: calls through a guest code address (noted by the tool) */
+void call_variant_handler(u32 handler, u32 variant, u32 struct_ptr) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = variant;
     R6 = struct_ptr;
     GUEST_CALL_ADDR(handler);
 }
 
-/* Pick the handler for the object's variant byte (offset 8) and run it.
- * The table is indexed by the raw byte, as the original's ldr r0, [r0, r1] does. */
-static void init_kind23_variant(u32 object) {
-    u32 variant = LD8(object + 8);
-    u32 handler = LD32(A_off_811E928 + variant);
+/* Pick the handler for the object's variant byte and run it.
+ * The table is indexed by the raw byte, not scaled by the entry size. */
+static void init_kind23_variant(BattleObject *object) {
+    u32 variant = object->CurState;
+    /* Variant handler table in ROM, indexed by the raw variant byte */
+    u32 handler = off_811E928[variant / sizeof(*off_811E928)];
     call_variant_handler(handler, variant, A_eStruct2001010);
 }
 
@@ -3086,7 +3094,7 @@ static void init_kind23_variant(u32 object) {
  * address first and restore it before returning (the original's pop {pc}). */
 Next object_initKind23Variant(void) {
     u32 return_addr = LR;
-    init_kind23_variant(R5);
+    init_kind23_variant(G(BattleObject, R5));
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -6438,7 +6446,8 @@ Next buildChipSearchTable_811FE7C(void) {
 /* Maps a chip-search result index to a pack entry slot using the 12-byte table at byte_811FF60.
  * Returns the table byte, zero-extended. */
 u32 pack_entry_slot_from_search_result(u32 search_result) {
-    return LD8(A_byte_811FF60 + search_result);
+    /* ROM byte table of pack entry slots, indexed by search result; */
+    return byte_811FF60[search_result];
 }
 
 /* battle_synthesizePackEntryFromChipSearchResult_811FF54(r0 = search result index) -> r0 */

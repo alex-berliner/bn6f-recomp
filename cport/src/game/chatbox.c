@@ -7006,19 +7006,19 @@ static void call_chatbox_handler_chatbox_F9_storebyte(u32 handler) {
     GUEST_CALL_ADDR(handler);
 }
 
-/* Picks the handler for the byte at chatbox+1 from the table at A_off_8042FEC
- * (four bytes per entry) and runs it. */
-static void chatbox_dispatch_storebyte(u32 chatbox) {
-    u32 selector = LD8(chatbox + 1);
-    u32 handler = LD32(A_off_8042FEC + (selector << 2));
+/* Text script opcode F9: the byte after the opcode selects which byte-store
+ * handler to run. */
+static void chatbox_dispatch_storebyte(const u8 *script) {
+    u8 selector = script[1];
+    u32 handler = off_8042FEC[selector];
     call_chatbox_handler_chatbox_F9_storebyte(handler);
 }
 
 /* chatbox_F9_storebyte: 08042FD8-08042FF4 THUMB
- * r4 = chatbox state pointer. Returns to the caller in LR. */
+ * r4 = text script cursor. Returns to the caller in LR. */
 Next chatbox_F9_storebyte(void) {
     u32 caller_lr = LR;
-    chatbox_dispatch_storebyte(R4);
+    chatbox_dispatch_storebyte(G(u8, R4));
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -7868,10 +7868,10 @@ Next chatbox_setTextParams_8045EFC(void) {
 
 /* ── chatbox_set_eFlags2009F38 ── */
 /* Set the bits in `bits` in the eFlags2009F38 word (read-modify-write).
- * The original saves and restores r1/r2 with push/pop, so nothing is returned. */
+ * The original saves and restores the scratch registers, so nothing is returned. */
 void chatbox_or_eFlags2009F38(u32 bits) {
-    u32 flags = LD32(A_eFlags2009F38);
-    ST32(A_eFlags2009F38, flags | bits);
+    u32 event_flags = eFlags2009F38;
+    eFlags2009F38 = event_flags | bits;
 }
 
 /* chatbox_set_eFlags2009F38(r0 = bits): r1, r2 and flags are left unchanged */
@@ -7884,13 +7884,14 @@ Next chatbox_set_eFlags2009F38(void) {
 /* Clear the bits given in mask from the eFlags word at 0x02009F38.
  * Returns the new word value; the original sets N/Z from it. */
 static u32 clear_eflags_bits(u32 mask) {
-    u32 flags = LD32(A_eFlags2009F38);
+    /* The header declares no global for this chatbox/event flag word */
+    u32 flags = eFlags2009F38;
     u32 remaining = flags & ~mask;
-    ST32(A_eFlags2009F38, remaining);
+    eFlags2009F38 = remaining;
     return remaining;
 }
 
-/* chatbox_clear_eFlags2009F38(r0 = mask) -> flags set from the result; r1/r2 preserved */
+/* chatbox_clear_eFlags2009F38(mask = bits to clear) -> flags set from the result; r1/r2 preserved */
 Next chatbox_clear_eFlags2009F38(void) {
     u32 remaining = clear_eflags_bits(R0);
     SET_FLAGS_NZ(remaining);
@@ -7898,33 +7899,28 @@ Next chatbox_clear_eFlags2009F38(void) {
 }
 
 /* ── chatbox_mask_eFlags2009F38 ── */
-/* chatbox_mask_eFlags2009F38: r0 = flag & eFlags2009F38.
- * The original saves and restores r1, so r1 comes back unchanged. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-} ChatboxMaskResult;
-
-static ChatboxMaskResult chatbox_mask_eFlags(u32 flag, u32 r1_in) {
-    ChatboxMaskResult result;
-    result.r0 = flag & LD32(A_eFlags2009F38);
-    result.r1 = r1_in;
-    return result;
+/* Read the chatbox/cutscene event flag bits selected by the mask. */
+static u32 chatbox_mask_eFlags(u32 flag_mask) {
+    /* EFlags2009F38 is not declared as a global in the header */
+    return flag_mask & eFlags2009F38;
 }
 
-/* (r0 = flag) -> r0 = masked flag; nz set from the result */
+/* (r0 = flag mask) -> r0 = masked flag; nz set from the result. r1 is left untouched. */
 Next chatbox_mask_eFlags2009F38(void) {
-    ChatboxMaskResult result = chatbox_mask_eFlags(R0, R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = chatbox_mask_eFlags(R0);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_GetState_8045F4C ── */
+/* Low three bits of the flags word hold the chatbox state. */
+enum {
+    CHATBOX_STATE_MASK = 7
+};
+
 /* Chatbox state: the low three bits of the eFlags2009F38 word. */
-static u32 chatbox_get_state(void) {
-    return LD32(A_eFlags2009F38) & 7;
+u32 chatbox_get_state(void) {
+    return eFlags2009F38 & CHATBOX_STATE_MASK;
 }
 
 /* chatbox_GetState_8045F4C(void) -> r0 = state; N/Z set from r0; r1 is preserved. */

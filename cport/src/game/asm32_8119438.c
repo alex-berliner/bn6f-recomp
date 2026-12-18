@@ -614,18 +614,18 @@ static void call_state_handler_npc_dispatchStateHandler_811979C(u32 handler, u32
     GUEST_CALL_ADDR(handler);
 }
 
-/* Dispatches the object to the handler for its current state.
- * The state byte is at object + 9; each table entry is a Thumb code address. */
-static void npc_dispatch_state_handler(u32 object) {
-    u32 state = LD8(object + 9);
-    u32 handler = LD32(A_off_81197B0 + state);
+/* Runs the handler for the NPC's current action state.
+ * The state value is a byte offset into a table of Thumb code addresses. */
+static void npc_dispatch_state_handler(OverworldNPCObject *npc) {
+    u32 state = npc->CurAction;
+    u32 handler = off_81197B0[state / sizeof(*off_81197B0)];
     call_state_handler_npc_dispatchStateHandler_811979C(handler, state);
 }
 
 /* npc_dispatchStateHandler_811979C: inputs r5, no results of its own.
  * The handler may change r5, r10 and r11; those are left as the handler set them. */
 Next npc_dispatchStateHandler_811979C(void) {
-    npc_dispatch_state_handler(R5);
+    npc_dispatch_state_handler(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -917,7 +917,7 @@ Next sprite_setUnk0x2cFromLoader_81198E8(void) {
 
 /* ── submenu_dispatchState ── */
 /* submenu_dispatchState: calls the handler for the current submenu state.
- * The state byte at object+8 indexes a table of handler addresses. The handler
+ * The state byte of the object indexes a table of handler addresses. The handler
  * runs with r0 = handler, r1 = state, r6 = sSubmenu (the original sets these before the call).
  * Register form: the target is a code address read from a table, so no wrapper covers it. */
 static void call_submenu_state_handler(u32 handler, u32 state) {
@@ -927,10 +927,10 @@ static void call_submenu_state_handler(u32 handler, u32 state) {
     GUEST_CALL_ADDR(handler);
 }
 
-/* Reads the state byte from the submenu object and dispatches to the matching handler. */
-static void submenu_dispatch_state(u32 object) {
-    u32 state = LD8(object + 8);
-    u32 handler = LD32(A_off_8119990 + state);
+/* Reads the current state from the object and dispatches to the matching handler. */
+static void submenu_dispatch_state(BattleObject *object) {
+    u32 state = object->CurState;
+    u32 handler = off_8119990[state / sizeof(*off_8119990)]; /* Submenu state handler table */
     call_submenu_state_handler(handler, state);
 }
 
@@ -939,7 +939,7 @@ static void submenu_dispatch_state(u32 object) {
  *   outputs: r2 r3 r5 r10 r11 (written by the handler, not here)
  *   clobbers: nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr */
 Next submenu_dispatchState(void) {
-    submenu_dispatch_state(R5);
+    submenu_dispatch_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1238,21 +1238,21 @@ Next copyBgTilesFromTable(void) {
 /* ── sub_8119ACC ── */
 /* Calls the sprite handler at `handler`. R1 carries the table index, as the original
  * leaves it at the indirect call. R5 and R10 pass through to the handler untouched. */
-static void call_sprite_handler(u32 handler, u32 index) { /* register form: calls through a guest code address (noted by the tool) */
+void call_sprite_handler(u32 handler, u32 index) { /* register form: calls through a guest code address (noted by the tool) */
     R1 = index;
     GUEST_CALL_ADDR(handler);
 }
 
-/* Picks a handler from the table by the object's byte at +8 and runs it.
- * The table is indexed by the raw byte value, not scaled by 4. */
-static void run_pet_status_handler(u32 object) {
-    u32 index = LD8(object + 8);
-    u32 handler = LD32(A_off_8119AE0 + index);
-    call_sprite_handler(handler, index);
+/* Picks a handler from the table by the object's current state byte and runs it.
+ * The table is indexed by the raw state value, not scaled by 4. */
+static void run_pet_status_handler(BattleObject *obj) {
+    u32 state = obj->CurState;
+    u32 handler = off_8119AE0[state / sizeof(*off_8119AE0)]; /* Handler table indexed by raw state byte */
+    call_sprite_handler(handler, state);
 }
 
 Next sub_8119ACC(void) {
-    run_pet_status_handler(R5);
+    run_pet_status_handler(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1502,21 +1502,21 @@ Next object_setSpritePosition_8119BE8(void) {
 
 /* ── pet_getStatusIconIndex ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_pet_getStatusIconIndex;
+typedef struct { u32 navi, game_state; } call_GetCurPETNavi_result_pet_getStatusIconIndex;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_pet_getStatusIconIndex call_GetCurPETNavi_pet_getStatusIconIndex(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_pet_getStatusIconIndex){ R0, R3 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result_pet_getStatusIconIndex;
+typedef struct { u32 event_byte; bool is_zero, is_negative; } call_notZero_eByte200AD04_result_pet_getStatusIconIndex;
 /* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
 static inline call_notZero_eByte200AD04_result_pet_getStatusIconIndex call_notZero_eByte200AD04_pet_getStatusIconIndex(void) {
     GUEST_CALL(notZero_eByte200AD04);
     return (call_notZero_eByte200AD04_result_pet_getStatusIconIndex){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_pet_getStatusIconIndex;
+typedef struct { u32 value; } call_GetCurPETNaviStatsByte_result_pet_getStatusIconIndex;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_GetCurPETNaviStatsByte_result_pet_getStatusIconIndex call_GetCurPETNaviStatsByte_pet_getStatusIconIndex(u32 r0, u32 r1) {
     R0 = r0;
@@ -1534,28 +1534,33 @@ static inline u32 call_pet_GetNaviStatsBaseOrEmpty_8119C58(u32 base) {
 /* pet_getStatusIconIndex: 08119C08-08119C58
  * Returns the status-icon index for the active PET navi.
  *
- * Uses the stats-byte path only when a navi is present and the
- * notZero check passes; every other case uses index 0. */
+ * The stats-byte path is used only for navi 0 while the event byte at
+ * 0x200AD04 is zero; every other case starts from index 0. */
 
-/* Index derived from the navi's stats byte (0x10 selects the field).
- * A nonzero stat maps to stat * 5 + 0x12. A zero stat falls back to
- * the first entry of the naviPaletteIndexTable_80203EA table. */
+enum {
+    NAVI_STATS_STATUS_ICON_BYTE = 0x10, /* NaviStats byte that picks the icon */
+    STATUS_ICONS_PER_STAT_STEP = 5,
+    STATUS_ICON_STAT_BASE = 0x12
+};
+
+/* Index derived from the navi's status-icon stats byte.
+ * A nonzero value selects its own group of icons. Zero falls back to
+ * the first entry of the navi palette index table. */
 static u32 status_index_from_stats(void) {
-    u32 stat = call_GetCurPETNaviStatsByte_pet_getStatusIconIndex(0, 0x10).r0;
+    u32 icon_stat = call_GetCurPETNaviStatsByte_pet_getStatusIconIndex(0, NAVI_STATS_STATUS_ICON_BYTE).value;
 
-    if (stat != 0)
-        return stat * 5 + 0x12;
+    if (icon_stat != 0)
+        return icon_stat * STATUS_ICONS_PER_STAT_STEP + STATUS_ICON_STAT_BASE;
 
-    /* stat is 0 here, so this reads the table at offset 0 */
-    return LD8(A_naviPaletteIndexTable_80203EA);
+    return naviPaletteIndexTable_80203EA[0];
 }
 
 static u32 pet_status_icon_index(void) {
     u32 index = 0;
 
-    /* With a navi present, or when notZero fails, the index is 0.
-     * notZero is only consulted when no navi is present. */
-    if (call_GetCurPETNavi_pet_getStatusIconIndex().r0 == 0 && call_notZero_eByte200AD04_pet_getStatusIconIndex().z)
+    /* the event byte is only checked when navi 0 is selected */
+    if (call_GetCurPETNavi_pet_getStatusIconIndex().navi == 0
+        && call_notZero_eByte200AD04_pet_getStatusIconIndex().is_zero)
         index = status_index_from_stats();
 
     return call_pet_GetNaviStatsBaseOrEmpty_8119C58(index);
@@ -3355,7 +3360,7 @@ Next submenu_dispatchInputAction_811A640(void) {
 
 /* ── sub_811A68C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r10, r11; } call_sub_811A718_result_sub_811A68C;
+typedef struct { u32 toolkit, text_state; } call_sub_811A718_result_sub_811A68C;
 /* register form: generated wrapper: sub_811A718 has no typed C interface yet */
 static inline call_sub_811A718_result_sub_811A68C call_sub_811A718_sub_811A68C(u32 r0, u32 r1) {
     R0 = r0;
@@ -3364,37 +3369,24 @@ static inline call_sub_811A718_result_sub_811A68C call_sub_811A718_sub_811A68C(u
     return (call_sub_811A718_result_sub_811A68C){ R10, R11 };
 }
 
-/* sub_811A68C: 0811A68C-0811A6A0 THUMB, bn6f asm32.s:26597.
- * Looks up a byte in the small table at dword_811A69C (bytes 0x13, 0x14, 0x15, 0x00)
- * at the index in r1, then passes that byte and the index to sub_811A718.
- * r10 and r11 come back from sub_811A718. */
-
-typedef struct {
-    u32 r10;
-    u32 r11;
-} sub_811A68C_result;
-
-static sub_811A68C_result lookup_and_call_811A718(u32 index) {
-    u8 entry = LD8(A_dword_811A69C + index);      /* ldrb r0, [r4, r1] */
-    call_sub_811A718_result_sub_811A68C callee = call_sub_811A718_sub_811A68C(entry, index);
-
-    sub_811A68C_result out;
-    out.r10 = callee.r10;
-    out.r11 = callee.r11;
-    return out;
+/* Sub_811A68C: 0811A68C-0811A6A0 THUMB, bn6f asm32.s:26597. Looks up a chapter blurb ID in the small
+ * byte table at dword_811A69C (0x13, 0x14, 0x15, 0x00) by index, then passes that ID and the index to
+ * sub_811A718, which renders the matching text. Typing dword_811A69C as a byte array there would let
+ * it be indexed directly. */
+static void render_blurb_by_index(u32 index) {
+    u8 blurb_id = dword_811A69C[index];   /* Table of blurb IDs */
+    call_sub_811A718_sub_811A68C(blurb_id, index);
 }
 
-/* sub_811A68C(r1 = index, r10 in/out) -> r10, r11 */
+/* sub_811A68C(r1 = index) */
 Next sub_811A68C(void) {
-    sub_811A68C_result res = lookup_and_call_811A718(R1);
-    R10 = res.r10;
-    R11 = res.r11;
+    render_blurb_by_index(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_811A6A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r10, r11; } call_sub_811A718_result_sub_811A6A0;
+typedef struct { u32 toolkit, calleeValue; } call_sub_811A718_result_sub_811A6A0;
 /* register form: generated wrapper: sub_811A718 has no typed C interface yet */
 static inline call_sub_811A718_result_sub_811A6A0 call_sub_811A718_sub_811A6A0(u32 r0, u32 r1) {
     R0 = r0;
@@ -3403,12 +3395,11 @@ static inline call_sub_811A718_result_sub_811A6A0 call_sub_811A718_sub_811A6A0(u
     return (call_sub_811A718_result_sub_811A6A0){ R10, R11 };
 }
 
-/* Table of 8-bit entries at dword_811A6B0 (0x181716). Looks up the entry for
- * `index`, then calls sub_811A718 with that entry as r0 and the index as r1.
- * The callee's r10/r11 results are left in the guest registers by the wrapper. */
-static void lookup_and_call_sub_811A718(u32 index) {
-    u32 entry = LD8(A_dword_811A6B0 + index);
-    call_sub_811A718_sub_811A6A0(entry, index);
+/* Show a chapter blurb: look up the byte for `entryIndex` in the ROM table and
+ * pass it, along with the index, to the chapter blurb text renderer. */
+static void lookup_and_call_sub_811A718(u32 entryIndex) {
+    u32 blurbEntry = dword_811A6B0[entryIndex];
+    call_sub_811A718_sub_811A6A0(blurbEntry, entryIndex);
 }
 
 /* sub_811A6A0(r1 = index) -> r10 r11 (set by sub_811A718) */
@@ -4293,7 +4284,7 @@ Next petSprite_setupSelectedNaviSprite_811BD88(void) {
 
 /* ── sprite_dispatchObjectUpdate_811BDCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool z, n; } call_object_checkStatusFlag_811BE90_result;
+typedef struct { u32 status_value; bool z, n; } call_object_checkStatusFlag_811BE90_result;
 /* register form: generated wrapper: object_checkStatusFlag_811BE90 has no typed C interface yet */
 static inline call_object_checkStatusFlag_811BE90_result call_object_checkStatusFlag_811BE90(u32 r5) {
     R5 = r5;
@@ -4301,7 +4292,7 @@ static inline call_object_checkStatusFlag_811BE90_result call_object_checkStatus
     return (call_object_checkStatusFlag_811BE90_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_dispatchObjectUpdate_811BDCC;
+typedef struct { u32 scratch0, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_sprite_update_result_sprite_dispatchObjectUpdate_811BDCC;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_sprite_dispatchObjectUpdate_811BDCC call_sprite_update_sprite_dispatchObjectUpdate_811BDCC(u32 r5) {
     R5 = r5;
@@ -4325,21 +4316,22 @@ static u32 call_status_handler(u32 handler, u32 index, u32 object) {
 
 /* Run the object's state handler, then update the sprite only if its status
  * check passes (Z set means the check failed, so skip the update).
- * Returns the object pointer in r5. */
-static u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(u32 object) {
-    u32 state_index = LD8(object + 9);
-    u32 handler = LD32(A_off_811BDE8 + state_index);
+ * Returns the (possibly updated) object address. */
+static u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object) {
+    u32 state_index = object->CurAction;
+    u32 handler = off_811BDE8[state_index / sizeof(*off_811BDE8)]; /* Per-state handler jump table */
+    u32 object_addr = (u32)(uintptr_t)object;
 
-    object = call_status_handler(handler, state_index, object);
+    object_addr = call_status_handler(handler, state_index, object_addr);
 
-    if (call_object_checkStatusFlag_811BE90(object).z)
-        return object;                      /* check failed: leave the sprite alone */
-    return call_sprite_update_sprite_dispatchObjectUpdate_811BDCC(object).r5;
+    if (call_object_checkStatusFlag_811BE90(object_addr).z)
+        return object_addr;                 /* check failed: leave the sprite alone */
+    return call_sprite_update_sprite_dispatchObjectUpdate_811BDCC(object_addr).object;
 }
 
 /* sprite_dispatchObjectUpdate_811BDCC(r5 = object) -> r5 */
 Next sprite_dispatchObjectUpdate_811BDCC(void) {
-    R5 = dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(R5);
+    R5 = dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4685,29 +4677,27 @@ Next struct_setRecordStatusByKind_811BED4(void) {
 }
 
 /* ── object_dispatchStateHandler ── */
-/* Offset of the object's current-state byte; its value is a byte offset into the handler table. */
-#define DISPATCH_OBJECT_STATE_OFFSET 8
-
-/* Call one state handler through its code address. r0 and r1 hold the handler
- * address and state offset, as they do in the original at the call. */
-static void call_object_state_handler(u32 handler, u32 stateOffset) { /* register form: calls through a guest code address (noted by the tool) */
+/* Call one state handler through its code address. The handler address and
+ * the state offset are passed in the first two argument registers, as in the original at the call. */
+void call_object_state_handler(u32 handler, u32 stateOffset) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = stateOffset;
     GUEST_CALL_ADDR(handler);
 }
 
 /* Run the handler for the object's current state: initialise the centred sprite,
- * update the sprite timer, or sub_811C10E. The handler finds the object in r5. */
-static void dispatch_object_state_object_dispatchStateHandler(u32 object) {
-    u32 stateOffset = LD8(object + DISPATCH_OBJECT_STATE_OFFSET);
-    u32 handler = LD32(A_off_811C0A0 + stateOffset);
+ * update the sprite timer, or sub_811C10E. The handler finds the object in the object register. */
+static void dispatch_object_state_object_dispatchStateHandler(BattleObject *object) {
+    u32 stateOffset = object->CurState;
+    /* State handler table, indexed by the state byte offset */
+    u32 handler = off_811C0A0[stateOffset / sizeof(*off_811C0A0)];
 
     call_object_state_handler(handler, stateOffset);
 }
 
-/* object_dispatchStateHandler(r5 = object); r2, r3, r5, r10, r11 are left as the handler leaves them */
+/* object_dispatchStateHandler(object in the object register); the remaining outputs are left as the handler leaves them */
 Next object_dispatchStateHandler(void) {
-    dispatch_object_state_object_dispatchStateHandler(R5);
+    dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5296,12 +5286,8 @@ Next sprite_setPositionById_811C23C(void) {
 }
 
 /* ── sub_811C25C ── */
-/* Offset of the current state in the object at r5. The state is stored
- * pre-scaled (0, 4, 8), so it indexes the handler table directly in bytes. */
-#define STATE_OFFSET 8
-
 /* Call a state handler through its code address. The handler address and the
- * state index are left in r0/r1, as the original does at the call. */
+ * state index are left in the first two argument registers, as the original does at the call. */
 static void call_state_handler_sub_811C25C(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = state;
@@ -5309,17 +5295,18 @@ static void call_state_handler_sub_811C25C(u32 handler, u32 state) { /* register
 }
 
 /* Run the handler for the object's current state:
- * sub_811C27C, sprite_updateCurrentObject_811C298 or sub_811C2A0. */
-static void run_state_handler_sub_811C25C(u32 object) {
-    u32 state = LD8(object + STATE_OFFSET);
-    u32 handler = LD32(A_off_811C270 + state);
+ * sub_811C27C, sprite_updateCurrentObject_811C298 or sub_811C2A0.
+ * The state is stored pre-scaled (0, 4, 8), so it indexes the handler table directly in bytes. */
+static void run_state_handler_sub_811C25C(BattleObject *object) {
+    u32 state = object->CurState;
+    u32 handler = off_811C270[state / sizeof(*off_811C270)]; /* Three-entry state handler jump table in ROM */
 
     call_state_handler_sub_811C25C(handler, state);
 }
 
 /* sub_811C25C(r5 = object); registers and flags are whatever the handler leaves */
 Next sub_811C25C(void) {
-    run_state_handler_sub_811C25C(R5);
+    run_state_handler_sub_811C25C(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

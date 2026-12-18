@@ -184,9 +184,10 @@ Next spriteLoadMugshot_800275A(void) {
 
 /* ── sprite_setRenderFlushState_80027B4 ── */
 /* sprite_setRenderFlushState_80027B4: 080027B4-080027C4 THUMB, bn6f sprite.s:222
- * Sets the render flush flag at A_dword_200F350 to 1. Clobbers r0, r1 only. */
+ * Sets the render flush flag to 1 so the next render-flush pass runs. */
 void sprite_set_render_flush_state(void) {
-    ST32(A_dword_200F350, 1);
+    /* The header declares no global for this render-flush latch */
+    dword_200F350 = 1;
 }
 
 /* sprite_setRenderFlushState_80027B4(lr) -> (nothing) */
@@ -244,7 +245,7 @@ Next sprite_initPlacementSettings(void) {
 /* ── sprite_resetPaletteCount_800286C ── */
 /* Zero the sprite palette counter in IWRAM (dword_200F340). */
 void sprite_resetPaletteCount(void) {
-    ST32(A_dword_200F340, 0);
+    dword_200F340 = 0; /* Sprite palette counter */
 }
 
 /* sprite_resetPaletteCount_800286C: no inputs or outputs; clobbers nz, r0, r1. */

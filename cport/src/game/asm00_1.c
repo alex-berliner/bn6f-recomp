@@ -1168,16 +1168,15 @@ Next cameraProjectObject_8003694(void) {
 }
 
 /* ── object_Clear3RAMBytes_800371A ── */
-/* Clear three one-byte game variables (byte_2036778, dword_203CA7C, byte_2036830).
- * Each store is a single byte, even though dword_203CA7C is named as a dword.
- * Takes no arguments and returns nothing. */
+/* Clear three one-byte game variables (byte_2036778, dword_203CA7C, byte_2036830). Each store is a
+ * single byte, even though dword_203CA7C is named as a dword. Takes no arguments and returns nothing. */
 static void clear_three_ram_bytes(void) {
-    ST8(A_byte_2036778, 0);
-    ST8(A_dword_203CA7C, 0);
-    ST8(A_byte_2036830, 0);
+    byte_2036778 = 0;
+    dword_203CA7C = 0;
+    byte_2036830 = 0;
 }
 
-/* 0800371A: no inputs or outputs. r0 and r1 are clobbered, as in the original. */
+/* 0800371A: no inputs or outputs. */
 Next object_Clear3RAMBytes_800371A(void) {
     clear_three_ram_bytes();
     RETURN_TO_CALLER();
@@ -1216,7 +1215,7 @@ Next object_800372A(void) {
 
 /* ── ZeroFillObjectInteractionAreas_800378C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool v; } call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C;
+typedef struct { u32 scratchA, scratchB; bool v; } call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C call_ZeroFillByWord_ZeroFillObjectInteractionAreas_800378C(u32 r0, u32 r1) {
     R0 = r0;
@@ -1225,14 +1224,17 @@ static inline call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C 
     return (call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C){ R2, R3, OVERFLOW_FLAG() };
 }
 
-/* Clear the overworld object interaction area table (0x280 bytes) and reset its entry count to 0.
- * The ZeroFillByWord call leaves r2/r3 as the callee sets them, and the adapter does not touch them. */
+/* Size in bytes of the overworld object interaction area table. */
+enum { OW_OBJECT_INTERACTION_AREAS_SIZE = 0x280 };
+
+/* Clear the overworld object interaction area table and reset its entry count to 0.
+ * The ZeroFillByWord call leaves its scratch outputs as the callee sets them, and the adapter does not touch them. */
 static void zero_fill_object_interaction_areas(void) {
-    call_ZeroFillByWord_ZeroFillObjectInteractionAreas_800378C(A_eOWObjectInteractionAreas, 0x280);
-    ST32(A_eNumOWObjectInteractionAreas, 0);
+    call_ZeroFillByWord_ZeroFillObjectInteractionAreas_800378C(A_eOWObjectInteractionAreas, OW_OBJECT_INTERACTION_AREAS_SIZE);
+    eNumOWObjectInteractionAreas = 0;
 }
 
-/* ZeroFillObjectInteractionAreas_800378C(): no register arguments. Leaves r2 as ZeroFillByWord returns it. */
+/* ZeroFillObjectInteractionAreas_800378C(): no register arguments. */
 Next ZeroFillObjectInteractionAreas_800378C(void) {
     zero_fill_object_interaction_areas();
     RETURN_TO_CALLER();
@@ -2819,7 +2821,7 @@ Next FreeOverworldMapObject(void) {
 
 /* ── TryUpdateEachOverworldMapObject_80048D2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, v; } call_TestEventFlagFromImmediate_result;
+typedef struct { u32 flag_value; bool z, n, v; } call_TestEventFlagFromImmediate_result;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
@@ -2827,6 +2829,12 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
     GUEST_CALL(TestEventFlagFromImmediate);
     return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
 }
+
+/* EVENT_NON_NPC_ANIMATION_LOCKED, given as two bytes */
+enum {
+    NON_NPC_ANIMATION_LOCKED_FLAG_HI = 0x17,
+    NON_NPC_ANIMATION_LOCKED_FLAG_LO = 2
+};
 
 /* Run one map object's update routine. The routine takes the object in r5 and
  * the game state in r7.
@@ -2857,35 +2865,38 @@ static u32 run_map_object_update(u32 handler, u32 type_offset, u32 object, u32 g
 
 /* Update every active overworld map object, unless non-NPC animation is locked.
  * While the game is paused, only objects flagged to keep updating are run. */
-static void update_overworld_map_objects(Toolkit *toolkit) {
+static void update_overworld_map_objects(void) {
     /* EVENT_NON_NPC_ANIMATION_LOCKED: Z clear when the flag is set */
-    if (!call_TestEventFlagFromImmediate(0x17, 2).z)
+    if (!call_TestEventFlagFromImmediate(NON_NPC_ANIMATION_LOCKED_FLAG_HI,
+                                         NON_NPC_ANIMATION_LOCKED_FLAG_LO).z)
         return;
 
-    u32 object = A_eOverworldMapObjects;
+    ObjectHeader *object = (ObjectHeader *)(uintptr_t)A_eOverworldMapObjects;
     do {
-        u32 flags = G(ObjectHeader, object)->Flags;
+        u32 flags = object->Flags;
 
         if (flags & OBJECT_FLAG_ACTIVE) {
-            GameState *game_state = G(GameState, toolkit->GameStatePtr);
+            GameState *game_state = eToolkit.GameStatePtr;
             bool paused = game_state->BattlePaused != 0;
 
             if (!paused || (flags & OBJECT_FLAG_PAUSE_UPDATE)) {
                 /* dispatch on the object's type byte */
-                u32 type_offset = LD8(object + 1) << 2;
-                u32 handler = LD32(A_OverworldMapObjectUpdateJumptable + type_offset);
+                u32 type_offset = (u32)object->Index << 2;
+                /* Overworld map object update jump table (ROM) */
+                u32 handler = OverworldMapObjectUpdateJumptable[type_offset / sizeof(*OverworldMapObjectUpdateJumptable)];
 
-                object = run_map_object_update(handler, type_offset, object, (u32)(uintptr_t)game_state);
+                object = (ObjectHeader *)(uintptr_t)run_map_object_update(
+                    handler, type_offset, (u32)(uintptr_t)object, (u32)(uintptr_t)game_state);
             }
         }
 
-        object += (u32)sizeof(OverworldMapObject);
-    } while ((s32)object < (s32)A_dword_2013920);   /* end of the object array */
+        object = (ObjectHeader *)((u8 *)object + sizeof(OverworldMapObject));
+    } while ((s32)(uintptr_t)object < (s32)A_dword_2013920);   /* end of the object array */
 }
 
 /* TryUpdateEachOverworldMapObject_80048D2() */
 Next TryUpdateEachOverworldMapObject_80048D2(void) {
-    update_overworld_map_objects(G(Toolkit, R10));
+    update_overworld_map_objects();
     RETURN_TO_CALLER();
 }
 

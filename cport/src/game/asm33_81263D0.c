@@ -1183,18 +1183,17 @@ static void call_menu_handler_address(u32 handler, u32 state) { /* register form
 }
 
 /* Look up the status-menu handler for the object's current state and run it.
- * The state byte sits at offset 1 of the object. The table is indexed by the
- * raw byte value (not scaled by 4), as the original does. */
-static void run_status_menu_handler(u32 battle_object) {
-    u8 state = LD8(battle_object + 1);
-    u32 handler = LD32(A_off_8126B60 + state);
+ * The table is indexed by the raw state byte (not scaled by 4), as the original does. */
+static void run_status_menu_handler(BattleObject *battle_object) {
+    u8 state = battle_object->Index;
+    u32 handler = off_8126B60[state / sizeof(*off_8126B60)]; /* Status menu handler table, indexed by the raw state byte */
     call_menu_handler_address(handler, state);
 }
 
-/* HandleMegaManStatusMenu8126B4C: inputs r5 (battle object); the handler's
+/* HandleMegaManStatusMenu8126B4C: inputs the menu's battle object; the handler's
  * results are left in the registers by the callee. */
 Next HandleMegaManStatusMenu8126B4C(void) {
-    run_status_menu_handler(R5);
+    run_status_menu_handler(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4921,7 +4920,7 @@ Next battleObject_drawIconSprites_81281E0(void) {
 
 /* ── palette_fillBufferWithFadeByte_8128260 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_HalfwordFill_result_palette_fillBufferWithFadeByte_8128260;
+typedef struct { u32 FillEnd; } call_HalfwordFill_result_palette_fillBufferWithFadeByte_8128260;
 /* register form: generated wrapper: HalfwordFill has no typed C interface yet */
 static inline call_HalfwordFill_result_palette_fillBufferWithFadeByte_8128260 call_HalfwordFill_palette_fillBufferWithFadeByte_8128260(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -4931,13 +4930,17 @@ static inline call_HalfwordFill_result_palette_fillBufferWithFadeByte_8128260 ca
     return (call_HalfwordFill_result_palette_fillBufferWithFadeByte_8128260){ R2 };
 }
 
+enum {
+    PALETTE_FADE_BUFFER_HALFWORDS = 0x100
+};
+
 /* Fill the palette fade buffer (256 halfwords) with the current fade byte,
  * placed in the high byte of each halfword. */
 static void fill_palette_fade_buffer(void) {
-    u32 fade_byte = (u32)LD8(A_byte_812798A);
+    u32 fade_byte = (u32)byte_812798A; /* Fade byte constant in ROM */
     u32 fill_value = fade_byte << 8;
 
-    call_HalfwordFill_palette_fillBufferWithFadeByte_8128260(A_unk_2026870, 0x100, fill_value);
+    call_HalfwordFill_palette_fillBufferWithFadeByte_8128260(A_unk_2026870, PALETTE_FADE_BUFFER_HALFWORDS, fill_value);
 }
 
 /* palette_fillBufferWithFadeByte_8128260: no inputs used, no outputs.
@@ -6597,19 +6600,19 @@ static u32 call_state_handler_battle_tickStateAndEntities(u32 handler_address, u
 
 /* Run the current battle state's handler, then update all entities and sprites.
  * Each step uses the registers the previous step left behind. */
-static void battle_tickStateAndEntities_impl(u32 object) {
-    /* The state byte at object+2 selects an entry in the handler table. */
-    u32 state_offset = LD8(object + 2);
-    u32 handler_address = LD32(A_off_8128DE8 + state_offset);
+static void battle_tickStateAndEntities_impl(const BattleState *battle) {
+    /* The state phase is a byte offset into the handler table. */
+    u32 state_offset = battle->StatePhase;
+    u32 handler_address = off_8128DE8[state_offset / sizeof(*off_8128DE8)];
 
     call_state_handler_battle_tickStateAndEntities(handler_address, state_offset);
     call_entity_runAllUpdateHandlers_80465BC_battle_tickStateAndEntities();
     call_battle_updateEStructSprites_80465F8_battle_tickStateAndEntities();
 }
 
-/* battle_tickStateAndEntities: r5 = battle object. Results and flags are left by the last callee. */
+/* battle_tickStateAndEntities: r5 = battle state. Results and flags are left by the last callee. */
 Next battle_tickStateAndEntities(void) {
-    battle_tickStateAndEntities_impl(R5);
+    battle_tickStateAndEntities_impl(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10442,46 +10445,46 @@ Next sub_8129EE4(void) {
 
 /* ── sub_8129F04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_sub_8129F04;
+typedef struct { u32 offset; } call_eStruct200BC30_getJumpOffset00_result_sub_8129F04;
 /* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
 static inline call_eStruct200BC30_getJumpOffset00_result_sub_8129F04 call_eStruct200BC30_getJumpOffset00_sub_8129F04(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
     return (call_eStruct200BC30_getJumpOffset00_result_sub_8129F04){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepWaitForStateRunUpdate_result;
+typedef struct { u32 result, out1, out2, out3, out4, entity, step_arg, out7, out8, out9, toolkit, out11, out12; bool z, n, c, v; } call_battle_stepWaitForStateRunUpdate_result;
 /* register form: generated wrapper: battle_stepWaitForStateRunUpdate has no typed C interface yet */
-static inline call_battle_stepWaitForStateRunUpdate_result call_battle_stepWaitForStateRunUpdate(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
+static inline call_battle_stepWaitForStateRunUpdate_result call_battle_stepWaitForStateRunUpdate(u32 entity, u32 step_arg) {
+    R5 = entity;
+    R6 = step_arg;
     GUEST_CALL(battle_stepWaitForStateRunUpdate);
     return (call_battle_stepWaitForStateRunUpdate_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_8129F04: pick a routine from the jump table at off_8129F1C using the value
+/* sub_8129F04: pick a routine from the step handler jump table using the value
  * returned by getJumpOffset00 (a byte offset into the table), run it, then
  * run battle_stepWaitForStateRunUpdate. */
 
 /* Calls the guest routine at `target` (a jump-table entry with the thumb bit set).
- * The routine sees the guest registers as they are, and r0 holds the target. */
+ * The routine sees the guest registers as they are. */
 static void call_jump_table_entry(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(target);
 }
 
-/* register form: the routine called through the table may change r6, and the
- * step wait that follows reads r6 as its argument. C can't return r6 from the
+/* register form: the routine called through the table may change the step argument,
+ * and the step wait that follows reads it. C can't return it from the
  * indirect call, so it is read from the register after the call. */
-static u32 r6_after_jump_table_entry(void) {
+static u32 step_arg_after_jump_table_entry(void) {
     return R6;
 }
 
-/* r5 is preserved across the indirect call (it is not in the clobber list), so the
+/* The entity is preserved across the indirect call (it is not in the clobber list), so the
  * value taken at entry is the one the step wait needs. */
-static void run_jump_table_step(u32 r5) {
-    u32 offset = call_eStruct200BC30_getJumpOffset00_sub_8129F04().r0;
-    u32 target = LD32(A_off_8129F1C + offset);
+static void run_jump_table_step(u32 entity) {
+    u32 offset = call_eStruct200BC30_getJumpOffset00_sub_8129F04().offset;
+    u32 target = off_8129F1C[offset / sizeof(*off_8129F1C)]; /* Step handler jump table */
     call_jump_table_entry(target);
-    call_battle_stepWaitForStateRunUpdate(r5, r6_after_jump_table_entry());
+    call_battle_stepWaitForStateRunUpdate(entity, step_arg_after_jump_table_entry());
 }
 
 Next sub_8129F04(void) {
@@ -11829,7 +11832,10 @@ Next chatbox_runObjectTableScript_812B3E4(void) {
 
 /* ── chatbox_runTableScriptFromObj_812B3FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3FC;
+typedef struct {
+    u32 scriptResult, scratch, out2, out3, textContext, objectOut, saved6, saved7;
+    bool z, n, c, v;
+} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3FC;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
 static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3FC call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3FC(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
@@ -11839,19 +11845,21 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3FC){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Reads a script id from the byte table at A_dword_812B410, indexed by the byte at
- * +0x0E of the object in r5, and runs that script in the chatbox with r4 and r5 as
- * the script's context. Registers the callee leaves (r2-r7, flags, lr) are left as
- * the call returns them. */
-static void run_table_script(u32 context_r4, u32 object_r5) {
-    u32 table_index = LD8(object_r5 + 0xE);
-    u32 script_id = LD8(A_dword_812B410 + table_index);
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3FC(script_id, context_r4, object_r5);
+/* Reads a script id from the byte table at A_dword_812B410, indexed by the chatbox's
+ * reset flag byte, and runs that script in the chatbox with the given text context.
+ * chatbox_addr is the guest address of the same chatbox, which the script runner needs.
+ * Returns the text context value the script runner leaves behind. */
+static u32 run_table_script(u32 text_context, Chatbox *chatbox, u32 chatbox_addr) {
+    u32 table_index = chatbox->ResetFlag;
+    u32 script_id = dword_812B410[table_index]; /* Script id table */
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3FC result =
+        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3FC(script_id, text_context, chatbox_addr);
+    return result.textContext;
 }
 
 /* chatbox_runTableScriptFromObj_812B3FC(r4, r5, r10, lr) -> leaves r2-r7, c, v, lr as the callee does */
 Next chatbox_runTableScriptFromObj_812B3FC(void) {
-    run_table_script(R4, R5);
+    R4 = run_table_script(R4, G(Chatbox, R5), R5);
     RETURN_TO_CALLER();
 }
 

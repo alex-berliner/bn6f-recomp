@@ -17,7 +17,7 @@ static inline void call_ClearEventFlagFromImmediate_owPlayer_main(u32 r0, u32 r1
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owPlayer_main;
+typedef struct { u32 flagByte, eventState; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owPlayer_main;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_owPlayer_main call_TestEventFlagFromImmediate_owPlayer_main(u32 r0, u32 r1) {
     R0 = r0;
@@ -26,14 +26,14 @@ static inline call_TestEventFlagFromImmediate_result_owPlayer_main call_TestEven
     return (call_TestEventFlagFromImmediate_result_owPlayer_main){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_owPlayer_main;
+typedef struct { u32 navi, gameState; } call_GetCurPETNavi_result_owPlayer_main;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_owPlayer_main call_GetCurPETNavi_owPlayer_main(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_owPlayer_main){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3; bool c, v; } call_GetCurPETNaviStatsByte_result;
+typedef struct { u32 statValue, naviStats; bool c, v; } call_GetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
 static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0, u32 r1) {
     R0 = r0;
@@ -42,7 +42,7 @@ static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32
     return (call_GetCurPETNaviStatsByte_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_owPlayer_main;
+typedef struct { u32 flagByte; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_owPlayer_main;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_owPlayer_main call_SetEventFlagFromImmediate_owPlayer_main(u32 r0, u32 r1) {
     R0 = r0;
@@ -58,7 +58,7 @@ static inline void call_sprite_setAnimation_owPlayer_main(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r1, r2, r4, r5; } call_sprite_loadAnimationData_result_owPlayer_main;
+typedef struct { u32 animData, loaderScratch, loaderState, spritePtr; } call_sprite_loadAnimationData_result_owPlayer_main;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_owPlayer_main call_sprite_loadAnimationData_owPlayer_main(u32 r5) {
     R5 = r5;
@@ -66,7 +66,7 @@ static inline call_sprite_loadAnimationData_result_owPlayer_main call_sprite_loa
     return (call_sprite_loadAnimationData_result_owPlayer_main){ R1, R2, R4, R5 };
 }
 
-typedef struct { u32 r5, r7; } call_sprite_makeScalable_result;
+typedef struct { u32 spritePtr, scaledOffset; } call_sprite_makeScalable_result;
 /* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
 static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
     R5 = r5;
@@ -74,7 +74,7 @@ static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
     return (call_sprite_makeScalable_result){ R5, R7 };
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_sprite_setScaleParameters_result;
+typedef struct { u32 affineParam, affineScratch, spriteOffset, spritePtr, affineTable, affineIndex; } call_sprite_setScaleParameters_result;
 /* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
 static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -85,7 +85,7 @@ static inline call_sprite_setScaleParameters_result call_sprite_setScaleParamete
     return (call_sprite_setScaleParameters_result){ R1, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r5; } call_sprite_makeUnscalable_result;
+typedef struct { u32 spriteFlags, spriteScratch, spritePtr; } call_sprite_makeUnscalable_result;
 /* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
 static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
     R5 = r5;
@@ -99,7 +99,7 @@ static inline void call_sprite_zeroColorShader(u32 r5) {
     GUEST_CALL(sprite_zeroColorShader);
 }
 
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result;
+typedef struct { u32 triggerValue, triggerType, triggerScratch, triggerPtr, triggerObject, shapeData, shapeTemp, coordX, coordY, toolkitAddr, triggerIndex, triggerLimit; } call_checkCoordinateTrigger_8031a7a_result;
 /* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
 static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTrigger_8031a7a(u32 r0) {
     R0 = r0;
@@ -121,7 +121,7 @@ static inline void call_sprite_setPalette(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setPalette);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_owPlayer_main;
+typedef struct { u32 updateResult, spriteState, updateScratch, workAddr, loopCount, spritePtr; bool z, n, c, v; } call_sprite_update_result_owPlayer_main;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_owPlayer_main call_sprite_update_owPlayer_main(u32 r5) {
     R5 = r5;
@@ -133,6 +133,16 @@ static inline call_sprite_update_result_owPlayer_main call_sprite_update_owPlaye
 #define OW_TINT_TRIGGER       0x3C
 #define OW_TINT_TRIGGER_COLOR 0xA108
 
+/* Event flags are passed to the event-flag functions as two bytes (high, low). */
+enum {
+    SLIP_RUN_FLAG_HIGH = 0x17,         /* the Slip Run flag (1716) */
+    SLIP_RUN_FLAG_LOW = 0x16,
+    SLIP_RUN_BLOCK_FLAG_HIGH = 0x0B,   /* flag that disables the Slip Run check (BE4) */
+    SLIP_RUN_BLOCK_FLAG_LOW = 0xE4,
+    SLIP_RUN_STATE_FLAG_HIGH = 0x17,   /* in-Slip-Run state flag (173D) */
+    SLIP_RUN_STATE_FLAG_LOW = 0x3D
+};
+
 /* Run the handler for the player object's current state (spawn, update or despawn). */
 static void run_player_state_handler(u32 handler, u32 stateOffset) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
@@ -141,32 +151,33 @@ static void run_player_state_handler(u32 handler, u32 stateOffset) { /* register
 }
 
 /* Flag a Slip Run: set when the current PET navi has the Slip Run stat and is on an internet map.
- * Skipped entirely while EVENT_BE4 is set. */
-static void update_slip_run_flag(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 navi, gameState;
+ * Skipped entirely while the block flag is set. */
+static void update_slip_run_flag(void) {
+    GameState *state;
+    u32 navi;
 
-    call_ClearEventFlagFromImmediate_owPlayer_main(0x17, 0x16);      /* EVENT_1716 */
+    call_ClearEventFlagFromImmediate_owPlayer_main(SLIP_RUN_FLAG_HIGH, SLIP_RUN_FLAG_LOW);
 
-    if (!call_TestEventFlagFromImmediate_owPlayer_main(0x0B, 0xE4).z) /* EVENT_BE4 */
+    if (!call_TestEventFlagFromImmediate_owPlayer_main(SLIP_RUN_BLOCK_FLAG_HIGH, SLIP_RUN_BLOCK_FLAG_LOW).z)
         return;
 
-    navi = call_GetCurPETNavi_owPlayer_main().r0;
-    if (call_GetCurPETNaviStatsByte(navi, oNaviStats_SlipRun).r0 == 0)
+    navi = call_GetCurPETNavi_owPlayer_main().navi;
+    if (call_GetCurPETNaviStatsByte(navi, offsetof(NaviStats, SlipRun)).statValue == 0)
         return;
 
-    gameState = (u32)(uintptr_t)toolkit->GameStatePtr;
-    if ((u32)G(GameState, gameState)->MapGroup < INTERNET_MAP_GROUP_START)
+    state = eToolkit.GameStatePtr;
+    if (state->MapGroup < INTERNET_MAP_GROUP_START)
         return;
 
-    call_SetEventFlagFromImmediate_owPlayer_main(0x17, 0x16);        /* EVENT_1716 */
+    call_SetEventFlagFromImmediate_owPlayer_main(SLIP_RUN_FLAG_HIGH, SLIP_RUN_FLAG_LOW);
 }
 
-/* Apply the navi's rotation/squash on internet maps; default values need no scaling. */
-static void apply_navi_scaling(u32 player) {
+/* Apply the navi's rotation/squash on internet maps; default values need no scaling.
+ * spritePtr and scratchValue follow what the callees leave behind. */
+static void apply_navi_scaling(u32 playerAddr, u32 *spritePtr, u32 *scratchValue) {
     u32 rotation, horizontal, vertical;
 
-    call_sprite_makeScalable(player);
+    *spritePtr = call_sprite_makeScalable(playerAddr).spritePtr;
 
     rotation = eStruct2000aa0.OWPlayerNaviRotation;
     horizontal = eStruct2000aa0.OWPlayerNaviHorizontalCompress;
@@ -174,73 +185,99 @@ static void apply_navi_scaling(u32 player) {
 
     if (rotation != DEFAULT_OW_PLAYER_NAVI_ROTATION
             || horizontal != DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS
-            || vertical != DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS)
-        call_sprite_setScaleParameters(rotation, horizontal, vertical, player);
-    else
-        call_sprite_makeUnscalable(player);
+            || vertical != DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS) {
+        call_sprite_setScaleParameters_result scaled =
+            call_sprite_setScaleParameters(rotation, horizontal, vertical, playerAddr);
+        *spritePtr = scaled.spritePtr;
+        *scratchValue = scaled.affineScratch;
+    } else {
+        call_sprite_makeUnscalable_result unscaled = call_sprite_makeUnscalable(playerAddr);
+        *spritePtr = unscaled.spritePtr;
+        *scratchValue = unscaled.spriteScratch;
+    }
 }
 
 /* A navi color shader (internet maps only) takes priority over the map's tint trigger. */
-static void apply_player_color_shader(u32 player, bool onInternet) {
+static void apply_player_color_shader(OWPlayerObject *player, bool onInternet, u32 *spritePtr, u32 *scratchValue) {
+    u32 playerAddr = (u32)(uintptr_t)player;
     u32 shader = 0;
+    call_checkCoordinateTrigger_8031a7a_result trigger;
 
     if (onInternet)
         shader = eStruct2000aa0.OWPlayerNaviColorShader;
 
     if (shader != 0) {
-        call_sprite_setColorShader(shader, player);
+        call_sprite_setColorShader(shader, playerAddr);
         return;
     }
 
-    call_sprite_zeroColorShader(player);
-    if (call_checkCoordinateTrigger_8031a7a(player + oOWPlayerObject_Coords).r0 == OW_TINT_TRIGGER)
-        call_sprite_setColorShader(OW_TINT_TRIGGER_COLOR, player);
+    call_sprite_zeroColorShader(playerAddr);
+    trigger = call_checkCoordinateTrigger_8031a7a((u32)(uintptr_t)&player->Coords);
+    *spritePtr = trigger.triggerObject;
+    *scratchValue = trigger.triggerScratch;
+    if (trigger.triggerValue == OW_TINT_TRIGGER)
+        call_sprite_setColorShader(OW_TINT_TRIGGER_COLOR, playerAddr);
 }
 
 /* Per-frame update of the overworld player object.
- * Returns the game state pointer, which the original leaves in r6. */
-static u32 update_ow_player(u32 player_addr, u32 toolkit_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 stateOffset, animation, gameState;
+ * Returns the game state pointer, which the original leaves behind for its caller.
+ * spritePtr and scratchValue return the values the callees leave in their registers. */
+static GameState *update_ow_player(OWPlayerObject *player, u32 *spritePtr, u32 *scratchValue) {
+    u32 playerAddr = (u32)(uintptr_t)player;
+    u32 stateOffset, animation;
+    GameState *state;
     bool onInternet;
 
-    update_slip_run_flag(toolkit_addr);
+    *spritePtr = playerAddr;
+
+    update_slip_run_flag();
 
     stateOffset = player->Unk_08;
-    run_player_state_handler(LD32(A_off_809D25C + stateOffset), stateOffset);
+    /* Player state handler jump table */
+    run_player_state_handler(off_809D25C[stateOffset / sizeof(*off_809D25C)], stateOffset);
 
     /* restart the sprite animation only when the selection changes */
     animation = player->AnimationSelect;
     if (animation != player->AnimationSelectUpdate) {
+        call_sprite_loadAnimationData_result_owPlayer_main loaded;
+
         player->AnimationSelectUpdate = animation;
-        call_sprite_setAnimation_owPlayer_main(animation, player_addr);
-        call_sprite_loadAnimationData_owPlayer_main(player_addr);
+        call_sprite_setAnimation_owPlayer_main(animation, playerAddr);
+        loaded = call_sprite_loadAnimationData_owPlayer_main(playerAddr);
+        *spritePtr = loaded.spritePtr;
+        *scratchValue = loaded.loaderScratch;
     }
 
-    gameState = (u32)(uintptr_t)toolkit->GameStatePtr;
-    onInternet = (u32)G(GameState, gameState)->MapGroup >= INTERNET_MAP_GROUP_START;
+    state = eToolkit.GameStatePtr;
+    onInternet = state->MapGroup >= INTERNET_MAP_GROUP_START;
     if (onInternet)
-        apply_navi_scaling(player_addr);
-    apply_player_color_shader(player_addr, onInternet);
+        apply_navi_scaling(playerAddr, spritePtr, scratchValue);
+    apply_player_color_shader(player, onInternet, spritePtr, scratchValue);
 
-    call_sprite_setPalette(eStruct2000aa0.OWPlayerNaviPaletteIndex, player_addr);
+    call_sprite_setPalette(eStruct2000aa0.OWPlayerNaviPaletteIndex, playerAddr);
 
     /* during a Slip Run the sprite only animates while the player is busy or in a cutscene */
-    if (call_TestEventFlagFromImmediate_owPlayer_main(0x17, 0x3D).z   /* EVENT_IN_SLIPRUN_STATE clear */
-            || toolkit->GameStatePtr->OWPlayerBusyOrCutscene != 0)
-        call_sprite_update_owPlayer_main(player_addr);
+    if (call_TestEventFlagFromImmediate_owPlayer_main(SLIP_RUN_STATE_FLAG_HIGH, SLIP_RUN_STATE_FLAG_LOW).z
+            || eToolkit.GameStatePtr->OWPlayerBusyOrCutscene != 0) {
+        call_sprite_update_result_owPlayer_main updated = call_sprite_update_owPlayer_main(playerAddr);
+        *spritePtr = updated.spritePtr;
+        *scratchValue = updated.updateScratch;
+    }
 
-    return gameState;
+    return state;
 }
 
-/* owPlayer_main(r5 = player object, r10 = toolkit) */
+/* owPlayer_main(player object in R5) */
 /* register form: a callee leaves a stack address in r8, so the callees must run at the
  * original's stack depth (one word pushed) */
 Next owPlayer_main(void) {
+    u32 spritePtr;
+    u32 scratchValue = R2;
     SP -= 4;
-    R6 = update_ow_player(R5, R10);
+    R6 = (u32)(uintptr_t)update_ow_player(G(OWPlayerObject, R5), &spritePtr, &scratchValue);
     SP += 4;
+    R5 = spritePtr;
+    R2 = scratchValue;
     RETURN_TO_CALLER();
 }
 

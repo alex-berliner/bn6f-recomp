@@ -165,18 +165,17 @@ static inline u32 call_sub_803E8F8(void) {
 /* Class-method dispatcher.
  *
  * link_getELinkStateAddress_803E8F8 looks up the runtime record for the object (its result is the
- * value the eventual handler receives in r2). The byte at state+0x0E is a
+ * value the eventual handler receives in its third argument). The object's Element byte is the
  * method index; the table at off_8132304 holds one thunk address per index.
- * Control is transferred to that thunk (mov lr, pc; bx r0), and whatever it
- * leaves in r2..r12 is what our callers see — this function itself only
- * sets the call up and lets the guest state flow through.
+ * Control is transferred to that thunk, and whatever it leaves in the output
+ * registers is what our callers see: this function only sets the call up and
+ * lets the guest state flow through.
  *
- * Callee entry state (as in the original at the bx):
- *   r0 = the thunk address just loaded,
- *   r1 = table base (off_8132304),
- *   r2 = link_getELinkStateAddress_803E8F8's result,
- *   r3..r12 = untouched from our caller (link_getELinkStateAddress_803E8F8 preserves r1/r2/r5,
- *     so r5 still points at the caller's state block).
+ * Callee entry state (as in the original at the call):
+ *   first  = the thunk address just loaded,
+ *   second = table base (off_8132304),
+ *   third  = the link state address,
+ *   the rest untouched from our caller.
  */
 
 /* register form: indirect call through a code address (mov lr, pc; bx r0).
@@ -189,16 +188,17 @@ static void call_method_thunk(u32 target, u32 table_base, u32 lookup_result) {
     GUEST_CALL_ADDR(target);
 }
 
-/* r5 = object state pointer */
-static void run_class_dispatch(u32 state) {
-    u32 record = call_sub_803E8F8();
-    u32 index  = LD8(state + 0xE);
-    u32 thunk  = LD32(A_off_8132304 + (index << 2));
-    call_method_thunk(thunk, A_off_8132304, record);
+/* obj = the battle object whose element selects the method thunk */
+static void run_class_dispatch(BattleObject *obj) {
+    u32 linkStateAddress = call_sub_803E8F8();
+    u32 methodIndex = obj->Element;
+    /* Table of method thunk addresses, one word per method index */
+    u32 methodThunk = off_8132304[methodIndex];
+    call_method_thunk(methodThunk, A_off_8132304, linkStateAddress);
 }
 
 Next dispatchObjectMethod_81322E8(void) {
-    run_class_dispatch(R5);
+    run_class_dispatch(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -324,11 +324,10 @@ Next sub_8132380(void) {
 }
 
 /* ── sub_81325E4 ── */
-/* Table of bytes at dword_81325F0 (the disassembly's name for it is
- * off-by-label; the data is the words 0x08 0x0C 0x10 0x00 in byte order).
- * Returns the byte at table[index], zero-extended, as the original's ldrb does. */
+/* Returns the byte at table[index], zero-extended, as the original's ldrb does.
+ * The table data is the bytes 0x08 0x0C 0x10 0x00. */
 static u32 lookup_table_byte_sub_81325E4(u32 index) {
-    return LD8(A_dword_81325F0 + index);
+    return dword_81325F0[index];
 }
 
 /* sub_81325E4(r0 = index) -> r0 = table byte, r1 = table base address */
@@ -8061,27 +8060,27 @@ Next registerBattleStartScript_81355EC(void) {
 
 /* ── beastsp_dispatchHandler_81356D4 ── */
 /* Handler addresses in the table are Thumb addresses (bit 0 set), as the original stores them.
- * Table entry = A_off_81356E8 + byte 1 of the battle object (the dispatch index). */
-static u32 beastsp_handler_address(u32 battle_object) {
-    u32 dispatch_index = LD8(battle_object + 1);
-    return LD32(A_off_81356E8 + dispatch_index);
+ * Table entry = A_off_81356E8 + the battle object's dispatch index (used as a byte offset). */
+static u32 beastsp_handler_address(BattleObject *object) {
+    u8 dispatch_index = object->Index;
+    return off_81356E8[dispatch_index / sizeof(*off_81356E8)]; /* Handler address table in ROM */
 }
 
 /* Calls guest code at address (mov lr, pc; bx r0). The callee reads and writes the guest
- * registers directly, so its results (r5, r8-r12) are left in place for the caller. */
-static void call_guest_handler(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
+ * registers directly, so its results are left in place for the caller. */
+void call_guest_handler(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(address);
 }
 
 /* Run the beastsp handler selected by the battle object's dispatch byte. */
-static void dispatch_beastsp_handler(u32 battle_object) {
-    call_guest_handler(beastsp_handler_address(battle_object));
+static void dispatch_beastsp_handler(BattleObject *object) {
+    call_guest_handler(beastsp_handler_address(object));
 }
 
 /* beastsp_dispatchHandler_81356D4: 081356D4-081356F4 THUMB, bn6f asm36.s:11614
  * Tail of the original push {lr} / pop {pc} pair is handled by RETURN_TO_CALLER(). */
 Next beastsp_dispatchHandler_81356D4(void) {
-    dispatch_beastsp_handler(R5);
+    dispatch_beastsp_handler(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -15581,7 +15580,7 @@ Next clearToolkitUnk2002230RecordFields_81376E8(void) {
 
 /* Store the no-timeout value into the timer halfword at byte_20065B4. */
 static void timer_set_no_timeout(void) {
-    ST16(A_byte_20065B4, TIMER_NO_TIMEOUT_VALUE);
+    byte_20065B4 = TIMER_NO_TIMEOUT_VALUE;
 }
 
 /* timer_setNoTimeout_8137700(): no inputs, no outputs. */
@@ -15792,7 +15791,7 @@ Next chipCycle_rotateSChipSlotsAndReapply_8137790(void) {
 
 /* ── isFolderSlotInUse_81377EC ── */
 /* Result of scanning the folder slot table: the matching slot index (0..2, or 3
- * if none matched), plus the high nibble of the last byte read (the original's r2). */
+ * if none matched), plus the high nibble of the last byte read. */
 typedef struct {
     u32 slotIndex;
     u32 lastNibble;
@@ -15809,7 +15808,7 @@ static FolderSlotScan scan_folder_slots(u32 key) {
     u32 nibble = 0;
 
     for (slot = 0; slot < FOLDER_SLOT_COUNT; slot++) {
-        nibble = LD8(A_unk_20018EC + slot) >> 4;
+        nibble = unk_20018EC[slot] >> 4;
         if (keyNibble == nibble) {
             result.slotIndex = slot;
             result.lastNibble = nibble;
@@ -15817,13 +15816,13 @@ static FolderSlotScan scan_folder_slots(u32 key) {
         }
     }
 
-    /* No match: the last byte read is from slot 2, so its nibble is still in nibble. */
+    /* No match: the last byte read is from the final slot, so its nibble is still in nibble. */
     result.slotIndex = FOLDER_SLOT_NOT_FOUND;
     result.lastNibble = nibble;
     return result;
 }
 
-/* isFolderSlotInUse_81377EC(r0 = key) -> r0 = slot index, r2 = last nibble read */
+/* isFolderSlotInUse_81377EC(key) -> slot index, last nibble read */
 Next isFolderSlotInUse_81377EC(void) {
     FolderSlotScan scan = scan_folder_slots(R0);
     R0 = scan.slotIndex;
@@ -15930,10 +15929,10 @@ Next takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(void) {
 
 /* ── battle_getPlayerCurState_8137884 ── */
 /* battle_getPlayerCurState_8137884: returns the current state byte for the player
- * at the given index, read from the table at unk_20018EC.
- * Original: ldrb r0, [table + index]. Result is zero-extended to 32 bits. */
+ * at the given index, read from the player state table.
+ * Result is zero-extended to 32 bits. */
 u32 battle_getPlayerCurState(u32 playerIndex) {
-    return (u32)LD8(A_unk_20018EC + playerIndex);
+    return (u32)unk_20018EC[playerIndex];
 }
 
 /* battle_getPlayerCurState_8137884(r0 = player index) -> r0 */

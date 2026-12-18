@@ -1669,17 +1669,18 @@ static void call_map_handler(u32 handler) { /* register form: calls through a gu
 
 /* Run the Aquarium Comp handler for the current map.
  * The map number indexes a table of code pointers (all three entries are empty stubs). */
-static void aquarium_comp_run_map_handler(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+static void aquarium_comp_run_map_handler(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 handler = LD32(A_off_8067D34 + map_number * 4);
+    /* ROM table of per-map handler code pointers */
+    u32 handler = off_8067D34[map_number];
 
     call_map_handler(handler);
 }
 
-/* AquariumComp_UnkFunction_8067d1c(r10 = toolkit) */
+/* AquariumComp_UnkFunction_8067d1c() */
 Next AquariumComp_UnkFunction_8067d1c(void) {
-    aquarium_comp_run_map_handler(G(Toolkit, R10));
+    aquarium_comp_run_map_handler();
     RETURN_TO_CALLER();
 }
 
@@ -2300,17 +2301,21 @@ static void call_map_handler_MrWeatherComp_UnkFunction_806a1b4(u32 handler, u32 
     R7 = saved_r7;
 }
 
+enum {
+    HANDLER_TABLE_ENTRY_SIZE = 4  /* size of one code pointer in the per-map handler table */
+};
+
 /* Run the Mr. Weather's comp routine that belongs to the current map. */
-static void run_mr_weather_comp_map_handler(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 table_offset = game_state->MapNumber * 4;
-    u32 handler = LD32(A_off_806A1CC + table_offset);
+static void run_mr_weather_comp_map_handler(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 table_offset = game_state->MapNumber * HANDLER_TABLE_ENTRY_SIZE;
+    u32 handler = off_806A1CC[table_offset / sizeof(*off_806A1CC)]; /* Per-map handler table in ROM */
 
     call_map_handler_MrWeatherComp_UnkFunction_806a1b4(handler, (uintptr_t)game_state, table_offset);
 }
 
 Next MrWeatherComp_UnkFunction_806a1b4(void) {
-    run_mr_weather_comp_map_handler(G(Toolkit, R10));
+    run_mr_weather_comp_map_handler();
     RETURN_TO_CALLER();
 }
 
@@ -4960,18 +4965,18 @@ static void call_green_area_map_handler(u32 handler) { /* register form: calls t
     R7 = savedR7;
 }
 
-/* Run the per-map handler for the current Green Area map:
- * the table at off_8077E78 holds one handler per map number. */
-static void run_green_area_map_handler(Toolkit *toolkit) {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+/* Run the per-map handler for the current Green Area map: the table at off_8077E78 holds one handler
+ * per map number. */
+static void run_green_area_map_handler(void) {
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
-    u32 handler = LD32(A_off_8077E78 + mapNumber * 4);
+    u32 handler = off_8077E78[mapNumber];
     call_green_area_map_handler(handler);
 }
 
-/* GreenArea_UnkFunction_8077e60(r10 = toolkit) */
+/* GreenArea_UnkFunction_8077e60() */
 Next GreenArea_UnkFunction_8077e60(void) {
-    run_green_area_map_handler(G(Toolkit, R10));
+    run_green_area_map_handler();
     RETURN_TO_CALLER();
 }
 
@@ -5543,16 +5548,16 @@ static void call_map_routine(u32 address) {
 
 /* Run the Sky ACDC Area routine for the current map, chosen from a table indexed by map number.
  * All three entries are empty stubs. */
-static void run_sky_acdc_area_map_routine(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 map_number = game_state->MapNumber;
+static void run_sky_acdc_area_map_routine(void) {
+    u32 map_number = eToolkit.GameStatePtr->MapNumber;
 
-    call_map_routine(LD32(A_off_807AAC4 + map_number * 4));
+    /* Table of per-map routine addresses */
+    call_map_routine(off_807AAC4[map_number]);
 }
 
-/* SkyACDCArea_UnkFunction_807aaac(r10 = toolkit) */
+/* SkyACDCArea_UnkFunction_807aaac() */
 Next SkyACDCArea_UnkFunction_807aaac(void) {
-    run_sky_acdc_area_map_routine(G(Toolkit, R10));
+    run_sky_acdc_area_map_routine();
     RETURN_TO_CALLER();
 }
 
@@ -5852,17 +5857,18 @@ static void call_undernet_map_handler(u32 handler) {
 
 /* Run the Undernet handler for the current map: look up the map number in the
  * game state and call the handler from the table (all are nullsubs in BN6F).
- * Registers r1-r3 and r8-r11 are left as the handler leaves them. */
-static void run_undernet_map_handler(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+ * Whatever the handler leaves behind is passed on to the caller. */
+static void run_undernet_map_handler(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 handler    = LD32(A_off_807CFE4 + map_number * 4);
+    /* ROM table of handler code addresses. */
+    u32 handler    = off_807CFE4[map_number];
     call_undernet_map_handler(handler);
 }
 
-/* Undernet_UnkFunction_807cfcc(r10 = toolkit) */
+/* Undernet_UnkFunction_807cfcc() */
 Next Undernet_UnkFunction_807cfcc(void) {
-    run_undernet_map_handler(G(Toolkit, R10));
+    run_undernet_map_handler();
     RETURN_TO_CALLER();
 }
 

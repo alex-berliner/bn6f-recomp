@@ -1449,7 +1449,7 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_ai_testMapGroupEventFlag(
     return get_ai_mode_for_map_group();
 }
 
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result;
+typedef struct { u32 flag_data; bool z, n; } call_TestEventFlag_result;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
 static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     R0 = r0;
@@ -1457,36 +1457,22 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Check the event flag associated with the current map group.
- *
- * ai_getAIModeForMapGroup_808D084 returns an AI mode index for the map group
- * (r10); that index selects a u16 flag id from a table at byte_808CF84, and
- * the flag is tested. Returns 1 when the flag is set, 0 otherwise.
- * The wrapper also returns the entry r7 unchanged (an output the original
- * leaves alone on every path, since it only pushes/pops it). */
-typedef struct {
-    u32 result;   /* -> r0: 1 if the map group's event flag is set, else 0 */
-    u32 r7;       /* -> r7: passed through unchanged */
-} MapGroupFlagCheck;
+/* Test the event flag assigned to the current map group's AI mode.
+ * The AI mode indexes a table of u16 event flag IDs.
+ * Returns 1 if that flag is set, 0 otherwise. */
+static u32 test_map_group_event_flag(void) {
+    u32 ai_mode = call_ai_getAIModeForMapGroup_808D084_ai_testMapGroupEventFlag();
+    u16 event_flag = byte_808CF84[ai_mode];
 
-static MapGroupFlagCheck test_map_group_event_flag(u32 r7) {
-    MapGroupFlagCheck out;
-
-    u32 mode = call_ai_getAIModeForMapGroup_808D084_ai_testMapGroupEventFlag();
-    u16 flag = LD16(A_byte_808CF84 + (mode << 1));
-
-    out.result = 0;
-    if (!call_TestEventFlag(flag).z)    /* TestEventFlag: Z clear when the flag is set */
-        out.result = 1;
-
-    out.r7 = r7;
-    return out;
+    if (!call_TestEventFlag(event_flag).z)    /* TestEventFlag: Z clear when the flag is set */
+        return 1;
+    return 0;
 }
 
 Next ai_testMapGroupEventFlag(void) {
-    MapGroupFlagCheck out = test_map_group_event_flag(R7);
-    R0 = out.result;
-    R7 = out.r7;
+    u32 saved_r7 = R7;
+    R0 = test_map_group_event_flag();
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

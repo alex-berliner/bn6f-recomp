@@ -1734,18 +1734,21 @@ Next copyWordsWrapper(void) {
 }
 
 /* ── sub_8006910 ── */
-/* Store 0x80 to the byte at byte_20081B0 and return it.
- * Also reports the address through *address so the adapter can set r1. */
-static u32 set_byte_20081B0_flag(u32 *address) {
-    *address = A_byte_20081B0;
-    ST8(A_byte_20081B0, 0x80);
-    return 0x80;
+/* Value written to the flag byte to mark the subsystem as busy. */
+enum { BUSY_FLAG_SET = 0x80 };
+
+/* Mark the subsystem as busy by setting the flag byte, and return the flag value.
+ * Also reports the flag's address through *flag_address so the adapter can pass it on. */
+static u32 set_busy_flag_byte(u32 *flag_address) {
+    *flag_address = A_byte_20081B0;
+    byte_20081B0 = BUSY_FLAG_SET; /* Busy flag byte */
+    return BUSY_FLAG_SET;
 }
 
 /* sub_8006910() -> r0 = 0x80, r1 = &byte_20081B0 (flags N/Z from r0) */
 Next sub_8006910(void) {
     u32 address = 0;
-    R0 = set_byte_20081B0_flag(&address);
+    R0 = set_busy_flag_byte(&address);
     R1 = address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -3065,11 +3068,12 @@ Next encryption_80070e6(void) {
 }
 
 /* ── set_flags32_20093A4 ── */
-/* Set the given bits in the global flags32 word (A_flags32_20093A4).
+/* Set the given bits in the global flags32 word.
  * The original's ORR also updates N/Z, but callers don't use them. */
 static void set_flags32_bits(u32 bits) {
-    u32 flags = LD32(A_flags32_20093A4);
-    ST32(A_flags32_20093A4, flags | bits);
+    /* The header declares no global for this flags word */
+    u32 flags = flags32_20093A4;
+    flags32_20093A4 = flags | bits;
 }
 
 /* set_flags32_20093A4(r0 = flags) -> void */
@@ -3079,11 +3083,10 @@ Next set_flags32_20093A4(void) {
 }
 
 /* ── clear_flags32_20093A4 ── */
-/* Clear the bits set in mask from the global flags32 word.
- * Equivalent to: flags32 &= ~mask; */
+/* Clear the bits set in mask from the global flags32 word. */
 void clear_flags32(u32 mask) {
-    u32 flags = LD32(A_flags32_20093A4);
-    ST32(A_flags32_20093A4, flags & ~mask);
+    u32 flags = flags32_20093A4;
+    flags32_20093A4 = flags & ~mask;
 }
 
 /* clear_flags32_20093A4(r0 = mask) -> void */
@@ -3093,9 +3096,10 @@ Next clear_flags32_20093A4(void) {
 }
 
 /* ── reset_flags32_20093A4 ── */
-/* Clear the 32-bit flag word at flags32_20093A4 (all event/state bits off). */
+/* Clear the 32-bit flag word (all event/state bits off). */
 static void reset_flags32(void) {
-    ST32(A_flags32_20093A4, 0);
+    /* Standalone 32-bit flag word, not in the bn6f header */
+    flags32_20093A4 = 0;
 }
 
 /* reset_flags32_20093A4: () -> void. Clears the flag word; no registers are returned. */
@@ -5185,28 +5189,29 @@ Next battle_stateCountdownTick_8007BD0(void) {
 
 /* ── eStruct200BC30_dispatchJumpOffset00_8007BF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result;
+typedef struct { u32 jump_offset; } call_eStruct200BC30_getJumpOffset00_result;
 /* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
 static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
     return (call_eStruct200BC30_getJumpOffset00_result){ R0 };
 }
 
-/* Mirrors the original's push/pop of lr: the adapter's RETURN_TO_CALLER returns to the caller, so no stack handling is needed. */
+/* Mirrors the original's push/pop of the return address: the adapter's RETURN_TO_CALLER returns to the caller, so no stack handling is needed. */
 
 /* Calls the handler whose Thumb code address is `target` (bit 0 set, as in the table). */
-static void call_code_address(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+void call_code_address(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(target);
 }
 
 /* Looks up the handler for the jump offset from eStruct200BC30_getJumpOffset00 and calls it.
  * The table holds byte offsets, so the offset is added to the table base unscaled.
  * Entries 0 and 3 point to battle_stepSubstateToState4_8007C14; entries 1 and 2 point to sub_8007C50.
- * Handlers may change r2, r3, r5-r12; the wrapper call leaves those values in place. */
+ * Handlers may change the other guest state; the wrapper call leaves those values in place. */
 static void dispatch_jump_offset00(void) {
-    u32 offset = call_eStruct200BC30_getJumpOffset00().r0;
-    u32 target = LD32(A_off_8007C04 + offset);
-    call_code_address(target);
+    u32 jump_offset = call_eStruct200BC30_getJumpOffset00().jump_offset;
+    /* Jump table of handler code addresses (read must stay, no header type covers it) */
+    u32 handler_address = off_8007C04[jump_offset / sizeof(*off_8007C04)];
+    call_code_address(handler_address);
 }
 
 /* eStruct200BC30_dispatchJumpOffset00_8007BF0: no register inputs read; returns to the caller. */

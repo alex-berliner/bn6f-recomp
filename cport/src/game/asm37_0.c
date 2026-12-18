@@ -186,14 +186,14 @@ Next copy_reverse7x7Grid(void) {
 }
 
 /* ── storeWorkByte_813B920 ── */
-/* Store a byte into the work buffer at 0x20096D8. r0 is the value;
- * r1 ends up holding the buffer address, as the original leaves it. */
-static void store_byte_20096D8(u32 value) {
-    ST8(A_byte_20096D8, value);
+/* Store a byte into the work buffer at 0x20096D8.
+ * The adapter leaves the buffer address in the scratch register, as the original does. */
+static void store_work_byte(u32 value) {
+    byte_20096D8 = value; /* Work buffer byte */
 }
 
 Next storeWorkByte_813B920(void) {
-    store_byte_20096D8(R0);
+    store_work_byte(R0);
     R1 = A_byte_20096D8;
     RETURN_TO_CALLER();
 }
@@ -283,11 +283,11 @@ Next navicust_clearPartIdFromGrid_813B9C4(void) {
 }
 
 /* ── getIndexedDataTable_813B9E0 ── */
-/* Look up entry `index` in the table of pointers to indexed data tables at off_813B9F0.
- * Each entry is a 32-bit pointer, so the byte offset is index * 4. */
+/* Look up entry `index` in the table of pointers to the indexed data tables
+ * (off_813B9F0). Each entry is a 32-bit pointer. */
 u32 get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index) {
-    u32 table = A_off_813B9F0;
-    return LD32(table + index * 4);
+    /* ROM table of pointers to the indexed data tables */
+    return off_813B9F0[index];
 }
 
 /* getIndexedDataTable_813B9E0(r0 = index) -> r0 = table pointer */
@@ -1923,7 +1923,7 @@ Next checkCurPETNaviStats1FIsOne_813C490(void) {
 
 /* ── battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_CheckKeyItem_result;
+typedef struct { u32 owned_flag, kept_a, kept_b, kept_c, kept_d, kept_e, kept_f; } call_CheckKeyItem_result;
 /* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
 static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
     R0 = r0;
@@ -1936,14 +1936,15 @@ static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
 
 /* Looks up the Beast Out AP/power entry for the key item's check result.
  * The key-item check returns a small index; each index selects a word in the
- * table at pt_813C4BC, which points to the three attack-data blocks. */
+ * table of pointers to the three attack-data blocks. */
 static u32 beast_out_ap_power_table_entry(void) {
-    u32 check_result = call_CheckKeyItem(KEY_ITEM_BEAST_OUT_PICK).r0;
-    u32 table_offset = check_result << 2;     /* one 32-bit pointer per index */
-    return LD32(A_pt_813C4BC + table_offset);
+    u32 key_item_owned = call_CheckKeyItem(KEY_ITEM_BEAST_OUT_PICK).owned_flag;
+    u32 table_offset = key_item_owned << 2;     /* one 32-bit pointer per index */
+    /* ROM table of Beast Out attack-data pointers */
+    return pt_813C4BC[table_offset / sizeof(*pt_813C4BC)];
 }
 
-/* battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 (r10, lr) -> r1 */
+/* battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 () -> handler pointer */
 Next battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
     R1 = beast_out_ap_power_table_entry();
     RETURN_TO_CALLER();
@@ -2096,10 +2097,13 @@ Next battleItems_countByType_813C584(void) {
 }
 
 /* ── beastAi_getAttackTypeAffinity_813C624 ── */
+/* Number of columns (bytes) in each row of the affinity table. */
+enum { AFFINITY_TABLE_COLUMNS = 7 };
+
 /* Affinity table: 8 rows of 7 bytes, one row per attack type, one byte per column. */
 static u8 attack_type_affinity(u32 row, u32 column) {
-    u32 index = row * 7 + column;
-    return LD8(A_byte_813C640 + index);
+    u32 index = row * AFFINITY_TABLE_COLUMNS + column;
+    return byte_813C640[index];
 }
 
 /* beastAi_getAttackTypeAffinity_813C624(r1 = column, r2 = row) -> r1 = affinity byte.

@@ -1015,17 +1015,19 @@ static void call_move_substate_handler(u32 handler, u32 substate, u32 battle_obj
     GUEST_CALL_ADDR(handler);
 }
 
-/* Runs the handler for this battle object's current move substate. */
-static void dispatch_move_substate(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+/* Runs the handler for this battle object's current move substate.
+ * The object is passed both as a typed pointer and as its guest address,
+ * because the handler is entered with the address. */
+static void dispatch_move_substate(BattleObject *battle_object, u32 battle_object_addr) {
     u32 substate = battle_object->MoveSubState;
-    u32 handler = LD32(A_off_80178C8 + substate);
+    /* Move substate handler table */
+    u32 handler = off_80178C8[substate / sizeof(*off_80178C8)];
     call_move_substate_handler(handler, substate, battle_object_addr);
 }
 
 /* battleObject_dispatchMoveSubState_80178B6: r5 = battle object. Returns to the caller after the handler runs. */
 Next battleObject_dispatchMoveSubState_80178B6(void) {
-    dispatch_move_substate(R5);
+    dispatch_move_substate(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

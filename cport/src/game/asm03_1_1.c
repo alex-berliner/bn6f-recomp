@@ -2276,10 +2276,11 @@ Next initStateBlock_803C352(void) {
 }
 
 /* ── sub_803C3E0 ── */
-/* Read the status byte at 0x2006772 (the word at 0x2006770, offset +2).
+/* Read the flag byte at the end of the word at 0x2006770 (offset +2).
  * Callers test the returned value for zero. */
 static u32 read_status_byte(void) {
-    return LD8(A_byte_2006772);
+    /* No header global or member covers byte_2006772 */
+    return byte_2006772;
 }
 
 /* sub_803C3E0(-> r0 = status byte, N/Z set from it) */
@@ -3972,10 +3973,11 @@ Next link_getModeSelector_803DD30(void) {
 }
 
 /* ── setFlag_200A284_803DE5C ── */
-/* Sets the 32-bit word at unk_200A284 to 1. The original's push/pop of LR is
- * replaced by the adapter's RETURN_TO_CALLER(). */
+/* Sets the 32-bit flag word at unk_200A284 to 1. The original's push/pop of the
+ * return address is replaced by the adapter's RETURN_TO_CALLER(). */
 static void set_unk_200A284_to_one(void) {
-    ST32(A_unk_200A284, 1);
+    /* Bare EWRAM flag word, no bn6f global */
+    unk_200A284 = 1;
 }
 
 /* setFlag_200A284_803DE5C: no register inputs or outputs. */
@@ -4317,16 +4319,22 @@ Next init_eStartScreenAnimationControl200B1A0_2(void) {
 }
 
 /* ── startScreen_IsTitleAnimationFinished_803E928 ── */
+/* State value at which the title animation counts as finished. */
+enum {
+    TITLE_ANIMATION_FINISHED_STATE = 2
+};
+
 /* Title animation state byte, read from the start screen control block. */
 static u32 read_title_animation_state(void) {
-    return LD8(A_eStartScreenAnimationControl200B1A0);
+    /* Start screen animation control state byte */
+    return eStartScreenAnimationControl200B1A0;
 }
 
-/* startScreen_IsTitleAnimationFinished_803E928: compares the title animation state with 2.
- * Sets N/Z as CMP state, 2 would. Returns to lr. */
+/* startScreen_IsTitleAnimationFinished_803E928: compares the title animation state with the
+ * finished state. Sets N/Z as the comparison would. Returns to the caller. */
 Next startScreen_IsTitleAnimationFinished_803E928(void) {
     R0 = read_title_animation_state();
-    SET_FLAGS_CMP(R0, 2);
+    SET_FLAGS_CMP(R0, TITLE_ANIMATION_FINISHED_STATE);
     RETURN_TO_CALLER();
 }
 
@@ -4717,7 +4725,7 @@ static inline void call_battle_clearScratchBuffers_803EFCC(void) {
     clear_scratch_buffers();
 }
 
-typedef struct { u32 r2, r3; bool z, n, c, v; } call_ZeroFillByHalfword_result_sub_803EA98;
+typedef struct { u32 leftover_a, leftover_b; bool z, n, c, v; } call_ZeroFillByHalfword_result_sub_803EA98;
 /* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
 static inline call_ZeroFillByHalfword_result_sub_803EA98 call_ZeroFillByHalfword_sub_803EA98(u32 r0, u32 r1) {
     R0 = r0;
@@ -4734,7 +4742,8 @@ static inline call_ZeroFillByHalfword_result_sub_803EA98 call_ZeroFillByHalfword
 static void init_battle_scratch_state(void) {
     call_battle_clearScratchBuffers_803EFCC();
     call_ZeroFillByHalfword_sub_803EA98(A_eStruct200F360, SCRATCH_STRUCT_HALFWORDS);
-    ST32(A_dword_200F444, DWORD_200F444_INIT_VALUE);
+    /* Dword_200F444 has no declared global in the header */
+    dword_200F444 = DWORD_200F444_INIT_VALUE;
 }
 
 /* battle_resetScratchBuffersAndState_803EA98: no arguments, no results. */
@@ -5150,10 +5159,10 @@ Next clear_e200AD04(void) {
 }
 
 /* ── setByte_200AD04_803F4EC ── */
-/* Store the low byte of value at word_200AD04 (strb r0, [r1]).
- * Returns the address written, which the original leaves in r1. */
+/* Store the low byte of the value into the global byte variable word_200AD04.
+ * Returns the address written, which the original leaves in the output register. */
 static u32 store_byte_word_200AD04(u8 value) {
-    ST8(A_word_200AD04, value);
+    word_200AD04 = value; /* Single global byte in IWRAM */
     return A_word_200AD04;
 }
 
@@ -5164,43 +5173,49 @@ Next setByte_200AD04_803F4EC(void) {
 }
 
 /* ── sub_803F500 ── */
-/* Stores 0xB4 into the halfword at word_200AD06 (word_200AD04 + 2).
+/* Frames the timer is set to: 3 seconds at 60 fps. */
+enum {
+    TIMER_RESET_FRAMES = 180
+};
+
+/* Sets the timer halfword at word_200AD06 (word_200AD04 + 2) to 3 seconds.
  * Takes no arguments and returns nothing. */
-static void store_b4_to_word_200AD06(void) {
-    ST16(A_word_200AD06, 0xB4);
+static void reset_timer_to_180_frames(void) {
+    /* The header declares no variable or member for this timer halfword */
+    word_200AD06 = TIMER_RESET_FRAMES;
 }
 
-/* sub_803F500: no inputs or outputs; clobbers r0, r1 and the flags. */
+/* sub_803F500: no inputs or outputs; clobbers the flags and two scratch registers. */
 Next sub_803F500(void) {
-    store_b4_to_word_200AD06();
+    reset_timer_to_180_frames();
     RETURN_TO_CALLER();
 }
 
 /* ── notZero_eByte200AD04 ── */
-/* Returns the byte at word_200AD04 (the original leaves it in r0 and sets Z/N from it). */
-static u32 read_byte_200AD04(void) {
-    return LD8(A_word_200AD04);
+/* Returns the byte at word_200AD04 (the caller branches on it being zero or not). */
+static u32 read_event_byte_200AD04(void) {
+    return word_200AD04; /* Event/state byte at 0x200AD04 */
 }
 
-/* notZero_eByte200AD04: returns with r1 = &word_200AD04, r0 = the byte there,
- * and N/Z flags set from r0. */
+/* notZero_eByte200AD04: leaves the address of word_200AD04 in R1, the byte there in R0,
+ * and sets the N/Z flags from that byte. */
 Next notZero_eByte200AD04(void) {
     R1 = A_word_200AD04;
-    R0 = read_byte_200AD04();
+    R0 = read_event_byte_200AD04();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── tickCountdownGate_803F530 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_notZero_eByte200AD04_result_tickCountdownGate_803F530;
+typedef struct { u32 value, address; bool z, n; } call_notZero_eByte200AD04_result_tickCountdownGate_803F530;
 /* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
 static inline call_notZero_eByte200AD04_result_tickCountdownGate_803F530 call_notZero_eByte200AD04_tickCountdownGate_803F530(void) {
     GUEST_CALL(notZero_eByte200AD04);
     return (call_notZero_eByte200AD04_result_tickCountdownGate_803F530){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530;
+typedef struct { u32 out2, out3, flushValue, out5, gateResult, out7, out8, out9, out10, out11, out12; bool z, n; } call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530;
 /* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
 static inline call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530 call_battle_getLinkStateCode_803F560_tickCountdownGate_803F530(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -5213,7 +5228,7 @@ static inline call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F
     return (call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1; } call_setByte_200AD04_803F4EC_result_tickCountdownGate_803F530;
+typedef struct { u32 varAddress; } call_setByte_200AD04_803F4EC_result_tickCountdownGate_803F530;
 /* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
 static inline call_setByte_200AD04_803F4EC_result_tickCountdownGate_803F530 call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(u32 r0) {
     R0 = r0;
@@ -5222,29 +5237,30 @@ static inline call_setByte_200AD04_803F4EC_result_tickCountdownGate_803F530 call
 }
 
 /* tickCountdownGate_803F530 (0x0803F530): decrements a countdown while the
- * link state is non-zero. Returns the value the original's final tst r6, r6
+ * link state is non-zero. Returns the value the original's final test
  * examines (0 sets Z, nonzero sets N/NZ). */
-static u32 tick_countdown_gate(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+static u32 tick_countdown_gate(u32 contextA, u32 contextB, u32 contextC, u32 contextD, u32 contextE) {
     /* Nothing to do while the gate byte at 200AD04 is zero. */
     if (call_notZero_eByte200AD04_tickCountdownGate_803F530().z)
         return 0;
 
-    /* Query the link state code with r4 = 1. */
+    /* Query the link state code with mode 1. */
     call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530 link =
-        call_battle_getLinkStateCode_803F560_tickCountdownGate_803F530(1, r5, r8, r9, r11, r12);
+        call_battle_getLinkStateCode_803F560_tickCountdownGate_803F530(1, contextA, contextB, contextC, contextD, contextE);
     if (link.z) {
-        /* Link state code is zero: flush the byte, passing the callee's r4. */
-        call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(link.r4);
-        return link.r6;
+        /* Link state code is zero: flush the byte with the value the link query left. */
+        call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(link.flushValue);
+        return link.gateResult;
     }
 
     /* Otherwise count the halfword at 200AD06 down by one. */
-    u32 remaining = (u32)LD16(A_word_200AD06) - 1;
-    ST16(A_word_200AD06, remaining);
+    /* Gate countdown halfword */
+    u32 remaining = (u32)word_200AD06 - 1;
+    word_200AD06 = remaining;
     if (remaining != 0)
-        return 1;   /* Still counting: the original leaves r6 = 1. */
+        return 1;   /* Still counting. */
 
-    /* Countdown finished: flush the byte with r4 = 0. */
+    /* Countdown finished: clear the gate byte. */
     call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(0);
     return 0;
 }
@@ -5816,7 +5832,7 @@ Next save_BackupToGamePakWithRetry_803FAB4(void) {
 
 /* ── rng_FillSeedBuffer_803FAEE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7; } call_GetRNG_result;
+typedef struct { u32 value, preserved; } call_GetRNG_result;
 /* register form: generated wrapper: GetRNG has no typed C interface yet */
 static inline call_GetRNG_result call_GetRNG(void) {
     GUEST_CALL(GetRNG);
@@ -5826,14 +5842,14 @@ static inline call_GetRNG_result call_GetRNG(void) {
 #define SEED_BUFFER_SIZE 0x80
 
 /* Fill the first 0x80 bytes of the save work buffer with random words.
- * caller_r7 is handed back unchanged: the original saves and restores r7, while
- * GetRNG reports r7 as one of its results. */
-static u32 fill_seed_buffer(u32 caller_r7) {
-    for (s32 offset = 0; offset < SEED_BUFFER_SIZE; offset += 4) {
-        u32 random = call_GetRNG().r0;
-        ST32(A_eSaveWorkBuffer + offset, random);
+ * The caller's value is handed back unchanged: the original saves and restores it,
+ * while GetRNG also reports that value as one of its results. */
+static u32 fill_seed_buffer(u32 caller_value) {
+    for (s32 offset = 0; offset < SEED_BUFFER_SIZE; offset += sizeof(u32)) {
+        u32 random = call_GetRNG().value;
+        eSaveWorkBuffer[offset / sizeof(*eSaveWorkBuffer)] = random;
     }
-    return caller_r7;
+    return caller_value;
 }
 
 /* rng_FillSeedBuffer_803FAEE() -> r7 (unchanged) */

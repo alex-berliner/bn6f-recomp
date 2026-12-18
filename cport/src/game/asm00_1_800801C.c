@@ -1403,18 +1403,18 @@ static void call_state_handler_battle_dispatchStateUpdate(u32 stateOffset, u32 h
 }
 
 /* Run this frame's update for the current battle state (defeat sequence,
- * link battle intro wait, and so on). The state byte at +2 is already a byte
+ * link battle intro wait, and so on). The state phase byte is already a byte
  * offset into the handler table (0, 4, 8, 12). */
-static void dispatch_battle_state_update(u32 battleState) {
-    u32 stateOffset = LD8(battleState + 2);
-    u32 handler = LD32(A_off_8008E90 + stateOffset);
+static void dispatch_battle_state_update(BattleState *battleState) {
+    u32 stateOffset = battleState->StatePhase;
+    u32 handler = off_8008E90[stateOffset / sizeof(*off_8008E90)]; /* State handler table of code addresses */
 
     call_state_handler_battle_dispatchStateUpdate(stateOffset, handler);
 }
 
 /* battle_dispatchStateUpdate(r5 = battle state) */
 Next battle_dispatchStateUpdate(void) {
-    dispatch_battle_state_update(R5);
+    dispatch_battle_state_update(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4648,14 +4648,14 @@ Next fifo_pushRecord16_8009FF8(void) {
 
 /* ── fifo_resetWriteCounter_800A01C ── */
 /* Clear the FIFO write counter at byte_3000EA8. Returns 0, the value the
- * original leaves in r0 (its mov r0, #0). */
+ * original leaves behind (its mov of #0). */
 u32 fifo_clearWriteCounter(void) {
-    ST32(A_byte_3000EA8, 0);
+    byte_3000EA8 = 0;
     return 0;
 }
 
 /* fifo_resetWriteCounter_800A01C(lr) -> nz
- * Sets the flags from the returned 0 (Z set, N clear), as the original's mov r0, #0 does. */
+ * Sets the flags from the returned 0 (Z set, N clear), as the original's mov of #0 does. */
 Next fifo_resetWriteCounter_800A01C(void) {
     R0 = fifo_clearWriteCounter();
     SET_FLAGS_NZ(R0);
@@ -6398,21 +6398,18 @@ static inline u32 call_battle_getStateByte0d_800A7E2_battle_getLoserEffectTimer(
     return battle_player_side(A_eToolkit);
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result;
-/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return (call_GetBattleNaviStatsByte_result){ R0, R6 };
-}
+u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
+
+enum {
+    NAVI_STATS_LOSER_EFFECT_INDEX_OFFSET = 0x29  /* NaviStats byte that indexes the loser effect timer table */
+};
 
 /* Timer for the loser effect: index a per-stat table at byte_800A8C8 with the
  * byte that GetBattleNaviStatsByte returns for the battle state. */
 static u32 loser_effect_timer(void) {
-    u32 battleStateIndex = call_battle_getStateByte0d_800A7E2_battle_getLoserEffectTimer();
-    u32 naviStatByte = call_GetBattleNaviStatsByte(battleStateIndex, 0x29).r0;
-    return LD8(naviStatByte + A_byte_800A8C8);
+    u32 alliance = call_battle_getStateByte0d_800A7E2_battle_getLoserEffectTimer();
+    u32 timerIndex = get_navi_stats_byte_GetBattleNaviStatsByte(alliance, NAVI_STATS_LOSER_EFFECT_INDEX_OFFSET);
+    return byte_800A8C8[timerIndex];
 }
 
 /* battle_getLoserEffectTimer() -> r0 = timer byte, r1 = table address.
@@ -8628,8 +8625,8 @@ Next battle_restoreLinkResultRecords_800B444(void) {
 /* ── battle_resetLinkSyncFlags_800B460 ── */
 /* Clear the two link-sync words: the transfer buffer head and dword_203F5A0. */
 void battle_resetLinkSyncFlags(void) {
-    ST32(A_battleLinkTransferBuffer, 0);
-    ST32(A_dword_203F5A0, 0);
+    battleLinkTransferBuffer = 0; /* Link transfer buffer head */
+    dword_203F5A0 = 0;            /* Link sync word */
 }
 
 /* battle_resetLinkSyncFlags_800B460(lr) -> no registers */
@@ -8644,15 +8641,15 @@ Next battle_resetLinkSyncFlags_800B460(void) {
  * so the caller-visible compare is recorded as `cmp_lhs` vs `id`. */
 typedef struct {
     u32 matched;    /* TRUE if both tracked IDs equal the argument */
-    u32 link_id;    /* value of battleLinkTransferBuffer (r1) */
-    u32 tracked_id; /* value of dword_203F5A0 (r2) */
+    u32 link_id;    /* value of battleLinkTransferBuffer */
+    u32 tracked_id; /* value of dword_203F5A0 */
     u32 cmp_lhs;    /* left operand of the last compare: link_id if it differed, else tracked_id */
 } TrackedIdMatch;
 
 static TrackedIdMatch match_tracked_ids(u32 id) {
     TrackedIdMatch m;
-    m.link_id = LD32(A_battleLinkTransferBuffer);
-    m.tracked_id = LD32(A_dword_203F5A0);
+    m.link_id = battleLinkTransferBuffer;
+    m.tracked_id = dword_203F5A0;
     m.matched = FALSE;
 
     if (m.link_id != id) {
@@ -8667,7 +8664,7 @@ static TrackedIdMatch match_tracked_ids(u32 id) {
     return m;
 }
 
-/* battle_doBothTrackedIdsMatch_800B46C(r0 = id) -> r0 = TRUE/FALSE, r1, r2, r3 = id, V from the last compare */
+/* battle_doBothTrackedIdsMatch_800B46C(id) -> TRUE/FALSE, link id, tracked id, id, V from the last compare */
 Next battle_doBothTrackedIdsMatch_800B46C(void) {
     u32 id = R0;
     TrackedIdMatch m = match_tracked_ids(id);
@@ -8778,10 +8775,11 @@ Next eStruct200A008_getUnk04(void) {
 }
 
 /* ── eStruct200A008_setUnk06 ── */
-/* Store a halfword into the field at word_200A00E in the eOWPlayerObject block.
- * eOWPlayerObjectEnd is the base address; the field sits at +0x6. */
+/* Store a halfword into the field at offset 0x6 of the fixed overworld struct
+ * at 0x200A008 (its end marker is eOWPlayerObjectEnd).
+ * no struct: the header has no member for this field, so the labeled address is kept. */
 static void set_ow_player_object_field06(u16 value) {
-    ST16(A_eOWPlayerObjectEnd + (A_word_200A00E - 0x200A008), value);
+    word_200A00E = value;
 }
 
 /* eStruct200A008_setUnk06(r0 = value) -> nothing (clobbers r1) */
@@ -8791,10 +8789,11 @@ Next eStruct200A008_setUnk06(void) {
 }
 
 /* ── eStruct200A008_getUnk06 ── */
-/* Reads the halfword at the unk06 field of the OW player object-end block.
- * The field address is A_word_200A00E, which sits 6 bytes past 200A008. */
+/* Reads the halfword at the unk06 field of the OW player object-end block
+ * (the address is A_word_200A00E, 6 bytes past 200A008). */
 u32 read_ow_player_unk06(void) {
-    return LD16(A_eOWPlayerObjectEnd + (A_word_200A00E - 0x200A008));
+    /* No member is named at offset 6 of the block at 0x200A008 */
+    return word_200A00E;
 }
 
 /* eStruct200A008_getUnk06: returns the halfword in r0 (r1 is clobbered). */
@@ -8897,10 +8896,16 @@ Next battle_scanPendingEventFlags_800B6F2(void) {
 }
 
 /* ── sub_800B75A ── */
-/* Clears the byte at 0x0203C960 to 0xFF (the "none" value).
+/* The "none" value for the cancel-request byte. */
+enum {
+    CANCEL_REQUEST_NONE = 0xFF
+};
+
+/* Clears the cancel-request byte to the "none" value.
  * Called from sub_800B75A; the original clobbers r0 and r1 only. */
-static void clear_byte_203C960(void) {
-    ST8(A_byte_203C960, 0xFF);
+static void clear_cancel_request_byte(void) {
+    /* Byte_203C960 is not a declared global in the header */
+    byte_203C960 = CANCEL_REQUEST_NONE;
 }
 
 /* sub_800B75A: 0800B75A-0800B762 THUMB, bn6f asm00_1.s:19817
@@ -8909,7 +8914,7 @@ static void clear_byte_203C960(void) {
  * clobbers (unused by callers): nz r0 r1
  * preserved: - */
 Next sub_800B75A(void) {
-    clear_byte_203C960();
+    clear_cancel_request_byte();
     RETURN_TO_CALLER();
 }
 

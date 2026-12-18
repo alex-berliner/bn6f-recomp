@@ -7960,7 +7960,7 @@ Next chip_renderListEntry(void) {
 
 /* ── chip_queueFourDigitGlyphTransfers_801EA34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34;
+typedef struct { u32 scratchA, queueWritePtr, queueEntryPtr, queueEndPtr, queueCount; } call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34 call_QueueEightWordAlignedGFXTransfer_sub_801EA34(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -7970,16 +7970,19 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34 call_Queu
     return (call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34){ R3, R4, R5, R6, R7 };
 }
 
-#define DIGIT_COUNT    4      /* nibbles taken from the packed value */
-#define TILE_BYTES     0x20   /* one 8x8 4bpp tile */
-#define TILE_ROW_BYTES 0x80   /* VRAM offset from a digit's top tile to its bottom tile */
+#define DIGIT_COUNT            4      /* nibbles taken from the packed value */
+#define DIGIT_NIBBLE_MASK      0xF    /* one digit per nibble */
+#define GLYPH_TABLE_ENTRY_SIZE 4      /* each table entry is a 32-bit glyph graphics pointer */
+#define TILE_BYTES             0x20   /* one 8x8 4bpp tile */
+#define TILE_ROW_BYTES         0x80   /* VRAM offset from a digit's top tile to its bottom tile */
 
 /* Queue the graphics for a four-digit number packed one digit per nibble.
  * Each digit is two tiles (top and bottom). The lowest digit goes at `dest`,
  * and each higher digit goes one tile to the left. */
 void queue_four_digit_gfx(u32 dest, u32 packed_digits) {
     for (int i = 0; i < DIGIT_COUNT; i++) {
-        u32 glyph = LD32(A_fourDigitGlyphGfxTable_801FD90 + (packed_digits & 0xF) * 4);
+        /* ROM table of digit glyph graphics pointers */
+        u32 glyph = fourDigitGlyphGfxTable_801FD90[(packed_digits & DIGIT_NIBBLE_MASK)];
 
         call_QueueEightWordAlignedGFXTransfer_sub_801EA34(glyph, dest, TILE_BYTES);
         call_QueueEightWordAlignedGFXTransfer_sub_801EA34(glyph + TILE_BYTES, dest + TILE_ROW_BYTES, TILE_BYTES);

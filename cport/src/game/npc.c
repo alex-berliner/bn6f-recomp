@@ -374,7 +374,7 @@ Next npc_waitMysteryDataTaken_809eaa0(void) {
 
 /* ── npc_inChatbox_809EADA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_sprite_update_result;
+typedef struct { u32 scratch_value, area_param, sprite_value, object; bool carry, overflow; } call_sprite_update_result;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result call_sprite_update(u32 r5) {
     R5 = r5;
@@ -382,7 +382,7 @@ static inline call_sprite_update_result call_sprite_update(u32 r5) {
     return (call_sprite_update_result){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r5, r10, r11; } call_npc_createInteractionAreas_809F526_result;
+typedef struct { u32 area_value, range_value, object, toolkit, extra_value; } call_npc_createInteractionAreas_809F526_result;
 /* register form: generated wrapper: npc_createInteractionAreas_809F526 has no typed C interface yet */
 static inline call_npc_createInteractionAreas_809F526_result call_npc_createInteractionAreas_809F526(u32 r3, u32 r5) {
     R3 = r3;
@@ -391,12 +391,10 @@ static inline call_npc_createInteractionAreas_809F526_result call_npc_createInte
     return (call_npc_createInteractionAreas_809F526_result){ R2, R3, R5, R10, R11 };
 }
 
-typedef struct { u32 r3; } call_recordCapsule_809F922_result;
-/* register form: generated wrapper: recordCapsule_809F922 has no typed C interface yet */
-static inline call_recordCapsule_809F922_result call_recordCapsule_809F922(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(recordCapsule_809F922);
-    return (call_recordCapsule_809F922_result){ R3 };
+void record_capsule(u32 value);
+/* generated wrapper: recordCapsule_809F922 calls its typed function record_capsule directly (C values, no guest registers) */
+static inline void call_recordCapsule_809F922(u32 value) {
+    record_capsule(value);
 }
 
 /* Chatbox NPC per-frame update: runs the handler for the current action,
@@ -404,33 +402,36 @@ static inline call_recordCapsule_809F922_result call_recordCapsule_809F922(u32 r
  * the object's flag 0x40 is set. */
 
 /* Calls the action handler whose code address comes from the table at
- * A_off_809EAFC (the original's mov lr, pc; bx r7). The handler is expected
- * to leave the NPC object in r5 unchanged. */
+ * A_off_809EAFC. The handler is expected to leave the NPC object unchanged. */
 static void call_chatbox_action(u32 handler, u32 action_index, u32 npc) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = action_index;
     R5 = npc;
     GUEST_CALL_ADDR(handler);
 }
 
-static void npc_inChatbox_update(u32 npc) {
-    u32 action_index = LD8(npc + oOverworldNPCObject_CurAction);
-    u32 handler = LD32(A_off_809EAFC + action_index);
-    call_chatbox_action(handler, action_index, npc);
+/* npc and npc_addr are the same NPC object: the struct view and the address
+ * the callees take. Returns the object address as the last callees left it. */
+static u32 npc_inChatbox_update(OverworldNPCObject *npc, u32 npc_addr) {
+    u32 action_index = npc->CurAction;
+    u32 handler = off_809EAFC[action_index / sizeof(*off_809EAFC)]; /* Action handler table */
+    call_chatbox_action(handler, action_index, npc_addr);
 
-    /* sprite_update leaves its r3/r5 results in registers the next call needs. */
-    call_sprite_update_result sprite = call_sprite_update(npc);
+    /* The interaction areas take a value that the sprite update leaves behind. */
+    call_sprite_update_result sprite = call_sprite_update(npc_addr);
     call_npc_createInteractionAreas_809F526_result areas =
-        call_npc_createInteractionAreas_809F526(sprite.r3, sprite.r5);
+        call_npc_createInteractionAreas_809F526(sprite.area_param, sprite.object);
 
     /* Record a capsule only when flag 0x40 is set in UnkFlags_60. */
-    u32 obj = areas.r5;
-    if (LD32(obj + oOverworldNPCObject_UnkFlags_60) & OW_NPC_UNK_FLAGS_60_0x40)
-        call_recordCapsule_809F922(obj);
+    u32 object_addr = areas.object;
+    if (npc->UnkFlags_60 & OW_NPC_UNK_FLAGS_60_0x40)
+        call_recordCapsule_809F922(object_addr);
+
+    return object_addr;
 }
 
 /* npc_inChatbox_809EADA(r5 = OverworldNPCObject) */
 Next npc_inChatbox_809EADA(void) {
-    npc_inChatbox_update(R5);
+    R5 = npc_inChatbox_update(G(OverworldNPCObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -438,23 +439,23 @@ Next npc_inChatbox_809EADA(void) {
 /* Call a guest function through a code address.
  * register form: the callee reads r3, r5, r10 and leaves results in r5, r10, r11,
  * so those registers must stay as they are across the call. */
-static void call_action_handler(u32 handler) {
+void call_action_handler(u32 handler) {
     GUEST_CALL_ADDR(handler);
 }
 
 /* Run the current chatbox action of an overworld NPC.
  * The NPC's movement flag (0 or 4) indexes a two-entry table:
  * 0 = init handler, 4 = wait-for-close handler. */
-static void npc_inChatbox_run_current_action(u32 npc_addr) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static void npc_inChatbox_run_current_action(OverworldNPCObject *npc) {
     u32 flag = npc->MovementFlag_0a;
-    u32 handler = LD32(A_off_809EB14 + flag);
+    /* Table of chatbox action handlers, indexed by the movement flag */
+    u32 handler = off_809EB14[flag / sizeof(*off_809EB14)];
     call_action_handler(handler);
 }
 
 /* npc_inChatbox_curAction_809EB04(r3, r5 = NPC object, r10) -> r5, r10, r11 */
 Next npc_inChatbox_curAction_809EB04(void) {
-    npc_inChatbox_run_current_action(R5);
+    npc_inChatbox_run_current_action(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1458,23 +1459,28 @@ Next NPCCommand_remove_shadow(void) {
 
 /* ── NPCCommand_set_sprite_to_cur_pet_navi ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_NPCCommand_set_sprite_to_cur_pet_navi;
+typedef struct { u32 navi, game_state; } call_GetCurPETNavi_result_NPCCommand_set_sprite_to_cur_pet_navi;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_NPCCommand_set_sprite_to_cur_pet_navi call_GetCurPETNavi_NPCCommand_set_sprite_to_cur_pet_navi(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_NPCCommand_set_sprite_to_cur_pet_navi){ R0, R3 };
 }
 
+/* Sprite category value that selects the NPC sprite set. */
+enum {
+    NPC_SPRITE_CATEGORY_NPC_SET = 0x18
+};
+
 /* Give an overworld NPC the sprite of the player's current pet Navi:
  * look up which Navi is in the PET, translate it to an NPC sprite id,
- * store the sprite and its category (0x18 = NPC sprite set), clear the
+ * store the sprite and its category (NPC sprite set), clear the
  * shadow flag so a fresh shadow gets attached, and bump the command counter. */
 static u32 set_npc_sprite_to_cur_pet_navi(OverworldNPCObject *npc, u32 counter) {
-    u32 navi = call_GetCurPETNavi_NPCCommand_set_sprite_to_cur_pet_navi().r0;   /* r3 result unused; r10 read by the callee */
+    u32 cur_navi = call_GetCurPETNavi_NPCCommand_set_sprite_to_cur_pet_navi().navi;   /* game state result unused */
 
-    u32 sprite = LD8(A_PETNaviToNPCSpriteTable + navi);
+    u32 sprite = PETNaviToNPCSpriteTable[cur_navi];   /* Navi -> NPC sprite table (ROM) */
     npc->NPCSprite = sprite;
-    npc->NPCSpriteCategory = 0x18;
+    npc->NPCSpriteCategory = NPC_SPRITE_CATEGORY_NPC_SET;
 
     /* detach any existing shadow from the NPC */
     u32 flags = npc->UnkFlags_60;
@@ -3011,7 +3017,7 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
 /* Record a capsule value in the next free slot of a 16-entry table at byte_2000210.
  * The table holds a count byte followed by 32-bit entries at +0x10. Does nothing if
  * the event flag is already set or the table is full. */
-static void record_capsule(u32 value) {
+void record_capsule(u32 value) {
     /* TestEventFlagFromImmediate(flag 0x17, index 8): Z set means the flag is not set */
     if (!call_TestEventFlagFromImmediate(0x17, 8).z)
         return;

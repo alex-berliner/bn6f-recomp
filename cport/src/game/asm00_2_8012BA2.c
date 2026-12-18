@@ -3590,7 +3590,8 @@ Next battle_applyNaviStatDamageTick_8013FF8(void) {
 /* Index into CurPETNaviToNaviStatsIndexTable for the given PET navi.
  * Megaman maps to stats index 0; every other navi maps to index 1. */
 u32 get_navi_stats_index(u32 pet_navi) {
-    return LD8(A_CurPETNaviToNaviStatsIndexTable + pet_navi);
+    /* ROM byte table indexed by PET navi (bn6f declares no typed array for it) */
+    return CurPETNaviToNaviStatsIndexTable[pet_navi];
 }
 
 /* GetNaviStatsIndexGivenCurPETNavi(r0 = pet navi) -> r0 = stats index */
@@ -3766,31 +3767,31 @@ Next getCurNaviStatTier_8014150(void) {
 }
 
 /* ── battle_applyNaviStatTableEntry_8014178 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result;
-/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return (call_GetBattleNaviStatsByte_result){ R0, R6 };
-}
+/* Typed function of GetBattleNaviStatsByte: returns the stat byte. */
+u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
 
+/* generated wrapper of the game function it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battle_setEnemyCountFromNaviStats_801DF8C has no typed C interface yet */
 static inline void call_battle_setEnemyCountFromNaviStats_801DF8C(u32 r0) {
     R0 = r0;
     GUEST_CALL(battle_setEnemyCountFromNaviStats_801DF8C);
 }
 
+enum {
+    NAVI_STAT_SLOT_KIND = 8,      /* NaviStats offset read for both stat slots */
+    ENEMY_COUNT_TABLE_COLUMNS = 3 /* row width of the enemy count table */
+};
+
 /* Looks up the enemy count for the current Navi stat pair in a 3-column table
  * and passes it to battle_setEnemyCountFromNaviStats_801DF8C.
- * Index = stat1 * 3 + stat0, where stat0 = GetBattleNaviStatsByte(0, 8)
- * and stat1 = GetBattleNaviStatsByte(1, 8). */
+ * Index = row_stat * 3 + column_stat, where column_stat is the stat byte of
+ * side 0 and row_stat the stat byte of side 1. */
 void apply_navi_stat_table_entry(void) {
-    u32 first_stat = call_GetBattleNaviStatsByte(0, 8).r0;
-    u32 second_stat = call_GetBattleNaviStatsByte(1, 8).r0;
-    u32 table_index = second_stat * 3 + first_stat;
-    u32 enemy_count = LD8(A_byte_80141A0 + table_index);
+    u32 column_stat = get_navi_stats_byte_GetBattleNaviStatsByte(0, NAVI_STAT_SLOT_KIND);
+    u32 row_stat = get_navi_stats_byte_GetBattleNaviStatsByte(1, NAVI_STAT_SLOT_KIND);
+    u32 table_index = row_stat * ENEMY_COUNT_TABLE_COLUMNS + column_stat;
+    /* ROM table of enemy counts (0x10/0x20/0x40), bn6f has no typed array for it */
+    u32 enemy_count = byte_80141A0[table_index];
     call_battle_setEnemyCountFromNaviStats_801DF8C(enemy_count);
 }
 
@@ -4727,7 +4728,7 @@ Next battle_beginTurnOpenProcess_80144C0(void) {
 
 /* ── sub_8014536 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; bool v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8014536;
+typedef struct { u32 stat_value, scratch; bool overflow; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8014536;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8014536 call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8014536(u32 r1, u32 r5) {
     R1 = r1;
@@ -4738,16 +4739,21 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80
 
 /* Calls a handler through its jump-table code address. The handler reads and
  * writes the guest registers (r4, r5, r10 in; r3, r5, r6, r8-r12 out) directly. */
-static void run_guest_handler(u32 handler_addr) { /* register form: calls through a guest code address (noted by the tool) */
+void run_guest_handler(u32 handler_addr) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(handler_addr);
 }
 
-/* Looks up the AI handler for this object's alliance and runs it.
- * The original's ldr of AIDataPtr into r6 is dropped: the wrapper call
- * overwrites r6 and the caller's r6 is restored by the adapter. */
+enum {
+    NAVI_STAT_TRANSFORMATION = 0x2C /* navi stat byte that selects the AI handler */
+};
+
+/* Reads the transformation stat for this battle object's side and runs the
+ * matching AI handler. The original also loads the AI data pointer here, but
+ * that value is overwritten by the stat getter before any use. */
 static void run_object_ai_handler(u32 battle_object) {
-    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8014536(0x2C, battle_object).r0;
-    u32 handler = LD32(A_JumpTable8014550 + (alliance << 2));
+    u32 transformation = call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8014536(NAVI_STAT_TRANSFORMATION, battle_object).stat_value;
+    /* ROM jump table of AI handler code addresses, one word per transformation. */
+    u32 handler = JumpTable8014550[transformation];
     run_guest_handler(handler);
 }
 
@@ -10798,7 +10804,7 @@ Next panelFlagCheck_8015D80(void) {
 
 /* ── GetRandomRelativePanelFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call__GetRandomRelativePanelFiltered_result;
+typedef struct { u32 panel_x, panel_y, required_flags, forbidden_flags, scratch; bool z, n, c, v; } call__GetRandomRelativePanelFiltered_result;
 /* register form: generated wrapper: _GetRandomRelativePanelFiltered has no typed C interface yet */
 static inline call__GetRandomRelativePanelFiltered_result call__GetRandomRelativePanelFiltered(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
     R0 = r0;
@@ -10813,27 +10819,26 @@ static inline call__GetRandomRelativePanelFiltered_result call__GetRandomRelativ
 
 /* GetRandomRelativePanelFiltered (0x08015E46)
  *
- * Thin front end for _GetRandomRelativePanelFiltered.  The caller passes a
- * panel index in r4; this looks the matching panel-offset list up in
- * PanelOffsetListsPointerTable and calls the implementation with that list
- * pointer in r4 instead.  r4 and r7 are saved and restored around the call,
- * so the caller's copies survive; everything else the implementation leaves
- * behind (r0-r3, r5, the flags) passes straight through to our caller. */
+ * Picks a random panel relative to the given one.  The caller names a list of
+ * candidate panel offsets by index; the list is looked up in
+ * PanelOffsetListsPointerTable and handed to the filtered picker.  The
+ * caller's list index survives the call, while the picker's results and
+ * condition flags pass straight through to the caller. */
 
-/* Typed body: replace the panel index in r4 with its offset-list pointer and
- * run the implementation.  The generated wrapper leaves the implementation's
- * outputs (r0-r3, r5, nz/c/v) in the guest state, so nothing needs to be
- * carried back out of here. */
-static void get_random_relative_panel_filtered_body(u32 a, u32 b, u32 c, u32 d,
-                                                    u32 panel_index, u32 f)
+/* Look up the offset list and run the filtered picker on it.  The picker's
+ * results are already where the caller expects them, so nothing is returned. */
+static void pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y,
+                                               u32 required_flags, u32 forbidden_flags,
+                                               u32 list_index, u32 direction)
 {
-    u32 offset_list = LD32(A_PanelOffsetListsPointerTable + (panel_index << 2));
-    call__GetRandomRelativePanelFiltered(a, b, c, d, offset_list, f);
+    u32 offset_list = PanelOffsetListsPointerTable[list_index];
+    call__GetRandomRelativePanelFiltered(panel_x, panel_y, required_flags, forbidden_flags,
+                                         offset_list, direction);
 }
 
 Next GetRandomRelativePanelFiltered(void) {
     u32 caller_r4 = R4;
-    get_random_relative_panel_filtered_body(R0, R1, R2, R3, R4, R6);
+    pick_random_panel_from_offset_list(R0, R1, R2, R3, R4, R6);
     R4 = caller_r4;    /* the original pops r4 back off the stack on the way out */
     RETURN_TO_CALLER();
 }
@@ -12429,11 +12434,10 @@ Next battleObject_updateColorShader_8016860(void) {
 
 /* ── battle_applyStatusSpriteTint_80168C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_applyStatusSpriteTint_80168C8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battle_applyStatusSpriteTint_80168C8(u32 object) {
+    return object_read_flags(object);
 }
 
 u32 battle_get_chip_use_frame_counter(u32 toolkit);
@@ -12442,7 +12446,7 @@ static inline u32 call_battle_getStateUnk40_800A704(void) {
     return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
-typedef struct { u32 r3; bool c, v; } call_sprite_setColorShader_result;
+typedef struct { u32 sprite_slot; bool c, v; } call_sprite_setColorShader_result;
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
 static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r0, u32 r5) {
     R0 = r0;
@@ -12454,23 +12458,30 @@ static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r
 /* Status-tint flag: bit 11 of the object's flags (0x08 << 8). */
 #define STATUS_TINT_FLAG 0x800u
 
-/* Tints the sprite with the status colour when the object has the status-tint flag set.
- * The colour is a halfword from a two-entry table at dword_80168EC, picked by bit 1 of
- * the battle state (index 0 or 2). The table address is the constant the original's
- * literal-pool load yields, so it is used directly. */
-void apply_status_sprite_tint(u32 object) {
-    if ((call_object_getFlag_battle_applyStatusSpriteTint_80168C8(object) & STATUS_TINT_FLAG) == 0)
-        return;
+/* Bit of the battle state value that selects the tint colour; it doubles as the
+ * byte offset into the two-entry halfword colour table. */
+#define TINT_COLOUR_SELECT_BIT 2u
 
-    u32 table_index = call_battle_getStateUnk40_800A704() & 2u;
-    u32 colour = LD16(A_dword_80168EC + table_index);
+/* Tints the sprite with the status colour when the object has the status-tint flag set.
+ * Returns the object, which the entry point hands back to its caller. */
+static u32 tint_sprite_for_status(u32 object) {
+    if ((call_object_getFlag_battle_applyStatusSpriteTint_80168C8(object) & STATUS_TINT_FLAG) == 0)
+        return object;
+
+    u32 colour_offset = call_battle_getStateUnk40_800A704() & TINT_COLOUR_SELECT_BIT;
+    u32 colour = dword_80168EC[colour_offset / sizeof(*dword_80168EC)]; /* no struct or typed array for the status tint colour table */
 
     call_sprite_setColorShader(colour, object);
+    return object;
 }
 
-/* battle_applyStatusSpriteTint_80168C8(r5 = object); no outputs. */
+void apply_status_sprite_tint(u32 object) {
+    tint_sprite_for_status(object);
+}
+
+/* battle_applyStatusSpriteTint_80168C8(r5 = object); leaves the object in r5. */
 Next battle_applyStatusSpriteTint_80168C8(void) {
-    apply_status_sprite_tint(R5);
+    R5 = tint_sprite_for_status(R5);
     RETURN_TO_CALLER();
 }
 
@@ -12514,11 +12525,10 @@ Next object_applyTintIfFlag16_80168F0(void) {
 
 /* ── battle_applyStateSpriteColorShader_801690A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_applyStateSpriteColorShader_801690A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battle_applyStateSpriteColorShader_801690A(u32 object) {
+    return object_read_flags(object);
 }
 
 u32 battle_get_chip_use_frame_counter(u32 toolkit);
@@ -12527,7 +12537,7 @@ static inline u32 call_battle_getStateUnk40_800A704_battle_applyStateSpriteColor
     return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
-typedef struct { u32 r3; } call_sprite_setColorShader_result_battle_applyStateSpriteColorShader_801690A;
+typedef struct { u32 scratch_value; } call_sprite_setColorShader_result_battle_applyStateSpriteColorShader_801690A;
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
 static inline call_sprite_setColorShader_result_battle_applyStateSpriteColorShader_801690A call_sprite_setColorShader_battle_applyStateSpriteColorShader_801690A(u32 r0, u32 r5) {
     R0 = r0;
@@ -12539,25 +12549,31 @@ static inline call_sprite_setColorShader_result_battle_applyStateSpriteColorShad
 /* battle_applyStateSpriteColorShader_801690A: 0801690A-08016934 THUMB, bn6f asm00_2.s:18287
  *
  * If the object's shader flag (bit 0x4000) is set, pick a color-shader value from a
- * two-entry table using the low bits of the battle state, then apply it to the sprite.
+ * two-entry table using one bit of the battle state, then apply it to the sprite.
  */
 #define OBJECT_SHADER_FLAG 0x4000u
 
-static void apply_state_sprite_color_shader(u32 battle_object) {
-    /* Nothing to do unless the object's shader flag is set. */
-    if ((call_object_getFlag_battle_applyStateSpriteColorShader_801690A(battle_object) & OBJECT_SHADER_FLAG) == 0)
-        return;
+enum {
+    /* Battle state bit that picks the shader. It doubles as the byte offset into the halfword table. */
+    STATE_SHADER_SELECT_BIT = 2
+};
 
-    /* Table index is 0 or 2 (a byte offset into a table of halfwords). */
-    u32 table_index = call_battle_getStateUnk40_800A704_battle_applyStateSpriteColorShader_801690A() & 2u;
-    u32 shader_value = LD16(A_word_8016930 + table_index);
+/* Returns the battle object, which the caller keeps using. */
+static u32 apply_state_sprite_color_shader(u32 battle_object) {
+    /* Only objects with the shader flag set are recolored. */
+    if (call_object_getFlag_battle_applyStateSpriteColorShader_801690A(battle_object) & OBJECT_SHADER_FLAG) {
+        u32 table_offset = call_battle_getStateUnk40_800A704_battle_applyStateSpriteColorShader_801690A()
+                           & STATE_SHADER_SELECT_BIT;
+        u32 shader_value = word_8016930[table_offset / sizeof(*word_8016930)];
 
-    call_sprite_setColorShader_battle_applyStateSpriteColorShader_801690A(shader_value, battle_object);
+        call_sprite_setColorShader_battle_applyStateSpriteColorShader_801690A(shader_value, battle_object);
+    }
+    return battle_object;
 }
 
-/* battle_applyStateSpriteColorShader_801690A(r5 = object, r10 = battle state) */
+/* battle_applyStateSpriteColorShader_801690A(r5 = object, r10 = toolkit) */
 Next battle_applyStateSpriteColorShader_801690A(void) {
-    apply_state_sprite_color_shader(R5);
+    R5 = apply_state_sprite_color_shader(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13489,16 +13505,16 @@ static void call_move_phase_handler(u32 table_offset, u32 handler) { /* register
  * MoveSubState is a byte offset into the handler table:
  *   0 = advance the object phase, 4 = land on the destination panel,
  *   8 = count down or reset. */
-static void dispatch_move_phase(u32 object) {
-    u32 phase_offset = LD8(object + oBattleObject_MoveSubState);
-    u32 handler = LD32(A_off_8016CFC + phase_offset);
+static void dispatch_move_phase(BattleObject *object) {
+    u32 phase_offset = object->MoveSubState;
+    u32 handler = off_8016CFC[phase_offset / sizeof(*off_8016CFC)]; /* Movement phase handler table (ROM code addresses) */
 
     call_move_phase_handler(phase_offset, handler);
 }
 
 /* battleObjectStateDispatcher_8016CE8(r5 = battle object) */
 Next battleObjectStateDispatcher_8016CE8(void) {
-    dispatch_move_phase(R5);
+    dispatch_move_phase(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

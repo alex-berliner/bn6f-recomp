@@ -206,23 +206,24 @@ static inline call_sound_8000808_result_sound_queueSfxWithVolume call_sound_8000
 
 /* sound_queueSfxWithVolume: 0800060A-0800061E THUMB, bn6f asm00_0.s:94
  *
- * Passes the sound effect to sound_8000808 with a volume byte from byte_2010B90
- * (0xFF when that byte is zero). The original pops r1-r7 back at the end, so the
- * adapter restores r1 and r3, the two registers the call overwrites. */
+ * Queues a sound effect request with the stored sound effect volume, or the
+ * default volume when none is stored. */
 
-/* Volume argument: the stored byte, or 0xFF if it is zero. */
+enum { SFX_VOLUME_DEFAULT = 0xFF };
+
+/* Volume for the request: the stored byte, or the default if it is zero. */
 static u32 sfx_volume_arg(void) {
-    u32 volume = LD8(A_byte_2010B90);
+    u32 volume = byte_2010B90; /* Stored sound effect volume */
     if (volume != 0)
         return volume;
-    return 0xFF;
+    return SFX_VOLUME_DEFAULT;
 }
 
-/* Queues the sound effect; the callback argument is sound_8000822 + 1. */
-static void queue_sfx_with_volume(u32 sfx_arg0, u32 sfx_arg2) {
+/* Queues the sound effect; the callback argument is the Thumb address of sound_8000822. */
+static void queue_sfx_with_volume(u32 sfx_id, u32 request_arg) {
     u32 volume = sfx_volume_arg();
     u32 callback = A_sound_8000822 + 1;
-    call_sound_8000808_sound_queueSfxWithVolume(sfx_arg0, volume, sfx_arg2, callback);
+    call_sound_8000808_sound_queueSfxWithVolume(sfx_id, volume, request_arg, callback);
 }
 
 /* Thin adapter: keeps r1 and r3 across the call, as the original's pop does. */
@@ -927,7 +928,8 @@ Next FillByEightWords(void) {
 /* ── clearWord_e200AC1C ── */
 /* Zero the GFX transfer queue counter. */
 void clear_gfx_transfer_queue_count(void) {
-    ST32(A_eGfxTransferQueueCount, 0);
+    /* GFX transfer queue counter word */
+    eGfxTransferQueueCount = 0;
 }
 
 /* clearWord_e200AC1C: 08000A3C-08000A44 THUMB, bn6f asm00_0.s:918
@@ -2261,19 +2263,21 @@ Next battle_calcAngleOctant_800118A(void) {
 /* Converts an angle index and a magnitude into a 2D vector using the
  * cos/sin tables (halfword entries, indexed by 2 * angle). Each component
  * is the product shifted right by 8. The raw 32-bit products are also
- * returned, because the original leaves them in r2 and r3. */
+ * returned, because the original leaves them in the last two output registers. */
 typedef struct {
-    u32 cosOut;        /* r0: (cos * scale) >> 8 */
-    u32 negSinOut;     /* r1: (-sin * scale) >> 8 */
-    u32 negSinProduct; /* r2: -sin * scale, unshifted */
-    u32 cosProduct;    /* r3: cos * scale, unshifted */
+    u32 cosOut;        /* (cos * scale) >> 8 */
+    u32 negSinOut;     /* (-sin * scale) >> 8 */
+    u32 negSinProduct; /* -sin * scale, unshifted */
+    u32 cosProduct;    /* cos * scale, unshifted */
 } PolarVector;
 
 static PolarVector polar_vector(u32 angleIndex, u32 scale) {
     /* Table entries are halfwords, so the byte offset is angle * 2. */
     u32 offset = angleIndex << 1;
-    s32 cosValue = LDS16(A_math_cosTable + offset);
-    s32 sinValue = LDS16(A_byte_80066E0 + offset); /* sine table */
+    /* Cosine table in ROM (signed halfwords); bn6f_structs.h has no typed table for it */
+    s32 cosValue = math_cosTable[offset / sizeof(*math_cosTable)];
+    /* Sine table in ROM (signed halfwords); bn6f_structs.h has no typed table for it */
+    s32 sinValue = byte_80066E0[offset / sizeof(*byte_80066E0)];
 
     PolarVector v;
     v.cosProduct = cosValue * scale;
@@ -2646,10 +2650,14 @@ Next copyWords_80014EC(void) {
 }
 
 /* ── SeedRNG ── */
-/* Seed the primary RNG with the fixed constant 0xA338244F.
+/* Initial value the primary RNG seed is reset to. */
+#define PRIMARY_RNG_INITIAL_SEED 0xA338244Fu
+
+/* Seed the primary RNG with its fixed initial value.
  * Writes only the seed; no registers are returned. */
 static void seed_primary_rng(void) {
-    ST32(A_ePrimaryRngSeed, 0xA338244Fu);
+    /* The header declares no global for the primary RNG seed */
+    ePrimaryRngSeed = PRIMARY_RNG_INITIAL_SEED;
 }
 
 /* SeedRNG: () -> () */
@@ -2660,22 +2668,22 @@ Next SeedRNG(void) {
 
 /* ── GetRNG ── */
 /* GetRNG: advance the primary RNG seed (one step of a xorshift-style LCG).
- * Returns the new seed in r0. Leaves r2 = old << 1, r3 = old >> 31 and the
- * C/V flags from the final add of (r2 + r3) + 1. r7 is restored by the
- * original, so it is not written here. */
+ * Returns the new seed. Also leaves the old seed doubled, the old top bit,
+ * and the carry/overflow flags from the final add of (doubled + top bit) + 1
+ * for callers that look at them. */
 
 #define RNG_SCRAMBLE 0x873CA9E5u
 
 typedef struct {
-    u32 result;   /* new seed (r0) */
-    u32 shifted;  /* old seed << 1 (r2) */
-    u32 signBit;  /* old seed >> 31 (r3) */
+    u32 result;   /* new seed */
+    u32 shifted;  /* old seed << 1 */
+    u32 signBit;  /* old seed >> 31 */
     u32 sum;      /* shifted + signBit, the input to the final flag-setting add */
 } RngStep;
 
 static RngStep advance_rng(void) {
     RngStep step;
-    u32 seed = LD32(A_ePrimaryRngSeed);
+    u32 seed = ePrimaryRngSeed;   /* Primary RNG seed (the header has no global for it) */
 
     step.shifted = seed << 1;
     step.signBit = seed >> 31;
@@ -2683,11 +2691,11 @@ static RngStep advance_rng(void) {
 
     /* Add 1 and scramble; the stored seed is the result. */
     step.result = (step.sum + 1u) ^ RNG_SCRAMBLE;
-    ST32(A_ePrimaryRngSeed, step.result);
+    ePrimaryRngSeed = step.result;  /* Primary RNG seed */
     return step;
 }
 
-/* GetRNG(): () -> r0 = new seed; flags C/V from (r2 + r3) + 1 */
+/* GetRNG(): () -> new seed in R0; flags C/V from (R2 + R3) + 1 */
 Next GetRNG(void) {
     RngStep step = advance_rng();
     R0 = step.result;
@@ -2715,18 +2723,20 @@ Next GetRNG(void) {
  *   preserved: r7 */
 
 #define RNG_XOR_CONSTANT 0x873CA9E5u
+#define RNG_SIGN_CLEAR_MASK 0x7FFFFFFFu   /* keeps everything but the top bit */
+#define RNG_SIGNED_MAX 0x7FFFFFFFu        /* largest positive s32: +1 overflows */
 
 typedef struct {
-    u32 value;          /* r0: new seed with the top bit cleared */
-    u32 seed_shl1;      /* r2: old seed << 1 */
-    u32 seed_sign;      /* r3: old seed >> 31 */
+    u32 value;          /* new seed with the top bit cleared */
+    u32 seed_shl1;      /* old seed << 1 */
+    u32 seed_sign;      /* old seed >> 31 */
     u32 flag_lhs;       /* SET_FLAGS_ADD left operand (C/V source) */
     u32 flag_rhs;       /* SET_FLAGS_ADD right operand (C/V source) */
 } PositiveRngResult;
 
 static PositiveRngResult step_positive_rng(void) {
     PositiveRngResult out;
-    u32 seed = LD32(A_ePrimaryRngSeed);
+    u32 seed = ePrimaryRngSeed;
 
     /* Rotate left by one: the old top bit lands in bit 0. */
     out.seed_shl1 = seed << 1;
@@ -2735,14 +2745,15 @@ static PositiveRngResult step_positive_rng(void) {
 
     /* Advance the seed and store it. */
     u32 next_seed = (sum + 1) ^ RNG_XOR_CONSTANT;
-    ST32(A_ePrimaryRngSeed, next_seed);
+    /* Primary RNG seed */
+    ePrimaryRngSeed = next_seed;
 
     /* Return the seed with its top bit cleared. */
-    out.value = next_seed & 0x7FFFFFFFu;
+    out.value = next_seed & RNG_SIGN_CLEAR_MASK;
 
     /* Flag operands: carry always clear, overflow only when sum == INT_MAX. */
     out.flag_lhs = sum;
-    out.flag_rhs = (sum == 0x7FFFFFFFu) ? 1u : 0u;
+    out.flag_rhs = (sum == RNG_SIGNED_MAX) ? 1u : 0u;
     return out;
 }
 
@@ -2760,8 +2771,8 @@ Next GetPositiveSignedRNG(void) {
 /* Constant XORed into the secondary RNG seed on every step (the original's rng_80015A0). */
 #define RNG_SECONDARY_XOR 0x873CA9E5u
 
-/* Results of one RNG step: the new seed (r0), the XOR constant (r1), and the
- * old seed's top bit (r3). */
+/* Results of one RNG step: the new seed, the XOR constant, and the
+ * old seed's top bit. */
 typedef struct {
     u32 new_seed;
     u32 xor_constant;
@@ -2771,12 +2782,12 @@ typedef struct {
 /* Advance the secondary RNG seed: shift left by one, add the old top bit back
  * in as the low bit, add one, then XOR with the constant. Stores the new seed. */
 static RngStepResult advance_secondary_rng_GetRNGSecondary(void) {
-    u32 old_seed = LD32(A_eSecondaryRngSeed);
+    u32 old_seed = eSecondaryRngSeed;
     u32 old_sign_bit = old_seed >> 31;
     u32 shifted = old_seed << 1;
     u32 new_seed = ((shifted + old_sign_bit) + 1) ^ RNG_SECONDARY_XOR;
 
-    ST32(A_eSecondaryRngSeed, new_seed);
+    eSecondaryRngSeed = new_seed;
 
     RngStepResult result;
     result.new_seed = new_seed;
@@ -2803,13 +2814,14 @@ Next GetRNGSecondary(void) {
  * with the feedback constant. The new seed is stored back. The value returned is
  * the new seed with bit 31 cleared, so it is never negative. */
 #define SECONDARY_RNG_FEEDBACK 0x873CA9E5u
+#define SECONDARY_RNG_POSITIVE_MASK 0x7FFFFFFFu
 
 static u32 advance_secondary_rng(void) {
-    u32 seed = LD32(A_eSecondaryRngSeed);
+    u32 seed = eSecondaryRngSeed;       /* Secondary RNG seed */
     u32 rotated = (seed << 1) + (seed >> 31);   /* rotate left by 1 */
     u32 next_seed = (rotated + 1) ^ SECONDARY_RNG_FEEDBACK;
-    ST32(A_eSecondaryRngSeed, next_seed);
-    return next_seed & 0x7FFFFFFFu;             /* clear the sign bit */
+    eSecondaryRngSeed = next_seed;       /* Secondary RNG seed */
+    return next_seed & SECONDARY_RNG_POSITIVE_MASK;   /* clear the sign bit */
 }
 
 /* GetPositiveSignedRNGSecondary(): r0 = positive random value.

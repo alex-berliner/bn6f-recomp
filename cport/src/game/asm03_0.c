@@ -1946,13 +1946,19 @@ static inline u32 call_GetBattleEffects_battle_updateObjectByKind_8026E98(void) 
     return R0;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_battle_updateObjectByKind_8026E98;
+typedef struct { u32 scratch0, scratch1, scratch2, scratch3, object, scratch6, scratch7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_battle_updateObjectByKind_8026E98;
 /* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
 static inline call_battleObject_chipSelectAnimTick_8029C08_result_battle_updateObjectByKind_8026E98 call_battleObject_chipSelectAnimTick_8029C08_battle_updateObjectByKind_8026E98(u32 r5) {
     R5 = r5;
     GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
     return (call_battleObject_chipSelectAnimTick_8029C08_result_battle_updateObjectByKind_8026E98){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
+
+/* Battle-effect bit that makes the handlers run with the menu flag set. */
+enum {
+    BATTLE_EFFECT_MENU_FLAG_BIT = 0x200000,
+    HANDLER_MENU_FLAG_ON = 4
+};
 
 /* Runs the battle handler at handler_addr for one object kind. The handler takes its
  * kind in r0, the menu flag in r4 and the object in r5, and returns the object in r5. */
@@ -1970,23 +1976,23 @@ static u32 run_battle_handler(u32 handler_addr, u32 kind, u32 menu_flag, u32 sel
 }
 
 /* Runs the handler for this object's kind, then ticks its chip-select animation.
- * The wrapper leaves r2, r3, r5 and r6 as the original does, so nothing is returned. */
-static void battle_updateObjectByKind(u32 self) {
-    /* Bit 21 of the battle effects selects menu flag 4; otherwise the flag is 0. */
+ * The wrapper leaves the scratch registers as the original does, so nothing is returned. */
+static void battle_updateObjectByKind(BattleObject *object) {
+    /* The battle-effect menu bit selects the handler's menu flag; otherwise it is 0. */
     u32 menu_flag = 0;
-    if (call_GetBattleEffects_battle_updateObjectByKind_8026E98() & 0x200000)
-        menu_flag = 4;
+    if (call_GetBattleEffects_battle_updateObjectByKind_8026E98() & BATTLE_EFFECT_MENU_FLAG_BIT)
+        menu_flag = HANDLER_MENU_FLAG_ON;
 
-    /* The object's kind byte (offset 2) indexes the handler table, as the original does. */
-    u32 kind = LD8(self + 2);
-    u32 handler_addr = LD32(A_off_8026EBC + kind);
+    /* The object's type indexes the handler table. */
+    u32 kind = object->Type;
+    u32 handler_addr = off_8026EBC[kind / sizeof(*off_8026EBC)]; /* Handler table indexed by object type */
 
-    self = run_battle_handler(handler_addr, kind, menu_flag, self);
-    call_battleObject_chipSelectAnimTick_8029C08_battle_updateObjectByKind_8026E98(self);
+    u32 object_addr = run_battle_handler(handler_addr, kind, menu_flag, (u32)(uintptr_t)object);
+    call_battleObject_chipSelectAnimTick_8029C08_battle_updateObjectByKind_8026E98(object_addr);
 }
 
 Next battle_updateObjectByKind_8026E98(void) {
-    battle_updateObjectByKind(R5);
+    battle_updateObjectByKind(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2151,7 +2157,7 @@ Next battle_runTutorialDialog_8026FC0(void) {
 
 /* ── customScreen_runShuffleFrameStep_80271F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8;
+typedef struct { u32 scratch1, scratch2, scratch3, scratch4, screen_addr, scratch6, scratch7; } call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8;
 /* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
 static inline call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8 call_battleObject_chipSelectAnimTick_8029C08_sub_80271F8(u32 r5) {
     R5 = r5;
@@ -2159,7 +2165,7 @@ static inline call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8 ca
     return (call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleStreamingGfxTransfer_802899C_result;
+typedef struct { u32 result, scratch1, scratch2, scratch3, scratch4, screen_addr, scratch6, scratch7; bool z, n, c, v; } call_battleStreamingGfxTransfer_802899C_result;
 /* register form: generated wrapper: battleStreamingGfxTransfer_802899C has no typed C interface yet */
 static inline call_battleStreamingGfxTransfer_802899C_result call_battleStreamingGfxTransfer_802899C(u32 r5) {
     R5 = r5;
@@ -2176,22 +2182,22 @@ static void run_custom_screen_state(u32 state, u32 handler) { /* register form: 
 }
 
 /* Per-frame custom screen update: run the current state's handler
- * (sub_802721C or the shuffle animation), then tick the chip select animation
+ * (initial shuffle or the shuffle animation), then tick the chip select animation
  * and stream its graphics. */
-static void custom_screen_tick(u32 self_addr) {
-    S20364C0 *self = G(S20364C0, self_addr);
-    u32 state = self->StateHandled;  /* byte offset into the handler table */
+static void custom_screen_tick(S20364C0 *screen, u32 screen_addr) {
+    u32 state = screen->StateHandled;  /* byte offset into the handler table */
 
-    run_custom_screen_state(state, LD32(A_off_8027214 + state));
+    /* State handler jump table in ROM */
+    run_custom_screen_state(state, off_8027214[state / sizeof(*off_8027214)]);
 
     call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8 anim =
-        call_battleObject_chipSelectAnimTick_8029C08_sub_80271F8(self_addr);
-    call_battleStreamingGfxTransfer_802899C(anim.r5);
+        call_battleObject_chipSelectAnimTick_8029C08_sub_80271F8(screen_addr);
+    call_battleStreamingGfxTransfer_802899C(anim.screen_addr);
 }
 
 /* customScreen_runShuffleFrameStep_80271F8(r5 = self); registers and flags are left as the last callee sets them */
 Next customScreen_runShuffleFrameStep_80271F8(void) {
-    custom_screen_tick(R5);
+    custom_screen_tick(G(S20364C0, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -2729,12 +2735,11 @@ Next sub_8027394(void) {
 /* ── battleObject_dispatchModeHandler_80273A4 ── */
 /* Battle-object mode dispatcher (battleObject_dispatchModeHandler_80273A4).
  *
- * The original is a trampoline: it reads the object's mode byte at [self+2],
- * loads [self+0x40] into r4 as the handler's context argument, looks the
- * handler up in a jump table indexed by the raw mode byte, and tail-calls it
- * with mov lr,pc / bx.  The callee's register results (r2, r3, r5-r12) and
- * flags are simply whatever the handler leaves behind; the trailing
- * pop {r4,pc} restores the caller's r4 and returns to the original caller.
+ * The original is a trampoline: it reads the object's mode byte,
+ * loads the object's handler context, looks the handler up in a jump
+ * table indexed by the raw mode byte, and tail-calls it.
+ * The callee's register results and flags are whatever the handler leaves
+ * behind; the trailing pop restores the caller's r4 and returns.
  * The table lookup is not range-checked, so any mode byte outside 0..0x10
  * still jumps to whatever word sits at table+mode - reproduced here with a
  * call through the computed address. */
@@ -2742,17 +2747,18 @@ Next sub_8027394(void) {
 /* register form: the handler address comes from a jump table at runtime, so
  * the call must go through its code address; the handler is entered with
  * r0 = mode byte, r1 = table entry (as the original leaves it), r4 = context. */
-static void call_mode_handler(u32 target, u32 mode, u32 context) {
+void call_mode_handler(u32 target, u32 mode, u32 context) {
     R0 = mode;
     R1 = target;
     R4 = context;
     GUEST_CALL_ADDR(target);
 }
 
-static void dispatch_battle_object_mode(u32 self) {
-    u32 context = LD32(self + 0x40);          /* per-object handler context */
-    u32 mode    = LD8(self + 2);              /* handler selector byte */
-    u32 target  = LD32(A_off_80273B8 + mode); /* jump-table entry, byte-indexed */
+static void dispatch_battle_object_mode(BattleObject *obj) {
+    u32 context = obj->XVelocity;             /* per-object handler context */
+    u32 mode    = obj->Type;                  /* handler selector byte */
+    /* Byte-indexed jump table of mode handlers (header has no type for it) */
+    u32 target  = off_80273B8[mode / sizeof(*off_80273B8)];
 
     call_mode_handler(target, mode, context);
 }
@@ -2761,7 +2767,7 @@ static void dispatch_battle_object_mode(u32 self) {
  * -> r2 r3 r5 r6 r8 r9 r10 r11 r12 from the handler; r4 preserved. */
 Next battleObject_dispatchModeHandler_80273A4(void) {
     u32 r4_in = R4;
-    dispatch_battle_object_mode(R5);
+    dispatch_battle_object_mode(G(BattleObject, R5));
     R4 = r4_in;                /* pop {r4,pc} restores the caller's r4 */
     RETURN_TO_CALLER();
 }
@@ -5711,14 +5717,20 @@ Next gfx_queueIndexedRecordTiles_802812C(void) {
 }
 
 /* ── getIndexed80hRecordPtr_8028164 ── */
-/* getIndexed80hRecordPtr_8028164: return the address of 80h-byte record number `index`.
- * The index is a byte from the table at byte_802819C; records start at battleTileRecordTable_86F5834. */
+/* Size in bytes of one battle tile record. */
+enum {
+    BATTLE_TILE_RECORD_SIZE = 0x80
+};
+
+/* getIndexed80hRecordPtr_8028164: return the address of the 80h-byte record for `index`.
+ * The index is first mapped through a byte table; records start at battleTileRecordTable_86F5834. */
 u32 indexed_80h_record_ptr(u32 index) {
-    u32 record_index = LD8(A_byte_802819C + index);
-    return A_battleTileRecordTable_86F5834 + record_index * 0x80;
+    /* Byte lookup table that maps an index to a record number */
+    u32 record_index = byte_802819C[index];
+    return A_battleTileRecordTable_86F5834 + record_index * BATTLE_TILE_RECORD_SIZE;
 }
 
-/* getIndexed80hRecordPtr_8028164(r0 = index) -> r0 = record pointer */
+/* getIndexed80hRecordPtr_8028164(index) -> record pointer */
 Next getIndexed80hRecordPtr_8028164(void) {
     R0 = indexed_80h_record_ptr(R0);
     RETURN_TO_CALLER();
@@ -5727,11 +5739,16 @@ Next getIndexed80hRecordPtr_8028164(void) {
 /* ── getPermutedRecord32_8028172 ── */
 /* Table of 8-bit slot numbers starting at off_802818C (bn6f asm03_0.s). */
 
+enum {
+    PALETTE_RECORD_SIZE = 0x20, /* bytes per record in the battle palette record table */
+};
+
 /* Returns the address of the 0x20-byte record for table index `index`.
  * Each table byte selects a slot, and slots are laid out from battlePaletteRecordTable_86E56FC. */
 u32 permuted_record_address(u32 index) {
-    u32 slot = LD8(A_off_802818C + index);
-    return A_battlePaletteRecordTable_86E56FC + slot * 0x20;
+    /* ROM permutation table of slot numbers; */
+    u32 slot = off_802818C[index];
+    return A_battlePaletteRecordTable_86E56FC + slot * PALETTE_RECORD_SIZE;
 }
 
 /* getPermutedRecord32_8028172(r0 = index) -> r0 = record address */

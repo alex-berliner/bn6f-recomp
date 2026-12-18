@@ -2993,7 +2993,8 @@ static void call_sweep_handler(u32 handler, u32 script_id) {
  * branch on actors, ai_initAttackSweep, try to start a panel-reserve attack, etc. */
 static void dispatch_sweep_state(AIState *ai_state) {
     u32 script_id = ai_state->ScriptId;
-    u32 handler = LD32(A_off_810EA60 + script_id);
+    /* ROM jump table of sweep step handlers, indexed by byte offset */
+    u32 handler = off_810EA60[script_id / sizeof(*off_810EA60)];
 
     call_sweep_handler(handler, script_id);
 }
@@ -5597,7 +5598,8 @@ static void run_actor_state_handler(u32 scriptId, u32 handler) {
  * nearby-actor/timeout check, dash attack init, or aiAttack_beginTargetApproach_810FF1C. */
 static void dispatch_actor_state(AIState *aiState) {
     u32 scriptId = aiState->ScriptId;
-    u32 handler = LD32(A_off_810FDE4 + scriptId);
+    /* Actor state handler table in ROM, indexed by the script id (a byte offset) */
+    u32 handler = off_810FDE4[scriptId / sizeof(*off_810FDE4)];
 
     run_actor_state_handler(scriptId, handler);
 }
@@ -5982,7 +5984,7 @@ Next battle_pickPanelByAllianceEffect(void) {
 
 /* ── battle_pickRandomPanelFromOffsetListByIndex ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_pickRandomPanelFromOffsetList_result;
+typedef struct { u32 panelX, panelY, candidateCount, scratch; bool z, n, c, v; } call_battle_pickRandomPanelFromOffsetList_result;
 /* register form: generated wrapper: battle_pickRandomPanelFromOffsetList has no typed C interface yet */
 static inline call_battle_pickRandomPanelFromOffsetList_result call_battle_pickRandomPanelFromOffsetList(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -5998,15 +6000,19 @@ static inline call_battle_pickRandomPanelFromOffsetList_result call_battle_pickR
 }
 
 /* Pick a random battle panel using offset list number `listIndex` from
- * PanelOffsetListsPointerTable. The other arguments go straight through to
- * battle_pickRandomPanelFromOffsetList, whose results and flags are this
- * function's results. */
-static void pick_random_panel_from_offset_list_by_index(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                        u32 listIndex, u32 r5, u32 r6) {
-    u32 offsetList = LD32(A_PanelOffsetListsPointerTable + listIndex * 4);
+ * PanelOffsetListsPointerTable. The origin, panel masks and object context go
+ * straight through to battle_pickRandomPanelFromOffsetList, whose results and
+ * flags are this function's results. */
+static void pick_random_panel_from_offset_list_by_index(u32 originX, u32 originY,
+                                                        u32 requiredMask, u32 excludedMask,
+                                                        u32 listIndex, u32 object,
+                                                        u32 extraArg) {
+    /* Table of pointers to panel offset lists, one word per entry. */
+    u32 offsetList = PanelOffsetListsPointerTable[listIndex];
 
-    /* The callee also receives the table's address in r7. */
-    call_battle_pickRandomPanelFromOffsetList(r0, r1, r2, r3, offsetList, r5, r6,
+    /* The callee also receives the table's address as its last argument. */
+    call_battle_pickRandomPanelFromOffsetList(originX, originY, requiredMask, excludedMask,
+                                              offsetList, object, extraArg,
                                               A_PanelOffsetListsPointerTable);
 }
 
@@ -6235,15 +6241,16 @@ static void call_attack_handler_ai_dispatchAttackState(u32 hit_element, u32 hand
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_attack_state_ai_dispatchAttackState(u32 attack_vars) {
-    u32 hit_element = LD8(attack_vars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_8110390 + hit_element);
+static void dispatch_attack_state_ai_dispatchAttackState(AIAttackVars *attack_vars) {
+    u32 hit_element = attack_vars->HitElement;
+    /* Attack handler table indexed by hit element (byte offset) */
+    u32 handler = off_8110390[hit_element / sizeof(*off_8110390)];
     call_attack_handler_ai_dispatchAttackState(hit_element, handler);
 }
 
 Next ai_dispatchAttackState(void) {
     u32 return_address = LR;
-    dispatch_attack_state_ai_dispatchAttackState(R7);
+    dispatch_attack_state_ai_dispatchAttackState(G(AIAttackVars, R7));
     LR = return_address;
     RETURN_TO_CALLER();
 }
@@ -6827,14 +6834,11 @@ Next battle_aiSnakeArmAttack_tick_8110574(void) {
 }
 
 /* ── ai_dispatchAttackHandlerByElement ── */
-/* Element-specific attack dispatch for the battle AI (08110714).
- * Reads the element of the hit being handled out of the AI's variable block
- * (r7 -> oAIAttackVars), looks that element up in the handler table at
- * off_8110728, and calls the handler with the element in r0 and the table
- * entry still in r1, exactly as the original's `mov lr, pc; bx r1` does.
- * The caller's r5/r6/r7/r10 pass through to the handler untouched, and the
- * registers the handler leaves behind (r1, r5, r8-r12) are this routine's
- * outputs. */
+/* Element-specific attack dispatch for the battle AI (08110714). Reads the element of the hit being
+ * handled out of the AI's variable block, looks that element up in the handler table at off_8110728,
+ * and calls the handler with the element and the table entry, exactly as the original's `mov lr, pc;
+ * bx` does. The caller's state passes through to the handler untouched, and what the handler leaves
+ * behind is this routine's output. Typing the table in the header would resolve it. */
 
 /* The registers an element attack handler leaves behind for its caller. */
 struct AIHandlerOut {
@@ -6870,21 +6874,20 @@ static struct AIHandlerOut call_element_attack_handler(u32 handler, u32 element)
 }
 
 /* Look up and run the attack handler for the element the AI is reacting to. */
-static struct AIHandlerOut ai_dispatch_attack_handler(u32 aiVars_addr) {
-    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
+static struct AIHandlerOut ai_dispatch_attack_handler(AIAttackVars *aiVars) {
     u32 element = aiVars->HitElement;
 
-    /* The table is indexed by the raw element byte (ldr [r1,r0], no shift). */
-    u32 handler = LD32(A_off_8110728 + element);
+    /* Element handler table, indexed by the raw element byte (not scaled) */
+    u32 handler = off_8110728[element / sizeof(*off_8110728)];
 
     return call_element_attack_handler(handler, element);
 }
 
 /* inputs:  r5 r6 r7 r10 lr
- * outputs: r1 r5 r8 r9 r10 r11 r12
- * clobbers: nz c v r0 r2 r3 r4 r6 r7 lr */
+ * outputs: r1 r3 r5 r8 r9 r10 r11 r12
+ * clobbers: nz c v r0 r2 r4 r6 r7 lr */
 Next ai_dispatchAttackHandlerByElement(void) {
-    struct AIHandlerOut out = ai_dispatch_attack_handler(R7);
+    struct AIHandlerOut out = ai_dispatch_attack_handler(G(AIAttackVars, R7));
     R1 = out.r1, R5 = out.r5, R8 = out.r8, R9 = out.r9,
     R10 = out.r10, R11 = out.r11, R12 = out.r12;
     RETURN_TO_CALLER();
@@ -8417,39 +8420,43 @@ Next battle_applyGuardStatus(void) {
 
 /* ── ai_scriptDispatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_ai_scriptDispatch(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_ai_scriptDispatch(u32 object) {
+    return object_read_flags(object);
 }
 
-#define AI_GATE_MASK  0xA000u
+#define AI_GATE_MASK  0xA000u   /* object flags that stop the AI script from running */
 
 /* register form: jump-table dispatch via bx r1; callee leaves R1, R5, R8-R12 */
-static u32 dispatch_ai_script(u32 target, u32 script_id) {
+u32 dispatch_ai_script(u32 target, u32 script_id) {
     R0 = script_id;
     GUEST_CALL_ADDR(target);
     return R1;
 }
 
-/* Run the AI script indicated by the object's ScriptId byte, unless the
- * 0xA000 gate flag is already set on the object (in which case R1 = 0xA000). */
-static u32 run_ai_script(u32 r5, AIState *r6) {
-    u32 flag = call_object_getFlag_ai_scriptDispatch(r5);
-    if (flag & AI_GATE_MASK)
+/* Run the AI script chosen by the AI state's ScriptId byte, unless one of the
+ * gate flags is set on the object (then the result is the gate mask).
+ * object_out receives the object that was checked. */
+static u32 run_ai_script(u32 object, const AIState *ai, u32 *object_out) {
+    u32 flags = call_object_getFlag_ai_scriptDispatch(object);
+    *object_out = object;
+    if (flags & AI_GATE_MASK)
         return AI_GATE_MASK;
 
-    u32 script_id = r6->ScriptId;
-    u32 target    = LD32(A_off_8110EAC + script_id);
-    return dispatch_ai_script(target, script_id);
+    u32 script_id = ai->ScriptId;
+    u32 handler = off_8110EAC[script_id / sizeof(*off_8110EAC)];   /* script table, indexed by byte offset */
+    return dispatch_ai_script(handler, script_id);
 }
 
 /* ai_scriptDispatch(r5 = object, r6 = AI state) -> r1; r4 and r6 come back as
- * they were (the original pushes and pops them around the script it calls) */
+ * they were (the original pushes and pops them around the script it calls).
+ * The object is written back to r5, which assumes the AI scripts keep it. */
 Next ai_scriptDispatch(void) {
     u32 saved_r4 = R4, saved_r6 = R6;
-    R1 = run_ai_script(R5, G(AIState, R6));
+    u32 object;
+    R1 = run_ai_script(R5, G(AIState, R6), &object);
+    R5 = object;
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -8798,7 +8805,8 @@ static void call_sweep_attack_handler(u32 stepOffset, u32 handler) {
 static void dispatch_sweep_attack(AIAttackVars *attackVars) {
     /* byte offset into the handler table (0, 4 or 8) */
     u32 stepOffset = attackVars->HitElement;
-    u32 handler = LD32(A_off_8111230 + stepOffset);
+    /* Table of sweep attack step handler addresses */
+    u32 handler = off_8111230[stepOffset / sizeof(*off_8111230)];
 
     call_sweep_attack_handler(stepOffset, handler);
 }
@@ -9799,11 +9807,11 @@ Next battle_initRngPanelState(void) {
 }
 
 /* ── ai_dispatchAttackStep ── */
-/* Jump table at off_8111A14: one handler per AI attack step (HitElement).
- * The handlers are called with r0 = HitElement (and r1 = their own address,
- * exactly as the original's "ldr r1, [table,r0]" leaves it); they run with
- * the caller's r5/r6/r7/r10 still live and produce this function's outputs
- * (r1, r5, r8-r12) themselves, so nothing is passed back through C. */
+/* Jump table at off_8111A14: one handler per AI attack step, selected by the
+ * attack vars' HitElement field (a byte offset into the table).
+ * Each handler receives the step offset and its own address, runs with the
+ * caller's live state and produces this function's outputs itself, so nothing
+ * is passed back through C. */
 
 /* register form: indirect dispatch through the attack-step jump table; no
  * wrapper covers the four possible targets, and the call must see the
@@ -9816,9 +9824,10 @@ static void ai_attack_step_call_target(u32 target, u32 hitElement) {
 
 /* Read the AI attack vars' current step and jump to its handler. */
 static void ai_dispatchAttackStep_dispatch(AIAttackVars *attackVars) {
-    u32 hitElement = attackVars->HitElement;
-    u32 target = LD32(A_off_8111A14 + hitElement);
-    ai_attack_step_call_target(target, hitElement);
+    u32 stepOffset = attackVars->HitElement;
+    /* Table of handler code addresses. */
+    u32 handler = off_8111A14[stepOffset / sizeof(*off_8111A14)];
+    ai_attack_step_call_target(handler, stepOffset);
 }
 
 /* ai_dispatchAttackStep(r7 = AI attack vars; r5/r6/r10 pass through to the
@@ -11113,7 +11122,7 @@ Next ai_falzarAttackSpawnStep(void) {
 
 /* ── ai_runStateDispatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_tryStartChipAttack_8112600_result;
+typedef struct { u32 started, attack_value, kept_context, attack_object, kept_ai_state, attack_vars, scratch_a, scratch_b, toolkit, scratch_c, scratch_d; } call_battleObject_tryStartChipAttack_8112600_result;
 /* register form: generated wrapper: battleObject_tryStartChipAttack_8112600 has no typed C interface yet */
 static inline call_battleObject_tryStartChipAttack_8112600_result call_battleObject_tryStartChipAttack_8112600(u32 r4, u32 r5, u32 r7) {
     R4 = r4;
@@ -11125,22 +11134,17 @@ static inline call_battleObject_tryStartChipAttack_8112600_result call_battleObj
 
 /* ai_runStateDispatch — AI tick for a battle object.
  *
- * First the object gets a chance to start a queued chip attack
- * (battleObject_tryStartChipAttack_8112600); if that reports success (r0 != 0)
- * the tick is over and its outputs (r1, r5, r8-r12) are this function's
- * outputs. Otherwise the object's AI state script takes over: the script id
- * byte at oAIState_ScriptId indexes the jump table at off_8112294
- * (battleObject_aiSetupCombatInit_81122A0 / ai_prepareTargetedAttack /
- * sub_811239A), and the chosen handler is tail-dispatched with the script id
- * in r0 and its own address in r1, everything else as the chip-attack call
- * left the registers. The dispatch's r4/r6 are saved and restored around both
- * calls, so they are preserved to the caller. */
+ * The object first gets a chance to start a queued chip attack. If one starts,
+ * the tick is over and whatever the attack attempt left behind is the result.
+ * Otherwise the object's AI state script takes over: the script id selects a
+ * handler from the AI script jump table, and that handler runs with the script
+ * id and its own address as arguments. */
 
 /* register form: the handler address is read from the AI script jump table at
  * run time, so the call must go through GUEST_CALL_ADDR; r4-r12 reach the
  * handler exactly as the callee above left them (the original only saves
  * r4/r6 around the dispatch). */
-static u32 run_ai_script_handler(u32 script_id, u32 handler)
+u32 run_ai_script_handler(u32 script_id, u32 handler)
 {
     R0 = script_id;
     R1 = handler;
@@ -11148,15 +11152,16 @@ static u32 run_ai_script_handler(u32 script_id, u32 handler)
     return R0;
 }
 
-static void ai_runStateDispatch_body(u32 r4, u32 r5, AIState *r6, u32 r7)
+static void ai_runStateDispatch_body(u32 context, u32 object, AIState *ai_state, u32 attack_vars)
 {
     call_battleObject_tryStartChipAttack_8112600_result attack =
-        call_battleObject_tryStartChipAttack_8112600(r4, r5, r7);
-    if (attack.r0 != 0)
-        return;                    /* chip attack started; outputs already in place */
+        call_battleObject_tryStartChipAttack_8112600(context, object, attack_vars);
+    if (attack.started != 0)
+        return;                    /* chip attack started; nothing else to do this tick */
 
-    u32 script_id = r6->ScriptId;
-    u32 handler = LD32(A_off_8112294 + script_id);
+    u32 script_id = ai_state->ScriptId;
+    /* AI script jump table, the script id is a byte offset into it */
+    u32 handler = off_8112294[script_id / sizeof(*off_8112294)];
     run_ai_script_handler(script_id, handler);
 }
 
@@ -12934,10 +12939,10 @@ static void jump_to_ai_attack_routine(u32 hitElement, u32 routine) { /* register
 
 /* Looks up the routine for the attacker's hit element and runs it. The routine
  * returns its own results, which stay in the registers. */
-static void dispatch_ai_attack_by_element(u32 attackVars_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void dispatch_ai_attack_by_element(AIAttackVars *attackVars) {
     u32 hitElement = attackVars->HitElement;
-    u32 routine = LD32(A_off_8112DB0 + hitElement);
+    /* AI attack routine jump table, indexed by the hit element byte */
+    u32 routine = off_8112DB0[hitElement / sizeof(*off_8112DB0)];
     jump_to_ai_attack_routine(hitElement, routine);
 }
 
@@ -12946,7 +12951,7 @@ static void dispatch_ai_attack_by_element(u32 attackVars_addr) {
 Next battle_dispatchAIAttackByElement(void) {
     /* register form: the routine call overwrites LR; restore the caller's return address that the original pops */
     u32 returnAddr = LR;
-    dispatch_ai_attack_by_element(R7);
+    dispatch_ai_attack_by_element(G(AIAttackVars, R7));
     LR = returnAddr;
     RETURN_TO_CALLER();
 }
@@ -13437,12 +13442,11 @@ Next ai_DealQueuedAttackDamage_8112F34(void) {
 
 /* ── aiAttack_dispatchHitElementHandler_8112F4E ── */
 /* Routine table indexed by hit element. The index is a byte offset, not a
- * scaled entry number, as in the original `ldr r1, [r1, r0]`. Entries carry
- * the Thumb bit (+1), which the code-address call handles. */
+ * scaled entry number. Entries carry the Thumb bit (+1), which the
+ * code-address call handles. */
 
-/* Calls a handler through its code address (mov lr, pc; bx r1). Passes the
- * same registers the original sets before the bx: r0 = hit element,
- * r1 = handler address, r7 = attack vars. */
+/* Calls a handler through its code address. Before the jump it sets the
+ * hit element, the handler address and the attack vars. */
 static void call_hit_element_handler_sub_8112F4E(u32 handler, u32 attack_vars, u32 hit_element) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = hit_element;
     R1 = handler;
@@ -13451,15 +13455,16 @@ static void call_hit_element_handler_sub_8112F4E(u32 handler, u32 attack_vars, u
 }
 
 /* Looks up the handler for this attack's hit element and runs it. */
-static void dispatch_attack_by_hit_element(AIAttackVars *attack_vars) {
+void dispatch_attack_by_hit_element(AIAttackVars *attack_vars) {
     u32 hit_element = attack_vars->HitElement;
-    u32 handler = LD32(A_off_8112F60 + hit_element);
+    /* Hit element handler table in ROM (byte-offset index) */
+    u32 handler = off_8112F60[hit_element / sizeof(*off_8112F60)];
     call_hit_element_handler_sub_8112F4E(handler, (uintptr_t)attack_vars, hit_element);
 }
 
-/* aiAttack_dispatchHitElementHandler_8112F4E: inputs r7 = attack vars, lr = return address.
- * The handler's own outputs (r1 r3 r5 r8-r12) are left in place by the call.
- * lr is restored so the return goes back to the original caller. */
+/* aiAttack_dispatchHitElementHandler_8112F4E: input is the attack vars pointer.
+ * The handler's own outputs are left in place by the call.
+ * The return address is restored so the return goes back to the original caller. */
 Next aiAttack_dispatchHitElementHandler_8112F4E(void) {
     u32 return_addr = LR;
     dispatch_attack_by_hit_element(G(AIAttackVars, R7));
@@ -14076,15 +14081,15 @@ Next battle_object_tryUseChipWhenLowHP_81131D8(void) {
  * The game keeps a small jump table at off_8113344 indexed by the raw
  * HitElement byte stored in the AI attack vars (the stored values 0/4/8
  * select the three word entries). The chosen handler is entered with
- * r0 = HitElement and r1 = its own table entry; whatever it leaves in
- * r1/r5/r8-r12 becomes this routine's result registers, and the flags it
+ * the HitElement and its own table entry as arguments; whatever it leaves in
+ * the result registers becomes this routine's result, and the flags it
  * leaves become this routine's flags. */
 
 /* register form: dispatch through a code address taken from the game's
  * jump table (the original does "mov lr, pc; bx r1"); no generated wrapper
  * covers these targets, so the arguments go straight into the guest
  * registers around the single indirect call. */
-static void call_table_handler(u32 element, u32 handler) {
+void call_table_handler(u32 element, u32 handler) {
     R0 = element;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -14093,13 +14098,14 @@ static void call_table_handler(u32 element, u32 handler) {
 /* Load the HitElement byte, look up its handler in the jump table and run it. */
 static void run_hit_element_handler_sub_8113330(AIAttackVars *attackVars) {
     u32 element = attackVars->HitElement;
-    u32 handler = LD32(A_off_8113344 + element);
+    /* Post-hit handler jump table, indexed by the raw HitElement byte */
+    u32 handler = off_8113344[element / sizeof(*off_8113344)];
 
     call_table_handler(element, handler);
 }
 
-/* aiAttack_dispatchHitElementHandler_8113330(r5, r6, r7 = AI attack vars, lr)
- *   -> r1 r5 r8 r9 r10 r11 r12 and nz/c/v from the selected handler. */
+/* aiAttack_dispatchHitElementHandler_8113330(AI attack vars pointer)
+ *   -> result registers and flags come from the selected handler. */
 Next aiAttack_dispatchHitElementHandler_8113330(void) {
     run_hit_element_handler_sub_8113330(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -16501,14 +16507,14 @@ Next ai_pickMoveTargetPanel(void) {
 
 /* ── ai_pickRandomPanelEffectCheck ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7; } call_GetPositiveSignedRNG_result_ai_pickRandomPanelEffectCheck;
+typedef struct { u32 seed, rngScratch; } call_GetPositiveSignedRNG_result_ai_pickRandomPanelEffectCheck;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
 static inline call_GetPositiveSignedRNG_result_ai_pickRandomPanelEffectCheck call_GetPositiveSignedRNG_ai_pickRandomPanelEffectCheck(void) {
     GUEST_CALL(GetPositiveSignedRNG);
     return (call_GetPositiveSignedRNG_result_ai_pickRandomPanelEffectCheck){ R0, R7 };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck;
+typedef struct { u32 paramWord, argsPointer; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelEffectCheck(u32 r3, u32 r5) {
     R3 = r3;
@@ -16517,7 +16523,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelE
     return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1; } call_panelFlagCheck_8015D80_result_ai_pickRandomPanelEffectCheck;
+typedef struct { u32 pickedX, pickedY; } call_panelFlagCheck_8015D80_result_ai_pickRandomPanelEffectCheck;
 /* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
 static inline call_panelFlagCheck_8015D80_result_ai_pickRandomPanelEffectCheck call_panelFlagCheck_8015D80_ai_pickRandomPanelEffectCheck(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -16530,18 +16536,21 @@ static inline call_panelFlagCheck_8015D80_result_ai_pickRandomPanelEffectCheck c
     return (call_panelFlagCheck_8015D80_result_ai_pickRandomPanelEffectCheck){ R0, R1 };
 }
 
-/* Pick one of 16 random entries from off_8114100 and run the panel flag check
+/* Number of entries in the panel-effect table (a power of two, so a mask picks one). */
+enum { PANEL_EFFECT_COUNT = 16 };
+
+/* Pick one of the random panel-effect entries and run the panel flag check
  * with it for the object's current panel, using the panel parameters that match
- * its alliance. Returns the check's r0 and r1. */
+ * its alliance. Returns the check's two results. */
 static call_panelFlagCheck_8015D80_result_ai_pickRandomPanelEffectCheck pick_random_panel_effect_check(BattleObject *obj) {
-    u32 index = call_GetPositiveSignedRNG_ai_pickRandomPanelEffectCheck().r0 & 0xF;
-    u32 effect = LD32(A_off_8114100 + index * 4);
+    u32 index = call_GetPositiveSignedRNG_ai_pickRandomPanelEffectCheck().seed & (PANEL_EFFECT_COUNT - 1);
+    u32 effect = off_8114100[index];
     u32 panel_x = obj->PanelX;
     u32 panel_y = obj->PanelY;
     call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck params =
         call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelEffectCheck(A_byte_8114160, (u32)(uintptr_t)obj);
 
-    return call_panelFlagCheck_8015D80_ai_pickRandomPanelEffectCheck(panel_x, panel_y, params.r2, params.r3, effect, (u32)(uintptr_t)obj);
+    return call_panelFlagCheck_8015D80_ai_pickRandomPanelEffectCheck(panel_x, panel_y, params.paramWord, params.argsPointer, effect, (u32)(uintptr_t)obj);
 }
 
 /* ai_pickRandomPanelEffectCheck(r5 = battle object) -> r0, r1 */
@@ -16550,8 +16559,8 @@ Next ai_pickRandomPanelEffectCheck(void) {
     u32 saved_r4 = R4;
     u32 saved_r7 = R7;
     call_panelFlagCheck_8015D80_result_ai_pickRandomPanelEffectCheck result = pick_random_panel_effect_check(G(BattleObject, R5));
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.pickedX;
+    R1 = result.pickedY;
     R4 = saved_r4;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -20060,15 +20069,16 @@ static void call_hit_element_handler_ai_attackDispatchByHitElement6(u32 handler,
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_attack_by_hit_element_ai_attackDispatchByHitElement6(u32 attackVars) {
+/* Run the attack handler that matches the attack's hit element. */
+static void dispatch_attack_by_hit_element_ai_attackDispatchByHitElement6(const AIAttackVars *attackVars) {
     /* HitElement is a byte offset into the attack handler table. */
-    u8 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_8115804 + hitElement);
+    u8 hitElement = attackVars->HitElement;
+    u32 handler = off_8115804[hitElement / sizeof(*off_8115804)];
     call_hit_element_handler_ai_attackDispatchByHitElement6(handler, hitElement);
 }
 
 Next ai_attackDispatchByHitElement6(void) {
-    dispatch_attack_by_hit_element_ai_attackDispatchByHitElement6(R7);
+    dispatch_attack_by_hit_element_ai_attackDispatchByHitElement6(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -20766,7 +20776,7 @@ Next ai_pickPanelInFrontOfEnemies(void) {
 
 /* register form: the handler is reached through a code address, and the original keeps r4-r7
  * intact across it, whatever the handler does with them. */
-static void call_attack_phase_handler(u32 phase_offset, u32 handler) {
+void call_attack_phase_handler(u32 phase_offset, u32 handler) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
@@ -20782,17 +20792,18 @@ static void call_attack_phase_handler(u32 phase_offset, u32 handler) {
     R7 = saved_r7;
 }
 
-static void run_charged_attack_phase(u32 attack_vars) {
-    u32 phase_offset = LD8(attack_vars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_8115CEC + phase_offset);
+static void run_charged_attack_phase(AIAttackVars *attack_vars) {
+    u32 phase_offset = attack_vars->HitElement;
+    /* Table of phase handlers, indexed by the phase byte offset */
+    u32 handler = off_8115CEC[phase_offset / sizeof(*off_8115CEC)];
 
     call_attack_phase_handler(phase_offset, handler);
 }
 
-/* aiAttack_dispatchHitElementTick_8115CD8(r7 = AI attack vars); r5, r6 and r10 pass through to the handler,
+/* aiAttack_dispatchHitElementTick_8115CD8(AI attack vars); the object, the target and the toolkit pass through to the handler,
  * and the output registers are whatever the handler leaves. */
 Next aiAttack_dispatchHitElementTick_8115CD8(void) {
-    run_charged_attack_phase(R7);
+    run_charged_attack_phase(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -23605,7 +23616,7 @@ Next battle_initSpriteType23_8116D00(void) {
 
 /* ── battle_objectRunBehaviorStep_8116D6C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C;
+typedef struct { u32 sprite_result, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C call_sprite_update_battle_objectRunBehaviorStep_8116D6C(u32 r5) {
     R5 = r5;
@@ -23613,7 +23624,7 @@ static inline call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C cal
     return (call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Behavior handler table, indexed by the object's behavior byte at offset 9.
+/* Behavior handler table, indexed by the object's behavior byte.
  * Each entry is a Thumb code address. */
 
 /* register form: the handler may change r5, and the sprite update must see the value it leaves.
@@ -23624,16 +23635,17 @@ static u32 run_behavior_handler(u32 handler_address) {
 }
 
 /* Runs the object's behavior handler, then updates its sprite. */
-static void battle_run_behavior_step(u32 object) {
-    u32 behavior_index = LD8(object + 9);
-    u32 handler_address = LD32(A_off_8116D84 + behavior_index);
+static void battle_run_behavior_step(BattleObject *object) {
+    u32 behavior_index = object->CurAction;
+    /* Behavior handler table in ROM (index is not scaled) */
+    u32 handler_address = off_8116D84[behavior_index / sizeof(*off_8116D84)];
     u32 object_after_handler = run_behavior_handler(handler_address);
     call_sprite_update_battle_objectRunBehaviorStep_8116D6C(object_after_handler);
 }
 
-/* battle_objectRunBehaviorStep_8116D6C(r5 = object). Outputs come from the callees. */
+/* battle_objectRunBehaviorStep_8116D6C(the battle object). Outputs come from the callees. */
 Next battle_objectRunBehaviorStep_8116D6C(void) {
-    battle_run_behavior_step(R5);
+    battle_run_behavior_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -27829,12 +27841,10 @@ Next battle_beastOut_initActor_8118368(void) {
 
 /* ── battle_beastOut_runBattleStep_81183C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_aiCountAliveEnemiesInRow_81185C0 has no typed C interface yet */
-static inline u32 call_battle_aiCountAliveEnemiesInRow_81185C0(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_aiCountAliveEnemiesInRow_81185C0);
-    return R0;
+u32 count_alive_enemies_in_row(u32 row_info, u32 self_obj);
+/* generated wrapper: battle_aiCountAliveEnemiesInRow_81185C0 calls its typed function count_alive_enemies_in_row directly (C values, no guest registers) */
+static inline u32 call_battle_aiCountAliveEnemiesInRow_81185C0(u32 row_info, u32 self_obj) {
+    return count_alive_enemies_in_row(row_info, self_obj);
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -27844,7 +27854,7 @@ static inline void call_sprite_setAnimation_battle_beastOut_runBattleStep_81183C
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_battle_beastOut_runBattleStep_81183C4;
+typedef struct { u32 scratch, sprite_data; } call_sprite_loadAnimationData_result_battle_beastOut_runBattleStep_81183C4;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_battle_beastOut_runBattleStep_81183C4 call_sprite_loadAnimationData_battle_beastOut_runBattleStep_81183C4(u32 r5) {
     R5 = r5;
@@ -27852,7 +27862,7 @@ static inline call_sprite_loadAnimationData_result_battle_beastOut_runBattleStep
     return (call_sprite_loadAnimationData_result_battle_beastOut_runBattleStep_81183C4){ R4, R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battle_beastOut_runBattleStep_81183C4;
+typedef struct { u32 scratch0, scratch1, scratch2, scratch3, scratch4, sprite_data; bool z, n, c, v; } call_sprite_update_result_battle_beastOut_runBattleStep_81183C4;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_battle_beastOut_runBattleStep_81183C4 call_sprite_update_battle_beastOut_runBattleStep_81183C4(u32 r5) {
     R5 = r5;
@@ -27860,35 +27870,41 @@ static inline call_sprite_update_result_battle_beastOut_runBattleStep_81183C4 ca
     return (call_sprite_update_result_battle_beastOut_runBattleStep_81183C4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Calls the state handler for the current beast-out step from the table at
- * off_81183E8. The handler is entered with r0 = handler address and
- * r1 = step index, the same as the original. r5, r6, and r10 are passed through
+/* Calls the state handler for the current beast-out step from the handler
+ * table. The handler is entered with the handler address and the step index,
+ * the same as the original. The object and AI state are passed through
  * unchanged from the caller. */
 static void call_beast_out_state_handler(u32 handler, u32 index) { /* register form: calls through a guest code address (noted by the tool) */
     (void)index;
     GUEST_CALL_ADDR(handler);
 }
 
-/* Runs one step of the beast-out sequence. The step index is a byte at
- * state+2, and it is used as a raw byte offset into the handler table. The
- * handler is assumed to preserve r6, the state pointer. */
-static void beast_out_run_battle_step(u32 r5, u32 r6) {
-    u32 step_index = LD8(r6 + 2);
-    u32 handler = LD32(A_off_81183E8 + step_index);
+/* Runs one step of the beast-out sequence. The step index is the AI sub-state
+ * byte, used as a raw byte offset into the handler table. The handler is
+ * assumed to preserve the AI state pointer. The sprite data pointer left by
+ * the final sprite update is returned through final_object.
+ * ai_state_addr is the guest address of the same AI state as ai_state, needed
+ * for the callee that takes the address. */
+static void beast_out_run_battle_step(u32 object, AIState *ai_state, u32 ai_state_addr, u32 *final_object) {
+    u32 step_index = ai_state->SubState;
+    u32 handler = off_81183E8[step_index / sizeof(*off_81183E8)]; /* Beast-out handler table, indexed by raw byte offset */
     call_beast_out_state_handler(handler, step_index);
 
     /* Update the animation with the alive-enemy count for this row. */
-    u32 enemies_alive = call_battle_aiCountAliveEnemiesInRow_81185C0(r5, r6);
-    call_sprite_setAnimation_battle_beastOut_runBattleStep_81183C4(enemies_alive, r5);
+    u32 enemies_alive = call_battle_aiCountAliveEnemiesInRow_81185C0(object, ai_state_addr);
+    call_sprite_setAnimation_battle_beastOut_runBattleStep_81183C4(enemies_alive, object);
 
-    /* Load the animation data, then update the sprite with the returned r5. */
-    call_sprite_loadAnimationData_result_battle_beastOut_runBattleStep_81183C4 loaded = call_sprite_loadAnimationData_battle_beastOut_runBattleStep_81183C4(r5);
-    call_sprite_update_battle_beastOut_runBattleStep_81183C4(loaded.r5);
+    /* Load the animation data, then update the sprite it points to. */
+    call_sprite_loadAnimationData_result_battle_beastOut_runBattleStep_81183C4 loaded = call_sprite_loadAnimationData_battle_beastOut_runBattleStep_81183C4(object);
+    call_sprite_update_result_battle_beastOut_runBattleStep_81183C4 updated = call_sprite_update_battle_beastOut_runBattleStep_81183C4(loaded.sprite_data);
+    *final_object = updated.sprite_data;
 }
 
 /* Thin adapter for the original entry point. */
 Next battle_beastOut_runBattleStep_81183C4(void) {
-    beast_out_run_battle_step(R5, R6);
+    u32 final_object;
+    beast_out_run_battle_step(R5, G(AIState, R6), R6, &final_object);
+    R5 = final_object;
     RETURN_TO_CALLER();
 }
 
@@ -28487,7 +28503,7 @@ static inline call_battleObject_getByIndex_813B780_result_battle_aiCountAliveEne
 
 /* Count the enemy row's alive entries: the base count from row_info (byte at +0xC),
  * plus one if the object looked up from the grid position is alive (byte at +1 nonzero). */
-static u32 count_alive_enemies_in_row(u32 row_info, u32 self_obj) {
+u32 count_alive_enemies_in_row(u32 row_info, u32 self_obj) {
     /* Look up the object for this grid cell: index the table by (x + y), 4 bytes per entry */
     u32 grid_sum = LD16(self_obj + 0x3A) + LD16(self_obj + 0x38);
     u32 table_entry = A_word_201DA80 + (grid_sum << 2);
@@ -30361,7 +30377,7 @@ Next spawn_initGuiSpriteEntry(void) {
 
 /* ── spawn_updateGuiSpriteEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_spawn_updateGuiSpriteEntry;
+typedef struct { u32 status, sprite, scratch_a, scratch_b, scratch_c, object; bool z, n, c, v; } call_sprite_update_result_spawn_updateGuiSpriteEntry;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_spawn_updateGuiSpriteEntry call_sprite_update_spawn_updateGuiSpriteEntry(u32 r5) {
     R5 = r5;
@@ -30371,7 +30387,7 @@ static inline call_sprite_update_result_spawn_updateGuiSpriteEntry call_sprite_u
 
 /* Run the GUI sprite entry's handler for its current state. The state byte is
  * already a byte offset into the handler table.
- * Returns r5 as the handler leaves it, which is the object sprite_update then works on. */
+ * Returns the object as the handler leaves it, which is the one sprite_update then works on. */
 static u32 run_gui_sprite_handler(u32 handler, u32 state_offset, u32 entry) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = state_offset;
@@ -30381,17 +30397,17 @@ static u32 run_gui_sprite_handler(u32 handler, u32 state_offset, u32 entry) { /*
 }
 
 /* Per-frame update of a GUI sprite entry: state logic first, then sprite animation. */
-static void update_gui_sprite_entry(u32 entry) {
-    u32 state_offset = LD8(entry + 9);
-    u32 handler = LD32(A_off_8118DF8 + state_offset);
+static void update_gui_sprite_entry(const BattleObject *object, u32 object_address) {
+    u32 state_offset = object->CurAction;
+    u32 handler = off_8118DF8[state_offset / sizeof(*off_8118DF8)];
 
-    entry = run_gui_sprite_handler(handler, state_offset, entry);
-    call_sprite_update_spawn_updateGuiSpriteEntry(entry);
+    object_address = run_gui_sprite_handler(handler, state_offset, object_address);
+    call_sprite_update_spawn_updateGuiSpriteEntry(object_address);
 }
 
-/* spawn_updateGuiSpriteEntry(r5 = GUI sprite entry) */
+/* spawn_updateGuiSpriteEntry(GUI sprite entry) */
 Next spawn_updateGuiSpriteEntry(void) {
-    update_gui_sprite_entry(R5);
+    update_gui_sprite_entry(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -30657,30 +30673,30 @@ Next sprite_updateWrapper_8118F14(void) {
  *   clobbers (unused by callers): nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr
  *   preserved: -
  *
- * Calls the state handler selected by the byte at object+8. The handler
- * table off_8118F38 holds Thumb code addresses (low bit set). Because the
- * original pops the saved LR after the handler returns, the return address
- * is preserved for RETURN_TO_CALLER().
+ * Calls the state handler selected by the object's current state byte. The
+ * handler table off_8118F38 holds Thumb code addresses (low bit set). Because
+ * the original pops the saved return address after the handler returns, it is
+ * preserved for RETURN_TO_CALLER().
  */
 
-/* Call a guest code address with r0 = handler and r1 = state, as the
- * original's `mov lr, pc; bx r0` does. */
+/* Call a guest code address with the handler and the state as its first two
+ * arguments, as the original's `mov lr, pc; bx r0` does. */
 static void call_state_handler_code(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = state;
     GUEST_CALL_ADDR(handler);
 }
 
-/* Pick the handler for this object's state byte (object+8) and call it. */
-static void dispatch_object_state_sub_8118F24(u32 object) {
-    u32 state = LD8(object + 8);
-    u32 handler = LD32(A_off_8118F38 + state);
+/* Pick the handler for this object's current state and call it. */
+static void dispatch_object_state_sub_8118F24(BattleObject *object) {
+    u32 state = object->CurState;
+    u32 handler = off_8118F38[state / sizeof(*off_8118F38)]; /* ROM table of state handler code addresses */
     call_state_handler_code(handler, state);
 }
 
 /* sub_8118F24: r5 = object pointer. Results come from the handler. */
 Next sub_8118F24(void) {
-    dispatch_object_state_sub_8118F24(R5);
+    dispatch_object_state_sub_8118F24(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

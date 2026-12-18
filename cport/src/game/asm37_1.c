@@ -975,29 +975,30 @@ Next getSetFlagCount(void) {
 
 /* ── beast_getMapGroupIdBase ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase;
+typedef struct { u32 enemy_index, local_index; } call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase;
 /* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
 static inline call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase call_battle_getEnemyIndexFromMapGroup_8142080_beast_getMapGroupIdBase(void) {
     GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
     return (call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase){ R0, R4 };
 }
 
-/* Map-group base id for the current enemy: a table lookup keyed by the enemy
- * index, plus the enemy's own r4 result from the callee. */
+/* ID base for the current map group: the value from a small table, picked by
+ * the map group's table index, plus the caller's local index (as it stands
+ * after the lookup). */
 static u32 map_group_id_base(void) {
-    call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase enemy =
+    call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase lookup =
         call_battle_getEnemyIndexFromMapGroup_8142080_beast_getMapGroupIdBase();
-    u32 table_offset = enemy.r0 << 2;
-    u32 table_value = LD16(A_byte_8142120 + table_offset);
-    return table_value + enemy.r4;
+    u32 entry_offset = lookup.enemy_index << 2;
+    u32 group_base = byte_8142120[entry_offset / sizeof(*byte_8142120)]; /* ROM table of ID bases, 4-byte entries */
+    return group_base + lookup.local_index;
 }
 
-/* beast_getMapGroupIdBase(r0 = map group, r10 = battle state) -> r0
- * The original saves r4 on the stack, sets r4 = map group (mov r4, r0) before
- * the callee call, and restores the saved r4 on return (pop). */
+/* beast_getMapGroupIdBase(r0 = local index, r10 = battle state) -> r0
+ * The original saves r4 on the stack, sets r4 = r0 before the callee call,
+ * and restores the saved r4 on return (pop). */
 Next beast_getMapGroupIdBase(void) {
-    /* register form: the callee reads r4 from the guest register, and its wrapper
-     * has no parameter for r4, so the map group must be placed in R4 directly */
+    /* register form: the local index is carried through the callee in r4, and its
+     * wrapper has no parameter for r4, so it must be placed in R4 directly */
     u32 saved_r4 = R4;
     R4 = R0;
     R0 = map_group_id_base();
@@ -1038,14 +1039,12 @@ Next battleScenarioEffect_isActive_814216E(void) {
 }
 
 /* ── scenarioEffectAdvanceStep_8142178 ── */
-/* scenarioEffectAdvanceStep_8142178: bump the scenario effect step counter (byte at 0x200078E).
- * Increments the counter by one and stores it back; the byte store wraps
- * naturally at 8 bits. r4-r7 are untouched (the original only pushes/pops
- * them), and r0/flags are clobbered. */
+/* Bump the scenario effect step counter (a byte; wraps at 8 bits). */
 void scenario_effect_advance_step(void) {
-    u32 counter = LD8(A_byte_200078E);
+    /* Scenario effect step counter byte */
+    u32 step = byte_200078E;
 
-    ST8(A_byte_200078E, counter + 1);
+    byte_200078E = step + 1;
 }
 
 /* scenarioEffectAdvanceStep_8142178() -> nothing (r4-r7 preserved) */
@@ -1055,17 +1054,15 @@ Next scenarioEffectAdvanceStep_8142178(void) {
 }
 
 /* ── e_scenarioEffectDecrementCounter ── */
-/* Frame/step counter at offset 0xE of the scenario effect state (byte_200078E). */
-#define SCENARIO_EFFECT_COUNTER (A_eScenarioEffectState2000780 + (A_byte_200078E - 0x2000780))
-
 /* Count the current scenario effect's counter down by one (wraps from 0 to 0xFF). */
 static void decrement_scenario_effect_counter(void) {
-    u8 counter = LD8(SCENARIO_EFFECT_COUNTER);
-    ST8(SCENARIO_EFFECT_COUNTER, counter - 1);
+    /* Counter byte at offset 0xE of the scenario effect state */
+    u8 counter = byte_200078E;
+    byte_200078E = counter - 1;
 }
 
 /* e_scenarioEffectDecrementCounter()
- * r5 is restored by the original's pop, so it is left as the caller had it. */
+ * The caller's saved object pointer is restored by the original's pop, so it is left as the caller had it. */
 Next e_scenarioEffectDecrementCounter(void) {
     decrement_scenario_effect_counter();
     RETURN_TO_CALLER();
@@ -1198,12 +1195,11 @@ Next battleObject_scenarioEffectStateAddr_81421D8(void) {
 }
 
 /* ── getField0x18OfScenarioEffectState2000780_81421e0 ── */
-/* Reads the field at offset 0x18 (byte_2000798) of the scenario effect state
- * at eScenarioEffectState2000780. The original only clobbers r0; r4-r7 are
- * pushed and popped unchanged, so they pass through untouched. */
+/* Reads the field at offset 0x18 of the scenario effect state.
+ * The other saved registers pass through untouched. */
 static u32 read_scenario_effect_state_field_18(void) {
-    return LD32(A_eScenarioEffectState2000780
-                + (A_byte_2000798 - A_eScenarioEffectState2000780));
+    /* Scenario effect state field at offset 0x18 */
+    return byte_2000798;
 }
 
 /* inputs: lr (unused)   outputs: r0 (r4-r7 preserved) */
@@ -1360,12 +1356,11 @@ Next soulWeapons_setStateForCurrentMap_814227A(void) {
 
 /* ── e_clearScenarioEffectValue ── */
 /* e_clearScenarioEffectValue: 081422B4-081422BE THUMB, bn6f asm37_1.s:1155
- * Zeroes the scenario effect value at eScenarioEffectState2000780 + 0x10
- * (dword_2000790). The original saves and restores r4-r7 and lr around this,
- * so r5 is back to its entry value on return. r0 is clobbered and needs no
- * final value. */
+ * Zeroes the scenario effect value (the dword at offset 0x10 of the
+ * scenario effect state). */
 void clear_scenario_effect_value(void) {
-    ST32(A_dword_2000790, 0);
+    /* The header lists no definition or member for the scenario effect state at this offset */
+    dword_2000790 = 0;
 }
 
 /* Thin adapter: no register arguments are read; LR is used only by RETURN_TO_CALLER. */
@@ -1376,7 +1371,7 @@ Next e_clearScenarioEffectValue(void) {
 
 /* ── battle_getBeastOutAvailability_81422BE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result;
+typedef struct { u32 menuFlags, flagMask; bool z, n; } call_TestPETMenuDataFlag_result;
 /* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
 static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 r0) {
     R0 = r0;
@@ -1384,21 +1379,7 @@ static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 r0) {
     return (call_TestPETMenuDataFlag_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r5, r6; } call_GetSoulWeaponsMapIndex_result_battle_getBeastOutAvailability_81422BE;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
-static inline call_GetSoulWeaponsMapIndex_result_battle_getBeastOutAvailability_81422BE call_GetSoulWeaponsMapIndex_battle_getBeastOutAvailability_81422BE(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
-    return (call_GetSoulWeaponsMapIndex_result_battle_getBeastOutAvailability_81422BE){ R0, R5, R6 };
-}
-
-typedef struct { u32 r0, r4, r5, r7; } call_battle_getSoulWeaponBase_81427CE_result_battle_getBeastOutAvailability_81422BE;
-/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE has no typed C interface yet */
-static inline call_battle_getSoulWeaponBase_81427CE_result_battle_getBeastOutAvailability_81422BE call_battle_getSoulWeaponBase_81427CE_battle_getBeastOutAvailability_81422BE(void) {
-    GUEST_CALL(battle_getSoulWeaponBase_81427CE);
-    return (call_battle_getSoulWeaponBase_81427CE_result_battle_getBeastOutAvailability_81422BE){ R0, R4, R5, R7 };
-}
-
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_battle_getBeastOutAvailability_81422BE;
+typedef struct { u32 flagByteValue, flagBitMask; bool z, n, c, v; } call_TestEventFlag_result_battle_getBeastOutAvailability_81422BE;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
 static inline call_TestEventFlag_result_battle_getBeastOutAvailability_81422BE call_TestEventFlag_battle_getBeastOutAvailability_81422BE(u32 r0) {
     R0 = r0;
@@ -1406,30 +1387,38 @@ static inline call_TestEventFlag_result_battle_getBeastOutAvailability_81422BE c
     return (call_TestEventFlag_result_battle_getBeastOutAvailability_81422BE){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+u32 get_soul_weapons_map_index(u32 toolkit);
+u32 soul_weapon_base_value(void);
+
+enum {
+    PET_MENU_FLAG_BEAST_OUT_LOCK = 1,
+    SOUL_WEAPON_MAP_NOT_FOUND = 0xFF
+};
+
 /* Returns 0 if the Beast Out is available, 1 if it is not.
  * Unavailable when the PET menu data flag 1 is set, when no soul weapon map
- * index exists (0xFF), or when either the base event flag or the per-weapon
+ * index exists, or when either the base event flag or the per-weapon
  * event flag is clear. */
 static u32 get_beast_out_availability(void) {
     u32 soulWeaponIndex;
-    u32 baseFlag;
-    u32 weaponFlag;
+    u32 baseEventFlag;
+    u32 weaponEventFlag;
 
-    /* PET menu data flag 1 set: not available */
-    if (!call_TestPETMenuDataFlag(1).z)
+    /* PET menu data flag set: not available */
+    if (!call_TestPETMenuDataFlag(PET_MENU_FLAG_BEAST_OUT_LOCK).z)
         return 1;
 
-    soulWeaponIndex = call_GetSoulWeaponsMapIndex_battle_getBeastOutAvailability_81422BE().r0;
-    if (soulWeaponIndex == 0xFF)
+    soulWeaponIndex = get_soul_weapons_map_index(A_eToolkit);
+    if (soulWeaponIndex == SOUL_WEAPON_MAP_NOT_FOUND)
         return 1;
 
-    baseFlag = call_battle_getSoulWeaponBase_81427CE_battle_getBeastOutAvailability_81422BE().r0;
-    if (call_TestEventFlag_battle_getBeastOutAvailability_81422BE(baseFlag).z)
+    baseEventFlag = soul_weapon_base_value();
+    if (call_TestEventFlag_battle_getBeastOutAvailability_81422BE(baseEventFlag).z)
         return 1;
 
     /* Per-soul-weapon event flag table (u16 entries) */
-    weaponFlag = LD16(A_byte_81422F8 + soulWeaponIndex * 2);
-    if (call_TestEventFlag_battle_getBeastOutAvailability_81422BE(weaponFlag).z)
+    weaponEventFlag = byte_81422F8[soulWeaponIndex];
+    if (call_TestEventFlag_battle_getBeastOutAvailability_81422BE(weaponEventFlag).z)
         return 1;
 
     return 0;
@@ -1833,34 +1822,24 @@ Next GetSoulWeaponsMapIndex(void) {
 }
 
 /* ── clearSoulWeaponsMapState ── */
+/* typed functions of the game, called directly */
+u32 get_soul_weapons_map_index(u32 toolkit_addr);
+u32 soul_weapons_map_param(void);
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6; } call_GetSoulWeaponsMapIndex_result_clearSoulWeaponsMapState;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
-static inline call_GetSoulWeaponsMapIndex_result_clearSoulWeaponsMapState call_GetSoulWeaponsMapIndex_clearSoulWeaponsMapState(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
-    return (call_GetSoulWeaponsMapIndex_result_clearSoulWeaponsMapState){ R0, R4, R5, R6 };
-}
-
-typedef struct { u32 r0, r7; } call_getSoulWeaponsMapParam_result;
-/* register form: generated wrapper: getSoulWeaponsMapParam has no typed C interface yet */
-static inline call_getSoulWeaponsMapParam_result call_getSoulWeaponsMapParam(void) {
-    GUEST_CALL(getSoulWeaponsMapParam);
-    return (call_getSoulWeaponsMapParam_result){ R0, R7 };
-}
-
-typedef struct { u32 r3; } call_ClearEventFlag_result;
+typedef struct { u32 scratch; } call_ClearEventFlag_result;
 /* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
-    R0 = r0;
+static inline call_ClearEventFlag_result call_ClearEventFlag(u32 flag_id) {
+    R0 = flag_id;
     GUEST_CALL(ClearEventFlag);
     return (call_ClearEventFlag_result){ R3 };
 }
 
-typedef struct { u32 r1, r2, r3; bool v; } call_ZeroFillByWord_result_clearSoulWeaponsMapState;
+typedef struct { u32 length; u32 scratch_a; u32 scratch_b; bool v; } call_ZeroFillByWord_result_clearSoulWeaponsMapState;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_clearSoulWeaponsMapState call_ZeroFillByWord_clearSoulWeaponsMapState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByWord_result_clearSoulWeaponsMapState call_ZeroFillByWord_clearSoulWeaponsMapState(u32 dest, u32 size) {
+    R0 = dest;
+    R1 = size;
     GUEST_CALL(ZeroFillByWord);
     return (call_ZeroFillByWord_result_clearSoulWeaponsMapState){ R1, R2, R3, OVERFLOW_FLAG() };
 }
@@ -1871,32 +1850,33 @@ static inline u32 call_getSoulWeaponId(void) {
     return current_soul_weapon_id();
 }
 
-typedef struct { u32 r1, r3; bool z, n, v; } call_TestEventFlag_result_clearSoulWeaponsMapState;
+typedef struct { u32 scratch_a; u32 scratch_b; bool z, n, v; } call_TestEventFlag_result_clearSoulWeaponsMapState;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_clearSoulWeaponsMapState call_TestEventFlag_clearSoulWeaponsMapState(u32 r0) {
-    R0 = r0;
+static inline call_TestEventFlag_result_clearSoulWeaponsMapState call_TestEventFlag_clearSoulWeaponsMapState(u32 flag_id) {
+    R0 = flag_id;
     GUEST_CALL(TestEventFlag);
     return (call_TestEventFlag_result_clearSoulWeaponsMapState){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
 }
 
 u32 store_soul_weapon_effect(void);
 /* generated wrapper: soulWeapons_setStateForCurrentMap_814227A calls its typed function store_soul_weapon_effect directly (C values, no guest registers) */
-static inline void call_sub_814227A(void) {
+static inline void call_soulWeapons_setStateForCurrentMap_814227A(void) {
     store_soul_weapon_effect();
 }
 
+/* Size in bytes of the soul weapons state block that gets wiped */
+enum { SOUL_WEAPONS_STATE_SIZE = 0xA0 };
+
 /* Clears the event flags of the current soul weapon's map entries (one per
- * entry, counted down from the last), wipes the 0xA0-byte block at 0x02006670,
- * then re-runs the soul weapon's event handler only if its flag is still set. */
+ * entry, counted down from the last), wipes the state block at
+ * A_byte_2006670, then re-runs the soul weapon's event handler only if its
+ * flag is still set. */
 void clear_soul_weapons_map_state(void) {
-    call_GetSoulWeaponsMapIndex_result_clearSoulWeaponsMapState map_index = call_GetSoulWeaponsMapIndex_clearSoulWeaponsMapState();
-    u32 index = map_index.r0;
+    u32 index = get_soul_weapons_map_index(A_eToolkit);
 
-    /* Halfword table entry for this soul weapon: the base of its event flags */
-    u32 flag_base = LD16(A_byte_8142774 + index * 2);
+    u32 flag_base = byte_8142774[index];
 
-    call_getSoulWeaponsMapParam_result map_param = call_getSoulWeaponsMapParam();
-    u32 entry_count = map_param.r0;
+    u32 entry_count = soul_weapons_map_param();
 
     /* Clear flag_base + i for i = entry_count-1 down to 0 */
     s32 i = entry_count;
@@ -1905,12 +1885,12 @@ void clear_soul_weapons_map_state(void) {
         call_ClearEventFlag(flag_base + i);
     }
 
-    call_ZeroFillByWord_clearSoulWeaponsMapState(A_byte_2006670, 0xA0);
+    call_ZeroFillByWord_clearSoulWeaponsMapState(A_byte_2006670, SOUL_WEAPONS_STATE_SIZE);
 
     /* Only if the soul weapon's flag is still set (Z clear) */
     u32 soul_weapon_id = call_getSoulWeaponId();
     if (!call_TestEventFlag_clearSoulWeaponsMapState(soul_weapon_id).z)
-        call_sub_814227A();
+        call_soulWeapons_setStateForCurrentMap_814227A();
 }
 
 Next clearSoulWeaponsMapState(void) {
@@ -1936,21 +1916,15 @@ Next getSoulWeaponsMapParam(void) {
 }
 
 /* ── soulWeapons_getFormDataOffset ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
-static inline call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset call_GetSoulWeaponsMapIndex_soulWeapons_getFormDataOffset(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
-    return (call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset){ R0, R4 };
-}
+u32 get_soul_weapons_map_index(u32 toolkit_addr);
 
 /* Returns the byte offset of this soul weapon's form data: a per-map table entry
  * (indexed by the soul weapons map index) plus the caller's base value.
- * The original adds the base it saved on entry, not the callee's r4. */
+ * The original adds the base it saved on entry, not the callee's other result. */
 u32 soulWeapons_formDataOffset(u32 base) {
-    call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset map = call_GetSoulWeaponsMapIndex_soulWeapons_getFormDataOffset();
-    u32 index = map.r0;
-    u16 tableEntry = LD16(A_byte_81427BC + (index << 1));
+    u32 soulWeaponsMapIndex = get_soul_weapons_map_index(A_eToolkit);
+    /* Per-map form data offset table in ROM (u16 entries) */
+    u16 tableEntry = byte_81427BC[soulWeaponsMapIndex];
     return tableEntry + base;
 }
 
@@ -1961,25 +1935,19 @@ Next soulWeapons_getFormDataOffset(void) {
 }
 
 /* ── battle_getSoulWeaponBase_81427CE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427CE;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
-static inline call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427CE call_GetSoulWeaponsMapIndex_battle_getSoulWeaponBase_81427CE(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
-    return (call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427CE){ R0 };
-}
+u32 get_soul_weapons_map_index(u32 toolkit);
 
 /* Look up the 16-bit soul weapon base value (0x07F0..0x07F7) for the
- * soul weapon map index returned by GetSoulWeaponsMapIndex. The table has
+ * soul weapon map index returned by get_soul_weapons_map_index. The table has
  * one halfword per index. */
 u32 soul_weapon_base_value(void) {
-    u32 map_index = call_GetSoulWeaponsMapIndex_battle_getSoulWeaponBase_81427CE().r0;
-    u32 entry_addr = A_byte_81427E0 + (map_index << 1);
-    return LD16(entry_addr);
+    u32 map_index = get_soul_weapons_map_index(A_eToolkit);
+    /* ROM table of soul weapon base values, one halfword per map index */
+    return byte_81427E0[map_index];
 }
 
 /* battle_getSoulWeaponBase_81427CE(void) -> r0
- * r4, r5, r6 and r7 are saved and restored by the original, so they are left alone. */
+ * The saved registers are left alone. */
 Next battle_getSoulWeaponBase_81427CE(void) {
     R0 = soul_weapon_base_value();
     RETURN_TO_CALLER();
@@ -3006,28 +2974,34 @@ static inline u32 call_ow_getAreaMapTilesOffset(void) {
     return ow_getAreaMapTilesOffset_impl();
 }
 
+enum {
+    CAMERA_POSITION_CENTER = 0x80, /* camera position byte is centered on this value */
+    MAP_BORDER_TILES       = 2,    /* tiles of the map width that are not part of the row stride */
+    MAP_TILE_ENTRY_BYTES   = 4     /* bytes of one step of the offset */
+};
+
 /* Compute the byte offset within the area map tile array for the current
- * camera position. The position byte (0x2000B48) is centered at 0x80;
- * the tile-count byte (eMapTilesState200be70) determines the row stride. */
+ * camera position. The position byte is centered at CAMERA_POSITION_CENTER;
+ * the map width determines the row stride. */
 static u32 calc_map_tile_offset(void) {
-    u8 tile_count = eMapTilesState200be70.MapWidth;
-    u8 position   = LD8(A_byte_2000B48);
+    u8 map_width = eMapTilesState200be70.MapWidth;
+    u8 camera_position = byte_2000B48; /* Camera position byte */
 
-    /* Signed distance from center (128), kept as unsigned magnitude */
-    u32 delta;
-    if (position >= 0x80)
-        delta = position - 0x80;
+    /* Distance from center, kept as unsigned magnitude */
+    u32 distance;
+    if (camera_position >= CAMERA_POSITION_CENTER)
+        distance = camera_position - CAMERA_POSITION_CENTER;
     else
-        delta = 0x80 - position;
+        distance = CAMERA_POSITION_CENTER - camera_position;
 
-    /* offset = 4 * delta * (tile_count - 2)  — wraps mod 2^32 as in ARM */
-    u32 offset = 4 * delta * (tile_count - 2);
+    /* wraps mod 2^32 as in ARM */
+    u32 offset = MAP_TILE_ENTRY_BYTES * distance * (map_width - MAP_BORDER_TILES);
 
-    u32 base = call_ow_getAreaMapTilesOffset();
+    u32 base_offset = call_ow_getAreaMapTilesOffset();
 
-    if (position >= 0x80)
-        return base - offset;
-    return base + offset;
+    if (camera_position >= CAMERA_POSITION_CENTER)
+        return base_offset - offset;
+    return base_offset + offset;
 }
 
 /* ow_calcMapTileOffset_8142D58() -> r0 */
@@ -3294,15 +3268,21 @@ Next ow_crowLessonInteraction(void) {
 /* ── ow_crowLessonGetAreaIndex_8143088 ── */
 /* Index of the crow lesson area for the current map group.
  * Walks the zero-terminated u16 table at byte_81430B0 and returns the
- * matching entry's position in halfwords, or 0xFF if the map group is not listed. */
-static u32 crow_lesson_area_index(void) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u16 mapGroup = LD16(gameState + oGameState_MapGroup);
+ * matching entry's position in halfwords, or CROW_LESSON_AREA_NONE if the map group is not listed. */
+enum {
+    CROW_LESSON_AREA_NONE = 0xFF
+};
 
-    for (u32 offset = 0; ; offset += 2) {
-        u16 entry = LD16(A_byte_81430B0 + offset);
+static u32 crow_lesson_area_index(void) {
+    GameState *state = eToolkit.GameStatePtr;
+    /* the map group is read as a full halfword (the header's MapGroup member is only u8) */
+    u16 mapGroup = *(u16 *)&state->MapGroup;
+
+    for (u32 offset = 0; ; offset += sizeof(u16)) {
+        /* Table of crow lesson map groups */
+        u16 entry = byte_81430B0[offset / sizeof(*byte_81430B0)];
         if (entry == 0)
-            return 0xFF;
+            return CROW_LESSON_AREA_NONE;
         if (entry == mapGroup)
             return offset >> 1;
     }
@@ -3359,7 +3339,7 @@ Next ow_getEventFlagIds(void) {
 
 /* ── ow_crowLessonGetTextId ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_ow_crowLessonGetAreaIndex_8143088_result;
+typedef struct { u32 area_index; } call_ow_crowLessonGetAreaIndex_8143088_result;
 /* register form: generated wrapper: ow_crowLessonGetAreaIndex_8143088 has no typed C interface yet */
 static inline call_ow_crowLessonGetAreaIndex_8143088_result call_ow_crowLessonGetAreaIndex_8143088(void) {
     GUEST_CALL(ow_crowLessonGetAreaIndex_8143088);
@@ -3369,8 +3349,9 @@ static inline call_ow_crowLessonGetAreaIndex_8143088_result call_ow_crowLessonGe
 /* Text ID for the current crow lesson. The lesson's area index selects a
  * 16-bit entry in the text ID table. */
 u32 crow_lesson_text_id(void) {
-    u32 area_index = call_ow_crowLessonGetAreaIndex_8143088().r0;
-    return LD16(A_dword_81430F0 + (area_index << 1));
+    u32 area_index = call_ow_crowLessonGetAreaIndex_8143088().area_index;
+    /* Crow lesson text ID table in ROM (u16 entries) */
+    return dword_81430F0[area_index];
 }
 
 /* ow_crowLessonGetTextId(void) -> r0 */
@@ -3995,7 +3976,8 @@ Next sub_81433C2(void) {
 /* ── e_getFlagTotal ── */
 /* Returns the flag total byte kept at byte_2001018 (the struct at eStruct2001010, offset 8). */
 static u32 read_flag_total(void) {
-    return LD8(A_byte_2001018);
+    /* The header lists no member for this byte (total flag count) */
+    return byte_2001018;
 }
 
 /* e_getFlagTotal: no inputs. Returns the flag total in r0; r4-r7 are left as the caller had them. */
@@ -4452,23 +4434,28 @@ Next ow_groundmanStartCutscene(void) {
 }
 
 /* ── GetGroundmanMinigameMapIndex ── */
+/* Value returned when the current map group is not a Groundman minigame map. */
+#define GROUNDMAN_MINIGAME_MAP_NOT_FOUND 0xFF
+
 /* Index of the current map group in GroundmanMinigameMaps (a halfword table ended by 0),
- * as a byte offset / 2, or 0xFF if the map group is not a minigame map. */
+ * or GROUNDMAN_MINIGAME_MAP_NOT_FOUND if the map group is not a minigame map. */
 static u32 find_groundman_minigame_map_index(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u16 map_group = LD16(game_state + oGameState_MapGroup);
-    u32 offset = 0;
+    GameState *game_state = eToolkit.GameStatePtr;
+    /* the original reads a halfword here (map group and the byte after it) */
+    u16 map_group = *(u16 *)&game_state->MapGroup;
+    u32 index = 0;
     for (;;) {
-        u16 table_map = LD16(A_GroundmanMinigameMaps + offset);
+        /* GroundmanMinigameMaps is a halfword table ended by 0 */
+        u16 table_map = GroundmanMinigameMaps[index];
         if (table_map == 0)
-            return 0xFF;               /* end of table: not a minigame map */
+            return GROUNDMAN_MINIGAME_MAP_NOT_FOUND;   /* end of table: not a minigame map */
         if (table_map == map_group)
-            return offset >> 1;        /* found: its index in the table */
-        offset += 2;
+            return index;                              /* found: its index in the table */
+        index++;
     }
 }
 
-/* GetGroundmanMinigameMapIndex: r0 = minigame map index, or 0xFF if none.
+/* GetGroundmanMinigameMapIndex: returns the minigame map index, or 0xFF if none.
  * r4-r7 are preserved. V is always clear on return: the original's last
  * overflow-setting instruction is a cmp of two small halfwords (or the
  * cmp of the matching entry). */
@@ -4480,7 +4467,7 @@ Next GetGroundmanMinigameMapIndex(void) {
 
 /* ── groundmanMinigame_getEntryFlagPair_8143B5E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getEntryFlagPair_8143B5E;
+typedef struct { u32 map_index, map_slot; } call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getEntryFlagPair_8143B5E;
 /* register form: generated wrapper: GetGroundmanMinigameMapIndex has no typed C interface yet */
 static inline call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getEntryFlagPair_8143B5E call_GetGroundmanMinigameMapIndex_groundmanMinigame_getEntryFlagPair_8143B5E(void) {
     GUEST_CALL(GetGroundmanMinigameMapIndex);
@@ -4495,12 +4482,14 @@ typedef struct {
 } EntryFlagPair;
 
 static EntryFlagPair groundman_entry_flag_pair(u32 add_value) {
-    u32 map_index = call_GetGroundmanMinigameMapIndex_groundmanMinigame_getEntryFlagPair_8143B5E().r0;
+    u32 map_index = call_GetGroundmanMinigameMapIndex_groundmanMinigame_getEntryFlagPair_8143B5E().map_index;
     u32 table_offset = map_index << 1;   /* halfword tables */
 
     EntryFlagPair pair;
-    pair.first = (u32)LD16(A_dword_8143B7C + table_offset) + add_value;
-    pair.second = (u32)LD16(A_dword_8143B84 + table_offset) + add_value;
+    /* ROM table of first event flag ids per minigame map */
+    pair.first = (u32)dword_8143B7C[table_offset / sizeof(*dword_8143B7C)] + add_value;
+    /* ROM table of second event flag ids per minigame map */
+    pair.second = (u32)dword_8143B84[table_offset / sizeof(*dword_8143B84)] + add_value;
     return pair;
 }
 
@@ -4610,7 +4599,7 @@ Next sub_8143BB0(void) {
 
 /* ── groundmanMinigame_getCountdownStart_8143BFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool v; } call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getCountdownStart_8143BFC;
+typedef struct { u32 map_index; bool overflow; } call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getCountdownStart_8143BFC;
 /* register form: generated wrapper: GetGroundmanMinigameMapIndex has no typed C interface yet */
 static inline call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getCountdownStart_8143BFC call_GetGroundmanMinigameMapIndex_groundmanMinigame_getCountdownStart_8143BFC(void) {
     GUEST_CALL(GetGroundmanMinigameMapIndex);
@@ -4618,10 +4607,11 @@ static inline call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getCoun
 }
 
 /* Countdown start value for the current GroundMan minigame map
- * (table byte_8143C10, one word per map). */
+ * (ROM table byte_8143C10, one word per map). */
 static u32 groundman_countdown_start(void) {
-    u32 map_index = call_GetGroundmanMinigameMapIndex_groundmanMinigame_getCountdownStart_8143BFC().r0;
-    return LD32(A_byte_8143C10 + map_index * 4);
+    u32 map_index = call_GetGroundmanMinigameMapIndex_groundmanMinigame_getCountdownStart_8143BFC().map_index;
+    /* Countdown start table in ROM, one word per minigame map */
+    return byte_8143C10[map_index];
 }
 
 /* groundmanMinigame_getCountdownStart_8143BFC() -> r0 */
@@ -4747,14 +4737,14 @@ Next ow_resetGroundmanMinigameProgress(void) {
 
 /* ── ow_switchGroundmanNpcList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList;
+typedef struct { u32 map_index, kept_d, kept_a, kept_b, kept_c; } call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList;
 /* register form: generated wrapper: GetGroundmanMinigameMapIndex has no typed C interface yet */
 static inline call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList call_GetGroundmanMinigameMapIndex_ow_switchGroundmanNpcList(void) {
     GUEST_CALL(GetGroundmanMinigameMapIndex);
     return (call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList){ R0, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_freeAllObjectsThenSpawnObjectsFromList_result;
+typedef struct { u32 out_c, out_d, out_e, out_f, out_g, out_h, out_i, out_j, out_k, out_l; } call_npc_freeAllObjectsThenSpawnObjectsFromList_result;
 /* register form: generated wrapper: npc_freeAllObjectsThenSpawnObjectsFromList has no typed C interface yet */
 static inline call_npc_freeAllObjectsThenSpawnObjectsFromList_result call_npc_freeAllObjectsThenSpawnObjectsFromList(u32 r0, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -4772,14 +4762,20 @@ static inline void call_SetEventFlagFromImmediate_ow_switchGroundmanNpcList(u32 
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-/* Spawn the NPC list for the current groundman minigame map, then set EVENT_1721.
- * The original passes r5-r7 on as they were left by GetGroundmanMinigameMapIndex,
- * so they are taken from its result struct. */
+/* Event flag 1721 is passed to SetEventFlagFromImmediate as two bytes (high, low). */
+enum {
+    GROUNDMAN_NPC_EVENT_FLAG_HIGH = 0x17,
+    GROUNDMAN_NPC_EVENT_FLAG_LOW = 0x21
+};
+
+/* Spawn the NPC list for the current groundman minigame map, then set the event flag.
+ * The values kept by GetGroundmanMinigameMapIndex are handed on to the spawn function. */
 static void switch_groundman_npc_list(void) {
     call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList map = call_GetGroundmanMinigameMapIndex_ow_switchGroundmanNpcList();
-    u32 npc_list = LD32(A_off_8143C80 + (map.r0 << 2));   /* table of NPC script pointers */
-    call_npc_freeAllObjectsThenSpawnObjectsFromList(npc_list, map.r5, map.r6, map.r7);
-    call_SetEventFlagFromImmediate_ow_switchGroundmanNpcList(0x17, 0x21);            /* movflag EVENT_1721 */
+    /* Table of NPC list pointers, one per groundman minigame map */
+    u32 npc_spawn_list = off_8143C80[map.map_index];
+    call_npc_freeAllObjectsThenSpawnObjectsFromList(npc_spawn_list, map.kept_a, map.kept_b, map.kept_c);
+    call_SetEventFlagFromImmediate_ow_switchGroundmanNpcList(GROUNDMAN_NPC_EVENT_FLAG_HIGH, GROUNDMAN_NPC_EVENT_FLAG_LOW);
 }
 
 /* ow_switchGroundmanNpcList: 08143C62, no arguments; outputs come from the callees. */
@@ -5717,32 +5713,39 @@ typedef struct {
     u32 threshold;
 } LevelLookup;
 
-/* Read the signed high halfword of the word at eStruct2001010+0x14 and clamp it
- * to 0..100. Find the first of the five threshold bytes at byte_8144040 that the
- * level is below. If there is none, the index is 4 and the threshold is that
- * fifth byte. */
+enum {
+    GAUGE_LEVEL_MAX = 100,       /* the gauge value is clamped to 0..100 */
+    FILL_LEVEL_MAX_INDEX = 4     /* index used when no threshold is above the gauge */
+};
+
+/* Read the signed gauge value (the halfword just after Unk_15 in the shared struct)
+ * and clamp it to 0..100. Find the first of the threshold bytes that the gauge
+ * is below. If there is none, the index is 4 and the threshold is the fifth byte. */
 static LevelLookup lookup_level_threshold(void) {
     LevelLookup found;
-    s32 level = (s32)LD32(A_eStruct2001010 + 0x14) >> 16;
-    u32 index = 0;
+    /* the gauge halfword sits in the struct's padding; assemble it little-endian */
+    s32 gaugeValue = (s16)(eStruct2001010.pad_16[0] | (eStruct2001010.pad_16[1] << 8));
+    u32 fillIndex = 0;
 
-    if (level < 0)
-        level = 0;
-    else if (level > 100)
-        level = 100;
+    if (gaugeValue < 0)
+        gaugeValue = 0;
+    else if (gaugeValue > GAUGE_LEVEL_MAX)
+        gaugeValue = GAUGE_LEVEL_MAX;
 
-    /* Entries 0..3 are tested. If none is above the level, index stops at 4. */
-    while (index < 4 && level >= (s32)LD8(A_byte_8144040 + index))
-        index++;
+    /* Entries 0..3 are tested. If none is above the gauge, the index stops at 4. */
+    /* Fill threshold table */
+    while (fillIndex < FILL_LEVEL_MAX_INDEX && gaugeValue >= (s32)byte_8144040[fillIndex])
+        fillIndex++;
 
-    found.level = (u32)level;
-    found.index = index;
-    found.threshold = LD8(A_byte_8144040 + index);
+    found.level = (u32)gaugeValue;
+    found.index = fillIndex;
+    /* Fill threshold table */
+    found.threshold = byte_8144040[fillIndex];
     return found;
 }
 
 /* sub_8144010(-> r0 = level, r1 = index, r2 = threshold table, r3 = threshold).
- * r5 is restored by the original's pop, so it is not written here. */
+ * The saved register is restored by the original's pop, so it is not written here. */
 Next sub_8144010(void) {
     LevelLookup found = lookup_level_threshold();
     R0 = found.level;

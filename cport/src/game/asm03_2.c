@@ -1546,10 +1546,11 @@ Next sprite_clearScaleOfActiveSlots_8046900(void) {
 /* Read the flag byte at the start of an entity's state record.
  * Callers only check whether it is zero. */
 static u8 test_entity_state_flag(u32 entity_index) {
-    return LD8(A_byte_2011860 + entity_index * ENTITY_STATE_SIZE);
+    /* Byte_2011860 is a table of 0x58-byte entity state records */
+    return byte_2011860[entity_index * ENTITY_STATE_SIZE];
 }
 
-/* battle_testEntityStateFlag(r0 = entity index) -> Z set when the flag is clear */
+/* battle_testEntityStateFlag(entity index in R0) -> Z set when the flag is clear */
 Next battle_testEntityStateFlag(void) {
     u8 flag = test_entity_state_flag(R0);
     SET_FLAGS_NZ(flag);
@@ -6430,10 +6431,10 @@ Next chatbox_initTextLineBuffer_8049CF8(void) {
 }
 
 /* ── sub_8049D3A ── */
-/* Set the byte at byte_2001802 to 1 (the game's flag byte, two bytes past word_2001800).
- * Returns the value written, which the caller reads back in r1. */
+/* Set the flag byte at byte_2001802 to 1 (the enable flag, two bytes past word_2001800).
+ * Returns the value written, which the caller reads back as the result. */
 u32 set_flag_byte_2001802(void) {
-    ST8(A_byte_2001802, 1);
+    byte_2001802 = 1; /* Enable flag byte of the word_2001800 block */
     return 1;
 }
 
@@ -6444,12 +6445,12 @@ Next sub_8049D3A(void) {
 }
 
 /* ── sub_8049D42 ── */
-/* Reads the byte at 0x2001802 (the byte at offset 2 of word_2001800). */
+/* Reads the chatbox state flag byte (offset 2 of the word at 0x2001800). */
 u32 load_status_byte(void) {
-    return LD8(A_byte_2001802);
+    return byte_2001802; /* State flag byte */
 }
 
-/* sub_8049D42(lr) -> r0 = byte at 0x2001802, flags N/Z set from r0 (tst r0, r0) */
+/* sub_8049D42() -> state flag byte; the N/Z flags are set from it (tst) */
 Next sub_8049D42(void) {
     R0 = load_status_byte();
     SET_FLAGS_NZ(R0);
@@ -6499,21 +6500,20 @@ Next sub_8049D4A(void) {
 
 /* ── storeNextRngSeed_8049D70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetRNG_result_sub_8049D70;
+typedef struct { u32 value; } call_GetRNG_result_sub_8049D70;
 /* register form: generated wrapper: GetRNG has no typed C interface yet */
 static inline call_GetRNG_result_sub_8049D70 call_GetRNG_sub_8049D70(void) {
     GUEST_CALL(GetRNG);
     return (call_GetRNG_result_sub_8049D70){ R0 };
 }
 
-/* Store the low 16 bits of a fresh RNG value to word_2001800.
- * The original leaves r4-r7 untouched, so nothing else is returned. */
+/* Advance the RNG and save the low half of the new value as the stored seed. */
 void store_random_seed(void) {
-    u32 random_value = call_GetRNG_sub_8049D70().r0;   /* GetRNG: () -> r0 */
-    ST16(A_word_2001800, random_value);
+    u32 new_seed = call_GetRNG_sub_8049D70().value;
+    word_2001800 = new_seed;
 }
 
-/* storeNextRngSeed_8049D70(void) -> r4-r7 preserved */
+/* storeNextRngSeed_8049D70(void) */
 Next storeNextRngSeed_8049D70(void) {
     store_random_seed();
     RETURN_TO_CALLER();
@@ -7024,7 +7024,7 @@ Next textScript_buildFolderNameBuffers_804A17A(void) {
 
 /* ── folder_fillNameWindow_804A1D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_HalfwordFill_result;
+typedef struct { u32 fill_leftover; } call_HalfwordFill_result;
 /* register form: generated wrapper: HalfwordFill has no typed C interface yet */
 static inline call_HalfwordFill_result call_HalfwordFill(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -7040,18 +7040,22 @@ static inline void call_textScript_copyFolderNameToWide_804A1FC(u32 folder_index
     copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(folder_index, dest);
 }
 
-/* Fill the 0x20-halfword window at unk_2001850+0x40 with 0xE5E5, copy the folder
- * name into that window, then set one marker byte inside it to 0xE6.
- * The original's r5 is the table base (unk_2001850) at the copy call and is used
- * after it, so the marker address is taken from the constant base rather than
- * from the copy routine's r5 output. */
-void fill_folder_name_window(u32 folderName) {
-    u32 windowBase = A_unk_2001850 + 0x40;
+/* The folder name text window: a buffer with no struct, inside unk_2001850. */
+#define FOLDER_NAME_WINDOW (A_unk_2001850 + 0x40)
 
-    call_HalfwordFill(windowBase, 0x20, 0xE5E5);
-    call_textScript_copyFolderNameToWide_804A1FC(folderName, windowBase);
+enum {
+    FOLDER_NAME_WINDOW_BYTES = 0x20,
+    FOLDER_NAME_WINDOW_BLANK = 0xE5E5,  /* blank text, two bytes at a time */
+    FOLDER_NAME_END_MARKER = 0xE6       /* text script end marker */
+};
 
-    ST8(A_unk_2001850 + 0x40 + (A_byte_20018A0 - 0x2001890), 0xE6);
+/* Blank the folder name window, write the folder's name into it, then place
+ * the end marker at its fixed position within the window. */
+void fill_folder_name_window(u32 folderIndex) {
+    call_HalfwordFill(FOLDER_NAME_WINDOW, FOLDER_NAME_WINDOW_BYTES, FOLDER_NAME_WINDOW_BLANK);
+    call_textScript_copyFolderNameToWide_804A1FC(folderIndex, FOLDER_NAME_WINDOW);
+
+    byte_20018A0 = FOLDER_NAME_END_MARKER;
 }
 
 /* folder_fillNameWindow_804A1D0(r0 = folder name) -> r2 r6 as left by the calls (r6 preserved) */
@@ -7115,12 +7119,12 @@ Next battle_copyChipDataToQueueSlot_804A230(void) {
 }
 
 /* ── chatbox_getTextScriptPointerByIndex_804A24C ── */
-/* chatbox_getTextScriptPointerByIndex_804A24C: looks up a byte at the dword_804A25C table using r0 as the index,
- * then returns unk_2001850 + that byte. r4-r7 and flags are preserved per the
- * register contract. */
-static u32 lookup_table_entry(u32 index) {
-    u8 entry = LD8(A_dword_804A25C + index);
-    return A_unk_2001850 + entry;
+/* Look up a text-script index in the 0x40-byte table at 0x0804A25C and return
+ * the matching address in the text-script pool (EWRAM 0x02001850). */
+u32 lookup_table_entry(u32 index) {
+    /* ROM lookup table of pool offsets */
+    u8 pool_offset = dword_804A25C[index];
+    return A_unk_2001850 + pool_offset;
 }
 
 /* register form: thin adapter - typed body lives in lookup_table_entry. */
@@ -7197,21 +7201,21 @@ Next submenu_clearTraderState(void) {
 
 /* ── ChipTraderControl ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_ChipTraderControl;
+typedef struct { u32 scratch_a, scratch_b, saved_a, saved_b, saved_c, saved_d, saved_e, saved_f, saved_g, saved_h, saved_i; } call_entity_runAllUpdateHandlers_80465BC_result_ChipTraderControl;
 /* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
 static inline call_entity_runAllUpdateHandlers_80465BC_result_ChipTraderControl call_entity_runAllUpdateHandlers_80465BC_ChipTraderControl(void) {
     GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
     return (call_entity_runAllUpdateHandlers_80465BC_result_ChipTraderControl){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_ChipTraderControl;
+typedef struct { u32 saved_a, saved_b, saved_c, saved_d, saved_e, saved_f, saved_g, saved_h, saved_i; } call_battle_updateEStructSprites_80465F8_result_ChipTraderControl;
 /* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
 static inline call_battle_updateEStructSprites_80465F8_result_ChipTraderControl call_battle_updateEStructSprites_80465F8_ChipTraderControl(void) {
     GUEST_CALL(battle_updateEStructSprites_80465F8);
     return (call_battle_updateEStructSprites_80465F8_result_ChipTraderControl){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5; } call_submenu_initChipTraderFolderNameBackground_result;
+typedef struct { u32 object; } call_submenu_initChipTraderFolderNameBackground_result;
 /* register form: generated wrapper: submenu_initChipTraderFolderNameBackground has no typed C interface yet */
 static inline call_submenu_initChipTraderFolderNameBackground_result call_submenu_initChipTraderFolderNameBackground(void) {
     GUEST_CALL(submenu_initChipTraderFolderNameBackground);
@@ -7219,12 +7223,12 @@ static inline call_submenu_initChipTraderFolderNameBackground_result call_submen
 }
 
 /* register form: generated wrapper: chipTrader_setupSubmenuSprites_804AFE4 has no typed C interface yet */
-static inline void call_sub_804AFE4(u32 r5) {
-    R5 = r5;
+static inline void call_sub_804AFE4(u32 object) {
+    R5 = object;
     GUEST_CALL(chipTrader_setupSubmenuSprites_804AFE4);
 }
 
-typedef struct { u32 r3; bool c, v; } call_GetRNG_result_ChipTraderControl;
+typedef struct { u32 rng_value; bool c, v; } call_GetRNG_result_ChipTraderControl;
 /* register form: generated wrapper: GetRNG has no typed C interface yet */
 static inline call_GetRNG_result_ChipTraderControl call_GetRNG_ChipTraderControl(void) {
     GUEST_CALL(GetRNG);
@@ -7233,30 +7237,32 @@ static inline call_GetRNG_result_ChipTraderControl call_GetRNG_ChipTraderControl
 
 /* Run the handler for the current Chip Trader state.
  * The state byte at sSubmenu is already a byte offset into the handler table.
- * Handlers get r5 = sSubmenu, their submenu work area. */
-static void run_chip_trader_state(u32 handler, u32 state, u32 r12_copy) { /* register form: calls through a guest code address (noted by the tool) */
+ * Handlers get the submenu work area as their object. */
+static void run_chip_trader_state(u32 handler, u32 state, u32 caller_context) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = state;
-    R2 = r12_copy;
+    R2 = caller_context;
     R5 = A_sSubmenu;
     GUEST_CALL_ADDR(handler);
 }
 
 /* One frame of the Chip Trader: state logic, then entities, sprites,
- * the folder name background, and one RNG step. */
-static void update_chip_trader(u32 r12_on_entry) {
+ * the folder name background, and one RNG step.
+ * Returns the submenu object the sprite setup was run for. */
+static u32 update_chip_trader(u32 caller_context) {
     u32 state = sSubmenu.idx_00;
-    u32 handler = LD32(A_off_804A33C + state);
+    u32 handler = off_804A33C[state / sizeof(*off_804A33C)]; /* State handler table */
 
-    run_chip_trader_state(handler, state, r12_on_entry);
+    run_chip_trader_state(handler, state, caller_context);
 
     call_entity_runAllUpdateHandlers_80465BC_ChipTraderControl();
     call_battle_updateEStructSprites_80465F8_ChipTraderControl();
 
-    u32 background_r5 = call_submenu_initChipTraderFolderNameBackground().r5;
-    call_sub_804AFE4(background_r5);
+    u32 background_object = call_submenu_initChipTraderFolderNameBackground().object;
+    call_sub_804AFE4(background_object);
 
     call_GetRNG_ChipTraderControl(); /* result unused: just advances the RNG every frame */
+    return background_object;
 }
 
 /* register form: the state handler and update routines overwrite r4-r9 and r12,
@@ -7265,7 +7271,7 @@ static void update_chip_trader_preserving_regs(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12, saved_lr = LR;
 
-    update_chip_trader(saved_r12);
+    (void)update_chip_trader(saved_r12);
 
     R4 = saved_r4;
     R5 = saved_r5;
@@ -9919,7 +9925,7 @@ Next chipTrader_pickRandomGroupEntry_804BE88(void) {
 
 /* ── chipTraderRedrawChance_804BEEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6; } call_GetTotalChipCount_result;
+typedef struct { u32 total, scratchA, scratchB; } call_GetTotalChipCount_result;
 /* register form: generated wrapper: GetTotalChipCount has no typed C interface yet */
 static inline call_GetTotalChipCount_result call_GetTotalChipCount(u32 r0) {
     R0 = r0;
@@ -9927,7 +9933,7 @@ static inline call_GetTotalChipCount_result call_GetTotalChipCount(u32 r0) {
     return (call_GetTotalChipCount_result){ R0, R5, R6 };
 }
 
-typedef struct { u32 r0, r3; } call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC;
+typedef struct { u32 slot, scratch; } call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC;
 /* register form: generated wrapper: chipTraderWeightedRandomMaybe_804BD7C has no typed C interface yet */
 static inline call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRedrawChance_804BEEC(u32 r0, u32 r1) {
     R0 = r0;
@@ -9938,6 +9944,7 @@ static inline call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedraw
 
 #define REDRAW_MIN_TRADER_ARG 3  /* below this, no roll is made */
 #define REDRAW_MAX_CHIP_TIER  4  /* highest entry used in the odds table */
+#define REDRAW_OUTCOME_COUNT  2  /* number of weights in each odds table */
 
 /* Decide the chip trader's redraw chance. Returns 1 without rolling if traderArg
  * is below 3. Otherwise it rolls on the odds table picked by the total chip
@@ -9946,12 +9953,13 @@ static u32 chip_trader_redraw_chance(u32 chipCountArg, s32 traderArg) {
     if (traderArg < REDRAW_MIN_TRADER_ARG)
         return 1;
 
-    s32 tier = call_GetTotalChipCount(chipCountArg).r0;
+    s32 tier = call_GetTotalChipCount(chipCountArg).total;
     if (tier >= REDRAW_MAX_CHIP_TIER)
         tier = REDRAW_MAX_CHIP_TIER;
 
-    u32 oddsTable = LD32(A_off_804B048 + (u32)tier * 4);
-    if (call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRedrawChance_804BEEC(oddsTable, 2).r0 != 0)
+    /* Table of odds table pointers, one word per tier; */
+    u32 oddsTable = off_804B048[tier];
+    if (call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRedrawChance_804BEEC(oddsTable, REDRAW_OUTCOME_COUNT).slot != 0)
         return 1;
     return 0;
 }
@@ -10180,18 +10188,18 @@ static void call_guest_routine(u32 address) { /* register form: calls through a 
     GUEST_CALL_ADDR(address);
 }
 
-/* Pick the chatbox step routine from the state byte at chatbox+0x10 and run it.
- * The index is a raw byte offset into the table (not scaled by 4), as in the original. */
-static void chatbox_run_state_handler(u32 chatbox) {
-    u32 index = LD8(chatbox + 0x10);
-    u32 handler = LD32(A_off_804C06C + index);
+/* Pick the chatbox step routine from the chatbox's open state and run it.
+ * The state is used directly as a byte offset into the handler table. */
+static void chatbox_run_state_handler(const Chatbox *chatbox) {
+    u32 table_offset = chatbox->OpenState_10;
+    u32 handler = off_804C06C[table_offset / sizeof(*off_804C06C)];
     call_guest_routine(handler);
 }
 
 /* chatbox_dispatchTable_804C058(r5 = chatbox) -> returns through lr.
  * The handler's results in r2, r8-r12 are left by the callee and are not touched here. */
 Next chatbox_dispatchTable_804C058(void) {
-    chatbox_run_state_handler(R5);
+    chatbox_run_state_handler(G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 

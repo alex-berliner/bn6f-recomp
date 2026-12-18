@@ -122,10 +122,10 @@ Next sub_810C4B4(void) {
 }
 
 /* ── sub_810C524 ── */
-/* sub_810C524: run the hit element handler for the current attack.
+/* Run the hit element handler for the current attack.
  * The handler table is at A_off_810C538 (the literal pool at A_off_810C534 holds its address).
- * The index is a raw byte offset (ldr r1, [r1, r0]), not scaled by 4, so it is kept as is.
- * The handler gets r0 = element and r1 = its address; r7 is left unchanged. */
+ * The index is a raw byte offset, not scaled by 4, so it is kept as is.
+ * The handler gets the element and its own address; the attack variables pointer is left unchanged. */
 
 /* register form: the handler is reached through a code address (mov lr, pc; bx rN),
  * so it has no typed signature. Whatever it leaves in the guest registers is the result. */
@@ -135,14 +135,14 @@ static void run_hit_handler(u32 element, u32 handler) {
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_hit_element_sub_810C524(u32 attack_vars) {
-    u32 element = LD8(attack_vars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_810C538 + element);
+static void dispatch_hit_element_sub_810C524(AIAttackVars *attack_vars) {
+    u32 element = attack_vars->HitElement;
+    u32 handler = off_810C538[element / sizeof(*off_810C538)]; /* Hit element handler table, byte-indexed */
     run_hit_handler(element, handler);
 }
 
 Next sub_810C524(void) {
-    dispatch_hit_element_sub_810C524(R7);
+    dispatch_hit_element_sub_810C524(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -392,16 +392,16 @@ static void call_attack_handler_sub_810D258(u32 handler, u32 hit_element) {
 
 /* Picks the attack handler by the attack's hit element and runs it.
  * The table is indexed by the raw byte value, as the original does. */
-static void run_attack_hit_handler(u32 attack_vars) {
-    u32 hit_element = LD8(attack_vars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_810D26C + hit_element);
+static void run_attack_hit_handler(AIAttackVars *attack_vars) {
+    u32 hit_element = attack_vars->HitElement;
+    u32 handler = off_810D26C[hit_element / sizeof(*off_810D26C)];
     call_attack_handler_sub_810D258(handler, hit_element);
 }
 
 /* sub_810D258(r7 = attack vars): runs the handler for the attack's hit element.
  * The handler's results stay in the registers; r6 and lr are kept for the return. */
 Next sub_810D258(void) {
-    run_attack_hit_handler(R7);
+    run_attack_hit_handler(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

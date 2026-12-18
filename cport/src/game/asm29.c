@@ -545,17 +545,18 @@ static void call_state_handler_menu_stateDispatch_80A4BDC(u32 handler_addr) { /*
     GUEST_CALL_ADDR(handler_addr);
 }
 
-/* Looks up the handler for the state byte at +8 of the battle object and runs it. */
-static void run_menu_state(u32 battle_object) {
-    u8 state = LD8(battle_object + 8);
-    u32 handler_addr = LD32(A_off_80A4BF0 + state);
+/* Looks up the handler for the menu object's state byte and runs it. */
+static void run_menu_state(BattleObject *menu_object) {
+    u8 state = menu_object->CurState;
+    /* Table of state handler addresses, indexed by the pre-multiplied state byte */
+    u32 handler_addr = off_80A4BF0[state / sizeof(*off_80A4BF0)];
     call_state_handler_menu_stateDispatch_80A4BDC(handler_addr);
 }
 
 /* menu_stateDispatch_80A4BDC: 080A4BDC-080A4BFC THUMB, bn6f asm29.s:325 */
 Next menu_stateDispatch_80A4BDC(void) {
     u32 caller_lr = LR;            /* the call overwrites LR; the original pops it back */
-    run_menu_state(R5);
+    run_menu_state(G(BattleObject, R5));
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -1175,20 +1176,21 @@ static struct HandlerResult dispatch_mode_handler(u32 handlerAddr, u32 mode,
     return out;
 }
 
-/* Pick the handler for this object's mode. The mode byte at [r5+8] is
- * added to the table address directly (the original does
- * "ldrb r1,[r5,#8]; ldr r0,[r0,r1]" with no scaling), then the loaded
- * entry is called with r0 = entry and r1 = mode. */
-static struct HandlerResult dispatch_mode(u32 objectPtr, u32 r10val) {
-    u32 mode = LD8(objectPtr + 8);
-    u32 handler = LD32(A_off_80A543C + mode);
-    return dispatch_mode_handler(handler, mode, objectPtr, r10val);
+/* Pick the handler for this object's current state. The state byte is
+ * added to the table address directly (no scaling), then the loaded
+ * entry is called with the entry and the state as arguments.
+ * objectAddr is the same object as obj, as the handler expects its guest address. */
+static struct HandlerResult dispatch_mode(BattleObject *obj, u32 objectAddr) {
+    u32 mode = obj->CurState;
+    /* Mode handler jump table, indexed by the unscaled state byte */
+    u32 handler = off_80A543C[mode / sizeof(*off_80A543C)];
+    return dispatch_mode_handler(handler, mode, objectAddr, A_eToolkit);
 }
 
 /* dispatchModeHandler_80A5428: dispatch to the mode handler of the object in r5
- * (r10 rides along). Results: r2 r5 r10 r11 as the handler leaves them. */
+ * (the toolkit rides along). Results: r2 r5 r10 r11 as the handler leaves them. */
 Next dispatchModeHandler_80A5428(void) {
-    struct HandlerResult res = dispatch_mode(R5, R10);
+    struct HandlerResult res = dispatch_mode(G(BattleObject, R5), R5);
     R2 = res.r2;
     R5 = res.r5;
     R10 = res.r10;
@@ -1389,31 +1391,36 @@ Next lookupMapEntryPair_80A54A4(void) {
 /* battleObject_panelSnapshotBufferInit_80A54F0 (0x080A54F0)
  *
  * Dispatches to one of three per-object handlers, chosen by the byte at
- * object+8. The table at A_off_80A5504 holds the handler addresses at byte
- * offsets 0, 4 and 8. The handler runs with r6 = A_unk_2013960 and returns
- * to the caller of this function (the original's pop {pc}).
+ * the object's CurState field. The table at A_off_80A5504 holds the handler
+ * addresses at byte offsets 0, 4 and 8. The handler runs with the panel
+ * snapshot buffer address preloaded and returns to the caller of this
+ * function.
  *
  * The callee's register effects are the output contract. The push/pop pair
  * is not reproduced, since the function returns through RETURN_TO_CALLER().
  */
 
-/* Table of handler addresses, indexed by the byte offset stored at object+8. */
-static u32 panel_snapshot_handler_for(u32 object) {
-    u32 offset = LD8(object + 8);   /* byte at object+8 is a byte offset, not an index */
-    return LD32(A_off_80A5504 + offset);
+/* Table of handler addresses, indexed by the byte offset stored in the object's state. */
+static u32 panel_snapshot_handler_for(BattleObject *obj) {
+    u32 tableOffset = obj->CurState;   /* the state byte is already a byte offset into the table */
+    return off_80A5504[tableOffset / sizeof(*off_80A5504)];   /* ROM handler table */
 }
 
-/* Calls the selected handler. The handler's own register outputs are left
- * in place (register form: the call goes through a code address). */
-static void panel_snapshot_dispatch(u32 object) {
-    u32 handler = panel_snapshot_handler_for(object);
+/* Calls the selected handler through its code address (register form:
+ * the handler's own register outputs are left in place). */
+static void panel_snapshot_call_handler(u32 handler) {
     GUEST_CALL_ADDR(handler);
+}
+
+static void panel_snapshot_dispatch(BattleObject *obj) {
+    u32 handler = panel_snapshot_handler_for(obj);
+    panel_snapshot_call_handler(handler);
 }
 
 /* sub_80A54F0(r5 = object, r10, lr) -> r2 r4 r5 r6 r10 r11 (set by callee) */
 Next battleObject_panelSnapshotBufferInit_80A54F0(void) {
-    R6 = A_unk_2013960;             /* handler expects r6 set before the call */
-    panel_snapshot_dispatch(R5);
+    R6 = A_unk_2013960;             /* handler expects the snapshot buffer address set before the call */
+    panel_snapshot_dispatch(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2732,30 +2739,30 @@ Next battle_copyActorIndexToBattleFlags_80A5A5C(void) {
 
 /* ── battle_beastOutDispatch_80A5AD4 ── */
 /* battle_beastOutDispatch_80A5AD4: 080A5AD4-080A5AF8 THUMB, bn6f asm29.s:1766
- * Runs the beast-out handler selected by the state byte at object+8.
+ * Runs the beast-out handler selected by the state byte of the battle object.
  * The handler table is indexed by that byte, as in the original (not scaled by 4).
- * Registers: in r5 (object), r10, lr; out r2 r4 r5 r6 r10 r11 (set by the handler). */
+ * The handler sets the output registers. */
 
 /* register form: the handler is reached through a code address (mov lr, pc; bx r0).
  * It runs with r0 = handler address, r1 = state offset, r6 = work area. */
-static void call_beast_out_handler(u32 handler, u32 state, u32 work_area) {
+void call_beast_out_handler(u32 handler, u32 state, u32 work_area) {
     R0 = handler;
     R1 = state;
     R6 = work_area;
     GUEST_CALL_ADDR(handler);
 }
 
-static void beast_out_dispatch(u32 object) {
-    /* byte at object+8 selects the handler */
-    u32 state = LD8(object + 8);
-    /* table entries are Thumb addresses (bit 0 set) */
-    u32 handler = LD32(A_off_80A5AE8 + state);
+static void beast_out_dispatch(BattleObject *object) {
+    /* the current state byte selects the handler */
+    u32 state = object->CurState;
+    /* Beast-out handler table, entries are Thumb addresses (bit 0 set) */
+    u32 handler = off_80A5AE8[state / sizeof(*off_80A5AE8)];
     call_beast_out_handler(handler, state, A_unk_2011A90);
 }
 
-/* battle_beastOutDispatch_80A5AD4: inputs r5 (object), r10, lr */
+/* battle_beastOutDispatch_80A5AD4: inputs r5 (battle object), r10, lr */
 Next battle_beastOutDispatch_80A5AD4(void) {
-    beast_out_dispatch(R5);
+    beast_out_dispatch(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3606,7 +3613,7 @@ Next battleObject_loadAIDataEntry_80A6014(void) {
 }
 
 /* ── battleObject_dispatchRunActionByState_80A6A16 ── */
-/* Table of action handlers, indexed by the byte at battle_object+8.
+/* Table of action handlers, indexed by the battle object's current state byte.
  * The original indexes with a byte offset, not a word index, so the
  * index is used unscaled here to keep the same reads. */
 
@@ -3622,16 +3629,17 @@ static void call_action_handler_battleObject_dispatchRunActionByState_80A6A16(u3
 }
 
 /* Run the action handler selected by the battle object's state byte. */
-static void battleObject_runActionByState(u32 battle_object) {
-    u32 state = LD8(battle_object + 8);
-    u32 handler = LD32(A_off_80A6A28 + state);
+static void battleObject_runActionByState(BattleObject *obj) {
+    u32 state = obj->CurState;
+    /* ROM table of action handlers, indexed by the raw state byte */
+    u32 handler = off_80A6A28[state / sizeof(*off_80A6A28)];
     call_action_handler_battleObject_dispatchRunActionByState_80A6A16(handler, state);
 }
 
 /* battleObject_dispatchRunActionByState_80A6A16 (080A6A16):
  * takes the battle object in r5 and returns to the caller. */
 Next battleObject_dispatchRunActionByState_80A6A16(void) {
-    battleObject_runActionByState(R5);
+    battleObject_runActionByState(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4471,18 +4479,18 @@ static void call_beast_sp_handler(u32 target, u32 offset) { /* register form: ca
     GUEST_CALL_ADDR(target);
 }
 
-/* Looks up the handler for this object's SP type (byte at +8) in the table
- * at A_off_80A6EAC and calls it. The handler is one of:
+/* Looks up the handler for this object's current state in the handler table
+ * and calls it. The handler is one of:
  * battleObject_initBeastSpEnemy, battleObject_updateAnimation, battleObject_releaseMapObjectSlot_80A6F70. */
-static void battle_ai_dispatchBeastSp(u32 object) {
-    u32 offset = LD8(object + 8);
-    u32 target = LD32(A_off_80A6EAC + offset);
+static void battle_ai_dispatchBeastSp(BattleObject *obj) {
+    u32 offset = obj->CurState;
+    u32 target = off_80A6EAC[offset / sizeof(*off_80A6EAC)]; /* ROM handler jump table, indexed by byte offset */
     call_beast_sp_handler(target, offset);
 }
 
 /* battle_ai_dispatchBeastSp_80A6E98: r5 = battle object. Clobbers the scratch registers. */
 Next battle_ai_dispatchBeastSp_80A6E98(void) {
-    battle_ai_dispatchBeastSp(R5);
+    battle_ai_dispatchBeastSp(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6025,16 +6033,16 @@ Next ow_freeMapObject(void) {
 /* Table of per-subtype setup routines. The original indexes it by the byte
  * subtype (not by word), so each lookup reads a word at table + subtype. */
 
-/* Calls the setup routine at a thumb code address. The routine uses the
- * current registers (r5 = battle object) and returns to us. */
+/* Calls the setup routine at a thumb code address. The routine works on the
+ * current battle object and returns to us. */
 static void call_subtype_handler(u32 handler_address) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(handler_address);
 }
 
-/* Looks up the setup routine for this object's subtype and runs it. */
-static void dispatch_on_subtype(u32 object) {
-    u8 subtype = LD8(object + 8);                       /* object->subtype */
-    u32 handler_address = LD32(A_off_80A7830 + subtype);
+/* Looks up the setup routine for this object's state and runs it. */
+static void dispatch_on_subtype(BattleObject *object) {
+    u8 subtype = object->CurState;
+    u32 handler_address = off_80A7830[subtype / sizeof(*off_80A7830)]; /* ROM handler table indexed by byte */
     call_subtype_handler(handler_address);
 }
 
@@ -6044,7 +6052,7 @@ static void dispatch_on_subtype(u32 object) {
  *   clobbers (unused by callers): nz c v r0 r1 r3 r7 r8 r9 r12 lr
  *   preserved: - */
 Next battleObject_dispatchOnSubtype_80A781C(void) {
-    dispatch_on_subtype(R5);
+    dispatch_on_subtype(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8090,11 +8098,11 @@ Next ow_animVariantToAnimId(void) {
 /* ── battle_dispatchCustomJumptableByIndex_80A8208 ── */
 /* Custom jumptable dispatch for a battle object (0x080A8208).
  *
- * r5 points at an object whose byte at +8 selects an entry from a three-way
- * handler table; the selected handler is called with r0 = its own address,
- * r1 = the selector byte, r5 = the object and r6 = the shared work area
- * (unk_2000B40). Whatever the handler leaves in r2-r5 and r8-r12 is this
- * function's output, so those registers must pass straight through. */
+ * The object's current state selects an entry from a three-way handler table
+ * (setup beast sprite / update sprite / delete); the selected handler is
+ * called with the object and the shared work area (unk_2000B40). Whatever the
+ * handler leaves in its output registers is this function's output, so those
+ * registers must pass straight through. */
 
 /* register form: dispatch through a jumptable address. The callee's results
  * in r2-r5/r8-r12 are our caller's outputs and no typed call form can carry
@@ -8107,14 +8115,14 @@ static void run_jumptable_handler(u32 handler, u32 index, u32 object) {
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_object_handler(u32 object) {
-    u32 index = LD8(object + 8);
-    u32 handler = LD32(A_off_80A821C + index);
-    run_jumptable_handler(handler, index, object);
+static void dispatch_object_handler(BattleObject *obj, u32 object_address) {
+    u32 state = obj->CurState;
+    u32 handler = off_80A821C[state / sizeof(*off_80A821C)];   /* State handler jumptable */
+    run_jumptable_handler(handler, state, object_address);
 }
 
 Next battle_dispatchCustomJumptableByIndex_80A8208(void) {
-    dispatch_object_handler(R5);
+    dispatch_object_handler(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -9012,7 +9020,7 @@ Next ow_computePointFromPlayerAngle(void) {
 
 /* ── getRandomFadeLevel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_reqBBS_81409D0_result;
+typedef struct { u32 random_value; } call_reqBBS_81409D0_result;
 /* register form: generated wrapper: reqBBS_81409D0 has no typed C interface yet */
 static inline call_reqBBS_81409D0_result call_reqBBS_81409D0_getRandomFadeLevel(u32 r0) {
     R0 = r0;
@@ -9020,11 +9028,13 @@ static inline call_reqBBS_81409D0_result call_reqBBS_81409D0_getRandomFadeLevel(
     return (call_reqBBS_81409D0_result){ R0 };
 }
 
-/* Fade levels indexed by a random value: reqBBS_81409D0 called with 8 yields
- * 0..7, which selects one of the eight fade step sizes (0x00, 0x1F, ..., 0xFF). */
+enum { FADE_LEVEL_COUNT = 8 };
+
+/* Pick one of the eight preset fade/blend intensity levels (0x00..0xFF) at
+ * random: the random helper yields 0..7, which indexes the level table. */
 u32 get_random_fade_level(void) {
-    u32 index = call_reqBBS_81409D0_getRandomFadeLevel(8).r0;
-    return LD8(A_byte_80A8510 + index);
+    u32 level_index = call_reqBBS_81409D0_getRandomFadeLevel(FADE_LEVEL_COUNT).random_value;
+    return byte_80A8510[level_index];
 }
 
 /* getRandomFadeLevel() -> r0 = fade level from byte_80A8510[index] */
@@ -9314,28 +9324,29 @@ Next npc_syncScreenPosToCamera(void) {
 }
 
 /* ── battleObject_dispatchUpdateByCurAction_80A8654 ── */
-/* Handler table indexed by the byte at battle_object+8 (the current action).
- * The original indexes it with that byte directly, so the same offset is used here. */
+/* Handler table indexed by the current action byte of the battle object.
+ * The original indexes it with that byte directly, so the same is done here. */
 
 /* register form: the handler is reached through a code address from the jump table
- * (mov lr, pc; bx rN). R0 = handler address, R1 = dispatch index; R2, R5 and R10 pass
- * through unchanged to the handler. */
+ * (mov lr, pc; bx rN). The first argument is the handler address, the second is the dispatch index;
+ * the other inputs pass through unchanged to the handler. */
 static void call_action_handler_battleObject_dispatchUpdateByCurAction_80A8654(u32 handler, u32 index) {
     GUEST_CALL_ADDR(handler);
 }
 
 /* Look up the handler for the object's current action and run it.
- * The handler is passed the dispatch index in R1, as the original does. */
-static void dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(u32 battle_object) {
-    u8 cur_action = LD8(battle_object + 8);
-    u32 handler = LD32(A_off_80A8668 + cur_action);
+ * The handler is passed the dispatch index (the current action) as the original does. */
+static void dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(BattleObject *obj) {
+    u8 cur_action = obj->CurState;
+    /* Handler table in ROM, indexed by the raw action byte */
+    u32 handler = off_80A8668[cur_action / sizeof(*off_80A8668)];
     call_action_handler_battleObject_dispatchUpdateByCurAction_80A8654(handler, cur_action);
 }
 
 /* battleObject_dispatchUpdateByCurAction_80A8654: 080A8654-080A8674 THUMB, bn6f asm29.s:6942
  * inputs: r2 r5 r10 lr; outputs: r2 r4 r5 r6 r10 r11; preserved: r4 r5 r6 r7 */
 Next battleObject_dispatchUpdateByCurAction_80A8654(void) {
-    dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(R5);
+    dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9631,20 +9642,19 @@ Next beastSP_initOrUpdate_80A86B4(void) {
 /* ── battle_dispatchObjectByType_80A8728 ── */
 /* battle_dispatchObjectByType_80A8728 -- per-type handler dispatch for a battle object.
  *
- * r5 points to an object whose byte at +8 is a type index.  The handler for
- * that type is read from the jump table at off_80A873C and called as an
- * ordinary subroutine ("mov lr, pc; bx r0"): the handler gets the table
- * entry in r0, the type byte in r1, the object still in r5, and r10
- * untouched.  Whatever the handler leaves in r2, r3 and r8-r12 flows
- * straight through to this function's caller, exactly as in the original;
- * r4-r7 are saved and restored around the call by the push/pop pair.
+ * The object's type byte selects a handler from the jump table at
+ * off_80A873C.  The handler is called as an ordinary subroutine: it gets
+ * the table entry in the first argument register, the type byte in the
+ * second, the object still in its register, and the toolkit untouched.
+ * Whatever the handler leaves in the scratch registers flows straight
+ * through to the caller; the saved registers are restored after the call.
  */
 
 /* Call the selected handler through its table address.
  * register form: the handler's live register state exists only in the guest
  * register file, so the original's push/pop {r4-r7} around the call has to
  * be reproduced by writing those guest registers directly. */
-static void call_type_handler(u32 handler, u32 type, u32 r10)
+void call_type_handler(u32 handler, u32 type, u32 r10)
 {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;   /* push {r4-r7} */
 
@@ -9659,17 +9669,18 @@ static void call_type_handler(u32 handler, u32 type, u32 r10)
     R7 = r7;
 }
 
-/* Look up the handler for obj's type and run it. */
-static void dispatch_object_type(u32 obj, u32 r10)
+/* Look up the handler for the object's type and run it. */
+static void dispatch_object_type(BattleObject *obj)
 {
-    u32 type = LD8(obj + 8);
-    u32 handler = LD32(A_off_80A873C + type);
-    call_type_handler(handler, type, r10);
+    u32 type = obj->CurState;
+    /* Handler jump table, indexed by the raw type byte */
+    u32 handler = off_80A873C[type / sizeof(*off_80A873C)];
+    call_type_handler(handler, type, A_eToolkit);
 }
 
 /* battle_dispatchObjectByType_80A8728() */
 Next battle_dispatchObjectByType_80A8728(void) {
-    dispatch_object_type(R5, R10);
+    dispatch_object_type(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10638,18 +10649,19 @@ static void call_cybercrow_handler(u32 handler, u32 behaviorOffset) {
     R7 = savedR7;
 }
 
-/* Run the cybercrow's current behaviour. Byte 1 of its state block is the behaviour,
+/* Run the cybercrow's current behaviour. Byte 1 of its object header is the behaviour,
  * stored as a byte offset into the handler table (orbit update and two others). */
-static void dispatch_cybercrow_behavior(u32 stateAddr) {
-    u32 behaviorOffset = LD8(stateAddr + 1);
-    u32 handler = LD32(A_off_80A8B40 + behaviorOffset);
+static void dispatch_cybercrow_behavior(ObjectHeader *cybercrow) {
+    u32 behaviorOffset = cybercrow->Index;
+    /* ROM table of cybercrow behaviour handler addresses, indexed by byte offset */
+    u32 handler = off_80A8B40[behaviorOffset / sizeof(*off_80A8B40)];
 
     call_cybercrow_handler(handler, behaviorOffset);
 }
 
-/* ow_cybercrowDispatchBehavior_80A8B2C(r7 = state block); r2, r4-r6 and r10 pass to the handler */
+/* ow_cybercrowDispatchBehavior_80A8B2C(r7 = cybercrow object); r2, r4-r6 and r10 pass to the handler */
 Next ow_cybercrowDispatchBehavior_80A8B2C(void) {
-    dispatch_cybercrow_behavior(R7);
+    dispatch_cybercrow_behavior(G(ObjectHeader, R7));
     RETURN_TO_CALLER();
 }
 
@@ -12973,16 +12985,15 @@ Next battle_animOscillatePos_80A93E8(void) {
 /* ── weatherMapObjectStateDispatch_80A9430 ── */
 /* Weather map-object dispatcher.
  *
- * The object at r5 keeps a small state machine number at offset 8; each state
- * has its own handler in the jump table at off_80A9444:
- *   0: owMapObject_mrWeatherInit_80A9458  (spawn/init)
- *   1: object_mrWeatherStep_80A94DC       (per-frame step)
- *   2: object_fadeSpriteToWhiteStep                        (extra state)
- *   3: owMapObject_freeThunk              (despawn/free)
- * The handler is invoked with r0 = its own address, r1 = the state number,
- * r5 = the object, r6 = address of eWeatherCompState, r10 passed through.
- * Everything the handler leaves in r2-r5/r8-r12 is this routine's output,
- * so those registers are simply left in place after the call.
+ * The weather object keeps a small state number that is also the byte offset of
+ * its handler in the jump table at off_80A9444. The table's handlers, in order:
+ *   owMapObject_mrWeatherInit_80A9458  (spawn/init)
+ *   object_mrWeatherStep_80A94DC       (per-frame step)
+ *   object_fadeSpriteToWhiteStep       (extra state)
+ *   owMapObject_freeThunk              (despawn/free)
+ * A handler is entered with its own address, the state number, the object,
+ * the address of eWeatherCompState and the toolkit. Whatever it leaves behind
+ * is also this routine's output.
  */
 
 /* register form: dispatches through the state jump table address; the callee
@@ -12996,15 +13007,19 @@ static void run_weather_handler(u32 handler, u32 state, u32 objectPtr, u32 r10In
     GUEST_CALL_ADDR(handler);
 }
 
-static void weather_state_dispatch(u32 objectPtr, u32 r10In) {
-    u32 state = LD8(objectPtr + 8);
-    u32 handler = LD32(A_off_80A9444 + state);
-    run_weather_handler(handler, state, objectPtr, r10In);
+/* Run the handler for the weather object's current state. The object is given
+ * both as a struct (to read its state) and as the address the handler expects. */
+static void weather_state_dispatch(const BattleObject *weatherObject, u32 objectAddress) {
+    /* the state byte sits where the common object layout keeps CurState */
+    u32 state = weatherObject->CurState;
+    /* Handler jump table in ROM. */
+    u32 handler = off_80A9444[state / sizeof(*off_80A9444)];
+    run_weather_handler(handler, state, objectAddress, A_eToolkit);
 }
 
-/* weatherMapObjectStateDispatch_80A9430(r5 = weather object, r10 = pass-through) */
+/* weatherMapObjectStateDispatch_80A9430(r5 = weather object) */
 Next weatherMapObjectStateDispatch_80A9430(void) {
-    weather_state_dispatch(R5, R10);
+    weather_state_dispatch(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -14141,40 +14156,38 @@ Next owMapObject_weatherOrb_recordPlace_80A97F4(void) {
 }
 
 /* ── battle_dispatchObjectBehaviorStep_80A9B70 ── */
-/* Per-object behavior dispatch. Object+4 selects a 0x10-byte record in
- * byte_80A9AA0. Object+8 is a byte offset into the handler table at
- * off_80A9B8C. The handler gets its code address in r0, the offset in r1,
- * the record pointer in r7, and the object in r5 (left as the caller set it).
+/* Per-object behavior dispatch. The object's first parameter byte selects a
+ * behavior record in byte_80A9AA0. Its current state is a byte offset into the
+ * handler table at off_80A9B8C. The handler receives its own code address,
+ * that offset, the record address and the object.
  */
 
-#define OBJECT_RECORD_INDEX    4
-#define OBJECT_HANDLER_OFFSET  8
-#define BEHAVIOR_RECORD_SIZE   0x10
+#define BEHAVIOR_RECORD_SIZE 0x10
 
 /* Calls one behavior handler through its code address.
  * register form: the handler reads r0, r1 and r7 directly, so they are set
  * from the parameters right before the call.
  */
-static void call_object_handler(u32 handler, u32 offset, u32 record) {
+void call_object_handler(u32 handler, u32 offset, u32 record) {
     R0 = handler;
     R1 = offset;
     R7 = record;
     GUEST_CALL_ADDR(handler);
 }
 
-static void dispatch_object_behavior_step(u32 object) {
-    u32 record_index = LD8(object + OBJECT_RECORD_INDEX);
-    u32 record = A_byte_80A9AA0 + BEHAVIOR_RECORD_SIZE * record_index;
+/* Run the current behavior step of a battle object. */
+static void dispatch_object_behavior_step(BattleObject *obj) {
+    u32 record = A_byte_80A9AA0 + BEHAVIOR_RECORD_SIZE * obj->Param1;
 
-    u32 handler_offset = LD8(object + OBJECT_HANDLER_OFFSET);
-    u32 handler = LD32(A_off_80A9B8C + handler_offset);
+    u32 handler_offset = obj->CurState;
+    u32 handler = off_80A9B8C[handler_offset / sizeof(*off_80A9B8C)];
 
     call_object_handler(handler, handler_offset, record);
 }
 
 /* battle_dispatchObjectBehaviorStep_80A9B70 (r5 = object) */
 Next battle_dispatchObjectBehaviorStep_80A9B70(void) {
-    dispatch_object_behavior_step(R5);
+    dispatch_object_behavior_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -15501,7 +15514,8 @@ Next copyOamEntry_80AA004(void) {
 /* Look up the signed byte at the given index of the table at byte_2001130
  * and return it shifted into the upper halfword (an integer in 16.16 fixed point). */
 u32 get_approach_target(u32 index) {
-    s32 target = LDS8(A_byte_2001130 + index);
+    /* The approach target table has no header definition */
+    s32 target = byte_2001130[index];
 
     return target << 16;
 }
@@ -15758,7 +15772,7 @@ Next palette_copyTableRow_80AA104(void) {
 /* Read a signed byte from the palette copy work buffer and return it
  * shifted into the upper halfword (value << 16). */
 u32 get_palette_work_byte_shifted(u32 offset) {
-    s32 value = LDS8(A_paletteCopyWorkBuffer + offset);
+    s32 value = paletteCopyWorkBuffer[offset];
 
     return value << 16;
 }
@@ -16262,9 +16276,9 @@ Next ow_npc_updateSpriteForCutscene_80AA322(void) {
 }
 
 /* ── npc_dispatchHandlerBySelector_80AA374 ── */
-/* Jump-table dispatch: the byte at record+8 is a byte offset into a table of
- * handler code addresses. Each handler is called with r0 = handler address and
- * r1 = that offset. */
+/* Jump-table dispatch: the current state byte of the object is a byte offset
+ * into a table of handler code addresses. Each handler is called with the
+ * handler address and that offset. */
 
 /* register form: the handler is arbitrary code reached through a table address.
  * The original's pop restores r4-r7 and lr after the call, so the helper saves
@@ -16279,16 +16293,17 @@ static void call_table_handler_sub_80AA374(u32 handler, u32 index) {
     LR = saved_lr;
 }
 
-/* Look up the handler for the record's selector byte and call it. */
-static void dispatch_record_handler(u32 record) {
-    u32 index = LD8(record + 8);
-    u32 handler = LD32(A_off_80AA388 + index);
-    call_table_handler_sub_80AA374(handler, index);
+/* Look up the handler for the object's current state and call it. */
+static void dispatch_record_handler(BattleObject *obj) {
+    u32 stateOffset = obj->CurState;
+    /* Table of handler addresses, indexed by byte offset */
+    u32 handler = off_80AA388[stateOffset / sizeof(*off_80AA388)];
+    call_table_handler_sub_80AA374(handler, stateOffset);
 }
 
-/* npc_dispatchHandlerBySelector_80AA374(r5 = record) */
+/* npc_dispatchHandlerBySelector_80AA374(r5 = object) */
 Next npc_dispatchHandlerBySelector_80AA374(void) {
-    dispatch_record_handler(R5);
+    dispatch_record_handler(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

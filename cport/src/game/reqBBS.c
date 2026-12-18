@@ -5854,7 +5854,7 @@ Next reqBBS_81407D8(void) {
 
 /* ── reqBBS_814084C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_814084C;
+typedef struct { u32 scratchA, scratchB; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_814084C;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
 static inline call_TestEventFlag_result_reqBBS_814084C call_TestEventFlag_reqBBS_814084C(u32 r0) {
     R0 = r0;
@@ -5862,11 +5862,17 @@ static inline call_TestEventFlag_result_reqBBS_814084C call_TestEventFlag_reqBBS
     return (call_TestEventFlag_result_reqBBS_814084C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Byte offset inside the textual pointer table of the entry that holds the story flag base. */
+enum {
+    TEXTUAL_POINTERS_FLAG_BASE_OFFSET = 0x18
+};
+
 /* Returns 1 if the event flag at (table base + flagIndex) is set, else 0.
- * The base is the word at reqBBS_textualPointers + 0x18. TestEventFlag
- * leaves Z clear when the flag is set. */
+ * The base is the word in the textual pointer table at the flag base entry.
+ * TestEventFlag leaves Z clear when the flag is set. */
 static u32 reqBBS_flagIsSet(u32 flagIndex) {
-    u32 flagBase = LD32(A_reqBBS_textualPointers + 0x18);
+    /* ROM textual pointer table entry (header has no type for it yet) */
+    u32 flagBase = reqBBS_textualPointers[TEXTUAL_POINTERS_FLAG_BASE_OFFSET / sizeof(*reqBBS_textualPointers)];
     call_TestEventFlag_result_reqBBS_814084C flag = call_TestEventFlag_reqBBS_814084C(flagIndex + flagBase);
     if (flag.z)
         return 0;
@@ -5874,7 +5880,7 @@ static u32 reqBBS_flagIsSet(u32 flagIndex) {
 }
 
 /* reqBBS_814084C: 0814084C-08140868 THUMB, bn6f reqBBS.s:4593
- * inputs: r0; outputs: r0 (r1 and r3 are left by the TestEventFlag call) */
+ * inputs: r0; outputs: r0 (the other outputs are left by the TestEventFlag call) */
 Next reqBBS_814084C(void) {
     R0 = reqBBS_flagIsSet(R0);
     RETURN_TO_CALLER();
@@ -5882,7 +5888,7 @@ Next reqBBS_814084C(void) {
 
 /* ── reqBBS_8140868 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_8140868;
+typedef struct { u32 scratch_a, scratch_b; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_8140868;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
 static inline call_TestEventFlag_result_reqBBS_8140868 call_TestEventFlag_reqBBS_8140868(u32 r0) {
     R0 = r0;
@@ -5890,12 +5896,15 @@ static inline call_TestEventFlag_result_reqBBS_8140868 call_TestEventFlag_reqBBS
     return (call_TestEventFlag_result_reqBBS_8140868){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Byte offset in the BBS text table of the word holding the base event flag. */
+enum { BBS_TEXT_TABLE_EVENT_FLAG_BASE_OFFSET = 0x14 };
+
 /* reqBBS_8140868: 08140868-08140884 THUMB, bn6f reqBBS.s:4613
- * Returns 1 if the event flag at (text_index + word at textual table +0x14) is set, else 0.
- * The original's push/pop of r4-r7 and lr is not reproduced. Pop restores r5 unchanged,
- * so the adapter does not write it. */
+ * Returns 1 if the event flag at (text_index + word in the BBS text table) is set, else 0.
+ * The original's push/pop of saved registers is not reproduced. */
 static u32 reqbbs_flag_set(u32 text_index) {
-    u32 flag = text_index + LD32(A_reqBBS_textualPointers + 0x14);
+    /* BBS text table entry holding the event flag base */
+    u32 flag = text_index + reqBBS_textualPointers[BBS_TEXT_TABLE_EVENT_FLAG_BASE_OFFSET / sizeof(*reqBBS_textualPointers)];
     if (call_TestEventFlag_reqBBS_8140868(flag).z)   /* Z set means the flag is clear */
         return 0;
     return 1;
@@ -5908,40 +5917,39 @@ Next reqBBS_8140868(void) {
 
 /* ── reqBBS_8140884 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_reqBBS_getRequestBBSRank_result;
+typedef struct { u32 rank; } call_reqBBS_getRequestBBSRank_result;
 /* register form: generated wrapper: reqBBS_getRequestBBSRank has no typed C interface yet */
 static inline call_reqBBS_getRequestBBSRank_result call_reqBBS_getRequestBBSRank(void) {
     GUEST_CALL(reqBBS_getRequestBBSRank);
     return (call_reqBBS_getRequestBBSRank_result){ R0 };
 }
 
-/* reqBBS_8140884 returns r0 = verdict (1 or 0) and leaves r5 as it was on entry. */
+/* reqBBS_8140884 returns the verdict (1 or 0) and leaves the preserved value as it was on entry. */
 typedef struct {
-    u32 r0;
-    u32 r5;
+    u32 rank_below_threshold;
+    u32 kept_value;
 } ReqBBSResult_reqBBS_8140884;
 
-/* Returns 1 if the BBS rank is below the threshold byte for index, else 0.
- * The index is the caller's r0 on entry; the original keeps it on the stack
- * across the rank lookup. The comparison is signed, as the original's blt is. */
-static ReqBBSResult_reqBBS_8140884 req_bbs_rank_below_threshold(u32 index, u32 r5) {
-    s32 rank = call_reqBBS_getRequestBBSRank().r0;
-    s32 threshold = LD8(A_byte_813F380 + index);
+/* Returns 1 if the request BBS rank is below the threshold byte for the given index, else 0.
+ * The comparison is signed. */
+static ReqBBSResult_reqBBS_8140884 req_bbs_rank_below_threshold(u32 threshold_index, u32 kept_value) {
+    s32 rank = call_reqBBS_getRequestBBSRank().rank;
+    s32 threshold = byte_813F380[threshold_index]; /* Per-index rank threshold table */
     ReqBBSResult_reqBBS_8140884 result;
 
     if (rank < threshold)
-        result.r0 = 1;
+        result.rank_below_threshold = 1;
     else
-        result.r0 = 0;
-    result.r5 = r5;
+        result.rank_below_threshold = 0;
+    result.kept_value = kept_value;
     return result;
 }
 
 /* reqBBS_8140884: inputs r0 (index), r5 (preserved); outputs r0, r5 */
 Next reqBBS_8140884(void) {
     ReqBBSResult_reqBBS_8140884 res = req_bbs_rank_below_threshold(R0, R5);
-    R0 = res.r0;
-    R5 = res.r5;
+    R0 = res.rank_below_threshold;
+    R5 = res.kept_value;
     RETURN_TO_CALLER();
 }
 

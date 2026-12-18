@@ -1041,16 +1041,18 @@ Next checkBattleEventGate_8029FB4(void) {
 /* ── chipIDIs13f_8029FF4 ── */
 /* Returns 1 if chip_id matches either of the two ID entries in the table at
  * A_dword_802A02C (entry 0 at +0, entry 1 at +4), else 0. */
-static u32 chip_id_is_13f(u32 chip_id) {
-    if (chip_id == LD32(A_dword_802A02C))
+u32 chip_id_is_13f(u32 chip_id) {
+    /* ROM table of the two 13F chip IDs, first entry */
+    if (chip_id == dword_802A02C)
         return 1;
-    if (chip_id == LD32(A_dword_802A030))
+    /* ROM table of the two 13F chip IDs, second entry */
+    if (chip_id == dword_802A030)
         return 1;
     return 0;
 }
 
-/* chipIDIs13f_8029FF4(r0 = chip id) -> r0 = 1 if it is a 13F chip ID, else 0.
- * Callers' r1..r7 are restored by the original's pop, so only r0 is written. */
+/* chipIDIs13f_8029FF4(chip id in R0) -> R0 = 1 if it is a 13F chip ID, else 0.
+ * The other registers are left as they were, so only R0 is written. */
 Next chipIDIs13f_8029FF4(void) {
     R0 = chip_id_is_13f(R0);
     RETURN_TO_CALLER();
@@ -5867,24 +5869,24 @@ static void call_state_handler_sub_802BE90(u32 handler_addr, u32 state_byte) {
 }
 
 /* Send a battle object to the behavior routine for its current state: the
- * state byte at [r5+2] indexes the handler table at off_802BEA4. The handler
- * runs with the caller's register state, and whatever it leaves in r5-r12 is
- * what this function's caller sees — the dispatch is a tail-call, so nothing
- * here computes results of its own. */
-static void dispatch_battle_object_state_sub_802BE90(u32 object) {
-    u32 state_byte = LD8(object + 2);
-    u32 handler_addr = LD32(A_off_802BEA4 + state_byte);
+ * state byte of the object indexes the handler table. The handler runs with
+ * the caller's register state, and whatever it leaves behind is what this
+ * function's caller sees; the dispatch is a tail-call, so nothing here
+ * computes results of its own. */
+static void dispatch_battle_object_state_sub_802BE90(BattleObject *object) {
+    u32 state_byte = object->Type;
+    /* State handler jump table, indexed by byte offset */
+    u32 handler_addr = off_802BEA4[state_byte / sizeof(*off_802BEA4)];
 
     call_state_handler_sub_802BE90(handler_addr, state_byte);
 }
 
-/* battle_dispatchBattleObjectState_802BE90: dispatch the battle object in r5 to its per-state handler.
- * The other input registers (r2, r4, r6, r7, r10) are live only because the
- * handler consumes them; they pass straight through the untouched guest
- * registers, as do r3/r8/r9/r11/r12. Outputs r5-r12 are left behind by the
- * handler itself, so the adapter writes nothing. */
+/* battle_dispatchBattleObjectState_802BE90: dispatch the battle object to its per-state handler.
+ * The other input registers are live only because the handler consumes them;
+ * they pass straight through the untouched guest registers. The outputs are
+ * left behind by the handler itself, so the adapter writes nothing. */
 Next battle_dispatchBattleObjectState_802BE90(void) {
-    dispatch_battle_object_state_sub_802BE90(R5);
+    dispatch_battle_object_state_sub_802BE90(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7597,7 +7599,8 @@ static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRo
 
 /* Draw the tile block for one chip-select row into the row buffer. */
 void battle_drawChipSelectRowTilemapBlock(u32 row) {
-    u32 tile_strip = LD32(A_off_802C82C + (row << 2));
+    /* Table of tile strip pointers indexed by row */
+    u32 tile_strip = off_802C82C[row];
     call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRowTilemapBlock_802C810(CHIP_SELECT_BLIT_ORIGIN_X,
                                           CHIP_SELECT_BLIT_ORIGIN_Y,
                                           tile_strip,
@@ -7605,8 +7608,8 @@ void battle_drawChipSelectRowTilemapBlock(u32 row) {
                                           CHIP_SELECT_BLIT_MODE);
 }
 
-/* battle_drawChipSelectRowTilemapBlock_802C810(r0 = row) -> r5 r6 r7 preserved;
- * r6/r7 are left by the blit call and are not rewritten here. */
+/* battle_drawChipSelectRowTilemapBlock_802C810(row from the first argument register)
+ * The blit call leaves its own results in the output registers; nothing is rewritten here. */
 Next battle_drawChipSelectRowTilemapBlock_802C810(void) {
     battle_drawChipSelectRowTilemapBlock(R0);
     RETURN_TO_CALLER();
@@ -9733,7 +9736,7 @@ Next battle_clearObjectIndexedByte(void) {
 
 /* ── battle_initPlayerTracker_802D6A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6; } call_battle_findPlayer_result;
+typedef struct { u32 player, sideScratch, scratchA, scratchB, scratchC; } call_battle_findPlayer_result;
 /* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
 static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
     R0 = r0;
@@ -9741,24 +9744,23 @@ static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
     return (call_battle_findPlayer_result){ R0, R2, R4, R5, R6 };
 }
 
-/* Reset the player tracker at dword_203C970: clear the flag word, store the
- * player objects found for alliance 0 and 1, and set the active byte.
- * The original addresses the stores through r5, which holds dword_203C970
- * when they run, so the stores use those labels directly. */
+/* Reset the player tracker: clear the flag word, store the player objects
+ * found for alliance 0 and 1, and set the active byte. */
 static void init_player_tracker(void) {
-    ST32(A_dword_203C970, 0);
+    /* Player tracker block */
+    dword_203C970 = 0;
 
-    call_battle_findPlayer_result first = call_battle_findPlayer(0);
-    ST32(A_dword_203C978, first.r0);
+    call_battle_findPlayer_result firstSide = call_battle_findPlayer(0);
+    dword_203C978 = firstSide.player;
 
-    call_battle_findPlayer_result second = call_battle_findPlayer(1);
-    ST32(A_dword_203C97C, second.r0);
-    ST8(A_byte_203C974, 1);
+    call_battle_findPlayer_result secondSide = call_battle_findPlayer(1);
+    dword_203C97C = secondSide.player;
+    byte_203C974 = 1;
 }
 
 /* battle_initPlayerTracker_802D6A0 (0802D6A0): no arguments. The original pops
- * r5-r7 from the stack before returning, so they hand back their entry values;
- * the callees' r2/r4 results are left as the last call set them. */
+ * the saved registers before returning, so they hand back their entry values;
+ * the callees' other results are left as the last call set them. */
 Next battle_initPlayerTracker_802D6A0(void) {
     u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     init_player_tracker();
@@ -10100,7 +10102,7 @@ Next battle_setupAllianceEntryKind3_802DFC8(void) {
 
 /* ── battle_initWorkArea_802DFFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_battle_initWorkArea_802DFFC;
+typedef struct { u32 kept_third_arg, kept_fourth_arg; } call_ZeroFillByWord_result_battle_initWorkArea_802DFFC;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_battle_initWorkArea_802DFFC call_ZeroFillByWord_battle_initWorkArea_802DFFC(u32 r0, u32 r1) {
     R0 = r0;
@@ -10115,20 +10117,20 @@ static inline void call_zeroFill_802E544(void) {
     clear_work_buffer_20000A0();
 }
 
-/* battle_initWorkArea_802DFFC: clear the battle work area, then point the
- * object at offset 0x44 to eT1BattleObject0. r2 is whatever
- * zeroFill_802E544 leaves behind, so the adapter does not write it. */
-static void init_battle_work_area(void) {
-    /* Zero 0xE8 words (0x3A0 bytes) of the battle work area. */
-    call_ZeroFillByWord_battle_initWorkArea_802DFFC(A_unk_2036120, 0xE8 << 2);
+enum { BATTLE_WORK_AREA_BYTES = 0x3A0 };
 
-    /* Store the battle object pointer at work area + 0x44. */
-    ST32(A_dword_2036334, A_eT1BattleObject0);
+/* Battle setup: clear the battle work area, hook up the first battle object,
+ * then clear the separate fixed work buffer. */
+void init_battle_work_area(void) {
+    call_ZeroFillByWord_battle_initWorkArea_802DFFC(A_unk_2036120, BATTLE_WORK_AREA_BYTES);
+
+    /* Battle object pointer slot inside the work area, so it is written after the clear. */
+    dword_2036334 = A_eT1BattleObject0;
 
     call_zeroFill_802E544();
 }
 
-/* battle_initWorkArea_802DFFC: no arguments, returns to the caller via lr. */
+/* battle_initWorkArea_802DFFC: no arguments. */
 Next battle_initWorkArea_802DFFC(void) {
     init_battle_work_area();
     RETURN_TO_CALLER();
@@ -10405,7 +10407,7 @@ Next ai_clearAllianceState(void) {
 
 /* ── loadIndexedPaletteToBuffer_802E240 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_CopyHalfwords_result;
+typedef struct { u32 untouched_value; } call_CopyHalfwords_result;
 /* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
 static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -10415,13 +10417,15 @@ static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r
     return (call_CopyHalfwords_result){ R3 };
 }
 
-/* Number of halfwords copied into ePaletteBuffer (0x3C). */
+/* Number of halfwords copied into ePaletteBuffer. */
 #define PALETTE_COPY_HALFWORDS 0x3C
 
 /* Copies the palette selected by `index` into ePaletteBuffer.
  * The table at off_802E260 holds one 32-bit source pointer per index. */
 static void load_indexed_palette_to_buffer(u32 index) {
-    u32 source = LD32(A_off_802E260 + (index << 2));
+    /* ROM table of palette source pointers. Clearing that needs a typed declaration of the table in the
+     * shared headers. */
+    u32 source = off_802E260[index];
     call_CopyHalfwords(source, A_ePaletteBuffer, PALETTE_COPY_HALFWORDS);
 }
 

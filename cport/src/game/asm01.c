@@ -253,7 +253,7 @@ Next eStruct203F7D8_getUnk01(void) {
 
 /* ── eStruct200BC30_dispatchStateHandler_801FEEE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result;
+typedef struct { u32 jumpOffset; } call_eStruct200BC30_getJumpOffset00_result;
 /* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
 static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
@@ -270,11 +270,11 @@ static u32 dispatch_through_address(u32 handler, u32 ctx) {
     return R0;
 }
 
-/* Looks up this state's handler from the jump table indexed by the offset
- * returned by getJumpOffset00, then runs it with the original r0. */
-static void dispatch_state_handler(u32 ctx) {
-    u32 offset = call_eStruct200BC30_getJumpOffset00().r0;
-    u32 handler = LD32(A_off_801FF08 + offset);
+/* Runs the handler for the current state of the 200BC30 record: its first byte is the offset into the
+ * handler jump table. The context is passed through. */
+void dispatch_state_handler(u32 ctx) {
+    u32 jumpOffset = call_eStruct200BC30_getJumpOffset00().jumpOffset;
+    u32 handler = off_801FF08[jumpOffset / sizeof(*off_801FF08)]; /* Handler jump table */
     dispatch_through_address(handler, ctx);
 }
 

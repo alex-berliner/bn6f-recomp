@@ -1242,14 +1242,14 @@ Next RenderMapName_8033EE8(void) {
 
 /* ── battle_drawBattleStartOverlay_8033F80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80;
+typedef struct { u32 value; bool z, n; } call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80;
 /* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
 static inline call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80 call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80(void) {
     GUEST_CALL(notZero_eByte200AD04);
     return (call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80;
+typedef struct { u32 kept_a, kept_b, kept_c, kept_d; } call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80 call_QueueEightWordAlignedGFXTransfer_battle_drawBattleStartOverlay_8033F80(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -1270,27 +1270,32 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
     return (call_sprite_queueOamEntryThunk_802FE28_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Draw the battle-start overlay. Skipped when the check routine sets Z.
- * Otherwise queue the 0x80-byte tile transfer, then queue one OAM entry whose
- * attribute comes from a table indexed by the entry r0 value. The original
- * copies r0 into r4 before the calls and reads the table with r4 afterwards,
- * so the index is the argument, not the r4 the wrapper returns (that r4 is
- * the caller's). */
+enum {
+    OVERLAY_TILES_VRAM_DEST = 0x6017580,  /* VRAM destination of the overlay tiles */
+    OVERLAY_TILES_SIZE      = 0x80,       /* bytes transferred */
+    OVERLAY_OAM_ATTR2       = 0xC7AC      /* second OAM attribute / position word */
+};
+
+/* Draw the battle-start overlay. Skipped when the state check reports zero.
+ * Otherwise queue the tile transfer into VRAM, then queue one OAM entry whose
+ * first attribute comes from a table indexed by the argument. The index is
+ * the argument itself, not what the transfer wrapper hands back. */
 void draw_battle_start_overlay(u32 table_index) {
-    if (call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80().z)      /* beq: skip when Z is set */
+    if (call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80().z)
         return;
 
     call_QueueEightWordAlignedGFXTransfer_battle_drawBattleStartOverlay_8033F80(
-        A_battleStartOverlayTiles,                     /* source tile data */
-        0x6017580,                          /* VRAM destination */
-        0x80);                              /* transfer size in bytes */
+        A_battleStartOverlayTiles,          /* source tile data */
+        OVERLAY_TILES_VRAM_DEST,
+        OVERLAY_TILES_SIZE);
 
-    u32 oam_attr = LD32(A_byte_8033FB4 + (table_index << 2));
+    /* Table of overlay OAM attributes, one word per index */
+    u32 oam_attr = byte_8033FB4[table_index];
 
-    call_sprite_queueOamEntryThunk_802FE28(oam_attr, 0xC7AC, 1, 0);
+    call_sprite_queueOamEntryThunk_802FE28(oam_attr, OVERLAY_OAM_ATTR2, 1, 0);
 }
 
-/* battle_drawBattleStartOverlay_8033F80: adapter. r0 = table index; no results. */
+/* battle_drawBattleStartOverlay_8033F80: adapter. First argument = table index; no results. */
 Next battle_drawBattleStartOverlay_8033F80(void) {
     draw_battle_start_overlay(R0);
     RETURN_TO_CALLER();
@@ -3570,33 +3575,36 @@ static struct internet_hook_regs call_internet_group_hook(u32 hook, u32 map_inde
     return out;
 }
 
-/* toolkit: the Toolkit pointer (r10). Returns r1/r2 as the original leaves them. */
-static struct internet_hook_regs dispatch_internet_group_hook(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+/* Runs the hook of the current internet map group, passing it the two bytes of the
+ * saved real-world map id. Without a hook, the results are the id's upper byte and
+ * the byte mask used to split the id. */
+static struct internet_hook_regs dispatch_internet_group_hook(void) {
+    enum { MAP_ID_BYTE_MASK = 0xFF };
+
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 saved_map_id = game_state->SavedRealWorldMapId;
     u32 map_number = saved_map_id >> 8;
-    u32 map_index = saved_map_id & 0xFF;
+    u32 map_index = saved_map_id & MAP_ID_BYTE_MASK;
     u32 map_group = game_state->MapGroup;
-    struct internet_hook_regs no_hook = { map_number, 0xFF };
+    struct internet_hook_regs no_hook = { map_number, MAP_ID_BYTE_MASK };
     u32 table_offset;
     u32 hook;
 
     /* Only map groups at or above INTERNET_MAP_GROUP_START have a hook. */
-    if ((s32)map_group < (s32)INTERNET_MAP_GROUP_START)
+    if (map_group < INTERNET_MAP_GROUP_START)
         return no_hook;
 
     table_offset = (map_group - INTERNET_MAP_GROUP_START) << 2;
-    hook = LD32(A_UnkInternetMapGroupJumptable_8034784 + table_offset);
+    hook = UnkInternetMapGroupJumptable_8034784[table_offset / sizeof(*UnkInternetMapGroupJumptable_8034784)];
     if (hook == 0)
         return no_hook;
 
     return call_internet_group_hook(hook, map_index, map_number, (uintptr_t)game_state, table_offset);
 }
 
-/* map_dispatchInternetGroupHook: r10 = toolkit pointer; r1, r2 are written back. */
+/* map_dispatchInternetGroupHook: r1, r2 are written back. */
 Next map_dispatchInternetGroupHook(void) {
-    struct internet_hook_regs out = dispatch_internet_group_hook(R10);
+    struct internet_hook_regs out = dispatch_internet_group_hook();
     R1 = out.r1;
     R2 = out.r2;
     RETURN_TO_CALLER();

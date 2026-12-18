@@ -78,27 +78,31 @@ Next sprite_queueOamEntryThunk_802FE28(void) {
 }
 
 /* ── battle_allocateActorIndex_802FE48 ── */
-/* Actor-slot bitmap at a fixed address: bit 31 is slot 0, bit 16 is slot 15.
+/* Actor-slot bitmap: bit 31 is slot 0, bit 16 is slot 15.
  * A slot is free when its bit is clear. Claim the first free slot, set its bit,
- * and store the bitmap back. If all 16 slots are taken, nothing is written. */
+ * and store the bitmap back. If all slots are taken, nothing is written. */
+enum {
+    ACTOR_SLOT_COUNT = 16,
+    ACTOR_SLOT_NONE = 0xFF,
+    ACTOR_FIRST_SLOT_BIT = 0x80000000u
+};
+
 typedef struct {
-    u32 slot;     /* r0: claimed slot index, or 0xFF if none was free */
-    u32 bitmap;   /* r1: bitmap after the claim (unchanged if none was free) */
-    u32 bit;      /* r2: bit mask of the last slot tested */
-    u32 addr;     /* r3: address of the bitmap */
+    u32 slot;     /* claimed slot index, or ACTOR_SLOT_NONE if none was free */
+    u32 bitmap;   /* bitmap after the claim (unchanged if none was free) */
+    u32 bit;      /* bit mask of the last slot tested */
 } ActorIndexResult;
 
-static ActorIndexResult allocate_actor_index(u32 bitmap_addr) {
+static ActorIndexResult allocate_actor_index(void) {
     ActorIndexResult out;
-    u32 bitmap = LD32(bitmap_addr);
-    u32 bit = 0x80000000u;
+    u32 bitmap = dword_2009A2C;
+    u32 bit = ACTOR_FIRST_SLOT_BIT;
     u32 slot = 0;
 
-    out.addr = bitmap_addr;
-    while (slot < 16) {
+    while (slot < ACTOR_SLOT_COUNT) {
         if ((bitmap & bit) == 0) {
             bitmap |= bit;
-            ST32(bitmap_addr, bitmap);
+            dword_2009A2C = bitmap;   /* Actor-slot bitmap */
             out.slot = slot;
             out.bitmap = bitmap;
             out.bit = bit;
@@ -108,20 +112,20 @@ static ActorIndexResult allocate_actor_index(u32 bitmap_addr) {
         slot++;
     }
 
-    /* All 16 slots are in use. */
-    out.slot = 0xFF;
+    /* All slots are in use. */
+    out.slot = ACTOR_SLOT_NONE;
     out.bitmap = bitmap;
     out.bit = bit;
     return out;
 }
 
-/* battle_allocateActorIndex_802FE48(lr) -> r0 = slot, r1 = bitmap, r2 = bit, r3 = addr */
+/* battle_allocateActorIndex_802FE48() -> r0 = slot, r1 = bitmap, r2 = bit, r3 = bitmap address */
 Next battle_allocateActorIndex_802FE48(void) {
-    ActorIndexResult res = allocate_actor_index(A_dword_2009A2C);
+    ActorIndexResult res = allocate_actor_index();
     R0 = res.slot;
     R1 = res.bitmap;
     R2 = res.bit;
-    R3 = res.addr;
+    R3 = A_dword_2009A2C;
     RETURN_TO_CALLER();
 }
 
@@ -275,7 +279,7 @@ Next battle_aiDivMod_802FF10(void) {
 
 /* ── cleareMemory_802FF2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool v; } call_ZeroFillByEightWords_result;
+typedef struct { u32 end_address, fill_scratch_a, fill_scratch_b; bool v; } call_ZeroFillByEightWords_result;
 /* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
 static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
     R0 = r0;
@@ -284,15 +288,17 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
     return (call_ZeroFillByEightWords_result){ R1, R2, R3, OVERFLOW_FLAG() };
 }
 
-/* Clear the 32-bit word at dword_2009A2C, then zero-fill 0x180 bytes' worth of
- * entries at word_200A6F0 (ZeroFillByEightWords takes the count in words).
- * Results: none. r2/r3 are left as ZeroFillByEightWords leaves them. */
+/* Size of the scratch work buffer that gets cleared, as ZeroFillByEightWords takes it. */
+enum { WORK_BUFFER_SIZE = 0x180 };
+
+/* Clear the global state word, then zero-fill the work buffer.
+ * Results: none. The two scratch outputs are left as the zero-fill leaves them. */
 void clear_work_buffers(void) {
-    ST32(A_dword_2009A2C, 0);
-    call_ZeroFillByEightWords(A_word_200A6F0, 0x180);
+    dword_2009A2C = 0; /* Global state word has no typed variable in the header */
+    call_ZeroFillByEightWords(A_word_200A6F0, WORK_BUFFER_SIZE);
 }
 
-/* cleareMemory_802FF2C(lr) -> r2 r3 (from the zero-fill call) */
+/* cleareMemory_802FF2C() -> two scratch outputs (from the zero-fill call) */
 Next cleareMemory_802FF2C(void) {
     clear_work_buffers();
     RETURN_TO_CALLER();
@@ -414,7 +420,7 @@ Next camera_init_802FF4C(void) {
 
 /* ── camera_802FFF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r6, r7; bool z, n, c, v; } call_camera_doShakeEffect_80301e8_result;
+typedef struct { u32 work_a, work_b, work_c, work_d, work_e; bool z, n, c, v; } call_camera_doShakeEffect_80301e8_result;
 /* register form: generated wrapper: camera_doShakeEffect_80301e8 has no typed C interface yet */
 static inline call_camera_doShakeEffect_80301e8_result call_camera_doShakeEffect_80301e8(u32 r5) {
     R5 = r5;
@@ -422,7 +428,7 @@ static inline call_camera_doShakeEffect_80301e8_result call_camera_doShakeEffect
     return (call_camera_doShakeEffect_80301e8_result){ R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_camera_dispatchUpdate_8030054_result;
+typedef struct { u32 work_a, work_b, work_c, camera, work_d, work_e, work_f, work_g, work_h, work_i, work_j; bool z, n, c, v; } call_camera_dispatchUpdate_8030054_result;
 /* register form: generated wrapper: camera_dispatchUpdate_8030054 has no typed C interface yet */
 static inline call_camera_dispatchUpdate_8030054_result call_camera_dispatchUpdate_8030054(u32 r5) {
     R5 = r5;
@@ -456,31 +462,33 @@ static u32 call_camera_handler(u32 camera, u32 handler, u32 offset) {
     return R5;
 }
 
-static void camera_update(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 camera = (u32)(uintptr_t)toolkit->CameraPtr;
+static void camera_update(void) {
+    Camera *camera = eToolkit.CameraPtr;
 
     /* Shake-effect handler, picked by the shake index (word table, index scaled by 4). */
-    u32 shake_offset = (u32)G(Camera, camera)->ShakeEffectIndex << 2;
-    camera = call_camera_handler(camera, LD32(A_off_8030034 + shake_offset), shake_offset);
+    u32 shake_offset = (u32)camera->ShakeEffectIndex << 2;
+    /* Shake-effect handler table */
+    u32 camera_addr = call_camera_handler((u32)(uintptr_t)camera, off_8030034[shake_offset / sizeof(*off_8030034)], shake_offset);
 
-    call_camera_doShakeEffect_80301e8(camera);
+    call_camera_doShakeEffect_80301e8(camera_addr);
 
     /* The dispatch update can move the camera pointer, so use the one it returns. */
-    camera = call_camera_dispatchUpdate_8030054(camera).r5;
+    camera_addr = call_camera_dispatchUpdate_8030054(camera_addr).camera;
+    camera = (Camera *)(uintptr_t)camera_addr;
 
     /* Mode handler. The table offset is the raw mode byte, not scaled, as in the original. */
-    u32 mode = G(Camera, camera)->Mode;
-    camera = call_camera_handler(camera, LD32(A_off_8030040 + mode), mode);
+    u32 mode = camera->Mode;
+    /* Camera mode handler table */
+    camera_addr = call_camera_handler(camera_addr, off_8030040[mode / sizeof(*off_8030040)], mode);
 
-    call_camera_SavePosition_803011A(camera);
+    call_camera_SavePosition_803011A(camera_addr);
 }
 
 /* Entry point: the callee calls above clobber r4-r9 and r12, so the values from entry
  * are kept and written back, as the original's push/pop does. */
 Next camera_802FFF4(void) {
     camera_saved_regs_t saved = {R4, R5, R6, R7, R8, R9, R12};
-    camera_update(R10);
+    camera_update();
     R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7,
     R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
     RETURN_TO_CALLER();
