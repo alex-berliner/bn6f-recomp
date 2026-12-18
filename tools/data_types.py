@@ -495,6 +495,48 @@ def count(listing: Path | None = None) -> dict[str, list[str]]:
     return out
 
 
+COMMENT = re.compile(r"(?P<indent>[ \t]*)/\*(?P<body>(?:(?!\*/).)*?)\*/", re.S)
+# A sentence the model wrote about why the read could not be typed yet: false once the table is declared.
+STALE = re.compile(r"\b(?:LD|ST)(?:8|16|32)\b|memory macro|typed global|idiomatic|generated header|raw load|"
+                   r"cannot pass|stays? (?:as|:)|until the (?:table|header|label)", re.I)
+NO_STRUCT = re.compile(r"^(?:there is )?no struct(?: or typed global)?(?: exists)?(?: for (?:this|the) \w+(?: \w+)?)?\s*[:;,]\s*", re.I)
+
+
+def tidy_comments(text: str) -> str:
+    """Comments in a recovered attempt that explain why a data-label read stays an LD/ST (`This load stays as LD32
+    because the generated header has no typed global ...`) are false after the rewrite: their stale sentences go, a
+    leading `no struct:` goes, and a comment left empty goes with its line. Other comments are kept as written."""
+    def fix(m: re.Match) -> str:
+        body = m["body"]
+        if "register form" in body:         # a `register form: why` note is the checker's exception: never touched
+            return m[0]
+        if not STALE.search(body) and not NO_STRUCT.match(body.strip()):
+            return m[0]
+        lines = [re.sub(r"^\s*\*?\s?", "", l) for l in body.strip().splitlines()]
+        sentences = re.split(r"(?<=[.;])\s+", " ".join(l for l in lines if l))
+        kept = [s for s in sentences if s and not STALE.search(s)]
+        rest = NO_STRUCT.sub("", " ".join(kept)).strip()
+        if not rest:
+            return "\x00"
+        rest = rest[0].upper() + rest[1:]
+        if "\n" not in body and len(rest) < 100:
+            return f"{m['indent']}/* {rest} */"
+        words, out, line = rest.split(), [], ""
+        for w in words:
+            if line and len(line) + 1 + len(w) > 100:
+                out.append(line)
+                line = w
+            else:
+                line = f"{line} {w}".strip()
+        out.append(line)
+        if len(out) == 1:
+            return f"{m['indent']}/* {out[0]} */"
+        return f"{m['indent']}/* " + f"\n{m['indent']} * ".join(out) + " */"
+    new = COMMENT.sub(fix, text).split("\n")
+    # an emptied comment alone on its line takes the line; one after code goes with the spaces before it
+    return "\n".join(re.sub(r"[ \t]*\x00", "", l) for l in new if l.strip() != "\x00")
+
+
 def stock(write: bool, names: list[str], jobs: int = 4) -> list[str]:
     """Rewrite the last attempt of each failed idiomatic result that fails only on data-label reads; the ones that pass the
     idiomatic step's own check (claude_convert.check in idiomatic mode: farm.test, kept exports, north_star's criteria) are
@@ -514,7 +556,7 @@ def stock(write: bool, names: list[str], jobs: int = 4) -> list[str]:
         if only_data_reads(text) is None:
             continue
         new, rep = sp.rewrite_part("/* ── x ── */\n" + text)
-        new = new.split("\n", 1)[1]
+        new = tidy_comments(new.split("\n", 1)[1])
         if new == text:
             print(f"{name}: unchanged ({', '.join(f'{k} {v}' for k, v in rep.reasons().most_common(3))})", flush=True)
             continue
@@ -636,6 +678,22 @@ def cmd_stock(a: argparse.Namespace) -> None:
     print(f"{len(got)} attempts pass after the rewrite{' and were written as passed results' if a.write else ' (dry run: --write records them)'}")
 
 
+def cmd_tidy(a: argparse.Namespace) -> None:
+    """tidy_comments on the recovered attempts already written (build-claude-convert/_idiomatic/*/datatypes.attempt1.c)
+    that are not installed yet: comments only, so the check they passed still holds."""
+    changed = 0
+    for f in sorted(IDIOM.glob("*/datatypes.attempt1.c")):
+        if json.loads((f.parent / "result.json").read_text()).get("installed"):
+            continue
+        text = f.read_text()
+        new = tidy_comments(text)
+        if new != text:
+            changed += 1
+            if a.write:
+                f.write_text(new)
+    print(f"{changed} recovered attempts have stale comments{' (rewritten)' if a.write else ' (dry run: --write rewrites them)'}")
+
+
 def cmd_compile(a: argparse.Namespace) -> None:
     """Every file of GAME (default cport/src/game) compiled (-fsyntax-only) for the GBA and the -m32 host with the include directory."""
     import header_sync
@@ -672,6 +730,9 @@ def main() -> None:
     p.add_argument("-j", "--jobs", type=int, default=4)
     p.add_argument("names", nargs="*")
     p.set_defaults(f=cmd_stock)
+    p = sub.add_parser("tidy")
+    p.add_argument("--write", action="store_true")
+    p.set_defaults(f=cmd_tidy)
     p = sub.add_parser("compile")
     p.add_argument("--game")
     p.add_argument("--include")

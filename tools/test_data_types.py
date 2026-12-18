@@ -95,3 +95,20 @@ def test_the_committed_header_matches_its_declarations():
     for d in dt.declared().values():
         assert names.get(d.name) == d.address, d.name
         assert d.name not in dt.macro_names(), d.name
+
+
+def test_tidy_comments_drops_stale_reasons():
+    text = """static u32 f(u32 i) {
+    /* no struct: handler table, the hit element is an unscaled byte offset into it.
+     * This load stays as LD32 because the generated header has no typed global for
+     * the table, so the idiomatic check will still report this line. */
+    u32 h = off_80FC7F8[i / sizeof(*off_80FC7F8)];
+    return byte_813C640[i]; /* no struct: ROM affinity table, no typed global for it in the header */
+}
+/* register form: the original's push/pop is preserved, so the LD32 stays: kept */
+"""
+    out = dt.tidy_comments(text)
+    assert "/* Handler table, the hit element is an unscaled byte offset into it. */" in out
+    assert "LD32 because" not in out and "no typed global" not in out
+    assert "    return byte_813C640[i];\n}" in out           # an emptied trailing comment keeps the line break
+    assert "/* register form: the original's push/pop is preserved, so the LD32 stays: kept */" in out
