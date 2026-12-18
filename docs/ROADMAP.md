@@ -1,0 +1,132 @@
+# From assembly to idiomatic C: the staged plan
+
+This is the one map of how a function goes from the original assembly to the north star's idiomatic C. Each
+stage has an entry test, the tool that does the work, and an exit test. A change to a stage or to the order needs
+the user's approval and a line in "Changes" at the end. The process details stay in `docs/PROCESS.md` §4; the
+direction is `docs/reviews/2026-12-07-project-assessment.md`.
+
+Written 2026-12-18 because the target kept moving: new rules (struct access, no magic numbers, no `G()` casts,
+shared constants, typed data) were added one at a time, and no document showed how they fit together.
+
+## The four levels
+
+`tools/north_star.py` gives every lifted function one level. The C half of the north star is the mean level
+divided by 3 (`north_star.pct()`): a level 2 function counts 2/3, an idiomatic one counts 1.
+
+| Level | Name | What it means | Test |
+|---|---|---|---|
+| 0 | lifted only | Machine-translated C that runs the guest instructions | No readable part in `cport/src/game` |
+| 1 | register form | Readable C that still works on the guest registers R0..R12 | Readable, and its `tools/abi/lint.py` kind is not `adapter` |
+| 2 | typed | A typed C function plus a thin `Next NAME(void)` adapter that moves registers in and out | lint kind `adapter`, `idiomatic()` false |
+| 3 | idiomatic | Level 2, and the part reads like hand-written C: struct fields, typed pointers, named constants, direct calls, no guest registers outside the adapter | `north_star.idiomatic(NAME)` |
+
+`idiomatic()` is two checks in a row:
+
+1. `rewritten()`: the typed functions of the part pass every body criterion (no LD/ST, no bare offsets, no
+   magic numbers, no `G()` casts, no register names). A function marked `register form: why` is skipped here.
+2. The part's contracts: no call through a `call_` wrapper whose callee has no typed interface
+   (`untyped_callees()`), no guest-register use outside the adapter, including in a `register form:` helper
+   (`guest_state()`), and no redundant cast (`cast_clean()`).
+
+The loop's idiomatic step checks only 1. A part can pass that step and still sit at level 2.
+
+Numbers now: `python3 tools/north_star.py` (2026-12-18 16:50: lifted only 4,790, register form 202, typed 8,160,
+idiomatic 539).
+
+## The stages
+
+Stages 2 and 4 run with no model. Stages 1 and 3 use a model: Codex first while its quota has room, then Haiku,
+then Sonnet, one repair round each (the loop's `--codex` ladder). Every batch ends with the full route suite on the spare box before its commit.
+
+### Stage 0. Lift (done)
+
+Every function exists as lifted C. Level 0. Nothing left to do here.
+
+### Stage 1. Typed conversion (model)
+
+- **Entry:** a level 0 or level 1 function that a route executes, with captured calls.
+- **Work:** `tools/claude_convert.py` writes a typed function and an adapter (`--new` for level 0, `--retype` for level 1).
+- **Exit:** `farm.py`'s test passes (compile, register contract, captured and random calls), then level 2.
+- **Callees:** calls to callees that are not typed yet go through generated `call_X` wrappers. Those wrappers
+  set and read guest registers. That is expected at this stage.
+
+### Stage 2. Mechanical typing (no model, every batch)
+
+Each pass rewrites what it can prove, with no model:
+
+| Pass | Turns this | Into this |
+|---|---|---|
+| `tools/struct_pass.py` (`--structs`) | `LD16(obj + oBattleObject_HP)` | `obj->HP` |
+| `tools/data_types.py` (header) | `LD32(A_off_X + i * 4)`, scalar and record reads | `off_X[i]`, `byte_X`, `rec.unk_04` |
+| `tools/struct_sig.py` (`--struct-sig`) | `u32 obj_addr` + `G(T, obj_addr)` | `T *obj`, every caller updated |
+| `tools/dedup_constants.py` (`--constants`) | a part-local copy of a shared constant | the shared name |
+| `tools/unwrap.py` (`--unwrap`) | `call_X` over a callee whose adapter is thin | a direct call of the typed function |
+
+**Exit:** none of its own. It shrinks what stages 3 and 4 have to do.
+
+### Stage 3. Body rewrite (model)
+
+- **Entry:** a level 2 part whose remaining blockers are **inside its own typed body**: LD/ST with a struct to
+  use, bare offsets, magic numbers, register-named values, casts.
+- **Not for:** a part whose only blockers are callee contracts (stage 4). A model cannot fix those from the
+  caller's side; it can only mark helpers `register form:`.
+- **Work:** `claude_convert.py --idiomatic`, with the places to fix listed in the prompt.
+- **Exit:** `rewritten()` is true.
+
+### Stage 4. Contracts, callee first (mostly mechanical, partly not built)
+
+A part reaches level 3 only when every callee has a C-shaped interface. The work goes bottom-up: fix the callee,
+then its callers change mechanically. Order: the callees that unblock the most callers first
+(`north_star.unlock_counts()`).
+
+What blocks the 2,314 parts where `rewritten()` is true and `idiomatic()` is false (2026-12-18 16:50):
+
+| Parts | Blocker |
+|---|---|
+| 2,238 | An untyped callee and guest-register use (usually the same `call_` wrapper) |
+| 30 | Guest-register use only (a `register form:` helper, R10) |
+| 26 | An untyped callee only |
+| 20 | A cast only |
+
+Of the parts blocked by callees, 608 call through a code address (a jump table), and 1,368 are blocked by one
+callee alone. There are 1,016 distinct blocking callees, and 856 of them already have a typed part.
+
+The kinds of contract work:
+
+- **4a. Thin adapter (built: `unwrap.py`).** The callee's adapter is only `R0 = typed(R0, R1)`. The caller's
+  wrapper becomes a direct call. `unwrap.py stats` finds 0 such wrappers left: the easy ones are done.
+- **4b. Over-wide wrapper results (not built).** A generated wrapper returns every register the callee might
+  leave: `{ r0, r1, r2, r3, r6, r7, z, n, c, v }` for `object_exitAttackState`, whose typed function returns
+  nothing. Narrow each wrapper to the outputs its callers read, checked against `farm.py`'s captures; then
+  `unwrap.py` can take it. No model.
+- **4c. Extra register outputs (not built).** The callee's adapter leaves a second output, for example
+  `sub_800FE28` sets `R1 = table` (109 callers are blocked by it). If no caller reads it, drop it. If some do,
+  the typed function returns a struct and those callers use the field. Mostly mechanical.
+- **4d. Jump tables (not built).** A dispatcher loads a handler from a table and calls it with registers. Every
+  handler in the table needs one typed signature first (stage 1 for each). Then the table becomes a typed array
+  of function pointers and the dispatcher calls `table[i](obj)`. Handlers need a model; the table and the
+  dispatcher are mechanical.
+- **Exit:** `untyped_callees()` and `guest_state()` are empty, so `idiomatic()` is true. Level 3.
+
+### Stage 5. Permanent exceptions
+
+Some code cannot be plain C on any interface: BIOS calls (SWI), reads of the caller's stack, entries into the
+middle of a function. These keep a `register form: why` comment for good and stay at level 2. They are listed
+and counted; no model call is spent on them.
+
+## Which stage a part goes to
+
+| The part's state | Next stage |
+|---|---|
+| Level 0 or 1, executed by a route | 1 |
+| Level 2, body blockers present (`rewritten()` false) | 2, then 3 for what is left |
+| Level 2, `rewritten()` true, callee blockers only | 4, on the callee, not the part |
+| Level 2, blocked by a stage 5 exception | none |
+
+## Changes
+
+- 2026-12-18: written. Not yet in the loop (each needs the user's approval):
+  - Stage 3 entry rule: skip parts with callee blockers only, and parts with an exported signature that forces a
+    cast.
+  - Sonnet only for near misses.
+  - Stages 4b, 4c and 4d to be built.
