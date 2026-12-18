@@ -588,7 +588,10 @@ def data_hint(text: str) -> str:
     for n in used[:20]:
         d = declared[n]
         what = f"{'const ' if d.const else ''}{d.ctype} {d.shape}" + (f", {d.count} entries" if d.count else "")
-        use = f"`{n}` (write `{n} = v;`, read `{n}`)" if d.shape == "scalar" else f"`{n}[i]`"
+        use = (f"`{n}` (write `{n} = v;`, read `{n}`)" if d.shape == "scalar" else
+               f"`{n}.unk_XX` (a field of {d.ctype}, cport/include/bn6f_records.h: the offset of the read, in hex)" if d.shape == "record" else
+               f"`{n}[i].unk_XX` (a field of {d.ctype}, cport/include/bn6f_records.h: the offset of the read in the record, in hex)" if d.shape == "record array" else
+               f"`{n}[i]`")
         lines.append(f"- A_{n} is {what}: use {use}; not LD/ST of A_{n}")
     return ("Typed data tables and scalars (cport/include/bn6f_data.h, which game.h includes). The part reads these with LD/ST and a label "
             "address; read and write them by name instead. A table index is an element number: `LD32(A_t + i * 4)` is `t[i]`, "

@@ -3,10 +3,10 @@
 
   tools/data_types.py scan [--no-attempts]    the inventory: labels by shape (array, jump table, scalar, record, refused)
   tools/data_types.py show LABEL              one label: its accesses, its shape, its ROM check, its declaration
-  tools/data_types.py header [--write]        cport/include/bn6f_data.h (the declarations, included by game.h)
+  tools/data_types.py header [--write]        cport/include/bn6f_data.h (the declarations, included by game.h) and bn6f_records.h (the record types)
   tools/data_types.py symdb [--write]         symbols/db/LABEL.yaml: an evidence item for every declared label
-  tools/data_types.py count [--list FILE]     parts whose only idiomatic blocker is a data label read (before/after measure)
-  tools/data_types.py stock [--write] [NAME..] rewrite the failed idiomatic attempts that fail only on those reads
+  tools/data_types.py count [--list FILE] [--after]  parts whose only idiomatic blocker is a data label read, and the record-style reads (before/after measure)
+  tools/data_types.py stock [--write] [--records] [NAME..] rewrite the failed idiomatic attempts that fail only on those reads
   tools/data_types.py compile [--game DIR]    every file compiled for the GBA and the -m32 host with the header
   tools/data_types.py test                    the unit tests (tools/test_data_types.py)
 
@@ -23,11 +23,21 @@ a type, and tools/struct_pass.py then rewrites the reads. The rules:
                this check, else it is refused: a call through a data word that is not code would be a wrong type.
   scalar       accessed only with no offset (or +0), one width: `#define byte_2001802 (*(u8 *)(uintptr_t)A_byte_2001802)`.
   record       mixed widths, an o<Struct>_<Field> offset, a constant offset that is not 0 and no index, an offset that is
-               not a multiple of the width: left as it is (stage B: struct types for records).
+               not a multiple of the width (stage B, goal item 7b, gives each a struct: below).
   refused      the address is video memory, I/O or SRAM (the host maps those specially: LDn/STn must stay), the label is
                no symbol of bn6f.elf at that address, its name is a macro of bn6f_equates.h or bn6f_syms.h (a bare
                name would rewrite the constant) or an identifier of the port's own sources (a type, member, function
                or local; `clash` in `scan`), or the jump-table check failed.
+
+  record       (stage B) a struct in cport/include/bn6f_records.h and a label macro in bn6f_data.h: `((const Rec_x *)A_x)` for a
+               table (stride: the constant every index is scaled by, `i * 12` or `i << 3`; all must agree), `(*(Rec_x *)A_x)`
+               for one record. Fields: every (offset, width, signedness) an access uses, named `unk_<hex offset>` (or bn6f's
+               name of an o<Struct>_<Field> offset). `u8 pad_XX[n]` fills each gap; a union holds the fields that read the same
+               bytes at different widths (and a byte array indexed by a bare variable). `_Static_assert`s check sizeof and every
+               offset. Refused, with the reason in `scan`: two index terms, an index not scaled on a 16/32-bit access, two strides, a
+               field past the stride, a field over 0x100 bytes from the previous one (a read of another object through the
+               label), a misaligned field or label, a store to ROM, a record past the end of the ROM. A typedef and a macro
+               line, once written, stay as they are (installed C uses the field names).
 
 The element type is u8/u16/u32, or s8/s16 when every read is LDSn. A mix of LDn and LDSn is unsigned (struct_pass casts
 the signed reads). The element count comes from the gap to the next symbol of bn6f/bn6f.elf (a comment; the macro is a
@@ -49,6 +59,7 @@ for sub in ("tools", "tools/abi", "tools/verify", "tools/convert"):
     sys.path.insert(0, str(ROOT / sub))
 
 HEADER = ROOT / "cport" / "include" / "bn6f_data.h"
+RECORDS = ROOT / "cport" / "include" / "bn6f_records.h"
 SYMS = ROOT / "cport" / "include" / "bn6f_syms.h"
 EQUATES = ROOT / "cport" / "include" / "bn6f_equates.h"
 ELF = ROOT / "bn6f" / "bn6f.elf"
@@ -62,6 +73,7 @@ ACCESS = re.compile(r"\b(LDS|LD|ST)(8|16|32)\s*\(")
 ROM_REGIONS = range(0x08, 0x0E)
 RAM_REGIONS = (0x02, 0x03)
 CTYPE = {(8, False): "u8", (8, True): "s8", (16, False): "u16", (16, True): "s16", (32, False): "u32", (32, True): "s32"}
+MAX_PAD = 0x100      # a record field this far from the previous one is a read of another object through this label
 CALLEE = re.compile(r"\w*[hH]andler\w*|\w*[dD]ispatch\w*")
 NOT_CALLS = {"LD8", "LD16", "LD32", "LDS8", "LDS16", "ST8", "ST16", "ST32", "sizeof", "if", "while", "for", "switch",
              "return", "u8", "u16", "u32", "s8", "s16", "s32", "int", "unsigned", "uintptr_t", ""}
@@ -131,6 +143,10 @@ class Access:
     line: int
     code: str
     feeds: bool           # the value is called or passed to a dispatch function
+    full: int = 0         # the whole constant offset: literal plus every term that evaluates (an A_x - 0x2000780, an oS_F)
+    iterms: tuple = ()    # the terms that do not evaluate: (text, scale) with the scale of `x * K` / `x << n`, else None
+    hint: str = ""        # the bn6f field name of an o<Struct>_<Field> term
+    unknown: bool = False # an o<Struct>_<Field> term that bn6f_syms.h does not define
 
 
 def feeds_call(b: str, lo: int, at: int, end: int, hi: int) -> bool:
@@ -167,6 +183,87 @@ def feeds_call(b: str, lo: int, at: int, end: int, hi: int) -> bool:
     return False
 
 
+def enum_constants(text: str) -> dict[str, int]:
+    """The `enum { NAME = 8, NEXT };` constants of a part (a named stride or offset the part defines itself)."""
+    out: dict[str, int] = {}
+    for m in re.finditer(r"\benum\b[^{;]*\{([^}]*)\}", re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)):
+        nxt = 0
+        for item in m[1].split(","):
+            mm = re.fullmatch(r"\s*([A-Za-z_]\w*)\s*(?:=\s*(0[xX][0-9A-Fa-f]+|\d+)[uUlL]*)?\s*", item)
+            if not mm:
+                nxt = None
+                continue
+            nxt = int(mm[2], 0) if mm[2] else nxt
+            if nxt is not None:
+                out[mm[1]] = nxt
+                nxt += 1
+    return out
+
+
+def const_value(t: str, local: dict, defines: dict, syms: dict, offsets: dict) -> int | None:
+    """The number the C expression T evaluates to (numbers, the part's and the include files' constants, o<Struct>_<Field>
+    offsets, `A_label` addresses, sizeof(uN), + - * / << >> | & and brackets), or None."""
+    t = re.sub(r"\(\s*(?:u8|u16|u32|s8|s16|s32|int|unsigned|uintptr_t)\s*\)", " ", t)
+    t = re.sub(r"\bsizeof\s*\(\s*(u8|s8|u16|s16|u32|s32)\s*\)", lambda m: str(int(m[1][1:]) // 8), t)
+    out = []
+    for tok in re.finditer(r"0[xX][0-9A-Fa-f]+[uUlL]*|\d+[uUlL]*|[A-Za-z_]\w*|<<|>>|\S", t):
+        x = tok[0]
+        if x[0].isdigit():
+            out.append(str(int(re.sub(r"[uUlL]+$", "", x), 0)))
+        elif x[0].isalpha() or x[0] == "_":
+            if x in local:
+                out.append(str(local[x]))
+            elif x in defines:
+                out.append(str(defines[x]))
+            elif x in offsets:
+                out.append(str(offsets[x][2]))
+            elif x.startswith("A_") and x[2:] in syms:
+                out.append(str(syms[x[2:]]))
+            else:
+                return None
+        elif x in "+-*()|&" or x in ("<<", ">>"):
+            out.append(x)
+        elif x == "/":
+            out.append("//")
+        else:
+            return None
+    if not out:
+        return None
+    try:
+        v = eval("".join(" " + o for o in out), {"__builtins__": {}}, {})
+    except Exception:
+        return None
+    return v if isinstance(v, int) else None
+
+
+def term_scale(t: str, local: dict, defines: dict, syms: dict, offsets: dict) -> int | None:
+    """K when the index term T is `x * K`, `K * x` or `x << n` (K a constant): the stride the index steps by; else None."""
+    import struct_pass as sp
+    t = t.strip()
+    while t.startswith("(") and sp.match_paren(t, 0) == len(t) - 1:
+        t = t[1:-1].strip()
+    const = lambda x: const_value(x, local, defines, syms, offsets)
+    parts = sp.split_top(t, 0, len(t), "*")
+    if len(parts) == 2:
+        (a, b), (c, d) = parts
+        ka, kb = const(t[a:b]), const(t[c:d])
+        if kb is not None and ka is None:
+            return kb
+        if ka is not None and kb is None:
+            return ka
+    depth = 0
+    for k, ch in enumerate(t):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif depth == 0 and t.startswith("<<", k) and const(t[:k]) is None:
+            n = const(t[k + 2:])
+            if n is not None and 0 <= n < 16:
+                return 1 << n
+    return None
+
+
 def scan_text(text: str, source: str, only: set[str] | None = None) -> list[Access]:
     """The accesses `LDn/STn(A_<label> [+ offset])` of the typed functions of TEXT (the functions struct_pass and
     north_star judge: typed, not a call_ wrapper, no register-form note). Struct globals (A_eName) and I/O are not
@@ -177,6 +274,7 @@ def scan_text(text: str, source: str, only: set[str] | None = None) -> list[Acce
     syms = label_addresses()
     b = sp.blank(text)
     out: list[Access] = []
+    enums = enum_constants(text) if re.search(r"\benum\b", text) else {}
     nl = [i for i, c in enumerate(text) if c == "\n"]
     import bisect
     for fn in lint.scan_file("part.c", text):
@@ -184,6 +282,7 @@ def scan_text(text: str, source: str, only: set[str] | None = None) -> list[Acce
             continue
         lo, hi = fn.body[0], fn.body[1] + 1
         local = sp.local_defines(text)
+        consts = {**local, **enums}
         for mm in ACCESS.finditer(b, lo, hi):
             p = mm.end() - 1
             q = sp.match_paren(b, p)
@@ -194,6 +293,7 @@ def scan_text(text: str, source: str, only: set[str] | None = None) -> list[Acce
             if not terms:
                 continue
             labels, literal, index, oname = [], 0, False, False
+            full, iterms, hint, unknown = 0, [], "", False
             for a, z in terms:
                 t = sp.unwrap_casts(b[a:z].strip())
                 if t.startswith("A_") and (t in m.io or t[2:] in m.globals):
@@ -202,17 +302,30 @@ def scan_text(text: str, source: str, only: set[str] | None = None) -> list[Acce
                     labels.append(t[2:])
                 elif sp.NUM.fullmatch(t):
                     literal += sp.number(t)
+                    full += sp.number(t)
                 elif t in local or t in m.defines:
                     literal += local.get(t, m.defines.get(t, 0))
+                    full += local.get(t, m.defines.get(t, 0))
                 elif re.fullmatch(r"o[A-Z]\w*_\w+", t):
                     oname = True
+                    if t in m.offsets:
+                        full += m.offsets[t][2]
+                        hint = hint or m.offsets[t][1]
+                    else:
+                        unknown = True
                 else:
                     index = True
+                    v = const_value(t, consts, m.defines, syms, m.offsets)
+                    if v is not None:
+                        full += v
+                    else:
+                        iterms.append((t, term_scale(t, consts, m.defines, syms, m.offsets)))
             if len(labels) != 1 or not labels[0] or (only is not None and labels[0] not in only):
                 continue
             line = bisect.bisect_left(nl, mm.start()) + 1
             out.append(Access(labels[0], mm[1], int(mm[2]), literal, index, oname, source, line,
-                              " ".join(text[mm.start():q + 1].split())[:100], feeds_call(b, lo, mm.start(), q + 1, hi)))
+                              " ".join(text[mm.start():q + 1].split())[:100], feeds_call(b, lo, mm.start(), q + 1, hi),
+                              full, tuple(iterms), hint, unknown))
     return out
 
 
@@ -262,10 +375,12 @@ class Shape:
     rom: bool = False
     accesses: list = dataclasses.field(default_factory=list)
     checked: str = ""          # the ROM check, in words
+    record: "Record | None" = None
+    was_record: bool = False   # judge() called it a record (stage A left it as it was)
 
     @property
     def declared(self) -> bool:
-        return self.shape in ("array", "jump table", "scalar")
+        return self.shape in ("array", "jump table", "scalar", "record", "record array")
 
 
 def code_pointer(v: int) -> bool:
@@ -331,11 +446,220 @@ def judge(label: str, accesses: list[Access]) -> Shape:
     return sh
 
 
+# ── records (stage B): a struct for the labels the accesses show are records ─────────────────────────────────
+
+@dataclasses.dataclass
+class Member:
+    offset: int
+    width: int                 # bits of one element
+    signed: bool
+    count: int | None = None   # elements of a byte array (indexed by a bare variable), else None
+    name: str = ""
+
+    @property
+    def size(self) -> int:
+        return self.width // 8 * (self.count or 1)
+
+    @property
+    def end(self) -> int:
+        return self.offset + self.size
+
+    @property
+    def ctype(self) -> str:
+        return CTYPE[(self.width, self.signed)]
+
+
+@dataclasses.dataclass
+class Record:
+    label: str
+    stride: int | None         # bytes between two records of a table; None for a single record
+    size: int                  # sizeof the struct
+    members: list
+    checked: str = ""
+
+    @property
+    def type(self) -> str:
+        return f"Rec_{self.label}"
+
+
+def infer_record(label: str, accesses: list[Access], addr: int, rom_label: bool, size_of_symbol: int | None) -> Record | str:
+    """The struct the ACCESSES of LABEL show, or the reason there is none. Stride: the constant the index is scaled by (every
+    scaled index must agree; none means one record). Fields: every (offset, width, signedness) any access uses; an access
+    with a bare variable index and 8 bits reads a byte array. Gaps are padding, and a union holds the fields that read
+    the same bytes at different widths (see `body`)."""
+    stride: int | None = None
+    fields: dict[tuple[int, int], dict] = {}
+    arrays: dict[int, str] = {}
+    for a in accesses:
+        if a.unknown:
+            return "an o<Struct>_<Field> offset that bn6f_syms.h does not define"
+        if len(a.iterms) > 1:
+            return "more than one index term: a variable offset inside the record"
+        if a.full < 0:
+            return "a negative offset"
+        w = a.width
+        if a.iterms:
+            _, k = a.iterms[0]
+            if k is None:
+                if w != 8:
+                    return f"a {w}-bit access indexed by a variable that is not scaled: the element size is unknown"
+                arrays.setdefault(a.full, a.hint)
+                continue
+            if stride not in (None, k):
+                return f"two strides, {stride} and {k}"
+            stride = k
+        key = (a.full, w)
+        f = fields.setdefault(key, {"signed": True, "hint": ""})
+        f["signed"] &= a.op == "LDS"
+        f["hint"] = f["hint"] or a.hint
+    if stride is not None and arrays:
+        return "a byte-indexed array and a stride in one label"
+    if len(arrays) > 1:
+        return "two byte-indexed arrays"
+    if rom_label and any(a.op == "ST" for a in accesses):
+        return "a store to cartridge ROM"
+    for (off, w) in fields:
+        if off % (w // 8):
+            return f"a {w}-bit field at {off:#x} that is not aligned to its width"
+    wide = max([w for _, w in fields] + [8])
+    if addr % (wide // 8):
+        return f"the label's address {addr:#x} is not aligned to its {wide}-bit field"
+    members = [Member(off, w, f["signed"], None, f["hint"]) for (off, w), f in fields.items()]
+    if stride is not None:
+        for m in members:
+            if m.end > stride:
+                return f"a field at {m.offset:#x} ({m.width} bits) ends past the stride {stride}: the table starts inside a larger record"
+        if stride % (wide // 8):
+            return f"the stride {stride} is not a multiple of the widest field ({wide // 8} bytes)"
+        size = stride
+    else:
+        end = max([m.end for m in members] + [0])
+        for off, hint in arrays.items():
+            if size_of_symbol is None:
+                return "a byte array of unknown length (no next symbol)"
+            total = max(size_of_symbol, end)
+            if total - off < 1:
+                return "a byte array that starts past the symbol"
+            members = [m for m in members if not (m.width == 8 and off <= m.offset < total)]   # a byte read in the array is an element
+            members.append(Member(off, 8, False, total - off, hint))
+        end = max([m.end for m in members] + [0])
+        size = -(-end // (wide // 8)) * (wide // 8)
+    if size <= 0:
+        return "no field"
+    far = max(((b.offset - a.end, a) for a, b in zip(sorted(members, key=lambda m: m.offset), sorted(members, key=lambda m: m.offset)[1:])), default=(0, None), key=lambda x: x[0])
+    if far[0] > MAX_PAD:
+        return f"a field {far[0]:#x} bytes after the previous one: the read is of another object, not a field of this record"
+    if addr >> 24 in ROM_REGIONS and addr - ROM_BASE + size > len(rom()):
+        return "the record ends past the end of the ROM"
+    name_members(members)
+    members.sort(key=lambda m: (m.offset, -m.size, m.name))
+    inside = [n for n, ad in elf_symbols()[0].items() if addr < ad < addr + size and n != label]
+    checked = (f"stride {stride}, " if stride else "single record, ") + f"{size} bytes, {len(members)} fields at offsets " \
+        + ", ".join(f"{m.offset:#x}/{m.width}" for m in members[:8]) + ("..." if len(members) > 8 else "")
+    if inside:
+        checked += f"; its bytes also hold {len(inside)} other symbol(s) of bn6f.elf (" + ", ".join(sorted(inside)[:4]) + ("..." if len(inside) > 4 else "") + ")"
+    if addr >> 24 in ROM_REGIONS:
+        checked += f"; the {'first record' if stride else 'record'} lies inside the ROM ({addr - ROM_BASE + size} of {len(rom())} bytes)"
+    if stride is not None:
+        n = size_of_symbol // stride if size_of_symbol and size_of_symbol >= stride and size_of_symbol % stride == 0 else None
+        checked += f"; the symbol is {size_of_symbol} bytes" + (f" = {n} records" if n else ", not a whole number of records: the table is unsized")
+    return Record(label, stride, size, members, checked)
+
+
+def name_members(members: list[Member]) -> None:
+    """unk_<hex offset>, or the bn6f field name of an o<Struct>_<Field> offset; a second member at one offset takes the type as a suffix."""
+    used: set[str] = set()
+    for m in sorted(members, key=lambda m: (m.offset, -m.size)):
+        base = m.name if m.name and re.fullmatch(r"[A-Za-z_]\w*", m.name) and not m.name.startswith("pad_") else f"unk_{m.offset:02X}"
+        name = base
+        if name in used:
+            name = f"{base}_{m.ctype}"
+        while name in used:
+            name += "_"
+        used.add(name)
+        m.name = name
+
+
+def clusters(members: list[Member]) -> list[list[Member]]:
+    """The members grouped by overlapping bytes: a group of two or more is a union."""
+    out: list[list[Member]] = []
+    end = -1
+    for m in sorted(members, key=lambda m: (m.offset, -m.size)):
+        if out and m.offset < end:
+            out[-1].append(m)
+            end = max(end, m.end)
+        else:
+            out.append([m])
+            end = m.end
+    return out
+
+
+def member_line(m: Member, indent: str) -> str:
+    return f"{indent}{m.ctype} {m.name}{f'[{m.count}]' if m.count else ''};   /* 0x{m.offset:02X} */"
+
+
+def body(rec: Record) -> list[str]:
+    """The lines of the struct: members in offset order, `u8 pad_XX[n]` over each gap, a union (of anonymous structs that
+    pad each member to its offset) where members overlap. Each member line says its offset."""
+    lines: list[str] = []
+    pos = 0
+
+    def pad(at: int, n: int, indent: str, tag: str = "") -> str:
+        return f"{indent}u8 pad_{at:02X}{tag}[{n}];   /* 0x{at:02X} */"
+
+    for group in clusters(rec.members):
+        start = group[0].offset
+        if start > pos:
+            lines.append(pad(pos, start - pos, "    "))
+        if len(group) == 1:
+            lines.append(member_line(group[0], "    "))
+        else:
+            lines.append("    union {")
+            for k, m in enumerate(group):       # the pads of the anonymous structs share one namespace: each has its own name
+                if m.offset == start:
+                    lines.append(member_line(m, "        "))
+                else:
+                    lines += ["        struct {", pad(start, m.offset - start, "            ", f"_{k}"), member_line(m, "            "), "        };"]
+            lines.append("    };")
+        pos = max(m.end for m in group)
+    if pos < rec.size:
+        lines.append(pad(pos, rec.size - pos, "    "))
+    return lines
+
+
+def typedef_text(rec: Record, address: int) -> str:
+    """The typedef and its static asserts (sizeof and every member's offset), as bn6f_records.h keeps them."""
+    out = [f"/* 0x{address:08X} {rec.label}: {'a table of records, stride ' + str(rec.stride) if rec.stride else 'one record'}, "
+           f"{rec.size} bytes; field names are offsets, not meanings (python3 tools/data_types.py show {rec.label}) */",
+           f"typedef struct {rec.type} {{"] + body(rec) + [f"}} {rec.type};",
+           f"_Static_assert(sizeof({rec.type}) == {rec.size}, \"{rec.type}\");"]
+    out += [f"_Static_assert(offsetof({rec.type}, {m.name}) == 0x{m.offset:X}, \"{rec.type}.{m.name}\");" for m in rec.members]
+    return "\n".join(out) + "\n"
+
+
+def finalize(sh: Shape) -> Shape:
+    """Stage B: a label judge() left as a record gets its struct, or is refused with the reason."""
+    if sh.shape != "record":
+        return sh
+    sh.was_record = True
+    r = infer_record(sh.label, sh.accesses, sh.address, sh.rom, gap(sh.address))
+    if isinstance(r, str):
+        sh.shape, sh.why = "refused", f"record: {r}"
+        return sh
+    sh.record, sh.ctype, sh.checked = r, r.type, r.checked
+    sh.count = None
+    if r.stride:
+        g = gap(sh.address)
+        sh.count = g // r.stride if g and g >= r.stride and g % r.stride == 0 else None
+    sh.shape = "record array" if r.stride else "record"
+    return sh
+
+
 def shapes(attempts: bool = True) -> dict[str, Shape]:
     by: dict[str, list[Access]] = defaultdict(list)
     for a in tree_accesses() + (attempt_accesses() if attempts else []):
         by[a.label].append(a)
-    return {k: judge(k, v) for k, v in sorted(by.items())}
+    return {k: finalize(judge(k, v)) for k, v in sorted(by.items())}
 
 
 # ── the header ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -351,16 +675,35 @@ HEADER_TOP = """/* Typed data labels: tables and scalars the typed C reads (gene
  * Read by tools/struct_pass.py, which turns LDn(A_NAME + i * W) into NAME[i] and LDn(A_NAME) into NAME. */
 #pragma once
 #include "cpu.h"
+#include "bn6f_records.h"
 #include <stdint.h>
 
 """
 
+RECORDS_TOP = """/* Record types of the data labels bn6f_data.h declares as records (generated by tools/data_types.py header; do not edit).
+ *
+ * A record is a label whose accesses show a struct: a stride from the index scaling, a field for every offset and width
+ * any reader uses, `u8 pad_XX[n]` over each gap, a union where two readers read the same bytes at different widths.
+ * Field names are `unk_<hex offset>` (or bn6f's name of an o<Struct>_<Field> offset): a hypothesis of the layout, not a
+ * meaning. sizeof and every offset are checked by the static asserts. Why each is a record, and how to check it:
+ * python3 tools/data_types.py show LABEL, and symbols/db/LABEL.yaml. Read by tools/struct_pass.py. */
+#pragma once
+#include "cpu.h"
+#include <stddef.h>
+
+"""
+
+BLOCK = re.compile(r"(?:^/\*[^\n]*\*/\n)?^typedef struct (\w+) \{\n.*?^\} \1;\n(?:_Static_assert\([^\n]*\n)+", re.M | re.S)
+
 
 def declaration(sh: Shape) -> str:
     const = "const " if sh.rom else ""
-    if sh.shape == "scalar":
+    if sh.shape in ("scalar", "record"):
         body = f"(*({const}{sh.ctype} *)(uintptr_t)A_{sh.label})"
-        note = "scalar"
+        note = "scalar" if sh.shape == "scalar" else "record"
+    elif sh.shape == "record array":
+        body = f"(({const}{sh.ctype} *)(uintptr_t)A_{sh.label})"
+        note = "record array" + (f", {sh.count} entries" if sh.count is not None else ", unsized") + f", stride {sh.record.stride}"
     else:
         body = f"(({const}{sh.ctype} *)(uintptr_t)A_{sh.label})"
         note = sh.shape + (f", {sh.count} entries" if sh.count is not None else ", unsized")
@@ -381,7 +724,21 @@ def render(decl: list[Shape], path: Path = HEADER) -> str:
     return "\n".join(lines) + "\n"
 
 
-DECL = re.compile(r"^#define (\w+) \((?:\*\(|\()(const )?(\w+) \*\)\(uintptr_t\)A_(\w+)\)\)?[ \t]*/\* 0x([0-9A-Fa-f]+) ([a-z ]+?)(?:, (\d+) entries|, unsized)?[ \t]*\*/$", re.M)
+def render_records(decl: list[Shape], path: Path = RECORDS) -> str:
+    """The records header: every typedef of PATH as it is (installed C reads the fields by these names), then one typedef
+    per new record."""
+    blocks: dict[str, tuple[int, str]] = {}
+    if path.exists():
+        for m in BLOCK.finditer(path.read_text()):
+            at = re.match(r"/\* 0x([0-9A-Fa-f]{8}) ", m[0])
+            blocks[m[1]] = (int(at[1], 16) if at else 0, m[0])
+    for sh in decl:
+        if sh.record and sh.record.type not in blocks:
+            blocks[sh.record.type] = (sh.address, typedef_text(sh.record, sh.address))
+    return RECORDS_TOP + "\n".join(t for _, t in sorted(blocks.values(), key=lambda x: x[0])) + ("" if blocks else "")
+
+
+DECL = re.compile(r"^#define (\w+) \((?:\*\(|\()(const )?(\w+) \*\)\(uintptr_t\)A_(\w+)\)\)?[ \t]*/\* 0x([0-9A-Fa-f]+) ([a-z ]+?)(?:, (\d+) entries|, unsized)?(?:, stride (\d+))?[ \t]*\*/$", re.M)
 
 
 @dataclasses.dataclass
@@ -390,8 +747,9 @@ class Decl:
     ctype: str
     const: bool
     address: int
-    shape: str                 # array | jump table | scalar
+    shape: str                 # array | jump table | scalar | record | record array (ctype is then the struct)
     count: int | None
+    stride: int | None = None  # record array: the struct's size
 
 
 def declared(path: Path = HEADER) -> dict[str, Decl]:
@@ -399,7 +757,7 @@ def declared(path: Path = HEADER) -> dict[str, Decl]:
     out = {}
     if path.exists():
         for m in DECL.finditer(path.read_text()):
-            out[m[1]] = Decl(m[1], m[3], bool(m[2]), int(m[5], 16), m[6].strip(), int(m[7]) if m[7] else None)
+            out[m[1]] = Decl(m[1], m[3], bool(m[2]), int(m[5], 16), m[6].strip(), int(m[7]) if m[7] else None, int(m[8]) if m[8] else None)
     return out
 
 
@@ -409,6 +767,19 @@ def evidence_text(sh: Shape, indent: str = "") -> str:
     sites = Counter(a.source.replace(" (attempt)", "") for a in sh.accesses)
     first = "; ".join(f"{a.source}:{a.line} {a.code}" for a in sh.accesses[:2])
     widths = f"{sh.accesses[0].width}-bit"
+    if sh.record:
+        r = sh.record
+        fields = ", ".join(f"{m.name} {m.ctype}{f'[{m.count}]' if m.count else ''} at {m.offset:#x}" for m in r.members)
+        detail = (f"Typed as {r.type}, {'a table of records (stride ' + str(r.stride) + ')' if r.stride else 'one record'} of {r.size} bytes "
+                  f"({'const, ' if sh.rom else ''}{len(sh.accesses)} accesses of {'/'.join(str(w) for w in sorted({a.width for a in sh.accesses}))} bits "
+                  f"in {len(sites)} places of the typed C: {first}). Fields (an offset name, not a meaning): {fields}. {r.checked}. "
+                  f"The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.")
+        result = f"{sh.shape}, {r.type}, {r.size} bytes, {len(r.members)} fields" + (f", {sh.count} entries" if sh.count is not None else "")
+        ev = {"method": "data-inspection", "date": TODAY, "detail": detail,
+              "reproduce": f"python3 tools/data_types.py show {sh.label}", "result": result}
+        import yaml
+        text = yaml.safe_dump([ev], sort_keys=False, width=110, allow_unicode=True)
+        return "".join(indent + l + "\n" for l in text.splitlines())
     detail = (f"Typed as {'a ' + sh.ctype + ' ' + sh.shape if sh.shape != 'scalar' else 'the ' + sh.ctype + ' scalar'} "
               f"({'const, ' if sh.rom else ''}{len(sh.accesses)} {widths} accesses in {len(sites)} places of the typed C: "
               f"{first}). {sh.checked + '. ' if sh.checked else ''}"
@@ -448,14 +819,16 @@ def add_evidence(path: Path, sh: Shape) -> str:
 
 def new_entry(sh: Shape) -> str:
     import yaml
-    what = {"scalar": f"{sh.ctype} scalar", "array": f"array of {sh.ctype}", "jump table": "jump table (Thumb code addresses)"}[sh.shape]
+    what = {"scalar": f"{sh.ctype} scalar", "array": f"array of {sh.ctype}", "jump table": "jump table (Thumb code addresses)",
+            "record": f"record ({sh.ctype})", "record array": f"table of records ({sh.ctype}, stride {sh.record.stride if sh.record else ''})"}[sh.shape]
+    widths = "/".join(str(w) for w in sorted({a.width for a in sh.accesses}))
     entry = {"name": sh.label, "address": f"0x{sh.address:08X}", "kind": "data" if sh.rom else "ram",
              "previous_names": [], "status": "probable",
              "summary": f"{'Constant ' if sh.rom else ''}{what} read by the typed C ({len(sh.accesses)} accesses of "
-                        f"{sh.accesses[0].width} bits); the type is the shape of the accesses, the meaning is not named yet."}
+                        f"{widths} bits); the type is the shape of the accesses, the meaning is not named yet."}
     text = yaml.safe_dump(entry, sort_keys=False, width=110, allow_unicode=True)
     text += "evidence:\n" + evidence_text(sh)
-    text += "open_questions:\n- what the elements mean (name the label and its elements)\nsources:\n- tools/data_types.py (2026-12-18, goal item 7a)\n"
+    text += "open_questions:\n- what the elements mean (name the label and its elements)\nsources:\n- tools/data_types.py (2026-12-18, goal item 7" + ("b" if sh.record else "a") + ")\n"
     return text
 
 
@@ -544,7 +917,13 @@ def tidy_comments(text: str) -> str:
     return "\n".join(re.sub(r"[ \t]*\x00", "", l) for l in new if l.strip() != "\x00")
 
 
-def stock(write: bool, names: list[str], jobs: int = 4) -> list[str]:
+def reads_a_record(text: str) -> bool:
+    """Whether the part reads a label that bn6f_data.h declares as a record (stage B)."""
+    have = {n for n, d in declared().items() if d.shape.startswith("record")}
+    return any(a.label in have for a in scan_text(text, "x"))
+
+
+def stock(write: bool, names: list[str], jobs: int = 4, records: bool = False) -> list[str]:
     """Rewrite the last attempt of each failed idiomatic result that fails only on data-label reads; the ones that pass the
     idiomatic step's own check (claude_convert.check in idiomatic mode: farm.test, kept exports, north_star's criteria) are
     recorded as passed results (winner `datatypes`, round 1) when WRITE."""
@@ -560,7 +939,7 @@ def stock(write: bool, names: list[str], jobs: int = 4) -> list[str]:
         if name not in pool:
             continue
         text = pool[name][0].read_text()
-        if only_data_reads(text) is None:
+        if only_data_reads(text) is None or (records and not reads_a_record(text)):
             continue
         new, rep = sp.rewrite_part("/* ── x ── */\n" + text)
         new = tidy_comments(new.split("\n", 1)[1])
@@ -594,6 +973,8 @@ def stock(write: bool, names: list[str], jobs: int = 4) -> list[str]:
                 with open(d / "usage.jsonl", "a") as log:
                     log.write(json.dumps(rec) + "\n")
     print(f"{len(todo)} rewritten, {len(got)} pass")
+    if write and records:
+        (IDIOM / "records-stock.names").write_text("".join(f"{n}\n" for n in got))
     return got
 
 
@@ -603,9 +984,15 @@ def cmd_scan(a: argparse.Namespace) -> None:
     sh, _ = decide(not a.no_attempts)
     c = Counter(s.shape for s in sh.values())
     print(f"{len(sh)} data labels read by LD/ST in typed C ({'tree and failed attempts' if not a.no_attempts else 'tree only'})")
-    for k in ("array", "jump table", "scalar", "record", "refused"):
-        print(f"  {k:11} {c[k]:5} labels, {sum(len(s.accesses) for s in sh.values() if s.shape == k):6} accesses")
-    why = Counter(s.why.split(":")[0].split(" 0x")[0][:60] for s in sh.values() if s.shape in ("record", "refused"))
+    for k in ("array", "jump table", "scalar", "record", "record array", "refused"):
+        print(f"  {k:12} {c[k]:5} labels, {sum(len(s.accesses) for s in sh.values() if s.shape == k):6} accesses")
+    was = [s for s in sh.values() if s.was_record]
+    print(f"  of those, {len(was)} labels were records for stage A ({sum(len(s.accesses) for s in was)} accesses): "
+          f"{sum(1 for s in was if s.record)} have a struct, {sum(1 for s in was if not s.record)} refused")
+    for w, n in Counter(s.why.removeprefix("record: ").split(" (")[0][:70] for s in was if not s.record).most_common():
+        print(f"    {n:4}  {w}")
+    why = Counter(s.why.split(":")[0].split(" 0x")[0][:60] for s in sh.values() if s.shape == "refused" and not s.was_record)
+    print("  refused for another reason:")
     for w, n in why.most_common(8):
         print(f"    {n:4}  {w}")
 
@@ -618,13 +1005,22 @@ def cmd_show(a: argparse.Namespace) -> None:
     if mine:
         sh = judge(a.label, mine)
         print(f"{sh.label} at {sh.address:#010x} ({'ROM' if sh.rom else 'RAM'}): {sh.shape}: {sh.why}")
-        if sh.ctype:
+        sh = finalize(sh)
+        if sh.record:
+            print(f"{sh.shape} {sh.record.type}{'' if sh.count is None else f', {sh.count} entries'}; {sh.checked}")
+            print("\n".join(["typedef struct {"] + body(sh.record) + ["} " + sh.record.type + ";"]))
+        elif sh.shape == "refused" and sh.was_record:
+            print(f"record refused: {sh.why}")
+        elif sh.ctype:
             print(f"type {sh.ctype}{'' if sh.count is None else f', {sh.count} entries'}; {sh.checked or 'no ROM check needed'}")
     else:
         print(f"{a.label} at {have.address:#010x}: declared {have.shape} of {have.ctype}"
               f"{'' if have.count is None else f', {have.count} entries'} (its reads are not in the tree now)")
+        if have.shape.startswith("record") and RECORDS.exists():
+            m = re.search(rf"^typedef struct {have.ctype} \{{\n.*?^\}} {have.ctype};", RECORDS.read_text(), re.S | re.M)
+            print(m[0] if m else f"{have.ctype}: not in {RECORDS.name}")
     addr = (mine and sh.address) or have.address
-    if addr >> 24 in ROM_REGIONS:
+    if addr >> 24 in ROM_REGIONS and not (have and have.shape.startswith("record")) and not (mine and sh.record):
         width = (mine[0].width if mine else int(re.sub(r"\D", "", have.ctype)))
         n = (sh.count if mine else have.count) or 0
         if width == 32 and n:
@@ -666,10 +1062,14 @@ def cmd_header(a: argparse.Namespace) -> None:
     sh, decl = decide()
     text = render(decl)
     c = Counter(s.shape for s in decl)
-    print(f"{len(decl)} declarations: {c['array']} arrays, {c['jump table']} jump tables, {c['scalar']} scalars")
+    print(f"{len(decl)} declarations: {c['array']} arrays, {c['jump table']} jump tables, {c['scalar']} scalars, "
+          f"{c['record']} records, {c['record array']} tables of records")
+    new = [s for s in decl if s.label not in declared()]
+    print(f"{len(new)} new: " + ", ".join(f"{k} {v}" for k, v in Counter(s.shape for s in new).items()))
     if a.write:
         HEADER.write_text(text)
-        print(f"wrote {HEADER.relative_to(ROOT)}")
+        RECORDS.write_text(render_records(decl))
+        print(f"wrote {HEADER.relative_to(ROOT)} and {RECORDS.relative_to(ROOT)}")
 
 
 def cmd_symdb(a: argparse.Namespace) -> None:
@@ -686,16 +1086,52 @@ def cmd_symdb(a: argparse.Namespace) -> None:
     print(dict(made))
 
 
+def record_counts(after: bool = False) -> dict:
+    """Stage B's measure. Record-style reads: the LD/ST accesses of the labels judge() calls a record (the tree, and the
+    failed idiomatic attempts); blocked parts: failed attempts whose only idiomatic blocker is data-label reads and
+    that read at least one such label. With AFTER the tree and the attempts are first rewritten in memory by
+    tools/struct_pass.py (nothing is installed): what is left once the declared records are used."""
+    sh, _ = decide()
+    rec = {k for k, s in sh.items() if s.was_record}
+    refused = {k for k in rec if sh[k].shape == "refused"}
+    out: dict = {"labels": len(rec), "structs": len(rec) - len(refused), "refused": Counter(sh[k].why.split(": ", 1)[-1].split(" (")[0][:70] for k in refused)}
+    mine = lambda text, src: [x for x in scan_text(text, src) if x.label in rec]
+    tree = 0
+    if after:
+        import struct_pass as sp
+        texts = [p.new for p in sp.plans(GAME)]
+        tree = sum(len(mine(t, "x")) for t in texts)
+    else:
+        tree = len([x for x in tree_accesses() if x.label in rec])
+    att, blocked, names = 0, 0, []
+    for name, (f, _) in failed_attempts().items():
+        text = f.read_text()
+        if after:
+            import struct_pass as sp
+            text = sp.rewrite_part("/* ── x ── */\n" + text)[0].split("\n", 1)[1]
+        att += len(mine(text, name))
+        if only_data_reads(text) is not None and mine(text, name):
+            blocked += 1
+            names.append(name)
+    out.update(tree_reads=tree, attempt_reads=att, blocked_parts=blocked, blocked_names=names)
+    return out
+
+
 def cmd_count(a: argparse.Namespace) -> None:
     c = count(Path(a.list) if a.list else None)
     n = sum(len(v) for k, v in c.items() if k != "other")
     print(f"{n} parts fail idiomatic only on data-label reads "
           f"({len(c['table'])} table reads, {len(c['scalar'])} scalar reads, {len(c['both'])} both); "
           f"{len(c['other'])} other failed attempts")
+    for after in ((False, True) if a.after else (False,)):
+        r = record_counts(after)
+        print(f"record-style reads {'after the pass (in memory)' if after else 'now'}: {r['tree_reads']} in the tree, {r['attempt_reads']} in "
+              f"failed attempts; {r['blocked_parts']} failed parts fail only on data-label reads that include a record read "
+              f"({r['structs']} of {r['labels']} record labels have a struct; refused: {dict(r['refused'])})")
 
 
 def cmd_stock(a: argparse.Namespace) -> None:
-    got = stock(a.write, a.names, a.jobs)
+    got = stock(a.write, a.names, a.jobs, a.records)
     print(f"{len(got)} attempts pass after the rewrite{' and were written as passed results' if a.write else ' (dry run: --write records them)'}")
 
 
@@ -745,10 +1181,12 @@ def main() -> None:
         p.set_defaults(f=f)
     p = sub.add_parser("count")
     p.add_argument("--list")
+    p.add_argument("--after", action="store_true", help="also count after struct_pass rewrote the tree and the attempts in memory")
     p.set_defaults(f=cmd_count)
     p = sub.add_parser("stock")
     p.add_argument("--write", action="store_true")
     p.add_argument("-j", "--jobs", type=int, default=4)
+    p.add_argument("--records", action="store_true", help="only parts that read a record label (stage B); --write lists the names in records-stock.names")
     p.add_argument("names", nargs="*")
     p.set_defaults(f=cmd_stock)
     p = sub.add_parser("tidy")

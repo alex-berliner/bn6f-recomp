@@ -1,0 +1,21 @@
+name: byte_2036840
+address: '0x02036840'
+kind: ram
+previous_names: []
+status: probable
+summary: record (Rec_byte_2036840) read by the typed C (5 accesses of 8 bits); the type is the shape of the accesses,
+  the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as Rec_byte_2036840, one record of 9 bytes (5 accesses of 8 bits in 2 places of the typed C: asm00_2_801B9E6.c:3798
+    LD8(A_byte_2036840); asm00_2_801B9E6.c:7380 LD8(A_byte_2036840 + 8)). Fields (an offset name, not a meaning):
+    unk_00 u8 at 0x0, unk_08 u8 at 0x8. single record, 9 bytes, 2 fields at offsets 0x0/8, 0x8/8; its bytes also
+    hold 4 other symbol(s) of bn6f.elf (byte_2036846, byte_2036847, byte_2036848, word_2036842). The type is in
+    cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_2036840
+  result: record, Rec_byte_2036840, 9 bytes, 2 fields
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

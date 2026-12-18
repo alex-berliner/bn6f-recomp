@@ -459,3 +459,98 @@ def test_undeclared_label_is_left(monkeypatch):
     return LD32(A_off_80F2EE8 + i * 4);
 }""")
     assert "LD32(A_off_80F2EE8" in out
+
+
+# ── record labels (cport/include/bn6f_records.h, tools/data_types.py stage B) ───────────────────────────────
+
+def _record(monkeypatch, label, accesses, shape, addr=0x02001800, rom=False, size=64, stride=None):
+    """Declare LABEL as the record the ACCESSES (data_types.infer_record arguments) show, with the struct parsed from its typedef text."""
+    import re
+    import data_types as dt
+    rec = dt.infer_record(label, accesses, addr, rom, size)
+    assert not isinstance(rec, str), rec
+    text = dt.typedef_text(rec, addr)
+    m = sp.model()
+    st = sp.Struct(rec.type, rec.type)
+    m._parse(st, re.search(r"^typedef struct \w+ \{\n(.*?)^\} \w+;", text, re.S | re.M)[1])
+    monkeypatch.setattr(m, "records", {**m.records, rec.type: st})
+    monkeypatch.setattr(m, "data", {**m.data, label: dt.Decl(label, rec.type, rom, addr, shape, None, rec.stride)})
+    return rec
+
+
+def _acc(op, width, full=0, scale=None, indexed=False, label="rec"):
+    import data_types as dt
+    return dt.Access(label, op, width, full, indexed or scale is not None, False, "t", 1, "", False, full,
+                     ((("i", scale),) if indexed or scale is not None else ()), "", False)
+
+
+def test_single_record_fields_by_offset_and_width(monkeypatch):
+    _record(monkeypatch, "rec", [_acc("LD", 8, 0), _acc("ST", 8, 1), _acc("LD", 32, 4), _acc("LDS", 16, 8)], "record")
+    out = body("""static u32 f(u32 v) {
+    ST8(A_rec + 1, v);
+    u32 a = LD8(A_rec);
+    u32 b = LD32(A_rec + 4);
+    u32 c = LDS16(A_rec + 8);
+    return a + b + c;
+}""")
+    assert "rec.unk_01 = v;" in out and "rec.unk_00" in out and "rec.unk_04" in out and "rec.unk_08" in out
+    assert "LD" not in out and "ST" not in out.replace("static", "")
+
+
+def test_record_table_index_and_field(monkeypatch):
+    _record(monkeypatch, "rec", [_acc("LD", 32, 4, 12), _acc("LD", 8, 0, 12), _acc("LD", 16, 8, 12)], "record array", stride=12)
+    out = body("""#define ROW 12
+static u32 f(u32 i, u32 j) {
+    u32 a = LD32(A_rec + i * 12 + 4);
+    u32 b = LD8(A_rec + (j << 2) * 3);
+    u32 c = LD16(A_rec + ROW * j + 8);
+    u32 d = LD8(A_rec);
+    return a + b + c + d;
+}""")
+    assert "rec[i].unk_04" in out and "rec[j].unk_08" in out and "rec[0].unk_00" in out
+    assert "LD16" not in out and "LD32" not in out
+
+
+def test_record_byte_array_and_union_members(monkeypatch):
+    _record(monkeypatch, "rec", [_acc("ST", 32, 0), _acc("LD", 8, 0, indexed=True), _acc("LD", 8, 1), _acc("LD", 16, 2)], "record", size=8)
+    out = body("""static u32 f(u32 i) {
+    ST32(A_rec, 0);
+    u32 a = LD8(A_rec + i);
+    u32 b = LD8(A_rec + 1);
+    u32 c = LD16(A_rec + 2);
+    return a + b + c;
+}""")
+    assert "rec.unk_00_u32 = 0;" in out or "rec.unk_00 = 0;" in out
+    assert "[i]" in out and "[1]" in out and "rec.unk_02" in out
+    assert "LD" not in out
+
+
+def test_record_reads_it_cannot_place_stay(monkeypatch):
+    _record(monkeypatch, "rec", [_acc("LD", 32, 0), _acc("LD", 8, 4)], "record")
+    out, rep = run("""static u32 f(u32 i) {
+    u32 a = LD16(A_rec);
+    u32 b = LD32(A_rec + 2);
+    u32 c = LD32(A_rec + i);
+    u32 d = LD8(A_rec + 5);
+    return a + b + c + d;
+}""")
+    assert out.count("LD") == 4
+    assert sum("field" in r or "index" in r for _, r, _ in rep.left) == 4
+
+
+def test_record_signed_field_read_unsigned_and_wait_loop(monkeypatch):
+    _record(monkeypatch, "rec", [_acc("LDS", 16, 0), _acc("LD", 8, 2)], "record")
+    out = body("""static u32 f(void) {
+    u32 a = LDS16(A_rec);
+    while (LD8(A_rec + 2) == 0) {
+    }
+    return a;
+}""")
+    assert "rec.unk_00" in out and "LD8(A_rec + 2)" in out
+
+
+def test_the_committed_records_header_parses_into_the_model():
+    m = sp.model()
+    for d in m.data.values():
+        if d.shape.startswith("record"):
+            assert d.ctype in m.records and m.records[d.ctype].leaves, d.name

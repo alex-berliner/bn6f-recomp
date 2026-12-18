@@ -1,0 +1,22 @@
+name: byte_8116BEC
+address: '0x08116BEC'
+kind: data
+previous_names: []
+status: probable
+summary: Constant table of records (Rec_byte_8116BEC, stride 2) read by the typed C (2 accesses of 8/16 bits); the
+  type is the shape of the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as Rec_byte_8116BEC, a table of records (stride 2) of 2 bytes (const, 2 accesses of 8/16 bits in
+    1 places of the typed C: asm32.c:23131 LD8(A_byte_8116BEC + (u32)k * 2); asm32.c:23234 LD16(A_byte_8116BEC +
+    index * 2)). Fields (an offset name, not a meaning): unk_00 u16 at 0x0, unk_00_u8 u8 at 0x0. stride 2, 2 bytes,
+    2 fields at offsets 0x0/16, 0x0/8; the first record lies inside the ROM (1141742 of 8388608 bytes); the symbol
+    is 16 bytes = 8 records. The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_8116BEC
+  result: record array, Rec_byte_8116BEC, 2 bytes, 2 fields, 8 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

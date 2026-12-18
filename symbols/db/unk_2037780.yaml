@@ -1,0 +1,21 @@
+name: unk_2037780
+address: '0x02037780'
+kind: ram
+previous_names: []
+status: probable
+summary: record (Rec_unk_2037780) read by the typed C (1 accesses of 8 bits); the type is the shape of the accesses,
+  the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as Rec_unk_2037780, one record of 13 bytes (1 accesses of 8 bits in 1 places of the typed C: asm32_8119438.c:3737
+    LD8(A_unk_2037780 + 0xC)). Fields (an offset name, not a meaning): unk_0C u8 at 0xc. single record, 13 bytes,
+    1 fields at offsets 0xc/8; its bytes also hold 7 other symbol(s) of bn6f.elf (byte_203778C, eT4BattleObject19_XVelocity,
+    eT4BattleObject19_Y16, eT4BattleObject19_YVelocity...). The type is in cport/include/bn6f_records.h and the
+    label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show unk_2037780
+  result: record, Rec_unk_2037780, 13 bytes, 1 fields
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

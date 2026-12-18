@@ -128,6 +128,11 @@ class Model:
             self.io[m[1]] = int(m[2], 16)
         import data_types
         self.data = data_types.declared()                 # NAME -> Decl: the typed tables and scalars of bn6f_data.h
+        self.records: dict[str, Struct] = {}               # Rec_NAME -> its members (cport/include/bn6f_records.h)
+        if data_types.RECORDS.exists():
+            for r in re.finditer(r"^typedef struct (\w+) \{\n(.*?)^\} \1;", data_types.RECORDS.read_text(), re.S | re.M):
+                self.records[r[1]] = Struct(r[1], r[1])
+                self._parse(self.records[r[1]], r[2])
         self._header_ok: dict[str, bool] = {}
         self.sizes = {m[1]: int(m[2], 16) for m in re.finditer(r"^_Static_assert\(sizeof\((\w+)\) == 0x([0-9A-Fa-f]+),", text, re.M)}
         self.defines: dict[str, int] = {}                  # NAME -> number: the constants of the include files
@@ -187,7 +192,10 @@ class Model:
 
     def at_offset(self, struct: str, offset: int, width: int) -> list[Leaf]:
         """The leaves of STRUCT of WIDTH bits that start at OFFSET, or hold it as an array element."""
-        st = self.struct(struct)
+        return self.leaves_at(self.struct(struct), offset, width)
+
+    @staticmethod
+    def leaves_at(st: Struct | None, offset: int, width: int) -> list[Leaf]:
         out = []
         for lf in (st.leaves if st else []):
             if lf.width != width:
@@ -571,6 +579,8 @@ class FunctionRewriter:
     def data_access(self, terms: list[tuple[int, int]], base: tuple[int, int], d, width: int) -> Lv:
         """A typed data label (cport/include/bn6f_data.h, tools/data_types.py): `A_tbl + i * 4` is `tbl[i]`, `A_x` is `x`."""
         b, m = self.b, self.m
+        if d.shape.startswith("record"):
+            return self.record_access(terms, base, d, width)
         leaf = Leaf(d.name, 0, d.ctype, 0 if d.shape == "scalar" else (d.count or 1), None, False)
         if leaf.width != width:
             raise Fail(f"{width}-bit access of a {leaf.width}-bit data label ({d.name})")
@@ -621,6 +631,64 @@ class FunctionRewriter:
                 text = text if re.fullmatch(r"[\w.]+(?:->\w+|\[\w+\]|\.\w+)*", text) else f"({text})"
                 x = f"{text} / sizeof(*{d.name})"
         return Lv(f"{d.name}[{x}{f' + {literal // elem}' if literal else ''}]", leaf, "data table")
+
+    def record_access(self, terms: list[tuple[int, int]], base: tuple[int, int], d, width: int) -> Lv:
+        """A record label (tools/data_types.py, stage B): `A_rec + 4` is `rec.unk_04`, `A_tbl + i * 12 + 4` is `tbl[i].unk_04`,
+        `A_rec + i` (a byte array field) is `rec.unk_00[i]`."""
+        import data_types
+        b, m = self.b, self.m
+        st = m.records.get(d.ctype)
+        if st is None:
+            raise Fail(f"no struct {d.ctype} in bn6f_records.h ({d.name})")
+        syms = data_types.label_addresses()
+        literal, idx = 0, []
+        for r in terms:
+            if r == base:
+                continue
+            t = unwrap_casts(b[r[0]:r[1]].strip())
+            v = data_types.const_value(t, {**self.local, **enum_constants(self.src)}, m.defines, syms, m.offsets)
+            if v is not None:
+                literal += v
+            else:
+                idx.append(r)
+        if len(idx) > 1:
+            raise Fail("more than one index term")
+        prefix = d.name
+        if d.shape == "record array":
+            if idx:
+                a, z = strip_range(b, *idx[0])
+                while b[a] == "(" and match_paren(b, a) == z - 1:
+                    na, nz = strip_range(b, a + 1, z - 1)
+                    if self.has_scale(na, nz, d.stride):
+                        a, z = na, nz
+                    else:
+                        break
+                prefix += f"[{self.scaled(a, z, d.stride)}]"
+                idx = []
+            else:
+                if literal >= d.stride:
+                    raise Fail("offset is past the first record")
+                prefix += "[0]"
+        found = [lf for lf in m.leaves_at(st, literal, width)]
+        if not found:
+            raise Fail(f"{st.name} has no {width}-bit field at {literal:#x}")
+        if len(found) > 1:
+            raise Fail(f"{st.name} has {len(found)} {width}-bit fields at {literal:#x}")
+        lf = found[0]
+        text = f"{prefix}.{lf.path}" if d.shape == "record array" else f"{d.name}.{lf.path}"
+        elem = width // 8
+        if lf.count:
+            rel = (literal - lf.offset) // elem
+            if idx:
+                if width != 8:
+                    raise Fail("a variable index on a field that is not a byte array")
+                a, z = strip_range(b, *idx[0])
+                text += f"[{self.rewrite(a, z)}{f' + {rel}' if rel else ''}]"
+            else:
+                text += f"[{rel}]"
+        elif idx or literal != lf.offset:
+            raise Fail("offset past the field")
+        return Lv(text, lf, "data record")
 
     def address_like(self, a: int, z: int) -> bool:
         t = unwrap_casts(self.b[a:z].strip())
@@ -841,6 +909,18 @@ class FunctionRewriter:
 
 
 _DEFINES: dict[int, dict[str, int]] = {}
+
+
+_ENUMS: dict[int, dict[str, int]] = {}
+
+
+def enum_constants(text: str) -> dict[str, int]:
+    """data_types.enum_constants of the part, once per text."""
+    import data_types
+    if id(text) not in _ENUMS:
+        _ENUMS.clear()
+        _ENUMS[id(text)] = data_types.enum_constants(text) if re.search(r"\benum\b", text) else {}
+    return _ENUMS[id(text)]
 
 
 def local_defines(text: str) -> dict[str, int]:

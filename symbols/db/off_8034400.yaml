@@ -1,0 +1,21 @@
+name: off_8034400
+address: '0x08034400'
+kind: data
+previous_names: []
+status: probable
+summary: Constant record (Rec_off_8034400) read by the typed C (1 accesses of 32 bits); the type is the shape of
+  the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as Rec_off_8034400, one record of 12 bytes (const, 1 accesses of 32 bits in 1 places of the typed
+    C: asm03_1_0.c:2284 LD32(A_off_8034400 + 8)). Fields (an offset name, not a meaning): unk_08 u32 at 0x8. single
+    record, 12 bytes, 1 fields at offsets 0x8/32; its bytes also hold 1 other symbol(s) of bn6f.elf (dword_8034408);
+    the record lies inside the ROM (214028 of 8388608 bytes). The type is in cport/include/bn6f_records.h and the
+    label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_8034400
+  result: record, Rec_off_8034400, 12 bytes, 1 fields
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

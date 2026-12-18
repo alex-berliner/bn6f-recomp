@@ -1,0 +1,21 @@
+name: dword_20367E0
+address: '0x020367E0'
+kind: ram
+previous_names: []
+status: probable
+summary: record (Rec_dword_20367E0) read by the typed C (4 accesses of 8/32 bits); the type is the shape of the
+  accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as Rec_dword_20367E0, one record of 16 bytes (4 accesses of 8/32 bits in 2 places of the typed
+    C: asm00_1_800801C.c:7889 LD8(A_dword_20367E0 + limit_type); asm00_1_800801C.c:7981 LD8(A_dword_20367E0 + chipClass)).
+    Fields (an offset name, not a meaning): unk_00 u8[16] at 0x0, unk_00_u32 u32 at 0x0. single record, 16 bytes,
+    2 fields at offsets 0x0/8, 0x0/32. The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show dword_20367E0
+  result: record, Rec_dword_20367E0, 16 bytes, 2 fields
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

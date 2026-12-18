@@ -1,0 +1,21 @@
+name: eStruct200BC30
+address: '0x0200BC30'
+kind: ram
+previous_names: []
+status: probable
+summary: record (Rec_eStruct200BC30) read by the typed C (5 accesses of 8 bits); the type is the shape of the accesses,
+  the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as Rec_eStruct200BC30, one record of 13 bytes (5 accesses of 8 bits in 4 places of the typed C:
+    asm03_1_1.c:4684 ST8(A_eStruct200BC30, offset); asm03_1_1.c:4718 LD8(A_eStruct200BC30)). Fields (an offset name,
+    not a meaning): unk_00 u8 at 0x0, unk_0C u8 at 0xc. single record, 13 bytes, 2 fields at offsets 0x0/8, 0xc/8;
+    its bytes also hold 1 other symbol(s) of bn6f.elf (eStruct200BC30_JumpOffset05). The type is in cport/include/bn6f_records.h
+    and the label in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eStruct200BC30
+  result: record, Rec_eStruct200BC30, 13 bytes, 2 fields
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)

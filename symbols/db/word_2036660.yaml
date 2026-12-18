@@ -1,0 +1,21 @@
+name: word_2036660
+address: '0x02036660'
+kind: ram
+previous_names: []
+status: probable
+summary: record (Rec_word_2036660) read by the typed C (1 accesses of 8 bits); the type is the shape of the accesses,
+  the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as Rec_word_2036660, one record of 8 bytes (1 accesses of 8 bits in 1 places of the typed C: asm03_0_80299B6.c:5513
+    LD8(A_word_2036660 + PREVIEW_READY_FLAG_OFFSET)). Fields (an offset name, not a meaning): unk_07 u8 at 0x7.
+    single record, 8 bytes, 1 fields at offsets 0x7/8; its bytes also hold 3 other symbol(s) of bn6f.elf (byte_2036666,
+    byte_2036667, word_2036664). The type is in cport/include/bn6f_records.h and the label in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show word_2036660
+  result: record, Rec_word_2036660, 8 bytes, 1 fields
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7b)
