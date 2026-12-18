@@ -572,17 +572,18 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
 
 /* Copy the chatbox's current 32x32 tile block to the background.
  * The tile-ID table is selected by the 0x1D2 index byte and the open state. */
-static void copy_chatbox_background_tiles(u32 chatbox) {
+static void copy_chatbox_background_tiles(u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     /* 0x1D2 selects a row of 32 bytes, the open state selects a 4-byte entry */
-    u32 table_offset = ((u32)LD8(chatbox + 0x1D2) << 5)
-                     + ((u32)LD8(chatbox + oChatbox_OpenState_10) << 2);
-    u32 tile_ids = LD32(A_spritePtrArr8045CEC + table_offset);
+    u32 table_offset = ((u32)LD8(chatbox_addr + 0x1D2) << 5)
+                     + ((u32)chatbox->OpenState_10 << 2);
+    u32 tile_ids = spritePtrArr8045CEC[table_offset / sizeof(*spritePtrArr8045CEC)];
 
     /* Block rectangle: cursor position and size in 16-pixel units */
-    u32 x_block = LD8(chatbox + oChatbox_CurTileXBlockPos);
-    u32 y_block = LD8(chatbox + oChatbox_CurTileYBlockPos);
-    u32 width16 = LD8(chatbox + oChatbox_CurTileWidth16);
-    u32 height16 = LD8(chatbox + oChatbox_CurTileHeight16);
+    u32 x_block = chatbox->CurTileXBlockPos;
+    u32 y_block = chatbox->CurTileYBlockPos;
+    u32 width16 = chatbox->CurTileWidth16;
+    u32 height16 = chatbox->CurTileHeight16;
 
     /* Tile block index 0 is the chatbox's 32x32 block */
     call_CopyBackgroundTiles(x_block, y_block, 0, tile_ids, width16, height16);
@@ -2346,23 +2347,24 @@ typedef struct {
     u32 r4;
 } ChatboxNewlineResult;
 
-static ChatboxNewlineResult chatbox_advance_line(u32 r3_in, u32 r4_in, u32 chatbox) {
+static ChatboxNewlineResult chatbox_advance_line(u32 r3_in, u32 r4_in, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     ChatboxNewlineResult res;
-    u32 line_state = LD8(chatbox + oChatbox_BoxGfxLoadState_0F) + 1;
+    u32 line_state = (u32)chatbox->BoxGfxLoadState_0F + 1;
 
-    ST8(chatbox + oChatbox_BoxGfxLoadState_0F, (u8)line_state);
-    ST32(chatbox + oChatbox_TileBufferOffset, 0);
+    chatbox->BoxGfxLoadState_0F = (u8)line_state;
+    chatbox->TileBufferOffset = 0;
     res.r4 = r4_in + 1;
 
     if (line_state == 3) {
         /* Third line: set the flag at +0x8C instead of loading a graphic pointer. */
-        ST32(chatbox + 0x8C, 1);
+        chatbox->Und_8C = 1;
         res.r2 = 0x8C;
         res.r3 = r3_in;
     } else {
         u32 index = line_state - 1;
         u32 offset = index << 2;
-        ST32(chatbox + oChatbox_Unk_7C, LD32(A_byte_803FCE4 + offset));
+        chatbox->Unk_7C = byte_803FCE4[offset / sizeof(*byte_803FCE4)];
         res.r2 = index;
         res.r3 = offset;
     }
@@ -7034,9 +7036,10 @@ typedef struct {
     u32 r4;
 } ChatboxSetByteResult;
 
-static ChatboxSetByteResult chatbox_set_cutscene_state_byte(u32 toolkit, u32 script_ptr) {
-    u32 cutscene = LD32(toolkit + oToolkit_CutsceneStatePtr);
-    u32 script_vars = cutscene + oCutsceneState_CutsceneScriptVars;
+static ChatboxSetByteResult chatbox_set_cutscene_state_byte(u32 toolkit_addr, u32 script_ptr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    CutsceneState *cutscene = toolkit->CutsceneStatePtr;
+    u32 script_vars = (u32)(uintptr_t)cutscene + oCutsceneState_CutsceneScriptVars;
     u8 index = LD8(script_ptr + 2);
     u8 value = LD8(script_ptr + 3);
 
@@ -7944,11 +7947,12 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
 /* Clear the chatbox's tile-buffer state, then zero-fill its two graphics buffers.
  * The second fill takes r1 as left by the first (ZeroFillByEightWords returns it),
  * as the original does. r2/r3 and the c/v flags come from the last fill call. */
-void chatbox_clear_buffers(u32 chatbox) {
-    ST32(chatbox + oChatbox_TileBufferOffset, 0);
-    ST8(chatbox + oChatbox_BoxGfxLoadState_0F, 0);
-    ST8(chatbox + oChatbox_ResetFlag, 0);
-    ST32(chatbox + oChatbox_Unk_7C, 0);
+void chatbox_clear_buffers(u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+    chatbox->TileBufferOffset = 0;
+    chatbox->BoxGfxLoadState_0F = 0;
+    chatbox->ResetFlag = 0;
+    chatbox->Unk_7C = 0;
 
     call_ZeroFillByEightWords_result first_fill =
         call_ZeroFillByEightWords(A_unk_200BEA0, 0xF00);

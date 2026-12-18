@@ -4670,10 +4670,11 @@ typedef struct {
     u32 r1;
 } PauseBattleResult;
 
-static PauseBattleResult pause_battle(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_BattlePaused, 1);
-    PauseBattleResult result = { 1, game_state };
+static PauseBattleResult pause_battle(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = toolkit->GameStatePtr;
+    game_state->BattlePaused = 1;
+    PauseBattleResult result = { 1, (u32)(uintptr_t)game_state };
     return result;
 }
 
@@ -4691,9 +4692,10 @@ Next PauseBattle(void) {
 
 /* ── UnpauseBattle ── */
 /* Clears the battle-paused flag in the game state that the toolkit points to. */
-static void clear_battle_paused(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_BattlePaused, 0);
+static void clear_battle_paused(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = toolkit->GameStatePtr;
+    game_state->BattlePaused = 0;
 }
 
 /* UnpauseBattle: r10 = toolkit pointer. No outputs; r0/r1 and the flags are clobbered. */
@@ -4946,13 +4948,15 @@ Next input_recordStateChangeForEntry_800A0D6(void) {
 /* Decrement the slot-4 alliance counter in the battle state, unless the
  * object's AI data disables counter decrement. Matches the original's
  * byte-wide store, so a count of 0 wraps to 0xFF. */
-static void decrement_alliance_counter_slot4(u32 battle_object, u32 toolkit) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    if (LD8(ai_data + oAIData_DisableCounterDecrement) != 0)
+static void decrement_alliance_counter_slot4(u32 battle_object_addr, u32 toolkit_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    if (ai_data->DisableCounterDecrement != 0)
         return;
 
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 slot_addr = battle_state + LD8(battle_object + oBattleObject_Alliance) + 4;
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 slot_addr = (u32)(uintptr_t)battle_state + (u32)battle_object->Alliance + 4;
     u8 count = LD8(slot_addr);
     ST8(slot_addr, count - 1);
 }
@@ -4969,20 +4973,22 @@ Next battle_DecrementAllianceCounterSlot4_800A104(void) {
  * Returns the slot count scanned (8), which the original leaves in r2. */
 #define BATTLE_ACTOR_SLOTS 8
 
-static u32 remove_actor_from_battle(u32 battle_object, u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+static u32 remove_actor_from_battle(u32 battle_object_addr, u32 toolkit_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 alliance = battle_object->Alliance;
 
     /* One fewer living actor in this alliance (byte counter, wraps like the original) */
-    u32 count_addr = battle_state + alliance + oBattleState_AliveAllianceCount;
+    u32 count_addr = (u32)(uintptr_t)battle_state + alliance + oBattleState_AliveAllianceCount;
     u8 alive_count = LD8(count_addr);
     ST8(count_addr, alive_count - 1);
 
     /* Clear this object from the alive-actor list */
-    u32 actor_addr = battle_state + oBattleState_AliveBattleActors;
+    u32 actor_addr = (u32)(uintptr_t)battle_state + oBattleState_AliveBattleActors;
     u32 slot;
     for (slot = 0; slot < BATTLE_ACTOR_SLOTS; slot++, actor_addr += 4) {
-        if (LD32(actor_addr) == battle_object)
+        if (LD32(actor_addr) == battle_object_addr)
             ST32(actor_addr, 0);
     }
     return slot;
@@ -5027,7 +5033,8 @@ static u32 mode_for_side(u32 player_side, u32 on_player_side, u32 on_other_side)
 
 /* toolkit: the toolkit pointer (r10 on entry). entry_r2: r2 on entry, which the
  * time-stop path returns unchanged. */
-static PhaseModeResult get_phase_mode(u32 toolkit, u32 entry_r2) {
+static PhaseModeResult get_phase_mode(u32 toolkit_addr, u32 entry_r2) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     PhaseModeResult res;
     call_battle_isTimeStop_result_battle_getPhaseMode_800A152 stop = call_battle_isTimeStop_battle_getPhaseMode_800A152();
 
@@ -5039,9 +5046,9 @@ static PhaseModeResult get_phase_mode(u32 toolkit, u32 entry_r2) {
         return res;
     }
 
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
-    u32 alive_turn = LD8(battle_state + oBattleState_AliveActorTurnIndex);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 player_side = battle_state->PlayerSide;
+    u32 alive_turn = battle_state->AliveActorTurnIndex;
     res.r2 = player_side;
     res.r1 = alive_turn;
 
@@ -5051,7 +5058,7 @@ static PhaseModeResult get_phase_mode(u32 toolkit, u32 entry_r2) {
         return res;
     }
 
-    u32 opponent_alive = LD8(battle_state + oBattleState_OpponentAliveCount);
+    u32 opponent_alive = battle_state->OpponentAliveCount;
     res.r1 = opponent_alive;
 
     if (opponent_alive == 0) {
@@ -5060,7 +5067,7 @@ static PhaseModeResult get_phase_mode(u32 toolkit, u32 entry_r2) {
         return res;
     }
 
-    u32 battle_over = LD8(battle_state + oBattleState_BattleOverConditionFlag);
+    u32 battle_over = battle_state->BattleOverConditionFlag;
     res.r1 = battle_over;
     res.r0 = (battle_over != 0) ? PHASE_MODE_BATTLE_OVER : PHASE_MODE_NONE;
     return res;
@@ -5086,10 +5093,11 @@ typedef struct {
 
 /* The battle is over when no alliance is alive, or the secondary flag is clear,
  * or the battle-over condition flag is set. */
-static BattleOverResult check_battle_over(u32 toolkit) {
+static BattleOverResult check_battle_over(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     BattleOverResult out;
 
-    out.battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    out.battleState = toolkit->BattleStatePtr;
 
     /* No alive alliances: still "running" from the caller's point of view. */
     out.lastByte = LD8(out.battleState + oBattleState_AliveAllianceCount);
@@ -5287,9 +5295,10 @@ typedef struct {
     u32 flags;
 } BattleFlagsResult;
 
-static BattleFlagsResult set_battle_flags(u32 toolkit, u32 flagBits) {
+static BattleFlagsResult set_battle_flags(u32 toolkit_addr, u32 flagBits) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     BattleFlagsResult result;
-    result.battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    result.battleState = toolkit->BattleStatePtr;
     result.flags = LD16(result.battleState + oBattleState_BattleStateFlags) | flagBits;
     ST16(result.battleState + oBattleState_BattleStateFlags, result.flags);
     return result;
@@ -5307,11 +5316,12 @@ Next battle_setFlags(void) {
 /* Clear the given bits in the battle state's flag halfword.
  * toolkit: the toolkit pointer (r10); its BattleStatePtr field points to the battle state.
  * Returns the new flag value, which the original leaves in r2. */
-u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 flags = LD16(battle_state + oBattleState_BattleStateFlags);
+u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 flags = battle_state->BattleStateFlags;
     flags &= ~flags_to_clear;
-    ST16(battle_state + oBattleState_BattleStateFlags, flags);
+    battle_state->BattleStateFlags = flags;
     return flags;
 }
 
@@ -5333,16 +5343,17 @@ static u32 bios_div_battle_initTypeAndFieldFromSettings_800A2F8(u32 numerator, u
 /* Converts the navi's HP (offset 0x3E of the navi stats) into a percentage of 100
  * and stores it at offset 0x2B. Then copies the battle type and battlefield from
  * the battle settings into the battle state. */
-static void battle_init_type_and_field(u32 toolkit) {
-    u32 navi_stats = LD32(toolkit + oToolkit_NaviStatsPtr);
-    u16 hp = LD16(navi_stats + 0x3E);
+static void battle_init_type_and_field(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    NaviStats *navi_stats = toolkit->NaviStatsPtr;
+    u16 hp = navi_stats->MaxBaseHP;
     u32 percent = bios_div_battle_initTypeAndFieldFromSettings_800A2F8(hp, 100);
-    ST8(navi_stats + 0x2B, (u8)percent);
+    ST8((u32)(uintptr_t)navi_stats + 0x2B, (u8)percent);
 
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 settings = LD32(battle_state + oBattleState_BattleSettings);
-    ST8(battle_state + oBattleState_BattleType, LD8(settings + oBattleSettings_BattleType));
-    ST8(battle_state + oBattleState_BattleField, LD8(settings + oBattleSettings_Battlefield));
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 settings = battle_state->BattleSettings;
+    battle_state->BattleType = LD8(settings + oBattleSettings_BattleType);
+    battle_state->BattleField = LD8(settings + oBattleSettings_Battlefield);
 }
 
 Next battle_initTypeAndFieldFromSettings_800A2F8(void) {
@@ -5977,9 +5988,10 @@ Next battle_advanceUnk40IfFlagSet_800A6A6(void) {
 
 /* ── battle_getStateUnk40_800A704 ── */
 /* Reads the chip-use frame counter from the battle state reached through the toolkit. */
-u32 battle_get_chip_use_frame_counter(u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    return LD32(battle_state + oBattleState_ChipUseFrameCounter);
+u32 battle_get_chip_use_frame_counter(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    return battle_state->ChipUseFrameCounter;
 }
 
 /* battle_getStateUnk40_800A704(r10 = toolkit) -> r0 = chip-use frame counter */
@@ -6145,15 +6157,16 @@ Next sfx_playSfx0C_800A79C(void) {
 /* ── battle_countOpponentActorsWithNameIdInRange_800A7A6 ── */
 /* Count opponent actors whose NameID lies in [min_id, max_id] (inclusive, signed compare).
  * Scans the four OpponentActors slots; empty (zero) slots are skipped. */
-static u32 count_opponent_actors_in_range(u32 toolkit, s32 min_id, s32 max_id) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 actors = battle_state + oBattleState_OpponentActors;
+static u32 count_opponent_actors_in_range(u32 toolkit_addr, s32 min_id, s32 max_id) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 actors = (u32)(uintptr_t)battle_state + oBattleState_OpponentActors;
     u32 count = 0;
 
     for (u32 slot = 0; slot < 0x10; slot += 4) {
-        u32 actor = LD32(actors + slot);
+        BattleObject *actor = G(BattleObject, LD32(actors + slot));
         if (actor != 0) {
-            s32 name_id = (s32)LD16(actor + oBattleObject_NameID);
+            s32 name_id = (s32)actor->NameID;
             if (name_id >= min_id && name_id <= max_id)
                 count++;
         }
@@ -6182,7 +6195,7 @@ typedef struct {
 /* Reports whether the current subsystem is marked in use. */
 static CurSubsystemResult check_cur_subsystem_in_use(void) {
     CurSubsystemResult check;
-    u32 flags = LD32(A_flags32_20093A4);
+    u32 flags = flags32_20093A4;
     u32 in_use_mask = FLAGS_20093A4_CUR_SUBSYSTEM_IN_USE;
 
     check.is_in_use = FALSE;
@@ -6207,9 +6220,10 @@ Next IsCurSubsystemInUse(void) {
 /* ── battle_getStateByte0d_800A7E2 ── */
 /* Returns the player side of the current battle. The toolkit struct holds a
  * pointer to the battle state, and the side is a byte inside that state. */
-u32 battle_player_side(u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    return LD8(battle_state + oBattleState_PlayerSide);
+u32 battle_player_side(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    return battle_state->PlayerSide;
 }
 
 /* battle_getStateByte0d_800A7E2(r10 = toolkit) -> r0 = player side */
@@ -6313,16 +6327,17 @@ Next battle_getPhase(void) {
  * The original's push/pop restores r4 and r7 on return, so this port never writes
  * them. Its only input is r10, the toolkit pointer, which is passed as a parameter.
  */
-void scan_alive_battle_actors(u32 toolkit) {
-    u32 slot_base = LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_AliveBattleActors;
+void scan_alive_battle_actors(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 slot_base = toolkit->BattleStatePtr + oBattleState_AliveBattleActors;
 
     for (s32 slot = 0; slot < 8; slot++) {
-        u32 actor = LD32(slot_base + 4 * slot);
+        BattleObject *actor = G(BattleObject, LD32(slot_base + 4 * slot));
         if (actor == 0)
             continue;
 
-        u32 ai_data = LD32(actor + oBattleObject_AIDataPtr);
-        if (LD8(ai_data + oAIData_AISubordinateSlot) == 0xFF)
+        AIData *ai_data = G(AIData, actor->AIDataPtr);
+        if (ai_data->AISubordinateSlot == 0xFF)
             continue;
     }
 }
@@ -6578,19 +6593,20 @@ Next battle_IsBattleEnding_800A97A(void) {
  * virus actors on the opposing side (the side not selected by PlayerSide) into
  * name_id_arr, skipping empty slots. Returns the number of IDs written.
  * The original restores r4 with pop, so r4 is left unchanged. */
-static u32 load_virus_name_ids(u32 name_id_arr, u32 toolkit) {
-    u32 battle = LD32(toolkit + oToolkit_BattleStatePtr);
-    u8 player_side = LD8(battle + oBattleState_PlayerSide);
+static u32 load_virus_name_ids(u32 name_id_arr, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle = G(BattleState, toolkit->BattleStatePtr);
+    u8 player_side = battle->PlayerSide;
 
     /* Alive-actor list for the side opposite the player: 0x10 bytes per side */
     u32 side_offset = ((1u ^ (u32)player_side) * 0x10u) + oBattleState_AliveBattleActors;
-    u32 actor_list = battle + side_offset;
+    u32 actor_list = (u32)(uintptr_t)battle + side_offset;
 
     u32 stored = 0;
     for (u32 slot = 0; slot < 4; slot++) {
-        u32 actor = LD32(actor_list + slot * 4);
+        BattleObject *actor = G(BattleObject, LD32(actor_list + slot * 4));
         if (actor != 0) {
-            ST16(name_id_arr + stored * 2, LD16(actor + oBattleObject_NameID));
+            ST16(name_id_arr + stored * 2, actor->NameID);
             stored++;
         }
     }
@@ -6606,10 +6622,11 @@ Next LoadVirusNameIDsForUpToFourSlots_800A998(void) {
 /* ── setBattleStateUnk11Flag_800A9CA ── */
 /* Set flag bits in the current battle state's StateFlags byte.
  * Returns the battle state pointer, which the original leaves in r3. */
-static u32 set_battle_state_flags(u32 toolkit, u32 flags) {
-    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
-    ST8(state + oBattleState_StateFlags, LD8(state + oBattleState_StateFlags) | flags);
-    return state;
+static u32 set_battle_state_flags(u32 toolkit_addr, u32 flags) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *state = G(BattleState, toolkit->BattleStatePtr);
+    state->StateFlags = state->StateFlags | flags;
+    return (u32)(uintptr_t)state;
 }
 
 /* setBattleStateUnk11Flag_800A9CA(r0 = flags, r10 = toolkit) -> r3 = battle state */
@@ -6621,11 +6638,12 @@ Next setBattleStateUnk11Flag_800A9CA(void) {
 /* ── clearBattleStateUnk11Flag_800A9D6 ── */
 /* Clear the given bits in the battle state's StateFlags byte.
  * Returns the battle state pointer (the original leaves it in r3). */
-static u32 clear_battle_state_flags(u32 clear_mask, u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u8 flags = LD8(battle_state + oBattleState_StateFlags);
-    ST8(battle_state + oBattleState_StateFlags, flags & ~clear_mask);
-    return battle_state;
+static u32 clear_battle_state_flags(u32 clear_mask, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u8 flags = battle_state->StateFlags;
+    battle_state->StateFlags = flags & ~clear_mask;
+    return (u32)(uintptr_t)battle_state;
 }
 
 /* clearBattleStateUnk11Flag_800A9D6(r0 = clear mask, r10 = toolkit) -> r3 = battle state */
@@ -6642,9 +6660,10 @@ typedef struct {
     u32 state_ptr;
 } BattleByteResult;
 
-static BattleByteResult get_battle_byte_at_14(u32 index, u32 object) {
+static BattleByteResult get_battle_byte_at_14(u32 index, u32 object_addr) {
+    Toolkit *object = G(Toolkit, object_addr);
     BattleByteResult result;
-    result.state_ptr = LD32(object + oToolkit_BattleStatePtr);
+    result.state_ptr = object->BattleStatePtr;
     result.value = LD8(result.state_ptr + index + 0x14);
     return result;
 }
@@ -6670,10 +6689,11 @@ typedef struct {
     u32 player_side;  /* r2: player side byte, zero-extended */
 } InvertResult;
 
-static InvertResult battle_network_invert(u32 value, u32 toolkit) {
+static InvertResult battle_network_invert(u32 value, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     InvertResult out;
     /* Battle state pointer lives in the toolkit struct. */
-    out.battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    out.battle_state = toolkit->BattleStatePtr;
     /* Player side is a byte in the battle state. */
     out.player_side = LD8(out.battle_state + oBattleState_PlayerSide);
     out.result = value ^ out.player_side;
@@ -6934,13 +6954,14 @@ static inline void call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(u3
 
 #define BATTLE_STATE_PHASE14 0x14
 
-static u32 battle_state_goto_phase14(u32 toolkit) {
+static u32 battle_state_goto_phase14(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(4);
 
-    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
-    ST8(state + oBattleState_Index_01, BATTLE_STATE_PHASE14);
-    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
-    return state;
+    BattleState *state = G(BattleState, toolkit->BattleStatePtr);
+    state->Index_01 = BATTLE_STATE_PHASE14;
+    state->StatePhaseAndInitFlag = 0;
+    return (u32)(uintptr_t)state;
 }
 
 /* battle_stateGotoPhase14_800AABC(r10 = toolkit) -> r0 = battle state, r1 = 0, flags from r1 */
@@ -7470,14 +7491,15 @@ Next battle_updatePhaseState_800AE0C(void) {
 /* ── battle_bumpTimerAndReloadSubcount_800AE44 ── */
 /* Advance the phase message delay counter (wrapping at 8 bits) and reload the
  * message timer to 10. Returns the battle state pointer. */
-static u32 bump_message_delay_and_reload_timer(u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u8 delay_counter = LD8(battle_state + oBattleState_PhaseMessageDelayCounter);
+static u32 bump_message_delay_and_reload_timer(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u8 delay_counter = battle_state->PhaseMessageDelayCounter;
 
-    ST8(battle_state + oBattleState_PhaseMessageDelayCounter, (u8)(delay_counter + 1));
-    ST8(battle_state + oBattleState_MessageTimer, 10);
+    battle_state->PhaseMessageDelayCounter = (u8)(delay_counter + 1);
+    battle_state->MessageTimer = 10;
 
-    return battle_state;
+    return (u32)(uintptr_t)battle_state;
 }
 
 /* battle_bumpTimerAndReloadSubcount_800AE44: r10 = toolkit -> r1 = battle state */

@@ -317,8 +317,7 @@ static void spawn_effect_object_pair(u32 source, u32 x, u32 y, u32 z) {
  * again, unlink its paired object, clear the AI scratch fields, play sound 0x6C, spawn the
  * effect-object pair at its position and arm the 21-frame countdown into phase 8.
  * Nothing happens while time stop is active. */
-static void begin_destruction_sequence(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void begin_destruction_sequence(BattleObject *obj) {
     if (battle_time_stopped())
         return;
 
@@ -333,10 +332,10 @@ static void begin_destruction_sequence(u32 obj_addr) {
     play_sound_effect_sub_801746E(0x6C, (uintptr_t)ai);
 
     /* the spawner takes the object's position words at +0x34 plus a pointer just past them */
-    u32 x = LD32(obj_addr + 0x34);
-    u32 y = LD32(obj_addr + 0x38);
-    u32 z = LD32(obj_addr + 0x3C);
-    spawn_effect_object_pair(obj_addr + 0x40, x, y, z);
+    u32 x = LD32((u32)(uintptr_t)obj + 0x34);
+    u32 y = LD32((u32)(uintptr_t)obj + 0x38);
+    u32 z = LD32((u32)(uintptr_t)obj + 0x3C);
+    spawn_effect_object_pair((u32)(uintptr_t)obj + 0x40, x, y, z);
 
     obj->Timer = 0x15;
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
@@ -344,7 +343,7 @@ static void begin_destruction_sequence(u32 obj_addr) {
 
 /* battleObject_beginDestructionSequence_801746E(r5 = battle object) -> r1 (left as the last callee returned it), r5/r10 unchanged */
 Next battleObject_beginDestructionSequence_801746E(void) {
-    begin_destruction_sequence(R5);
+    begin_destruction_sequence(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1911,7 +1910,7 @@ Next getIndexedSignedBytePair_8018842(void) {
 
 /* ── battleObject_computeAIStepForwardDeltaX_8018856 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856;
+typedef struct { u32 stat; u32 sideIndex; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(u32 r1, u32 r5) {
     R1 = r1;
@@ -1920,7 +1919,7 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856){ R0, R6 };
 }
 
-typedef struct { u32 r1, r2; } call_chip_class_lookup_800FC9E_result;
+typedef struct { u32 chipClass; u32 tableFlag; } call_chip_class_lookup_800FC9E_result;
 /* register form: generated wrapper: chip_class_lookup_800FC9E has no typed C interface yet */
 static inline call_chip_class_lookup_800FC9E_result call_chip_class_lookup_800FC9E(u32 r0, u32 r1) {
     R0 = r0;
@@ -1929,7 +1928,7 @@ static inline call_chip_class_lookup_800FC9E_result call_chip_class_lookup_800FC
     return (call_chip_class_lookup_800FC9E_result){ R1, R2 };
 }
 
-typedef struct { u32 r0, r1, r3, r4; } call_getIndexedSignedBytePair_8018842_result;
+typedef struct { u32 pairFirst; u32 pairSecond; u32 spareA; u32 spareB; } call_getIndexedSignedBytePair_8018842_result;
 /* register form: generated wrapper: getIndexedSignedBytePair_8018842 has no typed C interface yet */
 static inline call_getIndexedSignedBytePair_8018842_result call_getIndexedSignedBytePair_8018842(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -1939,7 +1938,7 @@ static inline call_getIndexedSignedBytePair_8018842_result call_getIndexedSigned
     return (call_getIndexedSignedBytePair_8018842_result){ R0, R1, R3, R4 };
 }
 
-typedef struct { u32 r0; } call_object_getFrontDirection_result;
+typedef struct { u32 direction; } call_object_getFrontDirection_result;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
     R5 = r5;
@@ -1947,8 +1946,14 @@ static inline call_object_getFrontDirection_result call_object_getFrontDirection
     return (call_object_getFrontDirection_result){ R0 };
 }
 
-/* Result of the AI forward-step X computation: the scaled delta (r0), and the
- * second value of the pair lookup, which the original passes through in r1. */
+/* Navi stat keys used to look up the two chip-class inputs. */
+enum {
+    NAVI_STAT_CLASS_KEY_FIRST  = 0x2C,
+    NAVI_STAT_CLASS_KEY_SECOND = 0x29,
+};
+
+/* Result of the AI forward-step X computation: the scaled delta, and the
+ * second value of the pair lookup, which is passed through unchanged. */
 typedef struct {
     u32 delta;
     u32 pairSecond;
@@ -1958,20 +1963,20 @@ typedef struct {
  * chip class, reads a signed byte pair at pairIndex, and scales its first
  * value by the object's front direction. */
 static AIStepDeltaX computeAIStepForwardDeltaX(u32 pairIndex, u32 object) {
-    u32 statA = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(0x2C, object).r0;
-    u32 statB = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(0x29, object).r0;
+    u32 statA = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(NAVI_STAT_CLASS_KEY_FIRST, object).stat;
+    u32 statB = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(NAVI_STAT_CLASS_KEY_SECOND, object).stat;
 
-    /* The original passes statB first and statA second. */
+    /* statB is passed first, statA second. */
     call_chip_class_lookup_800FC9E_result chip = call_chip_class_lookup_800FC9E(statB, statA);
 
     call_getIndexedSignedBytePair_8018842_result pair =
-        call_getIndexedSignedBytePair_8018842(chip.r1, chip.r2, pairIndex);
+        call_getIndexedSignedBytePair_8018842(chip.chipClass, chip.tableFlag, pairIndex);
 
-    u32 frontDirection = call_object_getFrontDirection(object).r0;
+    u32 frontDirection = call_object_getFrontDirection(object).direction;
 
     AIStepDeltaX result;
-    result.delta = pair.r0 * frontDirection;
-    result.pairSecond = pair.r1;
+    result.delta = pair.pairFirst * frontDirection;
+    result.pairSecond = pair.pairSecond;
     return result;
 }
 
@@ -2085,9 +2090,11 @@ typedef struct {
 
 /* Claim a free collision data slot, clear it, mark it active and attach it
  * to the battle object. */
-static CollisionAlloc create_collision_data(u32 object, u32 toolkit) {
-    u32 data = LD32(toolkit + oToolkit_CollisionDataPtr);
-    u32 active = LD32(A_eActiveCollisionDataBitfield);
+static CollisionAlloc create_collision_data(u32 object_addr, u32 toolkit_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 data = toolkit->CollisionDataPtr;
+    u32 active = eActiveCollisionDataBitfield;
     u32 slot_bit = COLLISION_FIRST_SLOT_BIT;
 
     while (active & slot_bit) {
@@ -2101,14 +2108,14 @@ static CollisionAlloc create_collision_data(u32 object, u32 toolkit) {
     }
 
     active |= slot_bit;
-    ST32(A_eActiveCollisionDataBitfield, active);
+    eActiveCollisionDataBitfield = active;
 
     /* Clear the slot, leaving the word at 0x44 untouched */
     call_ZeroFillByWord_object_createCollisionData(data, COLLISION_HEAD_SIZE);
     call_ZeroFillByWord_object_createCollisionData(data + COLLISION_TAIL_OFFSET, COLLISION_TAIL_SIZE);
 
     ST8(data, 1);
-    ST32(object + oBattleObject_CollisionDataPtr, data);
+    object->CollisionDataPtr = data;
 
     /* Success ends with C and V both clear */
     CollisionAlloc created = { data, 1, active, A_eActiveCollisionDataBitfield, 0, 1 };
@@ -2255,9 +2262,10 @@ Next object_applySelfCollision_8019F44(void) {
 
 /* ── battle_SetObjectHitModifier_8019F86 ── */
 /* Store the low byte of hit_modifier into the collision data of a battle object. */
-static void set_object_hit_modifier(u32 hit_modifier, u32 battle_object) {
-    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
-    ST8(collision_data + oCollisionData_HitModifierBase, (u8)hit_modifier);
+static void set_object_hit_modifier(u32 hit_modifier, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
+    collision_data->HitModifierBase = (u8)hit_modifier;
 }
 
 /* battle_SetObjectHitModifier_8019F86(r0 = hit modifier, r5 = battle object) -> nothing
@@ -2558,22 +2566,23 @@ static inline call_object_classifyPanelDeltaDirection_800E994_result call_object
  * for the facing direction (passing the old and new panel and the alliance),
  * and stores the result as the collision direction.
  * Returns the direction. */
-static u32 update_collision_panels(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+static u32 update_collision_panels(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
 
-    u32 old_x = LD8(collision + oCollisionData_PanelX);
-    u32 old_y = LD8(collision + oCollisionData_PanelY);
+    u32 old_x = collision->PanelX;
+    u32 old_y = collision->PanelY;
 
-    u32 new_x = LD8(object + oBattleObject_PanelX);
-    ST8(collision + oCollisionData_PanelX, new_x);
+    u32 new_x = object->PanelX;
+    collision->PanelX = new_x;
 
-    u32 new_y = LD8(object + oBattleObject_PanelY);
-    ST8(collision + oCollisionData_PanelY, new_y);
+    u32 new_y = object->PanelY;
+    collision->PanelY = new_y;
 
-    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 alliance = object->Alliance;
 
     u32 direction = call_object_classifyPanelDeltaDirection_800E994(new_x, new_y, old_x, old_y, alliance).r0;
-    ST8(collision + oCollisionData_Direction, direction);
+    collision->Direction = direction;
     return direction;
 }
 
@@ -2595,12 +2604,13 @@ Next object_updateCollisionPanels(void) {
 /* ── object_setCollisionPanelsToCurrent ── */
 /* Copy the object's current panel position into its collision data.
  * Returns the panel Y value, which the original leaves in r1. */
-u32 set_collision_panels_to_current(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u8 panel_x = LD8(object + oBattleObject_PanelX);
-    ST8(collision + oCollisionData_PanelX, panel_x);
-    u8 panel_y = LD8(object + oBattleObject_PanelY);
-    ST8(collision + oCollisionData_PanelY, panel_y);
+u32 set_collision_panels_to_current(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    u8 panel_x = object->PanelX;
+    collision->PanelX = panel_x;
+    u8 panel_y = object->PanelY;
+    collision->PanelY = panel_y;
     return panel_y;
 }
 
@@ -2615,10 +2625,11 @@ Next object_setCollisionPanelsToCurrent(void) {
 /* Clear the collision region of a battle object.
  * Returns the object's collision data pointer in r0 and 0 in r1.
  * The original sets N/Z from r1 (= 0), so Z ends up set. */
-static u32 clear_collision_region(u32 battle_object) {
-    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
-    ST8(collision_data + oCollisionData_Region, 0);
-    return collision_data;
+static u32 clear_collision_region(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
+    collision_data->Region = 0;
+    return (u32)(uintptr_t)collision_data;
 }
 
 /* object_clearCollisionRegion(r5 = battle object) -> r0 = collision data, r1 = 0, flags nz */
@@ -2632,10 +2643,11 @@ Next object_clearCollisionRegion(void) {
 /* ── object_setCollisionRegion ── */
 /* Store a collision region into the object's collision data.
  * Returns the collision data pointer, which the original leaves in r1. */
-static u32 set_collision_region(u32 object, u8 region) {
-    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
-    ST8(collision_data + oCollisionData_Region, region);
-    return collision_data;
+static u32 set_collision_region(u32 object_addr, u8 region) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision_data = G(CollisionData, object->CollisionDataPtr);
+    collision_data->Region = region;
+    return (u32)(uintptr_t)collision_data;
 }
 
 /* object_setCollisionRegion(r0 = region, r5 = battle object) -> r1 = collision data */
@@ -2834,10 +2846,11 @@ Next object_spawnCollisionEffect(void) {
 /* Store the low byte of hit_effect into the collision data block that
  * battle_object points to. Returns that collision data pointer, which the
  * original leaves in r3. */
-static u32 set_collision_hit_effect(u32 battle_object, u8 hit_effect) {
-    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
-    ST8(collision_data + oCollisionData_HitEffect, hit_effect);
-    return collision_data;
+static u32 set_collision_hit_effect(u32 battle_object_addr, u8 hit_effect) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
+    collision_data->HitEffect = hit_effect;
+    return (u32)(uintptr_t)collision_data;
 }
 
 /* object_setCollisionHitEffect (0x0801A140): r0 = hit effect, r5 = battle object -> r3 = collision data */
@@ -2869,9 +2882,10 @@ typedef struct {
     u32 flags;
 } SetFlagResult;
 
-static SetFlagResult object_set_flag1(u32 flagBits, u32 object) {
+static SetFlagResult object_set_flag1(u32 flagBits, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     SetFlagResult res;
-    res.collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    res.collisionData = object->CollisionDataPtr;
     res.flags = LD32(res.collisionData + oCollisionData_ObjectFlags1) | flagBits;
     ST32(res.collisionData + oCollisionData_ObjectFlags1, res.flags);
     return res;
@@ -2894,11 +2908,12 @@ typedef struct {
     u32 flags;
 } ObjectFlagsResult;
 
-static ObjectFlagsResult clear_object_flags(u32 clear_mask, u32 object) {
-    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 flags = LD32(collision_data + oCollisionData_ObjectFlags1) & ~clear_mask;
-    ST32(collision_data + oCollisionData_ObjectFlags1, flags);
-    return (ObjectFlagsResult){ collision_data, flags };
+static ObjectFlagsResult clear_object_flags(u32 clear_mask, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision_data = G(CollisionData, object->CollisionDataPtr);
+    u32 flags = collision_data->ObjectFlags1 & ~clear_mask;
+    collision_data->ObjectFlags1 = flags;
+    return (ObjectFlagsResult){ (u32)(uintptr_t)collision_data, flags };
 }
 
 /* object_clearFlag(r0 = clear mask, r5 = object) -> r1 = collision data, r2 = new flags, N/Z from r2 */
@@ -2914,9 +2929,10 @@ Next object_clearFlag(void) {
 /* object_getFlag: 0801A166-0801A16C THUMB, bn6f asm00_2.s:23426
  * Reads the object's collision data pointer, then returns that collision
  * data's first object flags word. Returns the flags in r0; r1 is scratch. */
-u32 object_read_flags(u32 object) {
-    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
-    return LD32(collision_data + oCollisionData_ObjectFlags1);
+u32 object_read_flags(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision_data = G(CollisionData, object->CollisionDataPtr);
+    return collision_data->ObjectFlags1;
 }
 
 /* object_getFlag(r5 = object) -> r0 = ObjectFlags1 */
@@ -2933,11 +2949,12 @@ typedef struct {
     u32 flags2;
 } ObjectFlags2Update;
 
-static ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, u32 battleObject) {
+static ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     ObjectFlags2Update result;
 
     /* Find this object's collision data and merge in the new flag bits */
-    result.collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    result.collisionData = battleObject->CollisionDataPtr;
     result.flags2 = LD32(result.collisionData + oCollisionData_ObjectFlags2) | flagsToSet;
     ST32(result.collisionData + oCollisionData_ObjectFlags2, result.flags2);
     return result;
@@ -2960,14 +2977,15 @@ typedef struct {
     u32 flags;
 } FlagUpdate;
 
-static FlagUpdate clear_object_flags2(u32 clearMask, u32 object) {
+static FlagUpdate clear_object_flags2(u32 clearMask, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     FlagUpdate result;
     /* Clear the bits in the object's collision-data flag word and write it back */
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 flags = LD32(collision + oCollisionData_ObjectFlags2);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    u32 flags = collision->ObjectFlags2;
     flags &= ~clearMask;
-    ST32(collision + oCollisionData_ObjectFlags2, flags);
-    result.collisionData = collision;
+    collision->ObjectFlags2 = flags;
+    result.collisionData = (u32)(uintptr_t)collision;
     result.flags = flags;
     return result;
 }
@@ -2982,9 +3000,10 @@ Next object_clearFlag2(void) {
 
 /* ── object_getFlag2 ── */
 /* Returns the ObjectFlags2 word of the collision data attached to a battle object. */
-u32 get_object_flags2(u32 object) {
-    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
-    return LD32(collision_data + oCollisionData_ObjectFlags2);
+u32 get_object_flags2(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision_data = G(CollisionData, object->CollisionDataPtr);
+    return collision_data->ObjectFlags2;
 }
 
 /* object_getFlag2(r5 = object) -> r0 */
@@ -4197,10 +4216,11 @@ Next battle_applyStatusEffectFamily1(void) {
 /* ── battle_ClearObjectCollisionResult_801A5E2 ── */
 /* Zero the last-hit object pointer and the word at offset 0x4C of the
  * battle object's collision data. */
-static void clear_object_collision_result(u32 battle_object) {
-    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
-    ST32(collision_data + oCollisionData_LastHitObjectPtr, 0);
-    ST32(collision_data + 0x4C, 0);
+static void clear_object_collision_result(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
+    collision_data->LastHitObjectPtr = 0;
+    ST32((u32)(uintptr_t)collision_data + 0x4C, 0);
 }
 
 /* battle_ClearObjectCollisionResult_801A5E2(r5 = battle object) -> no outputs */
@@ -4401,10 +4421,11 @@ Next battle_setObjectInvisible(void) {
 /* ── battle_resetFlashingInvisTimer_801A67E ── */
 /* Clears the flashing/invisibility timer in a battle object's collision data.
  * Returns the collision data pointer (the original leaves r3 holding it). */
-static u32 clear_flashing_invis_timer(u32 battle_object) {
-    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
-    ST16(collision_data + oCollisionData_FlashingInvisTimer, 0);
-    return collision_data;
+static u32 clear_flashing_invis_timer(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
+    collision_data->FlashingInvisTimer = 0;
+    return (u32)(uintptr_t)collision_data;
 }
 
 /* battle_resetFlashingInvisTimer_801A67E(r5 = battle object) -> r3 = collision data */
@@ -4731,12 +4752,13 @@ Next battle_installBarrier(void) {
 /* ── battle_clearAIDataAndBarrier_801A7F4 ── */
 /* Clear the subordinate-object pointer in the battle object's AI data, then
  * clear its barrier flag in the collision data. Writes only the two fields. */
-void clear_AI_data_and_barrier(u32 battleObject) {
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
-    ST32(aiData + oAIData_SubordinateObjectPtr, 0);
+void clear_AI_data_and_barrier(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
+    aiData->SubordinateObjectPtr = 0;
 
-    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
-    ST8(collisionData + oCollisionData_Barrier, 0);
+    CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
+    collisionData->Barrier = 0;
 }
 
 /* battle_clearAIDataAndBarrier_801A7F4(r5 = battle object) -> nothing */

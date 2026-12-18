@@ -314,8 +314,9 @@ Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
 /* ── mysteryData_getFlagEntryAddr_809FADE ── */
 /* Address of the entry for index (index - 0x1400, 2 bytes each) in the table
  * whose pointer is stored at toolkit + oToolkit_Unk2004348_Ptr. */
-u32 table_entry_address(u32 index, u32 toolkit) {
-    u32 table_base = LD32(toolkit + oToolkit_Unk2004348_Ptr);
+u32 table_entry_address(u32 index, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 table_base = toolkit->Unk2004348_Ptr;
     u32 entry_offset = (index - 0x1400) * 2;
     return table_base + entry_offset;
 }
@@ -916,11 +917,11 @@ Next mysteryData_rollGoldMysteryData_809FD70(void) {
  * The original's pop {r4-r7,pc} restores r4 and r6 from the stack, so both
  * leave this routine with the values they had on entry. Nothing is returned. */
 static void record_write_u16_if_id_matches(u32 id_low, u32 id_high, u32 value) {
-    u32 record = A_byte_2000210;
+    S2000210 *record = G(S2000210, A_byte_2000210);
     u32 key = id_low | (id_high << 8);
 
-    if (key == LD16(record + 4))
-        ST16(record + 6, value);
+    if (key == record->Unk_04)
+        record->Unk_06 = value;
 }
 
 /* record_writeU16IfIdMatches_809FDCE(r0 = id_low, r1 = id_high, r2 = value).
@@ -1017,7 +1018,7 @@ Next rollInternetMysteryData_809FDE0(void) {
 /* Bump a counter when the id matches the halfword at byte_2000210 + 6.
  * Returns count + 1 if id equals that halfword, else count unchanged. */
 u32 bump_if_matches_slot(u32 count, u32 id) {
-    u32 slot_id = LD16(A_byte_2000210 + 6);
+    u32 slot_id = byte_2000210.Unk_06;
     if (id != slot_id)
         return count;
     return count + 1;
@@ -1045,15 +1046,15 @@ typedef struct {
  * record's byte in r3. Otherwise return r3 and r4 unchanged. */
 static GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 r3, u32 r4) {
     GoldMysteryLookup out = { r3, r4 };
-    u32 record = A_byte_2000210;
+    S2000210 *record = G(S2000210, A_byte_2000210);
 
-    if (id != LD16(record + 6))
+    if (id != record->Unk_06)
         return out;
 
-    u32 entry_index = LD8(record + 3);
+    u32 entry_index = record->Unk_03;
     u32 entry = A_GoldMysteryDataEntries + entry_index * GOLD_MYSTERY_ENTRY_SIZE;
     out.r4 = LD32(entry + GOLD_MYSTERY_ENTRY_DATA_OFFSET);
-    out.r3 = LD8(record + 2);
+    out.r3 = record->Unk_02;
     return out;
 }
 

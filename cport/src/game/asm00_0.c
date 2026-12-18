@@ -1038,7 +1038,7 @@ typedef struct {
 
 static GfxQueueResult queue_gfx_transfer(u32 src, u32 dest, u32 size, u32 copy_type) {
     GfxQueueResult result;
-    u32 count = LD32(A_eGfxTransferQueueCount);
+    u32 count = eGfxTransferQueueCount;
 
     if ((s32)count >= GFX_QUEUE_CAPACITY) {
         /* Queue full: write nothing. r3 is the counter's address. The last flag setter
@@ -1051,8 +1051,8 @@ static GfxQueueResult queue_gfx_transfer(u32 src, u32 dest, u32 size, u32 copy_t
 
     /* Claim the next free entry, then bump the count. */
     u32 entry = A_fiveWordArr200B4B0 + count * GFX_QUEUE_ENTRY_SIZE_QueueWordAlignedGFXTransfer;
-    u32 fill_word = LD32(A_dword_8000AFC + copy_type * 4);
-    ST32(A_eGfxTransferQueueCount, count + 1);
+    u32 fill_word = dword_8000AFC[copy_type];
+    eGfxTransferQueueCount = count + 1;
     ST32(entry + 0x0, src);
     ST32(entry + 0x4, dest);
     ST32(entry + 0x8, size);
@@ -1362,7 +1362,7 @@ static BcdResult bcd_convert(u32 value, u32 passthrough_a, u32 passthrough_b) {
     u32 divisor = 0;
     for (u32 i = 0; i < 8; i++) {
         digits <<= 4;
-        divisor = LD32(A_off_8000C34 + 4 * i);
+        divisor = off_8000C34[i];
         u32 count = 0;
         while ((s32)(remainder - divisor) >= 0) {
             remainder -= divisor;

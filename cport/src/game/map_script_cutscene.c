@@ -1059,7 +1059,7 @@ Next MapScriptCmd_jump_if_in_pet_menu(void) {
 
 /* ── MapScriptCutsceneCmd_set_screen_fade ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade;
+typedef struct { u32 value, cursor; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(u32 r6, u32 r7) {
     R6 = r6;
@@ -1068,7 +1068,7 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade){ R4, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result;
+typedef struct { u32 speedAfter, scratchA, scratchB, varsAfter; } call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
@@ -1078,53 +1078,63 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
 }
 
 /* Map script command: start a screen fade.
- * The first argument byte is either an index into the script (the two
- * arguments are then the bytes at index and index+1), or 0xFF, in which
- * case the two arguments are read as literals. Advances the script cursor. */
+ * The first argument byte is either an index into the script variables (the
+ * fade id and speed are then the bytes at index and index+1), or 0xFF, in
+ * which case both are read as literals. Advances the script cursor. */
 #define SCREEN_FADE_IMMEDIATE 0xFF
 
+enum {
+    SCREEN_FADE_ARG_VAR_INDEX = 1,  /* script offset of the variable index */
+    SCREEN_FADE_ARG_FADE_ID = 2,    /* script offset of the literal fade id */
+    SCREEN_FADE_ARG_SPEED = 3,      /* script offset of the literal fade speed */
+    SCREEN_FADE_CMD_SIZE = 4        /* bytes the cursor advances past */
+};
+
 typedef struct {
-    u32 index;   /* final value of the script read index (r4) */
-    u32 cursor;  /* script cursor after the command (r7) */
+    u32 lastByte;  /* final variable index, or the literal speed */
+    u32 cursor;    /* script cursor after the command */
 } ScreenFadeCmdResult;
 
-static ScreenFadeCmdResult run_screen_fade_cmd(u32 scriptBase, u32 cursor) {
+static ScreenFadeCmdResult run_screen_fade_cmd(const u8 *scriptVars, u32 cursor) {
     ScreenFadeCmdResult out;
-    u32 arg0, arg1, index;
+    u32 fadeId, fadeSpeed, lastByte;
 
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade first = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(1, cursor);
-    index = first.r4;
-    cursor = first.r7;
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade selector =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(SCREEN_FADE_ARG_VAR_INDEX, cursor);
+    lastByte = selector.value;
+    cursor = selector.cursor;
 
-    if (index != SCREEN_FADE_IMMEDIATE) {
-        /* Arguments live in the script at the given index. */
-        arg0 = LD8(scriptBase + index);
-        index = index + 1;
-        arg1 = LD8(scriptBase + index);
+    if (lastByte != SCREEN_FADE_IMMEDIATE) {
+        /* Fade id and speed come from two consecutive script variables. */
+        fadeId = scriptVars[lastByte];
+        lastByte++;
+        fadeSpeed = scriptVars[lastByte];
     } else {
-        /* Arguments follow as literal bytes. */
-        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade second = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(2, cursor);
-        arg0 = second.r4;
-        cursor = second.r7;
+        /* Fade id and speed follow as literal bytes. */
+        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade idRead =
+            call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(SCREEN_FADE_ARG_FADE_ID, cursor);
+        fadeId = idRead.value;
+        cursor = idRead.cursor;
 
-        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade third = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(3, cursor);
-        arg1 = third.r4;
-        cursor = third.r7;
-        index = arg1;  /* r4 still holds the last literal read */
+        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade speedRead =
+            call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(SCREEN_FADE_ARG_SPEED, cursor);
+        fadeSpeed = speedRead.value;
+        cursor = speedRead.cursor;
+        lastByte = fadeSpeed;  /* the last literal read is left as the result */
     }
 
-    call_SetScreenFade(arg0, arg1);
-    cursor = cursor + 4;
+    call_SetScreenFade(fadeId, fadeSpeed);
+    cursor += SCREEN_FADE_CMD_SIZE;
 
-    out.index = index;
+    out.lastByte = lastByte;
     out.cursor = cursor;
     return out;
 }
 
 /* MapScriptCutsceneCmd_set_screen_fade: 08035D6A-08035D98 THUMB */
 Next MapScriptCutsceneCmd_set_screen_fade(void) {
-    ScreenFadeCmdResult cmd = run_screen_fade_cmd(R5, R7);
-    R4 = cmd.index;
+    ScreenFadeCmdResult cmd = run_screen_fade_cmd(G(u8, R5), R7);
+    R4 = cmd.lastByte;
     R7 = cmd.cursor;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
@@ -2217,26 +2227,27 @@ typedef struct {
     u32 mapNumber;
 } MapIds;
 
-static MapIds play_map_music_for_event(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 musicState = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
-    u32 subArea = LD8(gameState + oGameState_MapSubArea);
-    u32 entry = LD32(A_off_80360E4 + (subArea << 2));
+static MapIds play_map_music_for_event(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = toolkit->GameStatePtr;
+    S2001c04 *musicState = toolkit->S2001c04_Ptr;
+    u32 mapGroup = gameState->MapGroup;
+    u32 mapNumber = gameState->MapNumber;
+    u32 subArea = gameState->MapSubArea;
+    u32 entry = off_80360E4[subArea];
 
     MapIds ids = { mapGroup, mapNumber };
 
     while (LD8(entry) != MAP_MUSIC_TABLE_END) {
         if (LD8(entry) == mapGroup) {
             u32 numberTable = LD32(entry + 4);
-            ST8(musicState + oS2001c04_MapMusic, LD8(numberTable + mapNumber));
+            musicState->MapMusic = LD8(numberTable + mapNumber);
             return ids;
         }
         entry += 8;
     }
 
-    ST8(musicState + oS2001c04_MapMusic, MAP_MUSIC_DEFAULT);
+    musicState->MapMusic = MAP_MUSIC_DEFAULT;
     return ids;
 }
 
@@ -2601,10 +2612,11 @@ static inline call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCamer
 /* Points the camera at the overworld player's coordinates.
  * Takes the toolkit pointer (r10) and returns the coords pointer,
  * which the original leaves in r1 across the call to camera_writeUnk03_14_80301b2. */
-u32 focus_camera_on_player_coords(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    u32 coords = player + oOWPlayerObject_Coords;
+u32 focus_camera_on_player_coords(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+    u32 coords = (u32)(uintptr_t)player + oOWPlayerObject_Coords;
 
     call_camera_writeUnk03_14_80301b2_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(1, coords);   /* 1 is the original's first argument */
     return coords;
@@ -4426,7 +4438,7 @@ Next CutsceneCmd_set_var(void) {
 
 /* ── CutsceneCmd_run_text_script ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_run_text_script;
+typedef struct { u32 operand, script_pos; } call_ReadMapScriptByte_result_CutsceneCmd_run_text_script;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_run_text_script call_ReadMapScriptByte_CutsceneCmd_run_text_script(u32 r6, u32 r7) {
     R6 = r6;
@@ -4435,7 +4447,7 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_run_text_script call_Rea
     return (call_ReadMapScriptByte_result_CutsceneCmd_run_text_script){ R4, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result;
+typedef struct { u32 leftover_a, leftover_b, leftover_c, operand, cutscene, leftover_d, script_pos; } call_chatbox_runScript_result;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
 static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
     R0 = r0;
@@ -4450,28 +4462,45 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
  * it is an offset into the cutscene's data where the text script index is stored
  * (2-byte command). If it is the marker, the next operand is the script index
  * itself (3-byte command). Runs the text script from the cutscene's text archive
- * and returns the advanced script position. */
+ * and returns the advanced script position. The last operand read from the
+ * script is handed back through last_operand. */
 #define TEXT_SCRIPT_OPERAND_INDIRECT 0xFF
 
-static u32 cutscene_run_text_script(u32 cutscene, u32 script_pos) {
-    call_ReadMapScriptByte_result_CutsceneCmd_run_text_script first = call_ReadMapScriptByte_CutsceneCmd_run_text_script(1, script_pos);
+enum {
+    TEXT_SCRIPT_SOURCE_OPERAND = 1,   /* command byte holding the data offset or the marker */
+    TEXT_SCRIPT_INDEX_OPERAND = 2,    /* command byte holding the immediate script index */
+    TEXT_SCRIPT_SHORT_CMD_SIZE = 2,
+    TEXT_SCRIPT_LONG_CMD_SIZE = 3
+};
 
-    if (first.r4 != TEXT_SCRIPT_OPERAND_INDIRECT) {
-        u32 archive = LD32(cutscene + oCutsceneState_TextArchivePtr);
-        u8 script_idx = LD8(cutscene + first.r4);
+static u32 cutscene_run_text_script(CutsceneState *cutscene, u32 script_pos, u32 *last_operand) {
+    call_ReadMapScriptByte_result_CutsceneCmd_run_text_script source =
+        call_ReadMapScriptByte_CutsceneCmd_run_text_script(TEXT_SCRIPT_SOURCE_OPERAND, script_pos);
+
+    if (source.operand != TEXT_SCRIPT_OPERAND_INDIRECT) {
+        /* the operand picks which byte of the cutscene state holds the script index */
+        const u8 *cutscene_bytes = (const u8 *)cutscene;
+        u32 archive = cutscene->TextArchivePtr;
+        u8 script_idx = cutscene_bytes[source.operand];
         call_chatbox_runScript_result run = call_chatbox_runScript(archive, script_idx);
-        return run.r7 + 2;
+        *last_operand = source.operand;
+        return run.script_pos + TEXT_SCRIPT_SHORT_CMD_SIZE;
     }
 
-    call_ReadMapScriptByte_result_CutsceneCmd_run_text_script second = call_ReadMapScriptByte_CutsceneCmd_run_text_script(2, first.r7);
-    u32 archive = LD32(cutscene + oCutsceneState_TextArchivePtr);
-    call_chatbox_runScript_result run = call_chatbox_runScript(archive, second.r4);
-    return run.r7 + 3;
+    call_ReadMapScriptByte_result_CutsceneCmd_run_text_script immediate =
+        call_ReadMapScriptByte_CutsceneCmd_run_text_script(TEXT_SCRIPT_INDEX_OPERAND, source.script_pos);
+    u32 archive = cutscene->TextArchivePtr;
+    call_chatbox_runScript_result run = call_chatbox_runScript(archive, immediate.operand);
+    *last_operand = immediate.operand;
+    return run.script_pos + TEXT_SCRIPT_LONG_CMD_SIZE;
 }
 
-/* r5 = cutscene state, r7 = script position -> r7 advanced; N/Z set to 1 (result of mov r0, #1) */
+/* r5 = cutscene state, r7 = script position -> r7 advanced, r4 = last script operand read;
+ * N/Z set to 1 (result of mov r0, #1) */
 Next CutsceneCmd_run_text_script(void) {
-    R7 = cutscene_run_text_script(R5, R7);
+    u32 last_operand;
+    R7 = cutscene_run_text_script(G(CutsceneState, R5), R7, &last_operand);
+    R4 = last_operand;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

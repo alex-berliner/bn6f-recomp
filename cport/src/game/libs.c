@@ -614,7 +614,7 @@ Next rfu_vblankTrampoline_814692C(void) {
 /* Returns 1 when the comms state byte is 0 or 1, else 0.
  * The state byte is read through the pointer stored at dword_2010CC0. */
 static u32 is_comms_busy(void) {
-    u32 state_ptr = LD32(A_dword_2010CC0);
+    u32 state_ptr = dword_2010CC0;
     u8 state = LD8(state_ptr);
     return state <= 1 ? 1 : 0;
 }
@@ -685,38 +685,36 @@ static RfuInitResult rfu_initialize(u32 workArea, u32 sizeArg, u32 interruptTabl
         return (RfuInitResult){ RFU_INIT_ERR_SIZE, size, requiredSize };
 
     /* Carve the work area into its parts and record their addresses. */
-    ST32(A_dword_2010CC0, workArea);
-    ST32(A_dword_2010CC4, workArea + RFU_LINK_STATUS_OFFSET);
-    ST32(A_dword_2010CC8, workArea + RFU_STATIC_OFFSET);
-    ST32(A_rfuConnectionSlots, workArea + RFU_SLOT_STATUS_OFFSET);
-    ST32(A_off_2010CA0, workArea + RFU_NI_DATA_OFFSET);
+    dword_2010CC0 = workArea;
+    dword_2010CC4 = workArea + RFU_LINK_STATUS_OFFSET;
+    dword_2010CC8 = workArea + RFU_STATIC_OFFSET;
+    rfuConnectionSlots[0] = workArea + RFU_SLOT_STATUS_OFFSET;
+    off_2010CA0[0] = workArea + RFU_NI_DATA_OFFSET;
     for (slot = 1; slot < RFU_SLOT_COUNT_rfu_initializeAPI; slot++) {
-        ST32(A_rfuConnectionSlots + slot * 4,
-             LD32(A_rfuConnectionSlots + (slot - 1) * 4) + RFU_SLOT_STATUS_SIZE);
-        ST32(A_off_2010CA0 + slot * 4,
-             LD32(A_off_2010CA0 + (slot - 1) * 4) + RFU_NI_DATA_SIZE);
+        rfuConnectionSlots[slot] = rfuConnectionSlots[(slot - 1)] + RFU_SLOT_STATUS_SIZE;
+        off_2010CA0[slot] = off_2010CA0[(slot - 1)] + RFU_NI_DATA_SIZE;
     }
 
     /* The low-level (STWI) driver's buffer follows the last slot's data. */
-    stwiBuffer = LD32(A_dword_2010CAC) + RFU_NI_DATA_SIZE;
-    ST32(LD32(A_dword_2010CC8) + 0xDC, stwiBuffer);
+    stwiBuffer = dword_2010CAC + RFU_NI_DATA_SIZE;
+    ST32(dword_2010CC8 + 0xDC, stwiBuffer);
     call_STWI_init_all(stwiBuffer, interruptTable, copyInterrupt);
     call_rfu_STC_clearAPIVariables();
 
     for (slot = 0; slot < RFU_SLOT_COUNT_rfu_initializeAPI; slot++) {
-        u32 slotStatus = LD32(A_rfuConnectionSlots + slot * 4);
+        u32 slotStatus = rfuConnectionSlots[slot];
         u32 niData;
 
         ST32(slotStatus + 0x68, 0);
         ST32(slotStatus + 0x6C, 0);
-        niData = LD32(A_off_2010CA0 + slot * 4);
+        niData = off_2010CA0[slot];
         ST32(niData + 0x14, 0);
         ST32(niData + 0x18, 0);
     }
 
     /* Copy the Thumb routine rfu_STC_fastCopy into RAM (it ends where the next function begins). */
     source = (A_rfu_STC_fastCopy + 1) & ~1u;
-    dest = LD32(A_dword_2010CC8) + 8;
+    dest = dword_2010CC8 + 8;
     halfwords = ((A_rfu_REQ_changeMasterSlave + 1) - (A_rfu_STC_fastCopy + 1)) >> 1;
     while (halfwords-- != 0) {
         ST16(dest, LD16(source));
@@ -725,7 +723,7 @@ static RfuInitResult rfu_initialize(u32 workArea, u32 sizeArg, u32 interruptTabl
     }
 
     /* Store a Thumb function pointer to the RAM copy. */
-    fixedArea = LD32(A_dword_2010CC8);
+    fixedArea = dword_2010CC8;
     ST32(fixedArea + 4, fixedArea + 9);
 
     return (RfuInitResult){ RFU_INIT_OK, A_dword_2010CC8, 0xFFFF };
@@ -1067,7 +1065,7 @@ Next rfu_clearAllSlot(void) {
 #define RFU_SLOT_COUNT      4
 
 static u32 check_comm_fail_counters(u32 r12_in) {
-    u32 status = LD32(A_dword_2010CC0);
+    u32 status = dword_2010CC0;
     u32 status_mask_a = LD8(status + RFU_STATUS_MASK_A);
     u32 status_mask_b = LD8(status + RFU_STATUS_MASK_B);
 
@@ -1078,7 +1076,7 @@ static u32 check_comm_fail_counters(u32 r12_in) {
     u32 saved_ime = LD16(A_InterruptMasterEnableRegister);
     ST16(A_InterruptMasterEnableRegister, 0);
 
-    u32 link = LD32(A_dword_2010CC4);
+    u32 link = dword_2010CC4;
     u32 link_flags = LD8(link + RFU_LINK_FLAGS);
     u32 link_flags_high = link_flags >> 4;
 
@@ -1086,12 +1084,12 @@ static u32 check_comm_fail_counters(u32 r12_in) {
         u32 bit = 1u << i;
 
         if ((status_mask_a & bit) != 0 && (link_flags & bit) == 0) {
-            u32 slot = LD32(A_rfuConnectionSlots + 4 * i);
+            u32 slot = rfuConnectionSlots[i];
             ST16(slot + RFU_SLOT_FAIL_A, LD16(slot + RFU_SLOT_FAIL_A) + 1);
         }
 
         if ((status_mask_b & bit) != 0 && (link_flags_high & bit) == 0) {
-            u32 slot = LD32(A_rfuConnectionSlots + 4 * i);
+            u32 slot = rfuConnectionSlots[i];
             ST16(slot + RFU_SLOT_FAIL_B, LD16(slot + RFU_SLOT_FAIL_B) + 1);
         }
     }
@@ -1283,7 +1281,7 @@ Next STWI_init_Callback_S(void) {
 #define oSTWIWork_Callback 0x18
 
 void stwi_set_callback(u32 callback) {
-    u32 work = LD32(A_pSTWIWork);
+    u32 work = pSTWIWork;
     ST32(work + oSTWIWork_Callback, callback);
 }
 
@@ -1299,7 +1297,7 @@ Next STWI_set_Callback_M(void) {
 
 /* Register the callback the wireless (STWI) driver invokes when a send completes. */
 void set_stwi_callback(u32 callback) {
-    u32 work = LD32(A_pSTWIWork);   /* pSTWIWork holds a pointer to the driver's work struct */
+    u32 work = pSTWIWork;   /* pSTWIWork holds a pointer to the driver's work struct */
     ST32(work + STWI_WORK_CALLBACK_S, callback);
 }
 
@@ -1316,7 +1314,7 @@ Next STWI_set_Callback_S(void) {
 
 /* Store callback_id at +0x20 of the struct that pSTWIWork points to. */
 static void set_STWI_callback_id(u32 callback_id) {
-    u32 stwi_work = LD32(A_pSTWIWork);   /* load the work-struct pointer */
+    u32 stwi_work = pSTWIWork;   /* load the work-struct pointer */
     ST32(stwi_work + 0x20, callback_id); /* +0x20: callback ID field */
 }
 

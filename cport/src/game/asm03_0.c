@@ -2501,7 +2501,7 @@ Next chatbox_dispatchStateHandler_802728C(void) {
 static void battle_loadObjTableEntryAndSetState4(u32 obj) {
     u32 table_index = LD8(obj + 0xC);
     u32 table_offset = table_index << 2;
-    u32 entry = LD32(A_off_8027BEC + table_offset);
+    u32 entry = off_8027BEC[table_offset / sizeof(*off_8027BEC)];
 
     ST32(obj + 0x40, entry);
     ST16(obj + 2, 4);
@@ -2777,7 +2777,7 @@ Next battleObject_dispatchModeHandler_80273A4(void) {
  * in the object. Also sets the object's state field (offset 2) to 4. */
 static void battle_object_select_handler_by_mode(u32 object) {
     u8 mode = LD8(object + 0xC);
-    u32 handler = LD32(A_off_8027C84 + (u32)mode * 4);
+    u32 handler = off_8027C84[mode];
 
     ST32(object + 0x40, handler);
     ST16(object + 2, 4);

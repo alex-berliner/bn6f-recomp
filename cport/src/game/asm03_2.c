@@ -1664,25 +1664,26 @@ static inline void call_ZeroFillByWord_reqBBS_initRequestWorkArea_8046CC8(u32 r0
 #define REQ_TABLE_STRIDE   0x10   /* bytes per entry in the request data table */
 
 /* Clears the request work area, then records the request index, its data-table
- * entry and the text-offset table. Copies the current map group into the game
- * state's last-map-group field. Returns the data table base, which the original
- * leaves in r2. */
-static u32 init_request_work_area(u32 request_index, u32 toolkit) {
+ * entry and the text-offset table. Copies the current map into the game state's
+ * last-map fields for the return trip. Returns the data table base, which is
+ * an output of the original. */
+static u32 init_request_work_area(u32 request_index) {
     call_ZeroFillByWord_reqBBS_initRequestWorkArea_8046CC8(A_byte_2011C10, REQ_WORK_AREA_SIZE);
 
-    ST8(A_byte_2011C14, request_index);
-    ST32(A_dword_2011C2C, A_dword_8046B98 + request_index * REQ_TABLE_STRIDE);
-    ST32(A_dword_2011C34, A_reqBBS_requestInfo_textOffsets);
+    byte_2011C14 = request_index;
+    dword_2011C2C = A_dword_8046B98 + request_index * REQ_TABLE_STRIDE;
+    dword_2011C34 = A_reqBBS_requestInfo_textOffsets;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST16(game_state + oGameState_LastMapGroup, LD16(game_state + oGameState_MapGroup));
+    GameState *game_state = eToolkit.GameStatePtr;
+    /* one halfword copy: the map group together with the byte that follows it */
+    *(u16 *)&game_state->LastMapGroup = *(u16 *)&game_state->MapGroup;
 
     return A_dword_8046B98;
 }
 
 /* reqBBS_initRequestWorkArea_8046CC8(r0 = request index, r10 = toolkit) -> r2 */
 Next reqBBS_initRequestWorkArea_8046CC8(void) {
-    R2 = init_request_work_area(R0, R10);
+    R2 = init_request_work_area(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4034,8 +4035,7 @@ static void move_selection(u32 menu, u32 mode, u16 held) {
     }
 }
 
-static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, Toolkit *toolkit) {
     NavState s = {menu, r2};
     u32 mode;
     Joypad *joypad;
@@ -4082,7 +4082,7 @@ static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, u32 toolkit_addr) {
 
 Next battleMenu_navigate_8047950(void) {
     /* Thin adapter: r5 is the menu pointer, r2 and r3 are inputs, r10 is the toolkit. */
-    R5 = battle_menu_navigate(R5, R2, R3, R10);
+    R5 = battle_menu_navigate(R5, R2, R3, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4613,8 +4613,8 @@ Next copy_table_80469F0_to_202F800_8047CEC(void) {
  * Note: the original pushes/pops r4-r7, so r4-r6 and r7 are left exactly as
  * they came in; only r0 carries the result (r1 and the flags are scratch). */
 static u32 battle_cell_address(void) {
-    u32 column = LD16(A_word_2011C24);
-    u32 row = LD16(A_word_2011C28);
+    u32 column = word_2011C24;
+    u32 row = word_2011C28;
     return (column + row) * 8 + A_byte_2019A00;
 }
 
@@ -4771,9 +4771,10 @@ static void copy_shop_item_entry(u32 src, u32 dst) {
 
 /* Walk all 0xE80 bytes of the item table in 8-byte entries (462 slots) and
  * copy each in-use entry into the toolkit's shop data buffer. */
-static void shop_copyItemTableToShopData(u32 toolkit) {
+static void shop_copyItemTableToShopData(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 src = A_byte_8047DA0;
-    u32 dst = LD32(toolkit + oToolkit_ShopDataPtr);
+    u32 dst = toolkit->ShopDataPtr;
 
     for (s32 remaining = 0xE80; remaining >= 8; remaining -= 8) {
         copy_shop_item_entry(src, dst);
@@ -9125,7 +9126,7 @@ Next submenu_clampListScrollWindow_804ADB0(void) {
  * (presumably the "empty / none" value). */
 void reset_s2001c04_slots(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
+    S2001c04 *state = toolkit->S2001c04_Ptr;
 
     ST8(state + 0, 0xFF);
     ST8((uintptr_t)state + 2, 0xFF);
@@ -9608,12 +9609,16 @@ Next chipTraderRollReward(void) {
 
 /* ── chipTraderWeightedRandomMaybe_804BD7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_GetRNG_result_chipTraderWeightedRandomMaybe_804BD7C;
+typedef struct { u32 value, scratch; } call_GetRNG_result_chipTraderWeightedRandomMaybe_804BD7C;
 /* register form: generated wrapper: GetRNG has no typed C interface yet */
 static inline call_GetRNG_result_chipTraderWeightedRandomMaybe_804BD7C call_GetRNG_chipTraderWeightedRandomMaybe_804BD7C(void) {
     GUEST_CALL(GetRNG);
     return (call_GetRNG_result_chipTraderWeightedRandomMaybe_804BD7C){ R0, R2 };
 }
+
+enum {
+    TRADER_RANDOM_MASK = 0x3FF  /* only the low 10 bits of the random value are used */
+};
 
 typedef struct {
     u32 index;   /* chosen entry of the weight table */
@@ -9630,27 +9635,26 @@ static u32 bios_mod_chipTraderWeightedRandomMaybe_804BD7C(u32 numerator, u32 den
 
 /* Chip Trader: pick a random index from a table of `count` byte weights,
  * each entry being chosen in proportion to its weight. */
-static WeightedPick pick_weighted_random(u32 weights, u32 count) {
-    u32 random = call_GetRNG_chipTraderWeightedRandomMaybe_804BD7C().r0 & 0x3FF;
+static WeightedPick pick_weighted_random(const u8 *weights, u32 count) {
+    u32 random = call_GetRNG_chipTraderWeightedRandomMaybe_804BD7C().value & TRADER_RANDOM_MASK;
 
     /* Add up all the weights, from the last entry down to the first. */
     u32 total = 0;
     s32 i = count - 1;
     do {
-        total += LD8(weights + i);
-        i--;
-    } while (i >= 0);
+        total += weights[i];
+    } while (--i >= 0);
 
-    u32 roll = bios_mod_chipTraderWeightedRandomMaybe_804BD7C(random, total);
+    s32 roll = bios_mod_chipTraderWeightedRandomMaybe_804BD7C(random, total);
 
     /* Take the first entry at which the running sum reaches the roll. */
     WeightedPick pick;
-    u32 running = 0;
+    s32 running = 0;
     pick.index = 0;
     for (;;) {
-        pick.weight = LD8(weights + pick.index);
+        pick.weight = weights[pick.index];
         running += pick.weight;
-        if ((s32)running >= (s32)roll)
+        if (running >= roll)
             break;
         pick.index++;
     }
@@ -9660,7 +9664,7 @@ static WeightedPick pick_weighted_random(u32 weights, u32 count) {
 /* chipTraderWeightedRandomMaybe_804BD7C(r0 = weight table, r1 = entry count)
  * -> r0 = chosen index, r3 = its weight */
 Next chipTraderWeightedRandomMaybe_804BD7C(void) {
-    WeightedPick pick = pick_weighted_random(R0, R1);
+    WeightedPick pick = pick_weighted_random(G(u8, R0), R1);
     R0 = pick.index;
     R3 = pick.weight;
     RETURN_TO_CALLER();

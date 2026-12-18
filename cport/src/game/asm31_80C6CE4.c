@@ -22538,38 +22538,37 @@ static inline call_object_highlightCurrentCollisionPanels_result_sub_80CC6E8 cal
 /* Move a wave-flying battle object by one frame: it advances horizontally at its X velocity
  * while its Y position swings around a base line following a sine wave.
  * Once it leaves the field, its collision region is cleared and it is set to be destroyed. */
-static void update_wave_flight(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 phaseStep = LD32(obj_addr + (oBattleObject_ExtraVars + 8));
+static void update_wave_flight(BattleObject *obj) {
+    u32 phaseStep = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8));
     obj->Timer2 = obj->Timer2 + phaseStep;
 
-    ST32(obj_addr + oBattleObject_X,
-         LD32(obj_addr + oBattleObject_X) + obj->XVelocity);
+    ST32((u32)(uintptr_t)obj + oBattleObject_X,
+         LD32((u32)(uintptr_t)obj + oBattleObject_X) + obj->XVelocity);
 
     /* The high byte of the phase timer is the angle into the sine table. */
     u32 angle = obj->Timer2 >> 8;
     u32 sine = LDS16(A_math_sinTable + angle * 2);
-    u32 baseY = LD32(obj_addr + (oBattleObject_ExtraVars + 0xC));
-    ST32(obj_addr + oBattleObject_Y, ((sine * WAVE_AMPLITUDE) << 8) + baseY);
+    u32 baseY = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0xC));
+    ST32((u32)(uintptr_t)obj + oBattleObject_Y, ((sine * WAVE_AMPLITUDE) << 8) + baseY);
 
-    call_object_setPanelsFromCoordinates_sub_80CC6E8(obj_addr);
-    call_object_updateCollisionPanels_sub_80CC6E8(obj_addr);
+    call_object_setPanelsFromCoordinates_sub_80CC6E8((u32)(uintptr_t)obj);
+    call_object_updateCollisionPanels_sub_80CC6E8((u32)(uintptr_t)obj);
 
     u32 panelX = obj->PanelX;
     if (panelX < FIRST_PANEL_COLUMN || panelX > LAST_PANEL_COLUMN_sub_80CC6E8) {
-        call_object_clearCollisionRegion_sub_80CC6E8(obj_addr);
+        call_object_clearCollisionRegion_sub_80CC6E8((u32)(uintptr_t)obj);
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
 
     /* r0-r3 and the flags returned to the caller are the ones this call leaves behind. */
-    call_object_highlightCurrentCollisionPanels_sub_80CC6E8(obj_addr);
+    call_object_highlightCurrentCollisionPanels_sub_80CC6E8((u32)(uintptr_t)obj);
 }
 
 /* battleObject_advanceWaveFlightFrame_80CC6E8(r5 = battle object); r4 and r6 are preserved across the panel routines. */
 Next battleObject_advanceWaveFlightFrame_80CC6E8(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    update_wave_flight(R5);
+    update_wave_flight(G(BattleObject, R5));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
@@ -67966,13 +67965,12 @@ typedef struct {
 
 /* Put a battle object into its recoverable phase: switch animation, update the
  * linked data's state, start the phase timer and select the new phase. */
-static RecoverablePhaseResult init_recoverable_phase(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static RecoverablePhaseResult init_recoverable_phase(BattleObject *object) {
     RecoverablePhaseResult result = { RECOVERABLE_PHASE, RECOVERABLE_LINKED_STATE };
 
     object->CurAnim = RECOVERABLE_ANIM;
 
-    u32 linked_data = LD32(object_addr + (oBattleObject_ExtraVars + 8));
+    u32 linked_data = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 8));
     ST8(linked_data + LINKED_STATE_OFFSET, RECOVERABLE_LINKED_STATE);
 
     object->Timer2 = RECOVERABLE_TIMER;
@@ -67984,7 +67982,7 @@ static RecoverablePhaseResult init_recoverable_phase(u32 object_addr) {
 
 /* battleObjectInitRecoverablePhase(r5 = battle object) -> r0, r1, nz */
 Next battleObjectInitRecoverablePhase(void) {
-    RecoverablePhaseResult result = init_recoverable_phase(R5);
+    RecoverablePhaseResult result = init_recoverable_phase(G(BattleObject, R5));
     R0 = result.phase;
     R1 = result.linked_state;
     SET_FLAGS_NZ(R0);
@@ -75966,27 +75964,27 @@ static inline call_object_clearCollisionRegion_result_battle_objectLingerThenDes
  * to the destroy state.
  * Returns the new r1: the clear-collision call's r1 on the first frame,
  * otherwise the value passed in (the original leaves r1 alone on that path). */
-static u32 lingering_phase(u32 obj, u32 toolkit, u32 r1_in) {
+static u32 lingering_phase(u32 obj_addr, u32 toolkit_addr, u32 r1_in) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 r1_out = r1_in;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-        ST16(battle_state + oBattleState_Reward2Bonus,
-             LD16(obj + oBattleObject_Param1));
-        ST8(obj + oBattleObject_CurAnim, 1);
-        ST16(obj + oBattleObject_Timer, BATTLE_OBJECT_TIMER_TIMED_DESTROY_DELAY);
-        r1_out = call_object_clearCollisionRegion_battle_objectLingerThenDestroyPhase_80DA974(obj).r1;
-        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+    if (obj->PhaseInitialized == 0) {
+        BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+        battle_state->Reward2Bonus = LD16(obj_addr + oBattleObject_Param1);
+        obj->CurAnim = 1;
+        obj->Timer = BATTLE_OBJECT_TIMER_TIMED_DESTROY_DELAY;
+        r1_out = call_object_clearCollisionRegion_battle_objectLingerThenDestroyPhase_80DA974(obj_addr).r1;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
     /* Count down in 32-bit signed arithmetic, as the original's flags do:
      * a timer of 0 becomes -1 and ends the phase. */
     {
-        s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
-        ST16(obj + oBattleObject_Timer, (u16)timer);
+        s32 timer = (s32)obj->Timer - 1;
+        obj->Timer = (u16)timer;
         if (timer <= 0)
-            ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
-                 CUR_STATE_DESTROY);
+            obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
 
     return r1_out;
@@ -76021,10 +76019,10 @@ static u32 spawn_type_a9_object_at_panel(u32 panel_x, u32 panel_y, u32 element, 
     if (object == 0)
         return object;
 
-    ST8(object + oBattleObject_PanelX, panel_x);
-    ST8(object + oBattleObject_PanelY, panel_y);
-    ST8(object + oBattleObject_Element, element);
-    ST8(object + oObjectHeader_Flags, LD8(object + oObjectHeader_Flags) | 0x14);
+    G(BattleObject, object)->PanelX = panel_x;
+    G(BattleObject, object)->PanelY = panel_y;
+    G(BattleObject, object)->Element = element;
+    G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | 0x14;
     return object;
 }
 
@@ -88876,11 +88874,11 @@ static void update_sine_bob(u32 obj) {
     u32 phase = LD8(obj + BOB_OBJ_PHASE) + LD8(obj + BOB_OBJ_SPEED);
     ST8(obj + BOB_OBJ_PHASE, phase);
 
-    u32 sine = LD16(A_math_sinTable + phase * 2);
+    u32 sine = math_sinTable[phase];
     u32 offset = (sine * BOB_AMPLITUDE) << 8;
 
     /* byte_80DE384 holds the words {1, -1}: bob in the normal or mirrored direction */
-    u32 sign = LD32(A_byte_80DE384 + LD8(obj + BOB_OBJ_DIRECTION) * 4);
+    u32 sign = byte_80DE384[LD8(obj + BOB_OBJ_DIRECTION)];
 
     ST32(obj + BOB_OBJ_Y, LD32(obj + BOB_OBJ_BASE_Y) + offset * sign);
 }
@@ -88956,7 +88954,7 @@ static u32 bios_div_object_calcMoveDelay(u32 num, u32 den) { /* register form: a
 /* Set the object's move delay to distance / |Y velocity| */
 static MoveDelayCompare calc_move_delay(u32 object) {
     u32 distanceIndex = LD8(object + MOVE_DISTANCE_INDEX);
-    u32 distance = LD32(A_byte_80DE3D0 + distanceIndex * 4);
+    u32 distance = byte_80DE3D0[distanceIndex];
     u32 speed = LD32(object + MOVE_Y_VELOCITY);
     MoveDelayCompare compare = { speed, 0 };   /* cmp speed, #0 */
 
@@ -94150,7 +94148,8 @@ typedef struct {
 /* Spawn a type-0xD3 object at a panel cell, then copy panel, element, damage and
  * alliance/direction data from the source object into it when the spawn succeeded. */
 static SpawnTypeD3Result spawn_typeD3_object(u32 panelX, u32 panelY, u32 element,
-                                             u32 arg3, u32 arg4, u32 sourceObj) {
+                                             u32 arg3, u32 arg4, u32 sourceObj_addr) {
+    BattleObject *sourceObj = G(BattleObject, sourceObj_addr);
     call_object_spawnType3_result_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84 spawned =
         call_object_spawnType3_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84(0xD3, panelY, element, arg3, arg4);
     u32 object = spawned.r5;
@@ -94160,15 +94159,15 @@ static SpawnTypeD3Result spawn_typeD3_object(u32 panelX, u32 panelY, u32 element
     out.panelX = panelX;
     out.panelY = panelY;
     out.r3 = element;
-    out.sourceObj = sourceObj;
+    out.sourceObj = sourceObj_addr;
 
     if (object != 0) {
-        ST8(object + oBattleObject_PanelX, panelX);
-        ST8(object + oBattleObject_PanelY, panelY);
-        ST8(object + oBattleObject_Element, element);
-        ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
-        out.r3 = LD16(sourceObj + oBattleObject_AllianceAndDirectionFlip);
-        ST16(object + oBattleObject_AllianceAndDirectionFlip, out.r3);
+        G(BattleObject, object)->PanelX = panelX;
+        G(BattleObject, object)->PanelY = panelY;
+        G(BattleObject, object)->Element = element;
+        G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
+        out.r3 = sourceObj->AllianceAndDirectionFlip;
+        G(BattleObject, object)->AllianceAndDirectionFlip = out.r3;
     }
     return out;
 }
@@ -94463,18 +94462,19 @@ Next sub_80E060E(void) {
 /* ── battle_MirrorRelatedObjectFlag1_80E0616 ── */
 /* Copy the "mirror" flag (bit 1 of the object header flags) from the object's
  * first related object. Does nothing when the object has no ExtraVars block. */
-static void mirror_related_object_flag1(u32 object) {
-    u32 extra_vars = LD32(object + oBattleObject_ExtraVars);
+static void mirror_related_object_flag1(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 extra_vars = LD32(object_addr + oBattleObject_ExtraVars);
     if (extra_vars == 0)
         return;
 
-    u32 own_flags = LD8(object + oObjectHeader_Flags);
-    u32 related_object = LD32(object + oBattleObject_RelatedObject1Ptr);
-    u32 related_flags = LD8(related_object + oObjectHeader_Flags);
+    u32 own_flags = object->Flags;
+    BattleObject *related_object = G(BattleObject, object->RelatedObject1Ptr);
+    u32 related_flags = related_object->Flags;
 
     /* Replace bit 1 of our flags with bit 1 of the related object's flags. */
     own_flags = (own_flags & ~0x02u) | (related_flags & 0x02u);
-    ST8(object + oObjectHeader_Flags, own_flags);
+    object->Flags = own_flags;
 }
 
 /* battle_MirrorRelatedObjectFlag1_80E0616(r5 = object) */

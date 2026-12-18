@@ -89,7 +89,7 @@ Next menu_dispatchStateHandler(void) {
  * into the 4-byte table at byte_81322C4. Returns the table entry. */
 static u32 lookup_table_by_object_index(u32 object) {
     u32 index = LD8(object + 0x12);
-    return LD8(A_byte_81322C4 + index);
+    return byte_81322C4[index];
 }
 
 /* menu_lookupStateTableEntry_81322B8(r5 = object) -> r0 = table entry, r1 = table address */
@@ -313,7 +313,7 @@ Next sub_813236C(void) {
  * (two bytes per entry), and store it at dest+0xA. */
 static void store_table_value_sub_8132380(u32 obj, u32 dest) {
     u32 index = LD8(obj + 0x12);
-    u16 value = LD16(A_byte_8132390 + index * 2);
+    u16 value = byte_8132390[index];
     ST16(dest + 0xA, value);
 }
 
@@ -1172,14 +1172,15 @@ static u32 bcd_byte_to_decimal(u32 bcd_byte) {
  * in the block at toolkit->Unk200a220:
  *   +0x0C = decimal of bits 16-23 of the BCD value
  *   +0x08 = decimal of bits 24-31 of the BCD value */
-void refresh_bcd_counters(u32 toolkit) {
-    u32 state = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    u32 counters = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+void refresh_bcd_counters(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *state = toolkit->S2001c04_Ptr;
+    S200A220 *counters = toolkit->Unk200a220_Ptr;
 
-    u32 bcd = call_memory_bcd_8000D84(LD32(state + 0x18)).r0;
+    u32 bcd = call_memory_bcd_8000D84(state->GameTimeFrames).r0;
 
-    ST32(counters + 0xC, bcd_byte_to_decimal(bcd >> 16));
-    ST32(counters + 0x8, bcd_byte_to_decimal(bcd >> 24));
+    counters->Unk_0c = bcd_byte_to_decimal(bcd >> 16);
+    counters->Unk_08 = bcd_byte_to_decimal(bcd >> 24);
 }
 
 /* sub_8132F78(r10 = toolkit) -> no results, no flags */
@@ -1191,10 +1192,11 @@ Next sub_8132F78(void) {
 /* ── sub_8132FB8 ── */
 /* Reads a halfword from base + index and stores it, zero-extended, at offset 8
  * of the block that the toolkit's Unk200a220 pointer refers to. */
-static void store_table_halfword_sub_8132FB8(u32 index, u32 base, u32 toolkit) {
-    u32 block = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+static void store_table_halfword_sub_8132FB8(u32 index, u32 base, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *block = toolkit->Unk200a220_Ptr;
     u32 value = LD16(base + index);
-    ST32(block + 8, value);
+    block->Unk_08 = value;
 }
 
 /* sub_8132FB8(r0 = index, r1 = table base, r10 = toolkit) -> nothing.
@@ -1207,10 +1209,11 @@ Next sub_8132FB8(void) {
 /* ── storeTableEntryIntoUnk200a220Field8_8132FC4 ── */
 /* Copy the table entry at table_base + offset into the field at +8 of the
  * Unk200a220 block that the toolkit points to. */
-static void store_table_entry_into_unk200a220(u32 table_base, u32 offset, u32 toolkit) {
-    u32 unk200a220 = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+static void store_table_entry_into_unk200a220(u32 table_base, u32 offset, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *unk200a220 = toolkit->Unk200a220_Ptr;
     u32 entry = LD32(table_base + offset);
-    ST32(unk200a220 + 8, entry);
+    unk200a220->Unk_08 = entry;
 }
 
 /* storeTableEntryIntoUnk200a220Field8_8132FC4(r0 = offset, r1 = table base, r10 = toolkit) */
@@ -7049,10 +7052,11 @@ Next battle_incHitCounter_8134F40(void) {
 /* ── sub_8134F78 ── */
 /* Marks the toolkit's S2001c04 status bytes as 0xFF (done). Byte 0 and byte 2
  * of the block that the toolkit points to are set. */
-void mark_toolkit_status_done(u32 toolkit) {
-    u32 status = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST8(status, 0xFF);
-    ST8(status + 2, 0xFF);
+void mark_toolkit_status_done(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *status = toolkit->S2001c04_Ptr;
+    ST8((u32)(uintptr_t)status, 0xFF);
+    ST8((u32)(uintptr_t)status + 2, 0xFF);
 }
 
 /* sub_8134F78(r10 = toolkit) -> no results; r0/r1 are clobbered. */
@@ -7224,7 +7228,7 @@ Next folder_retargetIndex(void) {
  * valueB, and if it equals valueB it becomes valueA. Otherwise nothing is
  * written. */
 void folder_swap_cursor_value(u32 base, u32 selector, u32 valueA, u32 valueB) {
-    u32 field = LD32(A_off_8135078 + selector);
+    u32 field = off_8135078[selector / sizeof(*off_8135078)];
     u32 current = LD32(base + field);
 
     if (current == valueA)
@@ -8018,7 +8022,7 @@ Next battle_CheckSpawnLimit_8135500(void) {
 /* Returns 0 when sSubmenu holds 0x20, otherwise 1. The Z flag that the
  * caller sees is set exactly when this returns 0. */
 static u32 submenu_state_not_0x20(void) {
-    u8 state = LD8(A_sSubmenu);
+    u8 state = sSubmenu.idx_00;
     if (state == SUBMENU_STATE_0X20)
         return 0;
     return 1;
@@ -11746,10 +11750,10 @@ Next battle_beastOut_uploadSprites_813660C(void) {
  * given by byte_81366C8[i]. */
 static void write_beast_oam_attr0(u32 mode) {
     /* mode selects which table pointer to use from off_81366A0 */
-    u32 table_ptr = LD32(A_off_81366A0 + mode * 4);
+    u32 table_ptr = off_81366A0[mode];
 
     for (u32 i = 0; i < 6; i++) {
-        u8 idx = LD8(A_eBattleState_TrackedObjectTags + i);
+        u8 idx = eBattleState_TrackedObjectTags[i];
         u16 value;
 
         if (i >= 4 && idx == 0) {
@@ -11761,8 +11765,8 @@ static void write_beast_oam_attr0(u32 mode) {
         }
 
         /* Output slot index from the constant table at byte_81366C8 */
-        u8 slot = LD8(A_byte_81366C8 + i);
-        ST16(A_unk_30019E0 + slot * 2, value);
+        u8 slot = byte_81366C8[i];
+        unk_30019E0[slot] = value;
     }
 }
 
@@ -12729,11 +12733,11 @@ static inline call_battle_beastOutApplyCrossChanges_813C06C_result call_battle_b
 }
 
 static void reapply_cross_levels(u32 decrement, u32 beastOutState) {
-    u32 renderInfo = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo + 0x18, LD16(renderInfo + 0x18) - decrement);
+    RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
+    renderInfo->BG2ScrollX = (u32)renderInfo->BG2ScrollX - decrement;
 
     /* Alternate the cross effect every eight frames. */
-    u32 frame = LD16(LD32(A_eToolkit + oToolkit_CurFramePtr));
+    u32 frame = LD16(eToolkit.CurFramePtr);
     u32 phase = (frame >> 3) & 1;
     u32 levelCount = LD8(beastOutState + 3) >> 2;
     if (levelCount > 7)
@@ -15384,7 +15388,7 @@ Next navicust_countBeastOutUses(void) {
  * maskOffset + maskBase addresses a 16-bit mask. Returns the bitwise AND
  * of the two halfwords; zero means none of the mask's bits are set. */
 static u32 navicust_flag_match(u32 tableOffset, u32 maskOffset, u32 maskBase) {
-    u32 flagWord = LD16(A_byte_813765C + tableOffset);
+    u32 flagWord = byte_813765C[tableOffset / sizeof(*byte_813765C)];
     u32 mask = LD16(maskBase + maskOffset);
     return flagWord & mask;
 }
@@ -15403,14 +15407,15 @@ Next navicust_testFlag(void) {
  * Ands three 16-bit input words from the input block with the button mask and
  * stores them into the joypad block: +0 gets word 0x8, +4 gets word 0xC,
  * +2 gets word 0xA. Returns the joypad block pointer (left in r2). */
-static u32 update_joypad_state(u32 buttonMask, u32 inputBlock, u32 toolkit) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+static u32 update_joypad_state(u32 buttonMask, u32 inputBlock, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = toolkit->JoypadPtr;
 
-    ST16(joypad, LD16(inputBlock + 0x8) & buttonMask);
-    ST16(joypad + 4, LD16(inputBlock + 0xC) & buttonMask);
-    ST16(joypad + 2, LD16(inputBlock + 0xA) & buttonMask);
+    joypad->Held = LD16(inputBlock + 0x8) & buttonMask;
+    joypad->LowSensitivityHeld = LD16(inputBlock + 0xC) & buttonMask;
+    joypad->Pressed = LD16(inputBlock + 0xA) & buttonMask;
 
-    return joypad;
+    return (u32)(uintptr_t)joypad;
 }
 
 /* battle_copyMaskedJoypadState_8137670(r0 = button mask, r5 = input block, r10 = toolkit) -> r2 = joypad block */
@@ -15557,8 +15562,9 @@ Next loadU16FromTableEntry_81376CC(void) {
 #define UNK2002230_RECORD_COUNT 0x140
 #define UNK2002230_RECORD_SIZE  0xC
 
-static void clear_toolkit_unk2002230_records(u32 toolkit) {
-    u32 record = LD32(toolkit + oToolkit_Unk2002230_Ptr);
+static void clear_toolkit_unk2002230_records(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 record = toolkit->Unk2002230_Ptr;
     for (u32 i = 0; i < UNK2002230_RECORD_COUNT; i++) {
         ST16(record + 4, 0);
         ST16(record + 6, 0);
@@ -17180,11 +17186,12 @@ Next scene_getStateBlockPtr_8138750(void) {
 
 /* Reset the first halfword of the toolkit's render info to 0x40.
  * Returns the render info address. */
-u32 reset_render_info_control(u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+u32 reset_render_info_control(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
 
-    ST16(render_info, RENDER_INFO_INIT_VALUE);
-    return render_info;
+    render_info->LCDControl = RENDER_INFO_INIT_VALUE;
+    return (u32)(uintptr_t)render_info;
 }
 
 /* sub_8138758(r10 = toolkit) -> r0 = render info address */

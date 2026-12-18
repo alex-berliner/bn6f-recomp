@@ -1591,14 +1591,14 @@ Next clearWorkArea_808FE64(void) {
 
 /* ── cutsceneWeather_update_808FE74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+typedef struct { u32 fade_slot_active, fade_slot_arg1, fade_slot_arg2; bool z, n, c, v; } call_IsScreenFadeActive_result;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r8; bool z, n; } call_weatherComp_checkRingCapture_809019C_result;
+typedef struct { u32 weather_component, ring_scan_result; bool z, n; } call_weatherComp_checkRingCapture_809019C_result;
 /* register form: generated wrapper: weatherComp_checkRingCapture_809019C has no typed C interface yet */
 static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(u32 r5) {
     R5 = r5;
@@ -1614,7 +1614,7 @@ static inline call_weatherComp_layOrbTrail_809005C_result call_weatherComp_layOr
     return (call_weatherComp_layOrbTrail_809005C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r5; } call_weatherComp_spawnObject1DNearPlayer_80900C8_result;
+typedef struct { u32 weather_component; } call_weatherComp_spawnObject1DNearPlayer_80900C8_result;
 /* register form: generated wrapper: weatherComp_spawnObject1DNearPlayer_80900C8 has no typed C interface yet */
 static inline call_weatherComp_spawnObject1DNearPlayer_80900C8_result call_weatherComp_spawnObject1DNearPlayer_80900C8(u32 r5) {
     R5 = r5;
@@ -1622,7 +1622,7 @@ static inline call_weatherComp_spawnObject1DNearPlayer_80900C8_result call_weath
     return (call_weatherComp_spawnObject1DNearPlayer_80900C8_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; } call_weatherComp_pickScript_8090104_result;
+typedef struct { u32 script_id, script_param, script_extra_a, script_extra_b, state_a, state_b, state_c, state_d, state_e; } call_weatherComp_pickScript_8090104_result;
 /* register form: generated wrapper: weatherComp_pickScript_8090104 has no typed C interface yet */
 static inline call_weatherComp_pickScript_8090104_result call_weatherComp_pickScript_8090104(u32 r5) {
     R5 = r5;
@@ -1630,7 +1630,7 @@ static inline call_weatherComp_pickScript_8090104_result call_weatherComp_pickSc
     return (call_weatherComp_pickScript_8090104_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r2, r3; bool z, n; } call_StartCutscene_result;
+typedef struct { u32 script_slot_a, script_slot_b, script_slot_c; bool z, n; } call_StartCutscene_result;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
 static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
     R0 = r0;
@@ -1645,37 +1645,38 @@ static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
  * object 0x1D near the player. Then it picks a cutscene script and starts it
  * if one was chosen. */
 static void update_cutscene_weather(void) {
-    u32 weather = LD32(A_off_808FDB8);    /* weather component state */
+    u32 weather_component = off_808FDB8[0];    /* weather component state */
 
     /* IsScreenFadeActive: Z set while the fade is still running */
     if (call_IsScreenFadeActive().z)
         return;
 
     call_weatherComp_checkRingCapture_809019C_result capture =
-        call_weatherComp_checkRingCapture_809019C(weather);
-    weather = capture.r5;
+        call_weatherComp_checkRingCapture_809019C(weather_component);
+    weather_component = capture.weather_component;
 
     if (capture.z) {
         /* No ring captured: lay the trail, then maybe spawn the object */
-        if (!call_weatherComp_layOrbTrail_809005C(weather).z)
-            weather = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather).r5;
+        if (!call_weatherComp_layOrbTrail_809005C(weather_component).z)
+            weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather_component).weather_component;
     }
 
     call_weatherComp_pickScript_8090104_result pick =
-        call_weatherComp_pickScript_8090104(weather);
-    if (pick.r0 != 0)
-        call_StartCutscene(pick.r0, pick.r1);
+        call_weatherComp_pickScript_8090104(weather_component);
+    if (pick.script_id != 0)
+        call_StartCutscene(pick.script_id, pick.script_param);
 }
 
-/* cutsceneWeather_update_808FE74(r10 = toolkit) -> (callee results left in r1-r3, r8-r12)
- * The original pushes/pops r4-r7, so r4 and r5 (changed by the callees'
- * wrappers) are restored before returning. */
+/* cutsceneWeather_update_808FE74(toolkit) -> (callee results left in the
+ * output registers)
+ * The original saves and restores its callee-saved registers, so the two
+ * values changed by the callees' wrappers are restored before returning. */
 Next cutsceneWeather_update_808FE74(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
+    u32 saved_preserved_a = R4;
+    u32 saved_preserved_b = R5;
     update_cutscene_weather();
-    R4 = saved_r4;
-    R5 = saved_r5;
+    R4 = saved_preserved_a;
+    R5 = saved_preserved_b;
     RETURN_TO_CALLER();
 }
 
@@ -2648,7 +2649,7 @@ Next weatherComp_findRingCapture_80901EC(void) {
  * The object holds the ring's point count at +6, the crossing counter at +9,
  * x positions at +0x40 and y positions at +0x46. All coordinates are signed. */
 static bool is_position_in_tornado_ring(u32 object, u32 slot) {
-    u32 ring = LD32(A_off_808FDB8 + (A_dword_808FDBC - 0x808FDB8));
+    u32 ring = off_808FDB8[((A_dword_808FDBC - 0x808FDB8)) / sizeof(*off_808FDB8)];
     s32 i = 0;
     s32 point_count;
 

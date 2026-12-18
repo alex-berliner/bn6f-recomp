@@ -1906,7 +1906,7 @@ u32 get_soul_weapons_map_index(u32 toolkit);
  * Indexes the byte table at byte_814279C by the map index. */
 u32 soul_weapons_map_param(void) {
     u32 map_index = get_soul_weapons_map_index(A_eToolkit);
-    return LD8(A_byte_814279C + map_index);
+    return byte_814279C[map_index];
 }
 
 /* getSoulWeaponsMapParam: game entry point. Returns the map parameter to the caller. */
@@ -3964,7 +3964,7 @@ Next e_initMinigameEffectSlot2(void) {
 /* Store the low byte of value at byte_2001018 (eStruct2001010 + 0x8).
  * eStruct2001010 is a fixed address, so the store needs no base register. */
 static void store_struct2001010_byte(u8 value) {
-    ST8(A_byte_2001018, value);
+    byte_2001018 = value;
 }
 
 /* sub_81433C2(r0 = value) -> nothing; r4-r7 and the return address are untouched. */
@@ -5485,7 +5485,7 @@ Next ow_groundmanStoreStateWord_8143F58(void) {
 /* ── get_eStruct2001010Field10 ── */
 /* Return the word at offset 0x10 of eStruct2001010. */
 static u32 read_struct2001010_field10(void) {
-    return LD32(A_dword_2001020);
+    return dword_2001020;
 }
 
 /* get_eStruct2001010Field10() -> r0 (r6 passes through unchanged) */
@@ -5601,8 +5601,8 @@ Next groundmanMinigame_getCountdownScaled40_8143F90(void) {
 /* Reset three consecutive state words in eStruct2001010 (+0x14, +0x18, +0x1C). */
 void reset_state_fields(void) {
     ST32(A_dword_2001024, 0);
-    ST32(A_dword_2001028, 0);
-    ST32(A_dword_200102C, STATE_FIELD_1C_INITIAL);
+    dword_2001028 = 0;
+    dword_200102C = STATE_FIELD_1C_INITIAL;
 }
 
 /* e_resetStateFields() -> r5 unchanged (saved and restored by the original) */

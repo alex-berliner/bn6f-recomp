@@ -81,10 +81,11 @@ Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
 /* Flip bits of an object's current sprite frame (bits 4-5 of CurFrame).
  * The sprite struct lives at the object address plus the SpriteOffset
  * byte with its low nibble cleared. */
-u32 get_sprite_flip_bits(u32 object) {
-    u32 sprite_offset = LD8(object + oObjectHeader_SpriteOffset) & 0xF0;
-    u32 sprite = object + sprite_offset;
-    u32 cur_frame = LD8(sprite + oObjectSprite_CurFrame);
+u32 get_sprite_flip_bits(u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    u32 sprite_offset = object->SpriteOffset & 0xF0;
+    ObjectSprite *sprite = G(ObjectSprite, object_addr + sprite_offset);
+    u32 cur_frame = LD8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame);
     return (cur_frame & 0x30) >> 4;
 }
 
@@ -336,10 +337,11 @@ typedef struct {
 } SpriteBlock;
 
 /* Store the X and Y coordinates into the sprite's selected sub-block. */
-static SpriteBlock set_sprite_coordinates(u32 x, u32 y, u32 sprite) {
-    u32 selector = LD8(sprite + SPRITE_SELECTOR_OFFSET);
+static SpriteBlock set_sprite_coordinates(u32 x, u32 y, u32 sprite_addr) {
+    BattleObject *sprite = G(BattleObject, sprite_addr);
+    u32 selector = sprite->SpriteOffset;
     u32 offset = (selector >> 4) << 4;   /* clear the low nibble */
-    u32 block = offset + sprite;
+    u32 block = offset + sprite_addr;
 
     ST16(block + SPRITE_X_OFFSET, (u16)x);
     ST16(block + SPRITE_Y_OFFSET, (u16)y);
@@ -365,8 +367,9 @@ Next sprite_setCoordinates(void) {
 /* Adds (dx, dy) to the X/Y position of the sprite block that obj selects.
  * The block is found by taking the high nibble of the byte at obj+2 and
  * adding it (as a multiple of 16) to obj. Returns the new X position. */
-u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj) {
-    u32 block = obj + (LD8(obj + SPRITE_BLOCK_SELECT_OFS) & 0xF0);
+u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u32 block = obj_addr + (obj->SpriteOffset & 0xF0);
 
     u32 new_x = dx + LDS16(block + SPRITE_X_OFS);
     ST16(block + SPRITE_X_OFS, new_x);

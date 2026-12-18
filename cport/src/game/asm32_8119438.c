@@ -3497,8 +3497,11 @@ Next sub_811A6DC(void) {
 }
 
 /* ── sub_811A718 ── */
+/* Fixed size argument of the chapter blurb renderer. */
+#define TEXT_BANK_RENDER_SIZE 8
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result;
+typedef struct { u32 result0, result1, result2, result3, result8, result9, toolkit, result11, result12; bool c, v; } call_renderTextGfx_8045F8C_result;
 /* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
 static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -3513,59 +3516,56 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
     return (call_renderTextGfx_8045F8C_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Result of the text-render bank call: the registers the caller reads back,
- * plus r4-r7 passed through so the adapter can restore them. */
+/* Result of the text-render bank call: the output the caller reads back,
+ * plus the preserved values passed through so the adapter can restore them. */
 typedef struct {
-    u32 r10;
-    u32 r11;
-    u32 r4;
-    u32 r5;
-    u32 r6;
-    u32 r7;
+    u32 renderOutput;
+    u32 savedA;
+    u32 savedB;
+    u32 savedC;
+    u32 savedD;
 } TextBankRegs;
 
 /* Render one text block into the buffer selected by bankIndex (0..3).
- * The renderer overwrites r4-r7 with its own arguments, so the caller's
- * r4-r7 (entryR4..entryR7) are returned unchanged for the adapter to restore. */
+ * The renderer overwrites the four preserved values with its own arguments,
+ * so the caller's values are returned unchanged for the adapter to restore. */
 static TextBankRegs render_text_bank(u32 textArg, u32 bankIndex,
-                                     u32 entryR4, u32 entryR5,
-                                     u32 entryR6, u32 entryR7) {
+                                     u32 savedA, u32 savedB,
+                                     u32 savedC, u32 savedD) {
     /* Per-bank buffer address and packed setup word. */
-    u32 bankBuffer = LD32(A_off_811A740 + (bankIndex << 2));
-    u32 bankSetup  = LD32(A_byte_811A754 + (bankIndex << 2));
+    u32 bankBuffer = off_811A740[bankIndex];
+    u32 bankSetup = byte_811A754[bankIndex];
 
     call_renderTextGfx_8045F8C_result res = call_renderTextGfx_8045F8C(
-        A_eTextScript201BA20,   /* r0: text script state */
-        textArg,                /* r1: caller's r0 */
-        bankBuffer,             /* r2: bank buffer address */
-        bankSetup,              /* r3: bank setup word */
-        8,                      /* r4: fixed size */
-        1,                      /* r5: fixed flag */
-        A_dword_86B7AE0,        /* r6: shared table */
-        0);                     /* r7: zero */
+        A_eTextScript201BA20,   /* text script state */
+        textArg,                /* caller's text argument */
+        bankBuffer,             /* bank buffer address */
+        bankSetup,              /* bank setup word */
+        TEXT_BANK_RENDER_SIZE,  /* fixed size */
+        1,                      /* fixed flag */
+        A_dword_86B7AE0,        /* shared table */
+        0);                     /* zero */
 
     TextBankRegs out;
-    out.r10 = res.r10;
-    out.r11 = res.r11;
-    out.r4 = entryR4;
-    out.r5 = entryR5;
-    out.r6 = entryR6;
-    out.r7 = entryR7;
+    out.renderOutput = res.result11;
+    out.savedA = savedA;
+    out.savedB = savedB;
+    out.savedC = savedC;
+    out.savedD = savedD;
     return out;
 }
 
-/* sub_811A718(r0 = text arg, r1 = bank index, r4-r7 = preserved, r10 = in/out) -> r10, r11 */
+/* sub_811A718(r0 = text arg, r1 = bank index, r4-r7 = preserved) -> r11 (r10 is the toolkit, untouched) */
 Next sub_811A718(void) {
     TextBankRegs regs = render_text_bank(R0, R1, R4, R5, R6, R7);
     /* register form: the renderer's wrapper overwrites r4-r7 with its own
      * arguments; the original restores them from the stack, so they are
      * written back here from the values passed in. */
-    R10 = regs.r10;
-    R11 = regs.r11;
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
+    R11 = regs.renderOutput;
+    R4 = regs.savedA;
+    R5 = regs.savedB;
+    R6 = regs.savedC;
+    R7 = regs.savedD;
     RETURN_TO_CALLER();
 }
 
@@ -4566,7 +4566,7 @@ Next petSprite_setVisualForSelectedNavi_811BE1C(void) {
  * Returns the byte; the caller only needs its zero/nonzero state. */
 static u8 read_object_status_flag(u32 obj) {
     u32 index = LD32(obj + 0xC);
-    return LD8(A_byte_811BF94 + index);
+    return byte_811BF94[index];
 }
 
 /* object_checkStatusFlag_811BE90(r5 = object) -> flags (N/Z from the byte), r2 = table base */

@@ -1289,11 +1289,12 @@ static u32 play_cursor_move_sound(u32 r2, u32 r3) {
  * cursor through the navigation table chosen by layout. A move plays the
  * cursor sound. */
 static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, u32 menu,
-                                                      u32 toolkit) {
+                                                      u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ChipSelectCursorResult res;
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 startWord = LD16(joypad + JOYPAD_WORD_START_CHECK);
-    u32 pressed = LD16(joypad + JOYPAD_WORD_PRESSED);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u32 startWord = joypad->Pressed;
+    u32 pressed = joypad->LowSensitivityHeld;
     u32 action = CHIPSEL_ACTION_NONE;
     u32 r3 = startWord;
 
@@ -1321,7 +1322,7 @@ static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, u32 me
             dir = DIR_RIGHT;
 
         /* each cursor slot has 4 neighbours: up, down, left, right */
-        u32 table = LD32(A_off_803B054 + layout * 4);
+        u32 table = off_803B054[layout];
         u32 cursor = LD8(menu + CHIPSEL_CURSOR);
         ST8(menu + CHIPSEL_CURSOR, LD8(table + cursor * 4 + dir));
         r3 = dir;
@@ -2010,7 +2011,7 @@ void build_text_records(void) {
         u32 out = LD32(record);
         /* Script start = base + halfword offset from the offset table. */
         u32 scriptIndex = LD32(record + 4);
-        u32 cursor = A_TextScript87E36F8 + LD16(A_TextScript87E36F8 + (scriptIndex << 1));
+        u32 cursor = A_TextScript87E36F8 + (u32)TextScript87E36F8[scriptIndex];
 
         for (;;) {
             u8 code = LD8(cursor);
@@ -3945,24 +3946,32 @@ Next sub_803DCE8(void) {
 
 /* ── link_getModeSelector_803DD30 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_link_getModeSelector_803DD30;
+typedef struct { u32 jumpOffset; } call_eStruct200BC30_getJumpOffset00_result_link_getModeSelector_803DD30;
 /* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
 static inline call_eStruct200BC30_getJumpOffset00_result_link_getModeSelector_803DD30 call_eStruct200BC30_getJumpOffset00_link_getModeSelector_803DD30(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
     return (call_eStruct200BC30_getJumpOffset00_result_link_getModeSelector_803DD30){ R0 };
 }
 
+/* Jump-offset values that select a fixed mode, and the mask that keeps the
+ * two low bits of the stored selector. */
+enum {
+    JUMP_OFFSET_SELECTS_MODE_0 = 4,
+    JUMP_OFFSET_SELECTS_MODE_1 = 8,
+    LINK_MODE_SELECTOR_MASK = 3,
+};
+
 /* Chooses the link mode selector from the jump offset. Offset 4 gives 0 and
  * offset 8 gives 1. Any other offset, including 0, uses the low two bits of
- * the word at eLinkState+0x48. */
+ * eLinkState.Unk_48. */
 static u32 select_link_mode(void) {
-    u32 jumpOffset = call_eStruct200BC30_getJumpOffset00_link_getModeSelector_803DD30().r0;
+    u32 jumpOffset = call_eStruct200BC30_getJumpOffset00_link_getModeSelector_803DD30().jumpOffset;
 
-    if (jumpOffset == 4)
+    if (jumpOffset == JUMP_OFFSET_SELECTS_MODE_0)
         return 0;
-    if (jumpOffset == 8)
+    if (jumpOffset == JUMP_OFFSET_SELECTS_MODE_1)
         return 1;
-    return LD32(A_eLinkState + (A_dword_2009A18 - 0x20099D0)) & 3;
+    return eLinkState.Unk_48 & LINK_MODE_SELECTOR_MASK;
 }
 
 /* link_getModeSelector_803DD30: -> r0 (selector), nz from r0 */
@@ -5564,13 +5573,14 @@ typedef struct {
     u32 r4;   /* unchanged */
 } ChecksumResult;
 
-static ChecksumResult s2001c04_checksum_ewram(u32 toolkit_base, u32 r4_in) {
+static ChecksumResult s2001c04_checksum_ewram(u32 toolkit_base_addr, u32 r4_in) {
+    Toolkit *toolkit_base = G(Toolkit, toolkit_base_addr);
     ChecksumResult result;
-    u32 toolkit = LD32(toolkit_base + oToolkit_S2001c04_Ptr);
+    S2001c04 *toolkit = toolkit_base->S2001c04_Ptr;
     u32 sum = 0;
 
     /* Clear the running value before summing. */
-    ST32(toolkit + 0x68, 0);
+    ST32((u32)(uintptr_t)toolkit + 0x68, 0);
 
     /* Sum every byte from the last index down to 0, inclusive. */
     for (u32 offset = 0x670F; ; offset--) {
@@ -5580,7 +5590,7 @@ static ChecksumResult s2001c04_checksum_ewram(u32 toolkit_base, u32 r4_in) {
     }
 
     sum += 0x18;
-    ST32(toolkit + 0x68, sum);
+    ST32((u32)(uintptr_t)toolkit + 0x68, sum);
 
     result.r0 = sum;
     result.r4 = r4_in;
@@ -5633,12 +5643,13 @@ Next info_copyTimestampToWorkArea_803F8B2(void) {
  * bytes of the work area (timer_2000000, offsets 0x670F down to 0) plus 0x18, and
  * compare with the value the toolkit held before the clear.
  * Returns 0 if they match, else 1. */
-static u32 verify_ewram_work_area_checksum(u32 toolkit) {
-    u32 state = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    u32 stored_checksum = LD32(state + 0x68);
+static u32 verify_ewram_work_area_checksum(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *state = toolkit->S2001c04_Ptr;
+    u32 stored_checksum = LD32((u32)(uintptr_t)state + 0x68);
     u32 sum = 0;
 
-    ST32(state + 0x68, 0);
+    ST32((u32)(uintptr_t)state + 0x68, 0);
 
     for (s32 offset = 0x670F; offset >= 0; offset--)
         sum += LD8(A_timer_2000000 + (u32)offset);
@@ -5661,8 +5672,9 @@ Next verifyEwramWorkAreaChecksum_803F8C4(void) {
 #define INFO_TEXT_TIMESTAMP_OFFSET     0x6C
 
 /* Returns 1 as soon as a byte differs, or 0 if every byte matches. */
-static u32 info_text_timestamp_mismatch(u32 toolkit) {
-    u32 block = LD32(toolkit + oToolkit_S2001c04_Ptr) + INFO_TEXT_TIMESTAMP_OFFSET;
+static u32 info_text_timestamp_mismatch(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 block = (u32)(uintptr_t)toolkit->S2001c04_Ptr + INFO_TEXT_TIMESTAMP_OFFSET;
     u32 expected = A_EXE6_InfoText_timestamp;
 
     for (s32 i = INFO_TEXT_TIMESTAMP_LAST_INDEX; i >= 0; i--) {
@@ -5869,7 +5881,7 @@ static inline void call_libSave_CopyToGamePak(u32 src, u32 dst, u32 count) {
 /* Stores the work-buffer pointer in eSaveWorkBuffer, then copies 0x80 bytes
  * from that buffer to the game pak save area at 0x0E007F80. */
 static void commit_work_buffer_to_game_pak(u32 buffer_ptr) {
-    ST32(A_eSaveWorkBuffer, buffer_ptr);
+    eSaveWorkBuffer[0] = buffer_ptr;
     call_libSave_CopyToGamePak(A_eSaveWorkBuffer, 0xE007F80, 0x80);
 }
 

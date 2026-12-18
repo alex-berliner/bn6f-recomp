@@ -829,7 +829,7 @@ Next object_updateSprite(void) {
 
 /* ── object_updateSpriteTimestop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_object_updateSpriteTimestop;
+typedef struct { u32 pauseState, pauseDetail; bool z, n; } call_battle_isPaused_result_object_updateSpriteTimestop;
 /* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_object_updateSpriteTimestop call_battle_isPaused_object_updateSpriteTimestop(void) {
     GUEST_CALL(battle_isPaused);
@@ -843,7 +843,7 @@ static inline void call_sprite_setAnimation_object_updateSpriteTimestop(u32 r0, 
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_object_updateSpriteTimestop;
+typedef struct { u32 animData, object; } call_sprite_loadAnimationData_result_object_updateSpriteTimestop;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_object_updateSpriteTimestop call_sprite_loadAnimationData_object_updateSpriteTimestop(u32 r5) {
     R5 = r5;
@@ -851,7 +851,7 @@ static inline call_sprite_loadAnimationData_result_object_updateSpriteTimestop c
     return (call_sprite_loadAnimationData_result_object_updateSpriteTimestop){ R4, R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_updateSpriteTimestop;
+typedef struct { u32 status, detail, scratchA, scratchB, spriteData, object; bool z, n, c, v; } call_sprite_update_result_object_updateSpriteTimestop;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_object_updateSpriteTimestop call_sprite_update_object_updateSpriteTimestop(u32 r5) {
     R5 = r5;
@@ -865,54 +865,56 @@ static inline call_sprite_update_result_object_updateSpriteTimestop call_sprite_
 #define HEADER_FLAG_ACTIVE 0x01 /* bit 0 */
 #define HEADER_FLAG_SKIP   0x08 /* bit 3 */
 
+/* A value with only the sign bit set, which reads as negative and non-zero. */
+#define NEGATIVE_NZ_SOURCE 0x80000000u
+
 /* Value for SET_FLAGS_NZ that gives the requested N/Z:
- * 0 sets Z, 0x80000000 sets N, 1 sets neither. */
-static u32 nz_source(bool z, bool n) {
-    if (z)
+ * 0 sets Z, the sign bit sets N, 1 sets neither. */
+static u32 nz_source(bool isZero, bool isNegative) {
+    if (isZero)
         return 0;
-    return n ? 0x80000000u : 1u;
+    return isNegative ? NEGATIVE_NZ_SOURCE : 1u;
 }
 
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 status;
+    u32 detail;
     u32 nz_source;
 } TimestopResult;
 
-static TimestopResult update_sprite_timestop(u32 obj) {
-    /* Battle paused: return battle_isPaused's registers and flags.
+static TimestopResult update_sprite_timestop(u32 objectAddr, const ObjectHeader *header, BattleObject *obj) {
+    /* Battle paused: return the pause check's values and flags.
      * The adapter cannot tell the paths apart, so callee results are carried through here. */
     call_battle_isPaused_result_object_updateSpriteTimestop paused = call_battle_isPaused_object_updateSpriteTimestop();
     if (!paused.z)
-        return (TimestopResult){ paused.r0, paused.r1, nz_source(paused.z, paused.n) };
+        return (TimestopResult){ paused.pauseState, paused.pauseDetail, nz_source(paused.z, paused.n) };
 
-    /* Header flags: the tst results are the flags, and r0/r1 keep the flag byte and mask. */
-    u32 flags = LD8(obj + oObjectHeader_Flags);
-    if ((flags & HEADER_FLAG_ACTIVE) == 0)
-        return (TimestopResult){ flags, HEADER_FLAG_ACTIVE, flags & HEADER_FLAG_ACTIVE };
-    if (flags & HEADER_FLAG_SKIP)
-        return (TimestopResult){ flags, HEADER_FLAG_SKIP, flags & HEADER_FLAG_SKIP };
+    /* Header flags: the bit tests give the flags, and the flag byte and mask are returned. */
+    u32 headerFlags = header->Flags;
+    if ((headerFlags & HEADER_FLAG_ACTIVE) == 0)
+        return (TimestopResult){ headerFlags, HEADER_FLAG_ACTIVE, headerFlags & HEADER_FLAG_ACTIVE };
+    if (headerFlags & HEADER_FLAG_SKIP)
+        return (TimestopResult){ headerFlags, HEADER_FLAG_SKIP, headerFlags & HEADER_FLAG_SKIP };
 
     /* Switch animation if the requested one differs from the one on screen. */
-    u32 anim = LD8(obj + oBattleObject_CurAnim);
-    u32 animCopy = LD8(obj + oBattleObject_CurAnimCopy);
+    u32 anim = obj->CurAnim;
+    u32 animCopy = obj->CurAnimCopy;
     if (anim != animCopy) {
-        call_sprite_setAnimation_object_updateSpriteTimestop(anim, obj);
-        call_sprite_loadAnimationData_result_object_updateSpriteTimestop loaded = call_sprite_loadAnimationData_object_updateSpriteTimestop(obj);
-        obj = loaded.r5;
-        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+        call_sprite_setAnimation_object_updateSpriteTimestop(anim, objectAddr);
+        call_sprite_loadAnimationData_object_updateSpriteTimestop(objectAddr);
+        obj->CurAnimCopy = obj->CurAnim;
     }
 
-    /* Advance the sprite. Its registers and flags are the result of this path. */
-    call_sprite_update_result_object_updateSpriteTimestop updated = call_sprite_update_object_updateSpriteTimestop(obj);
-    return (TimestopResult){ updated.r0, updated.r1, nz_source(updated.z, updated.n) };
+    /* Advance the sprite. Its values and flags are the result of this path. */
+    call_sprite_update_result_object_updateSpriteTimestop updated = call_sprite_update_object_updateSpriteTimestop(objectAddr);
+    return (TimestopResult){ updated.status, updated.detail, nz_source(updated.z, updated.n) };
 }
 
 /* object_updateSpriteTimestop(r5 = obj) -> r0 r1 nz (r2-r5 and c/v come from the callees) */
 Next object_updateSpriteTimestop(void) {
-    TimestopResult result = update_sprite_timestop(R5);
-    R0 = result.r0;
-    R1 = result.r1;
+    TimestopResult result = update_sprite_timestop(R5, G(ObjectHeader, R5), G(BattleObject, R5));
+    R0 = result.status;
+    R1 = result.detail;
     SET_FLAGS_NZ(result.nz_source);
     RETURN_TO_CALLER();
 }
@@ -1673,13 +1675,12 @@ typedef struct {
  * Returns the struct address and the updated flags value. */
 static FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask) {
     FlagsClearResult result;
-    u32 struct_addr = A_eStruct2035280;
-    u32 flags = LD32(struct_addr + ESTRUCT2035280_FLAGS_OFFSET);
+    u32 flags = LD32(A_eStruct2035280 + ESTRUCT2035280_FLAGS_OFFSET);
 
     flags &= ~mask;
-    ST32(struct_addr + ESTRUCT2035280_FLAGS_OFFSET, flags);
+    ST32(A_eStruct2035280 + ESTRUCT2035280_FLAGS_OFFSET, flags);
 
-    result.struct_addr = struct_addr;
+    result.struct_addr = A_eStruct2035280;
     result.new_flags = flags;
     return result;
 }

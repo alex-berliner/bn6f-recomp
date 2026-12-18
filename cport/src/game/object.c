@@ -3342,7 +3342,7 @@ Next object_getPanelsFiltered(void) {
 
 /* ── object_getPanelsInColumnIgnoreRowFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_object_getPanelsInColumnIgnoreRowFiltered;
+typedef struct { u32 matches, scratch_first, scratch_second; } call_object_checkPanelParameters_result_object_getPanelsInColumnIgnoreRowFiltered;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_object_getPanelsInColumnIgnoreRowFiltered call_object_checkPanelParameters_object_getPanelsInColumnIgnoreRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -3353,63 +3353,51 @@ static inline call_object_checkPanelParameters_result_object_getPanelsInColumnIg
     return (call_object_checkPanelParameters_result_object_getPanelsInColumnIgnoreRowFiltered){ R0, R4, R5 };
 }
 
-/* Scan rows 1..3 of one panel column. Rows other than the ignored row are checked
- * with object_checkPanelParameters; each passing row is stored at out_base[count] as
- * bits | (row << 4). The ignored row stays the entry value for the whole scan, and the
- * callee's r4 is not used for the comparison. r2..r5 and the end row are returned so
- * the adapter can restore them. */
-typedef struct {
-    u32 count;
-    u32 end_row;
-    u32 r2;
-    u32 r3;
-    u32 r4;
-    u32 r5;
-} PanelColumnScan_object_getPanelsInColumnIgnoreRowFiltered;
+/* Panel rows scanned in a column: FIRST_PANEL_ROW_object_getPanelsInColumnIgnoreRowFiltered up to, not including, PANEL_ROW_END. */
+enum {
+    FIRST_PANEL_ROW_object_getPanelsInColumnIgnoreRowFiltered = 1,
+    PANEL_ROW_END = 4
+};
 
-static PanelColumnScan_object_getPanelsInColumnIgnoreRowFiltered scan_panel_column_object_getPanelsInColumnIgnoreRowFiltered(u32 bits, u32 ignored_row, u32 arg2, u32 arg3,
-                                         u32 out_base, u32 entry_r4, u32 entry_r5) {
-    PanelColumnScan_object_getPanelsInColumnIgnoreRowFiltered scan;
+/* Scan the rows of one panel column, skipping the ignored row. Each panel that passes
+ * object_checkPanelParameters is appended to out_panels as one packed byte
+ * (column in the low nibble, row in the high nibble). Returns the number stored. */
+static u32 scan_panel_column_object_getPanelsInColumnIgnoreRowFiltered(u32 column, u32 ignored_row, u32 required_flags,
+                                                                       u32 forbidden_flags, u8 *out_panels) {
     u32 count = 0;
     u32 row;
 
-    for (row = 1; row <= 3; row++) {
+    for (row = FIRST_PANEL_ROW_object_getPanelsInColumnIgnoreRowFiltered; row < PANEL_ROW_END; row++) {
         if (row == ignored_row)
             continue;
 
-        if (call_object_checkPanelParameters_object_getPanelsInColumnIgnoreRowFiltered(bits, row, arg2, arg3).r0 == 0)
+        if (!call_object_checkPanelParameters_object_getPanelsInColumnIgnoreRowFiltered(column, row, required_flags, forbidden_flags).matches)
             continue;
 
-        /* Pack the row into the high nibble and store one byte per panel. */
-        ST8(out_base + count, bits | (row << 4));
+        out_panels[count] = column | (row << 4);
         count++;
     }
 
-    scan.count = count;
-    scan.end_row = row;
-    scan.r2 = arg2;
-    scan.r3 = arg3;
-    scan.r4 = entry_r4;
-    scan.r5 = entry_r5;
-    return scan;
+    return count;
 }
 
-/* Thin adapter: r0 = bits, r1 = ignored row, r2/r3 = passed to the check,
- * r7 = output buffer. Returns r0 = count stored, r1 = 4 (end of scan). */
+/* Thin adapter: r0 = column, r1 = ignored row, r2/r3 = passed to the check,
+ * r7 = output buffer. Returns r0 = count stored, r1 = end row of the scan;
+ * r2..r5 are restored because the panel check changes them. */
 Next object_getPanelsInColumnIgnoreRowFiltered(void) {
-    PanelColumnScan_object_getPanelsInColumnIgnoreRowFiltered scan = scan_panel_column_object_getPanelsInColumnIgnoreRowFiltered(R0, R1, R2, R3, R7, R4, R5);
-    R0 = scan.count;
-    R1 = scan.end_row;
-    R2 = scan.r2;
-    R3 = scan.r3;
-    R4 = scan.r4;
-    R5 = scan.r5;
+    u32 saved_r2 = R2, saved_r3 = R3, saved_r4 = R4, saved_r5 = R5;
+    R0 = scan_panel_column_object_getPanelsInColumnIgnoreRowFiltered(R0, R1, R2, R3, G(u8, R7));
+    R1 = PANEL_ROW_END;
+    R2 = saved_r2;
+    R3 = saved_r3;
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── object_getPanelsInRowIgnoreColumnFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_object_getPanelsInRowIgnoreColumnFiltered;
+typedef struct { u32 passed, checkScratchA, checkScratchB; } call_object_checkPanelParameters_result_object_getPanelsInRowIgnoreColumnFiltered;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_object_getPanelsInRowIgnoreColumnFiltered call_object_checkPanelParameters_object_getPanelsInRowIgnoreColumnFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -3420,19 +3408,24 @@ static inline call_object_checkPanelParameters_result_object_getPanelsInRowIgnor
     return (call_object_checkPanelParameters_result_object_getPanelsInRowIgnoreColumnFiltered){ R0, R4, R5 };
 }
 
-/* Scan columns 1..6 of one panel row, skipping ignoredColumn, and write each panel
+enum {
+    FIRST_PANEL_COLUMN_object_getPanelsInRowIgnoreColumnFiltered = 1,
+    LAST_PANEL_COLUMN_object_getPanelsInRowIgnoreColumnFiltered = 6
+};
+
+/* Scan every column of one panel row, skipping ignoredColumn, and write each panel
  * that passes the parameter check to panelList as (row << 4) | column.
  * Returns the number of panels written. */
 static u32 collect_row_panels_ignoring_column(u32 ignoredColumn, u32 row, u32 requiredFlags,
-                                              u32 forbiddenFlags, u32 panelList) {
+                                              u32 forbiddenFlags, u8 *panelList) {
     u32 count = 0;
 
-    for (u32 column = 1; column <= 6; column++) {
+    for (u32 column = FIRST_PANEL_COLUMN_object_getPanelsInRowIgnoreColumnFiltered; column <= LAST_PANEL_COLUMN_object_getPanelsInRowIgnoreColumnFiltered; column++) {
         if (column == ignoredColumn)
             continue;
 
-        if (call_object_checkPanelParameters_object_getPanelsInRowIgnoreColumnFiltered(column, row, requiredFlags, forbiddenFlags).r0 != 0) {
-            ST8(panelList + count, column | (row << 4));
+        if (call_object_checkPanelParameters_object_getPanelsInRowIgnoreColumnFiltered(column, row, requiredFlags, forbiddenFlags).passed != 0) {
+            panelList[count] = column | (row << 4);
             count++;
         }
     }
@@ -3444,7 +3437,7 @@ static u32 collect_row_panels_ignoring_column(u32 ignoredColumn, u32 row, u32 re
  * r1-r4 keep their entry values; r5 is left as the last panel check set it. */
 Next object_getPanelsInRowIgnoreColumnFiltered(void) {
     u32 row = R1, requiredFlags = R2, forbiddenFlags = R3, savedR4 = R4;
-    R0 = collect_row_panels_ignoring_column(R0, row, requiredFlags, forbiddenFlags, R7);
+    R0 = collect_row_panels_ignoring_column(R0, row, requiredFlags, forbiddenFlags, G(u8, R7));
     R1 = row;
     R2 = requiredFlags;
     R3 = forbiddenFlags;
@@ -3453,28 +3446,32 @@ Next object_getPanelsInRowIgnoreColumnFiltered(void) {
 }
 
 /* ── object_getPanelsIgnoreColumnFiltered ── */
-/* register form: calls object_checkPanelParameters outside this file, which has no typed C interface yet */
-static bool panel_param_check(s32 col, s32 row, u32 param_a, u32 param_b) {
-    R0 = col; R1 = row; R2 = param_a; R3 = param_b;
+typedef struct { u32 matches, first_extra, second_extra; } call_object_checkPanelParameters_result_object_getPanelsIgnoreColumnFiltered;
+
+/* register form: calls object_checkPanelParameters through its register interface */
+static call_object_checkPanelParameters_result_object_getPanelsIgnoreColumnFiltered call_object_checkPanelParameters_object_getPanelsIgnoreColumnFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0; R1 = r1; R2 = r2; R3 = r3;
     GUEST_CALL(object_checkPanelParameters);
-    bool result = (R0 != 0);   /* tst r0,r0; beq pattern: skip panel when callee returns 0 */
-    /* original does pop {r0-r3} after the call to keep r2/r3 alive across iterations */
-    R2 = param_a; R3 = param_b;
-    return result;
+    return (call_object_checkPanelParameters_result_object_getPanelsIgnoreColumnFiltered){ R0, R4, R5 };
 }
 
-/* Scan rows 1-3 and columns 1-6, skipping the row matching ignore_row.
- * For each panel that passes object_checkPanelParameters, write a byte
- * (col | row<<4) into the output buffer at `buf`, packed sequentially.
- * Returns the number of panels written; r1 is always 4 on exit. */
-static s32 scan_panels_filtered(u32 ignore_row, u32 param_a, u32 param_b, u32 buf) {
+enum {
+    PANEL_ROW_COUNT = 3,      /* battle grid rows are numbered from 1 */
+    PANEL_COLUMN_COUNT = 6,   /* battle grid columns are numbered from 1 */
+};
+
+/* Scan the battle grid row by row, skipping the row matching ignore_row.
+ * Each panel that passes the flag test (param_a, param_b) is packed as
+ * (col | row << 4) into the next byte of panel_list.
+ * Returns the number of panels written. */
+static s32 scan_panels_filtered(u32 ignore_row, u32 param_a, u32 param_b, u8 *panel_list) {
     s32 count = 0;
-    for (s32 row = 1; row <= 3; row++) {
+    for (s32 row = 1; row <= PANEL_ROW_COUNT; row++) {
         if (row == ignore_row)
             continue;
-        for (s32 col = 1; col <= 6; col++) {
-            if (panel_param_check(col, row, param_a, param_b)) {
-                ST8(buf + count, col | (row << 4));
+        for (s32 col = 1; col <= PANEL_COLUMN_COUNT; col++) {
+            if (call_object_checkPanelParameters_object_getPanelsIgnoreColumnFiltered(col, row, param_a, param_b).matches != 0) {
+                panel_list[count] = col | (row << 4);
                 count++;
             }
         }
@@ -3484,8 +3481,12 @@ static s32 scan_panels_filtered(u32 ignore_row, u32 param_a, u32 param_b, u32 bu
 
 /* object_getPanelsIgnoreColumnFiltered(r0 = ignore_row, r2 = param_a, r3 = param_b, r7 = output buf) -> r0 = count, r1 = 4 */
 Next object_getPanelsIgnoreColumnFiltered(void) {
-    R0 = scan_panels_filtered(R0, R2, R3, R7);
-    R1 = 4;
+    u32 param_a = R2;
+    u32 param_b = R3;
+    R0 = scan_panels_filtered(R0, param_a, param_b, G(u8, R7));
+    R1 = PANEL_ROW_COUNT + 1;   /* the row counter's final value */
+    R2 = param_a;
+    R3 = param_b;
     RETURN_TO_CALLER();
 }
 
@@ -5013,8 +5014,7 @@ static inline call_battle_clearImpactSlot_result call_battle_clearImpactSlot(u32
  * opponent's impact slot is cleared. Otherwise the HP is applied with a hit spark
  * and sound.
  * Returns 1 if the special path was taken, 0 if HP was applied normally. */
-static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, BattleObject *obj) {
     if (checkSpecial != 0) {
         u32 opponent = obj->Alliance ^ 1;
         call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC entry =
@@ -5024,11 +5024,11 @@ static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, u3
             u32 panelX = obj->PanelX;
             u32 panelY = obj->PanelY;
             call_sub_80E37D2_result special =
-                call_sub_80E37D2(panelX, panelY, 0, entry.r3, savedR4, obj_addr,
+                call_sub_80E37D2(panelX, panelY, 0, entry.r3, savedR4, (u32)(uintptr_t)obj,
                                  hp + (0x1E << 16), entry.r0);
 
             call_battle_queueEffectRequest(obj->Alliance, 1,
-                                           special.r0, special.r4, obj_addr);
+                                           special.r0, special.r4, (u32)(uintptr_t)obj);
 
             call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(obj->PanelX,
                              obj->PanelY);
@@ -5040,10 +5040,10 @@ static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, u3
 
     /* Normal path: apply the HP change, spawn a hit effect at the object's
      * position (three words at +0x34), and play the hit sound. */
-    call_object_addHP(hp, obj_addr);
+    call_object_addHP(hp, (u32)(uintptr_t)obj);
     call_spawn_t1_0x0_EffectObject_result spawned =
-        call_spawn_t1_0x0_EffectObject(LD32(obj_addr + 0x34), LD32(obj_addr + 0x38),
-                                       LD32(obj_addr + 0x3C), 6);
+        call_spawn_t1_0x0_EffectObject(LD32((u32)(uintptr_t)obj + 0x34), LD32((u32)(uintptr_t)obj + 0x38),
+                                       LD32((u32)(uintptr_t)obj + 0x3C), 6);
     call_PlaySoundEffect_battleObject_applyHPAndHandleSpecial_800E2FC(SOUND_UNK_8A, spawned.r2);
     return 0;
 }
@@ -5053,7 +5053,7 @@ static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, u3
  * The original pushes/pops r4, r6, r7, so they are restored after the callees. */
 Next battleObject_applyHPAndHandleSpecial_800E2FC(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    R0 = apply_hp_and_handle_special(R0, R1, savedR4, R5);
+    R0 = apply_hp_and_handle_special(R0, R1, savedR4, G(BattleObject, R5));
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -5196,10 +5196,11 @@ typedef struct {
     u32 collisionData;   /* r3: the battle object's collision data pointer */
 } FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE;
 
-static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE calc_final_damage_from_panel_damage(u32 battleObject) {
+static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE calc_final_damage_from_panel_damage(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE res;
-    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
-    u32 panelAddr = collisionData + oCollisionData_PanelDamage1;
+    CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
+    u32 panelAddr = (u32)(uintptr_t)collisionData + oCollisionData_PanelDamage1;
     u32 sum = 0;
 
     /* Add the five panel damage values, one halfword at a time. */
@@ -5209,10 +5210,10 @@ static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0
     }
 
     /* Store the total as FinalDamage, then read PanelDamage6. */
-    ST16(collisionData + oCollisionData_FinalDamage, sum);
+    collisionData->FinalDamage = sum;
     res.finalDamage = sum;
-    res.panel6Damage = LD16(collisionData + oCollisionData_PanelDamage6);
-    res.collisionData = collisionData;
+    res.panel6Damage = collisionData->PanelDamage6;
+    res.collisionData = (u32)(uintptr_t)collisionData;
     return res;
 }
 
@@ -6870,7 +6871,7 @@ static AIDataResetRegs reset_ai_data_slots(void) {
         bit >>= 1;
     }
 
-    ST32(A_eUsedAIDataBitfield, 0);
+    eUsedAIDataBitfield = 0;
 
     AIDataResetRegs regs;
     regs.bitfield_addr = A_eUsedAIDataBitfield;

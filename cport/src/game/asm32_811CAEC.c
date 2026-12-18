@@ -4918,8 +4918,8 @@ static EntryResult fetch_table_entry(u32 count, u32 table_base, u32 entry_index,
         return res;
     }
 
-    u32 toolkit_sub = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    u32 selector = LD8(toolkit_sub + 6);
+    S2001c04 *toolkit_sub = eToolkit.S2001c04_Ptr;
+    u32 selector = LD8((u32)(uintptr_t)toolkit_sub + 6);
     u32 row = LD32(table_base + (selector << 2));
     u32 byte_offset = entry_index << 2;
 

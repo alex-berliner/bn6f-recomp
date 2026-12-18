@@ -3601,9 +3601,9 @@ void load_ai_data_entry(u32 battleObject, u32 aiData) {
     ST8(table + 0x0E + slot, LD8(battleObject + 7));
     ST8(table + 0x12 + slot, LD8(battleObject + 6));
 
-    ST32(A_dword_2000F94, LD32(aiData + 0x88));
-    ST32(A_dword_2000F98, LD32(aiData + 0x8C));
-    ST32(A_dword_2000F9C, LD32(aiData + 0x90));
+    dword_2000F94 = LD32(aiData + 0x88);
+    dword_2000F98 = LD32(aiData + 0x8C);
+    dword_2000F9C = LD32(aiData + 0x90);
 }
 
 /* battleObject_loadAIDataEntry_80A6014(r5 = battle object, r6 = AI data); r5 unchanged */
@@ -8086,7 +8086,7 @@ Next sprite_applyFormPalette_80A8020(void) {
 /* Map an overworld animation variant index to its animation ID
  * using the byte table at byte_80A8044. */
 static u32 ow_anim_variant_to_anim_id(u32 variant) {
-    return LD8(A_byte_80A8044 + variant);
+    return byte_80A8044[variant];
 }
 
 /* ow_animVariantToAnimId(r0 = variant index) -> r0 = animation ID */
@@ -9072,7 +9072,7 @@ static u32 dir_toward_point(u32 point_x, u32 point_y, u32 obj) {
     if (octant == 0)
         return LD8(obj + DIR_OBJ_FALLBACK);
 
-    return LD8(A_byte_80A8540 + octant);
+    return byte_80A8540[octant];
 }
 
 Next battle_getDirTowardPoint(void) {
@@ -10447,8 +10447,8 @@ enum {
 /* Advance the object one frame along its heading and tick its movement timer. */
 static void update_movement_angle(u32 object) {
     u32 table_offset = LD8(object + MOVER_ANGLE) * 2;   /* tables hold s16 entries */
-    s32 sine = LDS16(A_math_sinTable + table_offset);
-    s32 cosine = LDS16(A_math_cosTable + table_offset);
+    s32 sine = (s16)math_sinTable[table_offset / sizeof(*math_sinTable)];
+    s32 cosine = math_cosTable[table_offset / sizeof(*math_cosTable)];
     u32 speed = LD8(object + MOVER_SPEED);
 
     /* X follows the sine, Y follows the cosine */
@@ -14143,8 +14143,8 @@ static u32 record_weather_orb_place(u32 object) {
     u32 x_offset = slot * 2;
     u32 y_offset = WEATHER_ORB_PLACE_Y_TABLE + slot * 2;
 
-    ST16(A_byte_2011B30 + x_offset, LD32(object + MAP_OBJECT_X) >> 16);
-    ST16(A_byte_2011B30 + y_offset, LD32(object + MAP_OBJECT_Y) >> 16);
+    byte_2011B30[x_offset / sizeof(*byte_2011B30)] = LD32(object + MAP_OBJECT_X) >> 16;
+    byte_2011B30[y_offset / sizeof(*byte_2011B30)] = LD32(object + MAP_OBJECT_Y) >> 16;
 
     return y_offset;
 }

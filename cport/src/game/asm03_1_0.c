@@ -10,26 +10,26 @@
 
 /* ── triggerSomeUpdateForInternetOrRealWorld_8033948 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
+typedef struct { u32 buffer_end, cpu_set_control; } call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(u32 buffer, u32 size) {
+    R0 = buffer;
+    R1 = size;
     GUEST_CALL(ZeroFillByWord);
     return (call_ZeroFillByWord_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R1, R2 };
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
+typedef struct { u32 current_navi, game_state; } call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_GetCurPETNavi_triggerSomeUpdateForInternetOrRealWorld_8033948(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R0, R3 };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
+typedef struct { u32 max_hp, cur_hp, spare_1, spare_2, spare_3; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
 /* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
-static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_GetMaxAndCurHPForCurPETNavi_80010D4_triggerSomeUpdateForInternetOrRealWorld_8033948(u32 r0) {
-    R0 = r0;
+static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_GetMaxAndCurHPForCurPETNavi_80010D4_triggerSomeUpdateForInternetOrRealWorld_8033948(u32 navi) {
+    R0 = navi;
     GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
     return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R0, R4, R5, R6, R7 };
 }
@@ -45,33 +45,33 @@ static inline void call_gfxTransfer_8033978(void) {
  * current PET navi's max HP. Both paths end with the GFX transfer.
  * The block is always addressed through A_eS2011E30, not through any
  * register returned by a callee. */
-static void refresh_status_block(u32 toolkit) {
-    call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(A_eS2011E30, 0x10);
+static void refresh_status_block(void) {
+    call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(A_eS2011E30, sizeof(eS2011E30));
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 map_group = LD8(game_state + oGameState_MapGroup);
+    GameState *game_state = eToolkit.GameStatePtr;
+    u8 map_group = game_state->MapGroup;
 
-    if ((s32)map_group < INTERNET_MAP_GROUP_START) {
+    if (map_group < INTERNET_MAP_GROUP_START) {
         /* Real-world map: just flag the update. */
-        ST8(A_eS2011E30 + oS2011E30_Idx_04, 1);
+        eS2011E30.Idx_04 = 1;
     } else {
         /* Internet map: cache the current navi's max HP, then flag the update. */
         call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948 navi = call_GetCurPETNavi_triggerSomeUpdateForInternetOrRealWorld_8033948();
         call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948 hp =
-            call_GetMaxAndCurHPForCurPETNavi_80010D4_triggerSomeUpdateForInternetOrRealWorld_8033948(navi.r0);
-        ST16(A_eS2011E30 + oS2011E30_CurPETNaviMaxHP, hp.r0);
-        ST8(A_eS2011E30 + oS2011E30_Idx_04, 1);
+            call_GetMaxAndCurHPForCurPETNavi_80010D4_triggerSomeUpdateForInternetOrRealWorld_8033948(navi.current_navi);
+        eS2011E30.CurPETNaviMaxHP = hp.max_hp;
+        eS2011E30.Idx_04 = 1;
     }
 
     call_gfxTransfer_8033978();
 }
 
-/* 08033948: r10 = toolkit pointer on entry.
+/* 08033948: the toolkit is the global eToolkit.
  * The GetMaxAndCurHP wrapper overwrites r4-r7 with the callee's values,
  * but the original's pop restores them, so put back the entry values. */
 Next triggerSomeUpdateForInternetOrRealWorld_8033948(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    refresh_status_block(R10);
+    refresh_status_block();
     R4 = entry_r4;
     R5 = entry_r5;
     R6 = entry_r6;
@@ -3212,7 +3212,7 @@ typedef struct {
  * The list is a sequence of u16 values ending with 0xFFFF. */
 static SearchResult find_list_entry(u32 table_index, u32 record) {
     /* Pointer table of lists, one word per index. */
-    u32 list = LD32(A_off_8034E64 + table_index * 4);
+    u32 list = off_8034E64[table_index];
     u16 wanted = LD16(record + 4);
     u32 offset = 0;
 
@@ -3619,7 +3619,7 @@ static inline call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationC
     return (call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationCutscene_8035054){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054;
+typedef struct { u32 cutscene_param; u32 flag_aux; bool z, n; } call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054 call_TestEventFlagFromImmediate_tryStartNotificationCutscene_8035054(u32 r0, u32 r1) {
     R0 = r0;
@@ -3628,7 +3628,7 @@ static inline call_TestEventFlagFromImmediate_result_tryStartNotificationCutscen
     return (call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2; } call_StartCutscene_result_tryStartNotificationCutscene_8035054;
+typedef struct { u32 cutscene_out; } call_StartCutscene_result_tryStartNotificationCutscene_8035054;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
 static inline call_StartCutscene_result_tryStartNotificationCutscene_8035054 call_StartCutscene_tryStartNotificationCutscene_8035054(u32 r0, u32 r1) {
     R0 = r0;
@@ -3637,37 +3637,39 @@ static inline call_StartCutscene_result_tryStartNotificationCutscene_8035054 cal
     return (call_StartCutscene_result_tryStartNotificationCutscene_8035054){ R2 };
 }
 
-/* Event flag tested before the notification cutscene starts. The original sets r0 and r1
- * to these values before calling TestEventFlagFromImmediate (movflag EVENT_171A). */
-#define EVENT_171A_R0 0x17u
-#define EVENT_171A_R1 0x1Au
+/* Notification event flag 0x171A, passed to TestEventFlagFromImmediate as two bytes. */
+#define NOTIFICATION_FLAG_HIGH_BYTE 0x17u
+#define NOTIFICATION_FLAG_LOW_BYTE  0x1Au
+
+/* Map-change counter value meaning that no map change is pending. */
+#define MAP_CHANGE_COUNTER_NONE 0xFFu
 
 /* Start the notification cutscene if the player is free to move, the map has changed
- * since the last check, and EVENT_171A is set. `toolkit` is the Toolkit pointer (r10). */
-static void try_start_notification_cutscene(u32 toolkit) {
+ * since the last check, and the notification event flag is set. */
+static void try_start_notification_cutscene(void) {
     /* Bail out if a slip is running or a cutscene is already active. */
     if (call_IsNotSlipRunningAndNotInCutscene_tryStartNotificationCutscene_8035054().z)
         return;
 
-    /* Bail out if the map-change counter is 0xFF (no map change pending). */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(game_state + oGameState_LastMapChangeCounter) == 0xFF)
+    /* Bail out if the map-change counter is MAP_CHANGE_COUNTER_NONE (no map change pending). */
+    GameState *state = eToolkit.GameStatePtr;
+    if (state->LastMapChangeCounter == MAP_CHANGE_COUNTER_NONE)
         return;
 
-    /* Bail out unless the notification event flag is set. The flag test also returns r1,
-     * which the original passes on to StartCutscene as its param argument. */
+    /* Bail out unless the notification event flag is set. The flag test also returns the
+     * cutscene parameter, which is passed on to StartCutscene. */
     call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054 flag =
-        call_TestEventFlagFromImmediate_tryStartNotificationCutscene_8035054(EVENT_171A_R0, EVENT_171A_R1);
+        call_TestEventFlagFromImmediate_tryStartNotificationCutscene_8035054(NOTIFICATION_FLAG_HIGH_BYTE, NOTIFICATION_FLAG_LOW_BYTE);
     if (flag.z)
         return;
 
-    call_StartCutscene_tryStartNotificationCutscene_8035054(A_CutsceneScriptNotification_809AE68, flag.r1);
+    call_StartCutscene_tryStartNotificationCutscene_8035054(A_CutsceneScriptNotification_809AE68, flag.cutscene_param);
 }
 
-/* tryStartNotificationCutscene_8035054: r10 = Toolkit pointer.
- * Returns nothing the caller uses; r2 is left by the StartCutscene call on success. */
+/* tryStartNotificationCutscene_8035054: takes no arguments (the Toolkit is the global eToolkit).
+ * Returns nothing. */
 Next tryStartNotificationCutscene_8035054(void) {
-    try_start_notification_cutscene(R10);
+    try_start_notification_cutscene();
     RETURN_TO_CALLER();
 }
 
@@ -4187,7 +4189,8 @@ Next ghostNaviCheck_8035274(void) {
 /* Copy the 25-entry default game-progress table into gameProgressBuffer,
  * then reset the current game's progress byte to 0.
  * The table is read at 2-byte stride: only the first byte of each pair is used. */
-static void init_game_progress_buffer(u32 toolkit) {
+static void init_game_progress_buffer(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 src = A_byte_8037694;
     u32 dst = A_gameProgressBuffer_20010f0;
 
@@ -4197,8 +4200,8 @@ static void init_game_progress_buffer(u32 toolkit) {
         dst += 1;
     }
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_GameProgress, 0);
+    GameState *game_state = toolkit->GameStatePtr;
+    game_state->GameProgress = 0;
 }
 
 /* initGameProgressBuffer_803532c: reads the toolkit pointer from r10.

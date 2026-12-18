@@ -1138,27 +1138,31 @@ static inline u32 call_owPlayer_TickCountdownOrWait_809DDCC(u32 r5) {
     return R0;
 }
 
+/* Per-tick state value while an overworld player is being knocked back. */
+enum { OW_PLAYER_STATE_KNOCKBACK = 2 };
+
 /* Knockback with a countdown: while the countdown runs, move the player by the
- * knockback offsets and set the state byte to 2. When it ends, snap the player
- * to the next position. */
-static void apply_knockback_or_snap(u32 player_addr) {
-    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+ * knockback offsets and set the state byte to knockback. When it ends, snap the
+ * player to the next position. Returns the player's address, which the countdown
+ * leaves in place. */
+static u32 apply_knockback_or_snap(OWPlayerObject *player, u32 player_addr) {
     if (call_owPlayer_TickCountdownOrWait_809DDCC(player_addr) != 0) {
         u32 new_x = player->X + player->Unk_38;
         u32 new_y = player->Y + player->Unk_3c;
         player->X = new_x;
         player->Y = new_y;
-        player->Unk_13 = 2;
+        player->Unk_13 = OW_PLAYER_STATE_KNOCKBACK;
     } else {
         player->X = player->NextX;
         player->Y = player->NextY;
         player->Z = player->NextZ;
     }
+    return player_addr;
 }
 
-/* owPlayer_ApplyKnockbackOrSnapToTarget_809D730(r5 = player object) -> no outputs */
+/* owPlayer_ApplyKnockbackOrSnapToTarget_809D730(r5 = player object) -> r5 */
 Next owPlayer_ApplyKnockbackOrSnapToTarget_809D730(void) {
-    apply_knockback_or_snap(R5);
+    R5 = apply_knockback_or_snap(G(OWPlayerObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -1274,12 +1278,13 @@ Next owPlayer_triggerNpcChat(void) {
 
 /* If the NPC the player just interacted with is in the talk-ready movement state,
  * put the player into the counter-talk action sub-state. */
-static void ow_player_set_counter_talk_after_npc_interact(u32 player_obj) {
-    u32 npc_obj = LD32(player_obj + oOWPlayerObject_interactedNPCObject_58);
-    u8 npc_movement_flag = LD8(npc_obj + oOverworldNPCObject_MovementFlag_0a);
+static void ow_player_set_counter_talk_after_npc_interact(u32 player_obj_addr) {
+    OWPlayerObject *player_obj = G(OWPlayerObject, player_obj_addr);
+    OverworldNPCObject *npc_obj = G(OverworldNPCObject, player_obj->interactedNPCObject_58);
+    u8 npc_movement_flag = npc_obj->MovementFlag_0a;
 
     if (npc_movement_flag == NPC_MOVEMENT_FLAG_TALK_READY)
-        ST8(player_obj + oOWPlayerObject_ActionSubState, PLAYER_SUBSTATE_COUNTER_TALK);
+        player_obj->ActionSubState = PLAYER_SUBSTATE_COUNTER_TALK;
 }
 
 /* ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(r5 = player object) */
@@ -2155,20 +2160,22 @@ static inline call_ow_findInteractableNPC_809E01C_result call_ow_findInteractabl
 /* Interact with the tile in front of the player. If an NPC is interactable there,
  * record the tile's interaction value (and mark the chip description dirty when
  * it is nonzero) and return 0. Otherwise set the player-busy flag and return 1. */
-static u32 ow_tryTileInteraction(u32 playerObj, u32 toolkit) {
-    u32 npc = call_ow_findInteractableNPC_809E01C(playerObj).r0;
+static u32 ow_tryTileInteraction(u32 playerObj_addr, u32 toolkit_addr) {
+    OWPlayerObject *playerObj = G(OWPlayerObject, playerObj_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 npc = call_ow_findInteractableNPC_809E01C(playerObj_addr).r0;
     /* Read the game state after the call, as the original does. */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
 
     if (npc == 0) {
-        ST8(gameState + oGameState_OWPlayerBusyOrCutscene, 1);
+        gameState->OWPlayerBusyOrCutscene = 1;
         return 1;
     }
 
-    u8 interactionValue = LD8(playerObj + oOWPlayerObject_Unk_0f);
-    ST8(gameState + oGameState_CoordInteractionValue, interactionValue);
+    u8 interactionValue = playerObj->Unk_0f;
+    gameState->CoordInteractionValue = interactionValue;
     if (interactionValue != 0)
-        ST8(gameState + oGameState_ChipDescDirtyFlag, interactionValue);
+        gameState->ChipDescDirtyFlag = interactionValue;
     return 0;
 }
 
@@ -2404,10 +2411,9 @@ Next ow_findInteractableNPC_809E01C(void) {
 /* Zero the three state bytes at +0xD, +0xE and +0xF of the overworld player object
  * (byte_2009F4D..byte_2009F4F). Only memory changes; r0, r1 and the flags are untouched. */
 void clear_owplayer_state_bytes(void) {
-    u32 player = A_eOWPlayerObject;
-    ST8(player + 0xD, 0);
-    ST8(player + 0xE, 0);
-    ST8(player + 0xF, 0);
+    eOWPlayerObject.Unk_0d = 0;
+    eOWPlayerObject.Unk_0e = 0;
+    eOWPlayerObject.Unk_0f = 0;
 }
 
 /* owPlayer_ClearStateBytes_D_E_F_809E04C: 0809E04C-0809E064 THUMB, bn6f ow_player.s:2078 */
@@ -2854,11 +2860,12 @@ Next returnZero_809E228(void) {
 /* Locks interaction with the overworld player object by setting its
  * InteractionLocked byte to TRUE. toolkit is the toolkit pointer (r10).
  * Returns the player object pointer (r3). */
-u32 owPlayer_lockInteraction(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-    ST8(playerObject + oOWPlayerObject_InteractionLocked, TRUE);
-    return playerObject;
+u32 owPlayer_lockInteraction(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = toolkit->GameStatePtr;
+    OWPlayerObject *playerObject = gameState->OverworldPlayerObjectPtr;
+    playerObject->InteractionLocked = TRUE;
+    return (u32)(uintptr_t)playerObject;
 }
 
 /* owPlayer_setInteractionLocked_809e230(r10 = toolkit) -> r3 = player object.
@@ -2871,11 +2878,12 @@ Next owPlayer_setInteractionLocked_809e230(void) {
 /* ── owPlayer_clearInteractionLocked_809e23c ── */
 /* Clear the interaction-lock flag on the overworld player object.
  * Takes the toolkit pointer (r10) and returns the player object pointer (r3). */
-u32 clear_player_interaction_locked(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-    ST8(player + oOWPlayerObject_InteractionLocked, FALSE);
-    return player;
+u32 clear_player_interaction_locked(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = toolkit->GameStatePtr;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
+    player->InteractionLocked = FALSE;
+    return (u32)(uintptr_t)player;
 }
 
 /* owPlayer_clearInteractionLocked_809e23c(r10 = toolkit) -> r3 = player object */

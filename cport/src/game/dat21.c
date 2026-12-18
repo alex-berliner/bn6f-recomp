@@ -263,7 +263,7 @@ Next sub_8083C3C(void) {
 /* Set byte 6 of the structure pointed to by scenarioStateBlockPtr_8083C38 to 0x5A.
  * Returns 0, the value the caller's N/Z flags are based on. */
 static u32 sub_8083D34_set_byte(void) {
-    u32 state = LD32(A_scenarioStateBlockPtr_8083C38);
+    u32 state = scenarioStateBlockPtr_8083C38;
 
     ST8(state + 6, 0x5A);
     return 0;
@@ -1319,7 +1319,7 @@ typedef struct {
  * is added to Y when the orientation is 0 or 2, and to X otherwise. */
 static OffsetPoint object_offset_point(u32 index, u32 object) {
     u32 orientation = LD8(object + OBJ_ORIENTATION);
-    u32 offset = LDS16(A_objAdjacentPixelOffsets + (index << 1)) << 16;
+    u32 offset = (u32)objAdjacentPixelOffsets[index] << 16;
     OffsetPoint point;
 
     point.x = LD32(object + OBJ_X);

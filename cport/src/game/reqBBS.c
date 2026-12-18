@@ -1895,11 +1895,12 @@ static inline call_TestEventFlag_result_reqBBS_813ED60 call_TestEventFlag_reqBBS
  * entry_id is the entry's address in reqBBS_eRequestEntriesIDs (r7 on entry).
  * Only runs when the GUI has entries and the entry's event flag (flag_base + the
  * flag offset stored in the GUI's sub-object) is set. */
-static void reqbbs_update_cursor(u32 gui, u32 flag_base, u32 entry_id) {
-    if (LD16(gui + 0x1E) == 0)
+static void reqbbs_update_cursor(u32 gui_addr, u32 flag_base, u32 entry_id) {
+    ReqBBSGui *gui = G(ReqBBSGui, gui_addr);
+    if (gui->TotalNewRequests == 0)
         return;
 
-    u32 flag = flag_base + LD32(LD32(gui + 0x28) + 0xC);
+    u32 flag = flag_base + LD32(gui->TwoTextRelatedPointers + 0xC);
     if (call_TestEventFlag_reqBBS_813ED60(flag).z)     /* flag not set: leave the cursor alone */
         return;
 
@@ -1907,14 +1908,14 @@ static void reqbbs_update_cursor(u32 gui, u32 flag_base, u32 entry_id) {
     if ((s32)row >= REQBBS_CURSOR_MAX) {
         /* Past the visible window: pin the cursor and scroll the page. */
         u32 page = row - REQBBS_CURSOR_MAX;
-        ST16(gui + oReqBBSGui_CursorPos, REQBBS_CURSOR_MAX);
-        ST16(gui + oReqBBSGui_PagePos, page);
-        ST16(gui + oReqBBSGui_PagePosUpdate, page);
+        gui->CursorPos = REQBBS_CURSOR_MAX;
+        gui->PagePos = page;
+        gui->PagePosUpdate = page;
     } else {
         /* Inside the window: cursor follows the row, page stays at the top. */
-        ST16(gui + oReqBBSGui_CursorPos, row);
-        ST16(gui + oReqBBSGui_PagePos, 0);
-        ST16(gui + oReqBBSGui_PagePosUpdate, 0);
+        gui->CursorPos = row;
+        gui->PagePos = 0;
+        gui->PagePosUpdate = 0;
     }
 }
 
@@ -6007,7 +6008,7 @@ Next reqBBS_81408B4(void) {
  * Returns the table byte in r0 and passes r5 through unchanged. */
 static u32 reqBBS_selected_entry_id(u32 board_state) {
     u32 entry_index = LD16(board_state + 0x24) + LD16(board_state + 0x20);
-    return LD8(A_reqBBS_eRequestEntriesIDs + entry_index);
+    return reqBBS_eRequestEntriesIDs[entry_index];
 }
 
 /* inputs: r5 (board state pointer; lr unused)

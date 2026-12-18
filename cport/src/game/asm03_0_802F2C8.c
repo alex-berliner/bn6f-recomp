@@ -571,12 +571,13 @@ Next camera_updateDerivedOffsets_803007C(void) {
 /* ── camera_SavePosition_803011A ── */
 /* Copy the camera's current scroll position into its saved slots.
  * Returns the saved Y value, which the original leaves in r1. */
-u32 camera_save_position_camera_SavePosition_803011A(u32 camera) {
-    u16 scroll_x = LD16(camera + oCamera_ScrollX);
-    ST16(camera + oCamera_SavedScrollX, scroll_x);
+u32 camera_save_position_camera_SavePosition_803011A(u32 camera_addr) {
+    Camera *camera = G(Camera, camera_addr);
+    u16 scroll_x = camera->ScrollX;
+    camera->SavedScrollX = scroll_x;
 
-    u16 camera_y = LD16(camera + oCamera_CameraYInt);
-    ST16(camera + oCamera_SavedCameraYInt, camera_y);
+    u16 camera_y = camera->CameraYInt;
+    camera->SavedCameraYInt = camera_y;
     return camera_y;
 }
 
@@ -603,12 +604,13 @@ Next nullsub_7(void) {
  * camera->PositionSrcPtr points to into the camera's own fields.
  * The source pointer is read once, before any field is written, as the
  * original does. */
-static void camera_load_position_from_source(u32 camera) {
-    u32 source = LD32(camera + oCamera_PositionSrcPtr);
+static void camera_load_position_from_source(u32 camera_addr) {
+    Camera *camera = G(Camera, camera_addr);
+    u32 source = camera->PositionSrcPtr;
 
-    ST32(camera + oCamera_X, LD32(source));
-    ST32(camera + oCamera_Y, LD32(source + 4));
-    ST32(camera + oCamera_Z, LD32(source + 8));
+    camera->X = LD32(source);
+    camera->Y = LD32(source + 4);
+    camera->Z = LD32(source + 8);
 }
 
 /* camera_LoadPositionFromSource_8030126(r5 = camera) -> no results.
@@ -659,26 +661,24 @@ static inline u32 call_camera_shouldApplyBgScrollToBothLayerPairs_80269E2(void) 
 /* Scroll the BG layers by how far the camera moved since the last frame.
  * The BG1 pair always follows the camera. The BG2/BG3 pair follows only
  * when the camera helper says it should. */
-static void camera_applyScrollToBgLayers(u32 camera, u32 toolkit) {
-    u16 deltaX = (u16)(LD16(camera + oCamera_ScrollX) - LD16(camera + oCamera_SavedScrollX));
-    u16 deltaY = (u16)(LD16(camera + oCamera_CameraYInt) - LD16(camera + oCamera_SavedCameraYInt));
+static void camera_applyScrollToBgLayers(u32 camera_addr, u32 toolkit_addr) {
+    Camera *camera = G(Camera, camera_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u16 deltaX = (u16)((u32)camera->ScrollX - (u32)camera->SavedScrollX);
+    u16 deltaY = (u16)((u32)camera->CameraYInt - (u32)camera->SavedCameraYInt);
 
     /* BG1 pair always follows the camera. */
-    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo + oRenderInfo_BG1ScrollXAlt,
-         (u16)(LD16(renderInfo + oRenderInfo_BG1ScrollXAlt) + deltaX));
-    ST16(renderInfo + oRenderInfo_BGScrollY2,
-         (u16)(LD16(renderInfo + oRenderInfo_BGScrollY2) + deltaY));
+    RenderInfo *renderInfo = toolkit->RenderInfoPtr;
+    renderInfo->BG1ScrollXAlt = (u16)((u32)renderInfo->BG1ScrollXAlt + deltaX);
+    renderInfo->BGScrollY2 = (u16)((u32)renderInfo->BGScrollY2 + deltaY);
 
     /* BG2/BG3 pair follows only when the helper returns zero. */
     if (call_camera_shouldApplyBgScrollToBothLayerPairs_80269E2() != 0)
         return;
 
-    renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo + oRenderInfo_BG2ScrollX,
-         (u16)(LD16(renderInfo + oRenderInfo_BG2ScrollX) + deltaX));
-    ST16(renderInfo + oRenderInfo_BG3ScrollY,
-         (u16)(LD16(renderInfo + oRenderInfo_BG3ScrollY) + deltaY));
+    renderInfo = toolkit->RenderInfoPtr;
+    renderInfo->BG2ScrollX = (u16)((u32)renderInfo->BG2ScrollX + deltaX);
+    renderInfo->BG3ScrollY = (u16)((u32)renderInfo->BG3ScrollY + deltaY);
 }
 
 /* camera_applyScrollToBgLayers_8030158: r5 = camera, r10 = toolkit.
@@ -1711,9 +1711,9 @@ Next decompressCoordEventData_8030aa4(void) {
 static void coordEvent_initTableHeader(u32 dataPtr) {
     u32 firstWord = LD32(dataPtr);
 
-    ST16(A_word_2011D14, firstWord);
-    ST32(A_dword_2011D10, dataPtr + 4);
-    ST8(A_byte_2011D18, 0xFE);
+    word_2011D14 = firstWord;
+    dword_2011D10 = dataPtr + 4;
+    byte_2011D18 = 0xFE;
     ST8(A_byte_2011D19, 0xFE);
 }
 
@@ -2509,18 +2509,18 @@ static CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in,
 
     res.r3 = 1;
     res.r4 = A_dword_200F3E0;
-    camera = LD32(A_dword_200F3D0);
+    camera = dword_200F3D0;
 
     /* X position: add the delta and the limits-block offset. */
     x = LD32(camera) + dx;
-    x += LD32(A_dword_200F3F8);
+    x += dword_200F3F8;
     ST32(camera, x);
 
     /* Y position: same, using the second offset. The flags come from the
      * final add, so keep its operands for the adapter. */
     y = LD32(camera + 4) + dy;
     res.flag_a = y;
-    res.flag_b = LD32(A_dword_200F3FC);
+    res.flag_b = dword_200F3FC;
     res.r6 = y + res.flag_b;
     ST32(camera + 4, res.r6);
 
@@ -2611,14 +2611,14 @@ static void scroll_accumulate_step(u32 srcBlock, u32 r5Value) {
 
     /* Offset between the source block and the scroll reference, per axis. */
     dx = LD32(srcBlock) - LD32(srcBlock + 0xC);
-    ST32(A_dword_200F3F8, dx);
+    dword_200F3F8 = dx;
     dy = LD32(srcBlock + 4) - LD32(srcBlock + 0x10);
-    ST32(A_dword_200F3FC, dy);
+    dword_200F3FC = dy;
 
     /* Keep the offset only when both axes are negative and equal; otherwise clear it. */
     if (!(dx < 0 && dy < 0 && dx == dy)) {
-        ST32(A_dword_200F3F8, 0);
-        ST32(A_dword_200F3FC, 0);
+        dword_200F3F8 = 0;
+        dword_200F3FC = 0;
     }
 
     call_sprite_worldToScreenPos_80310EC_battle_scrollAccumulateStep_8031176(A_dword_200F3E0, r5Value, srcBlock);
@@ -3903,7 +3903,7 @@ static EntryHeaderRegs get_current_entry_header(u32 selector) {
 
     regs.table_base = A_dword_2011A20;
     /* Header pointer lives at dword_2011A34, i.e. table_base + 0x14. */
-    regs.header_ptr = LD32(A_dword_2011A34);
+    regs.header_ptr = dword_2011A34;
     regs.signed_byte0 = LDS8(regs.header_ptr);
 
     if (selector == 1)
@@ -4671,7 +4671,7 @@ static ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode) {
         return result;
     }
     /* Follow the state pointer stored at +0x14 and read the blink byte at +1. */
-    u32 blink_state_ptr = LD32(A_dword_2013934);
+    u32 blink_state_ptr = dword_2013934;
     result.blink_state = LD8(blink_state_ptr + 1);
     return result;
 }

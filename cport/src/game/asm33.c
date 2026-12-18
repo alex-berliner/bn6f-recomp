@@ -2019,7 +2019,7 @@ Next battle_refreshSpawnSlot_8123D98(void) {
 static u32 object_slot_flag_set(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 slot = object->DirectionAngle; /* slot index stored at +0xC */
-    u8 slot_flags = LD8(A_unk_20018EC + slot);
+    u8 slot_flags = unk_20018EC[slot];
 
     if (slot_flags & 0x20)
         return 1;
@@ -3902,31 +3902,31 @@ static inline call_chatbox_runScript201C100_812474C_result_t4_runConditionalChat
 /* Show a text id in a dialogue box, choosing the chatbox script from the
  * control block state. The box's state bytes are updated as the original does. */
 static void run_conditional_chatbox_script(u32 text_id, u32 box) {
-    u32 ctrl = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    S2001c04 *ctrl = eToolkit.S2001c04_Ptr;
     u8 stored = (u8)text_id;
-    u32 chatbox;
+    Chatbox *chatbox;
     call_chatbox_runScript201C100_812474C_result_t4_runConditionalChatboxScript ret;
 
     ST8(box + BOX_TEXT_ID, stored);
 
-    if (LD32(ctrl + CTRL_BUSY_FLAG) != 0) {
+    if (ctrl->EncounterGateFlag != 0) {
         /* Busy: queue the text on the chatbox and mark the box done. */
-        chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
-        ST32(chatbox + CHATBOX_TEXT_FIELD, stored);
-        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_QUEUED, chatbox, box);
+        chatbox = eToolkit.ChatboxPtr;
+        chatbox->TextParam1 = stored;
+        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_QUEUED, (u32)(uintptr_t)chatbox, box);
         ST8(ret.r5 + BOX_STATE_A, BOX_STATE_DONE);
-    } else if (LD32(ctrl + CTRL_PENDING_FLAG) != 0) {
+    } else if (ctrl->Unk_1c != 0) {
         /* Pending: set up the box for the primary script and run it.
          * The box is not marked done here. */
         ST8(box + BOX_STATE_A, BOX_PRIMARY_A);
         ST8(box + BOX_STATE_B, BOX_PRIMARY_B);
-        chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
-        ST32(chatbox + CHATBOX_TEXT_FIELD, stored);
-        call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_PRIMARY, chatbox, box);
+        chatbox = eToolkit.ChatboxPtr;
+        chatbox->TextParam1 = stored;
+        call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_PRIMARY, (u32)(uintptr_t)chatbox, box);
     } else {
         /* Nothing pending: run the fallback script, with the control block
          * as the chatbox argument, then mark the box done. */
-        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_FALLBACK, ctrl, box);
+        ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_FALLBACK, (u32)(uintptr_t)ctrl, box);
         ST8(ret.r5 + BOX_STATE_A, BOX_STATE_DONE);
     }
 }

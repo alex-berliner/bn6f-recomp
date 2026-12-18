@@ -976,9 +976,10 @@ Next NPCCommand_set_active_and_invisible(void) {
 /* NPCCommand_set_collision_radius: the command's operand byte is the collision radius.
  * Stores it in the NPC object and steps the script pointer past the 2-byte command.
  * Returns the advanced script pointer (the original leaves r0 clobbered). */
-static u32 set_collision_radius(u32 npc, u32 script_ptr) {
+static u32 set_collision_radius(u32 npc_addr, u32 script_ptr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u8 radius = LD8(script_ptr + 1);
-    ST8(npc + oOverworldNPCObject_CollisionRadius, radius);
+    npc->CollisionRadius = radius;
     return script_ptr + 2;
 }
 
@@ -992,10 +993,11 @@ Next NPCCommand_set_collision_radius(void) {
 /* Reads three signed byte offsets (X, Y, Z) from the command stream and stores
  * them as the NPC's center offsets. Returns the stream pointer advanced past
  * the four-byte command. */
-static u32 shift_center_from_stream(u32 npc, u32 cmd) {
-    ST8(npc + oOverworldNPCObject_CenterOffsetX, LDS8(cmd + 1));
-    ST8(npc + oOverworldNPCObject_CenterOffsetY, LDS8(cmd + 2));
-    ST8(npc + oOverworldNPCObject_CenterOffsetZ, LDS8(cmd + 3));
+static u32 shift_center_from_stream(u32 npc_addr, u32 cmd) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    npc->CenterOffsetX = LDS8(cmd + 1);
+    npc->CenterOffsetY = LDS8(cmd + 2);
+    npc->CenterOffsetZ = LDS8(cmd + 3);
     return cmd + 4;
 }
 
@@ -1029,9 +1031,10 @@ Next NPCCommand_disable_npc_interaction(void) {
 
 /* Read the palette index byte that follows the command opcode and store it
  * in the NPC object. Returns the script pointer advanced past the 2-byte command. */
-static u32 set_npc_palette_index(u32 npc, u32 script_ptr) {
+static u32 set_npc_palette_index(u32 npc_addr, u32 script_ptr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u8 palette_index = LD8(script_ptr + 1);
-    ST8(npc + oOverworldNPCObject_PaletteIndex, palette_index);
+    npc->PaletteIndex = palette_index;
     return script_ptr + 2;
 }
 
@@ -1231,7 +1234,8 @@ typedef struct {
 /* Looks up sprite_id in the overworld NPC sprite variation table. On a match, copies
  * that variation's hidden OAM piece count and palette index into the NPC.
  * Returns the last table id read: sprite_id on a match, 0xFF if the table ends first. */
-static u32 apply_sprite_variation(u32 npc, u32 sprite_id) {
+static u32 apply_sprite_variation(u32 npc_addr, u32 sprite_id) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u32 table = A_OverworldNPCSpriteVariations;
     u32 offset = oOverworldNPCSpriteVariations_SpriteId;
     u32 entry_id = LD8(table + offset);
@@ -1246,29 +1250,29 @@ static u32 apply_sprite_variation(u32 npc, u32 sprite_id) {
         /* Found: take the hidden OAM piece count (stored in the top byte) and the palette. */
         offset += oOverworldNPCSpriteVariations_HiddenOAMPieces;
         u32 hidden_pieces = LD8(table + offset);
-        ST32(npc + oOverworldNPCObject_HiddenOAMPieces, hidden_pieces << 24);
+        npc->HiddenOAMPieces = hidden_pieces << 24;
 
         offset += oOverworldNPCSpriteVariations_PaletteIndex - oOverworldNPCSpriteVariations_HiddenOAMPieces;
-        ST8(npc + oOverworldNPCObject_PaletteIndex, LD8(table + offset));
+        npc->PaletteIndex = LD8(table + offset);
     }
     return entry_id;
 }
 
 /* NPCCommand_set_sprite: reads the sprite id from the script, applies the matching
  * sprite variation (if any), and sets the NPC's sprite category and shadow flag. */
-static NPCSpriteSetResult npc_set_sprite(u32 npc, u32 script) {
+static NPCSpriteSetResult npc_set_sprite(u32 npc_addr, u32 script) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     NPCSpriteSetResult out;
     u32 sprite_id = LD8(script + 1);
 
-    ST16(npc + oOverworldNPCObject_NPCSprite, sprite_id);
-    ST8(npc + oOverworldNPCObject_PaletteIndex, 0);
-    ST32(npc + oOverworldNPCObject_HiddenOAMPieces, 0);
+    npc->NPCSprite = sprite_id;
+    npc->PaletteIndex = 0;
+    npc->HiddenOAMPieces = 0;
 
-    out.matched_id = apply_sprite_variation(npc, sprite_id);
+    out.matched_id = apply_sprite_variation(npc_addr, sprite_id);
 
-    ST32(npc + oOverworldNPCObject_NPCSpriteCategory, 0x18);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60,
-         LD32(npc + oOverworldNPCObject_UnkFlags_60) & ~(u32)OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80);
+    npc->NPCSpriteCategory = 0x18;
+    npc->UnkFlags_60 = npc->UnkFlags_60 & ~(u32)OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
 
     out.next_script = script + 2;
     return out;
@@ -1286,9 +1290,10 @@ Next NPCCommand_set_sprite(void) {
 /* Script command: set the NPC's text script index from the next script byte.
  * The command is two bytes (opcode, index). Stores the index in the NPC object
  * and returns the script pointer advanced past the command. */
-static u32 npc_command_set_text_script_index(u32 npc, u32 script_ptr) {
+static u32 npc_command_set_text_script_index(u32 npc_addr, u32 script_ptr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u8 text_script_index = LD8(script_ptr + 1);
-    ST8(npc + oOverworldNPCObject_TextScriptIndex, text_script_index);
+    npc->TextScriptIndex = text_script_index;
     return script_ptr + 2;
 }
 
@@ -1502,17 +1507,18 @@ Next NPCCommand_set_sprite_to_cur_pet_navi(void) {
  * (OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80) in the NPC's unk flags.
  * Reads the sprite id (byte 1) and category (byte 2) from the script.
  * Returns the script pointer advanced past this 3-byte command. */
-static u32 npc_set_sprite_with_category(u32 npc, u32 script) {
+static u32 npc_set_sprite_with_category(u32 npc_addr, u32 script) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u32 sprite = LD8(script + 1);
     u32 category = LD8(script + 2);
     u32 flags;
 
-    ST16(npc + oOverworldNPCObject_NPCSprite, sprite);
-    ST32(npc + oOverworldNPCObject_NPCSpriteCategory, category);
+    npc->NPCSprite = sprite;
+    npc->NPCSpriteCategory = category;
 
-    flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+    flags = npc->UnkFlags_60;
     flags &= ~(u32)OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags);
+    npc->UnkFlags_60 = flags;
 
     return script + 3;
 }
@@ -1977,12 +1983,13 @@ Next NPCCommand_run_secondary_script(void) {
  * wait timer from the script's operand byte, mark the script for termination,
  * and step the script pointer past the 2-byte command.
  * Returns the advanced script pointer (the original leaves it in r6). */
-static u32 npc_pause_secondary_script(u32 npc, u32 script_ptr) {
+static u32 npc_pause_secondary_script(u32 npc_addr, u32 script_ptr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u8 timer_value = LD8(script_ptr + 1);
 
-    ST8(npc + oOverworldNPCObject_ScriptPauseFlag, 0);
-    ST16(npc + oOverworldNPCObject_Timer_22, timer_value);
-    ST8(npc + oOverworldNPCObject_TerminateScript_1f, 1);
+    npc->ScriptPauseFlag = 0;
+    npc->Timer_22 = timer_value;
+    npc->TerminateScript_1f = 1;
 
     return script_ptr + 2;
 }
@@ -2010,7 +2017,7 @@ Next NPCCommand_end_secondary_script(void) {
 
 /* ── NPCCommand_init_native_callback ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_ReadNPCScriptWord_result_NPCCommand_init_native_callback;
+typedef struct { u32 word, aux; } call_ReadNPCScriptWord_result_NPCCommand_init_native_callback;
 /* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
 static inline call_ReadNPCScriptWord_result_NPCCommand_init_native_callback call_ReadNPCScriptWord_NPCCommand_init_native_callback(u32 r0) {
     R0 = r0;
@@ -2018,7 +2025,7 @@ static inline call_ReadNPCScriptWord_result_NPCCommand_init_native_callback call
     return (call_ReadNPCScriptWord_result_NPCCommand_init_native_callback){ R0, R3 };
 }
 
-typedef struct { u32 r0; } call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback;
+typedef struct { u32 result; } call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback;
 /* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
 static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback(u32 r5) {
     R5 = r5;
@@ -2026,25 +2033,31 @@ static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_c
     return (call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback){ R0 };
 }
 
+/* The native callback command is an opcode followed by the callback's 4-byte address. */
+enum { NATIVE_CALLBACK_COMMAND_BYTES = 5 };
+
+/* The callback's scratch area is NativeFunctionVars followed by LinkRegister:
+ * four words in all, each zeroed in turn. */
+enum { NATIVE_SCRATCH_WORDS = 4 };
+
 /* NPC script command: switch the NPC over to running a native (code) callback.
  * The command is 5 bytes long: an opcode followed by the callback's address.
  * Returns the script position just past the command. */
 static u32 init_native_callback(OverworldNPCObject *npc, u32 script) {
-    u32 next_command = script + 5;
-    u32 offset;
+    u32 next_command = script + NATIVE_CALLBACK_COMMAND_BYTES;
+    u32 *scratch_words;
+    u32 i;
 
     npc->LinkRegister = next_command;
-    npc->Undetected_7c = call_ReadNPCScriptWord_NPCCommand_init_native_callback(script + 1).r0;
+    npc->Undetected_7c = call_ReadNPCScriptWord_NPCCommand_init_native_callback(script + 1).word;
     npc->CurAction = MOVEMENT_FLAG_CALL_NATIVE_FUNCTION;
     npc->MovementFlag_0a_Unk_0b = 0;
 
-    /* Zero the callback's scratch variables, word by word. The end offset is
-     * inclusive, as in the original. */
-    offset = oOverworldNPCObject_NativeFunctionVars;
-    do {
-        ST32((u32)(uintptr_t)npc + offset, 0);
-        offset += 4;
-    } while (offset <= oOverworldNPCObject_LinkRegister);
+    /* Zero the callback's scratch variables, word by word. The last word is
+     * LinkRegister, which the original also clears. */
+    scratch_words = (u32 *)npc->NativeFunctionVars;
+    for (i = 0; i < NATIVE_SCRATCH_WORDS; i++)
+        scratch_words[i] = 0;
 
     call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback((u32)(uintptr_t)npc);
     return next_command;
@@ -2475,18 +2488,19 @@ Next NPCCommand_play_music(void) {
  * turn on the chatbox flag. Reads the script index from the command's first argument
  * byte and returns the command pointer advanced past the two-byte command.
  * (The original leaves r6 advanced by 2 and does not change any other register it outputs.) */
-static u32 npc_set_text_script_from_command(u32 npc, u32 command_ptr) {
+static u32 npc_set_text_script_from_command(u32 npc_addr, u32 command_ptr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u8 script_index = LD8(command_ptr + 1);
     u32 flags;
 
-    ST8(npc + oOverworldNPCObject_TextScriptIndex, script_index);
+    npc->TextScriptIndex = script_index;
 
     /* Turn on the chatbox flag, keeping the other unk flags. */
-    flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400);
+    flags = npc->UnkFlags_60;
+    npc->UnkFlags_60 = flags | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400;
 
     /* Point the NPC at the decompressed text script buffer. */
-    ST32(npc + oOverworldNPCObject_TextScriptPtr, A_byte_202FA04);
+    npc->TextScriptPtr = A_byte_202FA04;
 
     return command_ptr + 2;
 }

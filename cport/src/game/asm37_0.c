@@ -201,7 +201,7 @@ Next storeWorkByte_813B920(void) {
 /* ── navicust_getPlacementCursorStep ── */
 /* Cursor step for navicust piece placement, stored as one byte in RAM. */
 u32 navicust_get_placement_cursor_step(void) {
-    return LD8(A_byte_20096D8);
+    return byte_20096D8;
 }
 
 /* navicust_getPlacementCursorStep() -> r0 (the original leaves r1 holding the address; clobbered) */
@@ -265,8 +265,9 @@ Next battle_checkItemFlagFor_813B9B4(void) {
 /* ── navicust_clearPartIdFromGrid_813B9C4 ── */
 /* Clear every entry in the 49-byte table at toolkit->Unk200414c that equals id + 1.
  * Matching entries become 0 (free). */
-void release_matching_slots(u32 id, u32 toolkit) {
-    u32 table = LD32(toolkit + oToolkit_Unk200414c_Ptr);
+void release_matching_slots(u32 id, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 table = toolkit->Unk200414c_Ptr;
     u32 wanted = id + 1;
     u32 i;
 
@@ -372,8 +373,9 @@ Next req_queueAddEntry(void) {
  *   preserved: - */
 #define TOOLKIT_SLOT_SIZE 8
 
-void clear_toolkit_slot(u32 toolkit, u32 slot_index) {
-    u32 table = LD32(toolkit + oToolkit_Unk2004190_Ptr);
+void clear_toolkit_slot(u32 toolkit_addr, u32 slot_index) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 table = toolkit->Unk2004190_Ptr;
     u32 slot = table + slot_index * TOOLKIT_SLOT_SIZE;
 
     ST16(slot, 0);
@@ -1286,8 +1288,9 @@ Next battle_naviCustCountDistinctColours_813BEA8(void) {
 /* ── getUnk200431cTableByteCapped3_813BF0C ── */
 /* Look up the table byte at index in the toolkit's Unk200431c table and cap it at 3.
  * Returns the capped value (the original computes min(byte, 3) unsigned). */
-static u32 get_unk200431c_byte_capped3(u32 index, u32 toolkit) {
-    u32 table = LD32(toolkit + oToolkit_Unk200431c_Ptr);
+static u32 get_unk200431c_byte_capped3(u32 index, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 table = toolkit->Unk200431c_Ptr;
     u32 value = LD8(table + index);
     if (value > 3)
         value = 3;
@@ -2116,8 +2119,9 @@ Next beastAi_getAttackTypeAffinity_813C624(void) {
 /* ── battle_naviStatsClearHalfword_813C678 ── */
 /* Clears the halfword that the toolkit's Unk2004334 pointer refers to.
  * The pointer is loaded from the toolkit struct at `toolkit`; nothing is returned. */
-void clear_toolkit_unk2004334_halfword(u32 toolkit) {
-    u32 target = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+void clear_toolkit_unk2004334_halfword(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 target = toolkit->Unk2004334_Ptr;
     ST16(target, 0);
 }
 

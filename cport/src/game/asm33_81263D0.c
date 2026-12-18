@@ -5328,7 +5328,7 @@ static TagCounts count_tag_entries(void) {
     /* do-while: body always executes at least once; loop while remaining (signed) > 0 */
     do {
         u32 tag_index   = LD8(idx_ptr);
-        u32 entry_flags = LD8(A_byte_812851C + tag_index * 4);
+        u32 entry_flags = byte_812851C[tag_index * 4];
         if (entry_flags & 0x80)
             set_count++;
         else
@@ -11662,20 +11662,21 @@ static inline call_sub_811A768_result call_sub_811A768(u32 r0, u32 r1) {
 
 typedef struct { u32 r0, r1, r2, r3; } Result_812B318;
 
-static Result_812B318 process_dealloc_slots(u32 slot_count, u32 entity_base, u32 r3_in)
+static Result_812B318 process_dealloc_slots(u32 slot_count, u32 entity_base_addr, u32 r3_in)
 {
+    BattleObject *entity_base = G(BattleObject, entity_base_addr);
     u32 null_count = 0;
     u32 high_count = 0;
     u32 success    = 1;   /* becomes 0 when a slot is actually freed */
     u32 r3         = r3_in;
 
     /* Bump the per-entity 8-bit counter at base+0x1C once before the loop. */
-    ST8(entity_base + 0x1C, LD8(entity_base + 0x1C) + 1);
+    entity_base->ContactPanelOffsetX = (u32)entity_base->ContactPanelOffsetX + 1;
 
     u32 i = 1;  /* loop index: slot i−1 is checked, threshold at byte_812B394[i] */
     do {
         u32 offset = (i - 1) << 2;
-        u32 slot   = LD32(A_unk_20251A0 + offset);
+        u32 slot   = unk_20251A0[offset / sizeof(*unk_20251A0)];
 
         if (slot == 0) {
             null_count++;
@@ -11688,14 +11689,14 @@ static Result_812B318 process_dealloc_slots(u32 slot_count, u32 entity_base, u32
                 0xFFFFFFF0u, slot & 0x7FFFFFFFu);
             r3 = res.r3;
             if (res.r0 == 0) {
-                ST32(A_unk_20251A0 + offset, 0);  /* clear the table entry */
+                unk_20251A0[offset / sizeof(*unk_20251A0)] = 0;  /* clear the table entry */
                 success = 0;
             }
         }
 
         /* Early-exit when the level threshold reaches the counter.
          * Both values are u8 (0–255), so signed bge == unsigned >= here. */
-        if (LD8(A_byte_812B394 + i) >= LD8(entity_base + 0x1C))
+        if ((u32)byte_812B394[i] >= (u32)entity_base->ContactPanelOffsetX)
             break;
 
         i++;

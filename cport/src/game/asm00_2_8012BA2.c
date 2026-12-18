@@ -5151,7 +5151,7 @@ Next chatbox_installDescriptorBlocks_80147E4(void) {
 /* Zero the timer counter at dword_20367F0 and set the byte at +4 to 1 (start the timer). */
 void timer_reset_and_start(void) {
     ST32(A_dword_20367F0, 0);
-    ST8(A_byte_20367F4, 1);
+    byte_20367F4 = 1;
 }
 
 /* timer_resetAndStart_801482C: no register inputs or outputs beyond the return address. */
@@ -10845,7 +10845,7 @@ Next GetRandomRelativePanelFiltered(void) {
 
 /* ── _GetRandomRelativePanelFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getAllianceDirection_result;
+typedef struct { u32 direction; } call_object_getAllianceDirection_result;
 /* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
 static inline call_object_getAllianceDirection_result call_object_getAllianceDirection(u32 r0) {
     R0 = r0;
@@ -10853,7 +10853,7 @@ static inline call_object_getAllianceDirection_result call_object_getAllianceDir
     return (call_object_getAllianceDirection_result){ R0 };
 }
 
-typedef struct { u32 r0, r1, r3, r4, r5; } call_object_checkPanelParameters_result;
+typedef struct { u32 matched, left_y, left_clear_params, left_list, left_extra; } call_object_checkPanelParameters_result;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result call_object_checkPanelParameters(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -10864,7 +10864,7 @@ static inline call_object_checkPanelParameters_result call_object_checkPanelPara
     return (call_object_checkPanelParameters_result){ R0, R1, R3, R4, R5 };
 }
 
-typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result;
+typedef struct { u32 value, left_first, left_second; } call_GetPositiveSignedRNG_result;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
 static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
     GUEST_CALL(GetPositiveSignedRNG);
@@ -10873,103 +10873,98 @@ static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
 
 /* Entries of the list are (dx, dy) signed byte pairs, ended by 0x7F. */
 #define RELATIVE_PANEL_LIST_END 0x7F
+#define RELATIVE_PANEL_ENTRY_BYTES 2
 
-/* Scratch layout on the guest stack, relative to the frame base (the SP the original
- * reaches after push {r4,r6,lr} and sub sp,#0x38). The match buffer starts at offset 0. */
-#define FRAME_PANEL_X       0x1C
-#define FRAME_PANEL_Y       0x20
-#define FRAME_SET_PARAMS    0x24
-#define FRAME_CLEAR_PARAMS  0x28
-#define FRAME_DIRECTION     0x2C
-#define FRAME_REL_PANEL_X   0x30
-#define FRAME_REL_PANEL_Y   0x34
+/* A matching panel is packed into one byte: y in the high nibble, x in the low bits. */
+#define PACKED_PANEL_X_MASK 0x7
+#define PACKED_PANEL_Y_SHIFT 4
 
-/* Bytes between the caller's SP and the frame base: push {r4,r6,lr} (12) + sub sp,#0x38. */
+/* Word indices of the scratch values in the frame on the guest stack.
+ * The byte buffer of matching panels starts at the base of the frame. */
+#define FRAME_PANEL_X       7
+#define FRAME_PANEL_Y       8
+#define FRAME_SET_PARAMS    9
+#define FRAME_CLEAR_PARAMS  10
+#define FRAME_DIRECTION     11
+#define FRAME_REL_PANEL_X   12
+#define FRAME_REL_PANEL_Y   13
+
+/* Size of the frame, including the room for the values the original saves on entry. */
 #define FRAME_BYTES 0x44
 
-/* Values the adapter writes back. count drives N/Z; the original's last flag-setting
- * instruction is mov of count, which also clears C and V. */
+/* What the picker leaves for its caller. The match count also sets the flags:
+ * the original's last flag-setting instruction is a move of the count. */
 typedef struct {
-    u32 r0;     /* panel x (match) or count (no match) */
-    u32 r1;     /* panel y (match) or the last callee's r1 (no match) */
-    u32 r2;     /* count */
-    u32 r3;     /* |quotient| (match) or the last callee's r3 (no match) */
-    u32 count;  /* sets N and Z */
+    u32 panel_x;       /* picked panel x, or the count (zero) if nothing matched */
+    u32 panel_y;       /* picked panel y, or what the last panel check left */
+    u32 match_count;
+    u32 abs_quotient;  /* |RNG / count|, or what the last panel check left */
 } RelativePanelResult;
 
+/* Check every panel in the list, mirrored to the alliance's facing direction,
+ * and pick one of the matching panels at random. */
 static RelativePanelResult pick_random_relative_panel(u32 panel_x, u32 panel_y, u32 set_params,
-                                                      u32 clear_params, u32 list, u32 alliance,
-                                                      u32 frame) {
-    u32 count = 0;
-    u32 cursor = list;
-    /* Registers the last callee leaves behind when nothing matched. */
-    u32 last_r1 = panel_y;
-    u32 last_r3 = clear_params;
+                                                      u32 clear_params, const s8 *offsets,
+                                                      u32 alliance, u32 *frame) {
+    u8 *matches = (u8 *)frame;
+    u32 match_count = 0;
+    /* Values the last panel check leaves behind, returned when nothing matched. */
+    u32 left_y = panel_y;
+    u32 left_clear_params = clear_params;
 
     /* Scratch copies the original leaves on the guest stack. */
-    ST32(frame + FRAME_PANEL_X, panel_x);
-    ST32(frame + FRAME_PANEL_Y, panel_y);
-    ST32(frame + FRAME_SET_PARAMS, set_params);
-    ST32(frame + FRAME_CLEAR_PARAMS, clear_params);
+    frame[FRAME_PANEL_X] = panel_x;
+    frame[FRAME_PANEL_Y] = panel_y;
+    frame[FRAME_SET_PARAMS] = set_params;
+    frame[FRAME_CLEAR_PARAMS] = clear_params;
 
-    u32 direction = call_object_getAllianceDirection(alliance).r0;   /* +1 or -1 */
-    ST32(frame + FRAME_DIRECTION, direction);
+    u32 direction = call_object_getAllianceDirection(alliance).direction;   /* +1 or -1 */
+    frame[FRAME_DIRECTION] = direction;
 
-    s32 dx = LDS8(cursor);
+    s32 dx = offsets[0];
     while (dx != RELATIVE_PANEL_LIST_END) {
-        s32 dy = LDS8(cursor + 1);
+        s32 dy = offsets[1];
         u32 rel_x = panel_x + dx * direction;
         u32 rel_y = panel_y + dy;
-        ST32(frame + FRAME_REL_PANEL_X, rel_x);
-        ST32(frame + FRAME_REL_PANEL_Y, rel_y);
+        frame[FRAME_REL_PANEL_X] = rel_x;
+        frame[FRAME_REL_PANEL_Y] = rel_y;
 
         call_object_checkPanelParameters_result check =
             call_object_checkPanelParameters(rel_x, rel_y, set_params, clear_params);
-        last_r1 = check.r1;
-        last_r3 = check.r3;
+        left_y = check.left_y;
+        left_clear_params = check.left_clear_params;
 
-        if (check.r0 != 0) {
-            /* Pack as the original does: y in the high nibble, x in the low bits. */
-            u8 packed = (rel_y << 4) | rel_x;
-            ST8(frame + count, packed);
-            count++;
+        if (check.matched != 0) {
+            matches[match_count] = (rel_y << PACKED_PANEL_Y_SHIFT) | rel_x;
+            match_count++;
         }
 
-        cursor += 2;   /* advance to the next (dx, dy) pair */
-        dx = LDS8(cursor);
+        offsets += RELATIVE_PANEL_ENTRY_BYTES;
+        dx = offsets[0];
     }
 
-    if (count == 0) {
+    if (match_count == 0) {
         RelativePanelResult none;
-        none.r0 = count;
-        none.r1 = last_r1;
-        none.r2 = count;
-        none.r3 = last_r3;
-        none.count = count;
+        none.panel_x = match_count;
+        none.panel_y = left_y;
+        none.match_count = match_count;
+        none.abs_quotient = left_clear_params;
         return none;
     }
 
-    /* Pick one match: RNG divided by count, as the BIOS Div does it
+    /* Pick one match: RNG divided by the count, as the BIOS Div does it
      * (quotient and remainder truncate toward zero). */
-    s32 rng = call_GetPositiveSignedRNG().r0;
-    s32 quotient = rng / (s32)count;
-    s32 remainder = rng % (s32)count;
+    s32 rng = call_GetPositiveSignedRNG().value;
+    s32 quotient = rng / (s32)match_count;
+    s32 remainder = rng % (s32)match_count;
 
-    u32 abs_quotient;
-    if (quotient < 0)
-        abs_quotient = 0u - quotient;
-    else
-        abs_quotient = quotient;
-
-    /* Reads at the remainder index exactly as the original's ldrb does. */
-    u32 packed = LD8(frame + remainder);
+    u32 packed = matches[remainder];
 
     RelativePanelResult picked;
-    picked.r0 = packed & 0x7;     /* panel x: low 3 bits */
-    picked.r1 = packed >> 4;      /* panel y: high nibble */
-    picked.r2 = count;
-    picked.r3 = abs_quotient;
-    picked.count = count;
+    picked.panel_x = packed & PACKED_PANEL_X_MASK;
+    picked.panel_y = packed >> PACKED_PANEL_Y_SHIFT;
+    picked.match_count = match_count;
+    picked.abs_quotient = quotient < 0 ? -quotient : quotient;
     return picked;
 }
 
@@ -10977,13 +10972,14 @@ static RelativePanelResult pick_random_relative_panel(u32 panel_x, u32 panel_y, 
 Next _GetRandomRelativePanelFiltered(void) {
     /* register form: the original keeps its scratch frame on the guest stack, so the
      * frame is placed at SP - FRAME_BYTES during the call and SP is restored after it. */
-    RelativePanelResult res = pick_random_relative_panel(R0, R1, R2, R3, R4, R6, (SP -= FRAME_BYTES));
+    RelativePanelResult res = pick_random_relative_panel(R0, R1, R2, R3, G(const s8, R4), R6,
+                                                         G(u32, (SP -= FRAME_BYTES)));
     SP += FRAME_BYTES;
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    SET_FLAGS_ADD(res.count, 0);
+    R0 = res.panel_x;
+    R1 = res.panel_y;
+    R2 = res.match_count;
+    R3 = res.abs_quotient;
+    SET_FLAGS_ADD(res.match_count, 0);
     RETURN_TO_CALLER();
 }
 

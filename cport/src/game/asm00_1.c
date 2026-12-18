@@ -1905,7 +1905,7 @@ typedef struct {
  * active-object bitfield. */
 static OWPlayerSpawn spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 param,
                                             bool overflow_in) {
-    u32 active = LD32(A_eActiveOWPlayerObjectBitfield);
+    u32 active = eActiveOWPlayerObjectBitfield;
     u32 slot_bit = 0x80000000u;
     u32 object = A_eOWPlayerObject;
 
@@ -1919,7 +1919,7 @@ static OWPlayerSpawn spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 p
         }
     }
 
-    ST32(A_eActiveOWPlayerObjectBitfield, active | slot_bit);
+    eActiveOWPlayerObjectBitfield = active | slot_bit;
     ST8(object, OW_PLAYER_OBJECT_INUSE);
     ST8(object + 1, type);
     ST32(object + 0x1C, x);

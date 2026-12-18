@@ -805,7 +805,7 @@ Next sprite_queueTileGfx(void) {
 
 /* ── countUnmaskedEventFlags_8029EC8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c; } call_TestEventFlag_result;
+typedef struct { u32 result; bool z, n, c; } call_TestEventFlag_result;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
 static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     R0 = r0;
@@ -813,17 +813,22 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
 }
 
+enum {
+    EVENT_FLAG_TABLE_COUNT = 5,   /* number of event flags in byte_8029F4C */
+    MASK_FIRST_BIT = 5            /* mask bit of table entry 0 in dword_20349A0 */
+};
+
 /* Count the flags in the table that are set but not masked in dword_20349A0.
- * Bit (i + 5) of the mask word hides table entry i.
+ * Bit (entry + MASK_FIRST_BIT) of the mask word hides table entry 'entry'.
  * Returns the number of unmasked, set flags. */
 static u32 count_unmasked_event_flags(void) {
     u32 count = 0;
-    for (u32 i = 0; i < 5; i++) {
-        u32 flag = LD32(A_byte_8029F4C + i * 4);
-        if (call_TestEventFlag(flag).z)
+    for (u32 entry = 0; entry < EVENT_FLAG_TABLE_COUNT; entry++) {
+        u32 event_flag = byte_8029F4C[entry];
+        if (call_TestEventFlag(event_flag).z)
             continue;                           /* flag is not set */
-        u32 mask = 1u << (i + 5);
-        if (LD32(A_dword_20349A0) & mask)
+        u32 masked_bit = 1u << (entry + MASK_FIRST_BIT);
+        if (dword_20349A0 & masked_bit)
             continue;                           /* flag is masked */
         count++;
     }
@@ -1324,8 +1329,9 @@ Next battle_getNaviStatWithBonusSaturated(void) {
 /* ── battle_setUnk20349A5Flag_802A210 ── */
 /* Sets the byte at 0x20349A5 to 0xFF when the battle state has a pending field change.
  * The original leaves r0 and r3 as scratch values, so nothing is returned. */
-static void flag_field_change_if_pending(u32 battleState) {
-    if (LD8(battleState + oBattleState_PendingFieldChange) == 0)
+static void flag_field_change_if_pending(u32 battleState_addr) {
+    BattleState *battleState = G(BattleState, battleState_addr);
+    if (battleState->PendingFieldChange == 0)
         return;
     ST8(A_byte_20349A5, 0xFF);
 }
@@ -4624,7 +4630,7 @@ Next submenu_cancelEntryOnB(void) {
  * `slot` picks a halfword ID in unk_2031000; that ID picks an 8-byte record
  * in byte_802B5FC, whose halfword at +4 is the amount. */
 static void subtract_lookup_value(u32 slot, u32 object) {
-    u32 record_id = LD16(A_unk_2031000 + slot * 2);
+    u32 record_id = unk_2031000[slot];
     u32 amount = LD16(A_byte_802B5FC + record_id * 8 + 4);
     u32 value = LD8(object + OBJECT_VALUE_OFFSET);
 
@@ -5991,7 +5997,8 @@ static inline void call_battle_drawChipSelectRowTilemapBlock_802C810(u32 row) {
  * bit 3 of the current frame's flags. Returns the value r7 holds when the row drawer is
  * called. The original leaves r7 unchanged across that call, so the adapter writes this
  * value back to R7. */
-static u32 pick_object_anim_state(u32 object, u32 toolkit) {
+static u32 pick_object_anim_state(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 status_bits = LD16(A_dword_2036824) | LD16(A_dword_203682C);
     u32 r7_value;
 
@@ -6007,7 +6014,7 @@ static u32 pick_object_anim_state(u32 object, u32 toolkit) {
         r7_value = A_dword_2036820 + 8;
         call_battle_drawChipSelectRowTilemapBlock_802C810(0);
     } else {
-        u32 frame = LD32(toolkit + oToolkit_CurFramePtr);
+        u32 frame = toolkit->CurFramePtr;
         u32 row = (LD16(frame) & 8) >> 3;
 
         r7_value = frame;
@@ -7687,9 +7694,10 @@ typedef struct {
     u32 side_offset;  /* r2: PlayerSide * 8 */
 } StateTableLookup;
 
-static StateTableLookup find_state_table_entry(u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
+static StateTableLookup find_state_table_entry(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 player_side = battle_state->PlayerSide;
     u32 side_offset = player_side * 8;
 
     StateTableLookup lookup;
@@ -7960,16 +7968,16 @@ void update_slot_best_records(void) {
 
     u32 offset = slot + slot;   /* byte offset of this slot's halfword */
 
-    u32 currentRecord = LD16(A_unk_20018C0 + offset);
+    u32 currentRecord = unk_20018C0[offset / sizeof(*unk_20018C0)];
     if ((s32)time < (s32)currentRecord) {
-        ST16(A_unk_20018C0 + offset, time);
-        ST16(A_battleBestTimes + offset, time);
+        unk_20018C0[offset / sizeof(*unk_20018C0)] = time;
+        battleBestTimes[offset / sizeof(*battleBestTimes)] = time;
         return;
     }
 
-    u32 bestTime = LD16(A_battleBestTimes + offset);
+    u32 bestTime = battleBestTimes[offset / sizeof(*battleBestTimes)];
     if ((s32)time < (s32)bestTime)
-        ST16(A_battleBestTimes + offset, time);
+        battleBestTimes[offset / sizeof(*battleBestTimes)] = time;
 }
 
 /* Thin adapter: no register arguments, no register results, the function ends the routine. */
@@ -8340,11 +8348,12 @@ Next battle_applyRewardByType_802CAA6(void) {
 /* ── battle_ClearAllianceTargetSlotIfSelf_802CDD0 ── */
 /* Clears the alliance's target slot if it points at this battle object.
  * Alliance 0 uses the base slot; any other alliance uses the slot 0xC bytes later. */
-void clear_alliance_target_slot_if_self(u32 battle_object) {
+void clear_alliance_target_slot_if_self(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     u32 target_slot = A_dword_203CFB0;
-    if (LD8(battle_object + oBattleObject_Alliance) != 0)
+    if (battle_object->Alliance != 0)
         target_slot += 0xC;
-    if (LD32(target_slot + 8) == battle_object)
+    if (LD32(target_slot + 8) == battle_object_addr)
         ST32(target_slot + 8, 0);
 }
 
@@ -8406,15 +8415,16 @@ struct DamageAccumulation {
     u32 owner;   /* r2 */
 };
 
-static struct DamageAccumulation accumulate_final_damage_upper_bound(u32 damage, u32 battle_object) {
+static struct DamageAccumulation accumulate_final_damage_upper_bound(u32 damage, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     struct DamageAccumulation result;
     u32 record = A_dword_203CFB0;
 
-    if (LD8(battle_object + oBattleObject_Alliance) != 0)
+    if (battle_object->Alliance != 0)
         record += DAMAGE_RECORD_SIZE;
 
     result.owner = LD32(record + 8);
-    if (battle_object == result.owner) {
+    if (battle_object_addr == result.owner) {
         /* The owner's own bonus is added straight to the damage. */
         damage += LD16(record + 2);
     } else {
@@ -8490,9 +8500,10 @@ Next zeroFill_802CE54(void) {
  * Fields read here: u16 at +0, u16 at +2 (unused), u32 at +4 (unused).
  * The row is the caller's value flipped by the player side.
  * Returns the entry's first halfword. */
-u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u8 player_side = LD8(battle_state + oBattleState_PlayerSide);
+u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u8 player_side = battle_state->PlayerSide;
     u32 row = caller_value ^ player_side;
     u32 entry = row * 0x10 + A_unk_2036720;
     return LD16(entry);
@@ -8968,9 +8979,10 @@ static inline u32 call_GetBattleEffectsFromBattleSettings(u32 settings) {
 
 /* Reads the battle settings from the battle state that the toolkit at
  * toolkit_ptr points to, then returns the battle effects they produce. */
-static u32 get_battle_effects(u32 toolkit_ptr) {
-    u32 battle_state = LD32(toolkit_ptr + oToolkit_BattleStatePtr);
-    u32 settings = LD32(battle_state + oBattleState_BattleSettings);
+static u32 get_battle_effects(u32 toolkit_ptr_addr) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+    BattleState *battle_state = G(BattleState, toolkit_ptr->BattleStatePtr);
+    u32 settings = battle_state->BattleSettings;
     return call_GetBattleEffectsFromBattleSettings(settings);
 }
 
@@ -9005,9 +9017,10 @@ static inline u32 call_GetBattleSettingsUnk01FromBattleSettings(u32 battle_setti
 /* GetBattleSettingsUnk01: 0802D258-0802D266 THUMB, bn6f asm03_0.s:15647.
  * Reads the battle settings from the battle state of the toolkit pointed to by r10,
  * then returns the unk01 value computed from them. */
-static u32 get_battle_settings_unk01(u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
+static u32 get_battle_settings_unk01(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 battle_settings = battle_state->BattleSettings;
     return call_GetBattleSettingsUnk01FromBattleSettings(battle_settings);
 }
 
@@ -9041,9 +9054,10 @@ static inline u32 call_GetBattlePanelColumnPatternFromBattleSettings(u32 battle_
 /* Returns the column pattern for the current battle's panel layout.
  * Reads the battle state through the toolkit pointer (r10) and passes its
  * battle settings to the panel-pattern routine. */
-u32 get_battle_panel_column_pattern(u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
+u32 get_battle_panel_column_pattern(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 battle_settings = battle_state->BattleSettings;
     return call_GetBattlePanelColumnPatternFromBattleSettings(battle_settings);
 }
 

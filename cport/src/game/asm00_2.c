@@ -328,9 +328,10 @@ typedef struct {
 
 /* Adds BARRIER_DAMAGE_BONUS to damage when the hit ID is in the adjusted set and the
  * target has an active barrier. Otherwise damage is unchanged. */
-static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, u32 battleObject) {
+static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     BarrierHitAdjustResult res;
-    u32 collision;
+    CollisionData *collision;
     u32 barrier;
     u32 barrierHp;
 
@@ -353,10 +354,10 @@ static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, u32 batt
     }
 
     /* Read the target's barrier state. */
-    collision = LD32(battleObject + oBattleObject_CollisionDataPtr);
-    barrier = LD8(collision + oCollisionData_Barrier);
+    collision = G(CollisionData, battleObject->CollisionDataPtr);
+    barrier = collision->Barrier;
     res.r2 = barrier;
-    res.r3 = collision;
+    res.r3 = (u32)(uintptr_t)collision;
 
     /* No barrier: no adjustment. */
     if (barrier == 0) {
@@ -374,7 +375,7 @@ static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, u32 batt
 
     /* The HP-gated barrier type only counts while its HP is above zero. */
     if (barrier == BARRIER_HP_GATED_TYPE) {
-        barrierHp = LD8(collision + oCollisionData_BarrierHP);
+        barrierHp = collision->BarrierHP;
         res.r2 = barrierHp;
         if (barrierHp == 0) {
             res.cmpLhs = barrierHp;
@@ -762,13 +763,14 @@ Next battleObject_faceTargetObject_800F2FC(void) {
 /* battle_SetObjectAIDataField78_800F318: if the battle object has an AI data block,
  * store the given value into that block's battle-object field. Otherwise do nothing.
  * Leaves r1 clobbered, as the original does, and sets no flags for callers. */
-static void store_battle_object_in_ai_data(u32 battle_object_ptr, u32 battle_object) {
-    u32 ai_data_ptr = LD32(battle_object + oBattleObject_AIDataPtr);
+static void store_battle_object_in_ai_data(u32 battle_object_ptr, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data_ptr = G(AIData, battle_object->AIDataPtr);
 
     if (ai_data_ptr == 0)
         return;
 
-    ST32(ai_data_ptr + oAIData_BattleObjectPtr, battle_object_ptr);
+    ST32((u32)(uintptr_t)ai_data_ptr + oAIData_BattleObjectPtr, battle_object_ptr);
 }
 
 /* battle_SetObjectAIDataField78_800F318(r0 = battle object ptr, r5 = battle object) */
@@ -804,16 +806,17 @@ Next battleObject_decrementChipHeldAndClearChip_800F322(void) {
 /* Palette index for a battle object. Viruses multiply the version by the
  * version variant. Other actors look up a per-version byte in the table and
  * scale it by the variant. */
-static u32 get_battle_object_palette(u32 obj) {
-    u32 ai_data = LD32(obj + oBattleObject_AIDataPtr);
-    u32 actor_type = LD8(ai_data + oAIData_ActorType);
-    u32 version = LD8(ai_data + oAIData_Version_16);
-    u32 variant = LD8(ai_data + oAIData_VersionVariant);
+static u32 get_battle_object_palette(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    AIData *ai_data = G(AIData, obj->AIDataPtr);
+    u32 actor_type = ai_data->ActorType;
+    u32 version = ai_data->Version_16;
+    u32 variant = ai_data->VersionVariant;
 
     if (actor_type == ACTOR_TYPE_VIRUS)
         return version * variant;
 
-    return LD8(A_byte_800F354 + version) * variant;
+    return (u32)byte_800F354[version] * variant;
 }
 
 /* getBattleObjectPalette_800F334(r5 = obj) -> r0 */
@@ -1129,9 +1132,10 @@ typedef struct {
     u32 table_base; /* r1: base address of the alliance team table */
 } AllianceTeamLookup;
 
-static AllianceTeamLookup lookup_alliance_team(u32 battle_object) {
+static AllianceTeamLookup lookup_alliance_team(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     AllianceTeamLookup result;
-    u8 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u8 alliance = battle_object->Alliance;
 
     result.table_base = A_dword_203CFA0;
     /* Each table entry is one 32-bit word, so scale the alliance index by 4. */
@@ -1901,14 +1905,15 @@ static inline call_battle_findPlayer_result_battle_snapshotPlayerHP_800FAE0 call
 
 /* Copy the player's current HP into the battle state's snapshot slot.
  * Returns entry_r4 unchanged (the original restores r4 from the stack). */
-static u32 snapshot_player_hp(u32 entry_r4, u32 battle_obj_base) {
-    u32 battle_state = LD32(battle_obj_base + oToolkit_BattleStatePtr);
-    u32 alliance = LD8(battle_state + oBattleState_PlayerSide);
+static u32 snapshot_player_hp(u32 entry_r4, u32 battle_obj_base_addr) {
+    Toolkit *battle_obj_base = G(Toolkit, battle_obj_base_addr);
+    BattleState *battle_state = G(BattleState, battle_obj_base->BattleStatePtr);
+    u32 alliance = battle_state->PlayerSide;
     u32 player = call_battle_findPlayer_battle_snapshotPlayerHP_800FAE0(alliance).r0;
 
     if (player != 0) {
-        u16 hp = LD16(player + oBattleObject_HP);
-        ST16(battle_state + oBattleState_PlayerHPSnapshot, hp);
+        u16 hp = G(BattleObject, player)->HP;
+        battle_state->PlayerHPSnapshot = hp;
     }
     return entry_r4;
 }
@@ -2711,18 +2716,19 @@ typedef struct {
     u32 r2;   /* version * 2, or difficulty tier for version 4 */
 } TableEntryResult;
 
-static TableEntryResult lookup_versioned_table_entry(u32 table, u32 battle_object) {
+static TableEntryResult lookup_versioned_table_entry(u32 table, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     TableEntryResult res;
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    u32 version = LD8(ai_data + oAIData_Version_16);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    u32 version = ai_data->Version_16;
 
-    res.r1 = ai_data;
+    res.r1 = (u32)(uintptr_t)ai_data;
     if (version != 4) {
         u32 offset = version + version;
         res.r0 = LD16(table + offset);
         res.r2 = offset;
     } else {
-        u32 tier = LD8(ai_data + oAIData_AiDifficultyTier);
+        u32 tier = ai_data->AiDifficultyTier;
         res.r0 = (u32)LD16(table + 8) * tier;
         res.r2 = tier;
     }
@@ -2781,12 +2787,13 @@ typedef struct {
 
 /* Maps the AI difficulty byte to a tier 0..2. Returns the version byte as the
  * tier when the AI data version is not 4 (the original does the same). */
-static AiTierResult get_ai_difficulty_tier(u32 battleObject, u32 entryR2) {
+static AiTierResult get_ai_difficulty_tier(u32 battleObject_addr, u32 entryR2) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     AiTierResult res;
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
-    u32 version = LD8(aiData + oAIData_Version_16);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
+    u32 version = aiData->Version_16;
 
-    res.aiData = aiData;
+    res.aiData = (u32)(uintptr_t)aiData;
     res.r2 = entryR2;      /* unchanged on this path */
 
     if (version != AI_DATA_VERSION_REQUIRED) {
@@ -2796,7 +2803,7 @@ static AiTierResult get_ai_difficulty_tier(u32 battleObject, u32 entryR2) {
         return res;
     }
 
-    u32 difficulty = LD8(aiData + oAIData_AiDifficultyTier);
+    u32 difficulty = aiData->AiDifficultyTier;
     res.r2 = difficulty;
     res.flagLhs = difficulty;
 
@@ -3095,11 +3102,12 @@ typedef struct {
     u32 flags;
 } ClearAIFlagsResult;
 
-static ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    u32 flags = LD32(ai_data + oAIData_AIFlags) & ~mask;
-    ST32(ai_data + oAIData_AIFlags, flags);
-    return (ClearAIFlagsResult){ai_data, flags};
+static ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    u32 flags = ai_data->AIFlags & ~mask;
+    ai_data->AIFlags = flags;
+    return (ClearAIFlagsResult){(u32)(uintptr_t)ai_data, flags};
 }
 
 /* ClearAIData_Unk_44_Flag(r0 = mask, r5 = battle object) -> r1 = new flags, r3 = AI data */
