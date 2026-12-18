@@ -1489,7 +1489,7 @@ static inline call_init_8013B4E_result call_init_8013B4E(u32 r0, u32 r1, u32 r4,
  * whose address is stored at off_8013410. r4 and r7 are passed in, and each
  * call's returned r4, r6 and r7 feed the next call, as the original's registers do. */
 static void init_slot_order_phase_b(u32 r4, u32 r7) {
-    u32 table = LD32(A_off_8013410);   /* table pointer loaded from the word at 0x8013410 */
+    u32 table = off_8013410;   /* table pointer loaded from the word at 0x8013410 */
     u32 r6 = table;
 
     for (s32 slot = 0; slot < SLOT_ORDER_COUNT; slot++) {

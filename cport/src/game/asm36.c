@@ -502,7 +502,7 @@ static void call_save_menu_handler(u32 handler_address) { /* register form: call
  * raw byte with no scaling, as in the original `ldr r0, [r0, r1]`. */
 static void dispatch_save_menu_phase(u32 state) {
     u8 phase = LD8(state + 1);
-    u32 handler = LD32(A_SaveMenuJumpTable8132B9C + phase);
+    u32 handler = SaveMenuJumpTable8132B9C[phase / sizeof(*SaveMenuJumpTable8132B9C)];
     call_save_menu_handler(handler);
 }
 
@@ -722,7 +722,7 @@ static void run_save_menu_handler(u32 handler, u32 state_index) { /* register fo
  * indexes the handler table, which is read directly from the table base. */
 static void save_menu_update(u32 state) {
     u32 state_index = LD8(state + 2);
-    u32 handler = LD32(A_JumpTable8132C48 + state_index);
+    u32 handler = JumpTable8132C48[state_index / sizeof(*JumpTable8132C48)];
     run_save_menu_handler(handler, state_index);
 }
 
@@ -1343,7 +1343,7 @@ typedef struct {
 /* Refill every background tilemap listed in the off_81330CC descriptor table. */
 static void fill_all_tilemaps(void) {
     for (u32 i = 0; i < TILEMAP_FILL_COUNT; i++) {
-        u32 desc = LD32(A_off_81330CC + i * 4);
+        u32 desc = off_81330CC[i];
         fill_tilemap_banded(
             LD32(desc + 0),          /* -> dst   */
             LD8(desc + 8),           /* -> rows  */
@@ -2028,7 +2028,7 @@ static void call_mode_handler(u32 handler, u32 modeIndex) {
 /* Typed body: pick the handler matching the object's current mode and run it. */
 static void dispatch_mode_handler(u32 objectPtr) {
     u32 modeIndex = LD32(objectPtr + 0x68);
-    u32 handler = LD32(A_off_8133554 + modeIndex);
+    u32 handler = off_8133554[modeIndex / sizeof(*off_8133554)];
     call_mode_handler(handler, modeIndex);
 }
 
@@ -2220,7 +2220,7 @@ static u32 call_state_handler_object_dispatchState(u32 handler, u32 stateOffset)
  * state offset at +0x68) and runs it with the object in r5. */
 static void run_object_state_handler(u32 object) {
     u32 stateOffset = LD32(object + 0x68);
-    u32 handler = LD32(A_off_8133600 + stateOffset);
+    u32 handler = off_8133600[stateOffset / sizeof(*off_8133600)];
     call_state_handler_object_dispatchState(handler, stateOffset);
 }
 
@@ -2679,7 +2679,7 @@ static u32 call_state_step(u32 target, u32 step, u32 return_addr) {
 /* Pick the handler for the current folder-edit state and call it. */
 static u32 folder_edit_dispatch(u32 state_ptr, u32 return_addr) {
     u32 step = LD8(state_ptr + 3);            /* current menu state */
-    u32 target = LD32(A_off_81337D8 + step);  /* Thumb entry point (+1) */
+    u32 target = off_81337D8[step / sizeof(*off_81337D8)];  /* Thumb entry point (+1) */
     return call_state_step(target, step, return_addr);
 }
 
@@ -7126,11 +7126,11 @@ u32 update_status_bits(u32 key, u32 obj) {
     u32 last_offset = 0;
 
     for (u32 slot = 0; slot < 2; slot++) {
-        u32 offset = LD32(A_off_8135018 + slot * 4);
+        u32 offset = off_8135018[slot];
         last_offset = offset;
 
         if (key == LD32(obj + offset)) {
-            key = LD32(A_byte_8135030 + slot * 4);   /* mask replaces the key */
+            key = byte_8135030[slot];   /* mask replaces the key */
             u32 status = LD32(obj + 0x4C);
             ST32(obj + 0x4C, status & ~key);
         }
@@ -7170,12 +7170,12 @@ u32 reset_battle_object_slots(u32 obj) {
     u32 last_field_offset = 0;
 
     for (u32 off = 0; off <= 4; off += 4) {
-        u32 struct_id = LD32(A_byte_8135024 + off);
+        u32 struct_id = byte_8135024[off / sizeof(*byte_8135024)];
         call_getStructFrom2008450_result_sub_8134FE0 found = call_getStructFrom2008450_sub_8134FE0(struct_id);
         if (!found.z)
             ST8(found.r1 + 8, 8);
 
-        last_field_offset = LD32(A_off_8135018 + off);
+        last_field_offset = off_8135018[off / sizeof(*off_8135018)];
         ST32(obj + last_field_offset, 0xFFFF);
     }
 
@@ -9927,7 +9927,7 @@ static inline call_sub_8135F34_result call_sub_8135F34(u32 r0) {
  * table with their sum, and passes (entry - 0x90) / 4 to navicust_drawLabelText_8135F34. */
 static call_sub_8135F34_result navicust_program_for_cell(u32 cell) {
     u32 table_index = (LD16(cell + 0x20) + LD16(cell + 0x24)) << 2;
-    u32 entry = LD16(A_word_201DA80 + table_index);
+    u32 entry = word_201DA80[table_index / sizeof(*word_201DA80)];
     u32 program_id = (entry - 0x90) >> 2;
     return call_sub_8135F34(program_id);
 }
@@ -11799,11 +11799,11 @@ static void track_object_in_list(u32 object) {
     u8 object_id = LD8(battle_object + 3);
 
     for (u32 slot = 0; slot < TRACKED_OBJECT_TAG_SLOTS; slot++) {
-        u8 tag = LD8(A_eBattleState_TrackedObjectTags + slot);
+        u8 tag = eBattleState_TrackedObjectTags[slot];
         if (tag == object_id)
             return;                                   /* already tracked */
         if (tag == 0) {
-            ST8(A_eBattleState_TrackedObjectTags + slot, object_id);  /* claim free slot */
+            eBattleState_TrackedObjectTags[slot] = object_id;  /* claim free slot */
             return;
         }
     }
@@ -12171,7 +12171,7 @@ static void call_step_handler(u32 handler, u32 step) {
  * read from the dispatch table at A_off_81368E8, indexed by that byte. */
 static void dispatch_beast_step(u32 obj) {
     u32 step = LD8(obj + 3);
-    u32 handler = LD32(A_off_81368E8 + step);
+    u32 handler = off_81368E8[step / sizeof(*off_81368E8)];
     call_step_handler(handler, step);
 }
 
@@ -12798,8 +12798,8 @@ static inline void call_CopyBackgroundTiles_copy_loadBackgroundChunk(u32 r0, u32
 static u32 load_background_chunk(u32 chunk_index, u32 chunk) {
     u32 table_offset = chunk_index << 2;
     u32 block_index = LD8(chunk + 0xF);
-    u32 tile_block = LD8(A_dword_8136B9C + block_index);
-    u32 tile_ids = LD32(A_off_8136B90 + table_offset);
+    u32 tile_block = dword_8136B9C[block_index];
+    u32 tile_ids = off_8136B90[table_offset / sizeof(*off_8136B90)];
 
     /* Copy a 0x20 x 3 tile region starting at column 0 of the block. */
     call_CopyBackgroundTiles_copy_loadBackgroundChunk(0, tile_block, 3, tile_ids, 0x20, 3);
@@ -12958,7 +12958,7 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8136BE8 
  * unchanged (the original never modifies r5). */
 static u32 requeue_battle_object_oam(u32 object) {
     u32 kind = LD8(object);
-    if (kind == 0x28 && LD8(A_byte_2009390) >= 0x84)
+    if (kind == 0x28 && (u32)byte_2009390 >= 0x84)
         return object;
 
     {
@@ -15971,11 +15971,12 @@ enum {
 
 /* Clear the 0x24-byte block returned by scene_getStateBlockPtr_8138750, then move the main
  * jumptable on to entry 0x38. */
-void clear_state_and_advance(u32 toolkit) {
+void clear_state_and_advance(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 block = call_sub_8138750_sub_8138294();
     call_ZeroFillByWord_sub_8138294(block, CLEARED_STATE_SIZE);
 
-    u32 jumptableIndexPtr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 jumptableIndexPtr = toolkit->MainJumptableIndexPtr;
     ST8(jumptableIndexPtr, NEXT_MAIN_JUMPTABLE_INDEX);
 }
 
@@ -16256,10 +16257,10 @@ static void tick_delayed_screen_fade(u32 state) {
     if (timer > 0)
         return;
 
-    u32 render = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render + 0, SCREEN_FADE_RENDER_CTRL);
-    ST16(render + 6, SCREEN_FADE_RENDER_BLEND);
-    ST16(render + 8, SCREEN_FADE_RENDER_LEVEL);
+    RenderInfo *render = eToolkit.RenderInfoPtr;
+    render->LCDControl = SCREEN_FADE_RENDER_CTRL;
+    ST16((u32)(uintptr_t)render + 6, SCREEN_FADE_RENDER_BLEND);
+    ST16((u32)(uintptr_t)render + 8, SCREEN_FADE_RENDER_LEVEL);
 
     call_SetScreenFade_t4_delayedScreenScrollFade(8, 4);
 
@@ -16327,12 +16328,12 @@ static void call_table_entry(u32 entry, u32 offset) { /* register form: calls th
 static void dispatch_step_then_substep(u32 object) {
     /* Step handler: table at A_off_8138410, byte offset from object+2. */
     u32 step_offset = LD8(object + 2);
-    call_table_entry(LD32(A_off_8138410 + step_offset), step_offset);
+    call_table_entry(off_8138410[step_offset / sizeof(*off_8138410)], step_offset);
 
     /* Substep handler: table at A_off_8138420, byte offset from object+3.
      * The object pointer is read from the parameter after the first call. */
     u32 substep_offset = LD8(object + 3);
-    call_table_entry(LD32(A_off_8138420 + substep_offset), substep_offset);
+    call_table_entry(off_8138420[substep_offset / sizeof(*off_8138420)], substep_offset);
 }
 
 /* Thin adapter: r5 is the object pointer; the handlers' register results are left as
@@ -16643,17 +16644,18 @@ static inline call_sprite_advanceAnimFrame_result call_sprite_advanceAnimFrame(u
  * unk200a220 block, then step the sprite animation by one frame.
  * r1 and r3 are only forwarded to sprite_advanceAnimFrame. The registers it
  * leaves behind are this function's results. */
-static void publish_params_and_animate(u32 r1, u32 r3, u32 object, u32 toolkit) {
-    u32 block = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+static void publish_params_and_animate(u32 r1, u32 r3, u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *block = toolkit->Unk200a220_Ptr;
     u32 first = LD8(object + 0xA);
     u32 second;
 
-    ST32(block + 8, first);
+    block->Unk_08 = first;
     second = LD8(object + 0xB);
-    ST32(block + 0xC, second);
+    block->Unk_0c = second;
 
     /* r0 and r2 still hold the second byte and the block pointer at the call */
-    call_sprite_advanceAnimFrame(second, r1, block, r3, object);
+    call_sprite_advanceAnimFrame(second, r1, (u32)(uintptr_t)block, r3, object);
 }
 
 /* sprite_loadFrameParamsAndAdvance_813853C(r1, r3, r5 = object, r10 = toolkit) */
@@ -16680,12 +16682,13 @@ static inline call_sprite_advanceAnimFrame_result_sub_8138550 call_sprite_advanc
  * then advance the object's sprite animation by one frame.
  * The published value and the block pointer are still in r0/r2 when the animation
  * routine is entered, so they are passed on to it. */
-static void publish_value_and_advance_anim(u32 toolkit, u32 object, u32 r1, u32 r3) {
-    u32 block = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+static void publish_value_and_advance_anim(u32 toolkit_addr, u32 object, u32 r1, u32 r3) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *block = toolkit->Unk200a220_Ptr;
     u32 value = LD16(object + 0xE);
 
-    ST32(block + 8, value);
-    call_sprite_advanceAnimFrame_sub_8138550(value, r1, block, r3, object);
+    block->Unk_08 = value;
+    call_sprite_advanceAnimFrame_sub_8138550(value, r1, (u32)(uintptr_t)block, r3, object);
 }
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138550(r5 = object, r10 = toolkit; r1, r3 passed through to the animation routine)
@@ -16712,12 +16715,13 @@ static inline call_sprite_advanceAnimFrame_result_sub_8138560 call_sprite_advanc
 /* Publish the object's current animation halfword (object +0x10) to the
  * Unk200a220 work area (+8), then advance its sprite animation by one frame.
  * The callee's output registers are left as it returns them. */
-static void record_anim_and_advance_sprite(u32 toolkit, u32 r1, u32 r3, u32 object) {
-    u32 work = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+static void record_anim_and_advance_sprite(u32 toolkit_addr, u32 r1, u32 r3, u32 object) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *work = toolkit->Unk200a220_Ptr;
     u32 anim = LD16(object + 0x10);
 
-    ST32(work + 8, anim);
-    call_sprite_advanceAnimFrame_sub_8138560(anim, r1, work, r3, object);
+    work->Unk_08 = anim;
+    call_sprite_advanceAnimFrame_sub_8138560(anim, r1, (u32)(uintptr_t)work, r3, object);
 }
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138560(r5 = object, r10 = toolkit; r1, r3 passed on to sprite_advanceAnimFrame) */
@@ -16743,12 +16747,13 @@ static inline call_sprite_advanceAnimFrame_result_sub_8138570 call_sprite_advanc
 /* Copy the object's halfword at +0x12 into word 8 of the toolkit's
  * Unk200a220 block, then advance the object's sprite animation by one frame.
  * The callee's results are left in the registers for the caller. */
-static void publish_and_advance_anim(u32 r1, u32 r3, u32 object, u32 toolkit) {
-    u32 unk_block = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+static void publish_and_advance_anim(u32 r1, u32 r3, u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *unk_block = toolkit->Unk200a220_Ptr;
     u32 value = LD16(object + 0x12);
 
-    ST32(unk_block + 8, value);
-    call_sprite_advanceAnimFrame_sub_8138570(value, r1, unk_block, r3, object);
+    unk_block->Unk_08 = value;
+    call_sprite_advanceAnimFrame_sub_8138570(value, r1, (u32)(uintptr_t)unk_block, r3, object);
 }
 
 /* sprite_copyHalfwordAndAdvanceAnim_8138570(r1, r3, r5 = object, r10 = toolkit) */

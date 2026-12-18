@@ -952,8 +952,8 @@ static void step_gfx_anim(u32 state) {
 
     u32 step = LD8(state + STATE_STEP);
     u32 table_offset = step * 4;
-    call_LoadGFXAnim_load_gfx_anim_8083FFC(LD32(A_gfxAnimStagePtrsA_8084040 + table_offset));
-    call_LoadGFXAnim_load_gfx_anim_8083FFC(LD32(A_gfxAnimStagePtrsB_8084054 + table_offset));
+    call_LoadGFXAnim_load_gfx_anim_8083FFC(gfxAnimStagePtrsA_8084040[table_offset / sizeof(*gfxAnimStagePtrsA_8084040)]);
+    call_LoadGFXAnim_load_gfx_anim_8083FFC(gfxAnimStagePtrsB_8084054[table_offset / sizeof(*gfxAnimStagePtrsB_8084054)]);
 
     /* re-arm the delay on the next call */
     ST8(state + STATE_TIMER_STARTED, 0);

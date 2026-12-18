@@ -993,9 +993,9 @@ static inline call_SetEventFlag_result_sub_808FC34 call_SetEventFlag_sub_808FC34
  * looked up in a table of 16-bit flag IDs.
  * Returns 0, the value the original leaves in r0 (callers see it in the N/Z flags). */
 static u32 set_event_flag_for_player_state(void) {
-    u32 playerState = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 playerState = owPlayerStatePtr_808F5D4;
     u32 index = LD8(playerState + PLAYER_STATE_FLAG_INDEX);
-    u32 eventFlag = LD16(A_byte_808FC50 + index * 2);
+    u32 eventFlag = byte_808FC50[index];
 
     call_SetEventFlag_sub_808FC34(eventFlag);
     return 0;
@@ -1024,9 +1024,9 @@ static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
 /* Clear the event flag selected by the overworld player's current index
  * (looked up in a table of halfword flag IDs). Always returns 0. */
 static u32 clear_active_event_flag(void) {
-    u32 player_state = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 player_state = owPlayerStatePtr_808F5D4;
     u32 flag_index = LD8(player_state + PLAYER_STATE_ACTIVE_FLAG_INDEX);
-    u32 flag_id = LD16(A_byte_808FC74 + flag_index * 2);
+    u32 flag_id = byte_808FC74[flag_index];
 
     call_ClearEventFlag(flag_id);
     return 0;
@@ -1069,7 +1069,7 @@ static void clear_scenario_event_flag(u32 toolkit) {
     else
         slot = LD8(game_state + GAME_STATE_MAP_NUMBER);
 
-    call_ClearEventFlag_clearScenarioEventFlag(LD16(A_byte_808FCA8 + slot * 2));
+    call_ClearEventFlag_clearScenarioEventFlag(byte_808FCA8[slot]);
 }
 
 /* clearScenarioEventFlag(r10 = toolkit) -> Z set; r1/r3 are left by ClearEventFlag */
@@ -1111,7 +1111,7 @@ static void set_event_flag_for_current_chapter(u32 toolkit) {
         index = LD8(game_state + GAME_STATE_MAP_NUMBER_ow_setEventFlagForCurrentChapter);
 
     /* byte_808FCD8 holds one 16-bit event flag number per entry */
-    call_SetEventFlag_ow_setEventFlagForCurrentChapter(LD16(A_byte_808FCD8 + index * 2));
+    call_SetEventFlag_ow_setEventFlagForCurrentChapter(byte_808FCD8[index]);
 }
 
 /* ow_setEventFlagForCurrentChapter(r10 = toolkit); r1 and r3 are left as SetEventFlag leaves them */
@@ -1578,7 +1578,7 @@ static inline call_ZeroFillByWord_result_sub_808FE64 call_ZeroFillByWord_sub_808
 
 /* Clear the 0x80-byte work area whose address is stored at dword_808FDBC. */
 static void clear_work_area(void) {
-    u32 area = LD32(A_dword_808FDBC);   /* off_808FDB8 + 4 */
+    u32 area = dword_808FDBC;   /* off_808FDB8 + 4 */
     call_ZeroFillByWord_sub_808FE64(area, 0x80);
 }
 

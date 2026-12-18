@@ -1853,7 +1853,7 @@ static inline call_getChip8021DA8_result_folder_tallyChipsByClass_802A4FC call_g
  * Does nothing if byte_20366C0[0] is 0xFF. The original restores r4/r6 from the
  * stack on every path, so the adapter leaves them as the caller set them. */
 void tally_chips_by_class(void) {
-    if (LD8(A_byte_20366C0) == 0xFF)
+    if (byte_20366C0 == 0xFF)
         return;
 
     u32 slotCursor = A_byte_20366C0 + 0x32;
@@ -2016,7 +2016,7 @@ static u32 check_emotion_ok(u32 actor) {
 
     if (em.r0 == 5)
         return 0;
-    if (em.r0 == 1 && LD8(A_byte_20349B0) == 0)
+    if (em.r0 == 1 && byte_20349B0 == 0)
         return 0;
 
     /* Emotion 1 with the flag set, or any emotion other than 0/5:
@@ -2529,7 +2529,7 @@ static void call_step_handler_sub_802A974(u32 stateOffset, u32 handler) { /* reg
  * table (BG2 scroll/wipe, grid picking, chatbox wait, next-arrow OAM, ...). */
 static void run_current_step(u32 state) {
     u32 stateOffset = LD8(state + 1);
-    u32 handler = LD32(A_off_802A988 + stateOffset);
+    u32 handler = off_802A988[stateOffset / sizeof(*off_802A988)];
 
     call_step_handler_sub_802A974(stateOffset, handler);
 }
@@ -2963,7 +2963,7 @@ static WipeTransitionResult bg2_wipe_transition_step(u32 work) {
     ST8(work + 3, 0);
 
     u32 tableOffset = LD8(work + 0x10) * 2;
-    u32 entry = LD16(A_unk_2031000 + tableOffset);
+    u32 entry = unk_2031000[tableOffset / sizeof(*unk_2031000)];
     ST8(work + 7, entry);
 
     result.r0 = entry;
@@ -3001,7 +3001,7 @@ static void call_cursor_state_handler(u32 state, u32 handler) { /* register form
  * 0 = battle_spawnEnemyForSlotTick_802AC10, 4 = battle_panelTargetCursorUpdate. */
 static void run_cursor_state(u32 object) {
     u32 state = LD8(object + CURSOR_STATE_OFFSET);
-    u32 handler = LD32(A_off_802AC08 + state);
+    u32 handler = off_802AC08[state / sizeof(*off_802AC08)];
 
     call_cursor_state_handler(state, handler);
 }
@@ -4367,7 +4367,7 @@ static void render_chip_select_names(u32 chip_ids, u32 gfx_buffer, u32 menu) {
             u32 total = LD16(A_byte_802B5FC + chip * 8 + 4) + LD8(menu + 0x12);
             if (total > 0x32)
                 color = NAME_COLOR_MARKED;
-            text_index = LD16(A_byte_802B3F8 + chip * 2);
+            text_index = byte_802B3F8[chip];
             text_script = A_TextScriptVirusChipNames;
         }
 
@@ -4746,7 +4746,7 @@ static void call_state_handler(u32 tableOffset, u32 handler, u32 stateBlock) {
 static u32 run_current_step_sub_802B76C(void) {
     u32 stateBlock = A_word_2036660;
     u32 step = LD8(stateBlock + 1);
-    u32 handler = LD32(A_off_802B784 + step);
+    u32 handler = off_802B784[step / sizeof(*off_802B784)];
 
     call_state_handler(step, handler, stateBlock);
     return 0;
@@ -5753,11 +5753,12 @@ static inline void call_battle_eStruct2035280_postEvent_801E0A0(u32 event_kind, 
 /* Finish the object's current step: run the IWRAM routine with its fixed
  * arguments, clear the BG2 horizontal scroll, post battle event (0, 0), and
  * move the object to state 4. */
-static void finish_step_and_set_state4(u32 object, u32 toolkit) {
+static void finish_step_and_set_state4(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_call_sub_3005EBA_objStepFinishSetState4_802BE0C(0, 0, 3, 0, 6, 2);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BG2ScrollX, 0);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    render_info->BG2ScrollX = 0;
 
     call_battle_eStruct2035280_postEvent_801E0A0(0, 0);
 
@@ -7909,10 +7910,10 @@ static void check_timer_window(u32 battle_state) {
         bool beaten = true;
 
         if ((s32)LD32(battle_state + BATTLE_STATE_BATTLE_TIME) <
-            (s32)LD16(A_unk_20018C0 + record_offset)) {
+            (s32)unk_20018C0[record_offset / sizeof(*unk_20018C0)]) {
             window = TIMER_WINDOW_UNDER_TARGET_TIME;
         } else if ((s32)LD32(battle_state + BATTLE_STATE_BATTLE_TIME) <
-                   (s32)LD16(A_battleBestTimes + record_offset)) {
+                   (s32)battleBestTimes[record_offset / sizeof(*battleBestTimes)]) {
             window = TIMER_WINDOW_UNDER_BEST_TIME;
         } else {
             beaten = false;
@@ -8093,9 +8094,10 @@ static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAII
 /* Enemy-slot lookup for the battle opponents. Returns the boss's AI index minus 1,
  * or 0xFF if none of the opposing side's slots holds a matching boss.
  * side: r0 (0 or 1, the side whose opponents are searched), toolkit: r10 (battle toolkit pointer) */
-static u32 find_boss_on_opposing_side(u32 side, u32 toolkit) {
+static u32 find_boss_on_opposing_side(u32 side, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 opposing_side = side ^ 1;
-    u32 slot = LD32(toolkit + oToolkit_BattleStatePtr) + opposing_side * 8 + 0x4C;
+    u32 slot = toolkit->BattleStatePtr + opposing_side * 8 + 0x4C;
 
     for (u32 i = 0; i < 4; i++, slot += 2) {
         u32 info = call_GetVerActorTyAndAIIdx_80182B4(LD16(slot)).r0;
@@ -9017,8 +9019,7 @@ static inline u32 call_GetBattleSettingsUnk01FromBattleSettings(u32 battle_setti
 /* GetBattleSettingsUnk01: 0802D258-0802D266 THUMB, bn6f asm03_0.s:15647.
  * Reads the battle settings from the battle state of the toolkit pointed to by r10,
  * then returns the unk01 value computed from them. */
-static u32 get_battle_settings_unk01(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 get_battle_settings_unk01(Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 battle_settings = battle_state->BattleSettings;
     return call_GetBattleSettingsUnk01FromBattleSettings(battle_settings);
@@ -9026,7 +9027,7 @@ static u32 get_battle_settings_unk01(u32 toolkit_addr) {
 
 /* GetBattleSettingsUnk01(r10 = toolkit) -> r0 */
 Next GetBattleSettingsUnk01(void) {
-    R0 = get_battle_settings_unk01(R10);
+    R0 = get_battle_settings_unk01(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -10358,8 +10359,9 @@ static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_DecrementAllian
 
 /* Count down the alliance entry's timer by one tick, stopping at zero.
  * The entry is looked up from the object's alliance byte. */
-static void decrement_alliance_timer(u32 battle_object) {
-    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+static void decrement_alliance_timer(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    u32 alliance = battle_object->Alliance;
     u32 entry = call_getEntryPtr_2036120_1D0_802E070_battle_DecrementAllianceTimer_802E1D8(alliance).r0;
     u16 timer = LD16(entry + ALLIANCE_ENTRY_TIMER);
 
@@ -10465,8 +10467,9 @@ static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_getAllianceEntr
 
 /* Returns the status code for a battle object's alliance entry:
  * 9 if flag A is set, 0xD if flag B is set, otherwise 1. */
-static u32 allianceEntryStatus(u32 battleObject) {
-    u32 alliance = LD8(battleObject + oBattleObject_Alliance);
+static u32 allianceEntryStatus(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    u32 alliance = battleObject->Alliance;
     u32 entry = call_getEntryPtr_2036120_1D0_802E070_battle_getAllianceEntryStatus_802E4B8(alliance).r0;
 
     if (LD8(entry + ENTRY_FLAG_A_OFS) != 0)
@@ -10726,8 +10729,9 @@ static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32
 #define EVENT_FLAGS_CLEAR_OFFSET 0x2C8
 #define EVENT_FLAGS_CLEAR_HALFWORDS 0x16
 
-static void clear_event_flag_range(u32 toolkit) {
-    u32 event_flags = LD32(toolkit + oToolkit_EventFlagsPtr);
+static void clear_event_flag_range(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 event_flags = toolkit->EventFlagsPtr;
     call_ZeroFillByHalfword(event_flags + EVENT_FLAGS_CLEAR_OFFSET,
                             EVENT_FLAGS_CLEAR_HALFWORDS);
 }

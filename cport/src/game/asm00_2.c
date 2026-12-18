@@ -424,7 +424,7 @@ u32 lookup_enemy_struct1(u32 enemy_index) {
     u8 actor_type = LD8(info + 1);
     u8 ai_index = LD8(info + 2);
 
-    u32 ai_table = LD32(A_off_800F230 + ((u32)actor_type << 2));
+    u32 ai_table = off_800F230[(u32)actor_type];
     return LD32(ai_table + ((u32)ai_index << 2));
 }
 
@@ -463,7 +463,7 @@ static Struct2Lookup lookup_enemy_struct2(u32 enemy_idx) {
     u32 ai_index = LD8(header + 2);
 
     /* Table of per-actor-type tables (the literal pool word is the table's address) */
-    u32 actor_type_table = LD32(A_off_800F260 + actor_type * 4);
+    u32 actor_type_table = off_800F260[actor_type];
 
     /* Per-actor-type table of AI tables */
     u32 ai_table = LD32(actor_type_table + ai_index * 4);
@@ -1067,19 +1067,20 @@ static u32 call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 hand
 }
 
 /* Reads the AI data, finds the handler through the two-level table, and runs it. */
-static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 actorTable, u32 battleObject) {
+static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 actorTable, u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     AiDispatchResult out;
 
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
 
-    u32 actorType = LD8(aiData + oAIData_ActorType);
+    u32 actorType = aiData->ActorType;
     u32 indexTable = LD32(actorTable + (actorType << 2));
 
-    u32 aiIndex = LD8(aiData + oAIData_AIIndex);
+    u32 aiIndex = aiData->AIIndex;
     u32 aiIndexOffset = aiIndex << 2;
     u32 handler = LD32(indexTable + aiIndexOffset);
 
-    out.handlerResult = call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(handler, aiIndexOffset, indexTable, aiData);
+    out.handlerResult = call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(handler, aiIndexOffset, indexTable, (u32)(uintptr_t)aiData);
     out.aiIndexOffset = aiIndexOffset;
     return out;
 }
@@ -2407,10 +2408,11 @@ typedef struct {
     u32 r2_mask;   /* all ones if r2 is set by this function, else 0 */
 } DrawCardResult;
 
-static DrawCardResult draw_card_to_hand(u32 object) {
+static DrawCardResult draw_card_to_hand(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     DrawCardResult res;
     call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C hand =
-        call_getBattleHandAddr_8010018_battle_drawCardToHand_800FC7C(LD8(object + oBattleObject_Alliance));
+        call_getBattleHandAddr_8010018_battle_drawCardToHand_800FC7C(object->Alliance);
     u32 count = LD8(hand.r0);
 
     res.r3 = hand.r0;
@@ -5877,7 +5879,7 @@ static void call_guest_handler(u32 handler, u32 kind_index, u32 slot_index) {
 }
 
 static void teardown_run(u32 kind, u32 slot) {
-    u32 row = LD32(A_off_801105C + kind * 4);
+    u32 row = off_801105C[kind];
     u32 handler = LD32(row + slot * 4);
     call_guest_handler(handler, kind * 4, slot * 4);
 }
@@ -6599,7 +6601,7 @@ static void enter_detach_handler(u32 handler) {
 /* Dispatch on the object type. There is no bounds check: entries past the end of
  * the table read whatever bytes follow it, exactly as the original does. */
 void detach_related_object_dispatch(u32 type_index) {
-    u32 handler = LD32(A_off_8011398 + (type_index << 2));
+    u32 handler = off_8011398[type_index];
     enter_detach_handler(handler);
 }
 
@@ -6784,7 +6786,7 @@ static AiDispatchRegs run_ai_handler(u32 battle_object_addr) {
 
     /* Handler table is indexed by AI index, 4 bytes per entry. Entries keep the
      * Thumb bit, as the original does. */
-    u32 handler = LD32(A_off_8011470 + (ai_index << 2));
+    u32 handler = off_8011470[ai_index];
     BattleObject *related_object = G(BattleObject, battle_object->RelatedObject2Ptr);
     return call_ai_handler(handler, (uintptr_t)related_object, (uintptr_t)ai_data);
 }
@@ -8758,7 +8760,7 @@ static NextShotResult setup_next_charge_shot(u32 r5, AIData *ai_data, AIAttackVa
 
     /* the shot byte's low nibble selects a halfword from the table */
     u32 shot = LD8((uintptr_t)ai_data + AI_DATA_SHOT_LIST + step);
-    u32 shot_param = LD16(A_byte_80E98C0 + (shot & 0xF) * 2);
+    u32 shot_param = byte_80E98C0[(shot & 0xF)];
     ST32((uintptr_t)attack_vars + oAIAttackVars_ScratchVar, shot | (shot_param << 16));
 
     attack_vars->Damage = 200;

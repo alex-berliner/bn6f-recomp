@@ -1663,11 +1663,12 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct20
 /* Reads a script byte (offset 1) to get a byte offset, then reads a second
  * script byte (offset 2) and stores it through the toolkit's S2001c04 pointer
  * at that offset. Returns the script position advanced past the three bytes. */
-static u32 write_eStruct2001c04_byte(u32 script_pos, u32 toolkit) {
-    u32 base = LD32(toolkit + oToolkit_S2001c04_Ptr);
+static u32 write_eStruct2001c04_byte(u32 script_pos, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *base = toolkit->S2001c04_Ptr;
 
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte offset_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(1, script_pos);
-    u32 target = base + offset_read.r4;
+    u32 target = (u32)(uintptr_t)base + offset_read.r4;
 
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte value_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(2, offset_read.r7);
     ST8(target, value_read.r4);
@@ -2011,7 +2012,7 @@ Next MapScriptCmd_run_or_end_secondary_continuous_map_script(void) {
  * from the command jump table, which holds one handler address per opcode. */
 static u32 map_script_handler_address(u32 script_cursor) {
     u32 opcode = LD8(script_cursor);
-    return LD32(A_MapScriptCommandJumptable + (opcode << 2));
+    return MapScriptCommandJumptable[opcode];
 }
 
 /* Runs the continuous map script: repeatedly calls the command handler selected by the
@@ -2273,9 +2274,10 @@ static inline call_PlayMusic_result_PlayMapMusic call_PlayMusic_PlayMapMusic(u32
 /* Play the map's background music. The song id is stored in the S2001c04
  * block, which the toolkit pointer (r10) leads to. r2 is passed through to
  * PlayMusic unchanged. */
-void play_map_music(u32 pass_through_r2, u32 toolkit) {
-    u32 script_block = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    u8 map_song = LD8(script_block + oS2001c04_MapMusic);
+void play_map_music(u32 pass_through_r2, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *script_block = toolkit->S2001c04_Ptr;
+    u8 map_song = script_block->MapMusic;
     call_PlayMusic_PlayMapMusic((u32)map_song, pass_through_r2);
 }
 

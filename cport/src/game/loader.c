@@ -125,7 +125,7 @@ static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
 /* Load ACDC Town's background tile animations. The table holds one
  * 0xFFFFFFFF-terminated list of animation scripts per map (all empty here). */
 static void load_acdc_town_gfx_anims(u32 table_offset) {
-    call_LoadGFXAnims(LD32(A_off_804CF44 + table_offset));
+    call_LoadGFXAnims(off_804CF44[table_offset / sizeof(*off_804CF44)]);
 }
 
 /* ACDCTown_LoadGFXAnims(r1 = map index within ACDC Town) */
@@ -291,7 +291,7 @@ static inline call_LoadGFXAnims_result_CentralTown_LoadGFXAnims call_LoadGFXAnim
 /* Start the background tile/palette animations for one Central Town map.
  * off_804E6E4 holds, per map, a 0xFFFFFFFF-terminated list of GFX anim scripts. */
 static void load_central_town_gfx_anims(u32 map_index) {
-    u32 anim_list = LD32(A_off_804E6E4 + map_index * 4);
+    u32 anim_list = off_804E6E4[map_index];
 
     call_LoadGFXAnims_CentralTown_LoadGFXAnims(anim_list);
 }
@@ -451,7 +451,7 @@ static inline call_LoadGFXAnims_result_CyberAcademy_LoadGFXAnims call_LoadGFXAni
 /* Start the GFX animations of one Cyber Academy map. Each table entry points to that map's
  * 0xFFFFFFFF-terminated list of animation scripts (some maps have an empty list). */
 static void load_cyber_academy_gfx_anims(u32 map_index) {
-    u32 anim_list = LD32(A_off_8052778 + map_index * 4);
+    u32 anim_list = off_8052778[map_index];
     call_LoadGFXAnims_CyberAcademy_LoadGFXAnims(anim_list);
 }
 
@@ -783,7 +783,7 @@ static inline call_LoadGFXAnims_result_GreenTown_LoadGFXAnims call_LoadGFXAnims_
 /* Start the background tile/palette animations for a Green Town map.
  * off_805DFB4 holds one 0xFFFFFFFF-terminated list of GFX anim scripts per map. */
 static void load_green_town_gfx_anims(u32 map) {
-    u32 anim_list = LD32(A_off_805DFB4 + map * 4);
+    u32 anim_list = off_805DFB4[map];
     call_LoadGFXAnims_GreenTown_LoadGFXAnims(anim_list);
 }
 
@@ -943,7 +943,7 @@ static inline call_LoadGFXAnims_result_SkyTown_LoadGFXAnims call_LoadGFXAnims_Sk
 /* Start the background tile animations for the given Sky Town sub-area. */
 static void load_sky_town_gfx_anims(u32 area)
 {
-    u32 scriptList = LD32(A_off_8060418 + area * 4);
+    u32 scriptList = off_8060418[area];
     call_LoadGFXAnims_SkyTown_LoadGFXAnims(scriptList);
 }
 
@@ -1100,7 +1100,7 @@ static inline call_LoadGFXAnims_result_ExpoSite_LoadGFXAnims call_LoadGFXAnims_E
 /* Load the graphics animations used by one Expo site area.
  * off_8062B78 holds one list of GFX anim scripts per area, each ending in 0xFFFFFFFF. */
 static void expo_site_load_gfx_anims(u32 area) {
-    u32 anim_list = LD32(A_off_8062B78 + area * 4);
+    u32 anim_list = off_8062B78[area];
 
     call_LoadGFXAnims_ExpoSite_LoadGFXAnims(anim_list);
 }
@@ -1289,7 +1289,7 @@ static inline call_LoadGFXAnims_result_RobotControlComp_LoadGFXAnims call_LoadGF
  * look up its script table in off_8066464 (one pointer per computer)
  * and hand it to LoadGFXAnims. */
 static void load_robot_control_gfx_anims(u32 tableOffset) {
-    u32 animScripts = LD32(A_off_8066464 + tableOffset);
+    u32 animScripts = off_8066464[tableOffset / sizeof(*off_8066464)];
     call_LoadGFXAnims_RobotControlComp_LoadGFXAnims(animScripts);
 }
 
@@ -1580,7 +1580,7 @@ static inline call_LoadGFXAnims_result_AquariumComp_LoadGFXAnims call_LoadGFXAni
  * area_offset is the area index times 4 (an offset into the table of script lists).
  * All three areas currently use the same list of animation scripts. */
 static void load_aquarium_comp_gfx_anims(u32 area_offset) {
-    u32 anim_script_list = LD32(A_off_8067BF8 + area_offset);
+    u32 anim_script_list = off_8067BF8[area_offset / sizeof(*off_8067BF8)];
 
     call_LoadGFXAnims_AquariumComp_LoadGFXAnims(anim_script_list);
 }
@@ -1879,7 +1879,7 @@ static inline call_LoadGFXAnims_result_JudgeTreeComp_LoadGFXAnims call_LoadGFXAn
 /* Start the GFX animations for one Judge Tree computer map.
  * off_80690D4 is a table of GFX animation script lists, one 32-bit pointer per map. */
 static void load_judge_tree_comp_gfx_anims(u32 table_offset) {
-    u32 anim_list = LD32(A_off_80690D4 + table_offset);
+    u32 anim_list = off_80690D4[table_offset / sizeof(*off_80690D4)];
 
     call_LoadGFXAnims_JudgeTreeComp_LoadGFXAnims(anim_list);
 }
@@ -2197,7 +2197,7 @@ static inline call_LoadGFXAnims_result_MrWeatherComp_LoadGFXAnims call_LoadGFXAn
  * off_806A084 is a table of pointers to GFX anim script lists, one word per type;
  * table_offset is the byte offset of the wanted type's entry. */
 static void load_weather_gfx_anims(u32 table_offset) {
-    u32 anim_script_list = LD32(A_off_806A084 + table_offset);
+    u32 anim_script_list = off_806A084[table_offset / sizeof(*off_806A084)];
 
     call_LoadGFXAnims_MrWeatherComp_LoadGFXAnims(anim_script_list);
 }
@@ -2524,7 +2524,7 @@ static inline call_LoadGFXAnims_result_PavilionComp_LoadGFXAnims call_LoadGFXAni
  * The table at off_806AABC holds one pointer per area to a 0xFFFFFFFF-terminated
  * script list; table_offset is the area's byte offset into that table. */
 static void load_pavilion_comp_gfx_anims(u32 table_offset) {
-    u32 anim_script_list = LD32(A_off_806AABC + table_offset);
+    u32 anim_script_list = off_806AABC[table_offset / sizeof(*off_806AABC)];
     call_LoadGFXAnims_PavilionComp_LoadGFXAnims(anim_script_list);
 }
 
@@ -2854,7 +2854,7 @@ static inline call_LoadGFXAnims_result_HomePages_LoadGFXAnims call_LoadGFXAnims_
  * table_offset is the HomePage index * 4. The table holds, per HomePage, a
  * 0xFFFFFFFF-terminated list of GFX anim scripts (entry 4 is null). */
 static void load_home_page_gfx_anims(u32 table_offset) {
-    u32 anim_script_list = LD32(A_off_806C2F4 + table_offset);
+    u32 anim_script_list = off_806C2F4[table_offset / sizeof(*off_806C2F4)];
 
     call_LoadGFXAnims_HomePages_LoadGFXAnims(anim_script_list);
 }
@@ -3372,7 +3372,7 @@ static inline call_LoadGFXAnims_result_Comps1_LoadGFXAnims call_LoadGFXAnims_Com
  * table_offset is the variant index already scaled to a word offset.
  * Every entry of the 16-entry table points to the same list (off_806DA50). */
 static void comps1_load_gfx_anims(u32 table_offset) {
-    u32 script_list = LD32(A_off_806DA10 + table_offset);
+    u32 script_list = off_806DA10[table_offset / sizeof(*off_806DA10)];
     call_LoadGFXAnims_Comps1_LoadGFXAnims(script_list);
 }
 
@@ -4264,7 +4264,7 @@ static inline call_LoadGFXAnims_result_CentralArea_LoadGFXAnims call_LoadGFXAnim
  * map_index selects that map's list of GFX anim scripts (terminated by -1)
  * from the per-map pointer table. */
 static void load_central_area_gfx_anims(u32 map_index) {
-    u32 anim_script_list = LD32(A_off_8071BF8 + map_index * 4);
+    u32 anim_script_list = off_8071BF8[map_index];
 
     call_LoadGFXAnims_CentralArea_LoadGFXAnims(anim_script_list);
 }
@@ -4557,7 +4557,7 @@ static inline call_LoadGFXAnims_result_SeasideArea_LoadGFXAnims call_LoadGFXAnim
  * A_off_80754F4 is a table of three script lists (each an 0xFFFFFFFF-terminated
  * array of GFXAnimScript pointers); table_offset (variant * 4) selects one. */
 static void load_seaside_gfx_anims(u32 table_offset) {
-    u32 script_list = LD32(A_off_80754F4 + table_offset);
+    u32 script_list = off_80754F4[table_offset / sizeof(*off_80754F4)];
     call_LoadGFXAnims_SeasideArea_LoadGFXAnims(script_list);
 }
 
@@ -5162,7 +5162,7 @@ static inline call_LoadGFXAnims_result_Underground_LoadGFXAnims call_LoadGFXAnim
 /* Start the background/tile graphics animations for an Underground map.
  * `map` picks that map's GFX animation script list from the table. */
 static void load_underground_gfx_anims(u32 map) {
-    u32 anim_script_list = LD32(A_off_80793AC + map * 4);
+    u32 anim_script_list = off_80793AC[map];
 
     call_LoadGFXAnims_Underground_LoadGFXAnims(anim_script_list);
 }
@@ -5457,7 +5457,7 @@ static inline call_LoadGFXAnims_result_SkyACDCArea_LoadGFXAnims call_LoadGFXAnim
  * 0xFFFFFFFF-terminated GFX anim script lists.
  * The registers callers read afterwards are the ones LoadGFXAnims leaves behind. */
 static void load_sky_acdc_gfx_anims(u32 list_offset) {
-    u32 anim_list = LD32(A_off_807A988 + list_offset);
+    u32 anim_list = off_807A988[list_offset / sizeof(*off_807A988)];
 
     call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(anim_list);
 }
@@ -6066,7 +6066,7 @@ static inline call_LoadGFXAnims_result_GraveyardImmortalArea_LoadGFXAnims call_L
 /* Start the background tile animations for one map of the Graveyard / Immortal Area.
  * off_807ED80 holds one pointer per map to that map's list of GFX animation scripts. */
 static void load_graveyard_immortal_area_gfx_anims(u32 table_offset) {
-    u32 anim_script_list = LD32(A_off_807ED80 + table_offset);
+    u32 anim_script_list = off_807ED80[table_offset / sizeof(*off_807ED80)];
 
     call_LoadGFXAnims_GraveyardImmortalArea_LoadGFXAnims(anim_script_list);
 }

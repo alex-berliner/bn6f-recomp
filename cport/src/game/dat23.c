@@ -45,7 +45,7 @@ static u32 run_controller_state(u32 controller, u32 toolkit) {
     u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR);
     u32 player_object = LD32(game_state + GAME_STATE_PLAYER_OBJ_PTR);
     u32 state = LD8(controller);
-    u32 handler = LD32(A_cutsceneControllerStateHandlers_8089EB0 + state * 4);
+    u32 handler = cutsceneControllerStateHandlers_8089EB0[state];
 
     return call_state_handler(handler, A_cutsceneControllerStateHandlers_8089EB0, controller,
                               player_object, context);
@@ -361,7 +361,7 @@ static u32 dispatch_object_state(u32 object, u32 toolkit) {
     u32 object_data     = LD32(object + 4);
     u32 game_state_data = LD32(LD32(toolkit + 0x3C) + 0x18);
     u8  state           = LD8(object);
-    u32 handler         = LD32(A_off_808A048 + (u32)state * 4);
+    u32 handler         = off_808A048[state];
 
     return run_state_handler(handler, A_off_808A048, object,
                              game_state_data, object_data);

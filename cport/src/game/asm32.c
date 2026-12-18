@@ -1065,12 +1065,12 @@ static AttackSweepResult sweep_attack_cells(u32 battle_obj, u32 ai_vars,
     /* Two index bytes select a row, then a pattern, from a two-level pointer table. */
     u32 row_index = LD8(battle_obj + 0x78);
     u32 col_index = LD8(battle_obj + 0x79);
-    u32 row_table = LD32(A_off_810DF98 + 4 * row_index);
+    u32 row_table = off_810DF98[row_index];
     u32 pattern = LD32(row_table + 4 * col_index);
     u32 i;
 
     for (i = 0; i < SWEEP_CELL_COUNT; i++) {
-        u32 boost = LD8(ai_vars + oAIAttackVars_AttackBoost2);
+        u32 boost = G(AIAttackVars, ai_vars)->AttackBoost2;
         u32 boost_hi = boost >> 4;
         u32 boost_lo = (boost << 29) >> 29; /* low 3 bits */
 
@@ -1079,10 +1079,10 @@ static AttackSweepResult sweep_attack_cells(u32 battle_obj, u32 ai_vars,
         u32 x = boost_hi + dx;
         u32 y = boost_lo + dy;
 
-        u32 element = LD8(battle_obj + oBattleObject_Element);
+        u32 element = G(BattleObject, battle_obj)->Element;
         u32 slot = battle_obj + 0x68 + 4 * i;
-        u32 damage = (u32)LD16(ai_vars + oAIAttackVars_Damage)
-                   | ((u32)LD16(ai_vars + oAIAttackVars_ExtraDamage) << 16);
+        u32 damage = (u32)G(AIAttackVars, ai_vars)->Damage
+                   | ((u32)G(AIAttackVars, ai_vars)->ExtraDamage << 16);
 
         call_sub_80D8400_result cell = call_sub_80D8400(x, y, element, slot,
                                                         SWEEP_CALL_PARAM, battle_obj, damage);
@@ -1801,9 +1801,10 @@ static void call_attack_handler(u32 tableOffset, u32 handler) {
 
 /* Run this frame's update for the current attack. The HitElement byte of the attack
  * variables selects the handler: it is a byte offset into the table of code pointers. */
-static void dispatch_attack_by_type(u32 attackVars) {
-    u32 tableOffset = LD8(attackVars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_810E590 + tableOffset);
+static void dispatch_attack_by_type(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    u32 tableOffset = attackVars->HitElement;
+    u32 handler = off_810E590[tableOffset / sizeof(*off_810E590)];
 
     call_attack_handler(tableOffset, handler);
 }
@@ -3039,16 +3040,18 @@ typedef struct {
     u32 r1, r3, r5;
 } ai_branch_regs;
 
-static ai_branch_regs branch_script_on_actors_with_nonzero_param(u32 ai_data, u32 battle_obj, u32 ai_state, u32 r1_in, u32 r3_in) {
+static ai_branch_regs branch_script_on_actors_with_nonzero_param(u32 ai_data_addr, u32 battle_obj, u32 ai_state_addr, u32 r1_in, u32 r3_in) {
+    AIData *ai_data = G(AIData, ai_data_addr);
+    AIState *ai_state = G(AIState, ai_state_addr);
     ai_branch_regs regs = { r1_in, r3_in, battle_obj };
 
     /* AI data version 0 means this script is disabled. */
-    if (LD8(ai_data + oAIData_Version_16) == 0)
+    if (ai_data->Version_16 == 0)
         return regs;
 
     /* Not enough ticks yet: just jump to script 8. */
     if (LD8(battle_obj + 0x74) < 3) {
-        ST8(ai_state + oAIState_ScriptId, AI_SCRIPT_ATTACK);
+        ai_state->ScriptId = AI_SCRIPT_ATTACK;
         regs.r1 = 0x74;
         return regs;
     }
@@ -5123,7 +5126,7 @@ typedef struct {
  * The table row is version * 4 bytes into byte_810FD58. The first call gets
  * version * 4 as r1; later calls get r1 as the previous callee returned it. */
 static SpawnChildRegs ai_spawnFourChildObjectsByVersion(u32 r4, u32 r5) {
-    u32 versionOffset = (u32)LD8(r4 + oAIData_Version_16) << 2;
+    u32 versionOffset = (u32)G(AIData, r4)->Version_16 << 2;
     u32 tableRow = A_byte_810FD58 + versionOffset;
     u32 r1 = versionOffset;
 
@@ -9602,7 +9605,7 @@ static inline call_ai_pickRandomOffRowPanelFromOffsets_result call_ai_pickRandom
  * to the picker, and its r0/r1 results are returned. */
 static call_ai_pickRandomOffRowPanelFromOffsets_result pick_off_row_panel_from_list(
         u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 listIndex, u32 object, u32 arg6) {
-    u32 offsetList = LD32(A_PanelOffsetListsPointerTable + listIndex * 4);
+    u32 offsetList = PanelOffsetListsPointerTable[listIndex];
 
     return call_ai_pickRandomOffRowPanelFromOffsets(arg0, arg1, arg2, arg3,
                                                     offsetList, object, arg6);
@@ -14813,9 +14816,10 @@ static u32 call_hit_element_handler_sub_8113840(u32 element, u32 handler) { /* r
 
 /* Read the attack's HitElement byte and call the handler from the table at
  * A_off_8113854. The index is the raw byte value, not scaled by 4, as in the original. */
-static void run_hit_element_handler(u32 attack_vars) {
-    u32 element = LD8(attack_vars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_8113854 + element);
+static void run_hit_element_handler(u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    u32 element = attack_vars->HitElement;
+    u32 handler = off_8113854[element / sizeof(*off_8113854)];
     call_hit_element_handler_sub_8113840(element, handler);
 }
 
@@ -15821,11 +15825,13 @@ typedef struct {
     u32 flagResult;  /* value whose N/Z the original's last flag-setting instruction saw */
 } FrontFlagResult;
 
-static FrontFlagResult update_target_in_front_flag(u32 r0, u32 r1, u32 r3, u32 r5, u32 aiVars) {
+static FrontFlagResult update_target_in_front_flag(u32 r0, u32 r1, u32 r3, u32 r5_addr, u32 aiVars_addr) {
+    BattleObject *r5 = G(BattleObject, r5_addr);
+    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
     /* Default: no target, so flags come from tst r2,r2 with r2 = 0 (Z set). */
     FrontFlagResult out = { r0, r1, r3, 0 };
 
-    u32 target = LD32(aiVars + oAIAttackVars_TargetObjectPtr);
+    u32 target = aiVars->TargetObjectPtr;
     if (target == 0)
         return out;
 
@@ -15839,11 +15845,11 @@ static FrontFlagResult update_target_in_front_flag(u32 r0, u32 r1, u32 r3, u32 r
     u32 relPos = r0 - LD8(target + TARGET_OFFSET_BYTE);
 
     /* Callee's r3 is not visible here; the loaded field is kept as r3. */
-    u32 facing = call_object_getFrontDirection_ai_updateTargetInFrontFlag(r5).r0;
+    u32 facing = call_object_getFrontDirection_ai_updateTargetInFrontFlag(r5_addr).r0;
 
     s32 product = (s32)(relPos * facing);
     bool inFront = product > 0;
-    ST8(r5 + OBJ_FRONT_FLAG, inFront ? 1 : 0);
+    r5->SpriteData.SpriteFlags2 = inFront ? 1 : 0;
 
     /* The last flag-setting instruction was mov r1,#0x67 (Z clear, N clear). */
     out.flagResult = OBJ_FRONT_FLAG;
@@ -17678,17 +17684,19 @@ static void call_snakearm_ai_handler(u32 address, u32 scriptId, u32 flagResult) 
     R7 = saved7;
 }
 
-static void update_snakearm_ai(u32 object, u32 aiState) {
-    u32 flagResult = LD8(object + 0x61);
+static void update_snakearm_ai(u32 object_addr, u32 aiState_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    AIState *aiState = G(AIState, aiState_addr);
+    u32 flagResult = LD8(object_addr + 0x61);
 
     if (flagResult != 0) {
-        flagResult = LD8(object + oObjectHeader_Flags) & ~2u;
-        ST8(object + oObjectHeader_Flags, flagResult);
+        flagResult = object->Flags & ~2u;
+        object->Flags = flagResult;
     }
 
     /* Script IDs are byte offsets into the AI handler table. */
-    u32 scriptId = LD8(aiState + oAIState_ScriptId);
-    u32 handler = LD32(A_off_8114818 + scriptId);
+    u32 scriptId = aiState->ScriptId;
+    u32 handler = off_8114818[scriptId / sizeof(*off_8114818)];
     call_snakearm_ai_handler(handler, scriptId, flagResult);
 }
 
@@ -18269,7 +18277,8 @@ static inline call_object_getPanelParameters_result call_object_getPanelParamete
 /* Collect matching panels outside the object's row, scanning from bottom right
  * to top left. Each byte stores the row in the high nibble and column in the low. */
 static u32 collect_matching_panels(u32 requiredFlags, u32 forbiddenFlags,
-                                   u32 object, u32 panelList) {
+                                   u32 object_addr, u32 panelList) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 count = 0;
 
     for (u32 y = 3; y > 0; --y) {
@@ -18280,7 +18289,7 @@ static u32 collect_matching_panels(u32 requiredFlags, u32 forbiddenFlags,
                 continue;
             if ((flags & requiredFlags) != requiredFlags)
                 continue;
-            if (y == LD8(object + oBattleObject_PanelY))
+            if (y == object->PanelY)
                 continue;
 
             ST8(panelList + count, (y << 4) | x);
@@ -18485,15 +18494,16 @@ static inline call_object_getFrontDirection_result_snakearmAI_setDirectionFlipBa
     return (call_object_getFrontDirection_result_snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC){ R0 };
 }
 
-static void snakearm_set_direction_flip(u32 snakearm) {
+static void snakearm_set_direction_flip(u32 snakearm_addr) {
+    BattleObject *snakearm = G(BattleObject, snakearm_addr);
     /* Check the default facing direction before deciding whether to flip. */
-    ST8(snakearm + oBattleObject_DirectionFlip, 0);
-    s32 frontDirection = (s32)call_object_getFrontDirection_snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC(snakearm).r0;
-    s32 panelX = LD8(snakearm + oBattleObject_PanelX);
-    s32 enemyPanelX = LD8(snakearm + 0x62);
+    snakearm->DirectionFlip = 0;
+    s32 frontDirection = (s32)call_object_getFrontDirection_snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC(snakearm_addr).r0;
+    s32 panelX = snakearm->PanelX;
+    s32 enemyPanelX = LD8(snakearm_addr + 0x62);
     s32 halfDistance = (enemyPanelX - panelX) >> 1;
 
-    ST8(snakearm + oBattleObject_DirectionFlip, frontDirection != halfDistance);
+    snakearm->DirectionFlip = frontDirection != halfDistance;
 }
 
 Next snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC(void) {
@@ -21123,7 +21133,7 @@ static void call_ai_substate_handler(u32 handler, u32 substate) {
 static void tick_ai_substate(u32 object) {
     /* The substate is a byte offset into the handler table. */
     u8 substate = LD8(object + 0x60);
-    u32 handler = LD32(A_off_8115E84 + substate);
+    u32 handler = off_8115E84[substate / sizeof(*off_8115E84)];
 
     call_ai_substate_handler(handler, substate);
 }
@@ -22584,7 +22594,7 @@ static u32 call_pet_menu_handler(u32 handler, u32 state) {
  * (an index into the handler table at off_8116938). */
 static void run_pet_menu_object(u32 object) {
     u32 state = LD8(object + 8);
-    u32 handler = LD32(A_off_8116938 + state);
+    u32 handler = off_8116938[state / sizeof(*off_8116938)];
     call_pet_menu_handler(handler, state);
 }
 
@@ -24498,7 +24508,7 @@ static void call_beast_out_handler(u32 handler, u32 battleObject) {
 
 static void dispatch_beast_out_action(u32 battleObject) {
     u32 actionOffset = LD8(battleObject + oBeastOut_ActionOffset);
-    u32 handler = LD32(A_off_8117124 + actionOffset);
+    u32 handler = off_8117124[actionOffset / sizeof(*off_8117124)];
     call_beast_out_handler(handler, battleObject);
 }
 
@@ -25406,7 +25416,7 @@ Next sprite_playAnimationFrameSfx(void) {
  * offset into a table of three handler addresses at A_off_81178EC. */
 static u32 mode_handler_address(u32 object) {
     u32 mode = LD8(object + 8);
-    return LD32(A_off_81178EC + mode);
+    return off_81178EC[mode / sizeof(*off_81178EC)];
 }
 
 /* Calls a mode handler through its address with r7 = byte_2011C10
@@ -26561,7 +26571,7 @@ static void call_guest_handler(u32 handler_addr) {
 /* Pick and run the state handler for this object. */
 static void run_object_state_handler(u32 object) {
     u32 state_offset = LD8(object + 8);                        /* state index byte */
-    u32 handler_addr = LD32(A_off_8117D40 + state_offset);     /* table entry */
+    u32 handler_addr = off_8117D40[state_offset / sizeof(*off_8117D40)];     /* table entry */
     call_guest_handler(handler_addr);
 }
 
@@ -27410,8 +27420,9 @@ typedef struct {
  * r4_in, r6_in, r7_in, r11_in = values on entry, returned unchanged
  * unless the text renderer runs and sets r10/r11. Does nothing if the entry index is out of range. */
 static SubmenuEntryTextRegs submenu_render_entry_text(u32 r4_in, u32 entry, u32 r6_in,
-                                                      u32 r7_in, u32 toolkit, u32 r11_in) {
-    SubmenuEntryTextRegs out = { r4_in, entry, r6_in, r7_in, toolkit, r11_in };
+                                                      u32 r7_in, u32 toolkit_addr, u32 r11_in) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    SubmenuEntryTextRegs out = { r4_in, entry, r6_in, r7_in, toolkit_addr, r11_in };
 
     /* index = sSubmenu.unk_24 + entry->byte_4 - 2; skip if negative or past unk_1E */
     s32 index = (s32)LD16(A_sSubmenu + 0x24) + (s32)LD8(entry + 4) - 2;
@@ -27432,15 +27443,15 @@ static SubmenuEntryTextRegs submenu_render_entry_text(u32 r4_in, u32 entry, u32 
         kind = (second_half != 0) ? 0 : 2;
     }
     ST8(entry + 0xE, kind);
-    ST32(LD32(toolkit + oToolkit_Unk200a220_Ptr) + 8, second_half);
+    toolkit->Unk200a220_Ptr->Unk_08 = second_half;
 
     /* Text index: (id - 0x90) / 4, logical shift as in the original */
     u32 text_index = ((u32)LD16(slot_addr) - 0x90) >> 2;
 
     /* Per-entry buffer and layout config, indexed by entry->byte_4 * 4 */
     u32 table_off = (u32)LD8(entry + 4) << 2;
-    u32 buffer_addr = LD32(A_off_811819C + table_off);
-    u32 layout_cfg = LD32(A_byte_81181C0 + table_off);
+    u32 buffer_addr = off_811819C[table_off / sizeof(*off_811819C)];
+    u32 layout_cfg = byte_81181C0[table_off / sizeof(*byte_81181C0)];
 
     call_renderTextGfx_8045F8C_result gfx = call_renderTextGfx_8045F8C(
         A_TextScript873EA50, text_index, buffer_addr, layout_cfg,
@@ -31056,8 +31067,8 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
  * Each variant has its own screen position and starting tile. */
 static void queue_oam_row_of_8(u32 object) {
     u32 table_offset = (LD8(object + 3) - ROW_FIRST_VARIANT) * 4;
-    u32 attr2 = LD32(A_byte_81190CC + table_offset);    /* tile, priority and palette */
-    u32 attr01 = LD32(A_byte_81190B8 + table_offset);   /* shape, Y and X */
+    u32 attr2 = byte_81190CC[table_offset / sizeof(*byte_81190CC)];    /* tile, priority and palette */
+    u32 attr01 = byte_81190B8[table_offset / sizeof(*byte_81190B8)];   /* shape, Y and X */
 
     for (int i = 0; i < ROW_SPRITE_COUNT; i++) {
         call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 5);

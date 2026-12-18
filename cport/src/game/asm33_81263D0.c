@@ -674,7 +674,7 @@ static void draw_row_cell(u32 x, u32 anim, u32 tile_offset) {
 static void draw_battle_rows(u32 battle) {
     u32 r4 = 4;
     for (u32 r7 = 1; (s32)r7 >= 0; r7--) {
-        u32 base = LD32(A_off_812661C + (r7 << 2));
+        u32 base = off_812661C[r7];
         u32 coord = LD32(battle + 0x74);
         u32 x_val = base + ((coord - 0x100u) << 3);
         s32 threshold = 0xFFFFFFD8u;  /* -40 */
@@ -863,7 +863,7 @@ static OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 ent
         state = call_battle_queueAnimatedOamEntry(0x58, 0x14, 0, 0xF, A_byte_8124A8C,
                                                   state, 0x10000000, A_dword_8124A94).r5;
         u32 threshold = LD8(state + STATE_THRESHOLD_OFS);
-        u32 limit = LD8(A_byte_81267A0 + LD8(state + STATE_KIND_OFS));
+        u32 limit = byte_81267A0[LD8(state + STATE_KIND_OFS)];
         if (limit >= threshold)   /* signed compare, as the original's bge */
             return out;
     }
@@ -3449,7 +3449,7 @@ static u8 email_submenu_index(void) {
 }
 
 static u32 email_submenu_handler(u8 index) {
-    return LD32(A_off_8127A10 + index);
+    return off_8127A10[index / sizeof(*off_8127A10)];
 }
 
 static void run_email_submenu_handler(void) { /* register form: calls through a guest code address (noted by the tool) */
@@ -5392,7 +5392,7 @@ static void call_key_item_handler(u32 handler_address, u32 table_offset) {
  * The handler receives the object in r5 and leaves its results there. */
 static void dispatch_key_item_menu(u32 object) {
     u32 menu_state = LD8(object + 1);
-    u32 handler = LD32(A_off_8128744 + menu_state);
+    u32 handler = off_8128744[menu_state / sizeof(*off_8128744)];
     call_key_item_handler(handler, menu_state);
 }
 
@@ -6478,7 +6478,7 @@ static void check_text_script_end(u32 actor) {
     /* Index into eTextScript201BF00 from the actor's position counters. */
     u32 row = LD16(actor + 0x24) + LD16(actor + 0x20);
     u32 index = ((row << 1) + LD8(actor + 0xD)) << 1;
-    u8 script_op = LD8(A_eTextScript201BF00 + index);
+    u8 script_op = eTextScript201BF00[index];
     if (script_op != TEXT_SCRIPT_END_OP)
         return;
 
@@ -11736,7 +11736,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
  * write them. */
 static void run_object_chat_script(u32 r4_value, u32 object) {
     u32 selector = LD8(object + 0x12);
-    u32 script_id = LD8(A_dword_812B3B0 + selector);
+    u32 script_id = dword_812B3B0[selector];
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B39C(script_id, r4_value, object);
 }
 
@@ -11763,7 +11763,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
  * (r2-r6, lr, and the c/v flags) in the registers, so nothing is returned here. */
 static void run_chatbox_script_for_object(u32 arg_r4, u32 object) {
     u8 table_index = LD8(object + 0x12);
-    u8 script_id = LD8(A_dword_812B3C8 + table_index);
+    u8 script_id = dword_812B3C8[table_index];
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3B4(script_id, arg_r4, object);
 }
 
@@ -11789,7 +11789,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
  * object's byte at +0x12, and run that chatbox script. r4 is passed through
  * unchanged; the callee leaves r4, r5 and r6 as the script left them. */
 static void run_chatbox_script_from_object(u32 r4_value, u32 object) {
-    u32 script_id = LD8(A_dword_812B3E0 + LD8(object + 0x12));
+    u32 script_id = dword_812B3E0[LD8(object + 0x12)];
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3CC(script_id, r4_value, object);
 }
 
@@ -11814,7 +11814,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
 /* Text script id for an object: byte 0x13 of the object indexes the table at dword_812B3F8. */
 static u32 chatbox_script_for_object(u32 object) {
     u32 table_index = LD8(object + 0x13);
-    return LD8(A_dword_812B3F8 + table_index);
+    return dword_812B3F8[table_index];
 }
 
 /* Runs the chatbox text script selected by the object's table entry.

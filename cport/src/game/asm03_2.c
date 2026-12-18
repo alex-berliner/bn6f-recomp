@@ -27,9 +27,10 @@ static u32 call_text_renderer_raw(u32 entry_ptr) {
 
 /* Points the toolkit's text buffer at 'text_base', then renders the entry at 'entry_index'
  * of the halfword offset table found at 'text_base'. Returns r0 as the renderer leaves it. */
-u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit) {
-    u32 text_buffer = LD32(toolkit + oToolkit_Unk200a220_Ptr);
-    ST32(text_buffer + 0x40, text_base);
+u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *text_buffer = toolkit->Unk200a220_Ptr;
+    text_buffer->Unk_40 = text_base;
 
     u32 entry_offset = LD16(text_base + (entry_index << 1));
     return call_text_renderer_raw(text_base + entry_offset);
@@ -1259,7 +1260,7 @@ void run_ai_dispatch(void) {
     enter_dispatch(&saved);
     for (index = 0; index < AI_SLOT_COUNT; index++) {
         if (LD8(slot) & AI_SLOT_ACTIVE) {
-            u32 handler = LD32(A_off_804679C + (LD8(slot + 1) << 2));
+            u32 handler = off_804679C[LD8(slot + 1)];
             call_ai_handler(handler, slot, index);
         }
         slot += AI_SLOT_SIZE;
@@ -5472,7 +5473,7 @@ static void call_chatbox_state_handler(u32 handler, u32 state) {
 /* Read the chatbox state and tail-jump to that state's handler. */
 static void chatbox_dispatch(u32 ctx) {
     u32 state   = LD8(ctx + 1);
-    u32 handler = LD32(A_off_8049730 + state);
+    u32 handler = off_8049730[state / sizeof(*off_8049730)];
     call_chatbox_state_handler(handler, state);
 }
 
@@ -7151,16 +7152,17 @@ static inline call_battle_resetEStructRecords_8046664_result_submenu_initSceneCh
 
 /* Set up the chip trader scene: clear the trader's state, keep the scene argument,
  * remember the current map as the last one and reset the battle EStruct records. */
-void init_scene_chip_trader(u32 trader_arg, u32 toolkit) {
+void init_scene_chip_trader(u32 trader_arg, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_submenu_clearTraderState();
 
     /* eS200AC80 + 0x30; written after the clear so that it survives it */
-    ST32(A_dword_200ACB0, trader_arg);
+    dword_200ACB0 = trader_arg;
 
     /* the halfword covers both the map group and the map number that follows it */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u16 current_map = LD16(game_state + oGameState_MapGroup);
-    ST16(game_state + oGameState_LastMapGroup, current_map);
+    GameState *game_state = toolkit->GameStatePtr;
+    u16 current_map = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
+    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup, current_map);
 
     /* leaves r2, r6 and r7 as this function's outputs */
     call_battle_resetEStructRecords_8046664_submenu_initSceneChipTrader();
@@ -10975,7 +10977,7 @@ static u32 call_step_handler(u32 handler, u32 step) {
 /* r5 = battle object pointer; dispatch on its step byte. */
 static void battle_step_dispatch(u32 battleObj) {
     u32 step = LD8(battleObj + 0x10);
-    u32 handler = LD32(A_off_804C714 + step);
+    u32 handler = off_804C714[step / sizeof(*off_804C714)];
     call_step_handler(handler, step);
 }
 
@@ -11522,7 +11524,7 @@ static void call_guest_addr_battleObject_dispatchBeastOutAction_804CBA4(u32 addr
 
 static void battleObject_dispatchBeastOutAction(u32 battleObj) {
     u32 stage = LD8(battleObj + 0x10);
-    u32 handler = LD32(A_off_804CBB8 + stage);
+    u32 handler = off_804CBB8[stage / sizeof(*off_804CBB8)];
     call_guest_addr_battleObject_dispatchBeastOutAction_804CBA4(handler);
 }
 
@@ -11783,13 +11785,14 @@ static inline call_CopyBackgroundTiles_result_t4_loadScreenBackgroundTiles call_
 /* Enable the 0x800 bit in the render-info control word, clear the two
  * scroll registers at +0x18 and +0x1A, then fill the 30x20 tile block of
  * background layer 3 from beastSpBackgroundTilemap_86A39D0. Returns saved_r5 unchanged. */
-static u32 load_screen_background_tiles(u32 toolkit, u32 saved_r5) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    u16 control = LD16(render_info);
+static u32 load_screen_background_tiles(u32 toolkit_addr, u32 saved_r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    u16 control = render_info->LCDControl;
 
-    ST16(render_info, control | 0x800);
-    ST16(render_info + 0x1A, 0);
-    ST16(render_info + 0x18, 0);
+    render_info->LCDControl = control | 0x800;
+    render_info->BG3ScrollY = 0;
+    render_info->BG2ScrollX = 0;
 
     call_CopyBackgroundTiles_t4_loadScreenBackgroundTiles(0, 0, 3, A_beastSpBackgroundTilemap_86A39D0, 0x1E, 0x14);
     return saved_r5;

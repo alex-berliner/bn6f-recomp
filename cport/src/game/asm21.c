@@ -154,14 +154,14 @@ u32 weather_comp_status(u32 toolkit_addr) {
         return settings_byte;
 
     /* Outside qualifying battle – check current map group/number. */
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_group = game_state->MapGroup;   /* oGameState_MapGroup */
     u32 map_number = game_state->MapNumber;  /* oGameState_MapNumber */
     if (map_group < MAP_GROUP_REAL_WORLD_START)
         return 7;
 
     /* Index the per-group byte table (pt_808139C). */
-    u32 table = LD32(A_pt_808139C + ((map_group - 0x80) << 2));
+    u32 table = pt_808139C[(map_group - 0x80)];
     if (table == 0)
         return 7;
 

@@ -2878,9 +2878,10 @@ static void call_state_handler_t3_0x1b_80C793C(u32 stateOffset, u32 handler) { /
  * object's current state (CurState is a byte offset into the table of
  * sub_80C795C, battleObject_tickAttachedToParent_80C7980 and battle_destroyUnlinkRelated2).
  * Registers and flags are left as the handler leaves them. */
-static void update_object_state(u32 object) {
-    u32 stateOffset = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80C7950 + stateOffset);
+static void update_object_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 stateOffset = object->CurState;
+    u32 handler = off_80C7950[stateOffset / sizeof(*off_80C7950)];
 
     call_state_handler_t3_0x1b_80C793C(stateOffset, handler);
 }
@@ -13537,9 +13538,10 @@ static void call_trap_state_handler(u32 stateOffset, u32 handler) { /* register 
 /* Per-frame entry of a trap object: run the handler for its current state
  * (init, per-frame update or destroy). CurState is a byte offset into the
  * pointer table, so it advances in steps of 4. */
-static void run_trap_object_state(u32 object) {
-    u32 stateOffset = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_JumpTable80C9F88 + stateOffset);
+static void run_trap_object_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 stateOffset = object->CurState;
+    u32 handler = JumpTable80C9F88[stateOffset / sizeof(*JumpTable80C9F88)];
 
     call_trap_state_handler(stateOffset, handler);
 }
@@ -15558,9 +15560,10 @@ static void call_state_handler_t3_0x34_80CA6B8(u32 state, u32 handler) { /* regi
 /* Per-frame update of battle object type 3 #0x34: run the handler for its
  * current state (init, panel object update, or generic destroy).
  * CurState is a byte offset into the handler table (0, 4, 8). */
-static void run_object_state(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80CA6CC + state);
+static void run_object_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state = object->CurState;
+    u32 handler = off_80CA6CC[state / sizeof(*off_80CA6CC)];
 
     call_state_handler_t3_0x34_80CA6B8(state, handler);
 }
@@ -16586,11 +16589,12 @@ static inline call_object_genericDestroy_result_battle_objectDestroyWithRelated2
 
 /* If the related object's header points back at this object, clear it,
  * then destroy this object. */
-static void destroy_object_unlink_related2(u32 object) {
-    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
-    if (LD32(related + oBattleObject_ObjectHeader) == object)
-        ST32(related + oBattleObject_ObjectHeader, 0);
-    call_object_genericDestroy_battle_objectDestroyWithRelated2Unlink_80CAC44(object);
+static void destroy_object_unlink_related2(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
+    if (LD32((u32)(uintptr_t)related + oBattleObject_ObjectHeader) == object_addr)
+        ST32((u32)(uintptr_t)related + oBattleObject_ObjectHeader, 0);
+    call_object_genericDestroy_battle_objectDestroyWithRelated2Unlink_80CAC44(object_addr);
 }
 
 /* battle_objectDestroyWithRelated2Unlink_80CAC44(r5 = object) */
@@ -16776,15 +16780,16 @@ static inline call_battle_spawnDamageObjectOnPanel_80CAEC8_result call_battle_sp
 /* battle_applyElementAttackModIfEnabled_80CAD14 (0x080CAD14):
  * If mod_enabled is zero, return the object pointer unchanged. Otherwise pass the
  * attacker's element, Param1 and damage-counter disabler to battle_spawnDamageObjectOnPanel_80CAEC8 and return its r5. */
-static u32 apply_element_attack_mod_if_enabled(u32 mod_enabled, u32 arg_r1, u32 arg_r3, u32 object) {
+static u32 apply_element_attack_mod_if_enabled(u32 mod_enabled, u32 arg_r1, u32 arg_r3, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     if (mod_enabled == 0)
-        return object;
+        return object_addr;
 
-    u32 element = LD8(object + oBattleObject_Element);
-    u32 param1 = LD8(object + oBattleObject_Param1);
-    u32 damage_counter_disabler = LD32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+    u32 element = object->Element;
+    u32 param1 = object->Param1;
+    u32 damage_counter_disabler = object->DamageAndStaminaDamageCounterDisabler;
 
-    return call_battle_spawnDamageObjectOnPanel_80CAEC8(mod_enabled, arg_r1, element, arg_r3, param1, object, damage_counter_disabler).r5;
+    return call_battle_spawnDamageObjectOnPanel_80CAEC8(mod_enabled, arg_r1, element, arg_r3, param1, object_addr, damage_counter_disabler).r5;
 }
 
 /* battle_applyElementAttackModIfEnabled_80CAD14(r0, r1, r3, r5) -> r5 */
@@ -21603,7 +21608,7 @@ static void call_phase_handler_sub_80CC3B8(u32 phase, u32 handler) { /* register
 static void update_object_phase(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 phase = object->CurPhase;
-    u32 handler = LD32(A_off_80CC3CC + phase);
+    u32 handler = off_80CC3CC[phase / sizeof(*off_80CC3CC)];
 
     call_phase_handler_sub_80CC3B8(phase, handler);
 }
@@ -26807,7 +26812,7 @@ static void call_phase_handler_sub_80CDAD8(u32 phaseOffset, u32 handler) { /* re
 static void run_current_phase(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 phaseOffset = object->CurPhase;
-    u32 handler = LD32(A_off_80CDAEC + phaseOffset);
+    u32 handler = off_80CDAEC[phaseOffset / sizeof(*off_80CDAEC)];
 
     call_phase_handler_sub_80CDAD8(phaseOffset, handler);
 }
@@ -27593,9 +27598,10 @@ static void call_state_handler_t3_0x4c_80CDD44(u32 state, u32 handler) { /* regi
 /* Per-frame update of battle object type 3 #0x4C: run the handler for its current state
  * (battleObject_initOnRandomPanel_80CDD64, then object_tick, then object_explodeAndFree).
  * CurState is already a byte offset into the pointer table (0, 4, 8). */
-static void update_by_state(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80CDD58 + state);
+static void update_by_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state = object->CurState;
+    u32 handler = off_80CDD58[state / sizeof(*off_80CDD58)];
 
     call_state_handler_t3_0x4c_80CDD44(state, handler);
 }
@@ -29730,7 +29736,7 @@ static inline call_object_setPanelType_result_battle_setPanelTypeShape call_obje
  * byte pairs relative to the origin panel, picked by index from
  * PanelOffsetListsPointerTable. */
 static void set_panel_type_shape(u32 originX, u32 originY, u32 panelType, u32 shape) {
-    u32 offset = LD32(A_PanelOffsetListsPointerTable + (shape << 2));
+    u32 offset = PanelOffsetListsPointerTable[shape];
 
     for (;;) {
         s32 dx = LDS8(offset);
@@ -31459,7 +31465,7 @@ static void update_phased_object(u32 object_addr) {
 
     /* CurPhase is a byte offset into the handler table */
     u32 phase = object->CurPhase;
-    call_phase_handler_sub_80CE9A4(phase, LD32(A_off_80CE9C4 + phase));
+    call_phase_handler_sub_80CE9A4(phase, off_80CE9C4[phase / sizeof(*off_80CE9C4)]);
 }
 
 /* battleObject_dispatchTimedPhaseTick_80CE9A4(r5 = battle object) */
@@ -50217,9 +50223,10 @@ static void call_state_handler_t3_0x75_80D34CC(u32 state, u32 handler) { /* regi
 /* Per-frame update of battle object type 3, index 0x75: run the handler for its
  * current state (init, update, destroy). CurState is a byte offset into the
  * table of handler pointers. */
-static void update_object_by_state(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80D34E0 + state);
+static void update_object_by_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state = object->CurState;
+    u32 handler = off_80D34E0[state / sizeof(*off_80D34E0)];
 
     call_state_handler_t3_0x75_80D34CC(state, handler);
 }
@@ -78917,7 +78924,7 @@ static inline call_object_crackPanelDup1_result call_object_crackPanelDup1(u32 r
 /* Crack every panel of a pattern placed relative to (panelX, panelY).
  * The pattern is a list of signed (dx, dy) byte pairs, ended by dx = 0x7F. */
 static void crack_panels_with_offset_pattern(u32 panelX, u32 panelY, u32 patternIndex) {
-    u32 offset = LD32(A_PanelOffsetListsPointerTable + patternIndex * 4);
+    u32 offset = PanelOffsetListsPointerTable[patternIndex];
 
     for (;;) {
         s32 dx = LDS8(offset);
@@ -90654,8 +90661,8 @@ static inline call_object_getFrontDirection_result_sub_80DE984 call_object_getFr
 static u32 orbit_around_center(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     u32 angle_offset = (obj->Timer >> 8) * 2;
-    s32 cos_value = LDS16(A_math_cosTable + angle_offset);
-    s32 sin_value = LDS16(A_math_sinTable + angle_offset);
+    s32 cos_value = math_cosTable[angle_offset / sizeof(*math_cosTable)];
+    s32 sin_value = (s16)math_sinTable[angle_offset / sizeof(*math_sinTable)];
 
     u32 x = ORBIT_RADIUS * cos_value + LD32(obj_addr + oBattleObject_ExtraVars);
     u32 y = ORBIT_RADIUS * sin_value + LD32(obj_addr + oBattleObject_ExtraVars + 4);
@@ -94578,7 +94585,7 @@ static void call_phase_handler_sub_80E0668(u32 phase, u32 handler) {
 void dispatch_phase(u32 object_addr, u32 r10_pass_through) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 phase = object->CurPhase;
-    u32 handler = LD32(A_off_80E067C + phase);
+    u32 handler = off_80E067C[phase / sizeof(*off_80E067C)];
     call_phase_handler_sub_80E0668(phase, handler);
 }
 
@@ -94725,8 +94732,8 @@ static type4_flagged_result spawn_type4_with_active_flag(u32 r1, u32 r2, u32 r3,
     u32 object = spawn.r5;
 
     /* Mark the object as active */
-    u8 flags = LD8(object + oObjectHeader_Flags);
-    ST8(object + oObjectHeader_Flags, (u8)(flags | 4));
+    u8 flags = G(ObjectHeader, object)->Flags;
+    G(ObjectHeader, object)->Flags = (u8)(flags | 4);
 
     type4_flagged_result result = { r4, entry_r5, spawn.r7 };
     return result;
@@ -96252,10 +96259,11 @@ static inline call_chargeShotChargeObject_update_80E0E20_result call_chargeShotC
 /* chargeShotChargeObject_init_80E0E10 (080E0E10): mark the object as initialized,
  * set its state to UPDATE, then run the first update step. The update step
  * leaves r5 and r10 as its own results, so this function does not return them. */
-static void charge_shot_charge_object_init(u32 obj) {
-    ST32(obj + oBattleObject_ExtraVars + 4, 1);
-    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
-    call_chargeShotChargeObject_update_80E0E20(obj);
+static void charge_shot_charge_object_init(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    ST32(obj_addr + oBattleObject_ExtraVars + 4, 1);
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
+    call_chargeShotChargeObject_update_80E0E20(obj_addr);
 }
 
 /* r5 = battle object; r5 and r10 come back from the update step. */

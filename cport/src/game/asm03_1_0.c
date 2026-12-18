@@ -1870,7 +1870,7 @@ static void call_through_address(u32 address) { /* register form: calls through 
 static void run_object_state_tick(u32 obj) {
     /* The state byte is used directly as a byte offset into the table, unscaled. */
     u32 state_index = LD8(obj + OBJ_STATE_INDEX_OFFSET);
-    u32 handler = LD32(A_jt_8034230 + state_index);
+    u32 handler = jt_8034230[state_index / sizeof(*jt_8034230)];
 
     call_through_address(handler);
 
@@ -4389,7 +4389,7 @@ static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0,
 
 static void spawn_selected_object_list(u32 list_index, u32 spawn_arg) {
     /* Pick the descriptor for this index out of the table and spawn it. */
-    u32 descriptor = LD32(A_off_8035464 + (list_index << 2));
+    u32 descriptor = off_8035464[list_index];
     call_SpawnObjectsFromList(descriptor, spawn_arg);
 }
 
@@ -4557,7 +4557,7 @@ static inline void call_SetNaviStatsByte(u32 r0, u32 r1, u32 r2) {
  * otherwise it is cleared to 0. */
 static void update_navi_stats_real_world(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u8 map_group_byte = game_state->MapGroup;
     u32 map_id = LD16((uintptr_t)game_state + oGameState_MapGroup);
 

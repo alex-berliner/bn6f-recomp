@@ -599,26 +599,26 @@ static RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 r
         return res;
     }
 
-    u32 reserverPtr = LD32(panel + oPanelData_ReserverObjectPtr);
-    if (reserverPtr != reserver) {
+    BattleObject *reserverPtr = G(BattleObject, (u32)(uintptr_t)G(PanelData, panel)->ReserverObjectPtr);
+    if ((u32)(uintptr_t)reserverPtr != reserver) {
         /* Another object holds the panel: compare flags as the original does. */
         res.r0 = 0;
-        res.r1 = reserverPtr;
+        res.r1 = (u32)(uintptr_t)reserverPtr;
         res.r2 = lookup.r2;
-        res.cmp_a = reserverPtr;
+        res.cmp_a = (u32)(uintptr_t)reserverPtr;
         res.cmp_b = reserver;
         return res;
     }
 
     /* Release the reservation and clear the 0x80 flag bit. */
     ST32(panel + oPanelData_ReserverObjectPtr, 0);
-    u32 flags = LD32(panel + oPanelData_Flags) & ~0x80u;
-    ST32(panel + oPanelData_Flags, flags);
+    u32 flags = G(PanelData, panel)->Flags & ~0x80u;
+    G(PanelData, panel)->Flags = flags;
 
     res.r0 = 1;
     res.r1 = flags;
     res.r2 = 0x80;
-    res.cmp_a = reserverPtr;   /* equal operands: C = 1, V = 0 */
+    res.cmp_a = (u32)(uintptr_t)reserverPtr;   /* equal operands: C = 1, V = 0 */
     res.cmp_b = reserver;
     return res;
 }
@@ -2267,7 +2267,7 @@ static void queue_two_tiles(u32 src, u32 dst) {
  * dst advances by 0x20. */
 static void decompress_portrait_tiles(u32 r4, u32 r5, u32 r7) {
     u8 effect = LD8(r4 + 8);
-    u32 src_table = LD32(A_off_801C34C + (effect << 2));
+    u32 src_table = off_801C34C[effect];
     u32 dst = r5;
     for (s32 i = 3; i >= 0; i--) {
         u8 tile_index = LD8(r7 + i);
@@ -7228,7 +7228,7 @@ typedef struct {
 
 static emotion_bonus_result emotion_bonus(u32 slot, u32 object) {
     /* Base value for this slot, taken from the lookup table. */
-    u32 value = LD8(A_byte_801E700 + slot);
+    u32 value = byte_801E700[slot];
 
     /* Look up the alliance from the object and query its emotion state. */
     u32 alliance = LD8(LD32(object + 0x48) + 0x16);
@@ -7236,10 +7236,10 @@ static emotion_bonus_result emotion_bonus(u32 slot, u32 object) {
         call_callPossiblyGetBattleEmotion_8015B54(alliance);
 
     if (slot == 0x0B || slot == 0x0C) {
-        if (LD8(A_byte_801E6F4 + emotion.r0) == 3)
+        if (byte_801E6F4[emotion.r0] == 3)
             value += 1;
     } else if (slot >= 1 && slot <= 10) {
-        if (LD8(A_byte_801E6F4 + emotion.r0) == 2)
+        if (byte_801E6F4[emotion.r0] == 2)
             value += 5;
     }
 

@@ -776,7 +776,7 @@ static InitStructsResult initialize_structs_of_object_type(u32 object_type) {
 
     /* Clear the active-object bitfield: one bit per object, rounded up to whole words. */
     u32 bitfield_words = (LD8(table_entry + 0xC) + 0x1F) >> 5;
-    u32 bitfield_base = LD32(A_ActiveObjectBitfieldPointers + object_type * 4);
+    u32 bitfield_base = ActiveObjectBitfieldPointers[object_type];
     zero_fill_by_word(bitfield_base, bitfield_words * 4);
 
     /* Clear the entire object array for this type. */
@@ -1004,7 +1004,7 @@ static u32 spawn_objects_from_list(u32 entry, u32 object) {
         if (type == SPAWN_LIST_END)
             break;
 
-        u32 spawner = LD32(A_SpawnObjectJumptable + type * 4);
+        u32 spawner = SpawnObjectJumptable[type];
         object = call_spawner(spawner, entry, object);
         if (object != 0)
             spawned_count++;

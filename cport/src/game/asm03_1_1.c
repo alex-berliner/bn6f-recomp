@@ -704,7 +704,7 @@ static void call_substate_handler(u32 handler_addr, u32 table_offset) {
 
 static void dispatch_substate(u32 battle_obj) {
     u32 table_offset = substate_table_offset(LD8(battle_obj + 8));
-    u32 handler_addr = LD32(A_off_803AA80 + table_offset);
+    u32 handler_addr = off_803AA80[table_offset / sizeof(*off_803AA80)];
     call_substate_handler(handler_addr, table_offset);
 }
 
@@ -992,7 +992,7 @@ static void call_chip_dispatch_handler(u32 handler_address, u32 slot_offset) { /
 static void dispatch_chip_state(u32 battle_object) {
     u8 state = LD8(battle_object + 8);
     u32 slot_offset = chip_dispatch_slot_offset(state);
-    u32 handler_address = LD32(A_off_803AD60 + slot_offset);
+    u32 handler_address = off_803AD60[slot_offset / sizeof(*off_803AD60)];
     call_chip_dispatch_handler(handler_address, slot_offset);
 }
 
@@ -2582,8 +2582,9 @@ static inline call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8 c
  * then hands the item over to GiveItem with the same argument registers.
  * GiveItem's results stay in the registers, so nothing is returned here. */
 static void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9,
-                                     u32 r11, u32 r12, u32 toolkit) {
-    u32 key_items = LD32(toolkit + oToolkit_KeyItemsPtr);
+                                     u32 r11, u32 r12, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 key_items = toolkit->KeyItemsPtr;
     ST8(key_items + item_index, 0);
     call_GiveItem_keyItems_RemoveFromInventoryAndGive_803CDF8(item_index, r1, r5, r7, r9, r11, r12);
 }

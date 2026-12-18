@@ -68,8 +68,8 @@ static void call_draw_handler(u32 handler, u32 state) {
 }
 
 static void reqBBS_draw_dispatch(void) {
-    u32 state = LD8(A_eReqBBS2001150);
-    u32 handler = LD32(A_reqBBS_jtDraw_813E0CC + state);
+    u32 state = eReqBBS2001150;
+    u32 handler = reqBBS_jtDraw_813E0CC[state / sizeof(*reqBBS_jtDraw_813E0CC)];
     call_draw_handler(handler, state);
 }
 
@@ -1816,13 +1816,14 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_drawHeaderText call_rende
 
 /* reqBBS_drawHeaderText (0813ED0C): draws the header text for the currently selected request entry.
  * gui is the reqBBS GUI struct (r5). The text pointer comes from gui->textualPointers[0]. */
-static void draw_header_text(u32 gui) {
-    u16 page_pos = LD16(gui + oReqBBSGui_PagePos);
-    u16 cursor_pos = LD16(gui + oReqBBSGui_CursorPos);
+static void draw_header_text(u32 gui_addr) {
+    ReqBBSGui *gui = G(ReqBBSGui, gui_addr);
+    u16 page_pos = gui->PagePos;
+    u16 cursor_pos = gui->CursorPos;
     u32 entry_index = (u32)page_pos + cursor_pos;
 
-    u32 request_entry_id = LD8(A_reqBBS_eRequestEntriesIDs + entry_index);
-    u32 text_ptr = LD32(LD32(gui + 0x28));   /* reqBBS_GUI.reqBBS_textualPointers, then its first entry */
+    u32 request_entry_id = reqBBS_eRequestEntriesIDs[entry_index];
+    u32 text_ptr = LD32(gui->TwoTextRelatedPointers);   /* reqBBS_GUI.reqBBS_textualPointers, then its first entry */
 
     /* Render the text into VRAM at 0x6008400 with font 0x17 settings, in palette bank 1. */
     call_renderTextGfx_8045F8C_reqBBS_drawHeaderText(text_ptr,
@@ -2095,7 +2096,7 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_813EEF4 call_renderTextGf
 
 static void request_bbs_text(u32 obj) {
     u32 line_index = LD8(obj + BBS_TEXT_OBJ_INDEX_OFFSET);
-    u32 line_id = LD8(A_byte_813EF24 + line_index);
+    u32 line_id = byte_813EF24[line_index];
     call_renderTextGfx_8045F8C_reqBBS_813EEF4(A_reqBBS_eTextScript, line_id, A_byte_201CA00,
                                BBS_TEXT_VRAM_DEST, BBS_TEXT_WIDTH_CODE,
                                BBS_TEXT_LAYER, A_dword_86B7AE0, 0);
@@ -4792,8 +4793,8 @@ static inline call_CopyBackgroundTiles_result_reqBBS_814030C call_CopyBackground
  * loop always runs at least once; the original's zero test can never fire
  * because a byte plus one is never zero, so it is omitted. */
 static void draw_reqbbs_tile_rows(void) {
-    u32 gui_index = LD8(A_eReqBBSGui + 0xF);
-    u32 row_count = (u32)LD8(A_byte_813F380 + gui_index) + 1;
+    u32 gui_index = eReqBBSGui.Unk_0F;
+    u32 row_count = (u32)byte_813F380[gui_index] + 1;
 
     /* Each row copies one 1x2 strip of tiles, counting j down from 0x1A. */
     for (u32 row = 0; row < row_count; row++) {
@@ -6520,7 +6521,7 @@ static inline call_chatbox_runScript_result_reqBBS_RunTextScriptWhoAmI call_chat
 /* Run script `script_idx` from the "Who Am I" text script archive selected by `archive_idx`.
  * The archive pointer is looked up in the TextScriptWhoAmIPtr table. */
 static void run_whoami_text_script(u32 archive_idx, u32 script_idx) {
-    u32 archive = LD32(A_TextScriptWhoAmIPtr + (archive_idx << 2));
+    u32 archive = TextScriptWhoAmIPtr[archive_idx];
     call_chatbox_runScript_reqBBS_RunTextScriptWhoAmI(archive, script_idx);
 }
 

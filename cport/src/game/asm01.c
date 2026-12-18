@@ -24,8 +24,8 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
  * the link transfer buffer (0x200 words) and dword_203CBE0 (0x100 words). */
 static void reset_printer_state(void) {
     ST32(A_eStruct203F7D8, 0);
-    ST16(A_eFlags2036782, 0);
-    ST8(A_byte_2036784, 0xFF);
+    eFlags2036782 = 0;
+    byte_2036784 = 0xFF;
     call_ZeroFillByEightWords(A_battleLinkTransferBuffer, 0x200);
     call_ZeroFillByEightWords(A_dword_203CBE0, 0x100);
 }

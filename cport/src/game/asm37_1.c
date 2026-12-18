@@ -838,7 +838,7 @@ static u32 battle_ai_data_for_enemy_index(u32 enemy_index) {
     u32 map_group = call_battle_getEnemyIndexFromMapGroup_8142080().r0;
 
     /* Table of per-group pointers, then the per-enemy-index entry. */
-    u32 group_table = LD32(A_off_8141B18 + (map_group << 2));
+    u32 group_table = off_8141B18[map_group];
     return LD32(group_table + index_offset);
 }
 
@@ -932,7 +932,7 @@ static inline call_sub_8142080_result call_sub_8142080(void) {
  * and return it in bits 16-23. */
 static u32 get_shifted_enemy_table_byte(void) {
     u32 enemy_index = call_sub_8142080().enemy_index;
-    return (u32)LD8(A_dword_81420C4 + enemy_index) << 16;
+    return (u32)dword_81420C4[enemy_index] << 16;
 }
 
 /* battle_getShiftedEnemyTableByte_81420B0: r10 -> r0 (r4-r7 preserved) */
@@ -1340,11 +1340,11 @@ u32 store_soul_weapon_effect(void) {
     call_GetSoulWeaponsMapIndex_result map = call_GetSoulWeaponsMapIndex();
 
     /* Table of u32 entries indexed by the soul-weapon map index. */
-    u32 effect_value = LD32(A_byte_8142294 + (map.r0 << 2));
+    u32 effect_value = byte_8142294[map.r0];
 
     /* The original stores through the r5 it set before the call, so the
      * target is the fixed scenario state address, not the callee's r5. */
-    ST32(A_dword_2000790, effect_value);
+    dword_2000790 = effect_value;
     return 0;
 }
 
@@ -4526,11 +4526,11 @@ static groundman_grid_lookup_result groundman_prog_grid_lookup(u32 position) {
     /* Each map has one 4-byte entry in the active-flags and script tables. */
     u32 table_offset = map.r0 << 2;
 
-    u32 map_origin = LD32(A_groundmanMinigameMapActiveFlags_8143bf0 + table_offset);
+    u32 map_origin = groundmanMinigameMapActiveFlags_8143bf0[table_offset / sizeof(*groundmanMinigameMapActiveFlags_8143bf0)];
     u32 delta = position - map_origin;
 
     /* Halfword table of script indices for this map, indexed by delta. */
-    u32 script_table = LD32(A_off_814380C + table_offset);
+    u32 script_table = off_814380C[table_offset / sizeof(*off_814380C)];
 
     groundman_grid_lookup_result result;
     result.text_script_index = LD16(script_table + (delta << 1));

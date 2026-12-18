@@ -1227,11 +1227,11 @@ static inline call_battle_buildPlayerPanelGrid_800C4BC_result call_battle_buildP
 void init_player_panel_tables(u32 arg0, u32 arg1) {
     call_battle_buildPlayerPanelGrid_800C4BC(arg0, arg1);
 
-    ST32(A_byte_203CB04, 0x8C);
+    byte_203CB04 = 0x8C;
 
     for (u32 i = 0; i < 6; i++) {
-        ST8(A_byte_2036740 + 2 + 2 * i, 0);
-        ST8(A_byte_2036740 + 3 + 2 * i, (u8)(14 - i));
+        byte_2036740[2 * i + 2] = 0;
+        byte_2036740[2 * i + 3] = (u8)(14 - i);
     }
 }
 
@@ -4717,15 +4717,16 @@ static inline call_object_getCoordinatesForPanels_result call_object_getCoordina
  * Reads the object's panel X/Y, converts them to pixel coordinates via
  * object_getCoordinatesForPanels, and stores the result in the object.
  * The flags and r0-r2 are left as the callee left them. */
-void set_coordinates_from_panels(u32 battleObject) {
-    u8 panelX = LD8(battleObject + oBattleObject_PanelX);
-    u8 panelY = LD8(battleObject + oBattleObject_PanelY);
+void set_coordinates_from_panels(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    u8 panelX = battleObject->PanelX;
+    u8 panelY = battleObject->PanelY;
 
     call_object_getCoordinatesForPanels_result coords =
         call_object_getCoordinatesForPanels(panelX, panelY);
 
-    ST32(battleObject + oBattleObject_X, coords.r0);
-    ST32(battleObject + oBattleObject_Y, coords.r1);
+    ST32(battleObject_addr + oBattleObject_X, coords.r0);
+    ST32(battleObject_addr + oBattleObject_Y, coords.r1);
 }
 
 /* object_setCoordinatesFromPanels(r5 = battle object) */
@@ -5462,10 +5463,11 @@ static u32 call_contact_routine(u32 routine, u32 direction) { /* register form: 
 
 /* Looks up the contact routine for the selector (table index in units of 4),
  * then calls it with the object's collision direction. */
-static u32 dispatch_object_contact(u32 selector, u32 object) {
-    u32 routine = LD32(A_off_800E4B0 + (selector << 2));
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u8 direction = LD8(collision + oCollisionData_Direction);
+static u32 dispatch_object_contact(u32 selector, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 routine = off_800E4B0[selector];
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    u8 direction = collision->Direction;
     return call_contact_routine(routine, direction);
 }
 
@@ -6560,10 +6562,11 @@ static inline call_object_clearFlag_result_object_clearInvulnerableTime call_obj
 
 /* object_clearInvulnerableTime: zero the invulnerability timer in the object's
  * collision data, then clear flag 8 on the object. */
-void clear_invulnerable_time(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    ST16(collision + oCollisionData_InvulnerabilityTimer, 0);
-    call_object_clearFlag_object_clearInvulnerableTime(8, object);
+void clear_invulnerable_time(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    collision->InvulnerabilityTimer = 0;
+    call_object_clearFlag_object_clearInvulnerableTime(8, object_addr);
 }
 
 /* object_clearInvulnerableTime(r5 = object) */

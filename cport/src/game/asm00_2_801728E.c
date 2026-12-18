@@ -2039,17 +2039,18 @@ static inline void call_clearScratchBuffer_2034F60_8019FA4(void) {
 /* Clear the hit data of every collision slot: zero each slot's memory block and
  * tag it with its index bit (top bit first, down to bit 0), then clear the
  * active-collision bitfield and the scratch buffer. */
-static void collision_reset_all_hit_data(u32 toolkit) {
+static void collision_reset_all_hit_data(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 slot_index_bit = 0x80000000u;
     u32 slot = 0;
 
-    ST32(A_eActiveCollisionDataBitfield, 0);
-    slot = LD32(toolkit + oToolkit_CollisionDataPtr);
+    eActiveCollisionDataBitfield = 0;
+    slot = toolkit->CollisionDataPtr;
 
     while (slot_index_bit != 0) {
-        call_ZeroFillByWord_collision_resetAllHitData_801986C(slot, oCollisionData_Size);
-        ST32(slot + oCollisionData_CollisionIndexBit, slot_index_bit);
-        slot += oCollisionData_Size;
+        call_ZeroFillByWord_collision_resetAllHitData_801986C(slot, (u32)sizeof(CollisionData));
+        G(CollisionData, slot)->CollisionIndexBit = slot_index_bit;
+        slot += (u32)sizeof(CollisionData);
         slot_index_bit >>= 1;
     }
 
@@ -3478,8 +3479,9 @@ static inline call_battle_getPlayerAIData_8010022_result call_battle_getPlayerAI
 
 /* Flip the object's alliance bit, fetch the opposing side's AI data, and add
  * the collision accumulator into that AI data's counter-heal-damage byte. */
-void toggle_alliance_and_accumulate_collision(u32 battle_object) {
-    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+void toggle_alliance_and_accumulate_collision(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    u32 alliance = battle_object->Alliance;
     u32 opposing_side = alliance ^ 1;
 
     call_battle_getPlayerAIData_8010022_result ai =
@@ -3490,8 +3492,8 @@ void toggle_alliance_and_accumulate_collision(u32 battle_object) {
     u32 collision_data = LD32(ai.r5 + oBattleObject_CollisionDataPtr);
     u32 accumulated = LD16(collision_data + COLLISION_ACCUMULATE_OFFSET);
 
-    u32 heal_damage = LD8(ai_data + oAIData_CounterHealDamage);
-    ST8(ai_data + oAIData_CounterHealDamage, heal_damage + accumulated);
+    u32 heal_damage = G(AIData, ai_data)->CounterHealDamage;
+    G(AIData, ai_data)->CounterHealDamage = heal_damage + accumulated;
 }
 
 /* Thin adapter: r5 = battle object. Outputs r5/r6 are left by the callee's wrapper call. */
@@ -4532,15 +4534,16 @@ typedef struct {
     u32 r7;
 } ObjectDieResult;
 
-static ObjectDieResult object_die_on_collision_hit(u32 saved_r4, u32 obj) {
+static ObjectDieResult object_die_on_collision_hit(u32 saved_r4, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     ObjectDieResult out;
-    u32 collision_data = LD32(obj + oBattleObject_CollisionDataPtr);
+    CollisionData *collision_data = G(CollisionData, obj->CollisionDataPtr);
     call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6 check =
-        call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6(collision_data, obj);
+        call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6((u32)(uintptr_t)collision_data, obj_addr);
 
     /* A nonzero result means the object was hit: kill it by zeroing its HP. */
     if (check.r0 != 0)
-        ST16(obj + oBattleObject_HP, 0);
+        obj->HP = 0;
 
     out.r2 = check.r2;
     out.r4 = saved_r4;
@@ -4577,7 +4580,8 @@ static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
 /* Returns 1 if the state is active, or if it is being checked and HP has a 4 digit.
  * When the check finds no 4 digit, the state byte is cleared to 0.
  * Otherwise returns 0. */
-static u32 check_hp_digit4_state(u32 obj_state_base, u32 battle_obj) {
+static u32 check_hp_digit4_state(u32 obj_state_base, u32 battle_obj_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     u8 digit_state = LD8(obj_state_base + HP_DIGIT_STATE_OFFSET);
 
     if (digit_state == HP_DIGIT_STATE_SET)
@@ -4586,7 +4590,7 @@ static u32 check_hp_digit4_state(u32 obj_state_base, u32 battle_obj) {
         return 0;
 
     /* Convert HP to BCD, then look at each decimal digit. */
-    u16 hp = LD16(battle_obj + oBattleObject_HP);
+    u16 hp = battle_obj->HP;
     u32 bcd_hp = call_memory_bcdConvert(hp).r0;
 
     bool has_digit4 = false;
@@ -4684,19 +4688,20 @@ static inline void call_battle_applyPanelEventF6Status(u32 r5) {
 
 /* If the battle object stands on an F6 panel, set its counter-hit chain to
  * front_column + 2 (capped at 7) and fire the F6 panel event. */
-void aim_two_columns_ahead_on_special_panel(u32 battle_object, u32 front_column) {
-    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
-    u8 panel_type = LD8(collision + COLLISION_PANEL_TYPE_OFFSET);
+void aim_two_columns_ahead_on_special_panel(u32 battle_object_addr, u32 front_column) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    CollisionData *collision = G(CollisionData, battle_object->CollisionDataPtr);
+    u8 panel_type = LD8((u32)(uintptr_t)collision + COLLISION_PANEL_TYPE_OFFSET);
     if (panel_type != PANEL_TYPE_F6)
         return;
 
-    u32 ai = LD32(battle_object + oBattleObject_AIDataPtr);
+    AIData *ai = G(AIData, battle_object->AIDataPtr);
     s32 chain = (s32)(front_column + 2);
     if (chain > COUNTER_HIT_CHAIN_MAX)
         chain = COUNTER_HIT_CHAIN_MAX;
-    ST8(ai + oAIData_CounterHitChain, (u8)chain);
+    ai->CounterHitChain = (u8)chain;
 
-    call_battle_applyPanelEventF6Status(battle_object);
+    call_battle_applyPanelEventF6Status(battle_object_addr);
 }
 
 /* Entry point (r2 = front column, r5 = battle object). The original pops r4 on

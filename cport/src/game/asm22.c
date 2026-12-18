@@ -485,7 +485,7 @@ static inline call_TestEventFlag_result_sub_80871C0 call_TestEventFlag_sub_80871
  * the call and lets those flags stand. */
 static void check_state_event_flag(u32 statePtr) {
     u32 offset = LD8(statePtr + 0xC) << 1;
-    u32 flagId = LD16(A_npcStateEventFlagTable + offset);
+    u32 flagId = npcStateEventFlagTable[offset / sizeof(*npcStateEventFlagTable)];
     call_TestEventFlag_sub_80871C0(flagId);
 }
 

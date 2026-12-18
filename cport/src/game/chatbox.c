@@ -2403,7 +2403,7 @@ static void call_chatbox_handler_chatbox_EA_flag(u32 handler, u32 arg) {
  * (byte 3 << 8 | byte 2). Then calls that handler. */
 static void run_chatbox_entry(u32 entry) {
     u32 handler_index = LD8(entry + 1);
-    u32 handler = LD32(A_off_8041184 + handler_index * 4);
+    u32 handler = off_8041184[handler_index];
     u32 arg = (LD8(entry + 3) << 8) | LD8(entry + 2);
     call_chatbox_handler_chatbox_EA_flag(handler, arg);
 }
@@ -3201,7 +3201,7 @@ static ChatboxStep_chatbox_8041774 chatbox_step_chatbox_8041774(u32 entry, u32 r
 
     /* Look up the script id for this entry's table index. */
     u32 table_index = LD8(entry + CHATBOX_OFF_TABLE_INDEX);
-    u32 script_table_entry = LD32(A_off_8043C64 + (table_index << 2));
+    u32 script_table_entry = off_8043C64[table_index];
     u32 script_id = LD8(script_table_entry);
 
     /* Choose the slot: match slot if the script id equals the compare byte. */
@@ -3830,17 +3830,18 @@ static inline call_chatbox_setflags_3e_result_chatbox_F1_textspeed call_chatbox_
  * The counter gets speed+1, and speed 0 forces it to 1 and selects the instant-print flag.
  * Otherwise the 0x0800 flag is set. Returns the script pointer advanced past the 3-byte
  * command. */
-static u32 chatbox_apply_text_speed(u32 script, u32 chatbox) {
+static u32 chatbox_apply_text_speed(u32 script, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     u8 text_speed = LD8(script + 2);
-    ST8(chatbox + oChatbox_TextScriptPrintSpeed, text_speed);
+    chatbox->TextScriptPrintSpeed = text_speed;
 
-    ST8(chatbox + oChatbox_TextSpeedCounter, text_speed + 1);
+    ST8(chatbox_addr + oChatbox_TextSpeedCounter, text_speed + 1);
     if (text_speed == 0) {
         /* Speed 0 is the instant setting: the counter is forced to 1 */
-        ST8(chatbox + oChatbox_TextSpeedCounter, 1);
-        call_chatbox_setflags_3e_chatbox_F1_textspeed(FLAGS_3E_UNK_0040, chatbox);
+        ST8(chatbox_addr + oChatbox_TextSpeedCounter, 1);
+        call_chatbox_setflags_3e_chatbox_F1_textspeed(FLAGS_3E_UNK_0040, chatbox_addr);
     } else {
-        call_chatbox_setflags_3e_chatbox_F1_textspeed(FLAGS_3E_UNK_0800, chatbox);
+        call_chatbox_setflags_3e_chatbox_F1_textspeed(FLAGS_3E_UNK_0800, chatbox_addr);
     }
     return script + 3;
 }
@@ -4285,7 +4286,7 @@ static void call_chatbox_handler_chatbox_F8_playeranimation(u32 handler) { /* re
 /* state: the chatbox object pointer (r4). */
 static void chatbox_play_animation(u32 state) {
     u32 anim_index = LD8(state + 1);          /* byte at [state + 1] */
-    u32 handler = LD32(A_off_8041E94 + anim_index * 4);
+    u32 handler = off_8041E94[anim_index];
     call_chatbox_handler_chatbox_F8_playeranimation(handler);
 }
 
@@ -4506,7 +4507,7 @@ static void call_chatbox_handler_chatbox_FA_print(u32 handler_address) { /* regi
  * one of the entries in the FA print jump table (4-byte entries). */
 static void dispatch_fa_print(u32 param_block) {
     u8 command = LD8(param_block + 1);
-    u32 handler_address = LD32(A_jt_FA_print_8041F7C + (command << 2));
+    u32 handler_address = jt_FA_print_8041F7C[command];
     call_chatbox_handler_chatbox_FA_print(handler_address);
 }
 
@@ -4865,7 +4866,7 @@ static void call_sound_cue_handler(u32 handler_address) {
 /* Look up the handler for the command in script_ptr and call it. */
 static void play_sound_cue(u32 script_ptr) {
     u32 command = LD8(script_ptr + 1);
-    u32 handler = LD32(A_off_80422A4 + command * 4);
+    u32 handler = off_80422A4[command];
     call_sound_cue_handler(handler);
 }
 
@@ -5311,21 +5312,22 @@ typedef struct {
     u32 r5;
 } OpenShopResult;
 
-static OpenShopResult chatbox_open_shop_once(u32 script_ctx, u32 chatbox) {
+static OpenShopResult chatbox_open_shop_once(u32 script_ctx, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     OpenShopResult result;
 
-    call_chatbox_setflags_3e_chatbox_textScriptAction_openShop_80424BC(FLAGS_3E_UNK_0001, chatbox);
+    call_chatbox_setflags_3e_chatbox_textScriptAction_openShop_80424BC(FLAGS_3E_UNK_0001, chatbox_addr);
 
     /* Only open the shop the first time this text script action runs. */
-    if (LD8(chatbox + oChatbox_TextScriptState_04) == 0) {
+    if (chatbox->TextScriptState_04 == 0) {
         u32 shop_id = LD8(script_ctx + 2);
         call_subsystem_launchShop(shop_id);
-        ST8(chatbox + oChatbox_TextScriptState_04, 1);
+        chatbox->TextScriptState_04 = 1;
     }
 
     result.r0 = 0;
     result.r4 = script_ctx;
-    result.r5 = chatbox;
+    result.r5 = chatbox_addr;
     return result;
 }
 
@@ -6013,7 +6015,7 @@ static u32 call_chatbox_handler_chatbox_F7_move(u32 address) { /* register form:
  * The table is word-sized, with no bounds check, as in the original. */
 static u32 chatbox_handler_for(u32 chatbox) {
     u32 index = LD8(chatbox + 1);
-    return LD32(A_off_8042844 + (index << 2));
+    return off_8042844[index];
 }
 
 /* Runs chatbox sub-function 0xF7 for the chatbox at `chatbox`. */
@@ -6962,7 +6964,7 @@ static void call_numberinput_handler(u32 handler, u32 mode_scaled) {
 static void dispatch_numberinput(u32 chatbox) {
     u32 mode = LD8(chatbox + NUMBERINPUT_MODE_OFFSET);
     u32 mode_scaled = mode << 2;
-    u32 handler = LD32(A_jt_8042D0C + mode_scaled);
+    u32 handler = jt_8042D0C[mode_scaled / sizeof(*jt_8042D0C)];
     call_numberinput_handler(handler, mode_scaled);
 }
 

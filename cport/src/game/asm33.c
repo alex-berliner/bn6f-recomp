@@ -2130,7 +2130,7 @@ static void call_subchip_handler_DispatchSubChipMenu8123F5C(u32 handler_addr, u3
  * jump table (not scaled). */
 static void dispatch_subchip_menu(u32 state) {
     u32 table_offset = LD8(state + 1);
-    u32 handler_addr = LD32(A_jt_8123F70 + table_offset);
+    u32 handler_addr = jt_8123F70[table_offset / sizeof(*jt_8123F70)];
     call_subchip_handler_DispatchSubChipMenu8123F5C(handler_addr, state);
 }
 
@@ -4142,9 +4142,9 @@ static inline call_renderTextGfx_8045F8C_result_sub_81247EC call_renderTextGfx_8
  * r7 = 0. */
 static void draw_text_rows(void) {
     for (u32 row = 0; row < 6; row++) {
-        u32 text_id = LD16(A_byte_8124864 + 2 * row);
-        u32 dest = LD32(A_off_812482C + 4 * row);
-        u32 position = LD32(A_byte_8124848 + 4 * row);
+        u32 text_id = byte_8124864[row];
+        u32 dest = off_812482C[row];
+        u32 position = byte_8124848[row];
         call_renderTextGfx_8045F8C_sub_81247EC(A_TextScript873D9FC, text_id, dest, position,
                                    8, 1, A_dword_86B7AE0, 0);
     }

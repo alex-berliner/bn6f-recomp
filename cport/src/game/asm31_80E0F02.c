@@ -25,12 +25,12 @@ static inline call_object_spawnType4_result_spawnChargeShotChargeObject_80E0F02 
 /* Object-link helper: the new charge object points back to the object that
  * spawned it (related), the caller's slot receives the object pointer, and
  * the object's header gets bit 2 set. */
-static void link_charge_object(u32 object, u32 related, u32 slot) {
-    ST32(object + oBattleObject_RelatedObject1Ptr, related);
-    ST32(slot, object);
-    ST32(object + oBattleObject_ExtraVars, slot);
-    ST8(object + oObjectHeader_Flags,
-        LD8(object + oObjectHeader_Flags) | OBJECT_FLAG_PAUSE_UPDATE);
+static void link_charge_object(u32 object_addr, u32 related, u32 slot) {
+    BattleObject *object = G(BattleObject, object_addr);
+    object->RelatedObject1Ptr = related;
+    ST32(slot, object_addr);
+    ST32(object_addr + oBattleObject_ExtraVars, slot);
+    object->Flags = object->Flags | OBJECT_FLAG_PAUSE_UPDATE;
 }
 
 typedef struct {
@@ -2619,7 +2619,7 @@ static u32 spawn_linked_object_battle_spawnLinkedObject_80E1A6A(u32 arg1, u32 ar
     u32 spawned = call_object_spawnType4_battle_spawnLinkedObject_80E1A6A(0x11, arg1, arg2, arg3, arg4).r5;
     if (spawned == 0)
         return parent;
-    ST32(spawned + oBattleObject_RelatedObject1Ptr, parent);
+    G(BattleObject, spawned)->RelatedObject1Ptr = parent;
     if (slot != 0)
         ST32(slot, spawned);
     ST32(spawned + oBattleObject_ExtraVars, slot);
@@ -3403,9 +3403,10 @@ static void call_state_handler_t4_0x1a_80E21D8(u32 handler, u32 stateOffset) { /
 
 /* Per-frame update of a battle object of type 0x1A: run the handler for its current state
  * (reset timers and enter update, update, or free the object). */
-static void update_object_by_state(u32 object) {
-    u32 stateOffset = LD8(object + oBattleObject_CurState);  /* already a word offset: 0, 4, 8 */
-    u32 handler = LD32(A_off_80E21EC + stateOffset);
+static void update_object_by_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 stateOffset = object->CurState;  /* already a word offset: 0, 4, 8 */
+    u32 handler = off_80E21EC[stateOffset / sizeof(*off_80E21EC)];
 
     call_state_handler_t4_0x1a_80E21D8(handler, stateOffset);
 }
@@ -4288,9 +4289,10 @@ static void call_state_handler_t4_0x1e_80E25D0(u32 state, u32 handler) { /* regi
 /* Per-frame update of object type 4 #0x1E: run the handler for its current
  * state. CurState is a byte offset into the table (0, 4 or 8):
  *   0: battleObject_initPanelTrail_80E25F0, 4: battle_panelTrailStepUpdate, 8: battleObject_clearRelatedFlagsAndFree_80E268C */
-static void update_by_state(u32 obj) {
-    u32 state = LD8(obj + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E25E4 + state);
+static void update_by_state(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u32 state = obj->CurState;
+    u32 handler = off_80E25E4[state / sizeof(*off_80E25E4)];
 
     call_state_handler_t4_0x1e_80E25D0(state, handler);
 }
@@ -5031,8 +5033,8 @@ typedef struct {
 
 static scan_row_result scan_row_for_flagged_panels(u32 battle_object) {
     u32 obj = battle_object;
-    u32 panel_y = LD8(obj + oBattleObject_PanelY);
-    u32 alliance = LD8(obj + oBattleObject_Alliance);
+    u32 panel_y = G(BattleObject, obj)->PanelY;
+    u32 alliance = G(BattleObject, obj)->Alliance;
     u32 extra_vars = LD32(obj + oBattleObject_ExtraVars);
 
     /* Per-alliance parameter block: two words used as the check's second and third arguments. */
@@ -5346,7 +5348,7 @@ static void call_phase_handler_sub_80E2CE8(u32 phase, u32 handler) { /* register
 static void run_object_phase(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 phase = object->CurPhase;
-    u32 handler = LD32(A_off_80E2CFC + phase);
+    u32 handler = off_80E2CFC[phase / sizeof(*off_80E2CFC)];
 
     call_phase_handler_sub_80E2CE8(phase, handler);
 }
@@ -8539,10 +8541,11 @@ static void call_state_handler_t4_0x2f_80E3AB8(u32 handler_address, u32 battle_o
 }
 
 /* Looks up the handler for the object's current state and runs it. */
-static void run_object_state_handler(u32 battle_object) {
-    u32 state = LD8(battle_object + oBattleObject_CurState);
-    u32 handler_address = LD32(A_off_80E3ACC + state);
-    call_state_handler_t4_0x2f_80E3AB8(handler_address, battle_object);
+static void run_object_state_handler(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    u32 state = battle_object->CurState;
+    u32 handler_address = off_80E3ACC[state / sizeof(*off_80E3ACC)];
+    call_state_handler_t4_0x2f_80E3AB8(handler_address, battle_object_addr);
 }
 
 /* t4_0x2f_80E3AB8: r5 = battle object */
@@ -9914,7 +9917,8 @@ static inline call_object_spawnType4_result_battleObject_spawnLinkedChildAtOwner
  * Returns the r1 value the original leaves behind. */
 #define SPAWN_TYPE_LINKED_CHILD 0x32
 
-static u32 spawn_linked_child_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(u32 r1, u32 r2, u32 r3, u32 r4, u32 owner, u32 extra_vars) {
+static u32 spawn_linked_child_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(u32 r1, u32 r2, u32 r3, u32 r4, u32 owner_addr, u32 extra_vars) {
+    BattleObject *owner = G(BattleObject, owner_addr);
     call_object_spawnType4_result_battleObject_spawnLinkedChildAtOwnerPos_80E40C2 spawned =
         call_object_spawnType4_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(SPAWN_TYPE_LINKED_CHILD, r1, r2, r3, r4);
     u32 child = spawned.r5;
@@ -9923,17 +9927,17 @@ static u32 spawn_linked_child_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(u3
     if (child == 0)
         return spawned.r1;
 
-    ST32(child + oBattleObject_X, LD32(owner + oBattleObject_X));
-    ST32(child + oBattleObject_Y, LD32(owner + oBattleObject_Y));
-    ST32(child + oBattleObject_Z, LD32(owner + oBattleObject_Z));
-    ST32(child + oBattleObject_RelatedObject1Ptr, owner);
+    ST32(child + oBattleObject_X, LD32(owner_addr + oBattleObject_X));
+    ST32(child + oBattleObject_Y, LD32(owner_addr + oBattleObject_Y));
+    ST32(child + oBattleObject_Z, LD32(owner_addr + oBattleObject_Z));
+    G(BattleObject, child)->RelatedObject1Ptr = owner_addr;
     ST32(child + oBattleObject_ExtraVars, extra_vars);
     ST32(extra_vars, child);
 
     /* Read after the store above, same order as the original. */
     {
-        u16 alliance = LD16(owner + oBattleObject_AllianceAndDirectionFlip);
-        ST16(child + oBattleObject_AllianceAndDirectionFlip, alliance);
+        u16 alliance = owner->AllianceAndDirectionFlip;
+        G(BattleObject, child)->AllianceAndDirectionFlip = alliance;
         return alliance;
     }
 }
@@ -16981,9 +16985,10 @@ static void call_handler_addr(u32 action, u32 handler_addr) { /* register form: 
 
 /* Runs the handler for the battle object's current action.
  * CurAction is a byte offset into the handler table, not an entry index. */
-static void run_current_action_handler(u32 battle_object) {
-    u32 action = LD8(battle_object + oBattleObject_CurAction);
-    u32 handler_addr = LD32(A_off_80E6FBC + action);
+static void run_current_action_handler(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    u32 action = battle_object->CurAction;
+    u32 handler_addr = off_80E6FBC[action / sizeof(*off_80E6FBC)];
     call_handler_addr(action, handler_addr);
 }
 
@@ -20070,7 +20075,8 @@ typedef struct {
     u32 r7;
 } LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88;
 
-static LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 spawn_linked_guard_object(u32 r1, u32 r2, u32 r3, u32 r4, u32 owner) {
+static LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 spawn_linked_guard_object(u32 r1, u32 r2, u32 r3, u32 r4, u32 owner_addr) {
+    BattleObject *owner = G(BattleObject, owner_addr);
     call_object_spawnType4_result_ai_spawnLinkedGuardObject_80E7A88 res =
         call_object_spawnType4_ai_spawnLinkedGuardObject_80E7A88(GUARD_OBJECT_SPAWN_TYPE, r1, r2, r3, r4);
     u32 spawned = res.r5;
@@ -20080,16 +20086,16 @@ static LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 spawn_linked_guard_ob
 
     if (spawned != 0) {
         /* Link the new object back to its owner and copy the owner's flags. */
-        ST32(spawned + oBattleObject_RelatedObject1Ptr, owner);
-        out_r1 = LD16(owner + oBattleObject_AllianceAndDirectionFlip);
-        ST16(spawned + oBattleObject_AllianceAndDirectionFlip, out_r1);
+        G(BattleObject, spawned)->RelatedObject1Ptr = owner_addr;
+        out_r1 = owner->AllianceAndDirectionFlip;
+        G(BattleObject, spawned)->AllianceAndDirectionFlip = out_r1;
     }
 
     LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 result;
     result.r0 = spawned;
     result.r1 = out_r1;
     result.r3 = out_r3;
-    result.r5 = owner;
+    result.r5 = owner_addr;
     result.r7 = out_r7;
     return result;
 }
@@ -21606,9 +21612,10 @@ static void call_state_handler_t4_0x6e_80E8268(u32 handler, u32 state) { /* regi
 /* Per-frame update of battle object type 4, 0x6E: run the handler for the
  * object's current state. CurState is a byte offset into the word table
  * (battleObject_initPeriodicDamageState_80E8288, battleObject_tickPeriodicDamageUnlessStopped_80E829E, object_freeMemory). */
-static void run_object_state(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E827C + state);
+static void run_object_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state = object->CurState;
+    u32 handler = off_80E827C[state / sizeof(*off_80E827C)];
 
     call_state_handler_t4_0x6e_80E8268(handler, state);
 }
@@ -24882,9 +24889,10 @@ static void call_state_handler_t4_0x80_80E9460(u32 state, u32 handler) { /* regi
  *   set the start panel X by alliance, then update while the battle is active,
  *   then free the object.
  * CurState is a byte offset into the handler table (0, 4, 8). */
-static void run_battle_object_state(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E9474 + state);
+static void run_battle_object_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state = object->CurState;
+    u32 handler = off_80E9474[state / sizeof(*off_80E9474)];
 
     call_state_handler_t4_0x80_80E9460(state, handler);
 }
@@ -25309,9 +25317,10 @@ static void call_state_handler_t4_0x84_80E9570(u32 state, u32 handler) { /* regi
 /* Run the current step of the time-freeze transformation sequence:
  * begin the time freeze, run the custom-screen transform, then end the freeze.
  * CurState is a byte offset into the handler table (0, 4, 8). */
-static void run_timefreeze_transform_state(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E9584 + state);
+static void run_timefreeze_transform_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state = object->CurState;
+    u32 handler = off_80E9584[state / sizeof(*off_80E9584)];
 
     call_state_handler_t4_0x84_80E9570(state, handler);
 }
@@ -26814,14 +26823,15 @@ static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAII
  * record {version, actor_type, ai_index}. actor_type selects one of three
  * class tables (32-bit pointers, 4 bytes apart), and ai_index selects the
  * class byte within that table. */
-static u32 enemy_ai_class(u32 battleObject) {
-    u32 relatedObject = LD32(battleObject + oBattleObject_RelatedObject1Ptr);
-    u16 enemyNameId = LD16(relatedObject + oBattleObject_NameID);
+static u32 enemy_ai_class(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    BattleObject *relatedObject = G(BattleObject, battleObject->RelatedObject1Ptr);
+    u16 enemyNameId = relatedObject->NameID;
     u32 actorRecord = call_GetVerActorTyAndAIIdx_80182B4(enemyNameId).r0;
 
     u32 aiIndex = LD8(actorRecord + 2);
     u32 actorType = LD8(actorRecord + 1);
-    u32 classTable = LD32(A_off_80E9C24 + actorType * 4);
+    u32 classTable = off_80E9C24[actorType];
     return LD8(classTable + aiIndex);
 }
 
@@ -30035,9 +30045,10 @@ static void call_attack_handler(u32 hitElement, u32 handler) { /* register form:
 
 /* Reads the hit element from the attack vars at `attackVars` (r7) and calls the
  * matching handler from the jump table. */
-static void ai_attack_dispatch(u32 attackVars) {
-    u8 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_jt_80EB448 + hitElement);
+static void ai_attack_dispatch(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    u8 hitElement = attackVars->HitElement;
+    u32 handler = jt_80EB448[hitElement / sizeof(*jt_80EB448)];
     call_attack_handler(hitElement, handler);
 }
 
@@ -31081,9 +31092,10 @@ static void call_attack_state_handler_aiAttack_dispatchStateHandler_80EBC0E(u32 
 }
 
 /* Look up the handler for this attack's hit element and run it. */
-static void dispatch_attack_state(u32 attackVars) {
-    u8 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_80EBC20 + hitElement);
+static void dispatch_attack_state(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    u8 hitElement = attackVars->HitElement;
+    u32 handler = off_80EBC20[hitElement / sizeof(*off_80EBC20)];
     call_attack_state_handler_aiAttack_dispatchStateHandler_80EBC0E(hitElement, handler);
 }
 

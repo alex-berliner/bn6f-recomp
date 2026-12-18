@@ -973,7 +973,7 @@ static void call_object_state_handler(u32 handler, u32 index, u32 object) { /* r
  * then runs it. */
 static void dispatch_object_state(u32 object) {
     u32 index = LD8(object + 8);
-    u32 handler = LD32(A_off_811E038 + index);
+    u32 handler = off_811E038[index / sizeof(*off_811E038)];
     call_object_state_handler(handler, index, object);
 }
 
@@ -1276,7 +1276,7 @@ static void call_state_handler_battle_aiState_dispatchStateMachine_811E168(u32 h
  * The table at off_811E17C holds Thumb code addresses indexed by the raw byte. */
 static void dispatch_ai_state(u32 obj) {
     u32 state = LD8(obj + 8);
-    u32 handler = LD32(A_off_811E17C + state);
+    u32 handler = off_811E17C[state / sizeof(*off_811E17C)];
     call_state_handler_battle_aiState_dispatchStateMachine_811E168(handler, state);
 }
 
@@ -1856,7 +1856,7 @@ static void call_state_handler(u32 target) { /* register form: calls through a g
  * table of 32-bit handler addresses, so each entry is 4 bytes apart. */
 static void dispatch_cur_state_action(u32 battleObject) {
     u8 state = LD8(battleObject + 8);
-    u32 handler = LD32(A_off_811E374 + state);
+    u32 handler = off_811E374[state / sizeof(*off_811E374)];
     call_state_handler(handler);
 }
 
@@ -2856,7 +2856,7 @@ static void call_sprite65_handler(u32 handler, u32 state, u32 work) {
  * (init sprite, step and set position, or sprite_clearScaleModeStep_811E8D8). */
 static void update_sprite65(u32 object) {
     u32 state = LD8(object + SPRITE65_STATE_OFFSET);
-    u32 handler = LD32(A_off_811E86C + state);
+    u32 handler = off_811E86C[state / sizeof(*off_811E86C)];
 
     call_sprite65_handler(handler, state, A_eStruct2001010);
 }
@@ -3281,7 +3281,7 @@ static void call_handler_at(u32 handler, u32 index) {
  * The index is a raw byte offset (ldr r0, [r0, r1]), not a word index. */
 static void dispatch_object_kind23(u32 object) {
     u32 index = LD8(object + 8);
-    u32 handler = LD32(A_off_811E9B4 + index);
+    u32 handler = off_811E9B4[index / sizeof(*off_811E9B4)];
     call_handler_at(handler, index);
 }
 
@@ -4845,9 +4845,9 @@ static void sub_811F0C8_impl(u32 r5, u8 *out_bytes) {
         ST8(r5 + 7, out_bytes[0]);
         ST8(r5 + 6, out_bytes[1]);
     } else {
-        u32 table = LD32(A_off_811F0F8);
+        u32 table = off_811F0F8;
         u16 value = LD16(table + 4);
-        ST16(A_word_3001B2C, value);
+        word_3001B2C = value;
     }
 }
 
@@ -4872,11 +4872,11 @@ static bool event_flag_set(u16 flag) {
 void pet_comm_save_init(u32 state_addr) {
     /* Default: write 0x537F to the slot pointed to by each table entry. */
     for (u32 i = 0; i < 0x20; i += 4) {
-        ST16(LD32(A_byte_811F158 + i), 0x537F);
+        ST16(byte_811F158[i / sizeof(*byte_811F158)], 0x537F);
     }
     u32 state_byte = LD8(state_addr + 4);
     if (state_byte != 8) {
-        ST16(LD32(A_byte_811F158 + (state_byte << 2)), 0x7BFE);
+        ST16(byte_811F158[state_byte], 0x7BFE);
     }
     if (event_flag_set(0x17)) {
         ST16(LD32(A_byte_811F158 + 0x1C), 0x5A7A);
@@ -6867,7 +6867,7 @@ static void init_folder_name_display_buffer(u32 folderIndex, u32 bufferBase,
 
     /* Folder name address: table base plus the table's stored offset for this index. */
     nameAddr = A_TextScriptFolderNames
-             + LD16(A_TextScriptFolderNames + (folderIndex << 1));
+             + (u32)TextScriptFolderNames[folderIndex];
 
     call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(nameAddr, firstRow, secondRow, fillTile,
                      rowStride - rowWidth);

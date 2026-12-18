@@ -27,10 +27,11 @@ static void call_hit_element_handler(u32 handler, u32 hitElement, u32 attackVars
 
 /* Picks the handler for the attack's hit element, calls it, and returns the
  * caller's return address so the adapter can restore lr. */
-static u32 dispatch_hit_element(u32 attackVars, u32 returnAddress) {
-    u32 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_810C45C + hitElement);
-    call_hit_element_handler(handler, hitElement, attackVars);
+static u32 dispatch_hit_element(u32 attackVars_addr, u32 returnAddress) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    u32 hitElement = attackVars->HitElement;
+    u32 handler = off_810C45C[hitElement / sizeof(*off_810C45C)];
+    call_hit_element_handler(handler, hitElement, attackVars_addr);
     return returnAddress;
 }
 

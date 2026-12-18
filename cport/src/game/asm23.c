@@ -34,7 +34,7 @@ static u32 call_update_handler(u32 handler, u32 substate) {
  * Returns the handler's result, which sets the flags for the caller. */
 static u32 battleObject_runUpdate(u32 object) {
     u8 state = LD8(object);
-    u32 handler = LD32(A_jt_80895C0 + state);
+    u32 handler = jt_80895C0[state / sizeof(*jt_80895C0)];
     return call_update_handler(handler, object + BATTLE_OBJECT_SUBSTATE_OFFSET);
 }
 

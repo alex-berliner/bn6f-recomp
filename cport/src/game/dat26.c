@@ -37,7 +37,7 @@ static u32 call_player_state_handler(u32 handler, u32 table, u32 workspace) {
  * byte offset into the handler table. Handlers get the area at +0x70 in r7. */
 static u32 run_player_state(u32 playerState) {
     u32 stateOffset = LD8(playerState);
-    u32 handler = LD32(A_off_8092E90 + stateOffset);
+    u32 handler = off_8092E90[stateOffset / sizeof(*off_8092E90)];
 
     return call_player_state_handler(handler, A_off_8092E90, playerState + 0x70);
 }

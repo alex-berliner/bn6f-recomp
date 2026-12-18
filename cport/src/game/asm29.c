@@ -27,11 +27,12 @@ static void call_object_handler_ho_80A4984(u32 handler, u32 ptr_offset, u32 data
 }
 
 /* Look up the object's handler from its state byte and run it on the object. */
-static void dispatch_map_object(u32 map_object) {
-    u32 object_id = LD8(map_object + oOverworldMapObject_ObjectID);
+static void dispatch_map_object(u32 map_object_addr) {
+    OverworldMapObject *map_object = G(OverworldMapObject, map_object_addr);
+    u32 object_id = LD8(map_object_addr + oOverworldMapObject_ObjectID);
     u32 object_data = A_OverworldMapObjects + object_id * oMapObjectData_Size;
-    u32 ptr_offset = LD8(map_object + oOverworldMapObject_ObjectPtr);
-    u32 handler = LD32(A_jt_80A49A0 + ptr_offset);
+    u32 ptr_offset = LD8(map_object_addr + oOverworldMapObject_ObjectPtr);
+    u32 handler = jt_80A49A0[ptr_offset / sizeof(*jt_80A49A0)];
     call_object_handler_ho_80A4984(handler, ptr_offset, oMapObjectData_Size, object_data);
 }
 
@@ -733,7 +734,7 @@ static void npc_dispatch_state_step(u32 npc) {
     u32 kind = LD8(npc + 4);
     u32 state = LD8(npc + 8);
     u32 state_entry = A_byte_80A4C64 + 0x10 * kind;
-    u32 handler_addr = LD32(A_off_80A51E0 + state);
+    u32 handler_addr = off_80A51E0[state / sizeof(*off_80A51E0)];
     call_state_handler_npc_stateDispatchStep_80A51C4(handler_addr, state, state_entry);
 }
 
@@ -3473,7 +3474,7 @@ static inline call_SetEventFlag_result_e_setFlagFromIndexTable call_SetEventFlag
  * The table holds 32-bit flag ids, so the index is scaled by 4. */
 void set_event_flag_from_index(u32 entry) {
     u32 table_index = LD8(entry + 4);
-    u32 flag_id = LD32(A_byte_80A5EB8 + table_index * 4);
+    u32 flag_id = byte_80A5EB8[table_index];
     call_SetEventFlag_e_setFlagFromIndexTable(flag_id);
 }
 
@@ -3574,9 +3575,9 @@ static void load_beast_out_form_params(u32 object, u32 dest) {
 
     ST8(object + 6, LD8(params + BEAST_PARAM_BYTE6_TABLE + index));
 
-    ST32(dest + 0x88, LD32(A_dword_2000F94));
-    ST32(dest + 0x8C, LD32(A_dword_2000F98));
-    ST32(dest + 0x90, LD32(A_dword_2000F9C));
+    ST32(dest + 0x88, dword_2000F94);
+    ST32(dest + 0x8C, dword_2000F98);
+    ST32(dest + 0x90, dword_2000F9C);
 }
 
 /* battle_loadBeastOutFormParams(r5 = object, r6 = destination) */
@@ -4870,7 +4871,7 @@ static u32 pick_beast_sp_face(u32 obj) {
     if (angle == 0x20 || angle == 0xA0)
         index = 1;
 
-    u32 face = LD32(A_byte_80A70B8 + (index << 2));
+    u32 face = byte_80A70B8[index];
     ST32(obj + 0x30, face);
     return face;
 }
@@ -5053,7 +5054,7 @@ static void call_ai_handler(u32 handler, u32 state, u32 ai_block) {
 /* Reads the battle object's AI state and dispatches to the matching handler. */
 static void battleObject_dispatchAIData(u32 battleObject) {
     u32 state = LD8(battleObject + 8);
-    u32 handler = LD32(A_off_80A72C8 + state);
+    u32 handler = off_80A72C8[state / sizeof(*off_80A72C8)];
     call_ai_handler(handler, state, A_unk_2011A90);
 }
 
@@ -5857,7 +5858,7 @@ static void call_table_handler(u32 handler, u32 selection) { /* register form: c
  * the real register file, those pass straight through to the caller. */
 static void sub_80A77A8_dispatch(u32 object) {
     u32 selection = LD8(object + 8);
-    u32 handler = LD32(A_off_80A77BC + selection);
+    u32 handler = off_80A77BC[selection / sizeof(*off_80A77BC)];
     call_table_handler(handler, selection);
 }
 
@@ -7358,7 +7359,7 @@ static void call_action_handler(u32 handler) { /* register form: calls through a
  * The action index is an unscaled byte at object offset 8, as in the original. */
 static ActionRegs dispatch_cur_action(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr) {
     u32 action = LD8(r5 + 8);
-    u32 handler = LD32(A_off_80A7C98 + action);
+    u32 handler = off_80A7C98[action / sizeof(*off_80A7C98)];
     ActionRegs saved = { r4, r5, r6, r7, lr };
     call_action_handler(handler);
     return saved;
@@ -8541,7 +8542,7 @@ static void call_state_handler(u32 handler, u32 state_byte) { /* register form: 
  * Returns unk_2000B40, the value the original leaves in r6. */
 static u32 npc_run_state_handler(u32 actor) {
     u32 state_byte = LD8(actor + 8);
-    u32 handler = LD32(A_off_80A83A8 + state_byte);
+    u32 handler = off_80A83A8[state_byte / sizeof(*off_80A83A8)];
     call_state_handler(handler, state_byte);
     return A_unk_2000B40;
 }
@@ -8997,8 +8998,8 @@ static void compute_point_from_player_angle(u32 obj) {
     u32 fade_level = call_getRandomFadeLevel();
     u32 table_index = fade_level << 1;   /* halfword table index */
 
-    s32 cos_value = LDS16(A_math_cosTable + table_index);
-    s32 sin_value = LDS16(A_math_sinTable + table_index);
+    s32 cos_value = math_cosTable[table_index / sizeof(*math_cosTable)];
+    s32 sin_value = (s16)math_sinTable[table_index / sizeof(*math_sinTable)];
 
     /* Scale the unit cos/sin by the radius (low 32 bits, as mul does). */
     u32 offset_x = cos_value * OW_POINT_RADIUS;
@@ -9203,7 +9204,7 @@ static u32 get_dir_scale(u32 anchor, u32 mover) {
     else
         index = 0;
 
-    return LD32(A_byte_80A85AC + index);
+    return byte_80A85AC[index / sizeof(*byte_80A85AC)];
 }
 
 /* getDirScale(r5 = anchor, r6 = mover, lr = return) -> r0 = scale.
@@ -9916,7 +9917,7 @@ static void call_object_state_handler(u32 handler, u32 stateOffset) {
  * state, stored as a byte offset into the handler table (0, 4, 8 or 12). */
 static void dispatch_object_state(u32 object) {
     u32 stateOffset = LD8(object + 8);
-    u32 handler = LD32(A_off_80A8884 + stateOffset);
+    u32 handler = off_80A8884[stateOffset / sizeof(*off_80A8884)];
 
     call_object_state_handler(handler, stateOffset);
 }
@@ -10277,7 +10278,7 @@ static void call_moving_object_handler(u32 handler, u32 state) {
  * 0 = ow_initFlyingObjectSpawn_80A89FC, 4 = step the object and free it at the end, 8 = ow_freeMovingObjectState_80A8A74. */
 static void dispatch_moving_object_state(u32 object) {
     u32 state = LD8(object + MOVING_OBJECT_STATE);
-    u32 handler = LD32(A_off_80A89F0 + state);
+    u32 handler = off_80A89F0[state / sizeof(*off_80A89F0)];
 
     call_moving_object_handler(handler, state);
 }
@@ -12468,7 +12469,7 @@ static inline call_TestEventFlag_result_owMapObject_weatherTornado_isCaught_80A9
  * the flag is set). */
 static void test_tornado_caught_flag(u32 map_object) {
     u32 tornado_index = LD8(map_object + TORNADO_OBJECT_INDEX);
-    u32 caught_flag = LD16(A_byte_80A91EC + tornado_index * 2);  /* u16 flag table */
+    u32 caught_flag = byte_80A91EC[tornado_index];  /* u16 flag table */
 
     call_TestEventFlag_owMapObject_weatherTornado_isCaught_80A91D4(caught_flag);
 }
@@ -13638,7 +13639,7 @@ static void call_weather_state_handler(u32 handler, u32 stateOffset, u32 weather
 /* Run one frame of the overworld weather object's current state. */
 static void update_weather_object(u32 weatherObject) {
     u32 stateOffset = LD8(weatherObject + WEATHER_OBJECT_STATE);
-    u32 handler = LD32(A_off_80A966C + stateOffset);
+    u32 handler = off_80A966C[stateOffset / sizeof(*off_80A966C)];
 
     call_weather_state_handler(handler, stateOffset, A_eWeatherCompState);
 }
@@ -15297,7 +15298,7 @@ static void call_state_handler_ow_runObjectStateHandler(u32 handler, u32 state) 
  * ow_initObjectSprite, ow_updateApproachObject or ow_stateFreeMapObject_80A9FFC. */
 static void run_object_state_handler_ow_runObjectStateHandler(u32 object) {
     u32 state = LD8(object + OBJECT_STATE_OFFSET);
-    u32 handler = LD32(A_off_80A9F6C + state);
+    u32 handler = off_80A9F6C[state / sizeof(*off_80A9F6C)];
 
     call_state_handler_ow_runObjectStateHandler(handler, state);
 }
@@ -15542,7 +15543,7 @@ static void call_step_handler(u32 handler, u32 step) { /* register form: calls t
  * The handlers work on the object that is still in r5. */
 static void dispatch_object_step(u32 object) {
     u32 step = LD8(object + OBJECT_STEP_OFFSET);
-    u32 handler = LD32(A_off_80AA06C + step);
+    u32 handler = off_80AA06C[step / sizeof(*off_80AA06C)];
 
     call_step_handler(handler, step);
 }
@@ -15744,7 +15745,7 @@ Next object_stepApproachTarget(void) {
 
 /* ── palette_copyTableRow_80AA104 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c, v; } call_CopyBytes_result;
+typedef struct { u32 remainingCount, cursorAddr; bool carry, overflow; } call_CopyBytes_result;
 /* register form: generated wrapper: CopyBytes has no typed C interface yet */
 static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -15754,11 +15755,14 @@ static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
     return (call_CopyBytes_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Size of one palette-table row in bytes. */
+enum { PALETTE_ROW_BYTES = 8 };
+
 /* Copy the 8-byte palette-table row selected by rowIndex (row = 8 bytes)
  * into the palette copy work buffer. Always returns 0 (the original sets r0 = 0). */
 u32 copy_palette_table_row(u32 rowIndex) {
-    u32 rowAddr = A_byte_80AA11C + (rowIndex << 3);
-    call_CopyBytes(rowAddr, A_paletteCopyWorkBuffer, 8);
+    u32 rowAddr = A_byte_80AA11C + rowIndex * PALETTE_ROW_BYTES;
+    call_CopyBytes(rowAddr, A_paletteCopyWorkBuffer, PALETTE_ROW_BYTES);
     return 0;
 }
 
@@ -15806,7 +15810,7 @@ static void call_reveal_state_handler(u32 handler, u32 state) {
 /* Run the handler for the reveal object's current state. */
 static void dispatch_reveal_object_state(u32 object) {
     u32 state = LD8(object + REVEAL_OBJECT_STATE);
-    u32 handler = LD32(A_off_80AA154 + state);
+    u32 handler = off_80AA154[state / sizeof(*off_80AA154)];
 
     call_reveal_state_handler(handler, state);
 }
@@ -17396,8 +17400,9 @@ typedef struct {
  * sp is the frame base the callee sees, so the argument copies land where the
  * original stores them. */
 static ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 pick_chip_attr_frame(u32 r0, u32 r1, u32 r2, u32 r3,
-                                           u32 r4, u32 r5, u32 battleCtx,
+                                           u32 r4, u32 r5, u32 battleCtx_addr,
                                            u32 r7, u32 sp) {
+    Toolkit *battleCtx = G(Toolkit, battleCtx_addr);
     ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 out;
     u32 pickResult = 0;
     u32 bonus = 0;
@@ -17417,7 +17422,7 @@ static ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 pick_chip_attr_frame(u32
         pickResult = call_battle_pickChipAttr_80AA910(r0, r1, r2, r3, r4, r5).r0;
         ST32(sp + FRAME_PICK_RESULT, pickResult);
 
-        bonus = LD16(LD32(battleCtx + oToolkit_BattleStatePtr) + oBattleState_Reward2Bonus);
+        bonus = G(BattleState, battleCtx->BattleStatePtr)->Reward2Bonus;
         ST32(sp + FRAME_BONUS, bonus);
     }
 

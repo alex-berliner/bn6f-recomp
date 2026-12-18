@@ -4447,7 +4447,7 @@ static FixedAnimFromLookupResult setFixedAnimationFromLookup(u32 player, u32 r4,
 
     u32 state = LD32(player + 0x70);
     u32 poseIndex = LD8(state + 0xC);
-    u32 animId = LD8(A_dword_809C82C + poseIndex);
+    u32 animId = dword_809C82C[poseIndex];
 
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call =
         call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(animId);
@@ -4545,7 +4545,7 @@ static CutsceneDirOffsetResult cutscene_dir_offset(u32 actor) {
     u32 dir = LD8(state + 0xC);
 
     /* Pick the direction's offset row, then the slot within it. */
-    u32 row = LD32(A_off_809C8CC + (dir << 2));
+    u32 row = off_809C8CC[dir];
     u32 slot = LD8(actor + 4) << 3;
     u32 offsets = row + slot;
 

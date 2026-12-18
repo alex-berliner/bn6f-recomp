@@ -1570,7 +1570,7 @@ static void wait_then_end_battle(u32 battle_state, u32 toolkit_addr) {
         return;
 
     ST8(done_addr, 1);
-    G(GameState, toolkit->GameStatePtr)->BattleEndSubState = 1;
+    toolkit->GameStatePtr->BattleEndSubState = 1;
     call_eStruct200A008_setUnk02_sub_8008F52(0);
 }
 
@@ -4589,7 +4589,7 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
  * Each 16-byte record holds four words, passed to the thunk as r0..r3.
  * Returns the address of the last record processed, or the table start if none. */
 static u32 queue_all_oam_records(void) {
-    u32 remaining = LD32(A_byte_3000EA8);
+    u32 remaining = byte_3000EA8;
     u32 record = A_dword_3002180;
     u32 last_record = record;
 
@@ -4670,8 +4670,7 @@ typedef struct {
     u32 r1;
 } PauseBattleResult;
 
-static PauseBattleResult pause_battle(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static PauseBattleResult pause_battle(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     game_state->BattlePaused = 1;
     PauseBattleResult result = { 1, (u32)(uintptr_t)game_state };
@@ -4683,7 +4682,7 @@ static PauseBattleResult pause_battle(u32 toolkit_addr) {
  *   outputs: nz r0 r1
  *   clobbers: - */
 Next PauseBattle(void) {
-    PauseBattleResult result = pause_battle(R10);
+    PauseBattleResult result = pause_battle(G(Toolkit, R10));
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_NZ(R0);
@@ -4692,15 +4691,14 @@ Next PauseBattle(void) {
 
 /* ── UnpauseBattle ── */
 /* Clears the battle-paused flag in the game state that the toolkit points to. */
-static void clear_battle_paused(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void clear_battle_paused(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     game_state->BattlePaused = 0;
 }
 
 /* UnpauseBattle: r10 = toolkit pointer. No outputs; r0/r1 and the flags are clobbered. */
 Next UnpauseBattle(void) {
-    clear_battle_paused(R10);
+    clear_battle_paused(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -6100,10 +6098,11 @@ typedef struct {
     u32 r2;
 } CanActResult;
 
-static CanActResult battle_canAllianceAct(u32 alliance, u32 r2_on_entry, u32 battle_obj) {
+static CanActResult battle_canAllianceAct(u32 alliance, u32 r2_on_entry, u32 battle_obj_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     CanActResult out;
-    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
-    u8 lockout_timer = LD8(ai_data + oAIData_ChipLockoutTimer);
+    AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
+    u8 lockout_timer = ai_data->ChipLockoutTimer;
 
     /* Chip lockout active: the alliance cannot act, and r2 is untouched. */
     if (lockout_timer != 0) {
@@ -6290,9 +6289,10 @@ static inline call_eStruct200A008_setBattleResult_result call_eStruct200A008_set
 
 /* Store the result byte in the battle state reached through the toolkit,
  * then run the battle-result routine with the same value. */
-void store_battle_result(u32 toolkit, u32 battle_result) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    ST8(battle_state + oBattleState_BattleResult, battle_result);
+void store_battle_result(u32 toolkit_addr, u32 battle_result) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    battle_state->BattleResult = battle_result;
     call_eStruct200A008_setBattleResult(battle_result);
 }
 
@@ -6554,7 +6554,8 @@ typedef struct {
     u32 r3;   /* the entry r3 on the early exit, else the battle state pointer */
 } BattleEndingResult;
 
-static BattleEndingResult check_battle_ending(u32 toolkit, u32 entry_r3) {
+static BattleEndingResult check_battle_ending(u32 toolkit_addr, u32 entry_r3) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     BattleEndingResult out;
     u32 effects = call_GetBattleEffects_battle_IsBattleEnding_800A97A();
 
@@ -6567,10 +6568,10 @@ static BattleEndingResult check_battle_ending(u32 toolkit, u32 entry_r3) {
     }
 
     /* Otherwise check the battle phase from the toolkit's battle state. */
-    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 phase = LD8(state + oBattleState_BattlePhase);
+    BattleState *state = G(BattleState, toolkit->BattleStatePtr);
+    u32 phase = state->BattlePhase;
     out.r1 = phase;
-    out.r3 = state;
+    out.r3 = (u32)(uintptr_t)state;
     if (phase < BATTLE_PHASE_ENDING) {
         out.r0 = 0;
     } else {

@@ -21,11 +21,12 @@ static inline call_ZeroFillByByte_result_toolkit_resetToolState_813B768 call_Zer
 
 /* Clear the toolkit's 16-bit counter and zero-fill its 16-byte buffer.
  * `toolkit` is the toolkit structure pointer (r10 on entry). */
-static void toolkit_reset_tool_state(u32 toolkit) {
-    u32 counter_ptr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+static void toolkit_reset_tool_state(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 counter_ptr = toolkit->Unk2004334_Ptr;
     ST16(counter_ptr, 0);
 
-    u32 buffer_ptr = LD32(toolkit + oToolkit_Unk200431c_Ptr);
+    u32 buffer_ptr = toolkit->Unk200431c_Ptr;
     call_ZeroFillByByte_toolkit_resetToolState_813B768(buffer_ptr, 0x10);
 }
 
@@ -472,11 +473,12 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
 }
 
 /* Copy the two toolkit staging buffers into their fixed work RAM areas. */
-void copy_toolkit_buffers(u32 toolkit) {
-    u32 first_src = LD32(toolkit + oToolkit_Unk200414c_Ptr);
+void copy_toolkit_buffers(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 first_src = toolkit->Unk200414c_Ptr;
     call_CopyWords(first_src, A_byte_201BC40, 0x40);
 
-    u32 second_src = LD32(toolkit + oToolkit_Unk2004190_Ptr);
+    u32 second_src = toolkit->Unk2004190_Ptr;
     call_CopyWords(second_src, A_byte_201BC80, 0x188);
 }
 

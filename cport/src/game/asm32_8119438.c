@@ -328,7 +328,7 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
  * offset from vObjectTiles. */
 static u32 object_tile_address(u32 object, u32 field_offset) {
     u32 table_index = LD8(object + 5) << 2;
-    u32 record = LD32(A_off_8119128 + table_index);
+    u32 record = off_8119128[table_index / sizeof(*off_8119128)];
     u32 tile_index = LD32(record + field_offset);
     return (tile_index << 5) + A_vObjectTiles;
 }
@@ -1721,7 +1721,7 @@ static u32 call_state_handler_entity_RunStateHandler_8119E40(u32 handler, u32 st
 
 static void entity_run_state_handler(u32 entity) {
     u32 state_index = LD8(entity + oEntity_StateIndex);
-    u32 handler = LD32(A_off_8119E54 + state_index);
+    u32 handler = off_8119E54[state_index / sizeof(*off_8119E54)];
     call_state_handler_entity_RunStateHandler_8119E40(handler, state_index);
 }
 
@@ -2023,7 +2023,7 @@ static inline call_ZeroFillByEightWords_result_sub_8119F88 call_ZeroFillByEightW
  * gives the block index, which is scaled by 32 bytes and offset from vObjectTiles. */
 static u32 object_tile_address_sub_8119F88(u32 object, u32 entry_offset) {
     u32 table_index = LD8(object + 5) << 2;
-    u32 table_entry = LD32(A_off_8119FD0 + table_index);
+    u32 table_entry = off_8119FD0[table_index / sizeof(*off_8119FD0)];
     u32 block_index = LD32(table_entry + entry_offset);
     return (block_index << 5) + A_vObjectTiles;
 }
@@ -3479,8 +3479,8 @@ static inline call_sub_811A718_result call_sub_811A718(u32 r0, u32 r1) {
  * 0x02 at object+0x1B is set, the byte after it is used instead. */
 static u8 pick_table_entry(u32 index, u32 object) {
     if (index == 2 && (LD8(object + 0x1B) & 0x02) == 0)
-        return LD8(A_dword_811A700 + index + 1);
-    return LD8(A_dword_811A700 + index);
+        return dword_811A700[index + 1];
+    return dword_811A700[index];
 }
 
 /* Looks up the entry for index and passes it, with index itself, to the
@@ -3644,7 +3644,7 @@ static void call_code_address(u32 code_address) { /* register form: calls throug
 /* Looks up the handler for the object's current state and runs it. */
 static void run_object_state_handler(u32 object) {
     u32 state_offset = LD8(object + 8);
-    u32 handler = LD32(A_off_811B200 + state_offset);
+    u32 handler = off_811B200[state_offset / sizeof(*off_811B200)];
     call_code_address(handler);
 }
 
@@ -4886,7 +4886,7 @@ static void call_state_handler_sub_811C11C(u32 handler, u32 index) {
 /* Look up the handler for the object's current state and run it. */
 static void run_state_handler(u32 object) {
     u32 index = LD8(object + 8);            /* raw table byte offset, not scaled */
-    u32 handler = LD32(A_off_811C130 + index);
+    u32 handler = off_811C130[index / sizeof(*off_811C130)];
     call_state_handler_sub_811C11C(handler, index);
 }
 

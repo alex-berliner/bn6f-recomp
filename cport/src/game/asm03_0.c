@@ -5380,7 +5380,7 @@ static void update_active_chip_slot(u32 slot, u32 chip_ptr) {
             slot -= 1;
     }
 
-    u32 offset = LD8(A_byte_8027FD0 + slot);
+    u32 offset = byte_8027FD0[slot];
     u32 found = call_battle_findFirstRegularChipSlot(table_base + offset);
     if (found == slot)
         found = CHIP_SLOT_NONE;
@@ -6504,9 +6504,9 @@ static ChipIconPaletteResults recolor_active_chip_icons(void) {
         } else {
             paletteIndex = PALETTE_OTHER;
         }
-        u16 palette = LD16(A_byte_8028470 + 2 * paletteIndex);
+        u16 palette = byte_8028470[paletteIndex];
 
-        u32 icon = LD32(A_off_802843C + 4 * slot); /* this slot's icon sprites */
+        u32 icon = off_802843C[slot]; /* this slot's icon sprites */
         for (int i = 0; i < 4; i++) {
             u32 attr = icon + iconAttrOffsets[i];
             out.lastAttrStored = (LD16(attr) & ATTR_PALETTE_MASK) | palette;
