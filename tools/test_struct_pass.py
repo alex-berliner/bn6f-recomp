@@ -380,10 +380,35 @@ def test_table_constant_offsets_and_literal_with_index(monkeypatch):
     assert "tbl16[0]" in out and "tbl16[3]" in out and "tbl16[i + 2]" in out
 
 
-def test_table_left_when_unscaled_or_wrong_width(monkeypatch):
+def test_byte_offset_index_becomes_an_element_index(monkeypatch):
+    _data(monkeypatch, tbl32=("u32", True, "array", 4), tbl16=("u16", True, "array", 8))
+    out = body("""static u32 f(u32 state, u32 n) {
+    u32 a = LD32(A_tbl32 + state);
+    u32 b = LD16(A_tbl16 + (state + n));
+    u32 c = LD32(A_tbl32 + state + 4);
+    return a + b + c;
+}""")
+    assert "tbl32[state / sizeof(*tbl32)]" in out
+    assert "tbl16[(state + n) / sizeof(*tbl16)]" not in out     # two index terms: left
+    assert "tbl32[state / sizeof(*tbl32) + 1]" in out
+
+
+def test_scale_forms_sizeof_and_named_constants(monkeypatch):
+    _data(monkeypatch, tbl16=("u16", True, "array", 8), tbl32=("u32", True, "array", 4))
+    out = body("""#define ENTRY_SIZE 4
+static u32 f(u32 i) {
+    u32 a = LD16(A_tbl16 + i * sizeof(u16));
+    u32 b = LD32(A_tbl32 + i * ENTRY_SIZE);
+    u32 c = LD32(A_tbl32 + (i << 2));
+    return a + b + c;
+}""")
+    assert "tbl16[i]" in out and out.count("tbl32[i]") == 2 and "LD" not in out
+
+
+def test_table_left_when_scaled_by_something_else_or_wrong_width(monkeypatch):
     _data(monkeypatch, tbl32=("u32", True, "array", 4))
     out, rep = run("""static u32 f(u32 off) {
-    u32 a = LD32(A_tbl32 + off);
+    u32 a = LD32(A_tbl32 + off * 8);
     u32 b = LD16(A_tbl32 + 2);
     u32 c = LD32(A_tbl32 + 6);
     return a + b + c;

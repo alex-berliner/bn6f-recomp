@@ -607,7 +607,19 @@ class FunctionRewriter:
                 a, z = na, nz
             else:
                 break
-        x = self.rewrite(a, z) if elem == 1 else self.scaled(a, z, elem)
+        if elem == 1:
+            x = self.rewrite(a, z)
+        else:
+            try:
+                x = self.scaled(a, z, elem)
+            except Fail:
+                if re.search(r"\*|<<|>>|\bsizeof\b", b[a:z]):
+                    raise
+                # a byte offset (a state or a step kept as the table offset): the element it names. LDn aligned the address
+                # down, so is the same element; the game only offsets by whole elements.
+                text = self.rewrite(a, z).strip()
+                text = text if re.fullmatch(r"[\w.]+(?:->\w+|\[\w+\]|\.\w+)*", text) else f"({text})"
+                x = f"{text} / sizeof(*{d.name})"
         return Lv(f"{d.name}[{x}{f' + {literal // elem}' if literal else ''}]", leaf, "data table")
 
     def address_like(self, a: int, z: int) -> bool:
@@ -655,14 +667,25 @@ class FunctionRewriter:
         finally:
             self.rep.converted, self.rep.left = saved
 
+    def factor(self, t: str) -> int | None:
+        """The value of a scale factor: a number, `sizeof(u16)`, or a constant the part or the include files define."""
+        t = t.strip()
+        if NUM.fullmatch(t):
+            return number(t)
+        sz = re.fullmatch(r"sizeof\s*\(\s*(u8|s8|u16|s16|u32|s32)\s*\)", t)
+        if sz:
+            return SCALAR[sz[1]][0] // 8
+        if t in self.local or t in self.m.defines:
+            return self.local.get(t, self.m.defines.get(t))
+        return None
+
     def scaled(self, a: int, z: int, elem: int) -> str:
-        """The index X of a term `X * elem` or `X << log2(elem)`."""
+        """The index X of a term `X * elem` or `X << log2(elem)` (elem as a number, sizeof(uN) or a named constant)."""
         b = self.b
         parts = split_top(b, a, z, "*")
         if len(parts) == 2:
             for (p, q), (r, s) in ((parts[0], parts[1]), (parts[1], parts[0])):
-                t = b[r:s].strip()
-                if NUM.fullmatch(t) and number(t) == elem:
+                if self.factor(b[r:s]) == elem:
                     return self.rewrite(*strip_range(b, p, q))
         depth, k = 0, a
         while k < z - 1:
@@ -671,8 +694,8 @@ class FunctionRewriter:
             elif b[k] in CLOSE:
                 depth -= 1
             elif depth == 0 and b.startswith("<<", k):
-                t = b[k + 2:z].strip()
-                if NUM.fullmatch(t) and (1 << number(t)) == elem:
+                f = self.factor(b[k + 2:z])
+                if f is not None and (1 << f) == elem:
                     return self.rewrite(*strip_range(b, a, k))
             k += 1
         raise Fail("index is not scaled by the element size")

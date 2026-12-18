@@ -830,11 +830,16 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   - **symbols/db.** `python3 tools/data_types.py symdb --write` adds a `data-inspection` evidence item to the entry of every
     declared label (or creates the entry: kind `data` in ROM, `ram` in RAM, status `probable`) with
     `reproduce: python3 tools/data_types.py show LABEL`. `python3 tools/symdb.py check` stays at 0 problems.
-  - **Rewrite.** `struct_pass` reads the header: `LDn(A_t + i * W)`, `LDn(A_t + (i << k))`, `LD8(A_t + i)` and
-    `LDn(A_t + c)` (c a multiple of W) become `t[i]` / `t[c / W]`, `LDn(A_s)` becomes `s`, `STn(A_s, v);` becomes
-    `s = v;`. Left, with a reason in `stats`: an index not scaled by the width (already a byte offset), a width that is
-    not the label's, an offset that is not a multiple of the width, more than one index term, a wait loop. Tests:
-    `python3 -m pytest tools/test_struct_pass.py tools/test_data_types.py -q`.
+  - **Rewrite.** `struct_pass` reads the header: `LDn(A_t + i * W)`, `LDn(A_t + (i << k))`, `LD8(A_t + i)`,
+    `LDn(A_t + i * sizeof(u16))` and `LDn(A_t + c)` (c a multiple of W) become `t[i]` / `t[c / W]`, `LDn(A_s)` becomes
+    `s`, `STn(A_s, v);` becomes `s = v;`. An index that is already a byte offset (a state or step kept as the table
+    offset: `LD32(A_t + state)`, 239 of the first 250 attempts the tool could not rewrite) becomes
+    `t[state / sizeof(*t)]`: LDn aligns the address down, so it is the same element, and the game only offsets by whole
+    elements (the farm test is the check). Left, with a reason in `stats`: an index scaled by something else than the
+    width, a width that is not the label's, an offset that is not a multiple of the width, more than one index term, a
+    wait loop. `python3 tools/struct_pass.py stats` prints the parts with a data label converted. Tests:
+    `python3 -m pytest tools/test_struct_pass.py tools/test_data_types.py -q` (3 older struct_pass tests fail before and
+    after this change: they expect `G(GameState, ...)` where the header now types the pointer fields).
   - **Measure and recover.** `python3 tools/data_types.py count` prints how many failed idiomatic attempts
     (`build-claude-convert/_idiomatic/*/result.json`, the last attempt `not idiomatic`) have no other blocker than reads of
     data labels. `python3 tools/data_types.py stock` rewrites each such attempt and runs the idiomatic step's own check
