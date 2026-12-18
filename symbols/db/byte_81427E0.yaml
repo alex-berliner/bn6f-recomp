@@ -1,0 +1,19 @@
+name: byte_81427E0
+address: '0x081427E0'
+kind: data
+previous_names: []
+status: probable
+summary: Constant array of u16 read by the typed C (1 accesses of 16 bits); the type is the shape of the accesses,
+  the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u16 array (const, 1 16-bit accesses in 1 places of the typed C: battle_getSoulWeaponBase_81427CE
+    (attempt):9 LD16(A_byte_81427E0 + (map_index << 1))). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_81427E0
+  result: array, 9 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

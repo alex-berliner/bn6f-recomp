@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: battleModeFolderPtrs. Pointer table indexed by battle mode that gives the source
   folder data used to build the battle folder.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 1 32-bit accesses in 1 places of the typed C: asm00_1_800801C.c:5434 LD32(A_battleModeFolderPtrs
+    + (call_GetBattleMode_battle_populateBattleFolder_800A3E4() << 2))). reads do not feed a call: plain u32 table.
+    Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show battleModeFolderPtrs
+  result: 'array, 12 entries; reads do not feed a call: plain u32 table'
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_setupBattleFolder calls GetBattleMode, shifts the result left by 2, and loads a pointer

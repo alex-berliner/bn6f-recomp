@@ -6,6 +6,12 @@ summary: Named LibInfoText_aNintendosio32i; the check found no support for the n
   callers read it as a table of 16-bit values indexed by phase, not as text.
 evidence:
 - method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u16 array (const, 1 16-bit accesses in 1 places of the typed C: libs.c:1545 LD16(A_LibInfoText_aNintendosio32i
+    + phase * 2)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show LibInfoText_aNintendosio32i
+  result: array, 12 entries
+- method: data-inspection
   date: '2026-12-11'
   detail: The definition is one .byte 0x0. The name suggests an information string, but the label holds no text.
   refs:

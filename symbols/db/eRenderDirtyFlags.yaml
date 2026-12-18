@@ -11,6 +11,12 @@ details: Lives in EWRAM at 0x020096D0, 8 bytes wide (4 used) before the next lab
   OAM. scenario_prepareEnterMap_8004D48 clears the byte as part of resetting per-map state, so the flag
   starts each map fresh.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (1 32-bit accesses in 1 places of the typed C: asm00_1_8005C04.c:1647 ST32(A_eRenderDirtyFlags,
+    RENDER_DIRTY_PALETTE)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eRenderDirtyFlags
+  result: scalar
 - method: caller-analysis
   date: '2026-10-20'
   detail: asm00_1.s:4060 scenario_prepareEnterMap_8004D48 strb r0 into dword_20096D0 to clear the dirty

@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: scenarioStateBlockPtr_8083C38. Pointer to the state block for the current scenario
   or intro cutscene, holding a timer byte at +0x6 and the progress flags.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (const, 7 32-bit accesses in 3 places of the typed C: dat21.c:266 LD32(A_scenarioStateBlockPtr_8083C38);
+    dat21.c:311 LD32(A_scenarioStateBlockPtr_8083C38)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show scenarioStateBlockPtr_8083C38
+  result: scalar
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8083C3C and sub_8083D34_set_byte both write 0x5A to byte 6 of the block, which marks it

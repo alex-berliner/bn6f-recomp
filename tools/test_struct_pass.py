@@ -347,3 +347,87 @@ def test_typed_pointer_field_as_a_number(monkeypatch):
 }""")
     assert "u32 end = (u32)(uintptr_t)eToolkit.RenderInfoPtr + 4;" in out
     assert "ST32(A_eToolkit + oToolkit_RenderInfoPtr, x);" in out
+
+
+# ── typed data labels (cport/include/bn6f_data.h, tools/data_types.py) ─────────────────────────────────────
+
+def _data(monkeypatch, **decls):
+    import data_types as dt
+    table = {n: dt.Decl(n, t, c, 0x08000000, s, k) for n, (t, c, s, k) in decls.items()}
+    monkeypatch.setattr(sp.model(), "data", table)
+
+
+def test_table_index_scaled_by_width(monkeypatch):
+    _data(monkeypatch, tbl32=("u32", True, "array", 4), tbl16=("u16", True, "array", 8), tbl8=("u8", True, "array", 8))
+    out = body("""static u32 f(u32 i) {
+    u32 a = LD32(A_tbl32 + i * 4);
+    u32 b = LD16(A_tbl16 + (i << 1));
+    u32 c = LD8(A_tbl8 + i);
+    return a + b + c;
+}""")
+    assert "tbl32[i]" in out and "tbl16[i]" in out and "tbl8[i]" in out
+    assert "LD" not in out
+
+
+def test_table_constant_offsets_and_literal_with_index(monkeypatch):
+    _data(monkeypatch, tbl16=("u16", True, "array", 8))
+    out = body("""static u32 f(u32 i) {
+    u32 a = LD16(A_tbl16);
+    u32 b = LD16(A_tbl16 + 6);
+    u32 c = LD16(A_tbl16 + i * 2 + 4);
+    return a + b + c;
+}""")
+    assert "tbl16[0]" in out and "tbl16[3]" in out and "tbl16[i + 2]" in out
+
+
+def test_table_left_when_unscaled_or_wrong_width(monkeypatch):
+    _data(monkeypatch, tbl32=("u32", True, "array", 4))
+    out, rep = run("""static u32 f(u32 off) {
+    u32 a = LD32(A_tbl32 + off);
+    u32 b = LD16(A_tbl32 + 2);
+    u32 c = LD32(A_tbl32 + 6);
+    return a + b + c;
+}""")
+    assert out.count("LD") == 3
+    assert any("not scaled" in r for _, r, _ in rep.left)
+    assert any("16-bit access of a 32-bit data label" in r for _, r, _ in rep.left)
+    assert any("not a multiple" in r for _, r, _ in rep.left)
+
+
+def test_scalar_read_write_and_signed(monkeypatch):
+    _data(monkeypatch, byte_2001802=("u8", False, "scalar", None), shalf=("s16", False, "scalar", None))
+    out = body("""static u32 f(u32 v) {
+    ST8(A_byte_2001802, 1);
+    ST8(A_byte_2001802, v);
+    u32 a = LD8(A_byte_2001802);
+    u32 b = LDS16(A_shalf);
+    return a + b;
+}""")
+    assert "byte_2001802 = 1;" in out and "byte_2001802 = v;" in out
+    assert "LD" not in out and "ST" not in out.replace("static", "")
+    assert "shalf" in out
+
+
+def test_scalar_with_an_offset_is_left(monkeypatch):
+    _data(monkeypatch, byte_2001802=("u8", False, "scalar", None))
+    out, rep = run("""static u32 f(u32 i) {
+    return LD8(A_byte_2001802 + i);
+}""")
+    assert "LD8" in out and any("past the scalar" in r for _, r, _ in rep.left)
+
+
+def test_data_read_in_a_wait_loop_stays(monkeypatch):
+    _data(monkeypatch, byte_2001802=("u8", False, "scalar", None))
+    out = body("""static void f(void) {
+    while (LD8(A_byte_2001802) == 0) {
+    }
+}""")
+    assert "LD8(A_byte_2001802)" in out
+
+
+def test_undeclared_label_is_left(monkeypatch):
+    _data(monkeypatch)
+    out = body("""static u32 f(u32 i) {
+    return LD32(A_off_80F2EE8 + i * 4);
+}""")
+    assert "LD32(A_off_80F2EE8" in out

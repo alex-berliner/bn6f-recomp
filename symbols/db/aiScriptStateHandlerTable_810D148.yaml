@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: aiScriptStateHandlerTable_810D148. Table of two handlers, object_initType41State
   and sub_810D168, that run the current AI script state of a battle object.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat31.c:319 LD32(A_aiScriptStateHandlerTable_810D148
+    + script_id)). all 2 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show aiScriptStateHandlerTable_810D148
+  result: jump table, 2 entries; all 2 words are Thumb code addresses inside the ROM
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_810D144 loads this table and indexes it with the object's oAIState_ScriptId byte, and run_ai_script_state

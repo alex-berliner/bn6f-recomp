@@ -126,6 +126,8 @@ class Model:
         self.io: dict[str, int] = {}                       # A_<I/O label> -> address
         for m in re.finditer(r"^#define (A_\w+) (0[xX]04[0-9A-Fa-f]{6})u\b", syms, re.M):
             self.io[m[1]] = int(m[2], 16)
+        import data_types
+        self.data = data_types.declared()                 # NAME -> Decl: the typed tables and scalars of bn6f_data.h
         self._header_ok: dict[str, bool] = {}
         self.sizes = {m[1]: int(m[2], 16) for m in re.finditer(r"^_Static_assert\(sizeof\((\w+)\) == 0x([0-9A-Fa-f]+),", text, re.M)}
         self.defines: dict[str, int] = {}                  # NAME -> number: the constants of the include files
@@ -495,6 +497,10 @@ class FunctionRewriter:
         terms = sum_terms(b, lo, hi)
         if terms is None:
             raise Fail("address is not a sum")
+        for r in terms:
+            t = unwrap_casts(b[r[0]:r[1]].strip())
+            if t.startswith("A_") and t[2:] in m.data:
+                return self.data_access(terms, r, m.data[t[2:]], width)
         consts: list[tuple[str, str, int]] = []
         literal = 0
         others: list[tuple[int, int]] = []
@@ -562,6 +568,48 @@ class FunctionRewriter:
         lf = (primary or found)[0]
         return self.finish(lf, prefix, 0, idx, width, base, br, btype, literal - lf.offset)
 
+    def data_access(self, terms: list[tuple[int, int]], base: tuple[int, int], d, width: int) -> Lv:
+        """A typed data label (cport/include/bn6f_data.h, tools/data_types.py): `A_tbl + i * 4` is `tbl[i]`, `A_x` is `x`."""
+        b, m = self.b, self.m
+        leaf = Leaf(d.name, 0, d.ctype, 0 if d.shape == "scalar" else (d.count or 1), None, False)
+        if leaf.width != width:
+            raise Fail(f"{width}-bit access of a {leaf.width}-bit data label ({d.name})")
+        elem = width // 8
+        literal, idx = 0, []
+        for r in terms:
+            if r == base:
+                continue
+            t = unwrap_casts(b[r[0]:r[1]].strip())
+            if NUM.fullmatch(t):
+                literal += number(t)
+            elif t in self.local or t in m.defines:
+                literal += self.local.get(t, m.defines.get(t, 0))
+            elif re.fullmatch(r"o[A-Z]\w*_\w+", t):
+                raise Fail("offset constant on a data label")
+            else:
+                idx.append(r)
+        if d.shape == "scalar":
+            if idx or literal:
+                raise Fail("offset past the scalar")
+            return Lv(d.name, leaf, "data scalar")
+        if literal % elem:
+            raise Fail("offset is not a multiple of the element size")
+        if len(idx) > 1:
+            raise Fail("more than one index term")
+        if not idx:
+            if d.count is not None and literal // elem >= d.count:
+                raise Fail("offset is past the table")
+            return Lv(f"{d.name}[{literal // elem}]", leaf, "data table")
+        a, z = strip_range(b, *idx[0])
+        while b[a] == "(" and match_paren(b, a) == z - 1 and elem > 1:      # `(i << 2)` and `(i * 4)`: the scale is inside
+            na, nz = strip_range(b, a + 1, z - 1)
+            if self.has_scale(na, nz, elem):
+                a, z = na, nz
+            else:
+                break
+        x = self.rewrite(a, z) if elem == 1 else self.scaled(a, z, elem)
+        return Lv(f"{d.name}[{x}{f' + {literal // elem}' if literal else ''}]", leaf, "data table")
+
     def address_like(self, a: int, z: int) -> bool:
         t = unwrap_casts(self.b[a:z].strip())
         return bool(re.match(r"LD32\s*\(", t) or t.startswith("A_") or IDENT.fullmatch(t) or t.startswith("G(") or t in self.alias)
@@ -596,6 +644,16 @@ class FunctionRewriter:
             return Lv(f"{base.expr}->{text}", leaf, "typed pointer")
         value = base.field_read or self.rewrite(*base.value_range)   # type: ignore[misc]
         return Lv(f"G({btype}, {value})->{text}", leaf, "pointer field" if base.field_read else "typed pointer")
+
+    def has_scale(self, a: int, z: int, elem: int) -> bool:
+        saved = (Counter(self.rep.converted), list(self.rep.left))
+        try:
+            self.scaled(a, z, elem)
+            return True
+        except Fail:
+            return False
+        finally:
+            self.rep.converted, self.rep.left = saved
 
     def scaled(self, a: int, z: int, elem: int) -> str:
         """The index X of a term `X * elem` or `X << log2(elem)`."""
@@ -1253,6 +1311,7 @@ def category(reason: str) -> str:
             (r"^wait loop", "wait loop (an interrupt changes the memory)"),
             (r"^store used as an expression", "store used as an expression"),
             (r"^address is not a sum", "address is not a sum"),
+            (r"^offset past the scalar|^offset is not a multiple|^offset is past the table|^offset constant on a data|\d+-bit access of a \d+-bit data label", "data label: offset or width does not fit its type"),
             (r"^pass failed", "the pass failed on the part")):
         if re.search(pattern, r):
             return name
@@ -1298,6 +1357,9 @@ def main() -> None:
         now = [p for p in changed if would_be_idiomatic(p)]
         print(f"{len(ps)} parts have LD/ST; {len(changed)} change ({sum(1 for p in changed if p.part in run)} run in a route)")
         print(f"accesses converted: {sum(conv.values())} " + "; ".join(f"{k} {v}" for k, v in conv.most_common()))
+        data = [p for p in changed if p.rep.converted["data table"] or p.rep.converted["data scalar"]]
+        print(f"parts with a data table or scalar converted (cport/include/bn6f_data.h): {len(data)} "
+              f"({sum(1 for p in data if p in now)} of them would become idiomatic() after the pass)")
         print(f"accesses left: {sum(left.values())}")
         by_category = Counter()
         for p in ps:

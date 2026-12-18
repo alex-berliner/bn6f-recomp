@@ -5,6 +5,12 @@ status: probable
 summary: 'Proposed name: battlePanelScanTable_80209CC. Per-column lookup table of panel scan results,
   indexed by column * 6 + steps, used when walking forward across battle panels.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (const, 1 8-bit accesses in 1 places of the typed C: asm00_2.c:1989 LD8(A_battlePanelScanTable_80209CC
+    + out.index)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show battlePanelScanTable_80209CC
+  result: array, 32 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: scanFrontPanels_800FAF6 computes a column-based offset with mul and adds the row before loading

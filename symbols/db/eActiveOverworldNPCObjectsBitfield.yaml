@@ -1,0 +1,19 @@
+name: eActiveOverworldNPCObjectsBitfield
+address: '0x020010E0'
+kind: ram
+previous_names: []
+status: probable
+summary: u32 scalar read by the typed C (4 accesses of 32 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (4 32-bit accesses in 2 places of the typed C: asm00_1.c:2505 LD32(A_eActiveOverworldNPCObjectsBitfield);
+    asm00_1.c:2517 ST32(A_eActiveOverworldNPCObjectsBitfield, active | slotBit)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eActiveOverworldNPCObjectsBitfield
+  result: scalar
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

@@ -10,6 +10,12 @@ details: The 1280-byte block has room for 160 rows of eight bytes, matching the 
   its address to the background window task with Window0HorizontalDimensions and a four-layer window request,
   so it is the chatbox's diagonal-edge build buffer rather than persistent window state.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u16 array (1 16-bit accesses in 1 places of the typed C: asm00_1_8005C04.c:2024 ST16(A_chatboxDiagonalEdgeTable
+    + (u16)offset, edges)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show chatboxDiagonalEdgeTable
+  result: array, 640 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/asm00_1.s:7573 — chatbox_initWindowReqAndEnqueue rebuilds the full table and passes

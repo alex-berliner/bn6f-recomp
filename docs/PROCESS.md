@@ -811,6 +811,38 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   that `flat_st8` (video memory byte stores) ignored fails the random-input test and stays as it is. Tests:
   `python3 -m pytest tools/test_struct_pass.py -q`; the pass is idempotent (a second pass over the rewritten game
   changes nothing).
+- **Data types** (2026-12-18, goal item 7a, user; `tools/data_types.py`, `cport/include/bn6f_data.h`, `struct_pass`; no model).
+  Typed C read data tables and scalars with `LD32(A_off_80F2EE8 + i * 4)` and `ST8(A_byte_2001802, 1)`. Those labels
+  have no C type, so a part cannot drop the macro until a shared header declares one. `python3 tools/data_types.py scan`
+  lists every label the typed C and the failed idiomatic attempts read this way and sorts it by shape: **array** (one
+  width; every offset is an index or a constant multiple of the width), **jump table** (a u32 array whose ROM words are
+  Thumb code addresses), **scalar** (no offset, one width), **record** (mixed widths, an `o<Struct>_<Field>` offset,
+  constant offsets with no index: left for the struct stage), **refused** (video memory, I/O or SRAM, which the host maps
+  specially; a name `bn6f_equates.h` or `bn6f_syms.h` already `#define`s; no such symbol at that address in `bn6f.elf`; a
+  table whose reads feed a call but whose ROM words are not code addresses). `python3 tools/data_types.py show LABEL`
+  prints one label with its accesses and ROM check. The element count is the gap to the next symbol of `bn6f/bn6f.elf`,
+  cut to the leading run of code addresses for a jump table (a table followed by unlabelled data).
+  - **Header.** `python3 tools/data_types.py header --write` writes `cport/include/bn6f_data.h` (committed; game.h includes
+    it after bn6f_structs.h): `#define off_80F2EE8 ((const u32 *)(uintptr_t)A_off_80F2EE8)` and
+    `#define byte_2001802 (*(u8 *)(uintptr_t)A_byte_2001802)`. Data stays at its original address on the GBA and in the host
+    build, so a declaration is a cast, like `eToolkit` on the host; ROM data is `const`. Clashes with a bare constant of
+    bn6f_equates.h are not declared (the label stays `LDn(A_label ...)`). Rerun it after a part adds a table.
+  - **symbols/db.** `python3 tools/data_types.py symdb --write` adds a `data-inspection` evidence item to the entry of every
+    declared label (or creates the entry: kind `data` in ROM, `ram` in RAM, status `probable`) with
+    `reproduce: python3 tools/data_types.py show LABEL`. `python3 tools/symdb.py check` stays at 0 problems.
+  - **Rewrite.** `struct_pass` reads the header: `LDn(A_t + i * W)`, `LDn(A_t + (i << k))`, `LD8(A_t + i)` and
+    `LDn(A_t + c)` (c a multiple of W) become `t[i]` / `t[c / W]`, `LDn(A_s)` becomes `s`, `STn(A_s, v);` becomes
+    `s = v;`. Left, with a reason in `stats`: an index not scaled by the width (already a byte offset), a width that is
+    not the label's, an offset that is not a multiple of the width, more than one index term, a wait loop. Tests:
+    `python3 -m pytest tools/test_struct_pass.py tools/test_data_types.py -q`.
+  - **Measure and recover.** `python3 tools/data_types.py count` prints how many failed idiomatic attempts
+    (`build-claude-convert/_idiomatic/*/result.json`, the last attempt `not idiomatic`) have no other blocker than reads of
+    data labels. `python3 tools/data_types.py stock` rewrites each such attempt and runs the idiomatic step's own check
+    (`claude_convert.check`, idiomatic mode: farm.test, exports, idiomatic criteria); with `--write` a passing one is
+    recorded in its result directory as a passed result (winner `datatypes`, round 1, file `datatypes.attempt1.c`, the old
+    result kept as `result.before-data-types.json`), so the idiomatic install takes it with the normal gate and suite.
+  - **Prompt.** An idiomatic prompt lists the declared tables and scalars the part reads (`claude_convert.data_hint`), as
+    it lists the shared constants of the fields the part touches.
 - **Struct inference** (2026-12-11; `tools/struct_infer.py`, runs inside `batch --structs N`; no model, no new loop
   option): the struct pass names a `u32` base from the offset constants used on it or the pointer field it was loaded
   from, so `LD8(beast + 7)` stayed "base has no struct type". The inference types such a parameter or local from the

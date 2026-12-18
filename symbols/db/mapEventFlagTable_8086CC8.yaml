@@ -5,6 +5,12 @@ status: probable
 summary: 'Proposed name: mapEventFlagTable_8086CC8. Table of 16-bit event flag IDs, indexed by a map-dependent
   value, used to set map event flags.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u16 array (const, 1 16-bit accesses in 1 places of the typed C: dat21.c:1649 LD16(A_mapEventFlagTable_8086CC8
+    + flagIndex * 2)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show mapEventFlagTable_8086CC8
+  result: array, 14 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: update_map_event_flags calls call_SetEventFlag with a halfword read from this table at flagIndex

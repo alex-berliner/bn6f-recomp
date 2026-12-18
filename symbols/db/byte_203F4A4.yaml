@@ -6,6 +6,12 @@ status: confirmed
 summary: 'Payload of the received (loopback) battle link packet: the battle seed the primary RNG is restored from
   at battle phase 8; later the 12-byte battle result record (reward word at +8, 0x0203F4AC).'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (1 32-bit accesses in 1 places of the typed C: asm00_1_800801C.c:8407 LD32(A_byte_203F4A4)).
+    Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_203F4A4
+  result: scalar
 - method: assembly-reading
   date: '2026-10-13'
   detail: dword_203F4A0 is the received packet's marker word, this its payload. sub_800B444 copies 12 bytes from

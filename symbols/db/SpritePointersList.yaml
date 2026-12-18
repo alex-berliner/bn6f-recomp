@@ -6,6 +6,13 @@ summary: A table of word pointers to per-category sprite pointer lists (battle, 
   npc, mugshot, gui and others), read by byte offset.
 evidence:
 - method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 5 32-bit accesses in 3 places of the typed C: sprite.c:108 LD32(A_SpritePointersList
+    + category); sprite.c:589 LD32(A_SpritePointersList + (key >> 8))). reads do not feed a call: plain u32 table.
+    Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show SpritePointersList
+  result: 'array, 10 entries; reads do not feed a call: plain u32 table'
+- method: data-inspection
   date: '2026-12-11'
   detail: The definition is ten .word entries, each naming another sprite pointer list (battleSpritePtrs, virusBattleSpritePtrs,
     npcSpritePtrs, objSpritePtrs, mugshotSpritePtrs, guiSpritePtrs and so on), so it is a list of lists. Its 40

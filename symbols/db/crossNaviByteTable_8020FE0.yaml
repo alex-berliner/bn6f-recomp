@@ -5,6 +5,12 @@ status: probable
 summary: 'Proposed name: crossNaviByteTable_8020FE0. Per-navi lookup table of bytes used to pick cross
   navi battle values from two alliance indices, with 11 entries per row.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (const, 1 8-bit accesses in 1 places of the typed C: asm00_2.c:3855 LD8(A_crossNaviByteTable_8020FE0
+    + 11 * first + second)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show crossNaviByteTable_8020FE0
+  result: array, 252 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: cross_navi_table_byte returns LD8(A_byte_8020FE0 + 11 * first + second), and battle_getCrossNaviTableByte_8010332

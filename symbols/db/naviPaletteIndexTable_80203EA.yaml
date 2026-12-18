@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: naviPaletteIndexTable_80203EA. Small lookup table that maps a Navi or PET stat
   value to a sprite palette index, also used for the PET status icon index.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (const, 4 8-bit accesses in 4 places of the typed C: asm00_2.c:3247 LD8(A_naviPaletteIndexTable_80203EA
+    + stat); asm31.c:27350 LD8(A_naviPaletteIndexTable_80203EA + naviIndex)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show naviPaletteIndexTable_80203EA
+  result: array, 26 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80BDBC8 and sub_80BE7BC index it with ldrb and pass the result to sprite_setPalette, and

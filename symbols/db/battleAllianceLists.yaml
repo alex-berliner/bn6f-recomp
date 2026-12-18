@@ -9,6 +9,13 @@ details: Holds four pointer-sized entries indexed by Alliance multiplied by four
   writes the result back, so the entries are mutable base addresses or offsets. battle_copyStructsIncludingBattleStats
   initializes the first entry from dword_203F564.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (2 32-bit accesses in 2 places of the typed C: asm00_2.c:1156 LD32(A_battleAllianceLists
+    + alliance * 4); battle_getAllianceList (attempt):7 LD32(A_battleAllianceLists + alliance * sizeof(u32))). Declared
+    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show battleAllianceLists
+  result: array
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/asm00_2.s:1211 — battle_getAllianceList indexes dword_203F7E0 by oBattleObject_Alliance

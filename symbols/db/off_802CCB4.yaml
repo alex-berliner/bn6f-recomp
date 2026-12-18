@@ -6,6 +6,15 @@ status: probable
 summary: 'Launch handlers of the special chips (attack_family 0x15: support, obstacle, trap and PA chips), indexed
   by the chip''s attack_subfamily.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: asm31_80E0F02.c:31446
+    LD32(A_off_802CCB4 + tier * 4)). the first 34 of the 42 words up to the next symbol are Thumb code addresses
+    inside the ROM (the rest is other data); the entry count is that run. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_802CCB4
+  result: jump table, 34 entries; the first 34 of the 42 words up to the next symbol are Thumb code addresses inside
+    the ROM (the rest is other data); the entry count is that run
 - method: assembly-reading
   date: '2026-12-05'
   detail: 'battle_aiPlayerUseChipAction_8017AB4 calls useChipRelated_80127C0, which returns ChipData byte 0xB (attack_family,

@@ -9,6 +9,13 @@ details: palette_copyTableRow_80AA104 copies an eight-byte entry selected by an 
   it into the high byte of the returned word. The buffer contains palette-component bytes rather than
   a scalar count or flag.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a s8 array (2 8-bit accesses in 2 places of the typed C: asm29.c:15761 LDS8(A_paletteCopyWorkBuffer
+    + offset); object_readPaletteWorkByteShifted_80AA134 (attempt):5 LDS8(A_paletteCopyWorkBuffer + offset)). Declared
+    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show paletteCopyWorkBuffer
+  result: array, 8 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/asm29.s:10639 palette_copyTableRow_80AA104 passes byte_20018B0 to CopyBytes as the

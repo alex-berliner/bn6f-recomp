@@ -5,6 +5,15 @@ status: probable
 summary: 'Proposed name: mplayCommandHandlerTable_81C06C0. Jump table of music player track command handlers,
   indexed by the command byte read from a track''s script.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: m4a_plyXcmdDispatch_814FD54
+    (attempt):34 LD32(A_mplayCommandHandlerTable_81C06C0 + (command << 2))). the first 12 of the 140 words up to
+    the next symbol are Thumb code addresses inside the ROM (the rest is other data); the entry count is that run.
+    Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show mplayCommandHandlerTable_81C06C0
+  result: jump table, 12 entries; the first 12 of the 140 words up to the next symbol are Thumb code addresses inside
+    the ROM (the rest is other data); the entry count is that run
 - method: caller-analysis
   date: '2026-12-09'
   detail: m4a_plyXcmdDispatch_814FD54 reads the next command byte from the track script, shifts it left

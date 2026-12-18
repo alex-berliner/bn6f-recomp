@@ -11,6 +11,13 @@ details: Indexed by oBattleObject_Alliance (0..2) shifted left by 2, so it is a 
   counter. Each use is paired with a separate .word table (off_800B948, off_800BBA4) that simply holds
   a pointer to the variable, which is the standard shape for EWRAM cross-reference tables.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (3 32-bit accesses in 2 places of the typed C: object.c:200 ST32(A_eFreezeCounterByAlliance
+    + ((u32)LD8(obj + oBattleObject_Alliance) << 2), 0); object.c:632 ST32(A_eFreezeCounterByAlliance + ((u32)obj->Alliance
+    << 2), 1)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eFreezeCounterByAlliance
+  result: array, 3 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: 'bn6f/asm/object.s:140 — str [r1,r0] with r0 = alliance<<2: clears entry on time-freeze begin;

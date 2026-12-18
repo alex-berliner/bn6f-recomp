@@ -5,6 +5,13 @@ previous_names: []
 status: confirmed
 summary: 'The battle''s shuffled folder: 30 u16 (chip id | code << 9); the hand is the first N.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u16 array (4 16-bit accesses in 1 places of the typed C: asm00_1_800801C.c:5475 ST16(A_eBattleFolder,
+    card); asm00_1_800801C.c:5477 ST16(A_eBattleFolder + (A_word_203CDE8 - 0x203CDB0), card)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eBattleFolder
+  result: array, 28 entries
 - method: runtime
   date: '2026-10-13'
   detail: Writing it changes the drawn hand as predicted.

@@ -6,6 +6,15 @@ status: probable
 summary: 'Per-subfamily attacks of chip action 0x1C (MegaBstr, SandWrm, FireHit, ...: AIAttackJumptable 0x1C = sub_80EC39C),
   indexed by attack_subfamily.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: asm31_80EBE00.c:1808
+    LD32(A_off_80EC3F0 + tier * 4)). the first 7 of the 23 words up to the next symbol are Thumb code addresses
+    inside the ROM (the rest is other data); the entry count is that run. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_80EC3F0
+  result: jump table, 7 entries; the first 7 of the 23 words up to the next symbol are Thumb code addresses inside
+    the ROM (the rest is other data); the entry count is that run
 - method: assembly-reading
   date: '2026-12-05'
   detail: sub_80EC39C loads off_80EC3F0[AIAttackVars_AiDifficultyTier * 4] (the chip's attack_subfamily); it is

@@ -575,6 +575,28 @@ def constants_hint(text: str) -> str:
             + "\n".join(dict.fromkeys(lines[:40])) + "\n")
 
 
+def data_hint(text: str) -> str:
+    """The typed data tables and scalars (cport/include/bn6f_data.h, tools/data_types.py; goal item 7a) this part reads or writes
+    with LD/ST and `A_<label>`: the label becomes a typed array or scalar and the access an index or a name."""
+    import data_types
+    declared = data_types.declared()
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+    used = [n for n in dict.fromkeys(m[1] for m in re.finditer(r"\bA_(\w+)\b", code)) if n in declared]
+    if not used:
+        return ""
+    lines = []
+    for n in used[:20]:
+        d = declared[n]
+        what = f"{'const ' if d.const else ''}{d.ctype} {d.shape}" + (f", {d.count} entries" if d.count else "")
+        use = f"`{n}` (write `{n} = v;`, read `{n}`)" if d.shape == "scalar" else f"`{n}[i]`"
+        lines.append(f"- A_{n} is {what}: use {use}; not LD/ST of A_{n}")
+    return ("Typed data tables and scalars (cport/include/bn6f_data.h, which game.h includes). The part reads these with LD/ST and a label "
+            "address; read and write them by name instead. A table index is an element number: `LD32(A_t + i * 4)` is `t[i]`, "
+            "`LD8(A_t + i)` is `t[i]`, `LD16(A_t + 6)` is `t[3]`. Where the code's index variable is already a byte offset, "
+            "divide it by the element size only where the code guarantees the offset is a multiple of it; otherwise keep the "
+            "offset form (the part then stays at level 2). Do not declare these names again:\n" + "\n".join(lines) + "\n")
+
+
 def idiomatic_prompt(name: str) -> str:
     import north_star
     lifted, address = farm.find_lifted(name)
@@ -592,6 +614,7 @@ def idiomatic_prompt(name: str) -> str:
         offsets += ("Other files call these functions of the part directly: each keeps its name, return and parameter "
                     "types, and is not static (also a toolkit parameter the callers pass: it stays for now, the part stays at level 2):\n" + "\n".join(f"- {p}" for p in kept.values()) + "\n")
     offsets += constants_hint(body)
+    offsets += data_hint(body)
     if re.search(r"TypeAndSpriteOffset|oObjectSprite_|ObjectSprite\b", body):
         # one way to reach the sprite block: rewrites cast object + offset to BattleObject or ObjectSprite by hand
         # and named the byte by the wrong struct (sprite_setSubEntryPaletteBank_800304A, batch 178: FuturePanelY)

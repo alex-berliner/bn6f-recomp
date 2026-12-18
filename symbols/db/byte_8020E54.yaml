@@ -5,6 +5,13 @@ status: hypothesis
 summary: 'Proposed name: overworldEncounterThresholdTable_8020E54. A table of 16-bit values read by index, placed
   right after the overworld encounter class table, probably encounter thresholds or rates.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u16 array (const, 2 16-bit accesses in 1 places of the typed C: asm00_2.c:5030 LD16(A_byte_8020E54
+    + rank * 2 + index * RANK_TABLE_ROW_SIZE); asm00_2.c:5231 LD16(A_byte_8020E54 + tier * 2 + row_offset)). Declared
+    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_8020E54
+  result: array, 198 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: stub_alwaysReturnsFalse_8010D20 computes an index from r4 and r1 (mul, then add r1,r1,r1 to double it)

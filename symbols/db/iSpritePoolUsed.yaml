@@ -7,6 +7,12 @@ status: confirmed
 summary: Number of sprite pool entries used this frame.
 details: u32; queueing refuses entries at 0x80.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (1 32-bit accesses in 1 places of the typed C: start_screen.c:845 ST32(A_iSpritePoolUsed,
+    0)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show iSpritePoolUsed
+  result: scalar
 - method: readable-c
   date: '2026-10-08'
   detail: Established while writing and verifying the readable code that uses it (lockstep-identical).

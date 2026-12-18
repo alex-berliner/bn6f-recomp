@@ -11,6 +11,13 @@ details: The label is an array of per-index u16 best-time records. clearIndexEnt
   read entries as display times; the latter compares this table with unk_20018C0 and chooses the smaller
   time.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u16 array (4 16-bit accesses in 1 places of the typed C: asm03_0_80299B6.c:7904 LD16(A_battleBestTimes
+    + record_offset); asm03_0_80299B6.c:7963 ST16(A_battleBestTimes + offset, time)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show battleBestTimes
+  result: array, 24 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/asm00_1.s:17904 clearIndexEntryPair_800AAFC passes the table to WordFill with a 0x28-byte

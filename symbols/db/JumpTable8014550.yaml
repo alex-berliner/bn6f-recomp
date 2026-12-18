@@ -7,6 +7,14 @@ summary: Jump table of 25 handlers indexed by the player navi's NaviStats.Transf
 details: 'Gregar-only slots (Heat..Charge cross, Gregar beast, their beast forms, Gregar beast over): nullsub_50,
   nullsub_52..nullsub_55 (TF 1-5), sub_80145EC (TF 0xB), battle_grantSuperArmorInvulnerability (TF 0xD-0x11, 0x17).'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 2 32-bit accesses in 2 places of the typed C: asm00_2_8012BA2.c:4750
+    LD32(A_JumpTable8014550 + (alliance << 2)); sub_8014536 (attempt):28 LD32(A_JumpTable8014550 + (transformation
+    << 2))). all 25 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show JumpTable8014550
+  result: jump table, 25 entries; all 25 words are Thumb code addresses inside the ROM
 - method: assembly-reading
   date: '2026-12-05'
   detail: sub_8014536 reads NaviStats+0x2C (Transformation) with GetBattleNaviStatsByte_AllianceFromBattleObject,

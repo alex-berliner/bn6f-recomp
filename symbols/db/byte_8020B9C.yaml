@@ -8,6 +8,12 @@ summary: 'Reward pair offsets per busting level (12 rows of 16, indexed [busting
   16.'
 evidence:
 - method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (const, 1 8-bit accesses in 1 places of the typed C: asm29.c:17780 LD8(A_byte_8020B9C
+    + (param1 << 4) + lookup)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_8020B9C
+  result: array, 192 entries
+- method: data-inspection
   date: '2026-10-13'
   detail: All 192 bytes printed as 16-byte rows; they match the vidsync table exactly.
   reproduce: grep -n -A13 '^byte_8020B9C::' bn6f/data/dat01.s

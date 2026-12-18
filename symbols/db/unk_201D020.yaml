@@ -1,0 +1,20 @@
+name: unk_201D020
+address: '0x0201D020'
+kind: ram
+previous_names: []
+status: probable
+summary: array of u32 read by the typed C (3 accesses of 32 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (3 32-bit accesses in 1 places of the typed C: asm33_81263D0.c:11120 ST32(A_unk_201D020
+    + dst, call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(key, inde; asm33_81263D0.c:11124 ST32(A_unk_201D020
+    + dst, LD32(A_off_812B024 + src))). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the
+    reads.'
+  reproduce: python3 tools/data_types.py show unk_201D020
+  result: array, 64 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

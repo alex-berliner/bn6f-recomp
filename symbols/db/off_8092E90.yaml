@@ -6,6 +6,13 @@ summary: Unidentified 52-byte data block (13 x .word, 1 x macro thumb_func_end, 
   by off_8092E8C
 evidence:
 - method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat26.c:40 LD32(A_off_8092E90
+    + stateOffset)). all 13 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_8092E90
+  result: jump table, 13 entries; all 13 words are Thumb code addresses inside the ROM
+- method: data-inspection
   date: '2026-12-10'
   detail: 'off_8092E90 sits at 0x08092E90 in bn6f/data/dat26.s, 52 bytes up to sub_8092EC4; 13 x .word, 1 x macro
     thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_8092E8C (Proposed name: owPlayerStateHandlerTableRef_8092E8C.

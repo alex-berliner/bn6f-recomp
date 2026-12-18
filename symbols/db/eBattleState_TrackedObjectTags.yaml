@@ -13,6 +13,13 @@ details: 'unk_2022B70 sits inside the 8-byte battle state block at 0x2022B70 tha
   indices 0x7A-0x7F, treating 0 as ''no object this slot''. The 8-byte block''s remaining two bytes are
   unused by the listed sites.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (3 8-bit accesses in 1 places of the typed C: asm36.c:11741 LD8(A_eBattleState_TrackedObjectTags
+    + i); asm36.c:11787 LD8(A_eBattleState_TrackedObjectTags + slot)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eBattleState_TrackedObjectTags
+  result: array, 6 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: asm36.s:13709 sprite_writeBeastOutOamAttr0 — indexed ldrb r0,[r5,r4] loops r4 0..5, skipping

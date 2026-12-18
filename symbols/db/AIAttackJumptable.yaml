@@ -6,6 +6,13 @@ status: probable
 summary: Attack action handlers for actions 0x10..0x5E (word 0 = action 0x10); a chip's action is its attack_family,
   the other actions are enemy and navi attacks.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: asm31_80E0F02.c:28978
+    LD32(A_AIAttackJumptable + table_offset)). all 79 words are Thumb code addresses inside the ROM. Declared in
+    cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show AIAttackJumptable
+  result: jump table, 79 entries; all 79 words are Thumb code addresses inside the ROM
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Root of 352 never-run coverage-target functions: 203 under actions that are some chip''s attack_family

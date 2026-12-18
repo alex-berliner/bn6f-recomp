@@ -10,6 +10,14 @@ details: The label is indexed by connection slot number, scaled by four, and eac
   array of active RFU connection slots, likely one pointer per possible peer connection. Its runtime pointers
   and slot-structure contents are not initialized in the ROM itself.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (8 32-bit accesses in 2 places of the typed C: libs.c:691 ST32(A_rfuConnectionSlots,
+    workArea + RFU_SLOT_STATUS_OFFSET); libs.c:694 ST32(A_rfuConnectionSlots + slot * 4, LD32(A_rfuConnectionSlots
+    + (slot - 1) * 4) + RFU_SLOT_STATUS_). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites
+    the reads.'
+  reproduce: python3 tools/data_types.py show rfuConnectionSlots
+  result: array, 4 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/libs.s:4162 loads the table, indexes it by a slot number scaled by 4, and reads command/status

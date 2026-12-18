@@ -1,0 +1,19 @@
+name: jt_81240A0
+address: '0x081240A0'
+kind: data
+previous_names: []
+status: probable
+summary: Constant jump table (Thumb code addresses) read by the typed C (1 accesses of 32 bits); the type is the
+  shape of the accesses, the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: asm33.c:2398 LD32(A_jt_81240A0
+    + LD8(state_a5 + 2))). all 7 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show jt_81240A0
+  result: jump table, 7 entries; all 7 words are Thumb code addresses inside the ROM
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

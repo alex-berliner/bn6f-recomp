@@ -5,6 +5,13 @@ previous_names: []
 status: confirmed
 summary: 'Mystery data map-group entries: {map group, maps}, ended by 1.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 1 32-bit accesses in 1 places of the typed C: asm28_1.c:978 LD32(A_InternetMysteryDataMapGroupEntries
+    + ((map - 0x80) * 8 + 4))). reads do not feed a call: plain u32 table. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show InternetMysteryDataMapGroupEntries
+  result: 'array, 47 entries; reads do not feed a call: plain u32 table'
 - method: runtime
   date: '2026-10-13'
   detail: The sync driver walks it to find the mystery data of a map.

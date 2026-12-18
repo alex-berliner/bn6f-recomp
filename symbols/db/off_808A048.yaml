@@ -5,6 +5,13 @@ status: hypothesis
 summary: 'Proposed name: cutsceneObjectStateHandlerTable_808A048. Jump table of three handler routines for a cutscene
   object. The object''s state byte picks which handler runs.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat23.c:364 LD32(A_off_808A048
+    + (u32)state * 4)). all 3 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_808A048
+  result: jump table, 3 entries; all 3 words are Thumb code addresses inside the ROM
 - method: caller-analysis
   date: '2026-12-09'
   detail: dispatch_808A028 reads the object's first byte, shifts it by two, and loads the handler from this table.

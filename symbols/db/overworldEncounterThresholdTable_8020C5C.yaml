@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: overworldEncounterThresholdTable_8020C5C. Byte table of random encounter thresholds,
   indexed by step bucket and encounter class, used to decide whether an overworld encounter starts.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (const, 1 8-bit accesses in 1 places of the typed C: asm29.c:16617 LD8(A_overworldEncounterThresholdTable_8020C5C
+    + (step_bucket << 3) + effective_class)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites
+    the reads.'
+  reproduce: python3 tools/data_types.py show overworldEncounterThresholdTable_8020C5C
+  result: array, 136 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: try_encounter reads LD8(A_byte_8020C5C + (step_bucket << 3) + effective_class), so the table

@@ -5,6 +5,12 @@ status: probable
 summary: 'Proposed name: mplayGateTimeTable. Table of note gate times, indexed by the music player clock
   index, that sets how long a track''s note stays on.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (const, 1 8-bit accesses in 1 places of the typed C: libs.c:2876 LD8(A_mplayGateTimeTable
+    + clockIndex)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show mplayGateTimeTable
+  result: array, 52 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: play_note writes LD8(A_byte_81C068C + clockIndex) into track + 4 with the comment gate time,

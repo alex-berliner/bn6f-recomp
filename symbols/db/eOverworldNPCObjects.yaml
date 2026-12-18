@@ -6,6 +6,13 @@ status: probable
 summary: '16 overworld NPC objects of 0xD8 bytes: active = header bit 0, X +0x24, Y +0x28 (as include/structs/OverworldNPCObject.inc
   says).'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (6 32-bit accesses in 2 places of the typed C: asm29.c:16240 LD32(A_eOverworldNPCObjects
+    + 0x24); asm29.c:16241 LD32(A_eOverworldNPCObjects + 0x28)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eOverworldNPCObjects
+  result: array
 - method: runtime
   date: '2026-10-13'
   detail: 'One-off emulator probe: listing the active objects and their X/Y every 20 frames matched the NPCs on

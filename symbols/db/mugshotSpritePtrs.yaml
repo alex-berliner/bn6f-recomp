@@ -6,6 +6,13 @@ summary: A table of word pointers to mugshot sprite data, indexed by mugshot num
   so on).
 evidence:
 - method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 1 32-bit accesses in 1 places of the typed C: spriteLoadMugshot_800275A
+    (attempt):20 LD32(A_mugshotSpritePtrs + (mugshot_index << 2))). reads do not feed a call: plain u32 table. Declared
+    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show mugshotSpritePtrs
+  result: 'array, 97 entries; reads do not feed a call: plain u32 table'
+- method: data-inspection
   date: '2026-12-11'
   detail: The body is a list of .word entries that point to named mugshot symbols (mugshotLan, mugshotMayl, mugshotDex
     and so on) and to raw sprite symbols, one per index starting at 0x0.

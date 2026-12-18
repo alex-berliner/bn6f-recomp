@@ -5,6 +5,13 @@ previous_names: []
 status: confirmed
 summary: Secondary RNG state (u32), same step as ePrimaryRngSeed; drives the folder shuffle and the Run roll.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (8 32-bit accesses in 3 places of the typed C: asm00_0.c:2774 LD32(A_eSecondaryRngSeed);
+    asm00_0.c:2779 ST32(A_eSecondaryRngSeed, new_seed)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eSecondaryRngSeed
+  result: scalar
 - method: runtime
   date: '2026-10-13'
   detail: 'The sync driver''s SECONDARY fixes change the folder shuffle and Run outcome as predicted (vidsync: a

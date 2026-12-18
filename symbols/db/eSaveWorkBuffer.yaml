@@ -10,6 +10,13 @@ details: EWRAM buffer of exactly 0x80 bytes. rng_FillSeedBuffer_803FAEE fills it
   and copies the buffer to the Game Pak backup slot. The 0x80-byte size matches a Game Pak SRAM page used
   by the save library.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (3 32-bit accesses in 2 places of the typed C: asm03_1_1.c:5834 ST32(A_eSaveWorkBuffer
+    + offset, random); asm03_1_1.c:5856 ST32(A_eSaveWorkBuffer, buffer_ptr)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eSaveWorkBuffer
+  result: array, 32 entries
 - method: caller-analysis
   date: '2026-10-20'
   detail: rng_FillSeedBuffer_803FAEE stores 32 random u32s into it (asm03_1_1.s:14843); save_CommitWorkBufferToGamePak_803FB04

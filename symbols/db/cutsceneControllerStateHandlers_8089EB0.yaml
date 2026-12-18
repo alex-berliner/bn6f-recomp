@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: cutsceneControllerStateHandlers_8089EB0. Jump table of three handler routines.
   A cutscene controller picks one by its current state byte.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat23.c:48 LD32(A_cutsceneControllerStateHandlers_8089EB0
+    + state * 4)). all 3 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show cutsceneControllerStateHandlers_8089EB0
+  result: jump table, 3 entries; all 3 words are Thumb code addresses inside the ROM
 - method: caller-analysis
   date: '2026-12-09'
   detail: dispatch_8089E90 loads the controller's first byte, shifts it by two, and reads the handler

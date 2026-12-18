@@ -1,0 +1,19 @@
+name: reqBBS_eRequestEntriesIDs
+address: '0x02023A00'
+kind: ram
+previous_names: []
+status: probable
+summary: array of u8 read by the typed C (13 accesses of 8 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (13 8-bit accesses in 3 places of the typed C: reqBBS.c:474 LD8(A_reqBBS_eRequestEntriesIDs
+    + entryIndex); reqBBS.c:584 LD8(A_reqBBS_eRequestEntriesIDs + entry_index)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show reqBBS_eRequestEntriesIDs
+  result: array, 416 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

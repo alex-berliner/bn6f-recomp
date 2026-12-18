@@ -5,6 +5,14 @@ status: probable
 summary: The folder-name text table, a list of text script strings such as LanFldr and ExpoFldr.
 evidence:
 - method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u16 array (const, 2 16-bit accesses in 2 places of the typed C: asm32_811CAEC.c:6861 LD16(A_TextScriptFolderNames
+    + (folderIndex << 1)); chatbox_initFolderNameDisplayBuffer_81202FC (attempt):57 LD16(A_TextScriptFolderNames
+    + folderIndex * TILE_ENTRY_SIZE)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the
+    reads.'
+  reproduce: python3 tools/data_types.py show TextScriptFolderNames
+  result: array, 11 entries
+- method: data-inspection
   date: '2026-12-11'
   detail: The definition is a text_archive_start block with def_text_script entries and .string values such as LanFldr@
     and ExpoFldr@.

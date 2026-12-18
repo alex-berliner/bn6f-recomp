@@ -5,6 +5,13 @@ previous_names: []
 status: probable
 summary: Per-boot random key bytes (0x200) for the eKeyItems anti-tamper check (unk_2004A8C).
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (2 8-bit accesses in 1 places of the typed C: asm00_1_8005C04.c:2558 LD8(A_byte_20004E0
+    + index); asm00_1_8005C04.c:2583 LD8(A_byte_20004E0 + index)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_20004E0
+  result: array, 400 entries
 - method: runtime
   date: '2026-10-20'
   detail: Check byte = key ^ 0x6F for owned items, ~key for never-received ones, at fix_0013.

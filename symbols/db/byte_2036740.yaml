@@ -1,0 +1,19 @@
+name: byte_2036740
+address: '0x02036740'
+kind: ram
+previous_names: []
+status: probable
+summary: array of u8 read by the typed C (3 accesses of 8 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (3 8-bit accesses in 2 places of the typed C: asm31_80C6CE4.c:94604 ST8(A_byte_2036740,
+    1); object.c:1233 ST8(A_byte_2036740 + 2 + 2 * i, 0)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_2036740
+  result: array, 2 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

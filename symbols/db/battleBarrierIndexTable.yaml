@@ -5,6 +5,12 @@ status: probable
 summary: 'Proposed name: battleBarrierIndexTable. Lookup table that maps a barrier type to a barrier index
   stored on the collision data.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (const, 1 8-bit accesses in 1 places of the typed C: asm00_2_801728E.c:4707 LD8(A_battleBarrierIndexTable
+    + barrier_type)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show battleBarrierIndexTable
+  result: array, 16 entries
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_installBarrier loads a byte from this table using the barrier type as the index and stores

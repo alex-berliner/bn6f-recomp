@@ -11,6 +11,13 @@ details: 'sub_80F2354 indexes four tables by AIIndex * 4: actions off_80F2410, t
   argument), off_80F2474 and off_80F25A0. The vidsync navi-name mapping (guess: sprite category - 0x2E) came from
   fam.py over the game''s name tables.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 1 32-bit accesses in 1 places of the typed C: asm31_80EBE00.c:21497 LD32(A_off_80F23AC
+    + offset)). reads do not feed a call: plain u32 table. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_80F23AC
+  result: 'array, 25 entries; reads do not feed a call: plain u32 table'
 - method: assembly-reading
   date: '2026-10-13'
   detail: The dispatch in sub_80F2354 and the table labels read directly.

@@ -5,6 +5,14 @@ status: probable
 summary: 'Proposed name: fourDigitGlyphGfxTable_801FD90. Table of pointers to the digit glyph graphics,
   indexed by a nibble of a packed number, used to draw four-digit numbers.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 2 32-bit accesses in 2 places of the typed C: asm00_2_801B9E6.c:7982 LD32(A_fourDigitGlyphGfxTable_801FD90
+    + (packed_digits & 0xF) * 4); chip_queueFourDigitGlyphTransfers_801EA34 (attempt):24 LD32(A_fourDigitGlyphGfxTable_801FD90
+    + (packed_digits & DIGIT_NIBBLE_MASK) * GLYPH_TABLE_ENTRY_SIZE). reads do not feed a call: plain u32 table.
+    Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show fourDigitGlyphGfxTable_801FD90
+  result: 'array, 12 entries; reads do not feed a call: plain u32 table'
 - method: caller-analysis
   date: '2026-12-09'
   detail: queue_four_digit_gfx reads one entry per digit with LD32(A_off_801FD90 + (packed_digits & 0xF)

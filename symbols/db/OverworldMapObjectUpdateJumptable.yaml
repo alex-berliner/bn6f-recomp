@@ -6,6 +6,16 @@ previous_names:
 status: probable
 summary: 'Overworld map object update jumptable: one routine per object type (header byte 1).'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 2 32-bit accesses in 2 places of the typed C: asm00_1.c:2876 LD32(A_OverworldMapObjectUpdateJumptable
+    + type_offset); TryUpdateEachOverworldMapObject_80048D2 (attempt):64 LD32(A_OverworldMapObjectUpdateJumptable
+    + type_offset)). the first 21 of the 47 words up to the next symbol are Thumb code addresses inside the ROM
+    (the rest is other data); the entry count is that run. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show OverworldMapObjectUpdateJumptable
+  result: jump table, 21 entries; the first 21 of the 47 words up to the next symbol are Thumb code addresses inside
+    the ROM (the rest is other data); the entry count is that run
 - method: assembly-reading
   date: '2026-10-13'
   detail: TryUpdateEachOverworldMapObject_80048D2 loads this table and, for each active object, calls entry [header

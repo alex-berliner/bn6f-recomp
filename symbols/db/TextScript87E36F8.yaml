@@ -5,6 +5,13 @@ status: probable
 summary: A chatbox text script archive of halfword script indexes and records, used for tutorial and network scripts.
 evidence:
 - method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u16 array (const, 2 16-bit accesses in 2 places of the typed C: asm03_1_1.c:2013 LD16(A_TextScript87E36F8
+    + (scriptIndex << 1)); chatbox_buildTextRecordTable_803BEC0 (attempt):14 LD16(A_TextScript87E36F8 + (scriptIndex
+    << 1))). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show TextScript87E36F8
+  result: array, 1796 entries
+- method: data-inspection
   date: '2026-12-11'
   detail: The block is about 3592 bytes of halfword entries in a text script layout, with values that look like
     script indexes or offsets.

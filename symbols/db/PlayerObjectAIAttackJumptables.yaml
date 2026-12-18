@@ -6,6 +6,13 @@ status: probable
 summary: 'MegaMan''s (player object) attack-action tables, indexed by NaviStats.NaviIndex (byte 0x29, copied to
   AIData.AIIndex): 0 MegaMan, then one table per form.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 1 32-bit accesses in 1 places of the typed C: asm31_80E0F02.c:28143 LD32(A_PlayerObjectAIAttackJumptables
+    + tableOffset)). reads do not feed a call: plain u32 table. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show PlayerObjectAIAttackJumptables
+  result: 'array, 25 entries; reads do not feed a call: plain u32 table'
 - method: assembly-reading
   date: '2026-12-05'
   detail: 'playerObject_update_80EA484 indexes it by AIData.AIIndex, which battle_initNaviFromStats sets from NaviStats

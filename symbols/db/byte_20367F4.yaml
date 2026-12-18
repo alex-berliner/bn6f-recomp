@@ -1,0 +1,19 @@
+name: byte_20367F4
+address: '0x020367F4'
+kind: ram
+previous_names: []
+status: probable
+summary: u8 scalar read by the typed C (4 accesses of 8 bits); the type is the shape of the accesses, the meaning
+  is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u8 scalar (4 8-bit accesses in 3 places of the typed C: asm00_2_8012BA2.c:5148 ST8(A_byte_20367F4,
+    1); asm00_2_8012BA2.c:5185 LD8(A_byte_20367F4)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show byte_20367F4
+  result: scalar
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

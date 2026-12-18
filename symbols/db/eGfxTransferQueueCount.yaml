@@ -8,6 +8,13 @@ details: Lives in EWRAM at 0x0200AC1C. clearWord_e200AC1C zero-initializes it. Q
   counter for pending GFX transfers. ProcessGFXTransferQueue iterates from the current count down to zero,
   draining queued transfers stored at fiveWordArr200B4B0.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (7 32-bit accesses in 3 places of the typed C: asm00_0.c:930 ST32(A_eGfxTransferQueueCount,
+    0); asm00_0.c:988 LD32(A_eGfxTransferQueueCount)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eGfxTransferQueueCount
+  result: scalar
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/asm00_0.s:915 clearWord_e200AC1C writes 0 via str [r0]; bn6f/asm/asm00_0.s:927 ProcessGFXTransferQueue

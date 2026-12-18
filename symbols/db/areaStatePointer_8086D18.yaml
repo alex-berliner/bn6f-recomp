@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: areaStatePointer_8086D18. Pointer word that leads to the shared area state block
   at unk_2011A90, used by map object spawning and Beast SP code.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (const, 4 32-bit accesses in 2 places of the typed C: asm22.c:32 LD32(A_areaStatePointer_8086D18);
+    asm22.c:94 LD32(A_areaStatePointer_8086D18)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites
+    the reads.'
+  reproduce: python3 tools/data_types.py show areaStatePointer_8086D18
+  result: scalar
 - method: caller-analysis
   date: '2026-12-09'
   detail: reset_area_state and spawn_object_swarm both load this word and read the state block pointer

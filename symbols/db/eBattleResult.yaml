@@ -11,6 +11,13 @@ details: It lives in EWRAM at 0x0200F3B0 and is only written by battle_finishBat
   in the table that the dispatcher jumps through, so it acts as a stamped battle-result code for the following
   state.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (2 32-bit accesses in 1 places of the typed C: asm00_1_8005C04.c:4211 ST32(A_eBattleResult,
+    0xEE); asm00_1_8005C04.c:4235 ST32(A_eBattleResult, 0xFF)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show eBattleResult
+  result: scalar
 - method: caller-analysis
   date: '2026-10-20'
   detail: asm00_1.s:10031 writes 0xFF to dword_200F3B0 after eStruct203F7D8_getUnk01 returns 4 (the comm-failure

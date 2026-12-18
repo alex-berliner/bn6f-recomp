@@ -9,6 +9,13 @@ details: This EWRAM cell holds a pointer whose target is repeatedly accessed as 
   setters, serial initialization, RFU stop handling, and RFU game-data configuration all use it; the shown
   code does not establish where the pointer itself is allocated or initialized.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (10 32-bit accesses in 5 places of the typed C: libs.c:1142 ST32(A_pSTWIWork,
+    work); libs.c:1215 LD32(A_pSTWIWork)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites
+    the reads.'
+  reproduce: python3 tools/data_types.py show pSTWIWork
+  result: scalar
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/libs.s:17849 — STWI_init_timer reads the pointer and writes the timer-index field at

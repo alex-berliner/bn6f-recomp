@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: gfxAnimStagePtrsB_8084054. Table of five pointers, one per animation stage, to
   the second GFX animation loaded at each stage, parallel to gfxAnimStagePtrsA.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 2 32-bit accesses in 1 places of the typed C: dat21.c:907 LD32(A_gfxAnimStagePtrsB_8084054
+    + stage * 4); dat21.c:954 LD32(A_gfxAnimStagePtrsB_8084054 + table_offset)). reads do not feed a call: plain
+    u32 table. Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show gfxAnimStagePtrsB_8084054
+  result: 'array, 5 entries; reads do not feed a call: plain u32 table'
 - method: caller-analysis
   date: '2026-12-09'
   detail: step_staged_gfx_anim loads two GFX animations per stage, and this table is indexed by the same

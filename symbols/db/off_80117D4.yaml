@@ -6,6 +6,13 @@ status: probable
 summary: Init handlers of the B-button and power attacks (charged shots, cross/beast specials, navi bonus attacks),
   indexed by attack id.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 5 32-bit accesses in 2 places of the typed C: asm00_2.c:7190 LD32(A_off_80117D4
+    + tableOffset); asm00_2.c:7222 LD32(A_off_80117D4 + tableOffset)). all 148 words are Thumb code addresses inside
+    the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_80117D4
+  result: jump table, 148 entries; all 148 words are Thumb code addresses inside the ROM
 - method: caller-analysis
   date: '2026-12-05'
   detail: Root of 105 never-run coverage-target functions, one per attack id (each entry a small init function).

@@ -5,6 +5,13 @@ status: probable
 summary: 'Proposed name: owPlayerStatePtr_808F5D4. Pointer to the overworld player state block, which
   also serves as the target record for player movement and the bus-ride sequence.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (const, 13 32-bit accesses in 5 places of the typed C: asm25.c:321 LD32(A_owPlayerStatePtr_808F5D4);
+    asm25.c:480 LD32(A_owPlayerStatePtr_808F5D4)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites
+    the reads.'
+  reproduce: python3 tools/data_types.py show owPlayerStatePtr_808F5D4
+  result: scalar
 - method: caller-analysis
   date: '2026-12-09'
   detail: owPlayer_stepOnce_808FD1C reads the facing byte at struct +0x17, ow_endEventResetPlayer clears

@@ -6,6 +6,13 @@ status: probable
 summary: 'PET main menu state: +4 the selected entry while a submenu opens (3 opened NaviCust in the run, 4 E-Mail);
   +0x0A..+0x0F cursor/animation bytes.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (8 8-bit accesses in 4 places of the typed C: asm00_1.c:4825 LD8(A_ePETMenuData +
+    (A_byte_200DF28 - 0x200DF20)); asm00_1.c:4826 ST8(A_ePETMenuData + (A_byte_200DF28 - 0x200DF20), 1)). Declared
+    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show ePETMenuData
+  result: array, 4 entries
 - method: runtime
   date: '2026-10-13'
   detail: 'One-off emulator probe: +4 is the entry that opens; pet_initMenu_811EC10 zeroes 0x18 bytes here, so nothing

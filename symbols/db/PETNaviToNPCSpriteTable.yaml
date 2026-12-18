@@ -1,0 +1,19 @@
+name: PETNaviToNPCSpriteTable
+address: '0x0809D328'
+kind: data
+previous_names: []
+status: probable
+summary: Constant array of u8 read by the typed C (4 accesses of 8 bits); the type is the shape of the accesses,
+  the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u8 array (const, 4 8-bit accesses in 4 places of the typed C: asm29.c:4119 LD8(A_PETNaviToNPCSpriteTable
+    + navi); npc.c:1475 LD8(A_PETNaviToNPCSpriteTable + navi)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show PETNaviToNPCSpriteTable
+  result: array, 12 entries
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)

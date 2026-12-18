@@ -14,6 +14,13 @@ details: 'During a battle intro the seed is snapshotted into dword_203CBE4 at ba
   has no RNG calls; movement is scripted). With the same restored seed, same folder and same inputs the whole battle
   replays deterministically, AI and drops included.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (12 32-bit accesses in 5 places of the typed C: asm00_0.c:2652 ST32(A_ePrimaryRngSeed,
+    0xA338244Fu); asm00_0.c:2678 LD32(A_ePrimaryRngSeed)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show ePrimaryRngSeed
+  result: scalar
 - method: runtime
   date: '2026-10-13'
   detail: 'The sync driver writes it in almost every luck fix; the game''s next random decisions then follow the

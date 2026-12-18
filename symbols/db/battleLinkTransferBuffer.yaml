@@ -11,6 +11,13 @@ details: This label starts a 32-word transfer-buffer region that is cleared with
   with link-sync identification data. The address is also passed as the start of the 0x200-byte buffer
   to ZeroFillByEightWords.
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (4 32-bit accesses in 3 places of the typed C: asm00_1_800801C.c:8631 ST32(A_battleLinkTransferBuffer,
+    0); asm00_1_800801C.c:8654 LD32(A_battleLinkTransferBuffer)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show battleLinkTransferBuffer
+  result: scalar
 - method: caller-analysis
   date: '2026-10-20'
   detail: bn6f/asm/asm00_1.s:19267 battle_resetLinkSyncFlags_800B460 clears this slot and the slot at

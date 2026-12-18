@@ -6,6 +6,13 @@ status: probable
 summary: 'Per-battle-mode frame handlers of battle_update_8007A44, indexed by GetBattleMode (mode 6: sub_800961C,
   the Virus Battle machine; 7, 9 have their own).'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: asm00_1_8005C04.c:4948
+    LD32(A_off_8007B50 + (mode << 2))). all 12 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_8007B50
+  result: jump table, 12 entries; all 12 words are Thumb code addresses inside the ROM
 - method: assembly-reading
   date: '2026-12-05'
   detail: 'battle_update_8007A44: bl GetBattleMode; lsl r0, #2; ldr r1, =off_8007B50; ldr r0, [r1,r0]; bx. All 72

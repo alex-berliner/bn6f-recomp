@@ -1,0 +1,19 @@
+name: off_81160E0
+address: '0x081160E0'
+kind: data
+previous_names: []
+status: probable
+summary: Constant array of u32 read by the typed C (2 accesses of 32 bits); the type is the shape of the accesses,
+  the meaning is not named yet.
+evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 2 32-bit accesses in 2 places of the typed C: asm32.c:21528 LD32(A_off_81160E0
+    + patternIndex * 4); sub_811606A (attempt):44 LD32(A_off_81160E0 + patternIndex * sizeof(u32))). reads do not
+    feed a call: plain u32 table. Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_81160E0
+  result: 'array, 6 entries; reads do not feed a call: plain u32 table'
+open_questions:
+- what the elements mean (name the label and its elements)
+sources:
+- tools/data_types.py (2026-12-18, goal item 7a)
