@@ -83120,7 +83120,9 @@ Next t3_0xb9_80DC4FC(void) {
 
 /* ── sub_80DC588 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80DC5DA_result;
+typedef struct {
+    u32 spawn_out1, spawn_out2, spawn_out3, spawn_out4, spawn_out5, spawn_out6, spawn_out7;
+} call_sub_80DC5DA_result;
 /* register form: generated wrapper: battleObject_spawnDimmingRegionOnPanel_80DC5DA has no typed C interface yet */
 static inline call_sub_80DC5DA_result call_sub_80DC5DA(u32 r5) {
     R5 = r5;
@@ -83128,7 +83130,11 @@ static inline call_sub_80DC5DA_result call_sub_80DC5DA(u32 r5) {
     return (call_sub_80DC5DA_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_80DC588;
+typedef struct {
+    u32 engine_out1, engine_out2, engine_out3, engine_out4, engine_out5, engine_out6, engine_out7;
+    u32 toolkit;
+    bool carry, overflow;
+} call_PlaySoundEffect_result_sub_80DC588;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_80DC588 call_PlaySoundEffect_sub_80DC588(u32 r0, u32 r2) {
     R0 = r0;
@@ -83143,49 +83149,55 @@ enum {
     SOUND_OBJECT_APPEAR = 0x181,
 };
 
+/* Bit patterns of the most negative and most positive s32 values, and of -1 as a u32. */
+#define INT32_MIN_BITS   0x80000000u
+#define INT32_MAX_BITS   0x7FFFFFFFu
+#define UNSIGNED_MINUS_ONE 0xFFFFFFFFu
+
 typedef struct {
-    u32 r0;             /* value left in r0; N and Z follow it */
-    u32 cmp_a, cmp_b;   /* a compare of these gives the C and V flags to leave */
+    u32 result_value;   /* the value the update returns; N and Z follow it */
+    u32 cmp_a, cmp_b;   /* a compare of these gives the carry and overflow flags to leave */
 } ObjectUpdateResult_sub_80DC588;
 
 /* Operands whose compare (a - b) produces the given carry and overflow flags,
- * used to hand PlaySoundEffect's C and V through to the caller. */
-static void compare_operands_for(bool carry, bool overflow, ObjectUpdateResult_sub_80DC588 *result) {
+ * used to hand PlaySoundEffect's carry and overflow through to the caller. */
+void compare_operands_for(bool carry, bool overflow, ObjectUpdateResult_sub_80DC588 *result) {
     if (carry) {
-        result->cmp_a = overflow ? 0x80000000u : 1;
+        result->cmp_a = overflow ? INT32_MIN_BITS : 1;
         result->cmp_b = overflow ? 1 : 0;
     } else {
-        result->cmp_a = overflow ? 0x7FFFFFFFu : 0;
-        result->cmp_b = overflow ? 0xFFFFFFFFu : 1;
+        result->cmp_a = overflow ? INT32_MAX_BITS : 0;
+        result->cmp_b = overflow ? UNSIGNED_MINUS_ONE : 1;
     }
 }
 
 /* First frame: set the object up, play its sound and start the timer.
- * Later frames: count the timer down and destroy the object when it runs out. */
-static ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * Later frames: count the timer down and destroy the object when it runs out.
+ * object_addr is the object's address for the calls; object is the same object. */
+static ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588(u32 object_addr, BattleObject *object) {
     ObjectUpdateResult_sub_80DC588 result;
 
     if (object->CurPhase == 0) {
         object->CurPhase = PHASE_WAIT;
 
         call_sub_80DC5DA_result setup = call_sub_80DC5DA(object_addr);
-        call_PlaySoundEffect_result_sub_80DC588 sound = call_PlaySoundEffect_sub_80DC588(SOUND_OBJECT_APPEAR, setup.r2);
+        call_PlaySoundEffect_result_sub_80DC588 sound =
+            call_PlaySoundEffect_sub_80DC588(SOUND_OBJECT_APPEAR, setup.spawn_out2);
 
         object->Timer = LIFETIME_FRAMES;
-        result.r0 = LIFETIME_FRAMES;
-        compare_operands_for(sound.c, sound.v, &result);
+        result.result_value = LIFETIME_FRAMES;
+        compare_operands_for(sound.carry, sound.overflow, &result);
     } else {
         u32 timer = object->Timer;
 
-        result.r0 = timer - 1;
+        result.result_value = timer - 1;
         result.cmp_a = timer;
         result.cmp_b = 1;
-        object->Timer = result.r0;
+        object->Timer = result.result_value;
 
-        if ((s32)result.r0 <= 0) {
-            result.r0 = CUR_STATE_DESTROY;
-            object->CurStateActionPhaseAndPhaseInitialized = result.r0;
+        if ((s32)result.result_value <= 0) {
+            result.result_value = CUR_STATE_DESTROY;
+            object->CurStateActionPhaseAndPhaseInitialized = result.result_value;
         }
     }
     return result;
@@ -83193,8 +83205,9 @@ static ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588(u32 object
 
 /* sub_80DC588(r5 = battle object) */
 Next sub_80DC588(void) {
-    ObjectUpdateResult_sub_80DC588 result = update_timed_object_sub_80DC588(R5);
-    R0 = result.r0;
+    ObjectUpdateResult_sub_80DC588 result =
+        update_timed_object_sub_80DC588(R5, G(BattleObject, R5));
+    R0 = result.result_value;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
