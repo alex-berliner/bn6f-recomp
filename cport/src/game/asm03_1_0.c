@@ -802,11 +802,11 @@ static inline call_PlaySoundEffect_result_updateChipSlotGfx_8033C68 call_PlaySou
  * obj+7 is a countdown; when it runs out, the slot plays its sound and resets to 0x60. */
 static void update_chip_slot_gfx(u32 obj) {
     u32 frame = LD8(obj + 6);
-    u32 src = LD32(A_off_8033D2C + (frame << 2));
+    u32 src = off_8033D2C[frame];
     call_QueueWordAlignedGFXTransfer_updateChipSlotGfx_8033C68(src, 0x6017400, 0x100);
 
     frame = LD8(obj + 6);
-    call_gfxTransfer_8033DA0(LD8(A_byte_8033CC4 + frame));
+    call_gfxTransfer_8033DA0(byte_8033CC4[frame]);
 
     /* Advance to the next frame, wrapping after 18 frames. */
     frame = LD8(obj + 6) + 1;
@@ -2212,9 +2212,10 @@ typedef struct {
     u32 r8, r9, r10, r11, r12;
 } MapEnterRegs;
 
-static MapEnterRegs beginEnterMapOnWarpStep4(u32 toolkit, u32 r4, u32 r6) {
+static MapEnterRegs beginEnterMapOnWarpStep4(u32 toolkit_addr, u32 r4, u32 r6) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Advance the main jumptable to step 4 */
-    u32 jumptableIndexPtr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 jumptableIndexPtr = toolkit->MainJumptableIndexPtr;
     ST8(jumptableIndexPtr, 4);
 
     /* Clear VRAM and the GFX buffers */
@@ -2222,13 +2223,13 @@ static MapEnterRegs beginEnterMapOnWarpStep4(u32 toolkit, u32 r4, u32 r6) {
     call_ZeroFillGFX30025c0_map_beginEnterMapOnWarpStep4_80342EC();
 
     /* Set the enter-map fade parameters */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(gameState + oGameState_EnterMapFadeParam1, 0);
-    ST8(gameState + oGameState_EnterMapFadeParam2, 0x10);
+    GameState *gameState = toolkit->GameStatePtr;
+    gameState->EnterMapFadeParam1 = 0;
+    gameState->EnterMapFadeParam2 = 0x10;
 
     /* Trigger the warp, then run the section setup with its results */
     call_map_triggerEnterMapOnWarp_8005C04_result warp =
-        call_map_triggerEnterMapOnWarp_8005C04(r4, r6, toolkit);
+        call_map_triggerEnterMapOnWarp_8005C04(r4, r6, toolkit_addr);
     call_endOfSection_NaviSetup_80340F6_result navi =
         call_endOfSection_NaviSetup_80340F6(warp.r4, warp.r5, warp.r6, warp.r7,
                                             warp.r8, warp.r9, warp.r11, warp.r12);
@@ -2281,7 +2282,7 @@ static void jack_in_animation_gfx(u32 obj) {
     call_decompAndCopyData(A_initRefs_8034338);
 
     ST8(obj + 3, 0);                            /* obj+3 = 0 */
-    ST16(obj + 6, LD32(A_off_8034400 + 8));     /* obj+6 = dword_8034408 */
+    ST16(obj + 6, off_8034400.unk_08);     /* obj+6 = dword_8034408 */
 
     call_sub_8046664(A_off_8034400);
     call_sub_80465A0(A_byte_8034370);

@@ -375,7 +375,7 @@ static u32 call_action_handler(u32 handler, u32 action, u32 r5_in) {
 static void submenu_dispatchByCurAction(u32 r5) {
     /* Byte at r5+9 is the current submenu action; it indexes the handler table. */
     u8 action = LD8(r5 + 9);
-    u32 handler = LD32(A_off_81196DC + action);
+    u32 handler = off_81196DC[action / sizeof(*off_81196DC)];
 
     r5 = call_action_handler(handler, action, r5);
     call_sprite_setUnk0x2cFromLoader_81198E8(r5);
@@ -1692,8 +1692,8 @@ static u32 navi_stats_row(void) {
 static navi_stats_pair navi_stats_lookup(void) {
     u32 offset = navi_stats_row() << 2;
     navi_stats_pair pair;
-    pair.r0 = LDS16(A_byte_8119CCC + offset);
-    pair.r1 = LDS16(A_byte_8119CCC + offset + 2);
+    pair.r0 = byte_8119CCC[offset / sizeof(*byte_8119CCC)];
+    pair.r1 = byte_8119CCC[offset / sizeof(*byte_8119CCC) + 1];
     return pair;
 }
 
@@ -1974,8 +1974,8 @@ static ChipDescRegs draw_chip_description(u32 r4, u32 menu, u32 r6, u32 r7, u32 
     /* Clear the chip description tile area */
     {
         u32 offset = (chipId - 0x140) * 5 + LD8(menu + 0xC);
-        u32 dest = LD32(A_off_8119FF0 + slot);
-        tileBase = (LD32(LD32(A_off_8119FD0 + slot)) << 5) + A_vObjectTiles;
+        u32 dest = off_8119FF0[slot / sizeof(*off_8119FF0)];
+        tileBase = (LD32(off_8119FD0[slot / sizeof(*off_8119FD0)]) << 5) + A_vObjectTiles;
         call_renderTextGfx_8045F8C_menu_drawChipDescription(A_chipDescClearTileBuffer, offset, dest, tileBase,
                                    9, 5, A_dword_86B7AE0, 0);
     }
@@ -1984,8 +1984,8 @@ static ChipDescRegs draw_chip_description(u32 r4, u32 menu, u32 r6, u32 r7, u32 
     textScript = (chipId > 0xFF) ? A_TextScriptChipDesc1
                                       : A_TextScriptChipDescriptions0;
     {
-        u32 dest = LD32(A_off_8119FE8 + slot);
-        tileBase = (LD32(LD32(A_off_8119FD0 + slot) + 8) << 5) + A_vObjectTiles;
+        u32 dest = off_8119FE8[slot / sizeof(*off_8119FE8)];
+        tileBase = (LD32(off_8119FD0[slot / sizeof(*off_8119FD0)] + 8) << 5) + A_vObjectTiles;
         call_renderTextGfx_8045F8C_result_menu_drawChipDescription res =
             call_renderTextGfx_8045F8C_menu_drawChipDescription(textScript, chipId & 0xFF, dest, tileBase,
                                        9, 4, A_textFontGlyphTiles_86A5D60, 0);
@@ -2341,7 +2341,7 @@ static u32 object_runUpdateDispatch(u32 obj) {
     /* The handler index is a byte at object offset 9, used as a raw
      * byte offset into the table (not scaled by 4). */
     u32 handler_index = LD8(obj + 9);
-    u32 handler = LD32(A_off_811A1AC + handler_index);
+    u32 handler = off_811A1AC[handler_index / sizeof(*off_811A1AC)];
 
     obj = call_submenu_handler(handler, obj);
     obj = call_object_updateSpriteUnk0x2cFromMenuState_811A29C(obj).r5;
@@ -2433,7 +2433,7 @@ static struct ChipPreviewResult chip_preview(u32 menu, u32 r4_in, u32 r6_in) {
 
     u32 chip_ptr = get_chip_ptr(chip_idx);
     u8  raw_pal  = LD8(chip_ptr + oChipData_Palette);
-    u8  mapped   = LD8(A_byte_811A1E0 + raw_pal);
+    u8  mapped   = byte_811A1E0[raw_pal];
 
     /* Load remap table address into r1 (preserved by sprite_setPalette). */
     res.r1 = A_byte_811A1E0;
@@ -2668,7 +2668,7 @@ static u32 apply_sprite_tweak(void) {
     /* Original: tst r0,r0 (beq CA); tst r2,r2 (bne AE); tst r1,r1 (bne CA); -> AE
      * Active (AE) iff r0 != 0 AND (r2 != 0 OR r1 == 0). */
     if (r0 != 0 && (r2 != 0 || r1 == 0)) {
-        u32 state_byte = LD8(A_byte_8124B1C + (r0 - 0x140));
+        u32 state_byte = byte_8124B1C[(r0 - 0x140)];
         /* ARM `lsr r2, r4` with r4 as a 32-bit register: shift by >= 32 yields 0. */
         u32 mask = (state_byte < 32) ? (0x40u >> state_byte) : 0;
         u32 unk2c = sprite_get_unk2c() | 0x7E;
@@ -3115,7 +3115,7 @@ static u32 sprite_updatePositionAndClamp(u32 sprite) {
     s32 coordinate = call_sprite_getCoordinates(sprite).r0;
     if (coordinate >= 0x3C) {
         u32 table_offset = LD8(sprite + 6) * 2;
-        u32 target = LD16(A_byte_811A5AC + table_offset);
+        u32 target = byte_811A5AC[table_offset / sizeof(*byte_811A5AC)];
 
         call_sprite_setCoordinates_sprite_updatePositionAndClamp_811A57C(0x3C, target, sprite);
         ST8(sprite + 7, 0);
@@ -3842,7 +3842,7 @@ static void call_set_coordinates(u32 x, u32 y) {
  * Returns the coordinate-table base for this type (left in R2 for the caller). */
 static u32 sprite_update_animation(u32 sprite_ptr) {
     u8 type = LD8(sprite_ptr + 4);
-    u32 data_ptr = LD32(A_off_811B2E4 + type * 4);
+    u32 data_ptr = off_811B2E4[type];
 
     /* Types other than the default may need their animation swapped */
     if (type != 0) {
@@ -3857,7 +3857,7 @@ static u32 sprite_update_animation(u32 sprite_ptr) {
     }
 
     /* Pick the x-coordinate from the type's table, indexed by the data struct's animation */
-    u32 coord_table = LD32(A_off_811B2F0 + type * 4);
+    u32 coord_table = off_811B2F0[type];
     u32 x = LD32(coord_table + LD8(data_ptr + 0xC) * 4);
     call_set_coordinates(x, 0x20);
 
@@ -5571,7 +5571,7 @@ static void update_battle_object_state(u32 obj) {
     do {
         u32 record = call_battleObject_getUnk_0cPtr_811CC68(obj);
         u16 handler_offset = LD16(record);
-        u32 handler = LD32(A_off_811CAC4 + handler_offset);
+        u32 handler = off_811CAC4[handler_offset / sizeof(*off_811CAC4)];
         zero = call_object_handler(handler, obj);
     } while (!zero);
 

@@ -1972,7 +1972,7 @@ static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
  * Returns r2 as the original leaves it: the redraw's r2 if the last cell
  * was flagged, else the row offset (row * 4) of the last row checked. */
 static u32 clear_flagged_map_tiles(void) {
-    u32 state = LD32(A_dword_808CA44);
+    u32 state = dword_808CA44;
     u32 last_r2 = 0;
 
     for (u32 row = 0; row < TILE_CLEAR_ROWS; row++) {

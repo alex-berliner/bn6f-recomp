@@ -4589,7 +4589,7 @@ static CoordinateTrigger find_coordinate_trigger(u32 coords) {
     CoordinateTrigger trigger = { 0, 0, 0 };
     u32 cell, entry;
 
-    ST32(A_dword_200F3D0, coords);
+    dword_200F3D0 = coords;
     cell = call_getOWObjectGridCellIndex_80316F8(coords, A_dword_2013920).r1;
     entry = call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(cell, A_dword_2013920).r2;
     if (entry == 0)
@@ -4597,7 +4597,7 @@ static CoordinateTrigger find_coordinate_trigger(u32 coords) {
 
     /* entries are { u16 cell; u16 record offset }, grouped by cell */
     for (; LD16(entry) == cell; entry += 4) {
-        u32 record = LD16(entry + 2) + LD32(A_dword_2013920);
+        u32 record = LD16(entry + 2) + dword_2013920;
         s32 start = LDS8(record);
         s32 position = LDS16(coords + TRIGGER_X_OFFSET);
         u32 width, type, table_offset, handler, result;
@@ -4609,10 +4609,10 @@ static CoordinateTrigger find_coordinate_trigger(u32 coords) {
             continue;
 
         /* run the shape test for this record's type */
-        ST32(A_dword_2013934, record);
+        dword_2013934 = record;
         type = LD8(record + 3);
         table_offset = type * 4;
-        handler = LD32(A_jt_8031B10 + table_offset);
+        handler = jt_8031B10[table_offset / sizeof(*jt_8031B10)];
         result = run_trigger_test(handler, coords, cell, entry, width,
                                   A_dword_2013920, table_offset, record, type);
         if (result == 0)

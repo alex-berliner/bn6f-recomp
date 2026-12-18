@@ -2349,14 +2349,14 @@ static bool refresh_custom_chip_cursor(u32 x, u32 y) {
     call_sprite_queueOamEntryThunk_802FE28(position_word, CURSOR_OAM_TILE, 0, 0);
 
     /* Advance the frame counter; the animation index is bits 4-5 of it. */
-    u32 frame_counter = LD8(A_byte_200BC60) + 1;
-    ST8(A_byte_200BC60, frame_counter);
+    u32 frame_counter = (u32)byte_200BC60 + 1;
+    byte_200BC60 = frame_counter;
     u32 frame_index = (frame_counter >> 4) & 3;
 
     /* Wrap back to the first frame when the index passes the stored limit. */
     if (frame_index > LD8(A_byte_200BC61)) {
         frame_index = 0;
-        ST8(A_byte_200BC60, 0);
+        byte_200BC60 = 0;
     }
 
     /* Upload this frame's cursor tiles. */
@@ -2855,10 +2855,11 @@ static inline call_SetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusC
 
 /* Reads the current navi's stat 0x3E, adds it to the 16-bit counter that the
  * toolkit points to, and stores the sum in stat 0x42 of the same navi. */
-void set_stat42_to_stat3e_plus_counter(u32 toolkit) {
+void set_stat42_to_stat3e_plus_counter(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 navi = call_GetCurPETNavi_petnavi_setStat42ToStat3EPlusCounter_803CED4().r0;
     u32 stat3e = call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x3E).r0;
-    u32 counter_ptr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    u32 counter_ptr = toolkit->Unk2004334_Ptr;
     u32 counter = LD16(counter_ptr);
     call_SetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x42, counter + stat3e);
 }
@@ -5742,7 +5743,7 @@ static inline void call_initStateBlock_803C352(void) {
 /* True if the loaded block carries this game's InfoText timestamp. */
 static bool save_info_timestamp_matches(void) {
     for (u32 i = 0; i < TIMESTAMP_LENGTH; i++) {
-        if (LD8(A_EXE6_InfoText_timestamp + i) != LD8(SAVE_INFO_TIMESTAMP + i))
+        if (EXE6_InfoText_timestamp[i] != LD8(SAVE_INFO_TIMESTAMP + i))
             return false;
     }
     return true;
@@ -5756,7 +5757,7 @@ static bool save_info_checksum_matches(void) {
 
     u32 sum = 0;
     for (s32 i = SAVE_INFO_SIZE - 1; i >= 0; i--)
-        sum += LD8(A_dword_2006740 + i);
+        sum += dword_2006740.unk_00_u8[i];
     return sum == expected;
 }
 

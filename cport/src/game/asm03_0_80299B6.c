@@ -234,7 +234,7 @@ static void driver_step(u32 obj) {
         return;
 
     /* Look up the script archive pointer, then run the script. */
-    u32 archive_entry = LD32(A_TextScriptFirstBattleTutorials + (step << 2));
+    u32 archive_entry = TextScriptFirstBattleTutorials[step];
     chatbox_runScript_register_form(archive_entry, next_step);
 
     /* Snapshot the chatbox state byte, set new state to 0x34, clear timer. */
@@ -1611,16 +1611,17 @@ typedef struct {
 
 /* Returns 1 in result if the chip in the selected slot has attribute 0x20, else 0.
  * r1_in is the caller's r1, which the early-exit path leaves unchanged. */
-static slot_attr_result selected_slot_chip_has_attr20(u32 slot, u32 r1_in) {
+static slot_attr_result selected_slot_chip_has_attr20(u32 slot_addr, u32 r1_in) {
+    S20364C0 *slot = G(S20364C0, slot_addr);
     slot_attr_result out = { 0, r1_in };
 
-    u32 slot_kind = LD8(slot + SLOT_KIND_OFFSET);
+    u32 slot_kind = slot->JumpOffset01;
     if (slot_kind != SLOT_KIND_CHECK_A && slot_kind != SLOT_KIND_CHECK_B)
         return out;
 
     /* Find the active-chip entry for this slot; it must not be busy.
      * A busy entry leaves its busy byte in r1. */
-    u32 entry = call_getLocOfActiveChips_8027E1C_chipSelect_selectedSlotChipHasAttr20_802A394(LD8(slot + SLOT_CHIP_INDEX_OFFSET)).r0;
+    u32 entry = call_getLocOfActiveChips_8027E1C_chipSelect_selectedSlotChipHasAttr20_802A394(slot->ChipSelectCursorPos).r0;
     u32 busy = LD8(entry + ENTRY_BUSY_OFFSET);
     if (busy != 0) {
         out.r1 = busy;
@@ -1801,7 +1802,8 @@ static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_tickBeast
 /* Beast-out counter: ticked every frame of battle. It counts up while the
  * player's emotion stays at a beast-out trigger (5 or 0x11), capped at 3,
  * and resets to 0 in any other case. */
-static void tick_beast_out_counter(u32 unit, u32 toolkit) {
+static void tick_beast_out_counter(u32 unit, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 mode = call_GetBattleMode_tickBeastOutCounter_802A49C();
 
     /* Modes 2, 3, 4, 5 and 8 never allow beast-out; neither does a unit with
@@ -1813,7 +1815,7 @@ static void tick_beast_out_counter(u32 unit, u32 toolkit) {
     }
 
     /* Use the emotion check that matches the unit's +0x15 flag. */
-    u32 player_side = LD8(LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_PlayerSide);
+    u32 player_side = G(BattleState, toolkit->BattleStatePtr)->PlayerSide;
     u32 emotion;
     if (LD8(unit + 0x15) == 0)
         emotion = call_callPossiblyGetBattleEmotion_8015B54_tickBeastOutCounter_802A49C(player_side).r1;
@@ -2059,7 +2061,8 @@ static inline call_GetBattleNaviStatsByte_result_battle_isBeastOverEnabled_802A5
  * the empty slot (8), the battle mode is not one of the excluded modes
  * (1, 6, 7, 9), and the player's navi stats byte 0x61 equals 1.
  * Returns 1 if enabled, else 0. */
-static u32 is_beast_over_enabled(u32 battle_toolkit) {
+static u32 is_beast_over_enabled(u32 battle_toolkit_addr) {
+    Toolkit *battle_toolkit = G(Toolkit, battle_toolkit_addr);
     u32 front_chip_id = LD8(call_getLocOfActiveChips_8027E1C_battle_isBeastOverEnabled_802A5A0(8).r0);
     if (front_chip_id == 8)
         return 0;
@@ -2068,8 +2071,8 @@ static u32 is_beast_over_enabled(u32 battle_toolkit) {
     if (battle_mode == 1 || battle_mode == 6 || battle_mode == 7 || battle_mode == 9)
         return 0;
 
-    u32 battle_state = LD32(battle_toolkit + oToolkit_BattleStatePtr);
-    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
+    BattleState *battle_state = G(BattleState, battle_toolkit->BattleStatePtr);
+    u32 player_side = battle_state->PlayerSide;
     u32 beast_over_stat = call_GetBattleNaviStatsByte_battle_isBeastOverEnabled_802A5A0(player_side, 0x61).r0;
     return beast_over_stat == 1 ? 1 : 0;
 }
@@ -2112,7 +2115,8 @@ static bool battle_mode_checks_navi_stats(u32 mode) {
 
 /* Returns 1 if the slot-8 chip's navi is ready in a battle mode that checks navi stats,
  * else 0. toolkit is the battle toolkit pointer (guest r10). */
-static u32 check_active_slot8_navi_ready(u32 toolkit) {
+static u32 check_active_slot8_navi_ready(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 chip_loc = call_getLocOfActiveChips_8027E1C_battle_checkActiveSlot8NaviStatReady_802A5DA(8).r0;
     if (LD8(chip_loc) == 8)
         return 0;
@@ -2120,8 +2124,8 @@ static u32 check_active_slot8_navi_ready(u32 toolkit) {
     if (!battle_mode_checks_navi_stats(call_GetBattleMode_battle_checkActiveSlot8NaviStatReady_802A5DA()))
         return 0;
 
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 player_side = battle_state->PlayerSide;
     u32 navi_stat = call_GetBattleNaviStatsByte_battle_checkActiveSlot8NaviStatReady_802A5DA(player_side, 0x60).r0;
     return navi_stat == 1;
 }
@@ -4591,12 +4595,13 @@ static inline call_PlaySoundEffect_result_submenu_cancelEntryOnB call_PlaySoundE
 /* On B, cancel the most recently filled entry slot of the submenu:
  * undo its value, empty the slot, redraw the names and digits, and play the exit sound.
  * Does nothing if B isn't held or both slots are already empty. */
-static void cancel_submenu_entry(u32 menu, u32 toolkit) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+static void cancel_submenu_entry(u32 menu, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = toolkit->JoypadPtr;
     u32 slot;
     call_queueBcdDigitTiles_result_submenu_cancelEntryOnB digits;
 
-    if (!(LD16(joypad + oJoypad_LowSensitivityHeld) & CANCEL_KEY_B))
+    if (!(joypad->LowSensitivityHeld & CANCEL_KEY_B))
         return;
 
     /* The second slot is cancelled first, then the first. */
@@ -10096,8 +10101,9 @@ static inline call_battle_initAllianceEntryDefaults_result call_battle_initAllia
 /* Set up a kind-3 alliance entry for the battle object at `battle`.
  * Clears the entry, then fills it in only if battle_testFlag0x40 reports
  * the flag is set (Z clear). */
-static void setup_alliance_entry_kind3(u32 battle) {
-    u8 alliance = LD8(battle + oBattleObject_Alliance);
+static void setup_alliance_entry_kind3(u32 battle_addr) {
+    BattleObject *battle = G(BattleObject, battle_addr);
+    u8 alliance = battle->Alliance;
     u32 entry = call_getEntryPtr_2036120_1D0_802E070_battle_setupAllianceEntryKind3_802DFC8(alliance).r0;
 
     call_ZeroFillByWord_battle_setupAllianceEntryKind3_802DFC8(entry, ALLIANCE_ENTRY_SIZE_BYTES);
@@ -10108,10 +10114,10 @@ static void setup_alliance_entry_kind3(u32 battle) {
     ST8(entry + ALLIANCE_ENTRY_ACTIVE, 1);
     ST8(entry + ALLIANCE_ENTRY_TARGET, 0xFF);
     ST8(entry + ALLIANCE_ENTRY_READY, 1);
-    ST8(entry + ALLIANCE_ENTRY_PANEL_X, LD8(battle + oBattleObject_PanelX));
+    ST8(entry + ALLIANCE_ENTRY_PANEL_X, battle->PanelX);
     ST8(entry + ALLIANCE_ENTRY_KIND, 3);
 
-    call_battle_initAllianceEntryDefaults(LD8(battle + oBattleObject_Alliance));
+    call_battle_initAllianceEntryDefaults(battle->Alliance);
 }
 
 /* battle_setupAllianceEntryKind3_802DFC8: r5 = battle object -> (none) */

@@ -2631,7 +2631,7 @@ static void call_substate_handler(u32 handler, u32 table_index, u32 r2, u32 r3, 
  * r5 = state. The table index is the raw byte, not scaled, as in the original. */
 static void run_substate_handler(u32 state, u32 r2) {
     u32 table_index = LD8(state + SUBMENU_HANDLER_INDEX);
-    u32 handler = LD32(A_jt_8124188 + table_index);
+    u32 handler = jt_8124188[table_index / sizeof(*jt_8124188)];
     call_substate_handler(handler, table_index, r2, 0, 0, state);
 }
 

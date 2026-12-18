@@ -7787,14 +7787,15 @@ static inline call_battle_computeBustingLevelScore_800AC20_result call_battle_co
 #define NIBBLE_PLAYER_SIDE_OK   1u   /* nibble value that keeps the player side as-is */
 #define CATEGORY_SIDE_PATH      2u
 
-static void battle_bustingLevelCategoryForEffect(u32 r4, u32 r6, u32 r7, u32 toolkit) {
+static void battle_bustingLevelCategoryForEffect(u32 r4, u32 r6, u32 r7, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 effects = call_GetBattleEffects_battle_bustingLevelCategoryForEffect_800AF84();
     u32 arg0;
     u32 arg1;
 
     if (effects & EFFECTS_BIT_SIDE_PATH) {
         u32 nibble = call_battle_getStateByteNibbles_800A832_battle_bustingLevelCategoryForEffect_800AF84().r0;
-        u32 side = LD8(LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_PlayerSide);
+        u32 side = G(BattleState, toolkit->BattleStatePtr)->PlayerSide;
         if (nibble != NIBBLE_PLAYER_SIDE_OK)
             side ^= 1;
         arg0 = CATEGORY_SIDE_PATH;
@@ -8485,16 +8486,17 @@ static inline call_battle_requestSetBattleMode_80200A4_result call_battle_reques
 
 /* Backs up the battle state so it can be restored on restart, then requests battle mode 0x32.
  * Entry: r10 = toolkit pointer. Clobbers r0-r3, flags, lr. */
-void backup_battle_state_for_restart(u32 toolkit) {
+void backup_battle_state_for_restart(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Copy the 0x50-byte snapshot of the first working area. */
     call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_20366C0, A_dword_203CBE4, 0x50);
 
     /* Write the restart marker word. */
-    ST32(A_dword_203CBE0, 0x56789123);
+    dword_203CBE0.Unk_00 = 0x56789123;
 
     /* Look up the NaVi stats block for this battle state's alliance. */
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u8 alliance = LD8(battle_state + 0xD);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u8 alliance = battle_state->PlayerSide;
     u32 navi_stats = call_GetBattleNaviStatsAddr(alliance).r0;
 
     /* Copy the 0x64-byte NaVi stats block into the backup area. */

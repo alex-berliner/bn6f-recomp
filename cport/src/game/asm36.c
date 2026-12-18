@@ -7673,7 +7673,7 @@ static void setup_pet_navis(u32 recordTable, u32 spawnTables, u32 attackArg1,
 
     for (u32 slot = 0; slot < PET_NAVI_SLOT_COUNT; slot++) {
         u32 kind = LD8(battleObj + 0xC);
-        u32 statIndex = LD8(A_byte_81353B4 + kind) + slot;
+        u32 statIndex = (u32)byte_81353B4[kind] + slot;
 
         u32 navi = call_GetCurPETNavi_battle_setupPETNavis_8135314().r0;
         u32 entry = call_GetCurPETNaviStatsByte_battle_setupPETNavis_8135314(navi, statIndex).r0;
@@ -7684,14 +7684,14 @@ static void setup_pet_navis(u32 recordTable, u32 spawnTables, u32 attackArg1,
 
         call_battle_spawnEStructRecordsFromTable_80465A0_battle_setupPETNavis_8135314(LD32(spawnTables + slot * 4));
 
-        u32 slotFieldOffset = LD32(A_off_813539C + slot * 4);
+        u32 slotFieldOffset = off_813539C[slot];
         ST16(battleObj + slotFieldOffset, entry);
 
         u32 attackParam = LD32(attackParamTable + slot * 4);
         call_battle_aiCheckPanelRangeAndDoAttack_8134930(0x24, attackArg1, attackArg2,
                                                          slot, 6, battleObj, attackParam);
 
-        u32 slotFlag = LD32(A_byte_81353A8 + slot * 4);
+        u32 slotFlag = byte_81353A8[slot];
         ST32(battleObj + 0x4C, LD32(battleObj + 0x4C) | slotFlag);
     }
 
@@ -8387,7 +8387,7 @@ static void call_state_handler(u32 handler, u32 offset) {
 static void dispatch_state_handler(u32 object) {
     /* The state byte at +2 is a byte offset into the table (4-byte entries). */
     u32 offset = LD8(object + 2);
-    u32 handler = LD32(A_off_81357E0 + offset);
+    u32 handler = off_81357E0[offset / sizeof(*off_81357E0)];
 
     call_state_handler(handler, offset);
 
@@ -9521,7 +9521,7 @@ static void load_navi_customizer_gfx(u32 base) {
 
     /* Per-Navi panel: the tile source comes from a 3-entry jump table indexed
      * by the Navi index stored at offset 0xF of the customizer object. */
-    u32 tile_src = LD32(A_off_8135D80 + (LD8(base + 0xF) << 2));
+    u32 tile_src = off_8135D80[LD8(base + 0xF)];
     call_CopyBackgroundTiles_battle_loadNaviCustomizerGfx(1, 2, 1, tile_src, 0x11, 0x11);
 
     /* Button/extra panel: 0xC x 9 block. */
@@ -9834,7 +9834,7 @@ static inline call_battleObject_getByIndex_813B780_result_battle_collectKeyItemS
  * (key_id, surplus) pair to the caller's output list and advance the write pointer. */
 static u32 collect_key_item_surplus(u32 out_ptr) {
     for (s32 i = 0; i < 4; i++) {
-        u32 key_id = LD32(A_off_8135EDC + i * 4);
+        u32 key_id = off_8135EDC[i];
 
         /* CheckKeyItem: r0 = number of surplus copies (0 = skip this ID) */
         call_CheckKeyItem_result ck = call_CheckKeyItem(key_id);
@@ -15756,11 +15756,12 @@ typedef struct {
     u32 r7;
 } ChipCycleResult;
 
-static ChipCycleResult cycle_chip_record(u32 r4, u32 r6, u32 r7, u32 toolkit) {
+static ChipCycleResult cycle_chip_record(u32 r4, u32 r6, u32 r7, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* The original restores r4..r7 on exit, so they come back unchanged. */
     ChipCycleResult out = { 0, r4, r6, r7 };
 
-    u32 state = LD8(A_byte_20018EE);
+    u32 state = byte_20018EE;
     if ((state >> 4) != 1)
         return out;
     out.result = 1;
@@ -15768,10 +15769,10 @@ static ChipCycleResult cycle_chip_record(u32 r4, u32 r6, u32 r7, u32 toolkit) {
     /* Shift the state bytes: the newer byte takes the older one's slot. */
     u32 previous = LD8(A_byte_20018ED);
     ST8(A_byte_20018ED, state);
-    ST8(A_byte_20018EE, previous);
+    byte_20018EE = previous;
 
     /* Copy chip record 1 over record 2 in the toolkit's chip table. */
-    u32 chip = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+    u32 chip = toolkit->S_Chip_2002178_Ptr;
     call_CopyWords_sub_8137790(chip + 1 * CHIP_RECORD_STRIDE,
                    chip + 2 * CHIP_RECORD_STRIDE,
                    CHIP_RECORD_STRIDE);
@@ -15907,11 +15908,11 @@ static void give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(
 
     if (slot == 3) {
         /* Use the selected folder slot. */
-        u32 folderState = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-        slot = LD8(folderState + 5);
+        S2001c04 *folderState = eToolkit.S2001c04_Ptr;
+        slot = LD8((u32)(uintptr_t)folderState + 5);
     } else if ((folderId >> 4) == 2) {
         /* Take one copy of each chip in the existing folder. */
-        u32 folders = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr);
+        u32 folders = eToolkit.S_Chip_2002178_Ptr;
         u32 folder = folders + slot * FOLDER_BYTES;
 
         for (u32 offset = 0; offset < FOLDER_BYTES; offset += 2) {
@@ -15921,7 +15922,7 @@ static void give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(
         }
     }
 
-    ST8(A_unk_20018EC + slot, folderId);
+    unk_20018EC[slot] = folderId;
 }
 
 Next takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(void) {
@@ -16950,10 +16951,10 @@ static u32 ow_spawn_npc_group(u32 script) {
         spriteState = call_initUncompSpriteState_80028d4(A_unk_202A000).r5;
         (void)spriteState;
         /* Decompress this group's sprite set */
-        sprites = call_uncompSprite_8002906(LD32(A_off_8138694 + offset));
+        sprites = call_uncompSprite_8002906(off_8138694[offset / sizeof(*off_8138694)]);
         /* Free old objects and spawn the group's NPCs */
         spawned = call_npc_freeAllObjectsThenSpawnObjectsFromList(
-            LD32(A_off_813866C + offset), sprites.r5, sprites.r6, sprites.r7);
+            off_813866C[offset / sizeof(*off_813866C)], sprites.r5, sprites.r6, sprites.r7);
         (void)spawned;
         fadeR5 = call_SetScreenFade_ow_scriptOpSpawnNpcGroup(0x7C, 8).r5;
     }
@@ -17081,7 +17082,7 @@ static FadeStartState scene_startFadeOnPress(u32 r4, u32 r5) {
     if (call_IsScreenFadeActive_scene_waitPressThenStartFade_8138700().z)
         return out;
 
-    if (LD16(LD32(A_eToolkit + oToolkit_JoypadPtr) + oJoypad_Pressed) == 0)
+    if (eToolkit.JoypadPtr->Pressed == 0)
         return out;
 
     call_SetScreenFade_scene_waitPressThenStartFade_8138700(0xC, 8);

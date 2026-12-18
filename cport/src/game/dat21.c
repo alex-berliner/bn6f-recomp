@@ -757,7 +757,7 @@ static inline call_reqBBS_clearFlag_8140A0C_result_sub_8083F34 call_reqBBS_clear
 /* Reset the state struct after running its callback and reloading graphics,
  * then clear the PET-disabled and related event flags and the BBS request flag. */
 static void reset_state_8083F34(u32 r4, u32 r6, u32 r7) {
-    u32 state = LD32(A_scenarioStateBlockPtr_8083C38);
+    u32 state = scenarioStateBlockPtr_8083C38;
 
     call_run_eStruct200a6a0_Callback_8002484(r4, r6, r7);
     call_load_gfx_anim_8084068_sub_8083F34();
@@ -1823,7 +1823,7 @@ static void set_event_flag(u32 flag) {
 /* Zero the area state block, clear event 0x5F2 and set events 0x1641..0x1644.
  * Returns the state block pointer (the original leaves it in r5). */
 static u32 reset_area_state(void) {
-    u32 state = LD32(A_areaStatePointer_8086D18);
+    u32 state = areaStatePointer_8086D18;
 
     call_ZeroFillByWord_sub_8086E70(state, AREA_STATE_SIZE);
 

@@ -4251,18 +4251,18 @@ static void setup_battle_scene_tiles(u32 battle_state) {
     for (u32 src_off = 0; src_off < 0x30; src_off += 16) {
         /* first two words: compute a descriptor via the tile helper */
         u32 desc = compute_tile_descriptor(
-            LD32(A_off_8127DB8 + src_off),
-            LD32(A_off_8127DB8 + src_off + 4));
-        ST32(A_eDecompInitRefsBuffer + dest_off, desc);
+            off_8127DB8[src_off / sizeof(*off_8127DB8)],
+            off_8127DB8[src_off / sizeof(*off_8127DB8) + 1]);
+        eDecompInitRefsBuffer[dest_off / sizeof(*eDecompInitRefsBuffer)] = desc;
         dest_off += 4;
 
         /* next two words: copy verbatim (dest-ptr and size) */
-        ST32(A_eDecompInitRefsBuffer + dest_off, LD32(A_off_8127DB8 + src_off + 8));
+        eDecompInitRefsBuffer[dest_off / sizeof(*eDecompInitRefsBuffer)] = off_8127DB8[src_off / sizeof(*off_8127DB8) + 2];
         dest_off += 4;
-        ST32(A_eDecompInitRefsBuffer + dest_off, LD32(A_off_8127DB8 + src_off + 12));
+        eDecompInitRefsBuffer[dest_off / sizeof(*eDecompInitRefsBuffer)] = off_8127DB8[src_off / sizeof(*off_8127DB8) + 3];
         dest_off += 4;
     }
-    ST32(A_eDecompInitRefsBuffer + dest_off, 0); /* null-terminate the descriptor list */
+    eDecompInitRefsBuffer[dest_off / sizeof(*eDecompInitRefsBuffer)] = 0; /* null-terminate the descriptor list */
 
     /* --- decompress main scene data --- */
     decompress_data(A_eDecompInitRefsBuffer);
@@ -5195,7 +5195,7 @@ static void build_battle_objects(u32 object_ptr) {
     u32 counter = in_team ? primary : alt;
 
     /* Number of active arena participants; skip everything if none */
-    u32 count = LD8(A_dword_2001140);
+    u32 count = dword_2001140.unk_00_u8;
     if (count == 0)
         return;
 
@@ -5205,7 +5205,7 @@ static void build_battle_objects(u32 object_ptr) {
     u32 out = buf;
 
     for (u32 i = 0; i < count; i++) {
-        u8 id = LD8(A_byte_2006530 + i);
+        u8 id = byte_2006530[i];
         u32 tbl = A_byte_812851C + (u32)id * 4;
         u8 flag_byte = LD8(tbl);
 
@@ -5236,8 +5236,8 @@ static void build_battle_objects(u32 object_ptr) {
     /* Hand the assembled list to the next stage if at least one entry was written */
     u16 entries = LD16(object_ptr + 0x1E);
     if (entries != 0) {
-        u8 a2 = LD8(A_byte_2000FE0);
-        u8 a3 = LD8(A_byte_2000FE0 + 1);
+        u8 a2 = byte_2000FE0.unk_00;
+        u8 a3 = byte_2000FE0.unk_01;
         finalize_object_list(buf, entries, a2, a3);
     }
 }
@@ -6032,22 +6032,22 @@ static CallerRegs load_screen_assets(CallerRegs caller) {
     /* Build an init-ref list. Each source record is { key, index, word, word };
      * it becomes the keyed table entry followed by the two words as they are. */
     do {
-        u32 key = LD32(A_off_8128950 + src);
+        u32 key = off_8128950[src / sizeof(*off_8128950)];
         src += 4;
-        u32 index = LD32(A_off_8128950 + src);
+        u32 index = off_8128950[src / sizeof(*off_8128950)];
         src += 4;
 
         u32 entry = call_getKeyedTableEntry_811FB84(key, index).r0;
-        ST32(A_eDecompInitRefsBuffer + dst, entry);
+        eDecompInitRefsBuffer[dst / sizeof(*eDecompInitRefsBuffer)] = entry;
         dst += 4;
 
         for (u32 i = 0; i < 2; i++) {
-            ST32(A_eDecompInitRefsBuffer + dst, LD32(A_off_8128950 + src));
+            eDecompInitRefsBuffer[dst / sizeof(*eDecompInitRefsBuffer)] = off_8128950[src / sizeof(*off_8128950)];
             dst += 4;
             src += 4;
         }
     } while (src < SOURCE_TABLE_SIZE);
-    ST32(A_eDecompInitRefsBuffer + dst, 0);     /* list terminator */
+    eDecompInitRefsBuffer[dst / sizeof(*eDecompInitRefsBuffer)] = 0;     /* list terminator */
 
     call_decompAndCopyData(A_eDecompInitRefsBuffer);
     call_decompAndCopyData(A_byte_8128978);     /* the screen's fixed asset list */
@@ -6103,7 +6103,7 @@ static void build_key_item_list(u32 info) {
         call_CheckKeyItem_result_submenu_buildKeyItemList res = call_CheckKeyItem_submenu_buildKeyItemList(key);
         if (!res.z) {
             /* The callee leaves the loop state and list base unchanged. */
-            u32 entry = KEY_ITEM_LIST + 2 * LD8(A_byte_81286C4 + key);
+            u32 entry = KEY_ITEM_LIST + 2 * (u32)byte_81286C4[key];
             ST8(entry, key);
             ST8(entry + 1, res.r0);
             count++;

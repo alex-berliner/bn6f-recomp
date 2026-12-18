@@ -2041,8 +2041,8 @@ static void run_battle_dialog(u32 base_r4, u32 state_ptr) {
             if (idx == 0xFF) {
                 chatbox_run_script(A_TextScriptBattleRunDialog, base_r4 + 3);
             } else {
-                chatbox_run_script(LD32(A_TextScriptFirstBattleTutorials + (idx << 2)),
-                                   LD8(A_byte_8027034 + idx));
+                chatbox_run_script(TextScriptFirstBattleTutorials[idx],
+                                   byte_8027034[idx]);
             }
         }
     }
@@ -6042,7 +6042,7 @@ static void reload_custom_screen_from_chip_entries(u32 selector) {
     u32 left = 12;
 
     while (left != 0) {
-        u32 handler = LD32(A_off_8028370 + (LD8(entry) << 2));
+        u32 handler = off_8028370[LD8(entry)];
         call_chip_handler(handler, &vram, &entry, &left);
         entry += 12;
         left -= 1;
@@ -6984,9 +6984,9 @@ static void load_selection_screen_sprite_sheets(void) {
 static void do_palette_gfx_and_sheets(u32 state) {
     call_sub_80287D2();
     u32 idx = (LD8(state + 8) != 0) ? 4 : 0;
-    u32 gfx_src = LD32(A_off_8028708 + idx);
+    u32 gfx_src = off_8028708[idx / sizeof(*off_8028708)];
     queue_gfx(gfx_src, 0x6009560, 0x540);
-    u32 tileset_src = LD32(A_off_8028714 + idx);
+    u32 tileset_src = off_8028714[idx / sizeof(*off_8028714)];
     queue_gfx(tileset_src, A_unk_3001AA0, 0x20);
     load_selection_screen_sprite_sheets();
 }
@@ -7264,7 +7264,7 @@ static void draw_cust_menu_selection(u32 menu) {
     u32 slot = call_getLocOfActiveChips_8027E1C_battle_custMenuDispatchSelection_8028820(LD8(menu + 7)).r0;
     u32 selectionType = LD8(slot);
     CustSelectionLayout layout =
-        call_selection_handler(LD32(A_jt_802886C + selectionType * 4));
+        call_selection_handler(jt_802886C[selectionType]);
 
     u32 side = (LD32(layout.menu + 0x40) >> 3) & 1;
     /* x in the upper halfword, y in the lower, both shifted up-left by 3 pixels */

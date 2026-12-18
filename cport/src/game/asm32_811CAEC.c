@@ -107,8 +107,8 @@ static FloatingAnimResult battle_object_run_floating_anim(u32 obj) {
     /* Look up this frame's sin/cos for the configured angle. */
     cfg = call_battleObject_getUnk_0cPtr_811CC68_battleObject_runFloatingAnim_811CAEC(obj);
     angle = LD16(cfg + FLOAT_CFG_ANGLE);
-    sin_offset = LDS16(A_math_sinTable + (angle << 1));
-    cos_offset = LDS16(A_math_cosTable + (angle << 1));
+    sin_offset = (s16)math_sinTable[angle];
+    cos_offset = math_cosTable[angle];
 
     /* Advance the phase, then scale the offsets by it (>> 4). */
     phase = LD16(obj + FLOAT_ANIM_SPEED) + LD16(obj + FLOAT_ANIM_PHASE);
@@ -2754,7 +2754,7 @@ static u32 build_gauge_tiles(u32 saved_r5) {
     s32 remaining = (s32)call_sub_8144010().r0;
 
     for (u32 row = 0; row < GAUGE_ROWS; row++) {
-        u32 pattern = LD32(A_byte_811E7A0 + row * 4);
+        u32 pattern = byte_811E7A0[row];
 
         if (remaining < 8) {
             pattern &= gauge_partial_mask(remaining);

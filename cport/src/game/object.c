@@ -190,15 +190,16 @@ static inline void call_battle_setFlags(u32 r0) {
 /* Begin a time freeze on the object at obj (r5): if the alliance's network is not
  * inverted, dispatch 0x40 first. If the alliance check passes, set battle flag 4.
  * Then clear the alliance's freeze counter and move the object to the freeze-update state. */
-static void object_timefreeze_begin(u32 obj) {
-    if (call_battle_networkInvert_object_timefreezeBegin(LD8(obj + oBattleObject_Alliance)).r0 == 0)
+static void object_timefreeze_begin(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (call_battle_networkInvert_object_timefreezeBegin(obj->Alliance).r0 == 0)
         call_dispatch_801DACC_object_timefreezeBegin(0x40);
 
-    if (call_sub_800B8D8_object_timefreezeBegin(LD8(obj + oBattleObject_Alliance)) != 0)
+    if (call_sub_800B8D8_object_timefreezeBegin(obj->Alliance) != 0)
         call_battle_setFlags(4);
 
-    ST32(A_eFreezeCounterByAlliance + ((u32)LD8(obj + oBattleObject_Alliance) << 2), 0);
-    ST8(obj + oBattleObject_CurState, CUR_STATE_UPDATE);
+    eFreezeCounterByAlliance[(u32)obj->Alliance] = 0;
+    obj->CurState = CUR_STATE_UPDATE;
 }
 
 /* object_timefreezeBegin: r5 = object. Returns nothing; r5 is left as on entry. */

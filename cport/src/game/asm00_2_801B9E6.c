@@ -663,8 +663,7 @@ static inline call_object_removePanelReserve_result call_object_removePanelReser
 #define LAST_PANEL_Y 4
 
 /* Release every panel on the battle field that is reserved by this object. */
-static void remove_battle_object_panel_reserves(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static void remove_battle_object_panel_reserves(ObjectHeader *object) {
     if (!(object->Flags & OBJECT_FLAG_UNK_20))
         return;
 
@@ -672,15 +671,15 @@ static void remove_battle_object_panel_reserves(u32 object_addr) {
         for (u32 x = LAST_PANEL_X; x != 0; x--) {
             u32 panel = call_object_getPanelDataOffset(x, y).r0;
 
-            if (panel != 0 && (u32)(uintptr_t)G(PanelData, panel)->ReserverObjectPtr == object_addr)
-                call_object_removePanelReserve(x, y, object_addr);
+            if (panel != 0 && (u32)(uintptr_t)G(PanelData, panel)->ReserverObjectPtr == (u32)(uintptr_t)object)
+                call_object_removePanelReserve(x, y, (u32)(uintptr_t)object);
         }
     }
 }
 
 /* RemoveBattleObjectPanelReserves(r5 = battle object); r6 and r7 are left unchanged */
 Next RemoveBattleObjectPanelReserves(void) {
-    remove_battle_object_panel_reserves(R5);
+    remove_battle_object_panel_reserves(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3548,7 +3547,7 @@ static void update_object_animation(u32 obj) {
     }
 
     /* Transfer state tile-sheet to VRAM at 0x6017680 */
-    u32 tile_src = LD32(A_off_801CD08 + (state << 2));
+    u32 tile_src = off_801CD08[state];
     queue_gfx_transfer_sub_801CB38(tile_src, VRAM_OBJ_TILE, TILE_BANK_SIZE);
 
     /* Transfer cell-pattern tile to VRAM at 0x6017780 */

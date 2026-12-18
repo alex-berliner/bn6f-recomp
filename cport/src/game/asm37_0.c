@@ -107,7 +107,7 @@ static u32 run_object_ai_action(u32 object_index, u32 action) {
         data_offset = 0xC;
 
     u32 source = LD32(entry + data_offset);
-    u32 handler = LD32(A_off_813B7D4 + (action << 2));
+    u32 handler = off_813B7D4[action];
     return run_ai_handler(handler, action, data_offset, source, A_unk_2009F00);
 }
 
@@ -1957,7 +1957,7 @@ Next battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
 
 /* ── submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_CheckKeyItem_result_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8;
+typedef struct { u32 owned_flag, key_item_extra_a, key_item_extra_b, key_item_extra_c, key_item_extra_d; } call_CheckKeyItem_result_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8;
 /* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
 static inline call_CheckKeyItem_result_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(u32 r0) {
     R0 = r0;
@@ -1970,12 +1970,12 @@ static inline call_CheckKeyItem_result_submenu_getBeastOutGateAnimScriptTablePtr
 #define KEY_ITEM_BEAST_OUT_GATE 0x71
 
 static u32 beast_out_gate_anim_script_table(void) {
-    u32 variant = call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(KEY_ITEM_BEAST_OUT_GATE).r0;
+    u32 variant = call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(KEY_ITEM_BEAST_OUT_GATE).owned_flag;
     return off_813C4DC[variant];
 }
 
-/* submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(lr) -> r1
- * r4-r7 are left by the CheckKeyItem call and are not written here. */
+/* Returns the beast-out gate animation script table pointer. The extra
+ * key item results of the CheckKeyItem call are not written here. */
 Next submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
     R1 = beast_out_gate_anim_script_table();
     RETURN_TO_CALLER();

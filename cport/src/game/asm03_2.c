@@ -3269,7 +3269,7 @@ static bool purchase_flag_if_not_owned(u32 arg0, u32 arg1, u32 chatbox) {
         return false;
 
     call_ZeroFillByWord_chatbox_processPurchaseIfNotOwned(A_byte_2019A00, 0x40 + 0x40);   /* clear 0x80 bytes */
-    ST16(A_byte_2011C10 + 0x12, 0);
+    byte_2011C10.unk_12 = 0;
     ST16(chatbox + 0xE, 1);
     return true;
 }
@@ -3369,7 +3369,7 @@ static bool clear_queue_if_matched(u32 owner) {
 
             if (matched) {
                 call_ZeroFillByWord_battle_clearMatchedQueue(A_byte_2019A00, QUEUE_CLEAR_BYTES);
-                ST16(A_word_2011C22, 0);
+                word_2011C22 = 0;
                 return true;
             }
         }
@@ -5326,8 +5326,8 @@ static CursorSavedRegs update_cursor_state(u32 entry_r4, u32 entry_r5, u32 entry
     CursorSavedRegs saved = { entry_r4, entry_r5, entry_r6, entry_r7 };
 
     /* The original indexes the table with the raw byte (ldr r0, [r0, r1]), not scaled by 4. */
-    u32 state = LD8(A_eS200A290);
-    u32 handler = LD32(A_off_8048FF8 + state);
+    u32 state = eS200A290;
+    u32 handler = off_8048FF8[state / sizeof(*off_8048FF8)];
     call_state_handler(handler, state);
 
     /* bne: Z clear means a subsystem is in use, so skip the cursor setup. */
@@ -8213,7 +8213,7 @@ static inline call_battle_loadChipIconSlots_8120458_result call_battle_loadChipI
 
 /* Number of fighter name rows to show on the chip select screen, capped at 7. */
 static s32 chip_select_name_row_count(void) {
-    s32 count = LD32(A_dword_200ACB0);
+    s32 count = dword_200ACB0;
     if (count > CHIP_SELECT_MAX_NAME_ROWS)
         count = CHIP_SELECT_MAX_NAME_ROWS;
     return count;
@@ -11410,7 +11410,8 @@ static void init_chatbox_window(u32 request) { /* register form: calls through a
  *   state:       the screen's state block (+0xD palette number, +0x10 next step)
  *   chatbox_arg: passed on to the chatbox window request
  *   toolkit:     the game's toolkit pointer table */
-static void setup_full_screen_battle_background(u32 state, u32 chatbox_arg, u32 toolkit) {
+static void setup_full_screen_battle_background(u32 state, u32 chatbox_arg, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(A_byte_86A34C0, 0x600CFE0, 0x20);
 
     /* one 32-byte palette per background variant */
@@ -11418,10 +11419,10 @@ static void setup_full_screen_battle_background(u32 state, u32 chatbox_arg, u32 
     call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(A_fullScreenBattleBgPalette_86A3480 + (palette_index << 5),
                                           A_byte_3001B00, 0x20);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + 0xA, 0x1F09);   /* background control value */
-    ST16(render_info + 0x1A, 0);       /* reset the layer's scroll position */
-    ST16(render_info + 0x18, 0);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    render_info->DisplayControlBits = 0x1F09;   /* background control value */
+    render_info->BG3ScrollY = 0;       /* reset the layer's scroll position */
+    render_info->BG2ScrollX = 0;
 
     init_chatbox_window(chatbox_arg);
 

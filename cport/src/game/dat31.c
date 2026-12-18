@@ -83,15 +83,16 @@ static inline call_battle_spawnObject3COnPanel_result call_battle_spawnObject3CO
  * object on the same panel with the effect's attack vars' damage and sets
  * the hit element to 8. The wrappers leave r1/r3/r5 (and r7) as the
  * original returns them. */
-static void spawn_attack_effect_and_hit(u32 actor) {
-    ST8(actor + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
+static void spawn_attack_effect_and_hit(u32 actor_addr) {
+    BattleObject *actor = G(BattleObject, actor_addr);
+    actor->CurAnim = CUR_ANIM_SETTLE;
 
     /* Effect object, spawned at the actor's panel. */
     call_object_getCoordinatesForPanels_result coords = call_object_getCoordinatesForPanels(
-        (u32)LD8(actor + oBattleObject_PanelX),
-        (u32)LD8(actor + oBattleObject_PanelY));
+        (u32)actor->PanelX,
+        (u32)actor->PanelY);
 
-    u32 side = (u32)LD8(actor + oBattleObject_Alliance) ^ (u32)LD8(actor + oBattleObject_DirectionFlip);
+    u32 side = (u32)actor->Alliance ^ (u32)actor->DirectionFlip;
     u32 effectId = (side << 8) + 0x61;
     call_spawn_t1_0x0_EffectObject_result effect = call_spawn_t1_0x0_EffectObject(
         coords.r0, coords.r1, 0, effectId);
@@ -101,8 +102,8 @@ static void spawn_attack_effect_and_hit(u32 actor) {
     u32 hitAttackVars = effect.r7;
 
     /* Hit object, spawned on the same panel with the attack's damage. */
-    u32 panelX = (u32)LD8(hitActor + oBattleObject_PanelX);
-    u32 panelY = (u32)LD8(hitActor + oBattleObject_PanelY);
+    u32 panelX = (u32)G(BattleObject, hitActor)->PanelX;
+    u32 panelY = (u32)G(BattleObject, hitActor)->PanelY;
     u32 damage = LD32(hitAttackVars + oAIAttackVars_Damage);
     call_battle_spawnObject3COnPanel_result hit = call_battle_spawnObject3COnPanel(
         panelX, panelY, 0, 0x10u << 16, 0x10000, hitActor, damage);

@@ -1327,28 +1327,32 @@ Next battleObject_perFrameUpdate_8142248(void) {
 
 /* ── soulWeapons_setStateForCurrentMap_814227A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_GetSoulWeaponsMapIndex_result;
+typedef struct {
+    u32 list_index;   /* soul-weapon list position of this map, 0xFF when not listed */
+    u32 list_entry;   /* second output of the lookup, not used here */
+} call_GetSoulWeaponsMapIndex_result;
 /* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
 static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
     GUEST_CALL(GetSoulWeaponsMapIndex);
     return (call_GetSoulWeaponsMapIndex_result){ R0, R5 };
 }
 
-/* Look up this map's soul-weapon effect value and store it at 0x2000790
- * (scenario effect state + 0x10). Returns 0, as the original does in r0. */
+/* Look up this map's soul-weapon effect value and store it in the scenario
+ * effect state. Returns 0. */
 u32 store_soul_weapon_effect(void) {
-    call_GetSoulWeaponsMapIndex_result map = call_GetSoulWeaponsMapIndex();
+    call_GetSoulWeaponsMapIndex_result lookup = call_GetSoulWeaponsMapIndex();
 
-    /* Table of u32 entries indexed by the soul-weapon map index. */
-    u32 effect_value = byte_8142294[map.r0];
+    /* Table of u32 entries indexed by the soul-weapon list position. */
+    u32 effect_value = byte_8142294[lookup.list_index];
 
-    /* The original stores through the r5 it set before the call, so the
-     * target is the fixed scenario state address, not the callee's r5. */
+    /* The store always goes to the fixed scenario state address, not to
+     * anything the lookup returned. */
     dword_2000790 = effect_value;
     return 0;
 }
 
-/* soulWeapons_setStateForCurrentMap_814227A(): no inputs beyond the call; r4-r7 are preserved. */
+/* soulWeapons_setStateForCurrentMap_814227A(): no inputs beyond the call;
+ * the callee-saved values are left unchanged. */
 Next soulWeapons_setStateForCurrentMap_814227A(void) {
     R0 = store_soul_weapon_effect();
     RETURN_TO_CALLER();
@@ -3462,10 +3466,10 @@ static CrowFlagClearResult clear_crow_lesson_flags(u32 entry_r2, u32 entry_r4, u
     area = call_ow_crowLessonGetAreaIndex_8143088_sub_814312C().r0;
 
     /* Walk the 8-byte records of this area until the zero terminator. */
-    record = LD32(A_off_8143168 + area * 4);
+    record = off_8143168[area];
     while (LD8(record) != 0) {
         u32 slot = LD8(record);
-        ST32(A_unk_2011EA0 + slot * 4, 0);
+        unk_2011EA0[slot] = 0;
         call_ClearEventFlag_sub_814312C(CROW_FLAG_BASE + slot - 1);
         loop_r2 = 4;
         record += 8;
@@ -4837,7 +4841,7 @@ static u32 save_groundman_minigame_data(u32 r2_on_entry) {
 
     /* The map index selects this map's record list from the pointer table. */
     u32 map_index = call_GetGroundmanMinigameMapIndex_saveGroundmanMinigameData().r0;
-    u32 record = LD32(A_off_8143D0C + map_index * 4);
+    u32 record = off_8143D0C[map_index];
 
     while (LD8(record) != 0) {
         u32 slot = LD8(record);
@@ -4845,7 +4849,7 @@ static u32 save_groundman_minigame_data(u32 r2_on_entry) {
         /* The original leaves the word size in r2 after the loop body runs. */
         r2 = GROUNDMAN_SLOT_WORD_SIZE;
 
-        ST32(A_unk_2011EA0 + slot * GROUNDMAN_SLOT_WORD_SIZE, LD32(record + 4));
+        unk_2011EA0[slot] = LD32(record + 4);
         call_SetEventFlag_saveGroundmanMinigameData(GROUNDMAN_SAVE_FLAG_BASE + slot - 1);
 
         record += GROUNDMAN_RECORD_SIZE;
@@ -4910,12 +4914,12 @@ static u32 clear_groundman_minigame_state(u32 r2_in) {
     call_ClearEventFlagFromImmediate_clearGroundmanMinigameState(1, EVENT_1BB);
 
     map_index = call_GetGroundmanMinigameMapIndex_clearGroundmanMinigameState().r0;
-    entry = LD32(A_off_8143D0C + map_index * 4);
+    entry = off_8143D0C[map_index];
 
     while (LD8(entry) != 0) {
         u32 slot = LD8(entry);
 
-        ST32(A_unk_2011EA0 + slot * 4, 0);
+        unk_2011EA0[slot] = 0;
         call_ClearEventFlag_clearGroundmanMinigameState(GROUNDMAN_FLAG_BASE + slot - 1);
 
         r2_out = 4;   /* the original sets r2 = 4 for its multiply each pass */
@@ -5386,7 +5390,7 @@ typedef struct {
 static FindActiveEntryResult find_active_entry(u32 target) {
     /* The map index selects a pointer in the table at A_off_8143804. */
     u32 map_index = call_GetGroundmanMinigameMapIndex_groundmanMinigameFindActiveEntry().r0;
-    u32 entry = LD32(A_off_8143804 + (map_index << 2));
+    u32 entry = off_8143804[map_index];
 
     u32 index = 0;
     while (LD8(entry) != GROUNDMAN_ENTRY_LIST_END) {

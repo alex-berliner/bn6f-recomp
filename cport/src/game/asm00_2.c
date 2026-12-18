@@ -49,17 +49,18 @@ typedef struct {
     u32 r0, r1, r2, r3, r4, r5, r6, r7;
 } ChipSelection;
 
-static ChipSelection select_chip_for_use(u32 object, u32 entry_r4, u32 entry_r5,
+static ChipSelection select_chip_for_use(u32 object_addr, u32 entry_r4, u32 entry_r5,
                                          u32 entry_r6, u32 entry_r7) {
+    BattleObject *object = G(BattleObject, object_addr);
     ChipSelection out;
-    u32 name_id = LD16(object + oBattleObject_NameID);
+    u32 name_id = object->NameID;
     u32 actor_type = call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(name_id).r0;
 
     if (actor_type != 2) {
-        out.r0 = LD16(object + oBattleObject_Chip);
+        out.r0 = object->Chip;
         out.r1 = 0;
         out.r2 = 0;
-        out.r3 = LD8(object + oBattleObject_ChipsHeld);
+        out.r3 = object->ChipsHeld;
         out.r4 = entry_r4;
         out.r5 = entry_r5;
         out.r6 = entry_r6;
@@ -69,17 +70,17 @@ static ChipSelection select_chip_for_use(u32 object, u32 entry_r4, u32 entry_r5,
 
     /* Hand entry for this alliance: 2-byte header, then 2 bytes per count unit. */
     {
-        u32 hand = call_getBattleHandAddr_8010018_battle_getSelectedChipForUse_800ED90(LD8(object + oBattleObject_Alliance)).r0;
+        u32 hand = call_getBattleHandAddr_8010018_battle_getSelectedChipForUse_800ED90(object->Alliance).r0;
         u32 chip_addr = hand + 2 * LD8(hand) + 2;
         call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 bonus =
             call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(LD16(chip_addr), 0, entry_r4,
-                                                         object, entry_r6, chip_addr);
+                                                         object_addr, entry_r6, chip_addr);
 
         /* Stats read through the chip entry the callee left in r7. */
         out.r0 = LD16(bonus.r7);
         out.r1 = LD16(bonus.r7 + 0xC);
         out.r2 = LD16(bonus.r7 + 0x18) + bonus.r0 + LD16(bonus.r7 + 0x24);
-        out.r3 = LD8(object + oBattleObject_ChipsHeld);
+        out.r3 = object->ChipsHeld;
         out.r4 = bonus.r4;
         out.r5 = entry_r5;
         out.r6 = bonus.r6;
@@ -1856,19 +1857,20 @@ typedef struct {
 
 /* Spawn an object at the front-panel position of obj, then scan the front panels
  * using the spawned object's alliance. arg0..arg3 are the caller's r0..r3. */
-static SpawnFrontPanelResult spawn_object_on_front_panel(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 obj) {
+static SpawnFrontPanelResult spawn_object_on_front_panel(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     SpawnFrontPanelResult out;
 
     /* Panel position = facing offset + panel X, and panel Y. */
-    u32 front_dir = call_object_getFrontDirection(obj).r0;
-    u32 panel_x = LD8(obj + oBattleObject_PanelX);
+    u32 front_dir = call_object_getFrontDirection(obj_addr).r0;
+    u32 panel_x = obj->PanelX;
     u32 spawn_x = front_dir + panel_x;
-    u32 panel_y = LD8(obj + oBattleObject_PanelY);
+    u32 panel_y = obj->PanelY;
 
     /* Spawn the object. The callee returns the object pointer in r5. The original
      * passes the entry r0 as r4 and the entry r1 as r6. */
     call_battle_SpawnAndInitObjectType3_80C4FFE_result spawned =
-        call_battle_SpawnAndInitObjectType3_80C4FFE(spawn_x, panel_y, arg2, arg3, arg0, obj, arg1);
+        call_battle_SpawnAndInitObjectType3_80C4FFE(spawn_x, panel_y, arg2, arg3, arg0, obj_addr, arg1);
 
     /* Scan the front panels for the spawned object's alliance. */
     u32 alliance = LD8(spawned.r5 + oBattleObject_Alliance);
@@ -3104,8 +3106,7 @@ typedef struct {
     u32 flags;
 } ClearAIFlagsResult;
 
-static ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u32 flags = ai_data->AIFlags & ~mask;
     ai_data->AIFlags = flags;
@@ -3114,7 +3115,7 @@ static ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, 
 
 /* ClearAIData_Unk_44_Flag(r0 = mask, r5 = battle object) -> r1 = new flags, r3 = AI data */
 Next ClearAIData_Unk_44_Flag(void) {
-    ClearAIFlagsResult result = clear_ai_data_flags_ClearAIData_Unk_44_Flag(R0, R5);
+    ClearAIFlagsResult result = clear_ai_data_flags_ClearAIData_Unk_44_Flag(R0, G(BattleObject, R5));
     R1 = result.flags;
     R3 = result.ai_data;
     RETURN_TO_CALLER();
@@ -4901,12 +4902,12 @@ static void setup_secondary_element_weakness(u32 battle_object) {
     u32 primary_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
         NAVI_STAT_PRIMARY_ELEMENT, battle_object).r0;
     if (primary_index != 0) {
-        element = LD8(A_byte_80108B8 + primary_index);
+        element = byte_80108B8[primary_index];
     } else {
         u32 secondary_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
             NAVI_STAT_SECONDARY_ELEMENT, battle_object).r0;
         if (secondary_index != 0) {
-            element = LD8(A_byte_80108B8 + secondary_index);
+            element = byte_80108B8[secondary_index];
         } else {
             element = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
                 NAVI_STAT_FALLBACK_ELEMENT, battle_object).r0;
@@ -5343,7 +5344,7 @@ static DispatchResult dispatch_handler_by_id(u32 id, u32 r4, u32 object) {
         return result;
     }
 
-    handler = LD32(A_off_8010D84 + offset);
+    handler = off_8010D84[offset / sizeof(*off_8010D84)];
     result.value = call_table_handler(handler, A_off_8010D84, offset);
     result.r4 = 0;
     return result;

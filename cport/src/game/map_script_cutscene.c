@@ -1663,8 +1663,7 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct20
 /* Reads a script byte (offset 1) to get a byte offset, then reads a second
  * script byte (offset 2) and stores it through the toolkit's S2001c04 pointer
  * at that offset. Returns the script position advanced past the three bytes. */
-static u32 write_eStruct2001c04_byte(u32 script_pos, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 write_eStruct2001c04_byte(u32 script_pos, Toolkit *toolkit) {
     S2001c04 *base = toolkit->S2001c04_Ptr;
 
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte offset_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(1, script_pos);
@@ -1679,7 +1678,7 @@ static u32 write_eStruct2001c04_byte(u32 script_pos, u32 toolkit_addr) {
 /* MapScriptCutsceneCmd_write_eStruct2001c04_byte: r7 = script position, r10 = toolkit.
  * Outputs r7 = advanced position; flags come from the final MOVS r0, #1 (N=0, Z=0). */
 Next MapScriptCutsceneCmd_write_eStruct2001c04_byte(void) {
-    R7 = write_eStruct2001c04_byte(R7, R10);
+    R7 = write_eStruct2001c04_byte(R7, G(Toolkit, R10));
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

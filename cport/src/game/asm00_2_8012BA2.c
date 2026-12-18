@@ -13453,13 +13453,14 @@ static inline call_object_freeMemory_result_object_genericDestroy call_object_fr
 /* object_genericDestroy: free a battle object's panel reserves, collision data,
  * and memory block, in that order.
  * Input: r5 = battle object pointer. Results and flags are left by the last callee. */
-void destroy_battle_object_object_genericDestroy(u32 battleObject) {
-    call_RemoveBattleObjectPanelReserves_object_genericDestroy(battleObject);
+void destroy_battle_object_object_genericDestroy(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    call_RemoveBattleObjectPanelReserves_object_genericDestroy(battleObject_addr);
 
-    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
-    call_object_freeCollisionData_object_genericDestroy(collisionData);
+    CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
+    call_object_freeCollisionData_object_genericDestroy((u32)(uintptr_t)collisionData);
 
-    call_object_freeMemory_object_genericDestroy(battleObject);
+    call_object_freeMemory_object_genericDestroy(battleObject_addr);
 }
 
 /* object_genericDestroy(r5 = battle object) -> r0..r3, r5, r6, r7, flags from the callees */

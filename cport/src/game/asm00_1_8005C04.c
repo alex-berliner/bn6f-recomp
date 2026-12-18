@@ -1586,7 +1586,7 @@ static void fade_tick(u32 state) {
     set_palette_color(LD16(state + 8), color, LD16(state + 0x1C),
                       LD8(state + 0xC) + 0x13, LD32(state + 0x14), index);
 
-    u32 handler = LD32(A_off_8006510 + index);
+    u32 handler = off_8006510[index / sizeof(*off_8006510)];
     if (index == 0)
         call_fade_step_handler(handler);
     else

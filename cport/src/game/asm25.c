@@ -2548,13 +2548,13 @@ static u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base) {
             continue;
 
         /* Skip rings whose "processed" event flag is already set. */
-        u32 processed_flag = LD16(A_byte_8090226 + ring * 2);
+        u32 processed_flag = byte_8090226[ring];
         call_TestEventFlag_result_weatherComp_checkRingCapture_809019C pf = call_TestEventFlag_weatherComp_checkRingCapture_809019C(processed_flag);
         if (!pf.z)
             continue;
 
         /* Capture this ring: set its "captured" event flag. */
-        u32 captured_flag = LD16(A_byte_8090220 + ring * 2);
+        u32 captured_flag = byte_8090220[ring];
         call_SetEventFlag(captured_flag);
         found = 1;
 

@@ -432,51 +432,51 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E224 call_reqBBS_813E534
  * Advances two toolkit scroll counters, counts down the animation timer,
  * and when it runs out, redraws the chatbox and header text. */
 static void reqBBS_draw_step(u32 gui) {
-    u32 layer;
-    u32 bg;
+    S2009740 *layer;
+    S200F3A0 *bg;
     s32 timer;
     u32 chatbox, pagePos, cursorPos, entryIndex, textPtrs, textArg;
     u32 entryId, kind, table;
 
     /* Set the render-info word to 0x5F40. */
-    ST16(LD32(A_eToolkit + oToolkit_RenderInfoPtr), 0x5F40);
+    eToolkit.RenderInfoPtr->LCDControl = 0x5F40;
 
     /* Advance the first layer's scroll by 8. Byte 4 receives the
      * scroll value divided by 16. */
-    layer = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+    layer = G(S2009740, eToolkit.Unk2009740_Ptr);
     {
-        u32 scroll = LD8(layer + 6) + 8;
-        ST8(layer + 6, scroll);
-        ST8(layer + 4, scroll >> 4);
+        u32 scroll = (u32)layer->Unk_06 + 8;
+        layer->Unk_06 = scroll;
+        layer->Unk_04 = scroll >> 4;
     }
 
     /* Move the background's two offsets in opposite directions by 8. */
-    bg = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(bg + 7, LD8(bg + 7) - 8);
-    ST8(bg + 6, LD8(bg + 6) + 8);
+    bg = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    bg->Unk_07 = (u32)bg->Unk_07 - 8;
+    bg->Unk_06 = (u32)bg->Unk_06 + 8;
 
     /* Count down the animation timer and store it back.
      * The original writes the result to offset 8. */
-    timer = (s32)LD8(gui + oReqBBSGui_AnimationTimer0) - 1;
+    timer = (s32)G(ReqBBSGui, gui)->AnimationTimer0 - 1;
     ST8(gui + 8, timer);
 
     /* When the timer has run out, redraw the chatbox and header. */
     if (timer <= 0) {
-        chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+        chatbox = (u32)(uintptr_t)eToolkit.ChatboxPtr;
         ST32(chatbox + 0x4C, 4);
 
-        pagePos = LD16(gui + oReqBBSGui_PagePos);
-        cursorPos = LD16(gui + oReqBBSGui_CursorPos);
+        pagePos = G(ReqBBSGui, gui)->PagePos;
+        cursorPos = G(ReqBBSGui, gui)->CursorPos;
         entryIndex = cursorPos + pagePos;
 
         /* 0x28 is reqBBS_GUI.reqBBS_textualPointers. */
         textPtrs = LD32(gui + 0x28);
         textArg = LD32(textPtrs + 4);
-        entryId = LD8(A_reqBBS_eRequestEntriesIDs + entryIndex);
+        entryId = reqBBS_eRequestEntriesIDs[entryIndex];
 
         /* Byte 4 of the GUI (reqBBS_GUI.unk_04) selects an entry in the pointer table. */
         kind = LD8(gui + 4);
-        table = LD32(A_off_813E294 + (kind << 2));
+        table = off_813E294[kind];
 
         /* Each callee returns the GUI pointer in r5; keep the latest value. */
         gui = call_chatbox_reqBBS_80404C0_reqBBS_draw_813E224(textArg, entryId, table).r5;
@@ -821,19 +821,19 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E450 call_reqBBS_813E534
  * does not set them. */
 static void reqBBS_draw_frame_reqBBS_draw_813E450(u32 request) {
     /* Render info: write the 0x5F40 word. */
-    u32 renderInfo = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo, 0x5F40);
+    RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
+    renderInfo->LCDControl = 0x5F40;
 
     /* First counter: add 8, then store a copy of the sum shifted down by 4. */
-    u32 counterPtr = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-    u32 advanced = LD8(counterPtr + 6) + 8;
-    ST8(counterPtr + 6, advanced);
-    ST8(counterPtr + 4, advanced >> 4);
+    S2009740 *counterPtr = G(S2009740, eToolkit.Unk2009740_Ptr);
+    u32 advanced = (u32)counterPtr->Unk_06 + 8;
+    counterPtr->Unk_06 = advanced;
+    counterPtr->Unk_04 = advanced >> 4;
 
     /* Second block: subtract 8 from byte +7 and add 8 to byte +6. */
-    u32 blockPtr = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(blockPtr + 7, LD8(blockPtr + 7) - 8);
-    ST8(blockPtr + 6, LD8(blockPtr + 6) + 8);
+    S200F3A0 *blockPtr = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    blockPtr->Unk_07 = (u32)blockPtr->Unk_07 - 8;
+    blockPtr->Unk_06 = (u32)blockPtr->Unk_06 + 8;
 
     /* Request timer: count down; the script runs only when it reaches zero or below. */
     s32 timeLeft = (s32)LD8(request + 8) - 1;
@@ -899,21 +899,21 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E4AC call_reqBBS_813E534
  * reuses r5 after those calls. */
 static void reqBBS_draw_step_reqBBS_draw_813E4AC(u32 req) {
     /* Advance the progress byte in the toolkit's state block until it reaches 0x40. */
-    u32 state = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-    u8 progress = LD8(state + 6);
+    S2009740 *state = G(S2009740, eToolkit.Unk2009740_Ptr);
+    u8 progress = state->Unk_06;
 
     if (progress < 0x40) {
         progress += 8;
-        ST8(state + 6, progress);
-        ST8(state + 4, progress >> 4);
-        ST8(LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
+        state->Unk_06 = progress;
+        state->Unk_04 = progress >> 4;
+        G(S200F3A0, eToolkit.Unk200f3a0_Ptr)->Unk_09 = 0x1B;
     }
 
     /* Run the chatbox step only when the mask check does not set Z. */
     if (!call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E4AC(8).z) {
         req = call_chatbox_8040818_reqBBS_draw_813E4AC().r5;
         ST8(req, 0x24);
-        ST8(LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1F);
+        G(S200F3A0, eToolkit.Unk200f3a0_Ptr)->Unk_09 = 0x1F;
         ST8(req + 8, 5);
         req = call_SetScreenFade_reqBBS_draw_813E4AC(0x10, 8).r5;
     }
@@ -962,11 +962,11 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E4F4 call_reqBBS_813E534
  * runs the state-4 update. Finally it runs the common draw update.
  * Outputs (r10, r11) are left by the last callee. */
 static void reqBBS_draw_frame_reqBBS_draw_813E4F4(u32 obj) {
-    u32 window = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+    S200F3A0 *window = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
 
     /* Scroll the draw window by 8 units in opposite directions. */
-    ST8(window + 7, (u8)(LD8(window + 7) + 8));
-    ST8(window + 6, (u8)(LD8(window + 6) - 8));
+    window->Unk_07 = (u8)((u32)window->Unk_07 + 8);
+    window->Unk_06 = (u8)((u32)window->Unk_06 - 8);
 
     /* Count the timer down; act only once it is no longer positive. */
     s32 timer = (s32)LD8(obj + 8) - 1;
@@ -1514,27 +1514,28 @@ static inline void call_call_sub_3005EBA_reqBBS_static_813EA94(u32 r0, u32 r1, u
  * block at tile row 2*j+3. The row's event flag (from the page's entry table plus
  * a per-GUI base) decides whether it is drawn with the frame's tile set or the
  * blank set. A footer block is drawn last. Returns gui unchanged. */
-static u32 reqBBS_draw_tiles(u32 gui) {
-    u16 page_pos = LD16(gui + oReqBBSGui_PagePos);
+static u32 reqBBS_draw_tiles(u32 gui_addr) {
+    ReqBBSGui *gui = G(ReqBBSGui, gui_addr);
+    u16 page_pos = gui->PagePos;
     /* Frame counter selects one of 32 tile sets (4 bytes each). */
-    u32 frame_index = (LD16(LD32(A_eToolkit + oToolkit_CurFramePtr)) & 0x1F) << 2;
+    u32 frame_index = (LD16(eToolkit.CurFramePtr) & 0x1F) << 2;
 
     for (u32 j = 0; j < 8; j++) {
-        u32 text_ptrs = LD32(gui + 0x28);           /* reqBBS_GUI.reqBBS_textualPointers */
+        u32 text_ptrs = gui->TwoTextRelatedPointers;           /* reqBBS_GUI.reqBBS_textualPointers */
         u32 flag_base = LD32(text_ptrs + 0xC);
         u32 flag = LD8(A_reqBBS_eRequestEntriesIDs + page_pos + j) + flag_base;
         u32 row = 2 * j + 3;
 
         if (!call_TestEventFlag_reqBBS_static_813EA94(flag).z) {          /* flag set: draw the frame's tiles */
-            call_CopyBackgroundTiles_reqBBS_static_813EA94(2, row, 2, LD32(A_off_813EB10 + frame_index), 2, 2);
+            call_CopyBackgroundTiles_reqBBS_static_813EA94(2, row, 2, off_813EB10[frame_index / sizeof(*off_813EB10)], 2, 2);
         } else {                                    /* flag clear: draw blank tiles */
             call_call_sub_3005EBA_reqBBS_static_813EA94(2, row, 2, 0, 2, 2);
         }
     }
 
     /* Footer block. */
-    call_CopyBackgroundTiles_reqBBS_static_813EA94(0x13, 0, 2, LD32(A_off_813EB10 + frame_index), 2, 2);
-    return gui;
+    call_CopyBackgroundTiles_reqBBS_static_813EA94(0x13, 0, 2, off_813EB10[frame_index / sizeof(*off_813EB10)], 2, 2);
+    return gui_addr;
 }
 
 /* The wrapper calls above overwrite r0-r4, which the original restores from its
@@ -1596,41 +1597,42 @@ typedef struct {
  *   Otherwise, if obj+0x1E is nonzero and any of 0x3C0 is held on joypad+4:
  *     call the cursor/value menu adjuster with (held, 8, 0, 0) and store the
  *     joypad pointer's low byte at obj+0xB (the original's r7 at that store). */
-static ReqBbsResult bbs_request_from_input(u32 request_arg, u32 obj, u32 r11_in) {
+static ReqBbsResult bbs_request_from_input(u32 request_arg, u32 obj_addr, u32 r11_in) {
+    ReqBBSGui *obj = G(ReqBBSGui, obj_addr);
     ReqBbsResult out;
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    u32 pressed = LD16(joypad + oJoypad_Pressed);
+    Joypad *joypad = eToolkit.JoypadPtr;
+    u32 pressed = joypad->Pressed;
 
     /* Default: nothing changes. r10 is always the toolkit. */
-    out.r5 = obj;
+    out.r5 = obj_addr;
     out.r10 = A_eToolkit;
     out.r11 = r11_in;
 
     if (pressed & 0x2) {
-        out.r10 = call_reqBBS_static_813EC54(request_arg, obj).r10;
+        out.r10 = call_reqBBS_static_813EC54(request_arg, obj_addr).r10;
         return out;
     }
 
     /* obj+0x1E is a count/flag: nothing to do when it is zero. */
-    if (LD16(obj + 0x1E) == 0)
+    if (obj->TotalNewRequests == 0)
         return out;
 
     if (pressed & 0x1) {
-        call_reqBBS_static_813EC6C_result r = call_reqBBS_static_813EC6C(request_arg, obj);
+        call_reqBBS_static_813EC6C_result r = call_reqBBS_static_813EC6C(request_arg, obj_addr);
         out.r10 = r.r10;
         out.r11 = r.r11;
         return out;
     }
 
     {
-        u32 held = LD16(joypad + 4);
+        u32 held = joypad->LowSensitivityHeld;
         call_menu_adjustCursorOrValue_811F7F8_result m;
 
         if ((held & 0x3C0) == 0)
             return out;
 
-        m = call_menu_adjustCursorOrValue_811F7F8(held, 8, 0, 0, obj);
-        ST8(obj + 0xB, (u8)joypad);
+        m = call_menu_adjustCursorOrValue_811F7F8(held, 8, 0, 0, obj_addr);
+        obj->UnkState_0B = (u8)(u32)(uintptr_t)joypad;
         out.r10 = m.r10;
         return out;
     }
@@ -1732,13 +1734,13 @@ static void reqBBS_static_setup(u32 r2, u32 r5) {
     /* Mark the screen state as static before loading the state pointer. */
     ST8(r5, 0x18);
 
-    u32 state = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(state + 9, 0x1B);
-    ST8(state + 0xA, 0x36);
-    ST8(state + 3, 0);
-    ST8(state + 2, 0xFF);
-    ST8(state + 7, 0x50);
-    ST8(state + 6, 0x50);
+    S200F3A0 *state = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    state->Unk_09 = 0x1B;
+    state->Unk_0a = 0x36;
+    state->Unk_03 = 0;
+    state->Unk_02 = 0xFF;
+    state->Unk_07 = 0x50;
+    state->Unk_06 = 0x50;
 
     /* PlaySoundEffect can change r5, so continue with the value it returns. */
     r5 = call_PlaySoundEffect_reqBBS_static_813EC6C(SOUND_SELECT_67, r2).r5;
@@ -1750,10 +1752,10 @@ static void reqBBS_static_setup(u32 r2, u32 r5) {
     call_reqBBS_drawHeaderText_reqBBS_static_813EC6C(r5);
 
     /* Clear the header's cursor and scroll fields. */
-    u32 header = LD32(A_eToolkit + 0x20);
-    ST8(header, 0xF7);
-    ST8(header + 4, 0);
-    ST8(header + 6, 0);
+    S2009740 *header = G(S2009740, eToolkit.Unk2009740_Ptr);
+    header->Unk_00 = 0xF7;
+    header->Unk_04 = 0;
+    header->Unk_06 = 0;
 }
 
 Next reqBBS_static_813EC6C(void) {
@@ -3610,8 +3612,8 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813FAB0 call_reqBBS_813F8F0_reqB
 /* Opens the reqBBS chatbox and sets up its header. */
 static void reqbbs_open_chatbox(void) {
     /* Chatbox field +0x50 takes the byte at eReqBBSGui+0xF, zero-extended. */
-    u32 gui_value = LD8(A_eReqBBSGui + 0xF);
-    ST32(A_eChatbox + 0x50, gui_value);
+    u32 gui_value = eReqBBSGui.Unk_0F;
+    eChatbox.TextParam2 = gui_value;
 
     call_chatbox_reqBBS_80404C0_reqBBS_813FAB0(A_reqBBS_eTextScript, 6, A_reqBBS_textualShades);
     call_reqBBS_drawSelectChatbox();
@@ -3620,19 +3622,19 @@ static void reqbbs_open_chatbox(void) {
 
 static void reqbbs_813FAB0_body(u32 req) {
     /* Render info word is set to 0x5F40. */
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info, 0x5F40);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
+    render_info->LCDControl = 0x5F40;
 
     /* Byte +6 goes up by 8; byte +4 gets the new +6 value divided by 16. */
-    u32 unk2009740 = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-    u32 new_value6 = LD8(unk2009740 + 6) + 8;
-    ST8(unk2009740 + 6, new_value6);
-    ST8(unk2009740 + 4, new_value6 >> 4);
+    S2009740 *unk2009740 = G(S2009740, eToolkit.Unk2009740_Ptr);
+    u32 new_value6 = (u32)unk2009740->Unk_06 + 8;
+    unk2009740->Unk_06 = new_value6;
+    unk2009740->Unk_04 = new_value6 >> 4;
 
     /* Byte +7 goes down by 8 and byte +6 goes up by 8. */
-    u32 unk200f3a0 = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(unk200f3a0 + 7, LD8(unk200f3a0 + 7) - 8);
-    ST8(unk200f3a0 + 6, LD8(unk200f3a0 + 6) + 8);
+    S200F3A0 *unk200f3a0 = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    unk200f3a0->Unk_07 = (u32)unk200f3a0->Unk_07 - 8;
+    unk200f3a0->Unk_06 = (u32)unk200f3a0->Unk_06 + 8;
 
     /* Count down the request's timer at +8. When it reaches zero or
      * goes below, open the chatbox and set the state byte to 0x34. */
@@ -5095,21 +5097,21 @@ static void open_window_keep_r5(void) {
 /* Set up the BBS screen state: set the sound/window parameters, open the chatbox
  * and store its two values taken from the state struct. */
 void reqBBS_setup_chatbox(u32 state, u32 r2) {
-    u32 unk200f3a0;
+    S200F3A0 *unk200f3a0;
     u32 value;
     u32 index;
-    u32 object;
+    S2009740 *object;
 
     ST8(state, 0x2C);
 
     /* Fill in the fields of the toolkit's Unk200f3a0 struct */
-    unk200f3a0 = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(unk200f3a0 + 9, 0x1B);
-    ST8(unk200f3a0 + 0xA, 0x36);
-    ST8(unk200f3a0 + 3, 0);
-    ST8(unk200f3a0 + 2, 0xFF);
-    ST8(unk200f3a0 + 7, 0x50);
-    ST8(unk200f3a0 + 6, 0x50);
+    unk200f3a0 = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    unk200f3a0->Unk_09 = 0x1B;
+    unk200f3a0->Unk_0a = 0x36;
+    unk200f3a0->Unk_03 = 0;
+    unk200f3a0->Unk_02 = 0xFF;
+    unk200f3a0->Unk_07 = 0x50;
+    unk200f3a0->Unk_06 = 0x50;
 
     call_PlaySoundEffect_reqBBS_8140414(SOUND_SELECT_67, r2);
 
@@ -5121,17 +5123,17 @@ void reqBBS_setup_chatbox(u32 state, u32 r2) {
 
     /* Copy the selected values into the chatbox */
     value = LD8(state + STATE_FIELD_A);
-    ST32(A_eChatbox + CHATBOX_CURSOR_OFFSET, value);
+    eChatbox.TextParam1 = value;
 
     index = LD8(state + STATE_FIELD_B);
-    value = LD8(A_byte_8140494 + index);
-    ST32(A_eChatbox + CHATBOX_SPEED_OFFSET, value);
+    value = byte_8140494[index];
+    eChatbox.ParamC = value;
 
     /* Reset the object pointed to by toolkit +0x20 */
-    object = LD32(A_eToolkit + 0x20);
-    ST8(object, 0xF7);
-    ST8(object + 4, 0);
-    ST8(object + 6, 0);
+    object = G(S2009740, eToolkit.Unk2009740_Ptr);
+    object->Unk_00 = 0xF7;
+    object->Unk_04 = 0;
+    object->Unk_06 = 0;
 }
 
 /* reqBBS_8140414(r2, r5 = state pointer) */

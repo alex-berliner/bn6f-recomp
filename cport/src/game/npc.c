@@ -2206,8 +2206,7 @@ typedef struct {
     u32 r6;
 } NpcJumpResult;
 
-static NpcJumpResult npc_jump_if_progress_in_range(u32 r2_in, u32 r6_in, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static NpcJumpResult npc_jump_if_progress_in_range(u32 r2_in, u32 r6_in, Toolkit *toolkit) {
     NpcJumpResult out;
     GameState *game_state = toolkit->GameStatePtr;
     u32 progress = game_state->GameProgress;
@@ -2237,7 +2236,7 @@ static NpcJumpResult npc_jump_if_progress_in_range(u32 r2_in, u32 r6_in, u32 too
 
 /* Thin adapter: r2 and r6 in, r2 and r6 out (r10 = toolkit pointer). No flags are set. */
 Next NPCCommand_jump_if_progress_in_range(void) {
-    NpcJumpResult res = npc_jump_if_progress_in_range(R2, R6, R10);
+    NpcJumpResult res = npc_jump_if_progress_in_range(R2, R6, G(Toolkit, R10));
     R2 = res.r2;
     R6 = res.r6;
     RETURN_TO_CALLER();

@@ -987,7 +987,7 @@ static void call_copy_routine(u32 routine, u32 src, u32 dest, u32 size) {
 
 /* Run every queued graphics transfer, then clear the queue. */
 static void process_gfx_transfer_queue(void) {
-    s32 remaining = LD32(A_eGfxTransferQueueCount);
+    s32 remaining = eGfxTransferQueueCount;
     u32 entry = A_fiveWordArr200B4B0;
 
     while (--remaining >= 0) {
@@ -1003,7 +1003,7 @@ static void process_gfx_transfer_queue(void) {
             call_memory_80009FC(8, dma.r4);
         } else {
             /* CPU copy using the routine chosen by mode */
-            u32 routine = LD32(A_CopyJumpTable8000AA8 + (u32)(mode - 1) * 4);
+            u32 routine = CopyJumpTable8000AA8[(mode - 1)];
             call_copy_routine(routine, src, dest, size);
         }
         entry += GFX_XFER_ENTRY_SIZE;

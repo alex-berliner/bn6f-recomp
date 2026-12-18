@@ -3449,8 +3449,8 @@ void face_owplayer_toward_object(u32 target_obj) {
         return;
 
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(
-        LD8(A_byte_80A5E7C + octant));
-    call_SetOWPlayerFacingDirection(LD8(A_byte_80A5E84 + octant));
+        byte_80A5E7C[octant]);
+    call_SetOWPlayerFacingDirection(byte_80A5E84[octant]);
 }
 
 /* owPlayer_faceTowardTargetObject_80A5E44: inputs r5 (target object), r10 (player, via wrappers); returns nothing. */
@@ -4832,7 +4832,7 @@ static void update_beast_out_sprite(u32 obj) {
         return;
 
     /* Animation id for this octant, from the table at byte_80A7084. */
-    u8 anim = LD8(A_byte_80A7084 + octant);
+    u8 anim = byte_80A7084[octant];
     if (anim == LD32(obj + 0x2C))
         return;
 
@@ -6495,7 +6495,7 @@ static void beastsp_stepper(u32 obj, u32 src) {
          * selects the step routine from the table. */
         cursor += LD8(src);
         u32 op = LD8(cursor);
-        u32 handler = LD32(A_off_80A7950 + op);
+        u32 handler = off_80A7950[op / sizeof(*off_80A7950)];
         again = beastsp_run_step(handler, op, &state_r4, &obj, &src, &cursor);
     } while (again);
 
@@ -6552,13 +6552,13 @@ static inline call_sprite_update_result_ow_objectBrightenToWhiteUpdate call_spri
  * the level in all three color channels. Returns sprite_update's r2. */
 static u32 ow_brighten_to_white_step(u32 object) {
     u32 frame_index = LD32(object + 0x24) >> 1;
-    u8 fade_step = LD8(A_byte_80A79B0 + frame_index);
+    u8 fade_step = byte_80A79B0[frame_index];
 
     if (fade_step != 0xFF) {
         u32 accumulator = LD32(object + 0x14);
         ST32(object + 0x14, accumulator + (fade_step << 16));
 
-        u32 level = LD8(A_byte_80A79C4 + frame_index);
+        u32 level = byte_80A79C4[frame_index];
         u32 color = level | (level << 5) | (level << 10);
         call_sprite_setColorShader_ow_objectBrightenToWhiteUpdate(color, object);
     } else {
@@ -10141,13 +10141,13 @@ static inline call_sprite_update_result_sub_80A8918 call_sprite_update_sub_80A89
  * the object frees itself. */
 static void update_rising_fade_effect(u32 obj) {
     u32 step = LD32(obj + FX_TIMER) >> 1;
-    u32 rise = LD8(A_byte_80A895C + step);
+    u32 rise = byte_80A895C[step];
 
     if (rise != FX_END) {
         ST32(obj + FX_RISE_POS, LD32(obj + FX_RISE_POS) + (rise << 16));
 
         /* same intensity on all three 5-bit color channels (a shade of gray) */
-        u32 level = LD8(A_byte_80A8970 + (LD32(obj + FX_TIMER) >> 1));
+        u32 level = byte_80A8970[(LD32(obj + FX_TIMER) >> 1)];
         u32 color = level | (level << 5) | (level << 10);
         call_sprite_setColorShader_sub_80A8918(color, obj);
     } else {
@@ -14006,7 +14006,7 @@ static inline call_sprite_update_result_object_fadeWhiteUpdate call_sprite_updat
  * update the sprite. At the end of the table the object changes state instead. */
 static void fade_white_update(u32 object) {
     u32 step = LD32(object + FADE_TIMER_OFFSET) >> 1;
-    u32 level = LD8(A_byte_80A978C + step);
+    u32 level = byte_80A978C[step];
 
     if (level != FADE_TABLE_END) {
         /* same intensity in all three BGR555 channels */
@@ -16969,7 +16969,7 @@ static u32 check_version_boss_spawn(u32 table) {
     /* The slot must be at or above the per-type limit from the table at word_80AA754. */
     {
         u32 slot_byte = call_battle_getSpawnSlotByte(boss_slot);
-        u32 limit = LD8(A_word_80AA754 + (boss_type - BOSS_MIN_ACTOR_TYPE));
+        u32 limit = word_80AA754[(boss_type - BOSS_MIN_ACTOR_TYPE)];
         if ((s32)slot_byte >= (s32)limit)
             result = 1;
     }

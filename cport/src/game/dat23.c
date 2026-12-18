@@ -305,9 +305,9 @@ static u32 spin_player_around_center(u32 spin, u32 center) {
     ST8(spin + SPIN_ANGLE, angle - SPIN_ANGLE_STEP);
 
     /* The position uses the angle from before this frame's step */
-    s32 sine = LDS16(A_math_sinTable + angle * 2);
+    s32 sine = (s16)math_sinTable[angle];
     u32 x_offset = (LD16(spin + SPIN_RADIUS) >> 3) * sine;
-    s32 cosine = LDS16(A_math_cosTable + angle * 2);
+    s32 cosine = math_cosTable[angle];
     u32 y_offset = (LD16(spin + SPIN_RADIUS) >> 3) * cosine;
 
     u32 x = (x_offset << 8) + LD32(center + CENTER_X);
@@ -588,8 +588,8 @@ static u32 orbit_player_around_anchor(u32 orbitObj, u32 anchor) {
     u32 angle = LD8(orbitObj + 1);
     ST8(orbitObj + 1, angle - 4);
 
-    s32 sinValue = LDS16(A_math_sinTable + angle * 2);
-    s32 cosValue = LDS16(A_math_cosTable + angle * 2);
+    s32 sinValue = (s16)math_sinTable[angle];
+    s32 cosValue = math_cosTable[angle];
     u32 radius = LD16(orbitObj + 0x18) >> 3;
 
     u32 x = ((radius * sinValue) << 8) + LD32(anchor + 0xC);

@@ -358,7 +358,7 @@ static LinkStateResult link_state_update(u32 entry_r4) {
 
     /* SIO mode is bits 5:4 of SIOCNT. */
     u32 sio_control = LD32(A_SIOControlRegister);
-    ST8(A_byte_200F462, (sio_control >> 4) & 3);
+    byte_200F462 = (sio_control >> 4) & 3;
 
     u8 link_state = LD8(A_byte_200F461);
     if (link_state == 2) {
@@ -387,10 +387,10 @@ static LinkStateResult link_state_update(u32 entry_r4) {
     /* Advance the frame counter. On every 8th frame, refresh the cached byte. */
     u8 frame = LD8(A_byte_200F46D) + 1;
     ST8(A_byte_200F46D, frame);
-    ST8(A_byte_200F450, 0);
+    byte_200F450 = 0;
 
     if (frame == 8) {
-        ST8(A_byte_200F448, LD8(A_eTimerEnable200F460 + 0x995));
+        byte_200F448 = LD8(A_eTimerEnable200F460 + 0x995);
         /* In this branch the last flag-setting instruction is an ADD of the
          * constant base address and 0x995. The sum is positive with no carry,
          * so N=Z=C=V=0. CMP(0, 0x80000001) gives the same flags. */
@@ -923,11 +923,11 @@ static u32 rfu_sync_vblank_body(void) {
 
     call_rfu_NI_checkCommFailCounter();
 
-    ctrl = LD32(A_dword_2010CC0);
+    ctrl = dword_2010CC0;
     if (LD8(ctrl) == RFU_CTRL_IDLE)
         return 0;
 
-    link = LD32(A_dword_2010CC4);
+    link = dword_2010CC4;
     countdown = LD8(link + RFU_LINK_COUNTDOWN);
     if (countdown != 0)
         ST8(link + RFU_LINK_COUNTDOWN, countdown - 1);
@@ -935,7 +935,7 @@ static u32 rfu_sync_vblank_body(void) {
     master = call_rfu_getMasterSlave() & 0xFF;
 
     /* Reload: the link pointer is read again after the call, as the original does. */
-    link = LD32(A_dword_2010CC4);
+    link = dword_2010CC4;
     flags = LD8(link + RFU_LINK_FLAGS_rfu_syncVBlank);
 
     /* Update the flag byte:
@@ -965,7 +965,7 @@ static u32 rfu_sync_vblank_body(void) {
 
     ST8(link + RFU_LINK_FLAGS_rfu_syncVBlank, flags & ~RFU_FLAG_B);
 
-    ctrl = LD32(A_dword_2010CC0);
+    ctrl = dword_2010CC0;
     mask = LD8(ctrl + RFU_CTRL_MASK_HI) | LD8(ctrl + RFU_CTRL_MASK_LO);
 
     for (slot = 0; slot < RFU_LINK_SLOTS; slot++) {
@@ -973,7 +973,7 @@ static u32 rfu_sync_vblank_body(void) {
             call_rfu_STC_removeLinkData(slot, 1);
     }
 
-    ST8(LD32(A_dword_2010CC0), RFU_CTRL_IDLE);
+    ST8(dword_2010CC0, RFU_CTRL_IDLE);
     return 1;
 }
 

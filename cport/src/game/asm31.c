@@ -206,7 +206,7 @@ static void update_object(u32 object_addr) {
     /* CurAction is already a byte offset into the table of word-sized handlers:
      * object_dispatchPhase, battleObject_dispatchCurPhaseHandler_80B8376, sub_80B8406. */
     u32 action = object->CurAction;
-    u32 handler = LD32(A_off_80B82B4 + action);
+    u32 handler = off_80B82B4[action / sizeof(*off_80B82B4)];
 
     run_action_handler_sub_80B829C(action, handler);
 
@@ -16310,7 +16310,7 @@ static void update_phase_and_draw_markers(u32 object_addr) {
 
     /* The phase byte is already a byte offset into the handler table. */
     u32 phase_offset = object->PhaseInitialized;
-    u32 handler = LD32(A_off_80BB4F0 + phase_offset);
+    u32 handler = off_80BB4F0[phase_offset / sizeof(*off_80BB4F0)];
 
     u32 marker_object = run_phase_handler_sub_80BB4CE(handler, phase_offset, front_direction);
 
@@ -20354,7 +20354,7 @@ static void dispatch_phase_after_sprite_update(u32 r1, u32 r2, u32 r3, u32 objec
     /* CurPhase is a byte offset into the table:
      * 0 = decelerating flight, 4 = decelerating slide. */
     u32 phase = LD8(sprite.r5 + oBattleObject_CurPhase);
-    run_phase_handler_battle_objectDispatchPhaseAfterSpriteUpdate(phase, LD32(A_off_80BC2C0 + phase));
+    run_phase_handler_battle_objectDispatchPhaseAfterSpriteUpdate(phase, off_80BC2C0[phase / sizeof(*off_80BC2C0)]);
 }
 
 /* battle_objectDispatchPhaseAfterSpriteUpdate(r1, r2, r3, r5 = battle object) */
@@ -24512,7 +24512,7 @@ static FrontEdgeResult find_front_edge_panel(u32 panelY, u32 object_addr) {
 
     FrontEdgeResult result;
     result.panelX = panelX;
-    result.tableValue = LD8(A_byte_80BD2CC + distance);
+    result.tableValue = byte_80BD2CC[distance];
     return result;
 }
 
@@ -54031,21 +54031,21 @@ Next battle_spawnAlliedLinkedObject(void) {
 
 /* ── t1_0x5e_pinkRingOnCounter_80C4B18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_t1_0x5e_pinkRingOnCounter_80C4B18;
+typedef struct { u32 time_stop_value, scratch; bool z, n; } call_battle_isTimeStop_result_t1_0x5e_pinkRingOnCounter_80C4B18;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_t1_0x5e_pinkRingOnCounter_80C4B18 call_battle_isTimeStop_t1_0x5e_pinkRingOnCounter_80C4B18(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result_t1_0x5e_pinkRingOnCounter_80C4B18){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_t1_0x5e_pinkRingOnCounter_80C4B18;
+typedef struct { u32 paused_value, scratch; bool z, n; } call_battle_isPaused_result_t1_0x5e_pinkRingOnCounter_80C4B18;
 /* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_t1_0x5e_pinkRingOnCounter_80C4B18 call_battle_isPaused_t1_0x5e_pinkRingOnCounter_80C4B18(void) {
     GUEST_CALL(battle_isPaused);
     return (call_battle_isPaused_result_t1_0x5e_pinkRingOnCounter_80C4B18){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_UpdateBattleObjectSprite_result_t1_0x5e_pinkRingOnCounter_80C4B18;
+typedef struct { u32 scratch_a, scratch_b, scratch_c, battle_object_addr; } call_UpdateBattleObjectSprite_result_t1_0x5e_pinkRingOnCounter_80C4B18;
 /* register form: generated wrapper: UpdateBattleObjectSprite has no typed C interface yet */
 static inline call_UpdateBattleObjectSprite_result_t1_0x5e_pinkRingOnCounter_80C4B18 call_UpdateBattleObjectSprite_t1_0x5e_pinkRingOnCounter_80C4B18(u32 r5) {
     R5 = r5;
@@ -54069,11 +54069,12 @@ static void call_state_handler_t1_0x5e_pinkRingOnCounter_80C4B18(u32 handler, u8
     GUEST_CALL_ADDR(handler);
 }
 
-/* Assumes the state handler leaves r5 holding the battle object, as the caller
- * expects. */
-static void pink_ring_on_counter(u32 battle_object) {
-    u8 cur_state = LD8(battle_object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80C4B3C + cur_state);
+/* Assumes the state handler keeps the current battle object in place, as the
+ * sprite update expects. */
+static void pink_ring_on_counter(BattleObject *battle_object, u32 battle_object_addr) {
+    u8 cur_state = battle_object->CurState;
+    /* the state is a byte offset into the handler table */
+    u32 handler = off_80C4B3C[cur_state / sizeof(off_80C4B3C[0])];
 
     call_state_handler_t1_0x5e_pinkRingOnCounter_80C4B18(handler, cur_state);
 
@@ -54085,12 +54086,12 @@ static void pink_ring_on_counter(u32 battle_object) {
     if (!call_battle_isPaused_t1_0x5e_pinkRingOnCounter_80C4B18().z)
         return;
 
-    call_UpdateBattleObjectSprite_t1_0x5e_pinkRingOnCounter_80C4B18(battle_object);
+    call_UpdateBattleObjectSprite_t1_0x5e_pinkRingOnCounter_80C4B18(battle_object_addr);
 }
 
 /* Thin adapter: r5 = battle object. */
 Next t1_0x5e_pinkRingOnCounter_80C4B18(void) {
-    pink_ring_on_counter(R5);
+    pink_ring_on_counter(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -61477,19 +61478,20 @@ static inline void call_object_setCollisionStatusEffect1_battle_refreshObjectCol
  * ExtraVars byte 1, re-apply the element, then apply the status-effect collision
  * if ExtraVars byte 3 is nonzero. r7 is left as object_updateCollisionData leaves it,
  * so nothing is returned. */
-static void refresh_object_collision(u32 object) {
-    u32 extraVars = LD32(object + oBattleObject_ExtraVars);
+static void refresh_object_collision(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 extraVars = LD32(object_addr + oBattleObject_ExtraVars);
     u8 collisionParam = LD8(extraVars + 1);
-    call_object_updateCollisionData(4, 5, collisionParam, object);
+    call_object_updateCollisionData(4, 5, collisionParam, object_addr);
 
-    u8 element = LD8(object + oBattleObject_Element);
-    call_battleObject_setElement_8019F8C(element, object);
+    u8 element = object->Element;
+    call_battleObject_setElement_8019F8C(element, object_addr);
 
     /* Reload ExtraVars: the calls above may have changed the object. */
-    extraVars = LD32(object + oBattleObject_ExtraVars);
+    extraVars = LD32(object_addr + oBattleObject_ExtraVars);
     u8 statusEffect = LD8(extraVars + 3);
     if (statusEffect != 0)
-        call_object_setCollisionStatusEffect1_battle_refreshObjectCollisionFromExtraVars_80C6AB8(statusEffect, object);
+        call_object_setCollisionStatusEffect1_battle_refreshObjectCollisionFromExtraVars_80C6AB8(statusEffect, object_addr);
 }
 
 /* battle_refreshObjectCollisionFromExtraVars_80C6AB8(r5 = object) */
