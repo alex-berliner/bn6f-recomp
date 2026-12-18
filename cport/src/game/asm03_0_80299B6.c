@@ -395,7 +395,7 @@ static u32 tutorial_text_update(u32 work)
 
     /* The table at TextScriptFirstBattleTutorials holds one text archive
      * per step; the checker picked the script inside that archive. */
-    chatbox_show_script(LD32(A_TextScriptFirstBattleTutorials + step * 4), script);
+    chatbox_show_script(TextScriptFirstBattleTutorials[step], script);
 
     /* Save the old state byte and put the task into its post-text wait. */
     ST8(work + 0xD, LD8(work + 1));

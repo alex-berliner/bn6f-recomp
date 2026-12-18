@@ -2594,6 +2594,40 @@ Next sub_8031122(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_applyShakeOffsetAndProject_8031136 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */
+static inline void call_sprite_worldToScreenPos_80310EC_battleObject_applyShakeOffsetAndProject_8031136(u32 r0, u32 r5, u32 r6) {
+    R0 = r0;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sprite_worldToScreenPos_80310EC);
+}
+
+static void applyShakeOffsetAndProject(u32 position, u32 battleObject) {
+    u32 shakeX = LD32(position) - LD32(position + 0xC);
+    ST32(A_dword_200F3F8, shakeX);
+
+    u32 shakeY = LD32(position + 4) - LD32(position + 0x10);
+    ST32(A_dword_200F3FC, shakeY);
+
+    /* Keep the shake only when both axes have the same positive offset. */
+    if ((s32)shakeX <= 0 || shakeX != shakeY) {
+        shakeX = 0;
+        shakeY = 0;
+    }
+
+    ST32(A_dword_200F3F8, shakeX);
+    ST32(A_dword_200F3FC, shakeY);
+
+    call_sprite_worldToScreenPos_80310EC_battleObject_applyShakeOffsetAndProject_8031136(A_dword_200F3E0, battleObject, position);
+}
+
+Next battleObject_applyShakeOffsetAndProject_8031136(void) {
+    applyShakeOffsetAndProject(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_scrollAccumulateStep_8031176 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */

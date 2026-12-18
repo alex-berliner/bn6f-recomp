@@ -2871,7 +2871,7 @@ static void play_note(u32 clockIndex, u32 mplay, u32 track, u32 r8) {
     s32 midiKey;
     call_m4a_ply_trampoline_814ECA0_result cleared;
 
-    ST8(track + 4, LD8(A_mplayGateTimeTable + clockIndex));    /* gate time */
+    ST8(track + 4, mplayGateTimeTable[clockIndex]);    /* gate time */
     read_note_args(track);
 
     /* pick the instrument */

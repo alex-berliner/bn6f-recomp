@@ -3785,7 +3785,7 @@ static bool call_action_handler_battleObject_runActionSubroutineDispatch_80A6A62
 
 /* Handler address for a list entry: its first halfword is a byte offset into the jump table. */
 static u32 action_handler_for(u32 entry) {
-    return LD32(A_JumpTable_80A6ABC + LD16(entry));
+    return JumpTable_80A6ABC[(LD16(entry)) / sizeof(*JumpTable_80A6ABC)];
 }
 
 /* First list (r4 = 9, r6 = 0x24, r7 = 0x3C): keep running handlers while Z stays clear.
@@ -4125,7 +4125,7 @@ enum {
  * pointer advance (addToWordAt_80A6E70). Always returns 1. */
 static u32 spawn_cur_navi_npc(u32 npc, u32 script) {
     u32 navi = call_GetCurPETNavi_ow_spawnCurNaviNpc().r0;
-    u32 spriteIndex = LD8(A_PETNaviToNPCSpriteTable + navi);
+    u32 spriteIndex = PETNaviToNPCSpriteTable[navi];
 
     /* load the Navi's overworld sprite: first animation set up, no shadow */
     call_sprite_load_ow_spawnCurNaviNpc(0x80, 0x18, spriteIndex, npc);
@@ -7570,22 +7570,22 @@ static inline call_battle_getShiftedEnemyTableByte_81420B0_result_owMapObject_ch
 }
 
 static u32 check_bounds_and_start_beast_sp_encounter(u32 mapObject) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    GameState *gameState = eToolkit.GameStatePtr;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
 
     /* Check the inclusive encounter area centered on the map object. */
-    u32 halfWidth = LD32(A_dword_80A7D78);
-    u32 halfHeight = LD32(A_dword_80A7D7C);
-    u32 playerX = LD32(player + 0x1C) + halfWidth;
-    u32 playerY = LD32(player + 0x20) + halfHeight;
+    u32 halfWidth = dword_80A7D78;
+    u32 halfHeight = dword_80A7D7C;
+    u32 playerX = player->X + halfWidth;
+    u32 playerY = player->Y + halfHeight;
     u32 objectX = LD32(mapObject + 0x0C);
     u32 objectY = LD32(mapObject + 0x10);
 
     if ((s32)playerX < (s32)objectX || (s32)playerY < (s32)objectY)
         return mapObject;
 
-    u32 width = LD32(A_dword_80A7D80);
-    u32 height = LD32(A_dword_80A7D84);
+    u32 width = dword_80A7D80;
+    u32 height = dword_80A7D84;
     if ((s32)(playerX - objectX) > (s32)width ||
         (s32)(playerY - objectY) > (s32)height)
         return mapObject;
@@ -7600,7 +7600,7 @@ static u32 check_bounds_and_start_beast_sp_encounter(u32 mapObject) {
     call_SetEventFlagFromImmediate_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(0x17, 0x31); /* EVENT_1731 */
 
     /* Select the encounter cutscene based on the player's elevation. */
-    u32 playerZ = LD32(player + 0x24);
+    u32 playerZ = player->Z;
     if (LD32(mapObject + 0x14) == playerZ) {
         call_StartCutscene_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(A_owBeastSpEncounterCutscene_8089E44, mapObject);
     } else if (call_battle_getShiftedEnemyTableByte_81420B0_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE().r0 == playerZ) {
@@ -10010,7 +10010,7 @@ static void init_removable_object(u32 object) {
 
     /* sprite category 0x80, index 0x1C, third parameter chosen by object type */
     type = LD8(object + REMOVABLE_TYPE);
-    sprite_index = LD8(A_byte_80A88E0 + type);
+    sprite_index = byte_80A88E0[type];
     call_sprite_load_sub_80A8894(0x80, 0x1C, sprite_index, object);
     call_sprite_setAnimation_sub_80A8894(0, object);
     call_sprite_loadAnimationData_sub_80A8894(object);
@@ -10349,7 +10349,7 @@ static void init_moving_object(u32 obj) {
 
     /* round the 256-step angle to the nearest of 8 directions */
     u32 direction = ((LD8(obj + 4) + 0x10) >> 5) & 7;
-    call_sprite_setAnimation_sub_80A89FC(LD8(A_byte_80A8A48 + direction), obj);
+    call_sprite_setAnimation_sub_80A89FC(byte_80A8A48[direction], obj);
     call_sprite_loadAnimationData_sub_80A89FC(obj);
     call_sprite_noShadow_sub_80A89FC(obj);
 
@@ -16255,9 +16255,9 @@ static void refresh_npc_sprite(void) {
     ST8(record, state);
 
     /* Read all three NPC words before writing any of them, as the original does. */
-    u32 npc_word0 = LD32(A_eOverworldNPCObjects + 0x24);
-    u32 npc_word1 = LD32(A_eOverworldNPCObjects + 0x28);
-    u32 npc_word2 = LD32(A_eOverworldNPCObjects + 0x2C);
+    u32 npc_word0 = eOverworldNPCObjects[9];
+    u32 npc_word1 = eOverworldNPCObjects[10];
+    u32 npc_word2 = eOverworldNPCObjects[11];
     ST32(record + 0xC, npc_word0);
     ST32(record + 0x10, npc_word1);
     ST32(record + 0x14, npc_word2);
@@ -16595,27 +16595,28 @@ static EncounterResult make_result(u32 result, u32 out_r2) {
     return res;
 }
 
-static EncounterResult try_encounter(u32 toolkit, u32 entry_r2) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 encounter = LD32(toolkit + oToolkit_S2001c04_Ptr);
+static EncounterResult try_encounter(u32 toolkit_addr, u32 entry_r2) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = toolkit->GameStatePtr;
+    S2001c04 *encounter = toolkit->S2001c04_Ptr;
     u32 out_r2 = entry_r2;
 
     /* Random encounters only happen in map groups 0x80 and up. */
-    u8 map_group = LD8(game_state + oGameState_MapGroup);
+    u8 map_group = game_state->MapGroup;
     if (map_group < MAP_GROUP_REAL_WORLD_START)
         return make_result(0, out_r2);
 
     /* A roll is made every 0x40 steps. */
-    u32 step_acc = LD16(encounter + oS2001c04_EncounterStepAccumulator);
-    u32 roll_value = LD16(encounter + oS2001c04_EncounterRollValue);
+    u32 step_acc = encounter->EncounterStepAccumulator;
+    u32 roll_value = encounter->EncounterRollValue;
     out_r2 = roll_value;
     if ((s32)(step_acc - roll_value) < 0x40)
         return make_result(0, out_r2);
-    ST16(encounter + oS2001c04_EncounterRollValue, step_acc);
+    encounter->EncounterRollValue = step_acc;
 
     /* Look up the encounter class for this map. */
     u32 area = map_group - 0x80;
-    u8 map_number = LD8(game_state + oGameState_MapNumber);
+    u8 map_number = game_state->MapNumber;
     u8 encounter_class = LD8(A_overworldEncounterClassTable + ((area << 4) + map_number));
     out_r2 = encounter_class;
     if (encounter_class == 7)
@@ -16642,13 +16643,13 @@ static EncounterResult try_encounter(u32 toolkit, u32 entry_r2) {
         return make_result(0, out_r2);
 
     /* Gated encounters can reuse a battle that was already set up. */
-    if (LD32(encounter + oS2001c04_EncounterGateFlag) != 0) {
+    if (encounter->EncounterGateFlag != 0) {
         call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0 gated = call_GetPositiveSignedRNG_battle_tryEncounter_80AA4C0();
         out_r2 = gated.r2;
         if ((gated.r0 & 1) == 0) {
-            u32 battle_data = LD32(encounter + oS2001c04_OptCurBattleDataPtr);
+            u32 battle_data = encounter->OptCurBattleDataPtr;
             if (battle_data != 0 && (battle_data >> 24) == 8) {
-                ST32(game_state + oGameState_CurBattleDataPtr, battle_data);
+                ST32((u32)(uintptr_t)game_state + oGameState_CurBattleDataPtr, battle_data);
                 return make_result(battle_data, out_r2);
             }
         }
@@ -16657,12 +16658,12 @@ static EncounterResult try_encounter(u32 toolkit, u32 entry_r2) {
     /* The fixed slot in dword_2000B30 is tried once, then marked used. */
     u32 settings = 0;
     bool have_settings = false;
-    if (LD16(A_dword_2000B30 + 2) == 0 && LD16(A_dword_2000B30) >= 8) {
+    if (dword_2000B30.unk_02 == 0 && (u32)dword_2000B30.unk_00_u16 >= 8) {
         call_pickBattleSettingsEntry_80AA5F4_result slot_pick =
             call_pickBattleSettingsEntry_80AA5F4(0x40);
         out_r2 = slot_pick.r2;
         if (slot_pick.r0 != 0) {
-            ST16(A_dword_2000B30 + 2, 1);
+            dword_2000B30.unk_02 = 1;
             out_r2 = 1;
             settings = slot_pick.r0;
             have_settings = true;
@@ -16701,10 +16702,10 @@ static EncounterResult try_encounter(u32 toolkit, u32 entry_r2) {
     }
 
     /* Record the chosen battle. */
-    ST32(game_state + oGameState_CurBattleDataPtr, settings);
+    ST32((u32)(uintptr_t)game_state + oGameState_CurBattleDataPtr, settings);
 
     /* Without the gate flag, stat 0x1E can still cancel the battle. */
-    if (LD32(encounter + oS2001c04_EncounterGate) == 0) {
+    if (encounter->EncounterGate == 0) {
         u32 navi1e = call_GetCurPETNavi().r0;
         u32 stat1e = call_GetCurPETNaviStatsByte(navi1e, 0x1E).r0;
         if (stat1e == 0)
@@ -16720,8 +16721,8 @@ static EncounterResult try_encounter(u32 toolkit, u32 entry_r2) {
         return make_result(settings, out_r2);
 
     /* Reset the step counters after a battle is cancelled. */
-    ST16(encounter + oS2001c04_EncounterStepAccumulator, 0);
-    ST16(encounter + oS2001c04_EncounterRollValue, 0);
+    encounter->EncounterStepAccumulator = 0;
+    encounter->EncounterRollValue = 0;
     return make_result(0, out_r2);
 }
 

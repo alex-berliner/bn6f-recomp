@@ -673,7 +673,7 @@ static void end_intro(u32 scene) {
 
 /* Per-frame update of the intro cutscene. Returns 1 while it is still going, 0 when done. */
 static u32 run_intro_state_machine(u32 r7) {
-    u32 scene = LD32(A_scenarioStateBlockPtr_8083C38);
+    u32 scene = scenarioStateBlockPtr_8083C38;
 
     /* hold the intro until the game is free to run it */
     if (is_intro_blocked()) {

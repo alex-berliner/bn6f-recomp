@@ -4879,17 +4879,17 @@ static u32 call_owPlayer_setS2000AA0Param0x4_809e314(u32 tableEntry, u32 value) 
  * selector byte. Returns r7 as the handler left it.
  */
 static u32 run_sprite_special_handler(u32 handler, u32 value, u32 scriptPtr) {
-    if (handler == LD32(A_off_8037B9C + 0x00))
+    if (handler == off_8037B9C[0])
         return call_WriteOWPlayerLayerIndexOverride(handler, value);
-    if (handler == LD32(A_off_8037B9C + 0x04))
+    if (handler == off_8037B9C[1])
         return call_SetOWPlayerFacingDirection(handler, value);
-    if (handler == LD32(A_off_8037B9C + 0x08))
+    if (handler == off_8037B9C[2])
         return call_owPlayer_setPalette_809e2a0(handler, value);
-    if (handler == LD32(A_off_8037B9C + 0x0C))
+    if (handler == off_8037B9C[3])
         return call_owPlayer_setAlpha_8002c7a_809e4a0(handler, value);
-    if (handler == LD32(A_off_8037B9C + 0x10))
+    if (handler == off_8037B9C[4])
         return call_SetOWPlayerNaviPaletteIndex(handler, value);
-    if (handler == LD32(A_off_8037B9C + 0x14))
+    if (handler == off_8037B9C[5])
         return call_owPlayer_setS2000AA0Param0x4_809e314(handler, value);
 
     /* Any other selector byte loads a misaligned table word and the
@@ -4902,7 +4902,7 @@ static u32 run_sprite_special_handler(u32 handler, u32 value, u32 scriptPtr) {
  * Returns the script pointer as the handler left it (still to be advanced by 4). */
 static u32 ow_player_sprite_special_command(u32 incomingR3, u32 varTable, u32 scriptPtr) {
     u32 selector = read_map_script_byte_CutsceneCmd_ow_player_sprite_special_with_arg(incomingR3, 1);
-    u32 handler  = LD32(A_off_8037B9C + selector);  /* byte offset, loaded unscaled */
+    u32 handler  = off_8037B9C[selector / sizeof(*off_8037B9C)];  /* byte offset, loaded unscaled */
     u32 code     = read_map_script_byte_CutsceneCmd_ow_player_sprite_special_with_arg(handler, 2);
     u32 value;
 

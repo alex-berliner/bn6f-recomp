@@ -1582,8 +1582,9 @@ typedef struct {
  * is ticked in order, and the wait counter at +0x40 is advanced.
  * r8, r9, r11 and r12 are passed through unchanged on the latch path. */
 static CustMenuWaitRegs custMenuUpdateWaitSelection(u32 r2, u32 r5, u32 r6,
-                                                    u32 r8, u32 r9, u32 r10,
+                                                    u32 r8, u32 r9, u32 r10_addr,
                                                     u32 r11, u32 r12) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
     call_battleObject_computePuppeteerSwitchElement_802A220_result_custMenuUpdateWaitSelectionState_8026CCC sw =
         call_battleObject_computePuppeteerSwitchElement_802A220_custMenuUpdateWaitSelectionState_8026CCC(r2, r5);
 
@@ -1600,10 +1601,10 @@ static CustMenuWaitRegs custMenuUpdateWaitSelection(u32 r2, u32 r5, u32 r6,
     }
 
     /* Nothing chosen yet: run the menu sub-systems and count the wait. */
-    u32 joypad = LD32(r10 + oToolkit_JoypadPtr);
+    Joypad *joypad = r10->JoypadPtr;
 
     call_custMenuSomeHandler_8028B74_result menu =
-        call_custMenuSomeHandler_8028B74(sw.r2, sw.r3, sw.r5, sw.r6, joypad);
+        call_custMenuSomeHandler_8028B74(sw.r2, sw.r3, sw.r5, sw.r6, (u32)(uintptr_t)joypad);
     call_battle_custMenuDispatchSelection_8028820_result dispatch =
         call_battle_custMenuDispatchSelection_8028820(menu.r5, menu.r6);
     call_battleObject_chipSelectAnimTick_8029C08_result_custMenuUpdateWaitSelectionState_8026CCC anim =
@@ -2052,6 +2053,120 @@ static void run_battle_dialog(u32 base_r4, u32 state_ptr) {
 
 Next runBattleDialog_8026EC8(void) {
     run_battle_dialog(R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_custMenuTickPlayerChipCursor_8026F1A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline u32 call_chatbox_mask_eFlags2009F38_battle_custMenuTickPlayerChipCursor_8026F1A(u32 flag_mask) {
+    return chatbox_mask_eFlags(flag_mask);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_computePuppeteerSwitchElement_802A220_result_battle_custMenuTickPlayerChipCursor_8026F1A;
+/* register form: generated wrapper: battleObject_computePuppeteerSwitchElement_802A220 has no typed C interface yet */
+static inline call_battleObject_computePuppeteerSwitchElement_802A220_result_battle_custMenuTickPlayerChipCursor_8026F1A call_battleObject_computePuppeteerSwitchElement_802A220_battle_custMenuTickPlayerChipCursor_8026F1A(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(battleObject_computePuppeteerSwitchElement_802A220);
+    return (call_battleObject_computePuppeteerSwitchElement_802A220_result_battle_custMenuTickPlayerChipCursor_8026F1A){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r5; } call_chatbox_8040818_result_battle_custMenuTickPlayerChipCursor_8026F1A;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_battle_custMenuTickPlayerChipCursor_8026F1A call_chatbox_8040818_battle_custMenuTickPlayerChipCursor_8026F1A(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_battle_custMenuTickPlayerChipCursor_8026F1A){ R1, R2, R5 };
+}
+
+typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result){ R0, R1 };
+}
+
+/* register form: generated wrapper: GetBattleSettingsUnk01 has no typed C interface yet */
+static inline u32 call_GetBattleSettingsUnk01(void) {
+    GUEST_CALL(GetBattleSettingsUnk01);
+    return R0;
+}
+
+u32 get_navi_stats_hword_GetBattleNaviStatsHword(u32 alliance, u32 offset);
+/* generated wrapper: GetBattleNaviStatsHword calls its typed function get_navi_stats_hword_GetBattleNaviStatsHword directly (C values, no guest registers) */
+static inline u32 call_GetBattleNaviStatsHword(u32 alliance, u32 offset) {
+    return get_navi_stats_hword_GetBattleNaviStatsHword(alliance, offset);
+}
+
+typedef struct { u32 r0, r3, r7; } call_GetRNGSecondary_result;
+/* register form: generated wrapper: GetRNGSecondary has no typed C interface yet */
+static inline call_GetRNGSecondary_result call_GetRNGSecondary(void) {
+    GUEST_CALL(GetRNGSecondary);
+    return (call_GetRNGSecondary_result){ R0, R3, R7 };
+}
+
+static u32 chip_cursor_divide_by_five(u32 value) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = value;
+    R1 = 5;
+    swi_call(6);
+    return R0;
+}
+
+static void tick_player_chip_cursor(u32 switch_arg, u32 cursor, u32 *roll_mask) {
+    if (call_chatbox_mask_eFlags2009F38_battle_custMenuTickPlayerChipCursor_8026F1A(0x80) != 0) {
+        if (call_battleObject_computePuppeteerSwitchElement_802A220_battle_custMenuTickPlayerChipCursor_8026F1A(switch_arg, cursor).r0 == 0xFF)
+            return;
+
+        call_chatbox_8040818_battle_custMenuTickPlayerChipCursor_8026F1A();
+    } else if (call_chatbox_GetState_8045F4C().r0 != 1) {
+        ST8(A_byte_20366C0, 0xFF);
+
+        s32 setting = (s32)call_GetBattleSettingsUnk01();
+        u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        u32 player = LD8(battle + 0xD);
+        u32 stat = call_GetBattleNaviStatsHword(player, 0x3E);
+        u32 threshold = chip_cursor_divide_by_five(stat + 4);
+
+        bool set_mode = (s32)threshold > setting;
+        if (!set_mode) {
+            /* Select the chance table using half-threshold increments. */
+            u32 step = threshold >> 1;
+            u32 table_offset = 8;
+            if (setting >= (s32)(threshold + step)) {
+                table_offset = 4;
+                if (setting >= (s32)(threshold + step + step))
+                    table_offset = 0;
+            }
+
+            u32 table = LD32(A_off_8027014 + table_offset);
+            u32 index = LD32(A_dword_20349A8);
+            ST32(A_dword_20349A8, index + 1);
+
+            u32 chance = LD8(table + index);
+            u32 roll = call_GetRNGSecondary().r0;
+            *roll_mask = 0xF;
+            set_mode = (roll & 0xF) < chance;
+        }
+
+        if (set_mode)
+            ST8(cursor + 4, 2);
+
+        ST8(cursor + 0xB, 0x20);
+        ST8(cursor + 1, 8);
+        ST16(cursor + 2, 0);
+        return;
+    }
+
+    /* Resume cursor handling after the chatbox. */
+    ST8(cursor + 1, 4);
+    ST16(cursor + 2, 0);
+}
+
+Next battle_custMenuTickPlayerChipCursor_8026F1A(void) {
+    u32 saved_r4 = R4;
+    tick_player_chip_cursor(R2, R5, &R2);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -4077,7 +4192,7 @@ static void update_custom_screen_anim(u32 self, u32 r2) {
             table_offset = step << 2;
         else
             table_offset = ((LD8(self + CS_FRAME_INDEX) - 1) << 2) + ANIM_INTRO_STEPS * 4;
-        r2 = draw_anim_picture(LD32(A_off_80278E0 + table_offset));
+        r2 = draw_anim_picture(off_80278E0[table_offset / sizeof(*off_80278E0)]);
 
         if ((s32)LD32(self + CS_ANIM_STEP) < ANIM_INTRO_STEPS) {
             ST32(self + CS_ANIM_STEP, LD32(self + CS_ANIM_STEP) + 1);
@@ -4802,7 +4917,7 @@ static void tick_tutorial_custom_screen(void) {
     if (mode != TUTORIAL_CUSTOM_SCREEN_MODE_FIRST_BATTLE)
         return;
 
-    u32 archive = LD32(A_TextScriptFirstBattleTutorials + (mode << 2));
+    u32 archive = TextScriptFirstBattleTutorials[mode];
     call_chatbox_runScript_result_battle_tickTutorialCustomScreen script = call_chatbox_runScript_battle_tickTutorialCustomScreen(archive, 2);
     screen = script.r5;
 
@@ -5390,6 +5505,51 @@ static void update_active_chip_slot(u32 slot, u32 chip_ptr) {
 /* battle_updateActiveChipSlotId_8027F84: r6 = slot, r7 = chip pointer. Clobbers r0, r1, flags. */
 Next battle_updateActiveChipSlotId_8027F84(void) {
     update_active_chip_slot(R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8027FDC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_sub_8027FDC;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_sub_8027FDC call_getLocOfActiveChips_8027E1C_sub_8027FDC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_sub_8027FDC){ R0 };
+}
+
+u32 find_first_regular_chip_slot(u32 slot_addr);
+/* generated wrapper: battle_findFirstRegularChipSlot calls its typed function find_first_regular_chip_slot directly (C values, no guest registers) */
+static inline u32 call_battle_findFirstRegularChipSlot_sub_8027FDC(u32 slot_addr) {
+    return find_first_regular_chip_slot(slot_addr);
+}
+
+/* Replace a special chip slot with the first eligible regular chip slot. */
+static void update_regular_chip_slot(u32 slot, u32 selection) {
+    u32 activeChips = call_getLocOfActiveChips_8027E1C_sub_8027FDC(LD8(selection + 3)).r0;
+    u8 activeSlot = LD8(activeChips);
+    if (activeSlot != 10 && activeSlot != 11)
+        return;
+
+    u32 searchTable = A_byte_802A817;
+    if (slot != 10 && (s32)slot >= 5) {
+        searchTable = A_byte_802A81F;
+        u8 mode = LD8(selection);
+        if (mode == 8 || mode == 4)
+            slot++;
+    }
+
+    u8 offset = LD8(A_byte_8028028 + slot);
+    u32 regularSlot = call_battle_findFirstRegularChipSlot_sub_8027FDC(searchTable + offset);
+
+    /* Clear the selection if the search returns the same slot. */
+    if (regularSlot == slot)
+        regularSlot = 0xFF;
+    ST8(selection + 3, regularSlot);
+}
+
+Next sub_8027FDC(void) {
+    update_regular_chip_slot(R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -7699,6 +7859,228 @@ Next chipSelect_handleInputTick_8028A78(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── custMenuSomeHandler_8028B74 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_custMenuSomeHandler_8028B74;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_custMenuSomeHandler_8028B74 call_getLocOfActiveChips_8027E1C_custMenuSomeHandler_8028B74(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_custMenuSomeHandler_8028B74){ R0 };
+}
+
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_custMenuSomeHandler_8028B74;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_custMenuSomeHandler_8028B74 call_PlaySoundEffect_custMenuSomeHandler_8028B74(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_custMenuSomeHandler_8028B74){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runCustomScreenChipPickerEffect_8028476_result_custMenuSomeHandler_8028B74;
+/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
+static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_custMenuSomeHandler_8028B74 call_battleObject_runCustomScreenChipPickerEffect_8028476_custMenuSomeHandler_8028B74(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
+    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result_custMenuSomeHandler_8028B74){ R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6; } call_custMenu_80298F4_result;
+/* register form: generated wrapper: custMenu_80298F4 has no typed C interface yet */
+static inline call_custMenu_80298F4_result call_custMenu_80298F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(custMenu_80298F4);
+    return (call_custMenu_80298F4_result){ R0, R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r5, r6; } call_firstBattleTutorial_step_8029A56_result;
+/* register form: generated wrapper: firstBattleTutorial_step_8029A56 has no typed C interface yet */
+static inline call_firstBattleTutorial_step_8029A56_result call_firstBattleTutorial_step_8029A56(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(firstBattleTutorial_step_8029A56);
+    return (call_firstBattleTutorial_step_8029A56_result){ R5, R6 };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6; } call_battleTutorial_first_checkTextStep_8029B1C_result;
+/* register form: generated wrapper: battleTutorial_first_checkTextStep_8029B1C has no typed C interface yet */
+static inline call_battleTutorial_first_checkTextStep_8029B1C_result call_battleTutorial_first_checkTextStep_8029B1C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleTutorial_first_checkTextStep_8029B1C);
+    return (call_battleTutorial_first_checkTextStep_8029B1C_result){ R0, R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r5, r6, r8, r9, r10, r11, r12; } call_customScreen_ExitAction_8029032_result;
+/* register form: generated wrapper: customScreen_ExitAction_8029032 has no typed C interface yet */
+static inline call_customScreen_ExitAction_8029032_result call_customScreen_ExitAction_8029032(u32 r2, u32 r4, u32 r5, u32 r6) {
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(customScreen_ExitAction_8029032);
+    return (call_customScreen_ExitAction_8029032_result){ R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_getChipID_802A54E_result_custMenuSomeHandler_8028B74;
+/* register form: generated wrapper: getChipID_802A54E has no typed C interface yet */
+static inline call_getChipID_802A54E_result_custMenuSomeHandler_8028B74 call_getChipID_802A54E_custMenuSomeHandler_8028B74(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChipID_802A54E);
+    return (call_getChipID_802A54E_result_custMenuSomeHandler_8028B74){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; } call_chip_getScript_8027D34_result;
+/* register form: generated wrapper: chip_getScript_8027D34 has no typed C interface yet */
+static inline call_chip_getScript_8027D34_result call_chip_getScript_8027D34(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chip_getScript_8027D34);
+    return (call_chip_getScript_8027D34_result){ R0, R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_custMenuSomeHandler_8028B74;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_custMenuSomeHandler_8028B74 call_chatbox_runScript_custMenuSomeHandler_8028B74(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_custMenuSomeHandler_8028B74){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+static void set_custom_menu_state(u32 menu, u8 state) {
+    ST8(menu + oS20364C0_JumpOffset01, state);
+    ST16(menu + oS20364C0_StateHandled, 0);
+}
+
+static u32 call_custom_menu_action(u32 address, u32 entry, u32 menu,
+                                   u32 *updatedMenu) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = address;
+    R1 = A_off_8028C9C;
+    R4 = entry;
+    R5 = menu;
+    GUEST_CALL_ADDR(address);
+    *updatedMenu = R5;
+    return R0;
+}
+
+static void handle_custom_menu_input(u32 effectArg, u32 effectData,
+                                     u32 menu, u32 battle, u32 joypad) {
+    u32 cursor = LD8(menu + oS20364C0_ChipSelectCursorPos);
+    u32 entry = call_getLocOfActiveChips_8027E1C_custMenuSomeHandler_8028B74(cursor).r0;
+    u16 directions = LD16(joypad + 4);
+    u32 nextCursor;
+
+    if (directions & 0xC0) {
+        /* Up from the top row or OK can start the opening animation. */
+        if (call_GetBattleMode() != 1) {
+            effectArg = LD8(menu + oS20364C0_ChipSelectScrollTimer);
+            if (effectArg == 0) {
+                effectArg = LD8(menu + oS20364C0_ChipSelectReady);
+                if (effectArg == 0) {
+                    effectArg = LD8(menu + oS20364C0_BattleInitFlag);
+                    if (effectArg != 0 && (directions & 0x40)) {
+                        cursor = LD8(menu + oS20364C0_ChipSelectCursorPos);
+                        if (cursor <= 4 || cursor == 10) {
+                            set_custom_menu_state(menu, 0x4C);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+        nextCursor = LD8(entry + 1);
+    } else if (directions & 0x20) {
+        nextCursor = LD8(entry + 2);
+    } else if (directions & 0x10) {
+        nextCursor = LD8(entry + 3);
+    } else {
+        u16 pressed = LD16(joypad + oJoypad_Pressed);
+
+        if (pressed & 1) {
+            /* A confirms the action associated with the current entry. */
+            call_custMenu_80298F4_result check = call_custMenu_80298F4(menu);
+            if (check.r0 != 0)
+                return;
+
+            u32 action = LD32(A_off_8028C9C + 4 * LD8(entry));
+            if (call_custom_menu_action(action, entry, check.r5, &menu) != 0)
+                return;
+
+            if (LD8(menu + oS20364C0_FirstBattleTutorialStep) != 0xFF)
+                call_firstBattleTutorial_step_8029A56(menu);
+            return;
+        }
+
+        if (pressed & 2) {
+            /* B cancels unless the tutorial is blocking input. */
+            call_battleTutorial_first_checkTextStep_8029B1C_result check =
+                call_battleTutorial_first_checkTextStep_8029B1C(menu);
+            if (check.r0 == 0)
+                call_customScreen_ExitAction_8029032(check.r2, entry,
+                                                     check.r5, check.r6);
+            return;
+        }
+
+        if (pressed & 8) {
+            /* Start moves directly to OK. */
+            nextCursor = 10;
+        } else if (pressed & 4) {
+            /* Select opens the chip selection overlay. */
+            set_custom_menu_state(menu, 0x0C);
+            return;
+        } else if (pressed & 0x100) {
+            /* R displays the selected chip's description. */
+            cursor = LD8(menu + oS20364C0_ChipSelectCursorPos);
+            u32 selected = call_getLocOfActiveChips_8027E1C_custMenuSomeHandler_8028B74(cursor).r0;
+            u8 kind = LD8(selected);
+            if (kind != 6 && kind != 7 && kind != 0)
+                return;
+
+            u32 chip = LD32(selected + 8);
+            u32 chipId = call_getChipID_802A54E_custMenuSomeHandler_8028B74(LD16(chip)).r0;
+            call_chip_getScript_8027D34_result script =
+                call_chip_getScript_8027D34(chipId);
+            call_chatbox_runScript_result_custMenuSomeHandler_8028B74 chat =
+                call_chatbox_runScript_custMenuSomeHandler_8028B74(script.r0, script.r1);
+            call_PlaySoundEffect_custMenuSomeHandler_8028B74(0x9C, chat.r2);
+            set_custom_menu_state(menu, 0x18);
+            return;
+        } else {
+            if ((pressed & 0x200) && call_GetBattleMode() != 1)
+                set_custom_menu_state(menu, 0x1C);
+            return;
+        }
+    }
+
+    /* A missing neighbor blocks movement and the picker effect. */
+    if (nextCursor == 0xFF)
+        return;
+
+    if (nextCursor != LD8(menu + oS20364C0_ChipSelectCursorPos)) {
+        ST8(menu + oS20364C0_ChipSelectCursorPos, nextCursor);
+        effectData = call_PlaySoundEffect_custMenuSomeHandler_8028B74(SOUND_MENU_CUR_MOVE, effectArg).r3;
+    }
+
+    call_battleObject_runCustomScreenChipPickerEffect_8028476_custMenuSomeHandler_8028B74(
+        effectArg, effectData, entry, menu, battle);
+}
+
+Next custMenuSomeHandler_8028B74(void) {
+    u32 savedR4 = R4;
+    handle_custom_menu_input(R2, R3, R5, R6, R7);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
 /* ── customScreen_confirmPlaceChip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_getChipID_802A54E_result_customScreen_confirmPlaceChip;
@@ -7865,17 +8247,17 @@ static void custMenu_pressOK(u32 menu) {
     u32 soundArg2 = cursor.r2;
     u32 lastR3 = cursor.r3;
 
-    if (LD8(menu + oS20364C0_HasPendingAction) != 0) {
+    if (G(S20364C0, menu)->HasPendingAction != 0) {
         call_battle_queueEmotionSpriteRequestBit_802937A_result pending = call_battle_queueEmotionSpriteRequestBit_802937A(menu);
         menu = pending.r5;
         soundArg2 = pending.r2;
-    } else if (LD16(menu + oS20364C0_CursorAnimPhase) != 0) {
+    } else if (G(S20364C0, menu)->CursorAnimPhase != 0) {
         call_sub_80293B0_result anim = call_sub_80293B0(lastR3, menu);
         soundArg2 = anim.r2;
     }
 
     /* Trigger scrollStrip_update_8026BF4 via custMenuMainMaybe_8026A88. */
-    ST8(menu + oS20364C0_JumpOffset01, 8);
+    G(S20364C0, menu)->JumpOffset01 = 8;
     ST16(menu + oS20364C0_StateHandled, 0);
 
     /* The sound call's flags (c, v) are the last flag-setting result. */
@@ -9899,7 +10281,7 @@ static u32 first_battle_tutorial_menu(u32 menu) {
         return 0; /* the check found nothing to say this frame */
 
     /* Pick the text archive for this tutorial state and start the script. */
-    u32 archive = LD32(A_TextScriptFirstBattleTutorials + state * 4);
+    u32 archive = TextScriptFirstBattleTutorials[state];
     run_chatbox_script(archive, script);
 
     /* Park the menu while the text is on screen. */

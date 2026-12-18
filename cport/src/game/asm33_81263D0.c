@@ -2074,7 +2074,7 @@ static u32 slideStepToSelection(u32 menu) {
     ST8(menu + SUBMENU_SLIDE_X, slide);
 
     /* Stop offsets per selection: 0 -> 0, 1 -> -32, 2 -> -64. */
-    if (LD32(A_byte_8126F34 + selection * 4) == (u32)slide) {
+    if (byte_8126F34[selection] == (u32)slide) {
         u32 owner = runArrivedSelection(menu);
         ST8(owner + SUBMENU_STATE, 4);
     }
@@ -3128,7 +3128,7 @@ static void process_pet_navi_table(u32 toolkit) {
             continue;
         if (get_cur_pet_navi_sub_8127638() != 0)
             continue;
-        ST8(A_byte_201D74C + i, val >> 2);
+        byte_201D74C[i] = val >> 2;
         ST16(toolkit + NAVI_COUNT_OFFSET, LD16(toolkit + NAVI_COUNT_OFFSET) + 1);
     }
 
@@ -3143,7 +3143,7 @@ static void process_pet_navi_table(u32 toolkit) {
                 break;
 
             u8 id = (field0 >> 2) + 0x40;
-            ST8(A_byte_201D74C + i, id);
+            byte_201D74C[i] = id;
             ST8(A_unk_2024394 + j, id);
             j += 2;
 
@@ -3724,7 +3724,7 @@ static u32 run_entity_setup_after_handler(void) {
 static void run_entity_update_pipeline(u32 entity) {
     /* The state byte is a byte offset into the handler table. */
     u32 state_offset = LD8(entity + 2);
-    u32 handler_addr = LD32(A_off_8127AF8 + state_offset);
+    u32 handler_addr = off_8127AF8[state_offset / sizeof(*off_8127AF8)];
 
     call_state_handler_emailMenu_runSubStateTick_8127ACC(handler_addr, state_offset);
 
@@ -4050,10 +4050,10 @@ static void submenu_frame(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8) {
     } else if (!call_IsButtonPressed_sub_8127BE4(JOYPAD_A).z) {
         /* A: select the highlighted entry */
         r5 = call_PlaySoundEffect_sub_8127BE4(SOUND_MENU_SELECT, r2).r5;
-        u32 entry = LD8(A_dword_8127C54 + LD16(r5 + OBJ_CURSOR_OFS));
-        if (entry != LD8(A_byte_2000FE0)) {
+        u32 entry = dword_8127C54[LD16(r5 + OBJ_CURSOR_OFS)];
+        if (entry != byte_2000FE0.unk_00) {
             /* new entry: remember it and clear the toggle */
-            ST8(A_byte_2000FE0, entry);
+            byte_2000FE0.unk_00 = entry;
             ST8(A_byte_2000FE1, 0);
         } else {
             /* same entry again: flip bit 2 of the toggle */
@@ -4064,8 +4064,8 @@ static void submenu_frame(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8) {
         r5 = call_bg_ReloadBackgroundRegion_5_3_81281C0_sub_8127BE4(r5).r5;
     } else {
         /* no A/B/Start: move the cursor with the d-pad */
-        u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-        u32 held = LD16(joypad + oJoypad_LowSensitivityHeld);
+        Joypad *joypad = eToolkit.JoypadPtr;
+        u32 held = joypad->LowSensitivityHeld;
         call_menu_moveCursorUpDown_811FA22_result_sub_8127BE4 moved =
             call_menu_moveCursorUpDown_811FA22_sub_8127BE4(held, 4, 1,
                                                LD16(r5 + OBJ_CURSOR_OFS),
@@ -6675,7 +6675,7 @@ static inline call_sub_812907C_result_sub_8128DF4 call_sub_812907C_sub_8128DF4(u
  * whose results are the function's results. */
 static void update_enemy_display(u32 obj) {
     if (LD8(obj + 3) == 0) {
-        u32 sprite_id = LD16(A_byte_201BDB8);
+        u32 sprite_id = byte_201BDB8[0];
         call_sub_811C2A8(sprite_id, 0);
         call_battle_loadEnemySprite(sprite_id, 1);
         ST8(obj + 3, 1);

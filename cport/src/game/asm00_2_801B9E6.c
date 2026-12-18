@@ -1430,7 +1430,7 @@ static void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u3
 
         if (index != 0) {
             /* list of signed (dx, dy) pairs */
-            u32 list = LD32(A_PanelOffsetListsPointerTable + index * 4);
+            u32 list = PanelOffsetListsPointerTable[index];
             s32 dx;
 
             while ((dx = LDS8(list + offset)) != PANEL_LIST_END) {
@@ -2075,9 +2075,9 @@ static void draw_chip_counts_oam(u32 side) {
         if (count == 0)
             continue;
 
-        u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
         u32 direction = call_object_getAllianceDirection_battle_drawChipCountsOAM_801C082(
-            LD8(battleState + oBattleState_PlayerSide)).r0;
+            battleState->PlayerSide).r0;
 
         u32 object = LD32(entry + 4);
         u32 flip = call_object_getFlipDirection(
@@ -2111,6 +2111,86 @@ Next battle_drawChipCountsOAM_801C082(void) {
     R5 = saved5;
     R6 = saved6;
     R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_updateHPMeters_801C168 ── */
+enum {
+    HP_METER_COUNT = 4,
+    HP_METER_SIZE = 0x14,
+    HP_METER_RESET = 0x0B0B0B0B
+};
+
+/* register form: The indirect HP adjustment routines receive the meter
+ * and remaining slot count in the caller's preserved registers. */
+static u32 call_hp_adjustment(u32 address, u32 displayedHP, u32 actualHP,
+                              u32 meter, u32 remaining) {
+    u32 savedMeter = R4;
+    u32 savedRemaining = R6;
+
+    R0 = displayedHP;
+    R1 = actualHP;
+    R2 = address;
+    R3 = A_off_801C33C;
+    R4 = meter;
+    R6 = remaining;
+    GUEST_CALL_ADDR(address);
+    R4 = savedMeter;
+    R6 = savedRemaining;
+    return R0;
+}
+
+/* Update the four battle HP meters and their display timers. */
+static void update_hp_meters(void) {
+    u32 meter = A_byte_203EB50;
+
+    for (u32 remaining = HP_METER_COUNT; remaining != 0;
+         --remaining, meter += HP_METER_SIZE) {
+        if (!(LD8(meter) & 1))
+            continue;
+
+        u32 object = LD32(meter + 0x0C);
+        u32 displayedHP = LD16(meter + 2);
+        u32 actualHP = LD16(object + 0x24);
+
+        if (actualHP == 0) {
+            /* Disable the meter when its owner runs out of HP. */
+            displayedHP = 0;
+            ST8(meter, 0);
+        } else if (displayedHP != actualHP) {
+            /* Select the increasing or decreasing HP routine. */
+            u32 offset = displayedHP < actualHP ? 0 : 4;
+            u32 adjustment = LD32(A_off_801C33C + offset);
+            displayedHP = call_hp_adjustment(adjustment, displayedHP,
+                                              actualHP, meter, remaining);
+            ST32(meter + 0x10, HP_METER_RESET);
+        } else {
+            u32 state = LD32(object + 0x54);
+
+            if (LD8(state + 8) != 0) {
+                /* Keep the meter effect active for two more frames. */
+                ST8(meter + 8, 1);
+                ST8(meter + 9, 2);
+            } else {
+                u32 timer = LD8(meter + 9);
+                if (timer == 0)
+                    continue;
+
+                --timer;
+                ST8(meter + 9, timer);
+                if (timer == 0) {
+                    ST8(meter + 8, 0);
+                    ST32(meter + 0x10, HP_METER_RESET);
+                }
+            }
+        }
+
+        ST16(meter + 2, displayedHP);
+    }
+}
+
+Next battleObject_updateHPMeters_801C168(void) {
+    update_hp_meters();
     RETURN_TO_CALLER();
 }
 
@@ -2161,6 +2241,125 @@ static u32 ease_value_toward_target(u32 value, u32 target, BattleObject *object)
 /* easeValueTowardTarget_801C1EA(r0 = value, r1 = target, r4 = object) -> r0 */
 Next easeValueTowardTarget_801C1EA(void) {
     R0 = ease_value_toward_target(R0, R1, G(BattleObject, R4));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_renderHpOverlays_801C202 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r6, r7; } call_renderHpDigits_801C296_result;
+/* register form: generated wrapper: renderHpDigits_801C296 has no typed C interface yet */
+static inline call_renderHpDigits_801C296_result call_renderHpDigits_801C296(u32 r4, u32 r7) {
+    R4 = r4;
+    R7 = r7;
+    GUEST_CALL(renderHpDigits_801C296);
+    return (call_renderHpDigits_801C296_result){ R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_chatbox_uploadFrameTileGFX_801C304_result;
+/* register form: generated wrapper: chatbox_uploadFrameTileGFX_801C304 has no typed C interface yet */
+static inline call_chatbox_uploadFrameTileGFX_801C304_result call_chatbox_uploadFrameTileGFX_801C304(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(chatbox_uploadFrameTileGFX_801C304);
+    return (call_chatbox_uploadFrameTileGFX_801C304_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; } call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202;
+/* register form: generated wrapper: projectObjectToScreen_800362C has no typed C interface yet */
+static inline call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202 call_projectObjectToScreen_800362C_battle_renderHpOverlays_801C202(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(projectObjectToScreen_800362C);
+    return (call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202){ R0, R1, R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_battle_renderHpOverlays_801C202;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_renderHpOverlays_801C202 call_sprite_queueOamEntryThunk_802FE28_battle_renderHpOverlays_801C202(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_battle_renderHpOverlays_801C202){ R0, R4, R5, R6, R7 };
+}
+
+enum {
+    HP_OVERLAY_ACTIVE = 0x02,
+    HP_OVERLAY_FIXED_POSITION = 0x04,
+    HP_OVERLAY_NO_X_ADJUSTMENT = 0x08,
+    HP_OVERLAY_COUNT = 4,
+    HP_OVERLAY_SIZE = 0x14
+};
+
+static void queue_hp_overlay(u32 overlay, u32 digits, u32 tileOffset) {
+    u32 x, y;
+
+    if (LD8(overlay) & HP_OVERLAY_FIXED_POSITION) {
+        u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
+        s32 cameraY = (s32)LD32(camera + oCamera_Y) >> 16;
+
+        x = LD8(overlay + 4) + LD32(digits + 4);
+        y = LD8(overlay + 5) - cameraY;
+    } else {
+        /* Follow the battle object using signed pixel offsets. */
+        u32 object = LD32(overlay + 0x0C);
+        call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202 position =
+            call_projectObjectToScreen_800362C_battle_renderHpOverlays_801C202(object + 0x34);
+
+        if (!position.r2)
+            return;
+
+        x = position.r0 + LDS8(overlay + 4) + LD32(digits + 4);
+        y = position.r1 + LDS8(overlay + 5);
+    }
+
+    u32 attr01 = (((x << 16) | y) & 0x01FF00FF) | 0x80004000;
+    call_sprite_queueOamEntryThunk_802FE28_battle_renderHpOverlays_801C202(attr01, 0xEB30 + tileOffset, 2, 0xDF);
+}
+
+/* register form: Both digit routines share a guest stack buffer. Preserve
+ * the caller's registers across wrappers that use them for arguments. */
+static u32 render_hp_overlays(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    u32 overlay = A_byte_203EB50;
+    u32 tileVram = 0x06016600;
+    u32 tileOffset = 0;
+
+    SP -= 28;
+    u32 digits = SP;
+
+    /* Each overlay reserves eight tiles, even when inactive. */
+    for (u32 i = 0; i < HP_OVERLAY_COUNT; i++) {
+        if (LD8(overlay) & HP_OVERLAY_ACTIVE) {
+            call_renderHpDigits_801C296(overlay, digits);
+            call_chatbox_uploadFrameTileGFX_801C304(overlay, tileVram, digits);
+
+            if (LD8(overlay) & HP_OVERLAY_NO_X_ADJUSTMENT)
+                ST32(digits + 4, 0);
+
+            SP -= 4;
+            ST32(SP, tileOffset);
+            queue_hp_overlay(overlay, digits, tileOffset);
+            tileOffset = LD32(SP);
+            SP += 4;
+        }
+
+        overlay += HP_OVERLAY_SIZE;
+        tileVram += 0x100;
+        tileOffset += 8;
+    }
+
+    SP += 28;
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    return tileOffset;
+}
+
+Next battle_renderHpOverlays_801C202(void) {
+    R3 = render_hp_overlays();
     RETURN_TO_CALLER();
 }
 
@@ -2909,6 +3108,120 @@ Next battle_drawSelectedChipNameAndDamage_801C6EE(void) {
     R5 = kept.r5;
     R6 = kept.r6;
     R7 = kept.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_tickLowHpWarning_801C840 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_tickLowHpWarning_801C840(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battle_tickLowHpWarning_801C840;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battle_tickLowHpWarning_801C840 call_battle_isBattleOver_battle_tickLowHpWarning_801C840(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battle_tickLowHpWarning_801C840){ R0, R3 };
+}
+
+typedef struct { bool z, n; } call_battle_isPaused_result_battle_tickLowHpWarning_801C840;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_battle_tickLowHpWarning_801C840 call_battle_isPaused_battle_tickLowHpWarning_801C840(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_battle_tickLowHpWarning_801C840){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_tickLowHpWarning_801C840;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_tickLowHpWarning_801C840 call_PlaySoundEffect_battle_tickLowHpWarning_801C840(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_tickLowHpWarning_801C840){ R4, R5, R6, R7, R10 };
+}
+
+static void tick_low_hp_warning(u32 hpDisplay) {
+    u32 actor = LD32(hpDisplay + 0x48);
+
+    if (call_GetBattleMode_battle_tickLowHpWarning_801C840() == 6) {
+        u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+        actor = LD32(battleState + oBattleState_AlivePlayerActors);
+        if (!actor)
+            return;
+    }
+
+    /* Sound the warning every 45 active ticks at or below one-quarter HP. */
+    if (!call_battle_isBattleOver_battle_tickLowHpWarning_801C840().r0 && call_battle_isPaused_battle_tickLowHpWarning_801C840().z) {
+        u32 hp = LD16(actor + 0x24);
+        u32 lowHpThreshold = LD16(actor + 0x26) >> 2;
+
+        if (hp <= lowHpThreshold) {
+            u32 warningTimer = LD8(hpDisplay + 6) + 1;
+            ST8(hpDisplay + 6, warningTimer);
+            if (warningTimer >= 45) {
+                ST8(hpDisplay + 6, 0);
+                call_PlaySoundEffect_battle_tickLowHpWarning_801C840(SOUND_LOW_HP, lowHpThreshold);
+            }
+        }
+    }
+
+    /* Snap to the actor's HP when requested. */
+    if (LD8(hpDisplay + 0x1C)) {
+        ST16(hpDisplay + 0x24, LD16(actor + 0x24));
+    }
+
+    /* An explicit HP override bypasses the counting animation. */
+    s32 targetHp = LD16(hpDisplay + 0x26);
+    s32 displayedHp;
+    if (targetHp != 0xFFFF) {
+        displayedHp = LD16(hpDisplay + 0x26);
+        ST16(hpDisplay + 0x24, displayedHp);
+    } else {
+        targetHp = LD16(actor + 0x24);
+        displayedHp = LD16(hpDisplay + 0x24);
+    }
+
+    /* Count toward the target faster when the HP difference is larger. */
+    if (targetHp != displayedHp) {
+        if (targetHp < displayedHp) {
+            ST8(hpDisplay + 3, 2);
+            displayedHp -= ((displayedHp - targetHp) >> 3) + 4;
+            if (displayedHp < targetHp)
+                displayedHp = targetHp;
+        } else {
+            ST8(hpDisplay + 3, 1);
+            displayedHp += ((targetHp - displayedHp) >> 3) + 4;
+            if (displayedHp > targetHp)
+                displayedHp = targetHp;
+        }
+
+        ST16(hpDisplay + 0x24, displayedHp);
+        ST8(hpDisplay + 5, 15);
+        return;
+    }
+
+    /* Keep the HP change indicator for 15 ticks after counting stops. */
+    u32 changeTimer = LD8(hpDisplay + 5);
+    if (changeTimer) {
+        --changeTimer;
+        ST8(hpDisplay + 5, changeTimer);
+        if (changeTimer)
+            return;
+    }
+
+    /* Keep the low-HP indicator active unless HP is overridden. */
+    if (LD16(hpDisplay + 0x26) == 0xFFFF &&
+        targetHp <= (s32)(LD16(actor + 0x26) >> 2)) {
+        ST8(hpDisplay + 3, 2);
+    } else {
+        ST8(hpDisplay + 3, 0);
+    }
+}
+
+Next battle_tickLowHpWarning_801C840(void) {
+    tick_low_hp_warning(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7541,7 +7854,7 @@ static KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 a
     u32 handlerIndex = LD8(record + 2);
     ST8(state + (A_byte_2036848 - A_byte_2036840), handlerIndex);
 
-    u32 handler = LD32(A_off_801E944 + handlerIndex * 4);
+    u32 handler = off_801E944[handlerIndex];
     call_kind_setup_handler(handler, kind, arg1, arg2, arg3, record, state);
 
     call_eStruct2035280_SetRequestBits_801BECC_battle_dispatchKindEffect_801E792(KIND_EFFECT_BUSY_BIT);
@@ -7919,7 +8232,7 @@ static RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipI
             u32 bcdA = call_memory_bcdConvert_chip_renderListEntry(value).r0;
             u32 digitsA = call_countHexDigits_8000C5C_chip_renderListEntry(bcdA).r0;
             ST8(chip + RLE_OFF_DIGITS_A, digitsA);
-            call_sub_801EA34(LD32(A_dword_801EA7C + tableOffset),
+            call_sub_801EA34(dword_801EA7C[tableOffset / sizeof(*dword_801EA7C)],
                              rle_glyph_word(bcdA, digitsA, 0xAAAA));
 
             /* Second number from the tail value, glyph pattern 0xAAAB. */
@@ -7928,7 +8241,7 @@ static RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipI
                 u32 bcdB = call_memory_bcdConvert_chip_renderListEntry(secondValue).r0;
                 u32 digitsB = call_countHexDigits_8000C5C_chip_renderListEntry(bcdB).r0;
                 ST8(chip + RLE_OFF_DIGITS_B, digitsB + 1);
-                call_sub_801EA34(LD32(A_dword_801EA88 + tableOffset),
+                call_sub_801EA34(dword_801EA88[tableOffset / sizeof(*dword_801EA88)],
                                  rle_glyph_word(bcdB, digitsB, 0xAAAB));
             }
         }

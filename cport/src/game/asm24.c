@@ -187,7 +187,7 @@ static u32 award_overflow_hp_stat_once(u32 r2) {
         call_PlaySoundEffect_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_SOUND, r2);
 
         s32 naviHP = call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
-        s32 threshold = LD16(A_unk_2000B40 + 6) * 100;
+        s32 threshold = (u32)unk_2000B40.unk_06 * 100;
         s32 bonus = 1;
         if (naviHP > threshold)
             bonus = naviHP - threshold;
@@ -1188,11 +1188,11 @@ static RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, u32 r
     RewardStepResult out = { r2, r5, r10 };
 
     /* Pet AI battle-state pointer; query the active AI mode for this map group. */
-    u32 aiState = LD32(A_dword_808CA44);
+    u32 aiState = dword_808CA44;
     u32 mode = call_ai_getAIModeForMapGroup_808D084_pet_randomEncounterRewardStep_808CD24();
 
     /* Pick this mode's flag-ID list, then the entry for the current area. */
-    u32 flagList = LD32(A_off_808CD68 + mode * 4);
+    u32 flagList = off_808CD68[mode];
     u32 area = LD8(aiState + 5);               /* area byte lives at +5, base 0xC0 */
     u16 flag = LD16(flagList + (area - 0xC0) * 2);
 
@@ -1633,7 +1633,7 @@ typedef struct {
 } JackInCheck;
 
 static JackInCheck attempt_jack_in_check(void) {
-    u32 state = LD32(A_dword_808CA44);
+    u32 state = dword_808CA44;
     JackInCheck out;
     out.result = 0;
 

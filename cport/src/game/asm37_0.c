@@ -2058,7 +2058,7 @@ static void gather_and_count_items(u32 count_array) {
             if (LD8(table + offset) == SLOT_TYPE_MATCH) {
                 u32 entry = lookup_battle_item(col, row);
                 if (entry != 0) {
-                    ST8(A_byte_2006D68 + found_count, entry);
+                    byte_2006D68[found_count] = entry;
                     found_count++;
                 }
             }
@@ -2072,8 +2072,8 @@ static void gather_and_count_items(u32 count_array) {
     int sorted_count = 0;
     for (int target = 1; target < ITEM_BUFFER_SIZE; target++) {
         for (int i = 0; i < ITEM_BUFFER_SIZE; i++) {
-            if (LD8(A_byte_2006D68 + i) == (u8)target) {
-                ST8(A_byte_2006DA0 + sorted_count, target);
+            if (byte_2006D68[i] == (u8)target) {
+                byte_2006DA0[sorted_count] = target;
                 sorted_count++;
                 break;
             }
@@ -2085,8 +2085,8 @@ static void gather_and_count_items(u32 count_array) {
      * resolve its object, read the type field (offset 4), and increment
      * count_array[type].
      */
-    for (int i = 0; LD8(A_byte_2006DA0 + i) != 0; i++) {
-        u32 entry_ptr  = get_item_entry_ptr(LD8(A_byte_2006DA0 + i) - 1);
+    for (int i = 0; byte_2006DA0[i] != 0; i++) {
+        u32 entry_ptr  = get_item_entry_ptr((u32)byte_2006DA0[i] - 1);
         u16 item_index = LD16(entry_ptr);
         u32 object     = resolve_item_object(item_index);
         u8 type_field  = LD8(object + 4);
@@ -2220,7 +2220,7 @@ static u32 program_id_for_kind(u32 kind) {
 
 /* Runs the handler of the program with this ID for the given list slot. */
 static void run_program(u32 program_id, u32 slot, u32 base) {
-    u32 handler = LD32(A_navicust_jt_NCPs + (program_id & ~3u));
+    u32 handler = navicust_jt_NCPs[((program_id & ~3u)) / sizeof(*navicust_jt_NCPs)];
     invoke_navicust_program(handler, program_id, slot, base);
 }
 

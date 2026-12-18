@@ -271,12 +271,12 @@ static inline void call_reqBBS_813EDE4(u32 r5) {
 /* Steps the toolkit's fade counter down by 8 while it is positive, and
  * mirrors the high nibble of the new value into the byte at +4. */
 static void step_toolkit_fade_counter(void) {
-    u32 state = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-    u8 counter = LD8(state + 6);
+    S2009740 *state = G(S2009740, eToolkit.Unk2009740_Ptr);
+    u8 counter = state->Unk_06;
     if (counter > 0) {
         u32 next = (u32)counter - 8;
-        ST8(state + 6, (u8)next);
-        ST8(state + 4, (u8)(next >> 4));
+        state->Unk_06 = (u8)next;
+        state->Unk_04 = (u8)(next >> 4);
     }
 }
 
@@ -286,10 +286,10 @@ static void reqBBS_draw_body(u32 gui, u32 r2) {
     step_toolkit_fade_counter();
 
     /* Latch the cursor and page positions for the renderer. */
-    u16 cursor = LD16(gui + oReqBBSGui_CursorPos);
+    u16 cursor = G(ReqBBSGui, gui)->CursorPos;
     ST16(gui + BBS_GUI_CURSOR_SHADOW, cursor);
-    u16 page = LD16(gui + oReqBBSGui_PagePos);
-    ST16(gui + oReqBBSGui_PagePosUpdate, page);
+    u16 page = G(ReqBBSGui, gui)->PagePos;
+    G(ReqBBSGui, gui)->PagePosUpdate = page;
 
     /* While a screen fade is in progress (Z clear), run the static setup first. */
     if (!call_IsScreenFadeActive_reqBBS_draw_813E188().z) {
@@ -561,46 +561,47 @@ static inline call_reqBBS_813E890_result call_reqBBS_813E890(u32 r5) {
 /* reqBBS_draw_813E2AC: advance the fill gauge, then either show the request entry
  * under the cursor (when the chatbox is open) or fall back to the idle screen.
  * The result is void; the caller reads r10 and r11 as left by the callees. */
-static void reqbbs_draw_step(u32 gui) {
+static void reqbbs_draw_step(u32 gui_addr) {
+    ReqBBSGui *gui = G(ReqBBSGui, gui_addr);
     /* Grow the gauge in steps of 8 up to 0x40, mirroring the level into the high nibble. */
-    u32 fill_block = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-    if (LD8(fill_block + 6) < 0x40) {
-        u8 level = LD8(fill_block + 6) + 8;
-        ST8(fill_block + 6, level);
-        ST8(fill_block + 4, level >> 4);
-        ST8(LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
+    S2009740 *fill_block = G(S2009740, eToolkit.Unk2009740_Ptr);
+    if ((u32)fill_block->Unk_06 < 0x40) {
+        u8 level = (u32)fill_block->Unk_06 + 8;
+        fill_block->Unk_06 = level;
+        fill_block->Unk_04 = level >> 4;
+        G(S200F3A0, eToolkit.Unk200f3a0_Ptr)->Unk_09 = 0x1B;
     }
 
     /* Chatbox flag 8 not set: idle screen. */
     if (call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E2AC(8).z) {
-        call_reqBBS_813E534_reqBBS_draw_813E2AC(gui);
+        call_reqBBS_813E534_reqBBS_draw_813E2AC(gui_addr);
         call_reqBBS_813ED40();
         return;
     }
 
     /* Find the request entry under the cursor and clear its event flag if it is set.
      * (The original also re-stores byte [gui+5] unchanged here; that write is a no-op.) */
-    u32 entry_index = LD16(gui + oReqBBSGui_PagePos) + LD16(gui + oReqBBSGui_CursorPos);
-    u32 text_base = LD32(LD32(gui + 0x28) + 0xC);
-    u32 flag = LD8(A_reqBBS_eRequestEntriesIDs + entry_index) + text_base;
+    u32 entry_index = (u32)gui->PagePos + (u32)gui->CursorPos;
+    u32 text_base = LD32(gui->TwoTextRelatedPointers + 0xC);
+    u32 flag = (u32)reqBBS_eRequestEntriesIDs[entry_index] + text_base;
     if (!call_TestEventFlag_reqBBS_draw_813E2AC(flag).z) {
         call_ClearEventFlag_reqBBS_draw_813E2AC(flag);
     }
 
     /* Switch to the active request screen. */
     call_chatbox_8040818_reqBBS_draw_813E2AC();
-    call_reqBBS_813E834(gui);
-    ST8(gui, 0x14);
-    ST8(LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
-    ST8(gui + 8, 6);
+    call_reqBBS_813E834(gui_addr);
+    gui->SubsystemJumpTableOffset = 0x14;
+    G(S200F3A0, eToolkit.Unk200f3a0_Ptr)->Unk_09 = 0x1B;
+    gui->AnimationTimer0 = 6;
 
-    u32 gauge = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-    ST8(gauge, 0xF7);
-    ST8(gauge + 4, 4);
-    ST8(gauge + 6, 0x40);
+    S2009740 *gauge = G(S2009740, eToolkit.Unk2009740_Ptr);
+    gauge->Unk_00 = 0xF7;
+    gauge->Unk_04 = 4;
+    gauge->Unk_06 = 0x40;
 
-    call_reqBBS_813E534_reqBBS_draw_813E2AC(gui);
-    call_reqBBS_813E890(gui);
+    call_reqBBS_813E534_reqBBS_draw_813E2AC(gui_addr);
+    call_reqBBS_813E890(gui_addr);
 }
 
 /* reqBBS_draw_813E2AC: thin adapter. r10 is always A_eToolkit; r11 is left by the callee wrappers.
@@ -1050,17 +1051,18 @@ static inline call_object_computeAndQueueOamEntry_811FA98_result_reqBBS_813E534 
 /* Toolkit state byte (+7 of the pointer at oToolkit_Unk200f3a0_Ptr): 0x50, 0xFF or 0
  * means the request-BBS slot is armed. */
 static bool bbs_toolkit_state_is_armed(void) {
-    u32 state_ptr = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    u8 state = LD8(state_ptr + 7);
+    S200F3A0 *state_ptr = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    u8 state = state_ptr->Unk_07;
     return state == 0x50 || state == 0xFF || state == 0;
 }
 
 /* Arm the slot unless its byte at +0 is 0x10. The original writes the byte at +9
  * back to itself here, so that write is kept. */
-static void bbs_arm_slot(u32 bbs) {
-    if (LD8(bbs) == 0x10)
+static void bbs_arm_slot(u32 bbs_addr) {
+    ReqBBSGui *bbs = G(ReqBBSGui, bbs_addr);
+    if (bbs->SubsystemJumpTableOffset == 0x10)
         return;
-    ST8(bbs + 9, LD8(bbs + 9));
+    bbs->AnimationTimer1 = bbs->AnimationTimer1;
 }
 
 /* Refresh the request-BBS object at bbs, draw it, and queue its OAM entry.
@@ -3738,26 +3740,26 @@ static inline call_reqBBS_813FEB0_result_reqBBS_813FB24 call_reqBBS_813FEB0_reqB
 /* Reveal timer: while below 0x40, step it up by 8, mirror it into the
  * high byte, and set the text-box byte to 0x1B. */
 static void advance_reveal_timer(void) {
-    u32 timer = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-    u32 counter = LD8(timer + 6);
+    S2009740 *timer = G(S2009740, eToolkit.Unk2009740_Ptr);
+    u32 counter = timer->Unk_06;
 
     if (counter >= 0x40)
         return;
 
     counter += 8;
-    ST8(timer + 6, counter);
-    ST8(timer + 4, counter >> 4);
+    timer->Unk_06 = counter;
+    timer->Unk_04 = counter >> 4;
 
     {
-        u32 box = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-        ST8(box + 9, 0x1B);
+        S200F3A0 *box = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+        box->Unk_09 = 0x1B;
     }
 }
 
 /* Event flag set: show the request text in the chatbox and set the state byte. */
 static void open_chatbox(u32 state_ptr) {
     call_chatbox_reqBBS_80404C0_reqBBS_813FB24(A_reqBBS_requestInfo_textOffsets,
-                                LD8(A_eReqBBSGui + 0xF),
+                                eReqBBSGui.Unk_0F,
                                 A_reqBBS_textualShades);
     ST8(state_ptr, 0x38);
     call_reqBBS_drawChatbox_dup1_reqBBS_813FB24();
@@ -3772,17 +3774,17 @@ static void close_chatbox(u32 state_ptr) {
     ST8(state_ptr, 0x3C);
 
     {
-        u32 box = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-        ST8(box + 9, 0x1B);
+        S200F3A0 *box = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+        box->Unk_09 = 0x1B;
     }
 
     ST8(state_ptr + 8, 6);
 
     {
-        u32 timer = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-        ST8(timer, 0xF7);
-        ST8(timer + 4, 4);
-        ST8(timer + 6, 0x40);
+        S2009740 *timer = G(S2009740, eToolkit.Unk2009740_Ptr);
+        timer->Unk_00 = 0xF7;
+        timer->Unk_04 = 4;
+        timer->Unk_06 = 0x40;
     }
 }
 
@@ -3897,14 +3899,14 @@ static inline call_reqBBS_813FEB0_result_reqBBS_813FBC0 call_reqBBS_813FEB0_reqB
 /* Advance the chatbox progress counter by one step while it is below the maximum.
  * The counter's high nibble is mirrored to +4 and the window mode is set. */
 static void advance_chatbox_progress(void) {
-    u32 progress_block = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-    u8 progress = LD8(progress_block + 6);
+    S2009740 *progress_block = G(S2009740, eToolkit.Unk2009740_Ptr);
+    u8 progress = progress_block->Unk_06;
 
     if (progress < CHATBOX_PROGRESS_MAX) {
         progress += CHATBOX_PROGRESS_STEP;
-        ST8(progress_block + 6, progress);
-        ST8(progress_block + 4, progress >> 4);
-        ST8(LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr) + 9, CHATBOX_WINDOW_MODE);
+        progress_block->Unk_06 = progress;
+        progress_block->Unk_04 = progress >> 4;
+        G(S200F3A0, eToolkit.Unk200f3a0_Ptr)->Unk_09 = CHATBOX_WINDOW_MODE;
     }
 }
 
@@ -3925,14 +3927,14 @@ static void chatbox_request_step(u32 r5) {
     r5 = call_reqBBS_813FE54_reqBBS_813FBC0(r5).r5;
 
     ST8(r5, REQ_STATE_DONE);
-    ST8(LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr) + 9, CHATBOX_WINDOW_MODE);
+    G(S200F3A0, eToolkit.Unk200f3a0_Ptr)->Unk_09 = CHATBOX_WINDOW_MODE;
     ST8(r5 + 8, REQ_FRAME_COUNT);
 
     {
-        u32 lock_block = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-        ST8(lock_block, REQ_LOCK_VALUE);
-        ST8(lock_block + 4, REQ_LOCK_LEVEL);
-        ST8(lock_block + 6, CHATBOX_PROGRESS_MAX);
+        S2009740 *lock_block = G(S2009740, eToolkit.Unk2009740_Ptr);
+        lock_block->Unk_00 = REQ_LOCK_VALUE;
+        lock_block->Unk_04 = REQ_LOCK_LEVEL;
+        lock_block->Unk_06 = CHATBOX_PROGRESS_MAX;
     }
 
     r5 = call_reqBBS_813F8F0_reqBBS_813FBC0(r5).r5;

@@ -4352,7 +4352,7 @@ Next startScreen_IsTitleAnimationFinished_803E928(void) {
 /* startScreen_TstZero: 0803E930-0803E938 THUMB.
  * Sets r0 to 0 and tests it against itself, so the result is always zero
  * and the Z flag is set. Callers branch on Z after the call. */
-static u32 start_screen_zero_value(void) {
+u32 start_screen_zero_value(void) {
     return 0;
 }
 
@@ -5473,7 +5473,7 @@ void reset_state_for_new_battle(u32 battleType) {
     call_sub_803DEAC();
     call_sub_803DCE8(0x10, 2, 4, 4);
 
-    u32 typeParam = LD32(A_dword_803F734 + battleType * 4);
+    u32 typeParam = dword_803F734[battleType];
     call_sub_813DBC0(0, 0, typeParam);
 
     ST16(A_eLinkState + LINK_STATE_TIMER_OFFSET, LINK_STATE_TIMER_INITIAL);

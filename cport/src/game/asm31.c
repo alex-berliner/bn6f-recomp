@@ -8315,7 +8315,7 @@ static void update_object_action(u32 r4, u32 obj, u32 r7) {
 
     /* CurAction is a byte offset into the table of handlers. */
     u32 action = G(BattleObject, self)->CurAction;
-    u32 handler = LD32(A_off_80B9CC8 + action);
+    u32 handler = off_80B9CC8[action / sizeof(*off_80B9CC8)];
     ActionResult after = run_action_handler_sub_80B9C9C(action, handler);
 
     call_object_presentCollisionData_sub_80B9C9C(after.r1, after.obj, after.r8);
@@ -54164,18 +54164,18 @@ static u32 battle_state_enter_load_sprite(u32 obj) {
     call_sprite_noShadow_battle_stateEnter_loadSprite0x80_80C4B48(obj);
 
     /* Set bit 1 of the object flags. */
-    ST8(obj + oObjectHeader_Flags, (u8)(LD8(obj + oObjectHeader_Flags) | OBJECT_FLAG_VISIBLE));
+    G(ObjectHeader, obj)->Flags = (u8)(G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE);
 
     /* Start the animation picked for this object's death effect. */
     u32 anim = call_battleObject_decideDeathEffectKind_80C4C52(obj).r1;
-    ST8(obj + oBattleObject_CurAnim, (u8)anim);
-    ST8(obj + oBattleObject_CurAnimCopy, (u8)anim);
+    G(BattleObject, obj)->CurAnim = (u8)anim;
+    G(BattleObject, obj)->CurAnimCopy = (u8)anim;
     call_sprite_setAnimation_battle_stateEnter_loadSprite0x80_80C4B48(anim, obj);
 
     obj = call_sprite_loadAnimationData_battle_stateEnter_loadSprite0x80_80C4B48(obj).r5;
     obj = call_sprite_update_battle_stateEnter_loadSprite0x80_80C4B48(obj).r5;
 
-    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    G(BattleObject, obj)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
     return call_battleObject_refreshAndMirrorRelated_80C4B84(obj).r5;
 }
 
@@ -55621,7 +55621,7 @@ static LifetimeStepResult step_lifetime_destroy_on_hit(u32 r4, u32 obj, u32 r7, 
     call_object_spawnCollisionEffect_result_battle_object_stepLifetimeDestroyOnHit_80C532E spawned;
     call_object_presentCollisionData_result_battle_object_stepLifetimeDestroyOnHit_80C532E presented;
     call_object_freeMemory_result_battle_object_stepLifetimeDestroyOnHit_80C532E freed;
-    u32 collision_data;
+    CollisionData *collision_data;
     u32 flags;
     u32 extra_ptr;
     s32 remaining;
@@ -55632,8 +55632,8 @@ static LifetimeStepResult step_lifetime_destroy_on_hit(u32 r4, u32 obj, u32 r7, 
     spawned = call_object_spawnCollisionEffect_battle_object_stepLifetimeDestroyOnHit_80C532E(removed.r5);
     obj = spawned.r5;
 
-    collision_data = LD32(obj + oBattleObject_CollisionDataPtr);
-    flags = LD32(collision_data + oCollisionData_FlagsFromCollision);
+    collision_data = G(CollisionData, G(BattleObject, obj)->CollisionDataPtr);
+    flags = collision_data->FlagsFromCollision;
 
     /* Store the masked collision flags into the extra variable, if one is set. */
     extra_ptr = LD32(obj + (oBattleObject_ExtraVars + 0x10));
@@ -55642,8 +55642,8 @@ static LifetimeStepResult step_lifetime_destroy_on_hit(u32 r4, u32 obj, u32 r7, 
 
     /* No collision flags: count the lifetime down. */
     if (flags == 0) {
-        remaining = (s32)LD16(obj + oBattleObject_Timer) - 1;
-        ST16(obj + oBattleObject_Timer, (u16)remaining);
+        remaining = (s32)G(BattleObject, obj)->Timer - 1;
+        G(BattleObject, obj)->Timer = (u16)remaining;
 
         /* Still alive: keep presenting the collision data. */
         if (remaining > 0) {
@@ -55656,7 +55656,7 @@ static LifetimeStepResult step_lifetime_destroy_on_hit(u32 r4, u32 obj, u32 r7, 
 
     /* Hit or timed out: clear the region and free everything. */
     call_object_clearCollisionRegion_battle_object_stepLifetimeDestroyOnHit_80C532E(obj);
-    call_object_freeCollisionData(LD32(obj + oBattleObject_CollisionDataPtr));
+    call_object_freeCollisionData(G(BattleObject, obj)->CollisionDataPtr);
     freed = call_object_freeMemory_battle_object_stepLifetimeDestroyOnHit_80C532E(obj);
     result.r5 = freed.r5;
     result.r8 = r8;
@@ -58703,7 +58703,7 @@ static CollisionRegs resolve_battle_object_collision(u32 removeArg4, u32 obj,
     /* Otherwise run the current action handler from the table, then present the collision data. */
     {
         u32 action = G(BattleObject, obj)->CurAction;
-        u32 handler = LD32(A_off_80C5E7C + action);
+        u32 handler = off_80C5E7C[action / sizeof(*off_80C5E7C)];
         HandlerRegs h = call_action_handler_sub_80C5E44(action, handler, obj, arg8);
         call_object_presentCollisionData_result_sub_80C5E44 presented =
             call_object_presentCollisionData_sub_80C5E44(h.presentArg1, h.obj, h.arg8);

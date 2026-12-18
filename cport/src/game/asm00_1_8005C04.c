@@ -2433,11 +2433,11 @@ static void encryption_init_all(u32 toolkit) {
                           A_byte_2001600, 4, 0xFE);
 
     /* Zenny obfuscation key → initialize Zenny encryption state. */
-    ST32(A_dword_2000060, make_encryption_key(0x802412C));
+    dword_2000060 = make_encryption_key(0x802412C);
     init_zenny_encryption();
 
     /* BugFrag obfuscation key → initialize BugFrag encryption state. */
-    ST32(A_dword_20018B8, make_encryption_key(0x803ED90));
+    dword_20018B8 = make_encryption_key(0x803ED90);
     init_bugfrags_encryption();
 
     /* Mod-card anti-cheat tables. */

@@ -7977,11 +7977,11 @@ static ChipValidationResult check_battle_chip(u32 packedChip) {
         u8 chipClass = LD8(chipData + 7);
 
         if (chipClass == 1 || chipClass == 2) {
-            u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-            u8 playerSide = LD8(battleState + oBattleState_PlayerSide);
+            BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
+            u8 playerSide = battleState->PlayerSide;
             u32 stat = oNaviStats_MegaLevel - 1 + chipClass;
             u32 limit = call_GetBattleNaviStatsByte_tooManyGigasMegasAntiCheatHappensHere_800B022(playerSide, stat).r0;
-            u8 count = LD8(A_dword_20367E0 + chipClass);
+            u8 count = dword_20367E0.unk_00[chipClass];
 
             /* Reject chips that exceed the player's class limit. */
             if ((s32)count > (s32)limit)

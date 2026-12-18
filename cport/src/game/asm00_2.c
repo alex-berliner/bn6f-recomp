@@ -4219,6 +4219,91 @@ Next battle_startObjectInvisible(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_onHit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getEntryPtr_2036120_1D0_802E070_result;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result call_getEntryPtr_2036120_1D0_802E070(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
+    return (call_getEntryPtr_2036120_1D0_802E070_result){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_onHit;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_onHit call_PlaySoundEffect_battle_onHit(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_onHit){ R1, R2, R3, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battle_onHit;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_battle_onHit call_object_getCoordinatesForPanels_battle_onHit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_battle_onHit){ R0, R1 };
+}
+
+typedef struct { u32 r0; } call_object_getEnemyDirection_result_battle_onHit;
+/* register form: generated wrapper: object_getEnemyDirection has no typed C interface yet */
+static inline call_object_getEnemyDirection_result_battle_onHit call_object_getEnemyDirection_battle_onHit(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getEnemyDirection);
+    return (call_object_getEnemyDirection_result_battle_onHit){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80E1D7A_result_battle_onHit;
+/* register form: generated wrapper: sub_80E1D7A has no typed C interface yet */
+static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(sub_80E1D7A);
+    return (call_sub_80E1D7A_result_battle_onHit){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+static void handle_battle_hit(u32 object) {
+    u32 attack = LD32(object + oBattleObject_AIDataPtr) + oAIData_AttackVars;
+
+    if (LD8(attack + oAIAttackVars_IsInvincible)) {
+        /* Accumulate the hit damage in the alliance's selected damage slot. */
+        u32 alliance = LD8(object + oBattleObject_Alliance);
+        u32 entry = call_getEntryPtr_2036120_1D0_802E070(alliance).r0;
+        u32 slot = entry + 0x36 + 2 * LD8(attack + oAIAttackVars_AttackBoost2);
+        u32 damage = LD16(attack + oAIAttackVars_Damage)
+                   + LD16(attack + oAIAttackVars_SubStepIndex);
+
+        ST16(slot, LD16(slot) + damage);
+        call_PlaySoundEffect_battle_onHit(0x157, damage);
+        return;
+    }
+
+    /* Place the hit effect four pixels toward the enemy, 48 pixels above the panel. */
+    u32 panelX = LD8(object + oBattleObject_PanelX);
+    u32 panelY = LD8(object + oBattleObject_PanelY);
+    call_object_getCoordinatesForPanels_result_battle_onHit position =
+        call_object_getCoordinatesForPanels_battle_onHit(panelX, panelY);
+    u32 direction = call_object_getEnemyDirection_battle_onHit(object).r0;
+    u32 hitX = position.r0 + (direction << 18);
+    call_sub_80E1D7A_result_battle_onHit effect =
+        call_sub_80E1D7A_battle_onHit(hitX, position.r1, 48u << 16, 0);
+
+    call_PlaySoundEffect_battle_onHit(0x90, effect.r2);
+}
+
+Next battle_onHit(void) {
+    u32 savedR4 = R4;
+    u32 savedR7 = R7;
+    handle_battle_hit(R5);
+    R4 = savedR4;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_stepObjectForward ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 x, y; } call_object_getCoordinatesForPanels_result;

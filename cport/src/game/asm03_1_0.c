@@ -940,7 +940,7 @@ static u32 pick_source_slot(void) {
  * guest state from its wrapper call, so nothing is returned or re-set here. */
 void queue_navi_gfx(u32 base_offset) {
     u32 slot = pick_source_slot();
-    u32 src = LD32(A_off_8033DD4 + (slot << 2)) + base_offset;
+    u32 src = off_8033DD4[slot] + base_offset;
     call_QueueEightWordAlignedGFXTransfer(src, A_byte_30016D0, GFX_TRANSFER_SIZE);
 }
 
@@ -1942,9 +1942,10 @@ static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32
  * the map fade parameter, then run the warp-entry, pet-navi and music setup.
  * r4, r6: pass-through values from the caller.
  * toolkit: the toolkit pointer (guest r10), which stays the same across the calls. */
-static void setup_enter_map_after_warp(u32 r4, u32 r6, u32 toolkit) {
+static void setup_enter_map_after_warp(u32 r4, u32 r6, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Select the enter-map state in the main jump table. */
-    u32 main_index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 main_index_ptr = toolkit->MainJumptableIndexPtr;
     ST8(main_index_ptr, MAIN_JUMPTABLE_INDEX_ENTER_MAP);
 
     call_zeroFillVRAM_map_setupEnterMapAfterWarp_803423C();
@@ -1952,12 +1953,12 @@ static void setup_enter_map_after_warp(u32 r4, u32 r6, u32 toolkit) {
     call_sub_8006910();
 
     /* Clear the fade parameter used when entering the map. */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_EnterMapFadeParam1, 0);
+    GameState *game_state = toolkit->GameStatePtr;
+    game_state->EnterMapFadeParam1 = 0;
 
     /* Run the warp-entry setup, then the pet-navi setup with its results. */
     call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C warp =
-        call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(r4, r6, toolkit);
+        call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(r4, r6, toolkit_addr);
     call_resetPetNaviSetup_8033FDC_result navi =
         call_resetPetNaviSetup_8033FDC(warp.r4, warp.r5, warp.r6, warp.r7,
                                        warp.r9, warp.r11, warp.r12);

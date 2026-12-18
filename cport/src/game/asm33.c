@@ -471,7 +471,7 @@ static u32 call_object_handler(u32 object, u32 handler_addr) {
 /* Runs the handler selected from the table by the object's byte 2. */
 static u32 run_type_handler(u32 object) {
     u32 handler_index = LD8(object + 2);
-    u32 handler_addr = LD32(A_off_812353C + handler_index);
+    u32 handler_addr = off_812353C[handler_index / sizeof(*off_812353C)];
     return call_object_handler(object, handler_addr);
 }
 
@@ -1500,7 +1500,7 @@ Next refreshChipUseStats_8123A80(void) {
  * of u16 offsets; the u16 at (obj + offset) is the tileset number. */
 static u32 get_tileset_id(u32 battle_obj) {
     u32 index  = LD8(battle_obj + 0xC);
-    u32 offset = LD8(A_dword_8123BBC + index);
+    u32 offset = dword_8123BBC[index];
     return LD16(battle_obj + offset);
 }
 
@@ -2395,7 +2395,7 @@ static void call_subchip_handler(u32 handler_entry, u32 state_a5) {
 
 static void submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(u32 state_a5) {
     /* state->phase byte at +2 selects the handler (byte offset into the table) */
-    u32 handler_entry = LD32(A_jt_81240A0 + LD8(state_a5 + 2));
+    u32 handler_entry = jt_81240A0[(LD8(state_a5 + 2)) / sizeof(*jt_81240A0)];
     call_subchip_handler(handler_entry, state_a5);
 
     call_entity_runAllUpdateHandlers_80465BC();
@@ -2741,11 +2741,12 @@ static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u
 /* One frame of a SubChip's HP recovery: move HP from the remaining heal amount
  * to the navi (1 per frame, or all of it when B is pressed), redraw the HP
  * counter and save the new HP to the current navi's stats. */
-static void update_subchip_heal(u32 menu, u32 toolkit, u32 sound_r2) {
+static void update_subchip_heal(u32 menu, u32 toolkit_addr, u32 sound_r2) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 step = 1;
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    Joypad *joypad = toolkit->JoypadPtr;
 
-    if (LD16(joypad + oJoypad_Pressed) & JOYPAD_B)
+    if (joypad->Pressed & JOYPAD_B)
         step = LD16(menu + MENU_HEAL_LEFT);
 
     /* play the recovery sound once when healing starts */

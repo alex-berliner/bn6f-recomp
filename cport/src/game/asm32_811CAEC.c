@@ -3762,7 +3762,7 @@ static inline call_sub_811F508_result call_sub_811F508(u32 r5) {
 /* Jump-table lookup: the state byte is used as a byte offset into the table,
  * as the original's `ldr r0, [r0, r1]` does. */
 static u32 pet_state_handler(u32 state) {
-    return LD32(A_jt_811ED3C + state);
+    return jt_811ED3C[state / sizeof(*jt_811ED3C)];
 }
 
 /* register form: the handler is entered through a code address, with the
@@ -8279,10 +8279,10 @@ static style_result_t compute_style_override(u32 chip_value, u32 in_r3) {
      * Row offsets into byte_8120BB4: 0, 4, 8, 12, 16, 20 (loop bound 0x18 = 24).
      * Match returns the corresponding entry from byte_8120BCC at the same row offset. */
     for (u32 row_off = 0; row_off < 0x18; row_off += 4) {
-        u32 base = LD32(A_byte_8120BB4 + row_off);
+        u32 base = byte_8120BB4[row_off / sizeof(*byte_8120BB4)];
         for (u32 col = 0; col < 15; col++) {
             if (base + col == chip_value) {
-                res.r0 = LD32(A_byte_8120BCC + row_off);
+                res.r0 = byte_8120BCC[row_off / sizeof(*byte_8120BCC)];
                 res.r3 = col;
                 return res;
             }

@@ -1508,7 +1508,7 @@ static void panel_object_update(u32 panelX, u32 panelY, u32 r6, u32 obj) {
         u32 trigger;
         ST16(obj + PANELOBJ_TIMER, call_battle_panelGridFinalizeOrPickDimension_800C488().r1);
         ST16(obj + PANELOBJ_LONG_TIMER, PANELOBJ_TIMER_RESET);
-        counter = LD32(A_byte_203CB04);
+        counter = byte_203CB04;
         trigger = (LD8(obj + PANELOBJ_X) <= 3) ? 0x8C : 0x46;
         if (counter == trigger)
             call_spawnBattleObjectType3Kind7(LD8(obj + PANELOBJ_X), LD8(obj + PANELOBJ_Y),
@@ -1636,7 +1636,7 @@ static void build_battle_panels(u32 arg0, u32 col_mask, u32 r2_in, u32 r3_in) {
             u32 idx = row * 8 + col;
 
             /* Offset 0x00 – walkability / obstacle flag */
-            ST8(dp, LD8(A_byte_800C590 + idx));
+            ST8(dp, byte_800C590[idx]);
 
             /* Offset 0x02 / 0x06 – 4-bit HP value from the table record */
             u32 hp = 0;
@@ -1654,14 +1654,14 @@ static void build_battle_panels(u32 arg0, u32 col_mask, u32 r2_in, u32 r3_in) {
             ST8(dp + 7, flag);
 
             /* Offset 0x0C – secondary tile property */
-            ST8(dp + 0xC, LD8(A_byte_800C5B8 + idx));
+            ST8(dp + 0xC, byte_800C5B8[idx]);
 
             /* Offsets 0x0A / 0x0B – grid coordinates */
             ST8(dp + 0xA, col);
             ST8(dp + 0xB, row);
 
             /* Offset 0x0E – computed tile attribute from battle_panelGridFinalizeOrPickDimension_800C488 */
-            ST16(dp + 0xE, compute_panel_attr(LD8(A_byte_800C5B8 + idx)));
+            ST16(dp + 0xE, compute_panel_attr(byte_800C5B8[idx]));
 
             /* Offset 0x12 – constant word 0x708 */
             ST16(dp + 0x12, 0x708);

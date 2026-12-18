@@ -8942,7 +8942,7 @@ static void stage_one_copy(u32 menu, u32 entry) {
 
 /* Handle selecting the entry under the cursor, then reset the cursor-move state. */
 static void stage_entry(u32 menu) {
-    u32 list_base = LD32(A_dword_804ACB0 + LD8(menu + MENU_CURSOR_LIST) * 4);
+    u32 list_base = dword_804ACB0[LD8(menu + MENU_CURSOR_LIST)];
     u32 index = LD16(menu + MENU_CURSOR_INDEX);
     u32 entry = list_base + ENTRY_SIZE_submenu_stageEntry * index;
 
@@ -9553,8 +9553,8 @@ static ChipTraderReward roll_chip_trader_reward(void) {
 
     /* Reward chip list and rarity weighting for this trader */
     call_selectChipTraderRewardList_804BFF0_result lists = call_selectChipTraderRewardList_804BFF0();
-    ST32(A_dword_200ACCC, lists.r0);
-    ST32(A_dword_200ACD0, lists.r1);
+    dword_200ACCC = lists.r0;
+    dword_200ACD0 = lists.r1;
 
     /* Roll between drawing from the whole list and favouring unowned chips */
     call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward mode =
@@ -9566,34 +9566,34 @@ static ChipTraderReward roll_chip_trader_reward(void) {
     for (;;) {
         if (!gather_unowned) {
             call_sub_804BDB4_result draw =
-                call_sub_804BDB4(LD32(A_dword_200ACCC), CHIP_TRADER_BUFFER, CHIP_TRADER_STATE);
+                call_sub_804BDB4(dword_200ACCC, CHIP_TRADER_BUFFER, CHIP_TRADER_STATE);
             if (draw.r0 != 0)
                 break;
             scratch_r3 = draw.r3;
         }
-        if (call_chipTraderGatherUnownedChips(LD32(A_dword_200ACCC), CHIP_TRADER_BUFFER,
+        if (call_chipTraderGatherUnownedChips(dword_200ACCC, CHIP_TRADER_BUFFER,
                                               scratch_r3, CHIP_TRADER_STATE).r0 != 0)
             break;
         gather_unowned = false;
     }
 
     /* Roll a rarity tier, then choose a chip for it from the candidates */
-    u32 tier = call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(LD32(A_dword_200ACD0), 5).r0;
+    u32 tier = call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(dword_200ACD0, 5).r0;
     call_sub_804BE88_result chosen =
-        call_sub_804BE88(LD32(A_off_804B018 + tier * 4), CHIP_TRADER_BUFFER, CHIP_TRADER_STATE);
+        call_sub_804BE88(off_804B018[tier], CHIP_TRADER_BUFFER, CHIP_TRADER_STATE);
 
     u32 rarity = LD8(call_getChip8021DA8_chipTraderRollReward(chosen.r0).r0 + CHIP_DATA_RARITY);
 
     if (!call_chipTraderRedrawChance_804BEEC(chosen.r0, rarity).z) {
         /* Keep the chosen chip and give it a code */
         call_chipTraderPickCode_result coded =
-            call_chipTraderPickCode(chosen.r0, LD32(A_dword_200ACCC), CHIP_TRADER_STATE);
+            call_chipTraderPickCode(chosen.r0, dword_200ACCC, CHIP_TRADER_STATE);
         reward.r0 = coded.r0;
         reward.r1 = coded.r1;
     } else {
         /* Redraw the reward instead */
         call_chipTraderGetRewardFromRedraw_804BF94_result redrawn =
-            call_chipTraderGetRewardFromRedraw_804BF94(LD32(A_dword_200ACCC), CHIP_TRADER_STATE);
+            call_chipTraderGetRewardFromRedraw_804BF94(dword_200ACCC, CHIP_TRADER_STATE);
         reward.r0 = redrawn.r0;
         reward.r1 = redrawn.r1;
     }

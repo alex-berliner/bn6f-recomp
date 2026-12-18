@@ -477,7 +477,7 @@ static BusRideResult run_bus_ride_sequence(u32 r4, u32 r5, u32 r6, u32 r7) {
     out.r6 = r6;
     out.r7 = r7;
 
-    u32 bus   = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 bus   = owPlayerStatePtr_808F5D4;
     u32 state = LD8(bus + BUS_STATE);
 
     /* Step 0: the ride has not started yet - mark it started, clear the
@@ -1545,10 +1545,10 @@ static inline call_sub_809032C_result call_sub_809032C(u32 r2, u32 r3, u32 r4, u
  * r8, r9, r11 and r12 are only handed on to ow_endScenarioEffect1IfActive_809032C.
  * Returns caller_r5 unchanged: the original saves and restores r5 around the work. */
 static u32 init_overworld_bus(u32 caller_r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    u32 bus_state = LD32(A_off_808FDB8);
+    u32 bus_state = off_808FDB8[0];
 
     if (call_TestEventFlagFromImmediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF).z)    /* flag clear */
-        call_ZeroFillByWord(LD32(A_off_808FDB8), BUS_STATE_SIZE);
+        call_ZeroFillByWord(off_808FDB8[0], BUS_STATE_SIZE);
 
     ST32(bus_state + oBusState_SpawnParam, 0xFF);
 

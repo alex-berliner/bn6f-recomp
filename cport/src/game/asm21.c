@@ -112,10 +112,10 @@ static void init_puzzle_field_bg_and_anims(void) {
     u32 lcd_extra_bits = LD32(scroll_record + 0xC);
     call_SetRenderInfoLCDControl(lcd_control | lcd_extra_bits);
 
-    u32 bg_anim_data = LD32(A_off_8080F98 + (field << 2));
+    u32 bg_anim_data = off_8080F98[field];
     call_LoadBGAnimData(bg_anim_data);
 
-    u32 gfx_anim_data = LD32(A_off_8081220 + (field << 2));
+    u32 gfx_anim_data = off_8081220[field];
     call_LoadGFXAnims(gfx_anim_data);
 
     if (call_GetBattleMode() == 1)

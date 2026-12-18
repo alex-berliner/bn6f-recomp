@@ -8,6 +8,69 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── ai_decidePowerAttack_8012BA2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_decidePowerAttack_8012BA2;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_decidePowerAttack_8012BA2 call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_decidePowerAttack_8012BA2){ R0, R1, R6 };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_ai_decidePowerAttack_8012BA2;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_ai_decidePowerAttack_8012BA2 call_getChip8021DA8_ai_decidePowerAttack_8012BA2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_ai_decidePowerAttack_8012BA2){ R0 };
+}
+
+typedef struct {
+    bool usePowerAttack;
+    u32 chipFlagMask;
+} PowerAttackDecision;
+
+static PowerAttackDecision decide_power_attack(u32 chipId, bool skipButtonCheck,
+                                                u32 battleObject, u32 chipFlagMask) {
+    PowerAttackDecision decision = { false, chipFlagMask };
+
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(0x29, battleObject).r0 != 0xB)
+        return decision;
+
+    /* Check whether this chip supports the power attack. */
+    u32 chip = call_getChip8021DA8_ai_decidePowerAttack_8012BA2(chipId).r0;
+    u8 flags = LD8(chip + 9);
+
+    decision.chipFlagMask = 2;
+    if (!(flags & 2))
+        return decision;
+
+    decision.chipFlagMask = 1;
+    if ((flags & 1) || LD8(chip + 6) != 5)
+        return decision;
+
+    if (!skipButtonCheck) {
+        u32 ai = LD32(battleObject + oBattleObject_AIDataPtr);
+        if (LD8(ai + oAIData_PwrAtkState) != 2 ||
+            LD8(ai + oAIData_PwrAtkButton) != 1)
+            return decision;
+    }
+
+    decision.usePowerAttack = true;
+    return decision;
+}
+
+Next ai_decidePowerAttack_8012BA2(void) {
+    u32 savedR6 = R6;
+    PowerAttackDecision decision = decide_power_attack(R0, R1 != 0, R5, R2);
+    R0 = decision.usePowerAttack;
+    R2 = decision.chipFlagMask;
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8012C34 ── */
 /* Selector bits and the control-value bits they set. */
 enum {
@@ -1859,7 +1922,7 @@ static inline call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword call_Ge
 
 /* GetBattleNaviStatsHword: returns the halfword at (NaviStats + offset) for the given alliance.
  * r0 = alliance (bool), r1 = byte offset into the NaviStats struct. Result is zero-extended into r0. */
-static u32 get_navi_stats_hword_GetBattleNaviStatsHword(u32 alliance, u32 offset) {
+u32 get_navi_stats_hword_GetBattleNaviStatsHword(u32 alliance, u32 offset) {
     u32 navi_stats = call_GetBattleNaviStatsAddr_GetBattleNaviStatsHword(alliance).r0;
     return LD16(navi_stats + offset);
 }
@@ -2766,14 +2829,15 @@ static inline call_PlaySoundEffect_result_naviAi_changePanel_8013CC4 call_PlaySo
     return (call_PlaySoundEffect_result_naviAi_changePanel_8013CC4){ R2, R3, R10 };
 }
 
-static void try_change_navi_panel(u32 x, u32 y, u32 battleObject) {
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
-    if (LD8(aiData + oAIData_ActorType) != ACTOR_TYPE_PLAYER)
+static void try_change_navi_panel(u32 x, u32 y, u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
+    if (aiData->ActorType != ACTOR_TYPE_PLAYER)
         return;
 
     /* The Navi's panel change chance is measured in eighths. */
     u32 chance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
-        0x13, battleObject).r0;
+        0x13, battleObject_addr).r0;
     if (chance == 0)
         return;
 
@@ -2782,9 +2846,9 @@ static void try_change_navi_panel(u32 x, u32 y, u32 battleObject) {
         return;
 
     u32 newType = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
-        0x12, battleObject).r0;
+        0x12, battleObject_addr).r0;
     u32 panel = call_object_getPanelDataOffset_naviAi_changePanel_8013CC4(x, y).r0;
-    u32 oldType = LD8(panel + oPanelData_Type);
+    u32 oldType = G(PanelData, panel)->Type;
 
     /* Skip missing and broken panels. */
     if (oldType == 0 || oldType == 1)
@@ -2803,7 +2867,7 @@ static void try_change_navi_panel(u32 x, u32 y, u32 battleObject) {
 
     /* Play the new panel's sound only when its type changes. */
     if (newType != oldType) {
-        u32 sound = LD16(A_byte_8013D44 + 2 * newType);
+        u32 sound = byte_8013D44[newType];
         if (sound != 0)
             call_PlaySoundEffect_naviAi_changePanel_8013CC4(sound, soundArg);
     }
@@ -3099,7 +3163,7 @@ static void run_battle_effect_handler(u32 battle_object) {
     u32 index = pick_handler_index(alliance);
 
     /* Table entries are 4-byte code addresses. */
-    u32 entry = LD32(A_off_8013E9C + (index << 2));
+    u32 entry = off_8013E9C[index];
     call_table_handler(entry, A_off_8013E9C);
 }
 
@@ -4406,6 +4470,18 @@ void clear_ai_script_counter(u32 battle_object_addr) {
 /* battle_clearAIDataField4c_8014424(r5 = battle object) */
 Next battle_clearAIDataField4c_8014424(void) {
     clear_ai_script_counter(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_aiGetUnk4cPtr_801442C ── */
+/* Get the battle object's current AI script counter. */
+static u32 get_ai_script_counter(u32 battleObject) {
+    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+    return LD32(aiData + oAIData_AIScriptCounter);
+}
+
+Next battleObject_aiGetUnk4cPtr_801442C(void) {
+    R0 = get_ai_script_counter(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13428,7 +13504,10 @@ Next battleObject_destroy_8016C4E(void) {
 
 /* ── object_genericDestroy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_RemoveBattleObjectPanelReserves_result_object_genericDestroy;
+typedef struct {
+    u32 panelColumn, panelRow;
+} call_RemoveBattleObjectPanelReserves_result_object_genericDestroy;
+
 /* register form: generated wrapper: RemoveBattleObjectPanelReserves has no typed C interface yet */
 static inline call_RemoveBattleObjectPanelReserves_result_object_genericDestroy call_RemoveBattleObjectPanelReserves_object_genericDestroy(u32 r5) {
     R5 = r5;
@@ -13442,7 +13521,11 @@ static inline void call_object_freeCollisionData_object_genericDestroy(u32 r0) {
     GUEST_CALL(object_freeCollisionData);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_object_genericDestroy;
+typedef struct {
+    u32 slotFlags, slotMask, slotIndex, slotBitmap, object;
+    bool z, n, c, v;
+} call_object_freeMemory_result_object_genericDestroy;
+
 /* register form: generated wrapper: object_freeMemory has no typed C interface yet */
 static inline call_object_freeMemory_result_object_genericDestroy call_object_freeMemory_object_genericDestroy(u32 r5) {
     R5 = r5;
@@ -13450,22 +13533,22 @@ static inline call_object_freeMemory_result_object_genericDestroy call_object_fr
     return (call_object_freeMemory_result_object_genericDestroy){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* object_genericDestroy: free a battle object's panel reserves, collision data,
- * and memory block, in that order.
- * Input: r5 = battle object pointer. Results and flags are left by the last callee. */
-void destroy_battle_object_object_genericDestroy(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    call_RemoveBattleObjectPanelReserves_object_genericDestroy(battleObject_addr);
+/* Release reserved panels and collision data before freeing the object's slot. */
+static u32 release_battle_object_object_genericDestroy(BattleObject *object) {
+    u32 objectAddress = (u32)(uintptr_t)object;
 
-    CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
-    call_object_freeCollisionData_object_genericDestroy((u32)(uintptr_t)collisionData);
-
-    call_object_freeMemory_object_genericDestroy(battleObject_addr);
+    call_RemoveBattleObjectPanelReserves_object_genericDestroy(objectAddress);
+    call_object_freeCollisionData_object_genericDestroy(object->CollisionDataPtr);
+    return call_object_freeMemory_object_genericDestroy(objectAddress).object;
 }
 
-/* object_genericDestroy(r5 = battle object) -> r0..r3, r5, r6, r7, flags from the callees */
+/* Keep the existing interface for direct callers. */
+void destroy_battle_object_object_genericDestroy(u32 battleObject_addr) {
+    release_battle_object_object_genericDestroy((BattleObject *)(uintptr_t)battleObject_addr);
+}
+
 Next object_genericDestroy(void) {
-    destroy_battle_object_object_genericDestroy(R5);
+    R5 = release_battle_object_object_genericDestroy(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -13489,6 +13572,70 @@ static void free_battle_object(u32 object) {
 
 Next object_freeMemoryWrapper_8016C9C(void) {
     free_battle_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_applyEmotionShaderIfCounterReady_8016CA4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 call_battle_isBattleOver_battleObject_applyEmotionShaderIfCounterReady_8016CA4(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 call_callPossiblyGetBattleEmotion_8015B54_battleObject_applyEmotionShaderIfCounterReady_8016CA4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4){ R0, R1, R2, R3, R4, R5, R6 };
+}
+
+u32 battle_get_chip_use_frame_counter(u32 toolkit_addr);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
+static inline u32 call_battle_getStateUnk40_800A704_battleObject_applyEmotionShaderIfCounterReady_8016CA4(void) {
+    return battle_get_chip_use_frame_counter(A_eToolkit);
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_setColorShader_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4;
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline call_sprite_setColorShader_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 call_sprite_setColorShader_battleObject_applyEmotionShaderIfCounterReady_8016CA4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setColorShader);
+    return (call_sprite_setColorShader_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Flash opposing objects during their counter window when the player's emotion is 2. */
+static u32 apply_emotion_shader_if_counter_ready(u32 object) {
+    call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 battle = call_battle_isBattleOver_battleObject_applyEmotionShaderIfCounterReady_8016CA4();
+    if (battle.r0)
+        return battle.r3;
+
+    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u8 playerSide = LD8(battleState + oBattleState_PlayerSide);
+    u8 alliance = LD8(object + oBattleObject_Alliance);
+    if (alliance == playerSide)
+        return battle.r3;
+
+    call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 emotion =
+        call_callPossiblyGetBattleEmotion_8015B54_battleObject_applyEmotionShaderIfCounterReady_8016CA4(alliance ^ 1);
+    if (emotion.r0 != 2)
+        return emotion.r3;
+
+    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    if (!LD8(collisionData + oCollisionData_CounterTimer))
+        return collisionData;
+
+    /* Alternate between the normal color and the counter highlight. */
+    u32 shaderOffset = call_battle_getStateUnk40_800A704_battleObject_applyEmotionShaderIfCounterReady_8016CA4() & 2;
+    u16 shader = LD16(A_dword_8016CE4 + shaderOffset);
+    return call_sprite_setColorShader_battleObject_applyEmotionShaderIfCounterReady_8016CA4(shader, object).r3;
+}
+
+Next battleObject_applyEmotionShaderIfCounterReady_8016CA4(void) {
+    R3 = apply_emotion_shader_if_counter_ready(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13639,6 +13786,167 @@ static u32 battle_phase_advance(BattleObject *obj) {
 Next battleAdvanceObjectPhase_8016D08(void) {
     R0 = battle_phase_advance(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_landOnDestinationPanel_8016D8C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battleObject_landOnDestinationPanel_8016D8C;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_battleObject_landOnDestinationPanel_8016D8C call_object_getCoordinatesForPanels_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_battleObject_landOnDestinationPanel_8016D8C){ R0, R1 };
+}
+
+typedef struct { u32 r0, r3; } call_IsR2BetweenR0AndR1_result_battleObject_landOnDestinationPanel_8016D8C;
+/* register form: generated wrapper: IsR2BetweenR0AndR1 has no typed C interface yet */
+static inline call_IsR2BetweenR0AndR1_result_battleObject_landOnDestinationPanel_8016D8C call_IsR2BetweenR0AndR1_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(IsR2BetweenR0AndR1);
+    return (call_IsR2BetweenR0AndR1_result_battleObject_landOnDestinationPanel_8016D8C){ R0, R3 };
+}
+
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline void call_object_removePanelReserve_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+}
+
+typedef struct { u32 r0, r3; } call_object_getPanelDataOffset_result_battleObject_landOnDestinationPanel_8016D8C;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_battleObject_landOnDestinationPanel_8016D8C call_object_getPanelDataOffset_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_battleObject_landOnDestinationPanel_8016D8C){ R0, R3 };
+}
+
+typedef struct { u32 r3, r5, r6, r7; bool z, n; } call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_landOnDestinationPanel_8016D8C;
+/* register form: generated wrapper: battle_objectCheckPanelByAlliance_800E5AC has no typed C interface yet */
+static inline call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_landOnDestinationPanel_8016D8C call_battle_objectCheckPanelByAlliance_800E5AC_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_objectCheckPanelByAlliance_800E5AC);
+    return (call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_landOnDestinationPanel_8016D8C){ R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_reservePanel_result_battleObject_landOnDestinationPanel_8016D8C;
+/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
+static inline call_object_reservePanel_result_battleObject_landOnDestinationPanel_8016D8C call_object_reservePanel_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_reservePanel);
+    return (call_object_reservePanel_result_battleObject_landOnDestinationPanel_8016D8C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battleObject_landOnDestinationPanel_8016D8C(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r6; bool z, n, c, v; } call_object_updateCollisionPanels_result_battleObject_landOnDestinationPanel_8016D8C;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_battleObject_landOnDestinationPanel_8016D8C call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_battleObject_landOnDestinationPanel_8016D8C){ R0, R1, R2, R3, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_battleObject_landOnDestinationPanel_8016D8C;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_battleObject_landOnDestinationPanel_8016D8C call_object_setPanelsFromCoordinates_battleObject_landOnDestinationPanel_8016D8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_battleObject_landOnDestinationPanel_8016D8C){ R5, R6 };
+}
+
+typedef struct {
+    u32 nextX;
+    u32 nextY;
+} LandingResult;
+
+static LandingResult land_on_destination_panel(u32 object, u32 nextX, u32 nextY) {
+    call_object_getCoordinatesForPanels_result_battleObject_landOnDestinationPanel_8016D8C destination =
+        call_object_getCoordinatesForPanels_battleObject_landOnDestinationPanel_8016D8C(
+            LD8(object + oBattleObject_FuturePanelX),
+            LD8(object + oBattleObject_FuturePanelY));
+
+    /* Reaching the destination on either axis completes this step. */
+    u32 oldX = LD32(object + oBattleObject_X);
+    u32 newX = oldX + LD32(object + oBattleObject_XVelocity);
+    ST32(object + oBattleObject_X, newX);
+
+    if (!call_IsR2BetweenR0AndR1_battleObject_landOnDestinationPanel_8016D8C(newX, oldX, destination.r0).r0) {
+        u32 oldY = LD32(object + oBattleObject_Y);
+        u32 newY = oldY + LD32(object + oBattleObject_YVelocity);
+        ST32(object + oBattleObject_Y, newY);
+
+        if (!call_IsR2BetweenR0AndR1_battleObject_landOnDestinationPanel_8016D8C(newY, oldY, destination.r1).r0) {
+            /* Still moving between panels. */
+            call_object_setPanelsFromCoordinates_battleObject_landOnDestinationPanel_8016D8C(object);
+            call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C(object);
+            return (LandingResult){ nextX, nextY };
+        }
+    }
+
+    call_object_removePanelReserve_battleObject_landOnDestinationPanel_8016D8C(
+        LD8(object + oBattleObject_FuturePanelX),
+        LD8(object + oBattleObject_FuturePanelY), object);
+
+    u32 panel = call_object_getPanelDataOffset_battleObject_landOnDestinationPanel_8016D8C(
+        LD8(object + oBattleObject_FuturePanelX),
+        LD8(object + oBattleObject_FuturePanelY)).r0;
+
+    /* Ice extends the slide unless the object is Aqua element. */
+    if (LD8(panel + oPanelData_Type) == 7) {
+        u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+        if (LD8(collision + oCollisionData_PrimaryElement) != 2) {
+            u32 steps = LD8(object + oBattleObject_PhaseInitialized);
+            ST8(object + oBattleObject_PhaseInitialized, steps + 1);
+        }
+    }
+
+    s32 stepsLeft = (s32)LD8(object + oBattleObject_PhaseInitialized) - 1;
+    ST8(object + oBattleObject_PhaseInitialized, stepsLeft);
+
+    if (stepsLeft > 0) {
+        /* Continue in the same direction if the next panel is available. */
+        nextX = LD8(object + oBattleObject_FuturePanelX) + LDS8(object + 0x1C);
+        nextY = LD8(object + oBattleObject_FuturePanelY) + LDS8(object + 0x1D);
+
+        if (!call_battle_objectCheckPanelByAlliance_800E5AC_battleObject_landOnDestinationPanel_8016D8C(
+                nextX, nextY, object).z) {
+            ST8(object + oBattleObject_FuturePanelX, nextX);
+            ST8(object + oBattleObject_FuturePanelY, nextY);
+            call_object_reservePanel_battleObject_landOnDestinationPanel_8016D8C(nextX, nextY, object);
+            return (LandingResult){ nextX, nextY };
+        }
+    }
+
+    /* Finish movement at the center of the destination panel. */
+    ST16(object + oBattleObject_PanelXY,
+         LD16(object + oBattleObject_FuturePanelXY));
+    call_object_setCoordinatesFromPanels_battleObject_landOnDestinationPanel_8016D8C(object);
+    call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C(object);
+    ST8(object + oBattleObject_CurPhase, 0x14);
+    ST8(object + oBattleObject_MoveSubState, 8);
+
+    return (LandingResult){ nextX, nextY };
+}
+
+Next battleObject_landOnDestinationPanel_8016D8C(void) {
+    LandingResult result = land_on_destination_panel(R5, R6, R7);
+    R6 = result.nextX;
+    R7 = result.nextY;
     RETURN_TO_CALLER();
 }
 

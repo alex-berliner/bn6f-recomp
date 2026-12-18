@@ -7906,7 +7906,7 @@ Next chatbox_clear_eFlags2009F38(void) {
 
 /* ── chatbox_mask_eFlags2009F38 ── */
 /* Read the chatbox/cutscene event flag bits selected by the mask. */
-static u32 chatbox_mask_eFlags(u32 flag_mask) {
+u32 chatbox_mask_eFlags(u32 flag_mask) {
     /* EFlags2009F38 is not declared as a global in the header */
     return flag_mask & eFlags2009F38;
 }

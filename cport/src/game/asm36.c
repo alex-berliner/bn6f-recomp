@@ -1519,7 +1519,7 @@ static void call_handler_through_address(u32 handler, u32 object) {
 static DispatchResult dispatch_object_update_or_effect(u32 object) {
     DispatchResult out;
     u32 handler_index = LD8(object + 2);
-    u32 handler = LD32(A_off_81333EC + handler_index);
+    u32 handler = off_81333EC[handler_index / sizeof(*off_81333EC)];
     u32 kind;
     u32 sub_flag;
     u32 byte3;
@@ -1822,7 +1822,7 @@ static HandlerRegs call_submenu_handler(u32 handler, u32 battle_object) { /* reg
  * Returns the battle object in r5 (the original leaves r5 as the last call set it). */
 static u32 battleObject_submenuDispatch(u32 battle_object) {
     /* Table of handler code addresses, indexed by the byte at +3 (unscaled byte offset) */
-    u32 handler = LD32(A_off_81334B8 + LD8(battle_object + 3));
+    u32 handler = off_81334B8[(LD8(battle_object + 3)) / sizeof(*off_81334B8)];
     HandlerRegs after_handler = call_submenu_handler(handler, battle_object);
     battle_object = after_handler.r5;
 
@@ -2463,7 +2463,7 @@ static u32 submenu_chatbox_input(u32 obj) {
         return obj;
 
     /* Read the held d-pad/buttons and move the cursor. Stop if it reports a change. */
-    u32 joy_held = LD16(LD32(A_eToolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+    u32 joy_held = eToolkit.JoypadPtr->LowSensitivityHeld;
     call_menu_adjustCursorOrValue_811F7F8_result_submenu_chatboxInputHandler cursor =
         call_menu_adjustCursorOrValue_811F7F8_submenu_chatboxInputHandler(joy_held, 7, 0, 0, obj);
     obj = cursor.r5;
@@ -3996,11 +3996,11 @@ static void commit_jack_in(u32 battle_obj, u32 index, u32 cost_extra) {
 
     ST32(battle_obj + 0x64, LD32(battle_obj + 0x64) + cost_extra);
 
-    mask = LD32(A_byte_8133E1C + 4 * index);
+    mask = byte_8133E1C[index];
     if ((LD32(battle_obj + 0x4C) & mask) == 0)
-        call_battle_spawnEStructRecordsFromTable_80465A0_sub_8133D64(LD32(A_off_8133E0C + 4 * index));
+        call_battle_spawnEStructRecordsFromTable_80465A0_sub_8133D64(off_8133E0C[index]);
 
-    span_offset = LD32(A_off_8133E28 + 4 * index);
+    span_offset = off_8133E28[index];
     ST32(battle_obj + span_offset,
          (u32)LD16(battle_obj + 0x20) + (u32)LD16(battle_obj + 0x24));
 
@@ -4043,7 +4043,7 @@ static u32 try_jack_in(u32 battle_obj) {
         if (LD16(battle_obj + 0x1C) == span) {
             reason = 0xC;
         } else {
-            u32 expected = LD32(battle_obj + LD32(A_off_8133E28 + 4 * (1 ^ index)));
+            u32 expected = LD32(battle_obj + off_8133E28[(1 ^ index)]);
             if (span == expected)
                 reason = 0x8;
         }
@@ -6462,7 +6462,7 @@ typedef struct {
 
 static ChipSelection read_selection(u32 menu, u32 offset) {
     ChipSelection sel;
-    sel.listBase = LD32(A_dword_8134E94 + LD8(menu + offset) * 4);
+    sel.listBase = dword_8134E94[LD8(menu + offset)];
     sel.index    = LD16(menu + offset + 2);
     sel.isTarget = LD8(menu + offset + 1);
     return sel;
@@ -6726,7 +6726,7 @@ static u32 folder_moveChipEntry_impl(u32 r5_in) {
     u32 r5 = r5_in;
 
     u8 folder_idx = LD8(r5 + 0x44);
-    u32 chip_data = LD32(A_dword_8134E94 + (u32)folder_idx * 4);
+    u32 chip_data = dword_8134E94[folder_idx];
     u16 slot_a = LD16(r5 + 0x46);
     u16 slot_b = LD16(r5 + 0x4A);
 
@@ -8960,17 +8960,17 @@ static u32 confirm_selection(u32 cursorArg, u32 r4, u32 obj, u32 r6, u32 r7) {
             r7 = check.r7;
 
             /* Leave the submenu only if the check passed and the map group is 0x80 or higher. */
-            u32 gameState = 0;
+            GameState *gameState = G(GameState, 0);
             bool leaveSubmenu = false;
             if (!check.z) {
-                gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-                leaveSubmenu = LD8(gameState + oGameState_MapGroup) >= MAP_GROUP_REAL_WORLD_START;
+                gameState = eToolkit.GameStatePtr;
+                leaveSubmenu = (u32)gameState->MapGroup >= MAP_GROUP_REAL_WORLD_START;
             }
 
             if (leaveSubmenu) {
                 /* Play the exit sound, close the submenu, and run the exit script. */
                 call_PlaySoundEffect_result_e_confirmSelection sfx =
-                    call_PlaySoundEffect_e_confirmSelection(SOUND_EXIT_SUBMENU, gameState);
+                    call_PlaySoundEffect_e_confirmSelection(SOUND_EXIT_SUBMENU, (u32)(uintptr_t)gameState);
                 r4 = sfx.r4;
                 obj = sfx.r5;
                 r6 = sfx.r6;
@@ -10179,8 +10179,8 @@ static inline call_navicust_drawLabelText_8135F34_result call_navicust_drawLabel
 /* Navicust board screen: handle joypad input for the cursor/menu.
  * Returns the final r5 (board pointer; boardCursorUp and the redraw helpers may change it). */
 static u32 navicust_board_handle_input_sub_8135FDC(u32 r2, u32 board) {
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    u32 pressed = LD16(joypad + 2);
+    Joypad *joypad = eToolkit.JoypadPtr;
+    u32 pressed = joypad->Pressed;
     u32 limits = A_byte_81360AC + LD8(board + 0xF) * 2;   /* {max column, max row} for this board */
 
     if (pressed & 8) {
@@ -10203,8 +10203,8 @@ static u32 navicust_board_handle_input_sub_8135FDC(u32 r2, u32 board) {
     }
 
     /* Repeating directional input */
-    joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    u32 held = LD16(joypad + 4);
+    joypad = eToolkit.JoypadPtr;
+    u32 held = joypad->LowSensitivityHeld;
 
     if (held & 0xC0) {                       /* up / down: move row */
         s32 max = (s32)LD8(limits + 1);
@@ -17384,8 +17384,8 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_ow_initCreditsOverworld
 /* Reset the overworld for the credits: clear the game-state pointer slot, reset the
  * scene, graphics, camera and event/cutscene state, then free the object pools. */
 static void init_credits_overworld(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    ST32(game_state + oGameState_Ptr_20, 0);
+    GameState *game_state = eToolkit.GameStatePtr;
+    game_state->Ptr_20 = 0;
 
     call_resetOverworldScene_800260C();
     call_resetAllGraphicsState_8005F40();
