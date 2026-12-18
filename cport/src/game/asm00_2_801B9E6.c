@@ -319,14 +319,13 @@ Next applyDamageToPlayer_801ba12(void) {
 
 /* ── battle_object_postAction4CheckClearFlags_801BA92 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
-static inline u32 call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag2);
-    return R0;
+u32 get_object_flags2(u32 object);
+/* generated wrapper: object_getFlag2 calls its typed function get_object_flags2 directly (C values, no guest registers) */
+static inline u32 call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(u32 object) {
+    return get_object_flags2(object);
 }
 
-typedef struct { u32 r3; } call_battle_object_clearFlagsAndCollisionCounter_801A284_result;
+typedef struct { u32 leftover_value; } call_battle_object_clearFlagsAndCollisionCounter_801A284_result;
 /* register form: generated wrapper: battle_object_clearFlagsAndCollisionCounter_801A284 has no typed C interface yet */
 static inline call_battle_object_clearFlagsAndCollisionCounter_801A284_result call_battle_object_clearFlagsAndCollisionCounter_801A284(u32 r5) {
     R5 = r5;
@@ -334,29 +333,52 @@ static inline call_battle_object_clearFlagsAndCollisionCounter_801A284_result ca
     return (call_battle_object_clearFlagsAndCollisionCounter_801A284_result){ R3 };
 }
 
-/* Post-action 4 check. Returns 0 if the object's current action is not 4,
- * 1 if action 4 is active but the flag 0x4000 is set (no clear), and
- * 2 if action 4 is active, flag 0x4000 is clear, and flag 0x2 is set, in
- * which case the object's flags and collision counter are cleared. */
-static u32 battle_object_postAction4CheckClearFlags(u32 object) {
-    if (LD8(object + oBattleObject_CurAction) != 4)
-        return 0;
+enum {
+    OBJECT_FLAG2_HOLD_CLEAR = 1u << 14,  /* while set, nothing is cleared */
+    OBJECT_FLAG2_CLEAR_READY = 1u << 1   /* must be set for the clear to happen */
+};
 
-    if (call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(object) & (1u << 14))
-        return 1;
+enum {
+    POST_ACTION4_CHECKED_ACTION = 4      /* the only action during which the clear can happen */
+};
 
-    if (!(call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(object) & 2))
-        return 1;
+enum {
+    POST_ACTION4_NOT_IN_ACTION = 0,
+    POST_ACTION4_NOT_CLEARED = 1,
+    POST_ACTION4_CLEARED = 2
+};
 
-    call_battle_object_clearFlagsAndCollisionCounter_801A284(object);
-    return 2;
+/* Post-action 4 check. Does nothing unless the object's current action is the checked one.
+ * During that action, its flags and collision counter are cleared once the
+ * ready flag is set and the hold flag is not.
+ * object_ref is the address of obj, handed to the callees and back to the caller
+ * through object_out. leftover_value is replaced only when the clear runs. */
+static u32 battle_object_postAction4CheckClearFlags(BattleObject *obj, u32 object_ref,
+                                                    u32 *object_out, u32 *leftover_value) {
+    *object_out = object_ref;
+
+    if (obj->CurAction != POST_ACTION4_CHECKED_ACTION)
+        return POST_ACTION4_NOT_IN_ACTION;
+
+    if (call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(object_ref) & OBJECT_FLAG2_HOLD_CLEAR)
+        return POST_ACTION4_NOT_CLEARED;
+
+    if (!(call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(object_ref) & OBJECT_FLAG2_CLEAR_READY))
+        return POST_ACTION4_NOT_CLEARED;
+
+    *leftover_value = call_battle_object_clearFlagsAndCollisionCounter_801A284(object_ref).leftover_value;
+    return POST_ACTION4_CLEARED;
 }
 
-/* battle_object_postAction4CheckClearFlags_801BA92(r5 = object) -> r0.
+/* battle_object_postAction4CheckClearFlags_801BA92(r5 = object) -> r0, r3.
  * The original pops r4 on return, so r4 is left as it was on entry.
- * r3 is whatever the clear-flags call left behind, so it is not written here. */
+ * r3 changes only when the clear-flags call runs. */
 Next battle_object_postAction4CheckClearFlags_801BA92(void) {
-    R0 = battle_object_postAction4CheckClearFlags(R5);
+    u32 object;
+    u32 leftover_value = R3;
+    R0 = battle_object_postAction4CheckClearFlags(G(BattleObject, R5), R5, &object, &leftover_value);
+    R5 = object;
+    R3 = leftover_value;
     RETURN_TO_CALLER();
 }
 

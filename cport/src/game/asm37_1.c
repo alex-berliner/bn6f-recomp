@@ -5843,32 +5843,35 @@ Next battle_initMultiEnemyAIAndTick(void) {
 
 /* ── get_groundmanMinigameSkipCondition ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result_get_groundmanMinigameSkipCondition;
+typedef struct { u32 flags_addr, flags_value; bool z, n; } call_TestPETMenuDataFlag_result_get_groundmanMinigameSkipCondition;
 /* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
-static inline call_TestPETMenuDataFlag_result_get_groundmanMinigameSkipCondition call_TestPETMenuDataFlag_get_groundmanMinigameSkipCondition(u32 r0) {
-    R0 = r0;
+static inline call_TestPETMenuDataFlag_result_get_groundmanMinigameSkipCondition call_TestPETMenuDataFlag_get_groundmanMinigameSkipCondition(u32 flag_id) {
+    R0 = flag_id;
     GUEST_CALL(TestPETMenuDataFlag);
     return (call_TestPETMenuDataFlag_result_get_groundmanMinigameSkipCondition){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_GetGroundmanMinigameMapIndex_result_get_groundmanMinigameSkipCondition;
+/* Values the callee returns that this routine does not use. */
+typedef struct { u32 map_index, spare_a, spare_b, spare_c, spare_d; } call_GetGroundmanMinigameMapIndex_result_get_groundmanMinigameSkipCondition;
 /* register form: generated wrapper: GetGroundmanMinigameMapIndex has no typed C interface yet */
 static inline call_GetGroundmanMinigameMapIndex_result_get_groundmanMinigameSkipCondition call_GetGroundmanMinigameMapIndex_get_groundmanMinigameSkipCondition(void) {
     GUEST_CALL(GetGroundmanMinigameMapIndex);
     return (call_GetGroundmanMinigameMapIndex_result_get_groundmanMinigameSkipCondition){ R0, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_get_groundmanMinigameMapId_result_get_groundmanMinigameSkipCondition;
+/* Values the callee returns that this routine does not use. */
+typedef struct { u32 map_id, spare_a, spare_b, spare_c, spare_d; } call_get_groundmanMinigameMapId_result_get_groundmanMinigameSkipCondition;
 /* register form: generated wrapper: get_groundmanMinigameMapId has no typed C interface yet */
 static inline call_get_groundmanMinigameMapId_result_get_groundmanMinigameSkipCondition call_get_groundmanMinigameMapId_get_groundmanMinigameSkipCondition(void) {
     GUEST_CALL(get_groundmanMinigameMapId);
     return (call_get_groundmanMinigameMapId_result_get_groundmanMinigameSkipCondition){ R0, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_get_groundmanMinigameSkipCondition;
+/* Values the callee returns that this routine does not use. */
+typedef struct { u32 spare_a, spare_b; bool z, n, c, v; } call_TestEventFlag_result_get_groundmanMinigameSkipCondition;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_get_groundmanMinigameSkipCondition call_TestEventFlag_get_groundmanMinigameSkipCondition(u32 r0) {
-    R0 = r0;
+static inline call_TestEventFlag_result_get_groundmanMinigameSkipCondition call_TestEventFlag_get_groundmanMinigameSkipCondition(u32 event_flag_id) {
+    R0 = event_flag_id;
     GUEST_CALL(TestEventFlag);
     return (call_TestEventFlag_result_get_groundmanMinigameSkipCondition){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -5877,24 +5880,27 @@ static inline call_TestEventFlag_result_get_groundmanMinigameSkipCondition call_
  * Returns 0 when the groundman minigame should be skipped, else 1.
  * Skips only when the PET menu flag 1 is clear, a valid minigame map index
  * exists (not 0xFF), and that map's event flag is clear.
- * The original pushes and pops r4-r7, so those registers are unchanged on return. */
+ * The original saves and restores its callee-saved registers, so the
+ * caller's values are unchanged on return. */
+#define GROUNDMAN_MAP_INDEX_NONE 0xFF   /* map index: current map is not a minigame map */
+
 static u32 groundman_minigame_skip_result(void) {
     call_TestPETMenuDataFlag_result_get_groundmanMinigameSkipCondition pet_flag = call_TestPETMenuDataFlag_get_groundmanMinigameSkipCondition(1);
     if (!pet_flag.z)
         return 1;
 
-    u32 map_index = call_GetGroundmanMinigameMapIndex_get_groundmanMinigameSkipCondition().r0;
-    if (map_index == 0xFF)
+    u32 map_index = call_GetGroundmanMinigameMapIndex_get_groundmanMinigameSkipCondition().map_index;
+    if (map_index == GROUNDMAN_MAP_INDEX_NONE)
         return 1;
 
-    u32 map_id = call_get_groundmanMinigameMapId_get_groundmanMinigameSkipCondition().r0;
+    u32 map_id = call_get_groundmanMinigameMapId_get_groundmanMinigameSkipCondition().map_id;
     if (!call_TestEventFlag_get_groundmanMinigameSkipCondition(map_id).z)   /* TestEventFlag: Z clear when the flag is set */
         return 1;
 
     return 0;
 }
 
-/* Entry point: r0 = 0 (skip) or 1 (don't skip); flags follow the result via MOV. */
+/* Entry point: result 0 (skip) or 1 (don't skip); flags follow the result via MOV. */
 Next get_groundmanMinigameSkipCondition(void) {
     R0 = groundman_minigame_skip_result();
     SET_FLAGS_NZ(R0);

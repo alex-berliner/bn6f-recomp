@@ -712,7 +712,7 @@ static inline void call_sub_8127990(u32 r0) {
     flag_submenu_after_pet_prepare();
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_SetScreenFade_result;
+typedef struct { u32 leftover_first, leftover_second, leftover_third; bool c, v; } call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
@@ -721,36 +721,42 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     return (call_SetScreenFade_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Local names for this hand-off, taken from what the function does with each value */
+enum {
+    MAIL_SUBSYSTEM_INDEX = 0x34,  /* GameState subsystem that runs the mail scene */
+    MAIL_OPEN_FADE_ID = 0xC,      /* which screen fade to start when opening mail */
+    MAIL_OPEN_FADE_SPEED = 0x10   /* second argument of SetScreenFade for that fade */
+};
+
 /* subsystem_launchMail (0x08005EC0): copies the overworld player's position and
  * facing into the game state, requests the mail subsystem, and starts a fade.
- * Callers set r0 (passed through to sub_8127990) and r10 (the toolkit pointer).
- * Returns nothing; r4/r5 are untouched, and r2/r3 come from the calls below. */
-static void launch_mail(u32 arg0, u32 toolkit) {
-    u32 game_state;
-    u32 player;
+ * The redraw request is passed through to the PET menu preparation. */
+static void launch_mail(u32 redraw_request) {
+    GameState *game_state;
+    OWPlayerObject *player;
 
-    call_sub_8127990(arg0);
+    call_sub_8127990(redraw_request);
 
-    game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    game_state = eToolkit.GameStatePtr;
+    player = game_state->OverworldPlayerObjectPtr;
 
     /* Copy the player's position and facing so the mail scene starts where the player stands */
-    ST32(game_state + oGameState_PlayerX, LD32(player + 0x1C));
-    ST32(game_state + oGameState_PlayerY, LD32(player + 0x20));
-    ST32(game_state + oGameState_PlayerZ, LD32(player + 0x24));
-    ST32(game_state + oGameState_FacingDirectionAfterWarp, LD8(player + 0x10));
+    game_state->PlayerX = player->X;
+    game_state->PlayerY = player->Y;
+    game_state->PlayerZ = player->Z;
+    game_state->FacingDirectionAfterWarp = player->FacingDirection;
 
     /* Select the mail subsystem (handled by mainState_runFrame_8005814 via cbGameState_80050EC) */
-    ST8(game_state + oGameState_SubsystemIndex, 0x34);
+    game_state->SubsystemIndex = MAIL_SUBSYSTEM_INDEX;
 
-    /* Fade out with parameters (0xC, 0x10); the return values are not needed here */
-    call_SetScreenFade(0xC, 0x10);
+    /* Start the screen fade; the return values are not needed here */
+    call_SetScreenFade(MAIL_OPEN_FADE_ID, MAIL_OPEN_FADE_SPEED);
 }
 
 /* subsystem_launchMail: r0 = argument for sub_8127990, r10 = toolkit pointer.
  * Outputs: none computed here; r2/r3 are left by the callees, r4/r5 are preserved, r0 = 0. */
 Next subsystem_launchMail(void) {
-    launch_mail(R0, R10);
+    launch_mail(R0);
     R0 = 0;
     RETURN_TO_CALLER();
 }
@@ -4243,6 +4249,9 @@ Next battle_finishBattle_8007850(void) {
 }
 
 /* ── battle_initForMatchStart_0800794C ── */
+/* Battle state index that makes the battle dispatch phase run next. */
+enum { BATTLE_STATE_DISPATCH = 4 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_battle_object_linked_lists(void);
 /* generated wrapper: clearBattleObjectLinkedLists_800318C calls its typed function clear_battle_object_linked_lists directly (C values, no guest registers) */
@@ -4292,7 +4301,7 @@ static inline void call_resetBattleBuffers_801BE70(void) {
     reset_battle_buffers();
 }
 
-typedef struct { u32 r2; } call_copy_8002668_result;
+typedef struct { u32 last_copied_word; } call_copy_8002668_result;
 /* register form: generated wrapper: copy_8002668 has no typed C interface yet */
 static inline call_copy_8002668_result call_copy_8002668(void) {
     GUEST_CALL(copy_8002668);
@@ -4300,9 +4309,8 @@ static inline call_copy_8002668_result call_copy_8002668(void) {
 }
 
 /* Reset the battle subsystems for a match start, then set the battle state
- * index to 4 so the battle dispatch phase runs next. */
-static void battle_initForMatchStart(u32 battleState_addr) {
-    BattleState *battleState = G(BattleState, battleState_addr);
+ * index so the battle dispatch phase runs next. */
+static void battle_initForMatchStart(BattleState *battleState) {
     call_clearBattleObjectLinkedLists_800318C();
     call_InitializeT1BattleObjectStructs();
     call_InitializeT3BattleObjectStructs();
@@ -4312,12 +4320,12 @@ static void battle_initForMatchStart(u32 battleState_addr) {
     call_clearBattleCounters_800A0C6();
     call_resetBattleBuffers_801BE70();
     call_copy_8002668();
-    battleState->Index_01 = 4;
+    battleState->Index_01 = BATTLE_STATE_DISPATCH;
 }
 
-/* battle_initForMatchStart_0800794C(r5 = battle state pointer) */
+/* Entry point: the argument is the battle state pointer. */
 Next battle_initForMatchStart_0800794C(void) {
-    battle_initForMatchStart(R5);
+    battle_initForMatchStart(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

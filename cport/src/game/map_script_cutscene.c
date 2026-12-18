@@ -2319,7 +2319,7 @@ Next StartCutscene(void) {
 
 /* ── cutscene_end_8036ED4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result;
+typedef struct { u32 flag_value, flag_scratch; bool c, v; } call_ClearEventFlagFromImmediate_result;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
@@ -2330,26 +2330,31 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 
 /* cutscene_end_8036ED4: 08036ED4-08036EFE THUMB, bn6f map_script_cutscene.s:2622 */
 
-/* Resets the cutscene script pointers and the encounter counters, then clears EVENT_1731.
- * `toolkit` is the toolkit pointer the original reads from r10. */
-static void end_cutscene(u32 toolkit) {
-    u32 cutscene = LD32(toolkit + oToolkit_CutsceneStatePtr);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos, CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos2, A_DummyCutsceneScript);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos3, A_DummyCutsceneScript);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos4, A_DummyCutsceneScript);
-    ST32(cutscene + oCutsceneState_CutsceneScriptAfterCutsceneSkip, 0);
+/* Event flag EVENT_1731 is passed to ClearEventFlagFromImmediate as its two id bytes. */
+enum {
+    EVENT_1731_HIGH_BYTE = 0x17,
+    EVENT_1731_LOW_BYTE = 0x31,
+};
 
-    u32 encounter = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST16(encounter + oS2001c04_EncounterStepAccumulator, 0);
-    ST16(encounter + oS2001c04_EncounterRollValue, 0);
+/* Resets the cutscene script pointers and the encounter counters, then clears EVENT_1731. */
+static void end_cutscene(void) {
+    CutsceneState *cutscene = eToolkit.CutsceneStatePtr;
+    cutscene->CutsceneScriptPos = CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1;
+    cutscene->CutsceneScriptPos2 = A_DummyCutsceneScript;
+    cutscene->CutsceneScriptPos3 = A_DummyCutsceneScript;
+    cutscene->CutsceneScriptPos4 = A_DummyCutsceneScript;
+    cutscene->CutsceneScriptAfterCutsceneSkip = 0;
 
-    /* movflag EVENT_1731: flag passed as r0 = 0x17, r1 = 0x31 */
-    call_ClearEventFlagFromImmediate(0x17, 0x31);
+    S2001c04 *encounter = eToolkit.S2001c04_Ptr;
+    encounter->EncounterStepAccumulator = 0;
+    encounter->EncounterRollValue = 0;
+
+    /* movflag EVENT_1731: flag id bytes high and low */
+    call_ClearEventFlagFromImmediate(EVENT_1731_HIGH_BYTE, EVENT_1731_LOW_BYTE);
 }
 
 Next cutscene_end_8036ED4(void) {
-    end_cutscene(R10);
+    end_cutscene();
     RETURN_TO_CALLER();
 }
 
@@ -2644,7 +2649,7 @@ Next RunCutsceneCameraCommand(void) {
 
 /* ── CutsceneCameraCmd_set_camera_pos ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadCutsceneCameraScriptSignedHalfword_result;
+typedef struct { u32 value, script_ptr, scratch_a, scratch_b; } call_ReadCutsceneCameraScriptSignedHalfword_result;
 /* register form: generated wrapper: ReadCutsceneCameraScriptSignedHalfword has no typed C interface yet */
 static inline call_ReadCutsceneCameraScriptSignedHalfword_result call_ReadCutsceneCameraScriptSignedHalfword(u32 r0, u32 r1) {
     R0 = r0;
@@ -2653,38 +2658,46 @@ static inline call_ReadCutsceneCameraScriptSignedHalfword_result call_ReadCutsce
     return (call_ReadCutsceneCameraScriptSignedHalfword_result){ R0, R1, R2, R3 };
 }
 
+/* Layout of the "set camera position" script command: byte offsets of its
+ * three signed half-word operands, and the size of the whole command. */
+enum {
+    SET_CAMERA_POS_X_OFFSET = 1,
+    SET_CAMERA_POS_Y_OFFSET = 3,
+    SET_CAMERA_POS_Z_OFFSET = 5,
+    SET_CAMERA_POS_COMMAND_SIZE = 7
+};
+
 /* Reads three signed half-word camera coordinates from the cutscene script
  * (each shifted into 20.12 fixed point) and stores them in the camera struct.
- * Returns the script pointer advanced past the three operands plus the 7-byte
- * command, which becomes the new r1. */
-static u32 set_camera_pos_from_script(u32 script_ptr, Toolkit *toolkit) {
-    /* Each read takes the script position of the operand and returns the
-     * value in r0 and the advanced script position in r1. */
+ * Returns the script pointer advanced past the command. */
+static u32 set_camera_pos_from_script(u32 script_ptr) {
+    /* Each read takes the operand's offset and the script position, and gives
+     * back the coordinate along with the script position. */
     call_ReadCutsceneCameraScriptSignedHalfword_result x_read =
-        call_ReadCutsceneCameraScriptSignedHalfword(1, script_ptr);
-    u32 x_pos = x_read.r0 << 12;
+        call_ReadCutsceneCameraScriptSignedHalfword(SET_CAMERA_POS_X_OFFSET, script_ptr);
+    u32 x_pos = x_read.value << 12;
 
     call_ReadCutsceneCameraScriptSignedHalfword_result y_read =
-        call_ReadCutsceneCameraScriptSignedHalfword(3, x_read.r1);
-    u32 y_pos = y_read.r0 << 12;
+        call_ReadCutsceneCameraScriptSignedHalfword(SET_CAMERA_POS_Y_OFFSET, x_read.script_ptr);
+    u32 y_pos = y_read.value << 12;
 
     call_ReadCutsceneCameraScriptSignedHalfword_result z_read =
-        call_ReadCutsceneCameraScriptSignedHalfword(5, y_read.r1);
-    u32 z_pos = z_read.r0 << 12;
+        call_ReadCutsceneCameraScriptSignedHalfword(SET_CAMERA_POS_Z_OFFSET, y_read.script_ptr);
+    u32 z_pos = z_read.value << 12;
 
     /* Look up the camera only after the reads, as the original does. */
-    Camera *camera = G(Camera, toolkit->CameraPtr);
+    Camera *camera = eToolkit.CameraPtr;
     camera->X = x_pos;
     camera->Y = y_pos;
     camera->Z = z_pos;
 
-    return z_read.r1 + 7;
+    return z_read.script_ptr + SET_CAMERA_POS_COMMAND_SIZE;
 }
 
 /* CutsceneCameraCmd_set_camera_pos (0x08037030): r1 = script pointer, r10 = toolkit.
  * Returns r0 = 1 and r1 = advanced script pointer. */
 Next CutsceneCameraCmd_set_camera_pos(void) {
-    R1 = set_camera_pos_from_script(R1, G(Toolkit, R10));
+    R1 = set_camera_pos_from_script(R1);
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -7341,7 +7354,7 @@ Next CutsceneCmd_give_or_take_chips(void) {
 
 /* ── CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c;
+typedef struct { u32 byte_value, script_pos; } call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(u32 r6, u32 r7) {
     R6 = r6;
@@ -7350,7 +7363,7 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progr
     return (call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c){ R4, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_storeGameProgressToGameProgressBuffer_8035364_result;
+typedef struct { u32 value, aux, scratch, script_pos; } call_storeGameProgressToGameProgressBuffer_8035364_result;
 /* register form: generated wrapper: storeGameProgressToGameProgressBuffer_8035364 has no typed C interface yet */
 static inline call_storeGameProgressToGameProgressBuffer_8035364_result call_storeGameProgressToGameProgressBuffer_8035364(u32 r0) {
     R0 = r0;
@@ -7358,7 +7371,7 @@ static inline call_storeGameProgressToGameProgressBuffer_8035364_result call_sto
     return (call_storeGameProgressToGameProgressBuffer_8035364_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_loadGameProgressFromGameProgressBuffer_8035354_result;
+typedef struct { u32 value, aux, scratch, script_pos; } call_loadGameProgressFromGameProgressBuffer_8035354_result;
 /* register form: generated wrapper: loadGameProgressFromGameProgressBuffer_8035354 has no typed C interface yet */
 static inline call_loadGameProgressFromGameProgressBuffer_8035354_result call_loadGameProgressFromGameProgressBuffer_8035354(u32 r0) {
     R0 = r0;
@@ -7366,63 +7379,75 @@ static inline call_loadGameProgressFromGameProgressBuffer_8035354_result call_lo
     return (call_loadGameProgressFromGameProgressBuffer_8035354_result){ R4, R5, R6, R7 };
 }
 
-/* Cutscene script command: reads a 2-byte command value and a 1-byte selector
+/* Cutscene script command: reads a 2-byte progress-slot ID and a 1-byte selector
  * from the map script, then either stores or loads game progress.
- * Selector == 0 → store; otherwise → load.
- * The game-state pointer (r2), toolkit alias (r3), store/load results (r4,r5),
- * and the advanced script position (r7+3) are all returned to the caller. */
+ * Selector == 0 -> store; otherwise -> load.
+ * The game-state pointer, the toolkit address, the store/load results and the
+ * advanced script position are all returned to the caller. */
+
+enum {
+    PROGRESS_SLOT_SCRIPT_OFFSET = 2,   /* script byte offset of the 2-byte progress-slot ID */
+    SELECTOR_SCRIPT_OFFSET = 1,        /* script byte offset of the 1-byte selector */
+    PROGRESS_CMD_LENGTH = 3,           /* bytes this command occupies in the script */
+};
 
 typedef struct {
-    u32 r2;   /* game state pointer read from toolkit */
-    u32 r3;   /* toolkit pointer (r10 passed through) */
-    u32 r4;
-    u32 r5;
-    u32 r7;   /* script position after store/load call + 3 */
+    u32 game_state_addr;   /* game state pointer read from the toolkit */
+    u32 toolkit_addr;      /* address of the toolkit */
+    u32 value;             /* store/load result value */
+    u32 aux;               /* store/load auxiliary result */
+    u32 script_pos;        /* script position after store/load, past this command */
 } ProgressCmdResult;
 
-static ProgressCmdResult execute_progress_cmd(u32 r7, Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+static ProgressCmdResult execute_progress_cmd(u32 script_pos) {
+    GameState *game_state = eToolkit.GameStatePtr;
 
-    /* Read 2-byte command value from the script */
-    call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c first = call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(2, r7);
-    u32 cmd_value = first.r4;
+    /* Read the 2-byte progress-slot ID from the script */
+    call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c slot_read =
+        call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(PROGRESS_SLOT_SCRIPT_OFFSET, script_pos);
+    u32 progress_slot = slot_read.byte_value;
 
-    /* Read 1-byte selector: 0 = store, nonzero = load */
-    call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c second = call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(1, first.r7);
-    u32 selector = second.r4;
-    u32 script_pos = second.r7;
+    /* Read the 1-byte selector: 0 = store, nonzero = load */
+    call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c selector_read =
+        call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(SELECTOR_SCRIPT_OFFSET, slot_read.script_pos);
+    u32 selector = selector_read.byte_value;
 
-    u32 out_r4, out_r5, out_r7;
+    u32 value, aux, next_script_pos;
     if (selector == 0) {
-        call_storeGameProgressToGameProgressBuffer_8035364_result res =
-            call_storeGameProgressToGameProgressBuffer_8035364(cmd_value);
-        out_r4 = res.r4;
-        out_r5 = res.r5;
-        out_r7 = res.r7;
+        call_storeGameProgressToGameProgressBuffer_8035364_result stored =
+            call_storeGameProgressToGameProgressBuffer_8035364(progress_slot);
+        value = stored.value;
+        aux = stored.aux;
+        next_script_pos = stored.script_pos;
     } else {
-        call_loadGameProgressFromGameProgressBuffer_8035354_result res =
-            call_loadGameProgressFromGameProgressBuffer_8035354(cmd_value);
-        out_r4 = res.r4;
-        out_r5 = res.r5;
-        out_r7 = res.r7;
+        call_loadGameProgressFromGameProgressBuffer_8035354_result loaded =
+            call_loadGameProgressFromGameProgressBuffer_8035354(progress_slot);
+        value = loaded.value;
+        aux = loaded.aux;
+        next_script_pos = loaded.script_pos;
     }
 
-    /* Advance past this command's 3 script bytes */
-    out_r7 += 3;
+    /* Advance past this command's script bytes */
+    next_script_pos += PROGRESS_CMD_LENGTH;
 
-    return (ProgressCmdResult){ .r2 = (uintptr_t)game_state, .r3 = (uintptr_t)toolkit,
-                                .r4 = out_r4, .r5 = out_r5, .r7 = out_r7 };
+    return (ProgressCmdResult){
+        .game_state_addr = (u32)(uintptr_t)game_state,
+        .toolkit_addr = A_eToolkit,
+        .value = value,
+        .aux = aux,
+        .script_pos = next_script_pos,
+    };
 }
 
-/* 0803843C: r7 = script pos, r10 = toolkit → r2 r3 r4 r5 r7, nz */
+/* 0803843C: r7 = script pos -> r2 r3 r4 r5 r7, nz */
 Next CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(void) {
-    ProgressCmdResult res = execute_progress_cmd(R7, G(Toolkit, R10));
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
-    R5 = res.r5;
-    R7 = res.r7;
-    SET_FLAGS_NZ(1);  /* mov r0, #1: Z=0, N=0 */
+    ProgressCmdResult res = execute_progress_cmd(R7);
+    R2 = res.game_state_addr;
+    R3 = res.toolkit_addr;
+    R4 = res.value;
+    R5 = res.aux;
+    R7 = res.script_pos;
+    SET_FLAGS_NZ(1);  /* result 1: Z=0, N=0 */
     RETURN_TO_CALLER();
 }
 

@@ -2863,7 +2863,7 @@ Next bg_ClearTilesAndReloadGraphics_80015B4(void) {
 
 /* ── copyToVRAMAndClear_iBGTileIdBlocks_Ptr ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_CopyByEightWords_result;
+typedef struct { u32 copy_result; } call_CopyByEightWords_result;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
 static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2888,19 +2888,18 @@ static inline void call_FillByEightWords(u32 r0, u32 r1, u32 r2) {
 #define BG_TILE_ID_FILL_SIZE  0x800u
 #define BG_TILE_ID_FILL_VALUE 0x02FF02FFu
 
-static void copy_and_clear_bg_tile_blocks(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void copy_and_clear_bg_tile_blocks(void) {
     /* The buffer pointer is read from the toolkit before each call, as the original does. */
-    u32 blocks = toolkit->iBGTileIdBlocks_Ptr;
+    u32 blocks = eToolkit.iBGTileIdBlocks_Ptr;
     call_CopyByEightWords(blocks, BG_TILE_ID_VRAM_DEST, BG_TILE_ID_COPY_SIZE);
 
-    blocks = toolkit->iBGTileIdBlocks_Ptr;
+    blocks = eToolkit.iBGTileIdBlocks_Ptr;
     call_FillByEightWords(blocks, BG_TILE_ID_FILL_SIZE, BG_TILE_ID_FILL_VALUE);
 }
 
-/* copyToVRAMAndClear_iBGTileIdBlocks_Ptr: r10 = toolkit pointer. No outputs. */
+/* copyToVRAMAndClear_iBGTileIdBlocks_Ptr: uses the global toolkit. No outputs. */
 Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
-    copy_and_clear_bg_tile_blocks(R10);
+    copy_and_clear_bg_tile_blocks();
     RETURN_TO_CALLER();
 }
 
@@ -3296,22 +3295,29 @@ Next ZeroFillGFX30025c0(void) {
 
 /* ── copyMemory_8001850 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool z, n, c; } call_CopyByEightWords_result_copyMemory_8001850;
+typedef struct { u32 dst_end; u32 ctrl_after; u32 aux_after; bool z, n, c; } call_CopyByEightWords_result_copyMemory_8001850;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_copyMemory_8001850 call_CopyByEightWords_copyMemory_8001850(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_CopyByEightWords_result_copyMemory_8001850 call_CopyByEightWords_copyMemory_8001850(u32 src, u32 dst, u32 size_bytes) {
+    R0 = src;
+    R1 = dst;
+    R2 = size_bytes;
     GUEST_CALL(CopyByEightWords);
     return (call_CopyByEightWords_result_copyMemory_8001850){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
 }
 
+/* Load sizes and destinations for the init data blocks. */
+enum {
+    COMMON_BG_TILES_VRAM = 0x0600D400,   /* VRAM address for the common BG tile graphics */
+    COMMON_BG_TILES_BYTES = 0x800,       /* size of the common BG tile graphics block */
+    CHATBOX_PALETTE_BYTES = 0x20         /* size of the chatbox palette: 16 colors of 2 bytes */
+};
+
 /* copyMemory_8001850: copies two data blocks during init.
- * First, a large block from ROM (initCommonBgTileGfx_86A5520) into VRAM at 0x0600D400.
+ * First, a large block from ROM (initCommonBgTileGfx_86A5520) into VRAM at COMMON_BG_TILES_VRAM.
  * Second, a small block from ROM (chatboxPalette_86BEC80) into IWRAM buffer unk_3001B40. */
 void copy_init_data_blocks(void) {
-    call_CopyByEightWords_copyMemory_8001850(A_initCommonBgTileGfx_86A5520, 0x0600D400, 0x800);
-    call_CopyByEightWords_copyMemory_8001850(A_chatboxPalette_86BEC80, A_unk_3001B40, 0x20);
+    call_CopyByEightWords_copyMemory_8001850(A_initCommonBgTileGfx_86A5520, COMMON_BG_TILES_VRAM, COMMON_BG_TILES_BYTES);
+    call_CopyByEightWords_copyMemory_8001850(A_chatboxPalette_86BEC80, A_unk_3001B40, CHATBOX_PALETTE_BYTES);
 }
 
 /* copyMemory_8001850(): no register arguments, no results of its own.

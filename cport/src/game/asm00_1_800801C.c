@@ -4018,7 +4018,7 @@ Next battleState4EventWaitOrSkip(void) {
 
 /* ── battle_subphaseFadeOut ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result;
+typedef struct { u32 param_addr, leftover_value, leftover_extra, battle_state; bool c, v; } call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
@@ -4027,14 +4027,14 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     return (call_SetScreenFade_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+typedef struct { u32 active_flag, leftover_value, leftover_extra; bool z, n, c, v; } call_IsScreenFadeActive_result;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; bool c, v; } call_musicGameState_8000784_result;
+typedef struct { u32 carried_first, carried_state, carried_third, carried_fourth, toolkit_addr; bool c, v; } call_musicGameState_8000784_result;
 /* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
 static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32 r0, u32 r2) {
     R0 = r0;
@@ -4043,7 +4043,7 @@ static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32
     return (call_musicGameState_8000784_result){ R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_FreeAllObjectsOfSpecifiedTypes_result;
+typedef struct { u32 out_first, out_second, out_third, out_fourth, out_fifth, out_sixth, out_seventh, out_eighth, out_ninth, out_toolkit, out_eleventh, out_twelfth; bool c, v; } call_FreeAllObjectsOfSpecifiedTypes_result;
 /* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
 static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -4055,44 +4055,50 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSp
     return (call_FreeAllObjectsOfSpecifiedTypes_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+enum {
+    BATTLE_FADE_OUT_ID = 0x0C,              /* screen fade used to leave the battle */
+    BATTLE_FADE_OUT_SPEED = 0x10,
+    BATTLE_FADE_OUT_FREED_TYPES = 0x1A,     /* mask of object type bits to free */
+    BATTLE_MAIN_STATE_AFTER_FADE = 8
+};
+
 /* Fade-out subphase of the battle transition (0x08009C2A).
  *
- * First entry into the subphase: kick off a screen fade and mark the
- * subphase initialised so this only happens once.
- * Every later entry: wait until the fade has finished, then stop the
- * battle music, free all battle objects and switch battle main to its
- * next state (8) so it picks up the transition.
+ * First entry into the subphase: start a screen fade and mark the subphase
+ * initialised so this only happens once.
+ * Every later entry: wait until the fade has finished, then stop the battle
+ * music, free the battle objects and switch battle main to its next state.
  *
- * r2/r4/r6/r7 carry no data used here; they are only passed on so the
- * callees start from the same registers the original leaves for them.
+ * The inherited value carries no data used here; it is only passed on so the
+ * music call starts from the same input as in the original.
  */
-static void run_fade_out(u32 state_addr, u32 reg2, u32 reg4, u32 reg6, u32 reg7) {
-    BattleState *state = G(BattleState, state_addr);
+static void run_fade_out(BattleState *state, u32 inherited_value) {
     if (state->SubPhaseInitFlag == 0) {
-        /* One-time setup: start the fade (mode 0x0C, 0x10 frames). */
-        call_SetScreenFade(0xC, 0x10);
+        /* One-time setup: start the fade. */
+        call_SetScreenFade(BATTLE_FADE_OUT_ID, BATTLE_FADE_OUT_SPEED);
         state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return;
     }
 
     call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
-    if (fade.z)                        /* Z set: fade still in progress */
+    if (fade.z)                        /* fade still in progress */
         return;
 
-    /* Fade finished: silence the battle music, then clear all objects
-     * of type 0x1A. r4-r7 at the object-freeing call are whatever the
-     * music call left behind, exactly as in the original. */
+    /* Fade finished: silence the battle music, then free the objects. The
+     * object-freeing call takes over whatever the music call left behind. */
     call_musicGameState_8000784_result music =
-        call_musicGameState_8000784(fade.r0, reg2);
-    call_FreeAllObjectsOfSpecifiedTypes(0x1A,
-                                        music.r4, music.r5, music.r6, music.r7);
+        call_musicGameState_8000784(fade.active_flag, inherited_value);
+    call_FreeAllObjectsOfSpecifiedTypes(BATTLE_FADE_OUT_FREED_TYPES,
+                                        music.carried_first, music.carried_state,
+                                        music.carried_third, music.carried_fourth);
 
-    /* Hand control back to battle main in its next state. */
-    ST32(state_addr + oBattleState_Index_00, 8);
+    /* Hand control back to battle main in its next state. This is a word
+     * store: it also clears the bytes that follow the state index. */
+    *(u32 *)&state->Index_00 = BATTLE_MAIN_STATE_AFTER_FADE;
 }
 
 Next battle_subphaseFadeOut(void) {
-    run_fade_out(R5, R2, R4, R6, R7);
+    run_fade_out(G(BattleState, R5), R2);
     RETURN_TO_CALLER();
 }
 

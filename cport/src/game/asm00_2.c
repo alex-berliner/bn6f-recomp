@@ -4211,7 +4211,7 @@ Next battle_startObjectInvisible(void) {
 
 /* ── battle_stepObjectForward ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result;
+typedef struct { u32 x, y; } call_object_getCoordinatesForPanels_result;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
 static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
     R0 = r0;
@@ -4220,7 +4220,7 @@ static inline call_object_getCoordinatesForPanels_result call_object_getCoordina
     return (call_object_getCoordinatesForPanels_result){ R0, R1 };
 }
 
-typedef struct { u32 r0; } call_object_getEnemyDirection_result;
+typedef struct { u32 direction; } call_object_getEnemyDirection_result;
 /* register form: generated wrapper: object_getEnemyDirection has no typed C interface yet */
 static inline call_object_getEnemyDirection_result call_object_getEnemyDirection(u32 r5) {
     R5 = r5;
@@ -4228,7 +4228,7 @@ static inline call_object_getEnemyDirection_result call_object_getEnemyDirection
     return (call_object_getEnemyDirection_result){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80E1D7A_result;
+typedef struct { u32 x, y, height, variant, object, scratch, effect; } call_sub_80E1D7A_result;
 /* register form: generated wrapper: sub_80E1D7A has no typed C interface yet */
 static inline call_sub_80E1D7A_result call_sub_80E1D7A(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -4239,7 +4239,7 @@ static inline call_sub_80E1D7A_result call_sub_80E1D7A(u32 r1, u32 r2, u32 r3, u
     return (call_sub_80E1D7A_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_stepObjectForward;
+typedef struct { u32 left_first, left_second, left_third, object, scratch, toolkit; bool z, n, c, v; } call_PlaySoundEffect_result_battle_stepObjectForward;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_battle_stepObjectForward call_PlaySoundEffect_battle_stepObjectForward(u32 r0, u32 r2) {
     R0 = r0;
@@ -4248,25 +4248,24 @@ static inline call_PlaySoundEffect_result_battle_stepObjectForward call_PlaySoun
     return (call_PlaySoundEffect_result_battle_stepObjectForward){ R1, R2, R3, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-#define STEP_EFFECT_OFFSET_X_SHIFT 18         /* direction (+1/-1) -> 4 pixels in 16.16 */
 #define STEP_EFFECT_HEIGHT         (0x30 << 16)
-#define STEP_SOUND                 0x90
+#define STEP_SOUND                 0x90       /* sound effect: forward step */
 
 /* Spawn the step effect slightly ahead of the object (toward the enemy side)
  * and play its sound. */
-static void spawn_step_forward_effect(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    call_object_getCoordinatesForPanels_result pos =
+static void spawn_step_forward_effect(const BattleObject *obj, u32 obj_addr) {
+    call_object_getCoordinatesForPanels_result panel_pos =
         call_object_getCoordinatesForPanels(obj->PanelX,
                                             obj->PanelY);
-    u32 direction = call_object_getEnemyDirection(obj_addr).r0;
-    u32 x = pos.r0 + (direction << STEP_EFFECT_OFFSET_X_SHIFT);
-    u32 y = pos.r1;
+    u32 enemy_direction = call_object_getEnemyDirection(obj_addr).direction;
+    /* the shift turns the direction (+1/-1) into 4 pixels in 16.16 */
+    u32 effect_x = panel_pos.x + (enemy_direction << 18);
 
-    call_sub_80E1D7A_result effect = call_sub_80E1D7A(x, y, STEP_EFFECT_HEIGHT, 0);
+    call_sub_80E1D7A_result spawned =
+        call_sub_80E1D7A(effect_x, panel_pos.y, STEP_EFFECT_HEIGHT, 0);
 
-    /* r2 is passed through as the spawn routine left it */
-    call_PlaySoundEffect_battle_stepObjectForward(STEP_SOUND, effect.r2);
+    /* the sound call receives the y coordinate as the spawn routine left it */
+    call_PlaySoundEffect_battle_stepObjectForward(STEP_SOUND, spawned.y);
 }
 
 /* battle_stepObjectForward(r5 = battle object) */
@@ -4274,7 +4273,7 @@ Next battle_stepObjectForward(void) {
     /* the calls overwrite r4 and r7, which the caller expects to keep */
     u32 saved_r4 = R4;
     u32 saved_r7 = R7;
-    spawn_step_forward_effect(R5);
+    spawn_step_forward_effect(G(BattleObject, R5), R5);
     R4 = saved_r4;
     R7 = saved_r7;
     RETURN_TO_CALLER();

@@ -1713,67 +1713,64 @@ Next jackIn_attemptJackInCheck_808CFB8(void) {
 
 /* ── battleObject_computePanelOffsetFromCoords_808D034 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_ai_getAIModeForChipForMapGroup_808D060_result;
+typedef struct { u32 offsetX, offsetY; } call_ai_getAIModeForChipForMapGroup_808D060_result;
 /* register form: generated wrapper: ai_getAIModeForChipForMapGroup_808D060 has no typed C interface yet */
 static inline call_ai_getAIModeForChipForMapGroup_808D060_result call_ai_getAIModeForChipForMapGroup_808D060(void) {
     GUEST_CALL(ai_getAIModeForChipForMapGroup_808D060);
     return (call_ai_getAIModeForChipForMapGroup_808D060_result){ R0, R1 };
 }
 
-/* Result of battleObject_computePanelOffsetFromCoords: the object's panel
- * coordinates (also stored into the object) plus the flat panel lookup index.
- * r4 is carried through unchanged (the original saves/restores it around the
- * body, so callers see their own incoming r4 again). */
+enum {
+    PANEL_COORD_CENTER = 0x80,     /* added to a scaled coordinate to center it */
+    PANEL_INDEX_X_STRIDE = 0x100   /* flat lookup index: X in the high byte, Y in the low byte */
+};
+
 typedef struct {
-    u32 r0; /* panel X */
-    u32 r1; /* panel Y */
-    u32 r2; /* panel index: X * 0x100 + Y */
-    u32 r4; /* unchanged incoming r4 */
+    u32 panelX;
+    u32 panelY;
+    u32 panelIndex;
 } PanelOffsetResult;
 
-/* Compute a battle object's panel position from its fixed-point coordinates.
- *
- * ai_getAIModeForChipForMapGroup (found via the battle state in r10) returns a
- * pair of 16.16 fixed-point offsets. Their high halves are added to the high
- * halves of the coordinates, the sums are scaled down to panel units (>> 5)
- * and centered by +0x80. The byte-sized results are stored into the object
- * (obj+8 = X, obj+9 = Y) and the flat index X*256 + Y is built for panel
- * lookups. */
+/* Compute an object's panel position from its 16.16 fixed-point coordinates.
+ * The map group's offset pair is added to the integer part of each coordinate,
+ * the sum is scaled down to panel units and centered. The panel X and Y are
+ * stored into the object, and the flat panel lookup index is returned too. */
 static PanelOffsetResult battleObject_computePanelOffsetFromCoords_impl(
-    u32 coordX, u32 coordY, u32 obj, u32 savedR4)
+    u32 coordX, u32 coordY, BattleObject *obj)
 {
     call_ai_getAIModeForChipForMapGroup_808D060_result offset =
         call_ai_getAIModeForChipForMapGroup_808D060();
 
-    u32 sumX = offset.r0 + ((s32)coordX >> 16);
-    u32 sumY = offset.r1 + ((s32)coordY >> 16);
+    u32 sumX = offset.offsetX + ((s32)coordX >> 16);
+    u32 sumY = offset.offsetY + ((s32)coordY >> 16);
 
-    u32 panelX = ((s32)sumX >> 5) + 0x80;
-    u32 panelY = ((s32)sumY >> 5) + 0x80;
+    u32 panelX = ((s32)sumX >> 5) + PANEL_COORD_CENTER;
+    u32 panelY = ((s32)sumY >> 5) + PANEL_COORD_CENTER;
 
-    ST8(obj + 8, panelX);
-    ST8(obj + 9, panelY);
+    /* this routine keeps panel X and Y in the state and action bytes */
+    obj->CurState = panelX;
+    obj->CurAction = panelY;
 
     PanelOffsetResult result;
-    result.r0 = panelX;
-    result.r1 = panelY;
-    result.r2 = panelX * 0x100 + panelY;
-    result.r4 = savedR4;
+    result.panelX = panelX;
+    result.panelY = panelY;
+    result.panelIndex = panelX * PANEL_INDEX_X_STRIDE + panelY;
     return result;
 }
 
 /* battleObject_computePanelOffsetFromCoords_808D034
- *   inputs:  r0 = coordX, r1 = coordY, r5 = object, r10 = battle state
+ *   inputs:  r0 = coordX, r1 = coordY, r5 = object, r10 = toolkit
  *   outputs: r0 = panel X, r1 = panel Y, r2 = panel index
- *            r4, r5 preserved (the original pops them back from its prologue)
+ *            r4, r5 preserved
  *   (nz/c/v are clobbered, callers do not read them) */
 Next battleObject_computePanelOffsetFromCoords_808D034(void) {
+    u32 preservedR4 = R4;
     PanelOffsetResult result =
-        battleObject_computePanelOffsetFromCoords_impl(R0, R1, R5, R4);
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
-    R4 = result.r4;
+        battleObject_computePanelOffsetFromCoords_impl(R0, R1, G(BattleObject, R5));
+    R0 = result.panelX;
+    R1 = result.panelY;
+    R2 = result.panelIndex;
+    R4 = preservedR4;
     RETURN_TO_CALLER();
 }
 

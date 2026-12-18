@@ -4309,6 +4309,9 @@ Next sprite_loadBeastSpAnims(void) {
 }
 
 /* ── battle_loadDeathAnims_8035424 ── */
+/* Battle-effects bitmask bit that blocks the alternate death-animation load. */
+enum { BATTLE_EFFECT_FLAG_BIT3 = 0x8 };
+
 /* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
 static bool event_28_active(void) {
     R0 = 0;
@@ -4334,7 +4337,7 @@ static void load_gfx_anims(u32 gfx_anim_data) {
 void gate_load_death_gfx_anims(void) {
     if (!event_28_active())
         return;
-    if (get_battle_effects_sub_8035424() & 8)
+    if (get_battle_effects_sub_8035424() & BATTLE_EFFECT_FLAG_BIT3)
         return;
     load_gfx_anims(A_off_8035448);
 }
