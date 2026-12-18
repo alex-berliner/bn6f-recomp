@@ -5359,7 +5359,7 @@ Next battleObject_dispatchTimeFreezePhase_80E2CE8(void) {
 
 /* ── sub_80E2D08 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleObject_markMatchingPanelsWithTimer_80E2D98_result;
+typedef struct { u32 marked, scratch1, soundParam, scratch3, scratch4, scratch5, scratch6, scratch7; bool carry, overflow; } call_battleObject_markMatchingPanelsWithTimer_80E2D98_result;
 /* register form: generated wrapper: battleObject_markMatchingPanelsWithTimer_80E2D98 has no typed C interface yet */
 static inline call_battleObject_markMatchingPanelsWithTimer_80E2D98_result call_battleObject_markMatchingPanelsWithTimer_80E2D98(u32 r5) {
     R5 = r5;
@@ -5367,7 +5367,7 @@ static inline call_battleObject_markMatchingPanelsWithTimer_80E2D98_result call_
     return (call_battleObject_markMatchingPanelsWithTimer_80E2D98_result){ R0, R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_80E2D08;
+typedef struct { u32 unused1, unused2, unused3, unused4, unused5, unused6, unused7, unused10; bool carry, overflow; } call_PlaySoundEffect_result_sub_80E2D08;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_80E2D08 call_PlaySoundEffect_sub_80E2D08(u32 r0, u32 r2) {
     R0 = r0;
@@ -5376,32 +5376,40 @@ static inline call_PlaySoundEffect_result_sub_80E2D08 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_80E2D08){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Mark matching panels for this battle object and advance its state.
- * Returns 4 if panels were marked (sound played, phase set to 4), else 0
- * (action set to 0x0C, phase cleared). The returned value is the last
- * MOV result, which the adapter uses for the N/Z flags. */
-static u32 update_panel_mark_timer(u32 battleObject) {
-    call_battleObject_markMatchingPanelsWithTimer_80E2D98_result mark =
-        call_battleObject_markMatchingPanelsWithTimer_80E2D98(battleObject);
+/* The phase an object enters after its panels are marked. This is an ordinary
+ * next phase, not the teardown phase, so BATTLE_OBJ_PHASE_TEARDOWN does not apply. */
+#define BATTLE_OBJ_PHASE_AFTER_PANEL_MARK 4
 
-    if (mark.r0 != 0) {
-        /* Panels were marked: play the sound and move to phase 4. */
-        call_PlaySoundEffect_sub_80E2D08(0x91, mark.r2);
-        ST16(battleObject + oBattleObject_Timer, 0x1E);
-        ST16(battleObject + oBattleObject_CurPhaseAndPhaseInitialized, 4);
-        return 4;
+/* Sound effect ID played when panels are marked. The ID has no name in the
+ * symbols database, so the literal is kept here in its own definition. */
+#define SOUND_EFFECT_PANELS_MARKED 0x91
+
+/* Mark matching panels for this battle object and advance its state.
+ * Returns BATTLE_OBJ_PHASE_AFTER_PANEL_MARK if panels were marked (sound played,
+ * next phase set), else 0 (timer reset, action set to wait, phase cleared). */
+static u32 update_panel_mark_timer(BattleObject *obj) {
+    /* the wrapper takes the object's guest address */
+    call_battleObject_markMatchingPanelsWithTimer_80E2D98_result mark =
+        call_battleObject_markMatchingPanelsWithTimer_80E2D98((u32)(uintptr_t)obj);
+
+    if (mark.marked != 0) {
+        /* Panels were marked: play the sound and move to the next phase. */
+        call_PlaySoundEffect_sub_80E2D08(SOUND_EFFECT_PANELS_MARKED, mark.soundParam);
+        obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
+        obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_AFTER_PANEL_MARK;
+        return BATTLE_OBJ_PHASE_AFTER_PANEL_MARK;
     }
 
-    /* Nothing matched: reset the timer, switch to action 0x0C, clear the phase. */
-    ST16(battleObject + oBattleObject_Timer, 0x1E);
-    ST8(battleObject + oBattleObject_CurAction, 0x0C);
-    ST16(battleObject + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    /* Nothing matched: reset the timer, switch to the wait action, clear the phase. */
+    obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
+    obj->CurAction = CUR_ACTION_WAIT_TIMER;
+    obj->CurPhaseAndPhaseInitialized = 0;
     return 0;
 }
 
-/* sub_80E2D08(r5 = battle object) -> r0; N/Z set from r0 */
+/* sub_80E2D08(battle object) -> result; N/Z set from the result */
 Next sub_80E2D08(void) {
-    R0 = update_panel_mark_timer(R5);
+    R0 = update_panel_mark_timer(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -15127,7 +15135,7 @@ Next battle_spawnPanelLinkedChildObject_80E61D2(void) {
 
 /* ── sub_80E61F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r5; } call_sub_801632C_result;
+typedef struct { u32 result, panel_index, panel_count, panel_flags; } call_sub_801632C_result;
 /* register form: generated wrapper: sub_801632C has no typed C interface yet */
 static inline call_sub_801632C_result call_sub_801632C(u32 r0, u32 r7) {
     R0 = r0;
@@ -15137,18 +15145,17 @@ static inline call_sub_801632C_result call_sub_801632C(u32 r0, u32 r7) {
 }
 
 /* Query sub_801632C for a battle object's opposing alliance.
- * Passes alliance ^ 1 as r0 and the object's 0x60 sub-block as r7.
- * Returns sub_801632C's r0; its r1, r2 and r5 are left by the call. */
-static u32 query_opposing_alliance(u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
-    u32 opposing = alliance ^ 1;
-    return call_sub_801632C(opposing, object + 0x60).r0;
+ * Passes the flipped alliance and the object's ExtraVars block (guest address).
+ * Returns the result sub_801632C gives back; its other fields are left by the call. */
+static u32 query_opposing_alliance(BattleObject *object, u32 extra_vars_addr) {
+    u32 opposing_alliance = object->Alliance ^ 1;
+    return call_sub_801632C(opposing_alliance, extra_vars_addr).result;
 }
 
-/* sub_80E61F4(r5 = battle object) -> r0, r1, r2, r5 */
+/* Adapter for sub_80E61F4 (battle_buildOpposingPanelMarkers_80E61F4). */
 Next sub_80E61F4(void) {
     u32 saved_r7 = R7;
-    R0 = query_opposing_alliance(R5);
+    R0 = query_opposing_alliance(G(BattleObject, R5), R5 + oBattleObject_ExtraVars);
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }
