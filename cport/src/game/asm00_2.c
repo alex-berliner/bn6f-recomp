@@ -7834,39 +7834,60 @@ Next battle_beastPwrAtkInitAttackVars(void) {
 }
 
 /* ── spoutcrossBPwrAtk_init_8011C5E ── */
+/* Constants for the SpoutCross beast-power attack setup. */
+enum {
+    BEAST_POWER_BASE_DAMAGE_spoutcrossBPwrAtk_init_8011C5E = 20,
+    BEAST_POWER_MODIFIER = 10,
+    BEAST_POWER_AI_TIER = 2,
+    BEAST_POWER_ATTACK_BOOST2 = 0xD,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result;
+typedef struct {
+    u32 TotalDamage;
+    u32 Scratch1;
+    u32 Scratch2;
+    u32 Scratch3;
+    u32 Scratch4;
+    u32 PowerLevel;
+    u32 Scratch6;
+    bool Carry;
+    bool Overflow;
+} call_battle_beastPwrAtk_addScaledBase_8012642_result;
 /* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
-static inline call_battle_beastPwrAtk_addScaledBase_8012642_result call_battle_beastPwrAtk_addScaledBase_8012642(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result call_battle_beastPwrAtk_addScaledBase_8012642(u32 base_damage, u32 power_modifier, u32 power_level) {
+    R0 = base_damage;
+    R1 = power_modifier;
+    R5 = power_level;
     GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
     return (call_battle_beastPwrAtk_addScaledBase_8012642_result){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Initializes the AI state for the SpoutCross beast-power attack:
  * computes the attack's damage via battle_beastPwrAtk_addScaledBase
- * (base 20, power modifier 10, caller's power level in r5), stores it
- * with the remaining attack parameters into the r7 attack-vars block,
- * and returns the attack id 0x25. r5 passes through the damage helper,
- * which leaves it as the updated power level for the caller. */
-static void spoutcrossBPwrAtk_init(u32 vars_addr, u32 powerLevel) {
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
+ * (base 20, power modifier 10, caller's power level), stores it
+ * with the remaining attack parameters into the attack-vars block.
+ * The original stores AttackBoost2 as one 32-bit word, which also
+ * zeroes the three bytes after it; the same bytes are written here
+ * as separate fields, in the same order. */
+static void spoutcrossBPwrAtk_init(AIAttackVars *vars, u32 power_level) {
     call_battle_beastPwrAtk_addScaledBase_8012642_result scaled =
-        call_battle_beastPwrAtk_addScaledBase_8012642(0x14, 0xA, powerLevel);
+        call_battle_beastPwrAtk_addScaledBase_8012642(BEAST_POWER_BASE_DAMAGE_spoutcrossBPwrAtk_init_8011C5E, BEAST_POWER_MODIFIER, power_level);
 
-    vars->Damage = scaled.r0;
+    vars->Damage = scaled.TotalDamage;
     vars->AttackBoost = 0;
     vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
-    vars->AiDifficultyTier = 2;
-    ST32(vars_addr + oAIAttackVars_AttackBoost2, 0xD);
+    vars->AiDifficultyTier = BEAST_POWER_AI_TIER;
+    vars->AttackBoost2 = BEAST_POWER_ATTACK_BOOST2;
+    vars->TimerOrCycles = 0;
+    vars->SubStepIndex = 0;
+    vars->AttackStepIndex = 0;
     vars->InitFlag = AI_ATTACK_INIT_BEAST_POWER_SETUP;
 }
 
 Next spoutcrossBPwrAtk_init_8011C5E(void) {
-    spoutcrossBPwrAtk_init(R7, R5);
-    R0 = 0x25;
+    spoutcrossBPwrAtk_init(G(AIAttackVars, R7), R5);
+    R0 = 0x25; /* action id: SpoutCross beast-power attack */
     RETURN_TO_CALLER();
 }
 

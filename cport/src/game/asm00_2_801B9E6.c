@@ -6192,6 +6192,13 @@ Next event_markStepDoneAndPlayFinishEffects_801E0DC(void) {
 }
 
 /* ── battle_loadModeGfx_801E10E ── */
+/* Battle mode ID whose GFX is not queued, the transfer size, and the flag bit used below. */
+enum {
+    BATTLE_MODE_NO_GFX_QUEUE = 6,    /* battle mode ID 6: its GFX is not queued */
+    MODE_GFX_TRANSFER_BYTES = 0x20,  /* size of the GFX transfer: 32 bytes */
+    GFX_PREPARED_FLAG = 0x400        /* flag bit 10: GFX prepared */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleMode has no typed C interface yet */
 static inline u32 call_GetBattleMode(void) {
@@ -6199,7 +6206,7 @@ static inline u32 call_GetBattleMode(void) {
     return R0;
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E;
+typedef struct { u32 temp3, temp4, temp5, temp6, temp7; bool overflow; } call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E call_QueueEightWordAlignedGFXTransfer_battle_loadModeGfx_801E10E(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -6209,7 +6216,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_80
     return (call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E;
+typedef struct { u32 temp1, flagWord; bool zero, negative; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E;
 /* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
 static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E call_flagSetBits_eStruct2035280_801BEB8_battle_loadModeGfx_801E10E(u32 r0) {
     R0 = r0;
@@ -6217,17 +6224,17 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_
     return (call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Queue the 32-byte GFX transfer into the transfer buffer unless the battle mode is 6,
- * then set flag bit 10 (0x400). Callers do not read the flags or r3-r7 from this
- * routine, so their values pass through the wrappers as the original leaves them. */
+/* Queue the 32-byte GFX transfer unless the battle is in the no-GFX mode, then set
+ * the GFX-prepared flag bit. Callers do not read the flags or the scratch values
+ * left by the wrappers, so those pass through as the original leaves them. */
 static void load_mode_gfx(void) {
-    if (call_GetBattleMode() != 6)
-        call_QueueEightWordAlignedGFXTransfer_battle_loadModeGfx_801E10E(A_dword_86E1C78, A_iGfxTransferBuffer, 0x20);
-    call_flagSetBits_eStruct2035280_801BEB8_battle_loadModeGfx_801E10E(0x400);
+    if (call_GetBattleMode() != BATTLE_MODE_NO_GFX_QUEUE)
+        call_QueueEightWordAlignedGFXTransfer_battle_loadModeGfx_801E10E(A_dword_86E1C78, A_iGfxTransferBuffer, MODE_GFX_TRANSFER_BYTES);
+    call_flagSetBits_eStruct2035280_801BEB8_battle_loadModeGfx_801E10E(GFX_PREPARED_FLAG);
 }
 
-/* battle_loadModeGfx_801E10E (0x0801E10E): no register results of its own; the
- * wrappers leave r0-r7 as the original does, and the flags are clobbered. */
+/* battle_loadModeGfx_801E10E (0x0801E10E): no results of its own; the wrappers
+ * leave the other registers as the original does, and the flags are clobbered. */
 Next battle_loadModeGfx_801E10E(void) {
     load_mode_gfx();
     RETURN_TO_CALLER();

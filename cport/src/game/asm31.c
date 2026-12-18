@@ -14072,7 +14072,7 @@ Next battle_objectSpawnStepEffect(void) {
 
 /* ── battle_spawnPanelAheadIfSolid_80BAEDC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_80BAEDC;
+typedef struct { u32 front_direction; } call_object_getFrontDirection_result_sub_80BAEDC;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_sub_80BAEDC call_object_getFrontDirection_sub_80BAEDC(u32 r5) {
     R5 = r5;
@@ -14080,7 +14080,7 @@ static inline call_object_getFrontDirection_result_sub_80BAEDC call_object_getFr
     return (call_object_getFrontDirection_result_sub_80BAEDC){ R0 };
 }
 
-typedef struct { u32 r0, r2, r3; bool c, v; } call_object_isPanelSolid_result_sub_80BAEDC;
+typedef struct { u32 is_solid, panel_state, panel_params; bool c, v; } call_object_isPanelSolid_result_sub_80BAEDC;
 /* register form: generated wrapper: object_isPanelSolid has no typed C interface yet */
 static inline call_object_isPanelSolid_result_sub_80BAEDC call_object_isPanelSolid_sub_80BAEDC(u32 r0, u32 r1) {
     R0 = r0;
@@ -14089,7 +14089,7 @@ static inline call_object_isPanelSolid_result_sub_80BAEDC call_object_isPanelSol
     return (call_object_isPanelSolid_result_sub_80BAEDC){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool c, v; } call_battle_spawnElementPanelObject_result;
+typedef struct { u32 spawned_object, spawn_extra, spawn_out2, spawn_out3, spawn_out5; bool c, v; } call_battle_spawnElementPanelObject_result;
 /* register form: generated wrapper: battle_spawnElementPanelObject has no typed C interface yet */
 static inline call_battle_spawnElementPanelObject_result call_battle_spawnElementPanelObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -14107,40 +14107,41 @@ static inline call_battle_spawnElementPanelObject_result call_battle_spawnElemen
 #define SPAWNED_PANEL_ELEMENT 4
 
 typedef struct {
-    u32 r0;   /* spawner's result, or 0 if nothing was spawned */
-    u32 r1;   /* spawner's r1, or the target panel Y if nothing was spawned */
+    u32 spawned_object;   /* spawner's result, or 0 if nothing was spawned */
+    u32 spawn_extra;      /* spawner's second result, or the target panel Y if nothing was spawned */
 } PanelSpawnResult_sub_80BAEDC;
 
 /* Spawn an element panel object (distance + 1) panels in front of the object,
- * but only if that panel is solid. */
-static PanelSpawnResult_sub_80BAEDC spawn_element_panel_ahead(u32 distance, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * but only if that panel is solid.
+ * object_addr is the guest address of the object, passed on to the callees;
+ * object is the same object as a struct pointer. */
+static PanelSpawnResult_sub_80BAEDC spawn_element_panel_ahead(u32 distance, u32 object_addr, BattleObject *object) {
     u32 columns_ahead = distance + 1;
-    u32 panel_x = call_object_getFrontDirection_sub_80BAEDC(object_addr).r0 * columns_ahead
+    u32 panel_x = call_object_getFrontDirection_sub_80BAEDC(object_addr).front_direction * columns_ahead
                   + object->PanelX;
     u32 panel_y = object->PanelY;
     PanelSpawnResult_sub_80BAEDC result = { 0, panel_y };
 
     call_object_isPanelSolid_result_sub_80BAEDC solid = call_object_isPanelSolid_sub_80BAEDC(panel_x, panel_y);
-    if (solid.r0 != 0) {
+    if (solid.is_solid != 0) {
         u32 damage = object->DamageAndStaminaDamageCounterDisabler;
         call_battle_spawnElementPanelObject_result spawned =
             call_battle_spawnElementPanelObject(panel_x, panel_y, SPAWNED_PANEL_ELEMENT,
-                                                solid.r3, columns_ahead, object_addr, damage);
-        result.r0 = spawned.r0;
-        result.r1 = spawned.r1;
+                                                solid.panel_params, columns_ahead, object_addr, damage);
+        result.spawned_object = spawned.spawned_object;
+        result.spawn_extra = spawned.spawn_extra;
     }
     return result;
 }
 
-/* battle_spawnPanelAheadIfSolid_80BAEDC(r0 = distance - 1, r5 = battle object) -> r0, r1
- * r2, r3, c and v are left as the last callee set them; r4 and r6 are preserved. */
+/* Adapter: takes the distance minus one and the battle object, returns the spawned
+ * object (or 0) and the spawn extra value; the saved registers are restored as before. */
 Next battle_spawnPanelAheadIfSolid_80BAEDC(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
-    PanelSpawnResult_sub_80BAEDC result = spawn_element_panel_ahead(R0, R5);
-    R0 = result.r0;
-    R1 = result.r1;
+    PanelSpawnResult_sub_80BAEDC result = spawn_element_panel_ahead(R0, R5, G(BattleObject, R5));
+    R0 = result.spawned_object;
+    R1 = result.spawn_extra;
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -61975,8 +61976,16 @@ Next battleObject_kind0x16SnakearmStep_80C6C6A(void) {
 }
 
 /* ── battleObject_dyingTickDespawn_80C6CBA ── */
+/* Constants of the dying tick. */
+enum {
+    DYING_ANIM_PARAM_LIMIT = 0xC,       /* Param1 below this: dying by death animation; otherwise lingering on Timer2 */
+    FRAME_FLAG_ANIM_FINISHED = 0x80,    /* sprite frame flag: death animation has finished */
+    DYING_WAIT_RESULT = 0x80,           /* value returned while the death animation is still playing */
+    PARKED_X_OFFSCREEN = 0xF0,          /* X position that parks a despawned object offscreen */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA;
+typedef struct { u32 frameFlags, tileIndex, attributeByte; bool c, v; } call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA call_sprite_getFrameParameters_battleObject_dyingTickDespawn_80C6CBA(u32 r5) {
     R5 = r5;
@@ -61984,7 +61993,7 @@ static inline call_sprite_getFrameParameters_result_battleObject_dyingTickDespaw
     return (call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battleObject_dyingTickDespawn_80C6CBA;
+typedef struct { u32 clearedRegion; } call_object_clearCollisionRegion_result_battleObject_dyingTickDespawn_80C6CBA;
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
 static inline call_object_clearCollisionRegion_result_battleObject_dyingTickDespawn_80C6CBA call_object_clearCollisionRegion_battleObject_dyingTickDespawn_80C6CBA(u32 r5) {
     R5 = r5;
@@ -61992,33 +62001,30 @@ static inline call_object_clearCollisionRegion_result_battleObject_dyingTickDesp
     return (call_object_clearCollisionRegion_result_battleObject_dyingTickDespawn_80C6CBA){ R1 };
 }
 
-/* battleObject_dyingTickDespawn_80C6CBA: dying-state tick. Returns the new r1.
- * Path 1 (Param1 < 0xC): if the sprite frame flag 0x80 is clear, return 0x80 and stop;
- *   otherwise fall through to the despawn.
- * Path 2 (Param1 >= 0xC): count Timer2 down; keep waiting while it is nonzero (r1 unchanged).
- * Despawn: park X at 0xF0, clear the collision region, and switch to CUR_STATE_DESTROY. */
-static u32 dying_tick_despawn(u32 object, u32 r1_in) {
-    u32 param1 = LD8(object + oBattleObject_Param1);
+/* Dying-state tick for a battle object. Returns the new value to pass back.
+ * Short animation dying (Param1 below the limit): keep waiting until the frame flag is set.
+ * Long dying (Param1 at or above the limit): count Timer2 down; keep waiting while it is nonzero.
+ * Despawn: park X offscreen, clear the collision region, and switch to CUR_STATE_DESTROY. */
+static u32 dying_tick_despawn(BattleObject *obj, u32 carriedValue) {
+    u32 objectAddress = (u32)(uintptr_t)obj;
 
-    if (param1 < 0xC) {
-        call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA frame = call_sprite_getFrameParameters_battleObject_dyingTickDespawn_80C6CBA(object);
-        if ((frame.r0 & 0x80) == 0)
-            return 0x80;
+    if (obj->Param1 < DYING_ANIM_PARAM_LIMIT) {
+        call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA frame = call_sprite_getFrameParameters_battleObject_dyingTickDespawn_80C6CBA(objectAddress);
+        if ((frame.frameFlags & FRAME_FLAG_ANIM_FINISHED) == 0)
+            return DYING_WAIT_RESULT;
     } else {
-        u16 timer = (u16)(LD16(object + oBattleObject_Timer2) - 1);
-        ST16(object + oBattleObject_Timer2, timer);
-        if (timer != 0)
-            return r1_in;
+        if (--obj->Timer2 != 0)
+            return carriedValue;
     }
 
-    ST16(object + oBattleObject_X16, 0xF0);
-    u32 r1_out = call_object_clearCollisionRegion_battleObject_dyingTickDespawn_80C6CBA(object).r1;
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-    return r1_out;
+    obj->X16 = PARKED_X_OFFSCREEN;
+    u32 collisionValue = call_object_clearCollisionRegion_battleObject_dyingTickDespawn_80C6CBA(objectAddress).clearedRegion;
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
+    return collisionValue;
 }
 
-/* battleObject_dyingTickDespawn_80C6CBA: r5 = object, r1 passed through on unchanged paths -> r1 */
+/* battleObject_dyingTickDespawn_80C6CBA: object = r5, the carried value is passed through on unchanged paths -> r1 */
 Next battleObject_dyingTickDespawn_80C6CBA(void) {
-    R1 = dying_tick_despawn(R5, R1);
+    R1 = dying_tick_despawn(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }

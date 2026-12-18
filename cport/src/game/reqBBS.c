@@ -11,26 +11,28 @@
 /* ── reqBBS_813E07C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_reqBBS_813E07C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline void call_ZeroFillByWord_reqBBS_813E07C(u32 buffer, u32 byte_count) {
+    R0 = buffer;
+    R1 = byte_count;
     GUEST_CALL(ZeroFillByWord);
 }
 
+/* Bytes from one frame-counter entry of the table to the next. */
+enum { REQ_BBS_TABLE_ENTRY_SIZE = 0x24 };
+
 /* Zero the request record, store the slot index in its Unk_04 byte, and point
- * its frame counter at the table entry for that slot (slot * 0x24 bytes in).
- * Returns the table base, which the original leaves in r2. */
-static u32 reset_req_bbs(u32 slot) {
-    call_ZeroFillByWord_reqBBS_813E07C(A_eReqBBS2001150, oReqBBS2001150_Size);
-    ST8(A_eReqBBS2001150 + oReqBBS2001150_Unk_04, slot);
-    ST32(A_eReqBBS2001150 + oReqBBS2001150_FrameCounter,
-         A_off_813DF74 + slot * 0x24);
+ * its frame counter at the table entry for that slot.
+ * Returns the table base. */
+static u32 reset_req_bbs(struct ReqBBS2001150 *req, u32 slot) {
+    call_ZeroFillByWord_reqBBS_813E07C(A_eReqBBS2001150, sizeof(struct ReqBBS2001150));
+    req->Unk_04 = (u8)slot;
+    req->FrameCounter = A_off_813DF74 + slot * REQ_BBS_TABLE_ENTRY_SIZE;
     return A_off_813DF74;
 }
 
 /* reqBBS_813E07C(r0 = slot) -> r2 */
 Next reqBBS_813E07C(void) {
-    R2 = reset_req_bbs(R0);
+    R2 = reset_req_bbs(G(struct ReqBBS2001150, A_eReqBBS2001150), R0);
     RETURN_TO_CALLER();
 }
 
@@ -5425,7 +5427,7 @@ Next reqBBS_81405A4(void) {
 
 /* ── reqBBS_81405C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result;
+typedef struct { u32 result_a, result_b, result_c, result_d, result_e, result_f, result_g; bool overflow; } call_renderTextGfx_8045F8C_result;
 /* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
 static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -5440,31 +5442,39 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
     return (call_renderTextGfx_8045F8C_result){ R2, R3, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-/* Registers that reqBBS_81405C0 leaves behind. r4-r7 are restored to their
- * entry values (the original's pop does this); r10/r11 come from the callee. */
+/* Values that reqBBS_81405C0 leaves behind. The saved values are the caller's
+ * values from entry, restored unchanged; the result values come from the callee. */
 typedef struct {
-    u32 r4, r5, r6, r7;
-    u32 r10, r11;
+    u32 saved_a, saved_b, saved_c, saved_d;
+    u32 result_e, result_f;
 } reqbbs_regs;
 
-/* Render the BBS text script with renderTextGfx. The callee overwrites r4-r7,
- * so the caller's values are passed in and handed back unchanged. */
-static reqbbs_regs reqbbs_render_text(u32 r4, u32 r5, u32 r6, u32 r7) {
+/* VRAM address the BBS text is drawn to. */
+static const u32 BBS_TEXT_VRAM_TARGET = 0x6003C00;
+
+/* Text-layout arguments of renderTextGfx for the BBS script. The meaning
+ * is taken from the argument position; confirm against renderTextGfx. */
+static const u32 BBS_TEXT_LAYOUT_FLAGS = 0x12;
+static const u32 BBS_TEXT_GLYPH_CHUNK = 8;
+
+/* Render the BBS text script with renderTextGfx. The callee overwrites the
+ * saved working values, so the caller's values are passed in and handed back unchanged. */
+static reqbbs_regs reqbbs_render_text(u32 saved_a, u32 saved_b, u32 saved_c, u32 saved_d) {
     call_renderTextGfx_8045F8C_result res =
-        call_renderTextGfx_8045F8C(A_reqBBS_eTextScript, 0x12, A_byte_201CA00,
-                                   0x6003C00, 8, 1, A_dword_86B7AE0, 0);
-    reqbbs_regs out = { r4, r5, r6, r7, res.r10, res.r11 };
+        call_renderTextGfx_8045F8C(A_reqBBS_eTextScript, BBS_TEXT_LAYOUT_FLAGS, A_byte_201CA00,
+                                   BBS_TEXT_VRAM_TARGET, BBS_TEXT_GLYPH_CHUNK, 1, A_dword_86B7AE0, 0);
+    reqbbs_regs out = { saved_a, saved_b, saved_c, saved_d, res.result_e, res.result_f };
     return out;
 }
 
 Next reqBBS_81405C0(void) {
     reqbbs_regs out = reqbbs_render_text(R4, R5, R6, R7);
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
-    R10 = out.r10;
-    R11 = out.r11;
+    R4 = out.saved_a;
+    R5 = out.saved_b;
+    R6 = out.saved_c;
+    R7 = out.saved_d;
+    R10 = out.result_e;
+    R11 = out.result_f;
     RETURN_TO_CALLER();
 }
 

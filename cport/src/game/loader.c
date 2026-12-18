@@ -4011,7 +4011,7 @@ static inline void call_ClearEventFlagFromImmediate_sub_806FF94(u32 r0, u32 r1) 
     GUEST_CALL(ClearEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806FF94;
+typedef struct { u32 result, flag_value, scratch; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806FF94;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
 static inline call_SetEventFlagFromImmediate_result_sub_806FF94 call_SetEventFlagFromImmediate_sub_806FF94(u32 r0, u32 r1) {
     R0 = r0;
@@ -4020,26 +4020,31 @@ static inline call_SetEventFlagFromImmediate_result_sub_806FF94 call_SetEventFla
     return (call_SetEventFlagFromImmediate_result_sub_806FF94){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clear event flag 8E and set event flag 8F.
- * Skipped when (mode, submode) is (3, 2) and a real-world Z position is saved.
- * Returns what the original leaves in r1: the game state pointer when skipped,
- * otherwise the r1 left by the flag-setting routine. */
-static u32 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    if (mode == 3 && submode == 2) {
-        GameState *gameState = G(GameState, toolkit->GameStatePtr);
+/* The (mode, submode) pair in which a saved real-world position keeps the flags as they are. */
+enum {
+    KEEP_FLAGS_MODE = 3,
+    KEEP_FLAGS_SUBMODE = 2
+};
 
-        if (gameState->SavedRealWorldZ != 0)
-            return (uintptr_t)gameState;
+/* Clear story flag 8E and set story flag 8F.
+ * Skipped in the keep-flags (mode, submode) when a real-world Z position is saved.
+ * Returns the game state address when skipped, otherwise the value left over
+ * by the flag-setting routine. */
+static u32 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode) {
+    if (mode == KEEP_FLAGS_MODE && submode == KEEP_FLAGS_SUBMODE) {
+        GameState *state = eToolkit.GameStatePtr;
+
+        if (state->SavedRealWorldZ != 0)
+            return (uintptr_t)state;
     }
 
     call_ClearEventFlagFromImmediate_sub_806FF94(EVENT_8E >> 8, EVENT_8E & 0xFF);
-    return call_SetEventFlagFromImmediate_sub_806FF94(EVENT_8F >> 8, EVENT_8F & 0xFF).r1;
+    return call_SetEventFlagFromImmediate_sub_806FF94(EVENT_8F >> 8, EVENT_8F & 0xFF).flag_value;
 }
 
 /* comps2_swapStoryFlags8E8FUnlessSaved_806FF94(r0 = mode, r1 = submode, r10 = toolkit) -> r1; r3 is left by the callee */
 Next comps2_swapStoryFlags8E8FUnlessSaved_806FF94(void) {
-    R1 = update_event_flags_8e_8f_sub_806FF94(R0, R1, R10);
+    R1 = update_event_flags_8e_8f_sub_806FF94(R0, R1);
     RETURN_TO_CALLER();
 }
 

@@ -806,7 +806,7 @@ Next MapScriptCmd_jump_if_coord_interaction_value_not_equal(void) {
 
 /* ── MapScriptCmd_jump_if_player_z_equals ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_equals;
+typedef struct { u32 operand, next_pc; } call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_equals;
 /* register form: generated wrapper: ReadMapScriptSignedHalfword has no typed C interface yet */
 static inline call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_equals call_ReadMapScriptSignedHalfword_MapScriptCmd_jump_if_player_z_equals(u32 r6, u32 r7) {
     R6 = r6;
@@ -815,7 +815,7 @@ static inline call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_playe
     return (call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_equals){ R4, R7 };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals;
+typedef struct { u32 target_pc, read_state; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_equals(u32 r6, u32 r7) {
     R6 = r6;
@@ -824,41 +824,48 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals
     return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals){ R4, R6 };
 }
 
+/* Byte layout of the jump-if-Z-equals script command. */
+enum {
+    /* opcode (1) + signed halfword operand (2) + 4-byte target word (4) */
+    JUMP_IF_Z_CMD_LENGTH = 7,
+    /* bytes consumed before the target word: opcode (1) + halfword operand (2) */
+    JUMP_IF_Z_BYTES_BEFORE_TARGET = 3,
+};
+
 /* MapScriptCmd_jump_if_player_z_equals:
  *   Map-script opcode: jump to a target if the overworld player's Z
  *   coordinate equals a signed halfword operand in the script.
- *   inputs:  r7 (map-script PC), r10 (toolkit ptr)
- *   outputs: nz, r7 (next script position; r0 ends as 1)
- *   clobbers: c, v, r0, r4, r6, lr
+ *   inputs:  script position (map-script PC)
+ *   outputs: next script position
  */
-static u32 map_script_jump_if_player_z(Toolkit *toolkit, u32 script_pc) {
-    GameState *game = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, game->OverworldPlayerObjectPtr);
+static u32 map_script_jump_if_player_z(u32 script_pc) {
+    GameState *game = eToolkit.GameStatePtr;
+    OWPlayerObject *player = game->OverworldPlayerObjectPtr;
     s32 player_z = (s32)player->Z >> 16;
 
-    /* Read the signed halfword operand from the script (r6=1: halfword).
-     * Returns { r4 = operand, r7 = advanced PC } */
-    call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_equals half =
-        call_ReadMapScriptSignedHalfword_MapScriptCmd_jump_if_player_z_equals(/*r6*/1, script_pc);
-    s32 operand = half.r4;
-    u32 pc      = half.r7;
+    /* Read the signed halfword operand (mode 1: halfword).
+     * Returns the operand and the advanced script position. */
+    call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_equals operand_read =
+        call_ReadMapScriptSignedHalfword_MapScriptCmd_jump_if_player_z_equals(1, script_pc);
+    s32 operand = operand_read.operand;
+    u32 next_pc = operand_read.next_pc;
 
     if (player_z != operand) {
-        /* Not equal: opcode(1) + halfword(2) + 4 bytes skipped = 7 */
-        pc = script_pc + 7;
+        /* Not equal: skip the whole command. */
+        next_pc = script_pc + JUMP_IF_Z_CMD_LENGTH;
     } else {
-        /* Equal: opcode(1) + halfword(2) + word(4) read -> new PC in r4.
-         * r6=3: 1 byte for the opcode + 2 for the halfword just consumed = 3
-         * remaining bytes of header before the 4-byte target word. */
-        call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals w = call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_equals(/*r6*/3, pc);
-        pc = w.r4;
+        /* Equal: read the 4-byte jump target, which follows the bytes
+         * already consumed. */
+        call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals target_read =
+            call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_equals(JUMP_IF_Z_BYTES_BEFORE_TARGET, next_pc);
+        next_pc = target_read.target_pc;
     }
-    return pc;
+    return next_pc;
 }
 
 Next MapScriptCmd_jump_if_player_z_equals(void) {
-    u32 pc = map_script_jump_if_player_z(G(Toolkit, R10), R7);
-    R7 = pc;
+    u32 next_pc = map_script_jump_if_player_z(R7);
+    R7 = next_pc;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -866,7 +873,7 @@ Next MapScriptCmd_jump_if_player_z_equals(void) {
 
 /* ── MapScriptCmd_jump_if_player_z_not_equal ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptSignedHalfword_result;
+typedef struct { u32 value, scriptPtr; } call_ReadMapScriptSignedHalfword_result;
 /* register form: generated wrapper: ReadMapScriptSignedHalfword has no typed C interface yet */
 static inline call_ReadMapScriptSignedHalfword_result call_ReadMapScriptSignedHalfword(u32 r6, u32 r7) {
     R6 = r6;
@@ -875,7 +882,7 @@ static inline call_ReadMapScriptSignedHalfword_result call_ReadMapScriptSignedHa
     return (call_ReadMapScriptSignedHalfword_result){ R4, R7 };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal;
+typedef struct { u32 value, offset; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_not_equal(u32 r6, u32 r7) {
     R6 = r6;
@@ -884,34 +891,43 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_eq
     return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal){ R4, R6 };
 }
 
+/* Layout of the script instruction: opcode byte, signed halfword Z cell,
+ * word jump target. */
+enum {
+    Z_OPERAND_OFFSET = 1,
+    TARGET_OPERAND_OFFSET = 3,
+    INSTRUCTION_SIZE = 7
+};
+
 /* MapScriptCmd_jump_if_player_z_not_equal: compares the player's Z (high half)
- * with a halfword from the script. If equal, skip 7 bytes past the operand;
- * otherwise jump to the word target that follows.
+ * with a halfword from the script. If equal, continue with the next
+ * instruction; otherwise jump to the target given in the script.
  * Returns the new script pointer. */
-static u32 map_script_jump_if_player_z_not_equal(Toolkit *toolkit, u32 scriptPtr) {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
-    u32 playerZ = (s32)playerObject->Z >> 16;
+static u32 map_script_jump_if_player_z_not_equal(u32 scriptPtr) {
+    GameState *gameState = eToolkit.GameStatePtr;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
+    s32 playerZ = player->Z;
+    u32 playerZCell = playerZ >> 16;
 
-    /* Read the halfword operand (size 1) and advance the script pointer. */
-    call_ReadMapScriptSignedHalfword_result operand =
-        call_ReadMapScriptSignedHalfword(1, scriptPtr);
-    scriptPtr = operand.r7;
+    call_ReadMapScriptSignedHalfword_result zOperand =
+        call_ReadMapScriptSignedHalfword(Z_OPERAND_OFFSET, scriptPtr);
+    scriptPtr = zOperand.scriptPtr;
 
-    if (playerZ == operand.r4) {
-        /* Equal: skip past the jump target. */
-        return scriptPtr + 7;
+    if (playerZCell == zOperand.value) {
+        /* Equal: skip past the whole instruction. */
+        return scriptPtr + INSTRUCTION_SIZE;
     }
 
-    /* Not equal: read the word jump target (size 3) and continue there. */
-    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal target = call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_not_equal(3, scriptPtr);
-    return target.r4;
+    /* Not equal: read the jump target and continue there. */
+    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal target =
+        call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_not_equal(TARGET_OPERAND_OFFSET, scriptPtr);
+    return target.value;
 }
 
 /* MapScriptCmd_jump_if_player_z_not_equal(r7 = script pointer, r10 = toolkit) -> r7
  * Flags: NZ from the final result of 1 (Z clear, N clear). */
 Next MapScriptCmd_jump_if_player_z_not_equal(void) {
-    R7 = map_script_jump_if_player_z_not_equal(G(Toolkit, R10), R7);
+    R7 = map_script_jump_if_player_z_not_equal(R7);
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -5608,51 +5624,55 @@ Next MapScriptSubCmd_free_ow_map_object(void) {
 
 /* ── MapScriptSubCmd_free_all_spawned_ow_map_objects ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_FreeOverworldMapObject_result;
+typedef struct { u32 result_word0, result_word1, result_word2; } call_FreeOverworldMapObject_result;
 /* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
-static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(u32 r5) {
-    R5 = r5;
+static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(u32 object) {
+    R5 = object;
     GUEST_CALL(FreeOverworldMapObject);
     return (call_FreeOverworldMapObject_result){ R1, R2, R3 };
 }
 
-/* Results of the free-all loop: r4 ends one past the last slot, r5 is the cutscene
- * state base (restored after each call), r7 is advanced by 2. */
+/* The script pointer steps past this sub-command, which is one halfword. */
+enum { SCRIPT_SUBCMD_BYTES = 2 };
+
+/* Results of the free-all loop: end_offset is the offset one past the last slot,
+ * script_pos is the script pointer stepped past this command. */
 typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r7;
+    u32 end_offset;
+    u32 script_pos;
 } FreeMapObjectsResult;
 
-/* Free every overworld map object pointer in the cutscene state at base. Each slot
- * from owMapObjectPtrs up to owMapObjectPtrsEnd is cleared and its object freed if non-null. */
-static FreeMapObjectsResult free_all_spawned_ow_map_objects(u32 base, u32 r7) {
+/* Free every overworld map object pointer in the cutscene state. Each slot from
+ * owMapObjectPtrs_44 to the end of the array is cleared and its object freed if non-null. */
+static FreeMapObjectsResult free_all_spawned_ow_map_objects(CutsceneState *state, u32 script_pos) {
     FreeMapObjectsResult res;
-    u32 slot = oCutsceneState_owMapObjectPtrs_44;
+    u32 *slots = (u32 *)state->owMapObjectPtrs_44;
+    u32 slot_count = sizeof(state->owMapObjectPtrs_44) / sizeof(u32);
+    u32 i;
 
-    do {
-        u32 object = LD32(base + slot);
+    for (i = 0; i < slot_count; i++) {
+        u32 object = slots[i];
         if (object != 0) {
-            ST32(base + slot, 0);
+            slots[i] = 0;
             call_FreeOverworldMapObject(object);
         }
-        slot += 4;
-    } while ((s32)slot <= (s32)(oCutsceneState_owMapObjectPtrsEnd_70 - 4));
+    }
 
-    res.r4 = slot;
-    res.r5 = base;
-    res.r7 = r7 + 2;
+    /* the offset one past the last slot: the start of the array plus its size */
+    res.end_offset = offsetof(CutsceneState, owMapObjectPtrs_44) + sizeof(state->owMapObjectPtrs_44);
+    res.script_pos = script_pos + SCRIPT_SUBCMD_BYTES;
     return res;
 }
 
 /* MapScriptSubCmd_free_all_spawned_ow_map_objects: r5 = cutscene state base, r7 = script pointer.
  * Returns with r0 = 1 and N/Z from that value (N=0, Z=0). */
 Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
-    FreeMapObjectsResult res = free_all_spawned_ow_map_objects(R5, R7);
+    u32 state_base = R5;
+    FreeMapObjectsResult res = free_all_spawned_ow_map_objects(G(CutsceneState, state_base), R7);
     R0 = 1;
-    R4 = res.r4;
-    R5 = res.r5;
-    R7 = res.r7;
+    R4 = res.end_offset;
+    R5 = state_base;
+    R7 = res.script_pos;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

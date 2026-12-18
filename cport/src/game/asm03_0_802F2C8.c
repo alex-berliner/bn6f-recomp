@@ -2870,7 +2870,7 @@ static inline u32 call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCou
     return R0;
 }
 
-typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result;
+typedef struct { u32 delta_x, delta_y, aux_a, aux_b, aux_c, aux_d, aux_e; } call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result;
 /* register form: generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 has no typed C interface yet */
 static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result call_battle_runTextboxUpdateAndSetStateBit1_8030F04(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -2883,7 +2883,7 @@ static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result call_ba
     return (call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result){ R0, R1, R4, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_battle_advanceCinematicCameraByTextboxCharCount_8031264;
+typedef struct { u32 pos_a, pos_b, pos_c; bool carry, overflow; } call_camera_moveByDelta_80310B0_result_battle_advanceCinematicCameraByTextboxCharCount_8031264;
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
 static inline call_camera_moveByDelta_80310B0_result_battle_advanceCinematicCameraByTextboxCharCount_8031264 call_camera_moveByDelta_80310B0_battle_advanceCinematicCameraByTextboxCharCount_8031264(u32 r0, u32 r1) {
     R0 = r0;
@@ -2892,52 +2892,64 @@ static inline call_camera_moveByDelta_80310B0_result_battle_advanceCinematicCame
     return (call_camera_moveByDelta_80310B0_result_battle_advanceCinematicCameraByTextboxCharCount_8031264){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Battle cinematic: nudges the camera by the textbox's character progress, then
- * sets the low two bits of r12 (a status word the caller reads).
- * r0, r1, r2 and r5 are restored to their entry values on return. */
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r12;
-} CinematicCameraRegs;
+/* Window extent passed to the textbox update in both the horizontal and vertical slots. */
+static const u32 TEXTBOX_WINDOW_SPAN = 0x20;
+/* Low two bits of the status word that the caller reads. */
+static const u32 CINEMATIC_STATUS_BITS = 3;
 
-static CinematicCameraRegs advance_cinematic_camera_by_textbox(u32 entry_r0, u32 entry_r1,
-                                                               u32 entry_r2, u32 entry_r5,
-                                                               u32 entry_r12) {
-    CinematicCameraRegs out;
+/* Battle cinematic: nudges the camera by the textbox's character progress, then
+ * sets the status bits of the status word (which the caller reads).
+ * The character count, the two saved arguments, the camera context and the
+ * status word are returned unchanged, apart from the status bits. */
+typedef struct {
+    u32 char_count;
+    u32 saved_arg1;
+    u32 saved_arg2;
+    u32 camera_pos_a;
+    u32 camera_context;
+    u32 status_word;
+} CinematicCameraResult;
+
+static CinematicCameraResult advance_cinematic_camera_by_textbox(u32 char_count, u32 saved_arg1,
+                                                                 u32 saved_arg2, u32 camera_context,
+                                                                 u32 status_word) {
+    CinematicCameraResult out;
 
     /* Textbox progress feeds the update; the first call's result is the textbox position. */
-    u32 cursor = call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCount_8031264(entry_r0, entry_r5);
+    u32 textbox_progress = call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCount_8031264(char_count, camera_context);
     call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result textbox =
-        call_battle_runTextboxUpdateAndSetStateBit1_8030F04(cursor, 0, 0x20, 0, 0x20, 1);
+        call_battle_runTextboxUpdateAndSetStateBit1_8030F04(textbox_progress, 0, TEXTBOX_WINDOW_SPAN, 0, TEXTBOX_WINDOW_SPAN, 1);
 
     /* Halve the horizontal delta, keeping the sign of the negated value. */
-    u32 dx = 0u - textbox.r0;
+    u32 dx = 0u - textbox.delta_x;
     dx = dx >> 1;
     dx = 0u - dx;
 
     /* Halve the vertical delta. */
-    u32 dy = textbox.r1 >> 1;
+    u32 dy = textbox.delta_y >> 1;
 
-    call_camera_moveByDelta_80310B0_result_battle_advanceCinematicCameraByTextboxCharCount_8031264 camera = call_camera_moveByDelta_80310B0_battle_advanceCinematicCameraByTextboxCharCount_8031264(dx, dy);
+    call_camera_moveByDelta_80310B0_result_battle_advanceCinematicCameraByTextboxCharCount_8031264 camera =
+        call_camera_moveByDelta_80310B0_battle_advanceCinematicCameraByTextboxCharCount_8031264(dx, dy);
 
-    /* Entry registers come back unchanged; r3 is the camera's output; set low bits of r12. */
-    out.r0 = entry_r0;
-    out.r1 = entry_r1;
-    out.r2 = entry_r2;
-    out.r3 = camera.r3;
-    out.r5 = entry_r5;
-    out.r12 = entry_r12 | 3u;
+    /* Inputs come back unchanged; the camera's first position word is the output; set the status bits. */
+    out.char_count = char_count;
+    out.saved_arg1 = saved_arg1;
+    out.saved_arg2 = saved_arg2;
+    out.camera_pos_a = camera.pos_a;
+    out.camera_context = camera_context;
+    out.status_word = status_word | CINEMATIC_STATUS_BITS;
     return out;
 }
 
 /* battle_advanceCinematicCameraByTextboxCharCount_8031264 (r0 r5 r12 lr -> r0 r1 r2 r3 r5 r12) */
 Next battle_advanceCinematicCameraByTextboxCharCount_8031264(void) {
-    CinematicCameraRegs res = advance_cinematic_camera_by_textbox(R0, R1, R2, R5, R12);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
-    R12 = res.r12;
+    CinematicCameraResult res = advance_cinematic_camera_by_textbox(R0, R1, R2, R5, R12);
+    R0 = res.char_count;
+    R1 = res.saved_arg1;
+    R2 = res.saved_arg2;
+    R3 = res.camera_pos_a;
+    R5 = res.camera_context;
+    R12 = res.status_word;
     RETURN_TO_CALLER();
 }
 

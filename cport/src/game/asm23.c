@@ -1180,7 +1180,7 @@ Next battle_tickChipLockoutLockoutAndAttack_8089B2E(void) {
 
 /* ── owPlayer_handleBeastSpawnTransition_8089B54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_owPlayer_handleBeastSpawnTransition_8089B54;
+typedef struct { u32 masked_flags; bool z, n; } call_chatbox_mask_eFlags2009F38_result_owPlayer_handleBeastSpawnTransition_8089B54;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_owPlayer_handleBeastSpawnTransition_8089B54 call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(u32 r0) {
     R0 = r0;
@@ -1196,7 +1196,7 @@ static inline call_battle_tickChipLockout_8089CB4_result_owPlayer_handleBeastSpa
     return (call_battle_tickChipLockout_8089CB4_result_owPlayer_handleBeastSpawnTransition_8089B54){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result_owPlayer_handleBeastSpawnTransition_8089B54;
+typedef struct { u32 scratch; } call_SetOWPlayerFacingDirection_result_owPlayer_handleBeastSpawnTransition_8089B54;
 /* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
 static inline call_SetOWPlayerFacingDirection_result_owPlayer_handleBeastSpawnTransition_8089B54 call_SetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54(u32 r0) {
     R0 = r0;
@@ -1216,7 +1216,7 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlay
     GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
 }
 
-typedef struct { u32 r1, r3, r5; } call_reqBBS_clearFlag_8140A0C_result;
+typedef struct { u32 scratch_first, scratch_second, work_address; } call_reqBBS_clearFlag_8140A0C_result;
 /* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
 static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C(void) {
     GUEST_CALL(reqBBS_clearFlag_8140A0C);
@@ -1234,32 +1234,30 @@ static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C
  * Does nothing when the spawn-hold flag is set or the chip lockout is active.
  * Otherwise it turns the player, plays the fixed animation, clears the BBS flag,
  * and marks the player's state byte as spawn-done. Always returns 1.
- * lockout_state is the address whose lockout status is checked (the original's r5). */
-static u32 owPlayer_handleBeastSpawnTransition(u32 lockout_state) {
+ * lockout_address and player_state refer to the same overworld player state:
+ * the former is handed to the lockout check, the latter is written here. */
+static u32 owPlayer_handleBeastSpawnTransition(u32 lockout_address, u8 *player_state) {
     /* Hold the spawn while the flag is set. */
     if (!call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(EVENT_FLAG_BEAST_SPAWN_HOLD).z)
         return 1;
 
     /* Hold the spawn while the chip lockout is active. */
-    if (call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawnTransition_8089B54(lockout_state).z)
+    if (call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawnTransition_8089B54(lockout_address).z)
         return 1;
 
     call_SetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54(FACING_DIRECTION_BEAST_SPAWN);
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_handleBeastSpawnTransition_8089B54(
         call_GetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54());
 
-    /* The returned address is the player's state byte. */
-    {
-        call_reqBBS_clearFlag_8140A0C_result bbs = call_reqBBS_clearFlag_8140A0C();
-        ST8(bbs.r5, OW_PLAYER_STATE_SPAWN_DONE);
-    }
+    call_reqBBS_clearFlag_8140A0C();
+    *player_state = OW_PLAYER_STATE_SPAWN_DONE;
 
     return 1;
 }
 
-/* owPlayer_handleBeastSpawnTransition_8089B54(r5 = lockout state) -> r0 = 1 */
+/* owPlayer_handleBeastSpawnTransition_8089B54(r5 = overworld player state) -> r0 = 1 */
 Next owPlayer_handleBeastSpawnTransition_8089B54(void) {
-    R0 = owPlayer_handleBeastSpawnTransition(R5);
+    R0 = owPlayer_handleBeastSpawnTransition(R5, G(u8, R5));
     RETURN_TO_CALLER();
 }
 

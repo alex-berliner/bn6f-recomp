@@ -1356,26 +1356,27 @@ Next battle_phaseBranchToAction(void) {
 }
 
 /* ── battle_commitMovePanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* generated wrapper of object_setCoordinatesFromPanels: it has no typed C interface yet, so it stays a
+ * register-form call. The caller writes R5 back from its own result, so the wrapper need not preserve it. */
 /* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battle_commitMovePanel(u32 r5) {
-    R5 = r5;
+static inline void call_object_setCoordinatesFromPanels_battle_commitMovePanel(u32 battleObject) {
+    R5 = battleObject;
     GUEST_CALL(object_setCoordinatesFromPanels);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_battle_commitMovePanel;
+typedef struct { u32 collision_a, sound_arg, collision_b, collision_c, collision_d; } call_object_updateCollisionPanels_result_battle_commitMovePanel;
 /* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_battle_commitMovePanel call_object_updateCollisionPanels_battle_commitMovePanel(u32 r5) {
-    R5 = r5;
+static inline call_object_updateCollisionPanels_result_battle_commitMovePanel call_object_updateCollisionPanels_battle_commitMovePanel(u32 battleObject) {
+    R5 = battleObject;
     GUEST_CALL(object_updateCollisionPanels);
     return (call_object_updateCollisionPanels_result_battle_commitMovePanel){ R1, R2, R3, R4, R6 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_commitMovePanel;
+typedef struct { u32 scratch_a, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f, scratch_g, scratch_h; bool carry, overflow; } call_PlaySoundEffect_result_battle_commitMovePanel;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_commitMovePanel call_PlaySoundEffect_battle_commitMovePanel(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
+static inline call_PlaySoundEffect_result_battle_commitMovePanel call_PlaySoundEffect_battle_commitMovePanel(u32 soundId, u32 soundArg) {
+    R0 = soundId;
+    R2 = soundArg;
     GUEST_CALL(PlaySoundEffect);
     return (call_PlaySoundEffect_result_battle_commitMovePanel){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -1384,32 +1385,37 @@ static inline call_PlaySoundEffect_result_battle_commitMovePanel call_PlaySoundE
 #define ACTION_AFTER_MOVE 8     /* CurAction entered once the move is committed */
 #define ANIM_COPY_NONE 0xFF     /* differs from any CurAnim, so the animation is reloaded */
 
+typedef struct { u32 object_addr; u32 result; } commit_move_panel_result;
+
 /* Move a battle object onto its future panel: update its position and collision,
  * reset its animation, play the movement sound and start the next action.
- * Returns 0, the value the original leaves in r0 (and sets N/Z from). */
-static u32 commit_move_panel(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * object_addr is the object's guest address, returned unchanged for the caller.
+ * result is 0, the value the caller returns and sets its flags from. */
+static commit_move_panel_result commit_move_panel(BattleObject *object, u32 object_addr) {
     u8 panel_x = object->FuturePanelX;
     u8 panel_y = object->FuturePanelY;
 
     object->PanelX = panel_x;
     object->PanelY = panel_y;
     call_object_setCoordinatesFromPanels_battle_commitMovePanel(object_addr);
-    call_object_updateCollisionPanels_result_battle_commitMovePanel collision = call_object_updateCollisionPanels_battle_commitMovePanel(object_addr);
+    call_object_updateCollisionPanels_result_battle_commitMovePanel collision =
+        call_object_updateCollisionPanels_battle_commitMovePanel(object_addr);
 
     object->CurAnim = 0;
     object->CurAnimCopy = ANIM_COPY_NONE;
-    /* r2 is still whatever the collision update left there */
-    call_PlaySoundEffect_battle_commitMovePanel(SOUND_PANEL_MOVE, collision.r2);
+    /* the sound argument is whatever the collision update returned */
+    call_PlaySoundEffect_battle_commitMovePanel(SOUND_PANEL_MOVE, collision.sound_arg);
 
     object->CurAction = ACTION_AFTER_MOVE;
     object->CurPhaseAndPhaseInitialized = 0;
-    return 0;
+    return (commit_move_panel_result){ object_addr, 0 };
 }
 
-/* battle_commitMovePanel(r5 = battle object) */
+/* battle_commitMovePanel: battle object address in R5 */
 Next battle_commitMovePanel(void) {
-    R0 = commit_move_panel(R5);
+    commit_move_panel_result done = commit_move_panel(G(BattleObject, R5), R5);
+    R5 = done.object_addr;
+    R0 = done.result;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7424,16 +7430,14 @@ Next battle_stateWaitThenDestroy(void) {
 
 /* ── battle_crackPanelObjectDestroy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_battle_crackPanelObjectDestroy;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_battle_crackPanelObjectDestroy call_object_getPanelParameters_battle_crackPanelObjectDestroy(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result_battle_crackPanelObjectDestroy){ R0, R2, R3 };
-}
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_object_crackPanel_result;
+/* Panel parameter bit: the panel can be cracked only when this bit is set. */
+enum { PANEL_FLAG_CRACKABLE = 0x10 };
+
+/* object_getPanelParameters: returns the status flags word of the panel at (panelX, panelY). */
+u32 get_panel_parameters(u32 object, u32 extra);
+
+typedef struct { u32 scratch2, scratch3, scratch4, scratch5, scratch6, scratch7, toolkit; } call_object_crackPanel_result;
 /* register form: generated wrapper: object_crackPanel has no typed C interface yet */
 static inline call_object_crackPanel_result call_object_crackPanel(u32 r0, u32 r1) {
     R0 = r0;
@@ -7442,7 +7446,7 @@ static inline call_object_crackPanel_result call_object_crackPanel(u32 r0, u32 r
     return (call_object_crackPanel_result){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_battle_crackPanelObjectDestroy;
+typedef struct { u32 scratch0, scratch1, scratch2, scratch3, object, scratch6, scratch7; bool zero, negative, carry, overflow; } call_object_genericDestroy_result_battle_crackPanelObjectDestroy;
 /* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
 static inline call_object_genericDestroy_result_battle_crackPanelObjectDestroy call_object_genericDestroy_battle_crackPanelObjectDestroy(u32 r5) {
     R5 = r5;
@@ -7451,16 +7455,16 @@ static inline call_object_genericDestroy_result_battle_crackPanelObjectDestroy c
 }
 
 /* Panel-cracking part of battle_crackPanelObjectDestroy.
- * The panel is cracked only when its parameters have bit 0x10 set,
- * Param1 is at least 2, and Param2 is nonzero. The object is then
- * destroyed in every case. */
-static void crack_panel_object_destroy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * The panel is cracked only when its parameters have PANEL_FLAG_CRACKABLE set,
+ * Param1 is at least BATTLE_OBJECT_PARAM1_PANEL_BREAK, and Param2 is nonzero.
+ * The object is then destroyed in every case. Returns the object address
+ * as the destroy routine leaves it. */
+static u32 crack_panel_object_destroy(BattleObject *object, u32 object_addr) {
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
-    u32 panelFlags = call_object_getPanelParameters_battle_crackPanelObjectDestroy(panelX, panelY).r0;
+    u32 panelFlags = get_panel_parameters(panelX, panelY);
 
-    if ((panelFlags & 0x10) != 0 &&
+    if ((panelFlags & PANEL_FLAG_CRACKABLE) != 0 &&
         object->Param1 >= BATTLE_OBJECT_PARAM1_PANEL_BREAK &&
         object->Param2 != 0) {
         panelX = object->PanelX;
@@ -7468,13 +7472,13 @@ static void crack_panel_object_destroy(u32 object_addr) {
         call_object_crackPanel(panelX, panelY);
     }
 
-    call_object_genericDestroy_battle_crackPanelObjectDestroy(object_addr);
+    return call_object_genericDestroy_battle_crackPanelObjectDestroy(object_addr).object;
 }
 
-/* battle_crackPanelObjectDestroy(r5 = object); r5, r7 and r10 are left
- * by the callees' wrappers, so nothing else is written here. */
+/* battle_crackPanelObjectDestroy(object = the object address): the object's
+ * address after destruction is written back as the result. */
 Next battle_crackPanelObjectDestroy(void) {
-    crack_panel_object_destroy(R5);
+    R5 = crack_panel_object_destroy(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -8533,7 +8537,10 @@ Next object_updateCollisionStateParam1Gated(void) {
 
 /* ── battle_advanceToAction4AfterDelay ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_advanceToAction4AfterDelay;
+typedef struct {
+    u32 sfxSlot, sfxParam, sfxStatus, sfxScratch4, sfxScratch5, sfxScratch6, sfxScratch7, sfxScratch10;
+    bool carry, overflow;
+} call_PlaySoundEffect_result_battle_advanceToAction4AfterDelay;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_battle_advanceToAction4AfterDelay call_PlaySoundEffect_battle_advanceToAction4AfterDelay(u32 r0, u32 r2) {
     R0 = r0;
@@ -8542,41 +8549,51 @@ static inline call_PlaySoundEffect_result_battle_advanceToAction4AfterDelay call
     return (call_PlaySoundEffect_result_battle_advanceToAction4AfterDelay){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* r0 and r1 as left behind, plus carry and overflow expressed as the operands of an
- * addition that produces them. */
+/* Sound effect and phase IDs used by this handler. The names describe their use here. */
+enum {
+    SFX_BATTLE_ACTION_START = 0xF7,
+    PHASE_ACTION4_HANDOFF = 4
+};
+
+/* Operands of an addition that sets the carry and overflow flags. */
+static const u32 U32_TOP_BIT = 0x80000000;
+static const u32 U32_ALL_BITS = 0xFFFFFFFF;
+static const u32 S32_MAX_POSITIVE = 0x7FFFFFFF;
+
+/* The two result values left in the output registers, plus carry and overflow
+ * expressed as the operands of an addition that produces them. */
 typedef struct {
-    u32 r0, r1;
+    u32 firstResult, secondResult;
     u32 addLhs, addRhs;
 } AdvanceResult_battle_advanceToAction4AfterDelay;
 
-static AdvanceResult_battle_advanceToAction4AfterDelay advance_result(u32 r0, u32 r1, bool carry, bool overflow) {
-    AdvanceResult_battle_advanceToAction4AfterDelay result = { r0, r1, 0, 0 };
+static AdvanceResult_battle_advanceToAction4AfterDelay advance_result(u32 firstResult, u32 secondResult, bool carry, bool overflow) {
+    AdvanceResult_battle_advanceToAction4AfterDelay result = { firstResult, secondResult, 0, 0 };
 
     if (carry && overflow) {
-        result.addLhs = 0x80000000;
-        result.addRhs = 0x80000000;
+        result.addLhs = U32_TOP_BIT;
+        result.addRhs = U32_TOP_BIT;
     } else if (carry) {
-        result.addLhs = 0xFFFFFFFF;
+        result.addLhs = U32_ALL_BITS;
         result.addRhs = 1;
     } else if (overflow) {
-        result.addLhs = 0x7FFFFFFF;
+        result.addLhs = S32_MAX_POSITIVE;
         result.addRhs = 1;
     }
     return result;
 }
 
-/* First frame: play sound 0xF7 and start a 5-frame delay.
+/* First frame: play the battle action sound and start a 5-frame delay.
  * Later frames: count the delay down, then switch the object to action 4. */
-static AdvanceResult_battle_advanceToAction4AfterDelay advance_to_action4_after_delay(u32 obj_addr, u32 r1, u32 r2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static AdvanceResult_battle_advanceToAction4AfterDelay advance_to_action4_after_delay(BattleObject *obj, u32 incomingValue, u32 soundParam) {
     if (obj->CurPhase == 0) {
-        u32 nextPhase = 4;
+        u32 nextPhase = PHASE_ACTION4_HANDOFF;
         obj->CurPhase = nextPhase;
-        call_PlaySoundEffect_result_battle_advanceToAction4AfterDelay sound = call_PlaySoundEffect_battle_advanceToAction4AfterDelay(0xF7, r2);
+        call_PlaySoundEffect_result_battle_advanceToAction4AfterDelay sound = call_PlaySoundEffect_battle_advanceToAction4AfterDelay(SFX_BATTLE_ACTION_START, soundParam);
         obj->Timer = BATTLE_OBJECT_TIMER_FIVE_FRAME_DELAY;
-        /* r1 still holds the new phase after the sound call; carry and overflow are
-         * whatever that call left */
-        return advance_result(5, nextPhase, sound.c, sound.v);
+        /* The second result is the new phase; carry and overflow are
+         * whatever the sound call left. */
+        return advance_result(BATTLE_OBJECT_TIMER_FIVE_FRAME_DELAY, nextPhase, sound.carry, sound.overflow);
     }
 
     u32 oldTimer = obj->Timer;
@@ -8585,20 +8602,20 @@ static AdvanceResult_battle_advanceToAction4AfterDelay advance_to_action4_after_
     obj->Timer = timer;
 
     if ((s32)timer > 0)
-        return advance_result(timer, r1, carry, false);
+        return advance_result(timer, incomingValue, carry, false);
 
     obj->CurAction = CUR_ACTION_WAIT_ANIM;
     obj->CurPhaseAndPhaseInitialized = 0;
-    return advance_result(0, r1, carry, false);
+    return advance_result(0, incomingValue, carry, false);
 }
 
-/* battle_advanceToAction4AfterDelay(r5 = battle object, r2 = passed to the sound call) */
+/* battle_advanceToAction4AfterDelay(R5 = battle object, R2 = passed to the sound call) */
 Next battle_advanceToAction4AfterDelay(void) {
-    AdvanceResult_battle_advanceToAction4AfterDelay result = advance_to_action4_after_delay(R5, R1, R2);
-    R0 = result.r0;
-    R1 = result.r1;
+    AdvanceResult_battle_advanceToAction4AfterDelay result = advance_to_action4_after_delay(G(BattleObject, R5), R1, R2);
+    R0 = result.firstResult;
+    R1 = result.secondResult;
     SET_FLAGS_ADD(result.addLhs, result.addRhs); /* establishes C and V */
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.firstResult);
     RETURN_TO_CALLER();
 }
 
@@ -23006,7 +23023,7 @@ Next battleObject_resolveCollisionHit(void) {
 
 /* ── battle_actPlaySoundThenExit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_actPlaySoundThenExit;
+typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g, out_h; bool z, n, c, v; } call_PlaySoundEffect_result_battle_actPlaySoundThenExit;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_battle_actPlaySoundThenExit call_PlaySoundEffect_battle_actPlaySoundThenExit(u32 r0, u32 r2) {
     R0 = r0;
@@ -23018,12 +23035,15 @@ static inline call_PlaySoundEffect_result_battle_actPlaySoundThenExit call_PlayS
 #define SOUND_ACTION_START 0xB7
 #define PHASE_WAITING      4
 #define ACTION_AFTER_WAIT_battle_actPlaySoundThenExit  4
+#define SIGN_BIT_32        0x80000000u
+#define MAX_POSITIVE_32    0x7FFFFFFFu
+#define ALL_BITS_32        0xFFFFFFFFu
 
-/* What the routine leaves for its caller: r0, r1 and the condition flags.
+/* What the routine leaves for its caller: the return value, the passed-through value and the condition flags.
  * The flags are given as operands: add_a + add_b yields C and V, nz_value yields N and Z. */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 return_value;
+    u32 passthrough_value;
     u32 add_a;
     u32 add_b;
     u32 nz_value;
@@ -23036,40 +23056,40 @@ static call_PlaySoundEffect_result_battle_actPlaySoundThenExit play_action_sound
     return call_PlaySoundEffect_battle_actPlaySoundThenExit(SOUND_ACTION_START, r2);
 }
 
-/* Battle object action: play a sound, wait Param2 frames, then switch to action 4.
- * r1 is returned unchanged unless the sound is played this tick. */
-static PlaySoundThenExitResult play_sound_then_exit(u32 obj_addr, u32 r1, u32 r2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+/* Battle object action: play a sound, wait the start value frames, then switch to action 4.
+ * The passed-through value is returned unchanged unless the sound is played this tick. */
+static PlaySoundThenExitResult play_sound_then_exit(BattleObject *obj, u32 incoming_value, u32 sound_arg) {
     PlaySoundThenExitResult result;
     u32 timer;
 
     if (obj->CurPhase == 0) {
         /* first tick: play the sound and start the countdown */
         obj->CurPhase = PHASE_WAITING;
-        call_PlaySoundEffect_result_battle_actPlaySoundThenExit sound = play_action_sound(PHASE_WAITING, r2);
+        call_PlaySoundEffect_result_battle_actPlaySoundThenExit sound = play_action_sound(PHASE_WAITING, sound_arg);
 
-        result.r0 = obj->Param2;
-        obj->Timer = result.r0;
+        u32 start_timer = obj->Param2;
+        obj->Timer = start_timer;
+        result.return_value = start_timer;
 
-        /* r1 and the flags stay as PlaySoundEffect left them */
-        result.r1 = sound.r1;
-        result.add_a = sound.v ? (sound.c ? 0x80000000u : 0x7FFFFFFFu)
-                               : (sound.c ? 0xFFFFFFFFu : 0u);
-        result.add_b = sound.v ? (sound.c ? 0x80000000u : 1u)
+        /* the passed-through value and the flags stay as the sound call left them */
+        result.passthrough_value = sound.out_a;
+        result.add_a = sound.v ? (sound.c ? SIGN_BIT_32 : MAX_POSITIVE_32)
+                               : (sound.c ? ALL_BITS_32 : 0u);
+        result.add_b = sound.v ? (sound.c ? SIGN_BIT_32 : 1u)
                                : (sound.c ? 1u : 0u);
-        result.nz_value = sound.z ? 0u : (sound.n ? 0x80000000u : 1u);
+        result.nz_value = sound.z ? 0u : (sound.n ? SIGN_BIT_32 : 1u);
         return result;
     }
 
-    result.r1 = r1;
+    result.passthrough_value = incoming_value;
     timer = obj->Timer;
     obj->Timer = timer - 1;
 
     if (timer != 0) {
         /* still counting down: flags of timer - 1 (carry set, no overflow) */
-        result.r0 = timer - 1;
+        result.return_value = timer - 1;
         result.add_a = timer;
-        result.add_b = 0xFFFFFFFFu;
+        result.add_b = ALL_BITS_32;
         result.nz_value = timer - 1;
         return result;
     }
@@ -23077,18 +23097,18 @@ static PlaySoundThenExitResult play_sound_then_exit(u32 obj_addr, u32 r1, u32 r2
     /* countdown expired: move on to the next action and reset the phase */
     obj->CurAction = ACTION_AFTER_WAIT_battle_actPlaySoundThenExit;
     obj->CurPhaseAndPhaseInitialized = 0;
-    result.r0 = 0;
+    result.return_value = 0;
     result.add_a = 0;     /* carry and overflow clear */
     result.add_b = 0;
     result.nz_value = 0;
     return result;
 }
 
-/* battle_actPlaySoundThenExit(r5 = battle object, r2 = passed to PlaySoundEffect) */
+/* battle_actPlaySoundThenExit(battle object = R5, sound argument = R2) */
 Next battle_actPlaySoundThenExit(void) {
-    PlaySoundThenExitResult result = play_sound_then_exit(R5, R1, R2);
-    R0 = result.r0;
-    R1 = result.r1;
+    PlaySoundThenExitResult result = play_sound_then_exit(G(BattleObject, R5), R1, R2);
+    R0 = result.return_value;
+    R1 = result.passthrough_value;
     SET_FLAGS_ADD(result.add_a, result.add_b);
     SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
@@ -30867,7 +30887,7 @@ Next object_destroyStep_80CE782(void) {
 
 /* ── battleObject_stepXVelocityOrDestroy_80CE7C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool c, v; } call_object_isCurrentPanelValid_result_sub_80CE7C4;
+typedef struct { u32 is_valid; bool c, v; } call_object_isCurrentPanelValid_result_sub_80CE7C4;
 /* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
 static inline call_object_isCurrentPanelValid_result_sub_80CE7C4 call_object_isCurrentPanelValid_sub_80CE7C4(u32 r5) {
     R5 = r5;
@@ -30883,7 +30903,7 @@ static inline call_object_clearCollisionRegion_result_sub_80CE7C4 call_object_cl
     return (call_object_clearCollisionRegion_result_sub_80CE7C4){ R1 };
 }
 
-typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_sub_80CE7C4;
+typedef struct { u32 object_addr, scratch; } call_object_setPanelsFromCoordinates_result_sub_80CE7C4;
 /* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
 static inline call_object_setPanelsFromCoordinates_result_sub_80CE7C4 call_object_setPanelsFromCoordinates_sub_80CE7C4(u32 r5) {
     R5 = r5;
@@ -30901,26 +30921,27 @@ static inline call_object_updateCollisionPanels_result_sub_80CE7C4 call_object_u
 
 /* Step a battle object along its X velocity while it stands on a valid panel.
  * Otherwise clear its collision region and mark it for destruction.
- * The callees leave r1 (and r5) as the original does, so nothing is returned. */
-static void battle_object_step_or_destroy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    if (call_object_isCurrentPanelValid_sub_80CE7C4(object_addr).r0 == 0) {
+ * Returns the object address the caller continues with. */
+static u32 battle_object_step_or_destroy(BattleObject *object, u32 object_addr) {
+    if (!call_object_isCurrentPanelValid_sub_80CE7C4(object_addr).is_valid) {
         call_object_clearCollisionRegion_sub_80CE7C4(object_addr);
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         object->CurAction = CUR_ACTION_ENTER;
-        return;
+        return object_addr;
     }
 
-    u32 new_x = LD32(object_addr + oBattleObject_X) + object->XVelocity;
-    ST32(object_addr + oBattleObject_X, new_x);
+    /* The X position moves as a full 32-bit word starting at the X member,
+     * which the header types as only 16 bits wide. */
+    *(u32 *)&object->X += object->XVelocity;
 
-    u32 object_after_panels = call_object_setPanelsFromCoordinates_sub_80CE7C4(object_addr).r5;
-    call_object_updateCollisionPanels_sub_80CE7C4(object_after_panels);
+    u32 moved_object_addr = call_object_setPanelsFromCoordinates_sub_80CE7C4(object_addr).object_addr;
+    call_object_updateCollisionPanels_sub_80CE7C4(moved_object_addr);
+    return moved_object_addr;
 }
 
-/* battleObject_stepXVelocityOrDestroy_80CE7C4(r5 = battle object) -> r1, r5 (set by the callees) */
+/* battleObject_stepXVelocityOrDestroy_80CE7C4(r5 = battle object) -> r1 (set by the callees), r5 */
 Next battleObject_stepXVelocityOrDestroy_80CE7C4(void) {
-    battle_object_step_or_destroy(R5);
+    R5 = battle_object_step_or_destroy(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -65892,11 +65913,15 @@ Next object_collisionUpdateTick(void) {
 
 /* ── battle_playSfxAndDelayStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_playSfxAndDelayStep;
+typedef struct {
+    /* PlaySoundEffect's returned registers; this caller does not read them */
+    u32 sfxStatus, sfxChannel, sfxSlot, sfxVolume, sfxPan, sfxPitch, sfxParamA, sfxParamB;
+    bool carry, overflow;
+} call_PlaySoundEffect_result_battle_playSfxAndDelayStep;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_playSfxAndDelayStep call_PlaySoundEffect_battle_playSfxAndDelayStep(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
+static inline call_PlaySoundEffect_result_battle_playSfxAndDelayStep call_PlaySoundEffect_battle_playSfxAndDelayStep(u32 soundId, u32 soundArg) {
+    R0 = soundId;
+    R2 = soundArg;
     GUEST_CALL(PlaySoundEffect);
     return (call_PlaySoundEffect_result_battle_playSfxAndDelayStep){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -65909,13 +65934,12 @@ enum {
 };
 
 /* Play a sound effect once, wait for the timer to run out, then advance the
- * battle object to its next action. r2 is only forwarded to PlaySoundEffect. */
-static void play_sfx_and_delay_step(u32 object_addr, u32 r2) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * battle object to its next action. soundArg is only forwarded to PlaySoundEffect. */
+static void play_sfx_and_delay_step(BattleObject *object, u32 soundArg) {
     if (object->CurPhase == 0) {
         /* first tick: play the sound and start the delay */
         object->CurPhase = SFX_DELAY_STEP_PHASE_WAIT;
-        call_PlaySoundEffect_battle_playSfxAndDelayStep(SFX_DELAY_STEP_SOUND, r2);
+        call_PlaySoundEffect_battle_playSfxAndDelayStep(SFX_DELAY_STEP_SOUND, soundArg);
         object->Timer = SFX_DELAY_STEP_TICKS;
         return;
     }
@@ -65932,7 +65956,7 @@ static void play_sfx_and_delay_step(u32 object_addr, u32 r2) {
 
 /* battle_playSfxAndDelayStep(r5 = battle object, r2 = passed to PlaySoundEffect) */
 Next battle_playSfxAndDelayStep(void) {
-    play_sfx_and_delay_step(R5, R2);
+    play_sfx_and_delay_step(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
