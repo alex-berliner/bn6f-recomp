@@ -57,16 +57,19 @@ def test_global_read_and_write():
     ST32(A_eToolkit + oToolkit_RenderInfoPtr, v);
     return LD32(A_eToolkit + oToolkit_RenderInfoPtr);
 }""")
-    assert "eToolkit.RenderInfoPtr = v;" in out
-    assert "return eToolkit.RenderInfoPtr;" in out
-    assert "LD32" not in out and "ST32" not in out
+    # RenderInfoPtr is a typed pointer field (`RenderInfo *`) since the pointer pass: a u32 parameter stored into it is
+    # left for struct_sig (docs/PROCESS.md, "store: u32 parameter"), and the read is the pointer as a number
+    assert "ST32(A_eToolkit + oToolkit_RenderInfoPtr, v);" in out
+    assert "return (u32)(uintptr_t)eToolkit.RenderInfoPtr;" in out
+    assert "LD32" not in out
 
 
 def test_pointer_field_chain():
     out = body("""static u32 f(void) {
     return LD8(LD32(A_eToolkit + oToolkit_GameStatePtr) + oGameState_MapGroup);
 }""")
-    assert "G(GameState, eToolkit.GameStatePtr)->MapGroup" in out
+    assert "eToolkit.GameStatePtr->MapGroup" in out      # GameStatePtr is a typed pointer field: no G() cast
+    assert "G(" not in out
 
 
 def test_local_becomes_typed_pointer():
@@ -77,7 +80,7 @@ def test_local_becomes_typed_pointer():
     call_x(gs);
     return a + b;
 }""")
-    assert "GameState *gs = G(GameState, eToolkit.GameStatePtr);" in out
+    assert "GameState *gs = eToolkit.GameStatePtr;" in out    # a typed pointer field needs no G() cast
     assert "u32 a = gs->MapGroup;" in out
     assert "call_x((u32)(uintptr_t)gs);" in out
 
