@@ -82,7 +82,7 @@ def test_header_round_trip(tmp_path):
     sh = [dt.Shape("byte_2001802", 0x02001802, "scalar", "", "u8", None, False),
           dt.Shape("off_80F2EE8", 0x080F2EE8, "jump table", "", "u32", 6, True)]
     f = tmp_path / "d.h"
-    f.write_text(dt.render(sh))
+    f.write_text(dt.render(sh, tmp_path / "none.h"))   # no earlier header: every shape is written
     got = dt.declared(f)
     assert got["byte_2001802"].shape == "scalar" and not got["byte_2001802"].const and got["byte_2001802"].count is None
     assert got["off_80F2EE8"].shape == "jump table" and got["off_80F2EE8"].const and got["off_80F2EE8"].count == 6
@@ -112,3 +112,16 @@ def test_tidy_comments_drops_stale_reasons():
     assert "LD32 because" not in out and "no typed global" not in out
     assert "    return byte_813C640[i];\n}" in out           # an emptied trailing comment keeps the line break
     assert "/* register form: the original's push/pop is preserved, so the LD32 stays: kept */" in out
+
+
+def test_a_declared_label_keeps_its_line(tmp_path):
+    """Installed C reads a declared label as t[i]: a rescan that sees it differently (or not at all) keeps the old line."""
+    old = tmp_path / "old.h"
+    old.write_text(dt.render([dt.Shape("eSaveWorkBuffer", 0x020067C0, "array", "", "u32", 32, False)], tmp_path / "none.h"))
+    text = dt.render([dt.Shape("eSaveWorkBuffer", 0x020067C0, "scalar", "", "u32", None, False),
+                      dt.Shape("byte_2001802", 0x02001802, "scalar", "", "u8", None, False)], old)
+    f = tmp_path / "new.h"
+    f.write_text(text)
+    got = dt.declared(f)
+    assert got["eSaveWorkBuffer"].shape == "array" and got["eSaveWorkBuffer"].count == 32
+    assert got["byte_2001802"].shape == "scalar"

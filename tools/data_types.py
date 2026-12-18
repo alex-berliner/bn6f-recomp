@@ -367,10 +367,17 @@ def declaration(sh: Shape) -> str:
     return f"#define {sh.label} {body}   /* 0x{sh.address:08X} {note} */"
 
 
-def render(decl: list[Shape]) -> str:
-    lines = [HEADER_TOP.rstrip("\n"), ""]
-    for sh in sorted(decl, key=lambda s: s.address):
-        lines.append(declaration(sh))
+def render(decl: list[Shape], path: Path = HEADER) -> str:
+    """The header: every line of PATH's header as it is (a declared label keeps its shape: installed C reads it as
+    `label[i]` or `label`, and the scan of the rewritten C may judge it differently or not see it at all), then a line
+    per new shape to declare."""
+    rows, have = [], set()
+    if path.exists():           # a declared label keeps its line: installed C uses it in that shape (t[i] or t)
+        for m in DECL.finditer(path.read_text()):
+            rows.append((int(m[5], 16), m[0]))
+            have.add(m[1])
+    rows += [(sh.address, declaration(sh)) for sh in decl if sh.label not in have]
+    lines = [HEADER_TOP.rstrip("\n"), ""] + [line for _, line in sorted(rows)]
     return "\n".join(lines) + "\n"
 
 
@@ -627,6 +634,20 @@ def cmd_show(a: argparse.Namespace) -> None:
     print(f"{len(mine)} accesses:")
     for x in mine[:12]:
         print(f"  {x.source}:{x.line}: {x.code}{'  (feeds a call)' if x.feeds else ''}")
+
+
+def identifiers() -> dict[str, str]:
+    """Every identifier the port's C sources and headers use outside comments (this header excepted) -> the first file
+    it is in. A label macro with such a name would rewrite that identifier, so a new label of that name is refused."""
+    out: dict[str, str] = {}
+    files = sorted((ROOT / "cport" / "src").rglob("*.c")) + sorted((ROOT / "cport" / "include").glob("*.h"))
+    for f in files:
+        if f.resolve() == HEADER.resolve():
+            continue
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.read_text(errors="replace"), flags=re.S)
+        for tok in set(re.findall(r"\b[A-Za-z_]\w*\b", text)):
+            out.setdefault(tok, str(f.relative_to(ROOT)))
+    return out
 
 
 def decide(attempts: bool = True) -> tuple[dict[str, Shape], list[Shape]]:
