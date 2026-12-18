@@ -423,26 +423,32 @@ Next textScript_resetBuffers(void) {
 }
 
 /* ── sub_813BA80 ── */
+/* Unit counts for the two toolkit buffers, in the units CopyWords takes. */
+enum {
+    TEXT_SCRIPT_BLOCK_UNITS = 0x40,
+    NAVI_CUST_TABLE_UNITS = 0x188,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyWords_result_sub_813BA80;
+typedef struct { u32 control_out, aux_out; } call_CopyWords_result_sub_813BA80;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_sub_813BA80 call_CopyWords_sub_813BA80(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_CopyWords_result_sub_813BA80 call_CopyWords_sub_813BA80(u32 src_addr, u32 dst_addr, u32 control) {
+    R0 = src_addr;
+    R1 = dst_addr;
+    R2 = control;
     GUEST_CALL(CopyWords);
     return (call_CopyWords_result_sub_813BA80){ R2, R3 };
 }
 
-/* Refills the two toolkit-owned buffers: the 0x40-unit text script block,
- * then the 0x188-unit table. Each destination pointer is read from the toolkit
- * just before its copy, as the original does. */
+/* Refills the two toolkit-owned buffers: the text script block,
+ * then the navi customizer table. Each destination is read from the
+ * toolkit just before its copy, as the original does. */
 void refill_text_script_buffers(void) {
-    u32 text_dest = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
-    call_CopyWords_sub_813BA80(A_eTextScript201BA00, text_dest, 0x40);
+    u32 text_dest = eToolkit.Unk200414c_Ptr;
+    call_CopyWords_sub_813BA80(A_eTextScript201BA00, text_dest, TEXT_SCRIPT_BLOCK_UNITS);
 
-    u32 table_dest = LD32(A_eToolkit + oToolkit_Unk2004190_Ptr);
-    call_CopyWords_sub_813BA80(A_byte_201BA40, table_dest, 0x188);
+    u32 table_dest = eToolkit.Unk2004190_Ptr;
+    call_CopyWords_sub_813BA80(A_byte_201BA40, table_dest, NAVI_CUST_TABLE_UNITS);
 }
 
 /* sub_813BA80: no arguments, no results. */
@@ -479,25 +485,31 @@ Next sub_813BAA8(void) {
 }
 
 /* ── t4_loadToolkitSceneBuffers ── */
+/* Copy lengths for the two toolkit scene buffers. */
+enum {
+    SCENE_BUFFER_A_COPY_LENGTH = 0x40,   /* first buffer copy size (0x40 words) */
+    SCENE_BUFFER_B_COPY_LENGTH = 0x188   /* second buffer copy size (bytes) */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c; } call_CopyWords_result_t4_loadToolkitSceneBuffers;
+typedef struct { u32 source_end, control_after, scratch; bool carry; } call_CopyWords_result_t4_loadToolkitSceneBuffers;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_t4_loadToolkitSceneBuffers call_CopyWords_t4_loadToolkitSceneBuffers(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_CopyWords_result_t4_loadToolkitSceneBuffers call_CopyWords_t4_loadToolkitSceneBuffers(u32 dest, u32 source, u32 count) {
+    R0 = dest;
+    R1 = source;
+    R2 = count;
     GUEST_CALL(CopyWords);
     return (call_CopyWords_result_t4_loadToolkitSceneBuffers){ R1, R2, R3, CARRY_FLAG() };
 }
 
 /* Copies the two toolkit scene buffers from the toolkit's saved source pointers
- * into their fixed work areas (0x40 words, then 0x188 bytes). */
+ * into their fixed work areas. */
 void load_toolkit_scene_buffers(void) {
-    u32 first_source = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
-    call_CopyWords_t4_loadToolkitSceneBuffers(A_byte_201BC40, first_source, 0x40);
+    u32 first_source = eToolkit.Unk200414c_Ptr;
+    call_CopyWords_t4_loadToolkitSceneBuffers(A_byte_201BC40, first_source, SCENE_BUFFER_A_COPY_LENGTH);
 
-    u32 second_source = LD32(A_eToolkit + oToolkit_Unk2004190_Ptr);
-    call_CopyWords_t4_loadToolkitSceneBuffers(A_byte_201BC80, second_source, 0x188);
+    u32 second_source = eToolkit.Unk2004190_Ptr;
+    call_CopyWords_t4_loadToolkitSceneBuffers(A_byte_201BC80, second_source, SCENE_BUFFER_B_COPY_LENGTH);
 }
 
 /* t4_loadToolkitSceneBuffers: no inputs or outputs; the original leaves r3 preserved. */

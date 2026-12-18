@@ -17537,8 +17537,11 @@ Next snakearmAI_attack0xa_0x8_8114612(void) {
 }
 
 /* ── snakearmAI_highlightPanelIfSomeCondition_8114694 ── */
+/* Number of panels the snake arm highlights in a row, starting at its own panel. */
+enum { SNAKEARM_HIGHLIGHT_PANELS = 3 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_snakearmAI_highlightPanelIfSomeCondition_8114694;
+typedef struct { u32 direction; } call_object_getFrontDirection_result_snakearmAI_highlightPanelIfSomeCondition_8114694;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_snakearmAI_highlightPanelIfSomeCondition_8114694 call_object_getFrontDirection_snakearmAI_highlightPanelIfSomeCondition_8114694(u32 r5) {
     R5 = r5;
@@ -17546,7 +17549,9 @@ static inline call_object_getFrontDirection_result_snakearmAI_highlightPanelIfSo
     return (call_object_getFrontDirection_result_snakearmAI_highlightPanelIfSomeCondition_8114694){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_highlightPanelIfSomeCondition_8109660_result_snakearmAI_highlightPanelIfSomeCondition_8114694;
+/* result0..result3: values the highlight routine leaves in its first four registers;
+ * spare4..spare7: values it leaves in the rest. The caller uses none of them. */
+typedef struct { u32 result0, result1, result2, result3, spare4, spare5, spare6, spare7; } call_highlightPanelIfSomeCondition_8109660_result_snakearmAI_highlightPanelIfSomeCondition_8114694;
 /* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
 static inline call_highlightPanelIfSomeCondition_8109660_result_snakearmAI_highlightPanelIfSomeCondition_8114694 call_highlightPanelIfSomeCondition_8109660_snakearmAI_highlightPanelIfSomeCondition_8114694(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -17557,25 +17562,27 @@ static inline call_highlightPanelIfSomeCondition_8109660_result_snakearmAI_highl
     return (call_highlightPanelIfSomeCondition_8109660_result_snakearmAI_highlightPanelIfSomeCondition_8114694){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-/* Highlight the three panels in a line starting at the object's panel, stepping by the
+/* Highlight the snake arm's panel and the panels in a row ahead of it, stepping by the
  * object's facing direction. Each panel's X is offset by the direction times the step index,
- * and the highlight flag combines the object's alliance with its direction flip. */
-static void highlight_snakearm_panels(u32 object) {
-    u32 frontDirection = call_object_getFrontDirection_snakearmAI_highlightPanelIfSomeCondition_8114694(object).r0;
-    u32 panelX = LD8(object + oBattleObject_PanelX);
-    u32 panelY = LD8(object + oBattleObject_PanelY);
-    u32 flipMask = LD8(object + oBattleObject_Alliance) ^ LD8(object + oBattleObject_DirectionFlip);
+ * and the highlight flag combines the object's alliance with its direction flip.
+ * objectAddress is the object's guest address, which the front-direction routine takes. */
+static void highlight_snakearm_panels(BattleObject *object, u32 objectAddress) {
+    u32 frontDirection = call_object_getFrontDirection_snakearmAI_highlightPanelIfSomeCondition_8114694(objectAddress).direction;
+    u32 panelX = object->PanelX;
+    u32 panelY = object->PanelY;
+    u32 flipMask = object->Alliance ^ object->DirectionFlip;
 
-    for (u32 step = 0; step < 3; step++) {
+    for (u32 step = 0; step < SNAKEARM_HIGHLIGHT_PANELS; step++) {
         u32 column = panelX + frontDirection * step;
         call_highlightPanelIfSomeCondition_8109660_snakearmAI_highlightPanelIfSomeCondition_8114694(column, panelY, 1, flipMask);
     }
 }
 
-/* snakearmAI_highlightPanelIfSomeCondition_8114694: r5 = object. Outputs r1 r3 are left
- * by the last highlight call, so the adapter does not write them. */
+/* snakearmAI_highlightPanelIfSomeCondition_8114694: the object is passed as a battle object
+ * and as its guest address. Outputs r1 r3 are left by the last highlight call, so the
+ * adapter does not write them. */
 Next snakearmAI_highlightPanelIfSomeCondition_8114694(void) {
-    highlight_snakearm_panels(R5);
+    highlight_snakearm_panels(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -18992,35 +18999,38 @@ Next snakearmAI_spawnCollisionRegionIfPanelTest_8115028(void) {
 
 /* ── snakearmAI_spawnCollisionRegion_811504C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_spawnCollisionRegion_result_snakearmAI_spawnCollisionRegion_811504C;
+typedef struct { u32 spawned, extra1, extra2, extra3; bool z, n, c, v; } call_object_spawnCollisionRegion_result_snakearmAI_spawnCollisionRegion_811504C;
 /* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
-static inline call_object_spawnCollisionRegion_result_snakearmAI_spawnCollisionRegion_811504C call_object_spawnCollisionRegion_snakearmAI_spawnCollisionRegion_811504C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+static inline call_object_spawnCollisionRegion_result_snakearmAI_spawnCollisionRegion_811504C call_object_spawnCollisionRegion_snakearmAI_spawnCollisionRegion_811504C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7) {
+    R0 = arg0;
+    R1 = arg1;
+    R2 = arg2;
+    R3 = arg3;
+    R4 = arg4;
+    R5 = arg5;
+    R6 = arg6;
+    R7 = arg7;
     GUEST_CALL(object_spawnCollisionRegion);
     return (call_object_spawnCollisionRegion_result_snakearmAI_spawnCollisionRegion_811504C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Spawn SnakeArm's collision region with its base and extra damage packed together. */
-static void snakearm_spawn_collision_region(u32 x, u32 y, u32 object, u32 attackVars) {
-    u32 damage = LD16(attackVars + oAIAttackVars_Damage);
-    u32 extraDamage = LD16(attackVars + oAIAttackVars_ExtraDamage);
-    u32 packedDamage = damage | (extraDamage << 16);
-    u8 initFlag = LD8(attackVars + oAIAttackVars_InitFlag);
+/* Packed color bytes that object_spawnCollisionRegion stores in the region's extra vars. */
+static const u32 COLLISION_REGION_COLOR_BYTES = 0x0605FF01;
 
-    call_object_spawnCollisionRegion_snakearmAI_spawnCollisionRegion_811504C(x, y, initFlag, 0, 0x0605FF01,
-                                     object, packedDamage, 0);
+/* Spawn SnakeArm's collision region with its base and extra damage packed together. */
+static void snakearm_spawn_collision_region(u32 panelX, u32 panelY, u32 templateObject, AIAttackVars *attackVars) {
+    u32 damage = attackVars->Damage;
+    u32 extraDamage = attackVars->ExtraDamage;
+    u32 packedDamage = damage | (extraDamage << 16);
+    u8 initFlag = attackVars->InitFlag;
+
+    call_object_spawnCollisionRegion_snakearmAI_spawnCollisionRegion_811504C(panelX, panelY, initFlag, 0, COLLISION_REGION_COLOR_BYTES,
+                                     templateObject, packedDamage, 0);
 }
 
 Next snakearmAI_spawnCollisionRegion_811504C(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    snakearm_spawn_collision_region(R0, R1, R5, R7);
+    snakearm_spawn_collision_region(R0, R1, R5, G(AIAttackVars, R7));
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -27036,7 +27046,7 @@ static inline void call_sub_8118104(u32 entry) {
     update_submenu_entry_state(entry);
 }
 
-typedef struct { u32 r5, r10, r11; } call_submenu_renderEntryText_result;
+typedef struct { u32 row_address, toolkit_address, render_leftover; } call_submenu_renderEntryText_result;
 /* register form: generated wrapper: submenu_renderEntryText has no typed C interface yet */
 static inline call_submenu_renderEntryText_result call_submenu_renderEntryText(u32 r5) {
     R5 = r5;
@@ -27044,7 +27054,7 @@ static inline call_submenu_renderEntryText_result call_submenu_renderEntryText(u
     return (call_submenu_renderEntryText_result){ R5, R10, R11 };
 }
 
-typedef struct { u32 r5; } call_submenu_applySpriteParamForRow_result;
+typedef struct { u32 row_address; } call_submenu_applySpriteParamForRow_result;
 /* register form: generated wrapper: submenu_applySpriteParamForRow has no typed C interface yet */
 static inline call_submenu_applySpriteParamForRow_result call_submenu_applySpriteParamForRow(u32 r5) {
     R5 = r5;
@@ -27052,7 +27062,7 @@ static inline call_submenu_applySpriteParamForRow_result call_submenu_applySprit
     return (call_submenu_applySpriteParamForRow_result){ R5 };
 }
 
-typedef struct { u32 r5; } call_battleObject_setBeastOutPhaseAndSprite_81182A4_result_sub_8117F9C;
+typedef struct { u32 row_address; } call_battleObject_setBeastOutPhaseAndSprite_81182A4_result_sub_8117F9C;
 /* register form: generated wrapper: battleObject_setBeastOutPhaseAndSprite_81182A4 has no typed C interface yet */
 static inline call_battleObject_setBeastOutPhaseAndSprite_81182A4_result_sub_8117F9C call_battleObject_setBeastOutPhaseAndSprite_81182A4_sub_8117F9C(u32 r5) {
     R5 = r5;
@@ -27060,49 +27070,36 @@ static inline call_battleObject_setBeastOutPhaseAndSprite_81182A4_result_sub_811
     return (call_battleObject_setBeastOutPhaseAndSprite_81182A4_result_sub_8117F9C){ R5 };
 }
 
-/* Register results of the submenu refresh: the outputs the adapter writes back. */
-typedef struct {
-    u32 r5;
-    u32 r10;
-    u32 r11;
-} SubmenuRegs;
+enum {
+    ROW_PHASE_MARKED = 4,     /* phase given to a row that was idle */
+    ROW_ACTION_REFRESHED = 4  /* action given to a row once it has been redrawn */
+};
 
-/* Refresh one submenu row whose state byte is at +0xA.
- * If the row is idle (state 0), mark it as state 4 and stop.
- * Otherwise run the row refresh chain, then set the row's phase byte (+0x9) to 4
- * and clear the state byte (+0xA). r10 and r11 are left unchanged on the idle path. */
-static SubmenuRegs refresh_menu_row_state(u32 row, u32 r10, u32 r11) {
-    SubmenuRegs out = { row, r10, r11 };
-
-    if (LD8(row + 0xA) == 0) {
-        ST8(row + 0xA, 4);
-        return out;
+/* Refresh one submenu row.
+ * An idle row (phase 0) is only marked. Otherwise the row is updated and redrawn,
+ * given its new action, and its phase is reset to idle.
+ * `row_address` and `row` refer to the same object; the refresh calls keep it,
+ * so `row` stays valid after them. Returns the row's address. */
+static u32 refresh_menu_row_state(u32 row_address, BattleObject *row) {
+    if (row->CurPhase == 0) {
+        row->CurPhase = ROW_PHASE_MARKED;
+        return row_address;
     }
 
-    call_sub_8118104(row);
+    call_sub_8118104(row_address);
+    row_address = call_submenu_renderEntryText(row_address).row_address;
+    row_address = call_submenu_applySpriteParamForRow(row_address).row_address;
+    row_address = call_battleObject_setBeastOutPhaseAndSprite_81182A4_sub_8117F9C(row_address).row_address;
 
-    /* renderEntryText also yields r10 and r11 for the caller */
-    call_submenu_renderEntryText_result entry = call_submenu_renderEntryText(row);
-    out.r10 = entry.r10;
-    out.r11 = entry.r11;
-    row = entry.r5;
+    row->CurAction = ROW_ACTION_REFRESHED;
+    row->CurPhase = 0;
 
-    row = call_submenu_applySpriteParamForRow(row).r5;
-    row = call_battleObject_setBeastOutPhaseAndSprite_81182A4_sub_8117F9C(row).r5;
-
-    ST8(row + 0x9, 4);
-    ST8(row + 0xA, 0);
-
-    out.r5 = row;
-    return out;
+    return row_address;
 }
 
 /* submenu_refreshRowState_8117F9C(r5, r10, lr) -> r5, r10, r11 */
 Next submenu_refreshRowState_8117F9C(void) {
-    SubmenuRegs regs = refresh_menu_row_state(R5, R10, R11);
-    R5 = regs.r5;
-    R10 = regs.r10;
-    R11 = regs.r11;
+    R5 = refresh_menu_row_state(R5, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

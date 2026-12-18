@@ -9942,7 +9942,7 @@ Next navicust_getCellProgramId(void) {
 
 /* ── navicust_drawLabelText_8135F34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_8135F34;
+typedef struct { u32 text_left_a, text_left_b, text_left_c, text_left_d, text_left_e, text_left_f, text_left_g; } call_renderTextGfx_8045F8C_result_sub_8135F34;
 /* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
 static inline call_renderTextGfx_8045F8C_result_sub_8135F34 call_renderTextGfx_8045F8C_sub_8135F34(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -9957,7 +9957,7 @@ static inline call_renderTextGfx_8045F8C_result_sub_8135F34 call_renderTextGfx_8
     return (call_renderTextGfx_8045F8C_result_sub_8135F34){ R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_sub_8135F34;
+typedef struct { u32 copy_left_a, copy_left_b, copy_left_value, copy_left_c; bool z, n, c, v; } call_CopyBackgroundTiles_result_sub_8135F34;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_sub_8135F34 call_CopyBackgroundTiles_sub_8135F34(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -9971,21 +9971,34 @@ static inline call_CopyBackgroundTiles_result_sub_8135F34 call_CopyBackgroundTil
 }
 
 /* Renders the Navi Customizer text string `text_id` into the GFX buffer, then
- * copies its 32x32 tile block onto the background map. */
-static void draw_navi_customizer_text(u32 text_id) {
+ * copies its tile block onto the background map. Returns the value the tile copy
+ * leaves behind for the caller. */
+static u32 draw_navi_customizer_text(u32 text_id) {
+    enum {
+        LABEL_TILES_VRAM = 0x600B800,  /* VRAM destination of the rendered glyphs */
+        LABEL_WIDTH_TILES = 10,
+        LABEL_TEXT_LINES = 3,
+        LABEL_HEIGHT_TILES = 6,
+        LABEL_MAP_X = 0x12,
+        LABEL_MAP_Y = 0xD,
+        LABEL_BG_BLOCK = 3
+    };
+
     call_renderTextGfx_8045F8C_sub_8135F34(A_eNaviCustomizerGfxBuffer, text_id, A_byte_201B200,
-                               0x600B800, 10, 3, A_textFontGlyphTiles_86A5D60, 0);
-    call_CopyBackgroundTiles_sub_8135F34(0x12, 0xD, 3, A_byte_813565C, 10, 6);
+                               LABEL_TILES_VRAM, LABEL_WIDTH_TILES, LABEL_TEXT_LINES,
+                               A_textFontGlyphTiles_86A5D60, 0);
+    return call_CopyBackgroundTiles_sub_8135F34(LABEL_MAP_X, LABEL_MAP_Y, LABEL_BG_BLOCK, A_byte_813565C,
+                                                LABEL_WIDTH_TILES, LABEL_HEIGHT_TILES).copy_left_value;
 }
 
-/* navicust_drawLabelText_8135F34(r0 = text_id) -> (nothing; r2 r5 r8-r12 are left by the callees) */
+/* navicust_drawLabelText_8135F34(r0 = text_id) -> r2 (r5 r8-r12 are left by the callees) */
 Next navicust_drawLabelText_8135F34(void) {
     /* register form: the original pushes r4-r7 on entry and pops them back before
      * returning, but the callee wrappers leave their own values in these registers.
      * C has no way to restore a register the callee clobbered, so save the entry
      * values here and write them back. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    draw_navi_customizer_text(R0);
+    R2 = draw_navi_customizer_text(R0);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

@@ -81931,7 +81931,11 @@ static inline void call_object_setCoordinatesFromPanels_aiAttack_moveToTargetPan
     GUEST_CALL(object_setCoordinatesFromPanels);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_aiAttack_moveToTargetPanelStep_81075E8;
+/* Collision update outputs; this part only reads the carry and overflow flags. */
+typedef struct {
+    u32 resultA, resultB, resultC, resultD, resultE;
+    bool carry, overflow;
+} call_object_updateCollisionPanels_result_aiAttack_moveToTargetPanelStep_81075E8;
 /* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
 static inline call_object_updateCollisionPanels_result_aiAttack_moveToTargetPanelStep_81075E8 call_object_updateCollisionPanels_aiAttack_moveToTargetPanelStep_81075E8(u32 r5) {
     R5 = r5;
@@ -81942,10 +81946,13 @@ static inline call_object_updateCollisionPanels_result_aiAttack_moveToTargetPane
 /* aiAttack_moveToTargetPanelStep_81075E8
  *
  * Counts down the attack's step timer. When the timer is still running, returns
- * with the new timer value in r0 and the flags of the subtraction. Once it runs
+ * with the new timer value and the flags of the subtraction. Once it runs
  * out, snaps the battle object onto the target panel, updates its collision
- * panels, and restarts the timer with the hit element set to 0x1C.
+ * panels, and restarts the timer with the hit element set to the panel-move step.
  */
+
+/* Bit 31 of a 32-bit value, the sign bit of an s32. */
+#define S32_SIGN_BIT_aiAttack_moveToTargetPanelStep_81075E8 0x80000000u
 
 /* Operands for SET_FLAGS_CMP(a, b), which reproduces the N, Z, C, V the original leaves. */
 typedef struct {
@@ -81954,7 +81961,7 @@ typedef struct {
 } CmpOperands_aiAttack_moveToTargetPanelStep_81075E8;
 
 typedef struct {
-    u32 r0;           /* value left in r0 */
+    u32 resultValue;   /* new timer value, or the hit element once the timer has run out */
     CmpOperands_aiAttack_moveToTargetPanelStep_81075E8 cmp;  /* flags the original's last flag-setting instruction leaves */
 } AiStepResult_aiAttack_moveToTargetPanelStep_81075E8;
 
@@ -81963,56 +81970,61 @@ typedef struct {
 static CmpOperands_aiAttack_moveToTargetPanelStep_81075E8 cmp_operands_for_clear_nz(bool c, bool v) {
     CmpOperands_aiAttack_moveToTargetPanelStep_81075E8 ops;
     if (v) {
-        ops.a = 0x80000000u;   /* -2^31 - 1 overflows: V=1, and C=1 */
+        ops.a = S32_SIGN_BIT_aiAttack_moveToTargetPanelStep_81075E8;          /* -2^31 - 1 overflows: V=1, and C=1 */
         ops.b = 1;
     } else if (c) {
-        ops.a = 1;             /* 1 - 0: C=1, V=0 */
+        ops.a = 1;                     /* 1 - 0: C=1, V=0 */
         ops.b = 0;
     } else {
-        ops.a = 0;             /* 0 - 0x80000001 = 0x7FFFFFFF: C=0, V=0 */
-        ops.b = 0x80000001u;
+        ops.a = 0;                     /* 0 - (2^31 + 1) = 0x7FFFFFFF: C=0, V=0 */
+        ops.b = S32_SIGN_BIT_aiAttack_moveToTargetPanelStep_81075E8 + 1;
     }
     return ops;
 }
 
-static AiStepResult_aiAttack_moveToTargetPanelStep_81075E8 move_to_target_panel_step(u32 battleObject, u32 attackVars) {
-    AiStepResult_aiAttack_moveToTargetPanelStep_81075E8 res;
+/* battleObjectAddr is the object's guest address, which the collision and
+ * position wrappers take; battleObject and attackVars are the same memory. */
+static AiStepResult_aiAttack_moveToTargetPanelStep_81075E8 move_to_target_panel_step(u32 battleObjectAddr, BattleObject *battleObject, AIAttackVars *attackVars) {
+    AiStepResult_aiAttack_moveToTargetPanelStep_81075E8 result;
 
     /* Count the step timer down; keep going while it is still above zero. */
-    u16 timer = LD16(attackVars + oAIAttackVars_StepTimer);
-    s32 remaining = (s32)timer - 1;
-    ST16(attackVars + oAIAttackVars_StepTimer, (u16)remaining);
+    u16 timer = attackVars->StepTimer;
+    s32 remaining = timer - 1;
+    attackVars->StepTimer = remaining;
     if (remaining > 0) {
-        res.r0 = (u32)remaining;
-        res.cmp.a = timer;     /* same flags as SUBS timer, 1 */
-        res.cmp.b = 1;
-        return res;
+        result.resultValue = remaining;
+        result.cmp.a = timer;     /* same flags as SUBS timer, 1 */
+        result.cmp.b = 1;
+        return result;
     }
 
     /* Timer expired: move the object onto the target panel. */
-    ST8(battleObject + oBattleObject_CurAnim, 3);
-    u8 panelX = LD8(attackVars + oAIAttackVars_TargetPanelX);
-    u8 panelY = LD8(attackVars + oAIAttackVars_TargetPanelY);
-    ST8(battleObject + oBattleObject_PanelX, panelX);
-    ST8(battleObject + oBattleObject_PanelY, panelY);
-    call_object_setCoordinatesFromPanels_aiAttack_moveToTargetPanelStep_81075E8(battleObject);
+    battleObject->CurAnim = CUR_ANIM_ANIM_WAIT;
+    u8 targetPanelX = attackVars->TargetPanelX;
+    u8 targetPanelY = attackVars->TargetPanelY;
+    battleObject->PanelX = targetPanelX;
+    battleObject->PanelY = targetPanelY;
+    call_object_setCoordinatesFromPanels_aiAttack_moveToTargetPanelStep_81075E8(battleObjectAddr);
     call_object_updateCollisionPanels_result_aiAttack_moveToTargetPanelStep_81075E8 collision =
-        call_object_updateCollisionPanels_aiAttack_moveToTargetPanelStep_81075E8(battleObject);
+        call_object_updateCollisionPanels_aiAttack_moveToTargetPanelStep_81075E8(battleObjectAddr);
 
-    /* Restart the timer and set the hit element. */
-    ST16(attackVars + oAIAttackVars_StepTimer, 3);
-    ST16(attackVars + oAIAttackVars_HitElement, 0x1C);
+    /* Restart the timer and set the hit element. The original stores 16 bits
+     * at the hit element, so the byte after it (AttackElement) is cleared too. */
+    attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
+    attackVars->HitElement = AI_ATTACK_STEP_PANEL_MOVE;
+    attackVars->AttackElement = 0;
 
     /* MOVS leaves C and V alone, so they still come from the collision update. */
-    res.r0 = 0x1C;
-    res.cmp = cmp_operands_for_clear_nz(collision.c, collision.v);
-    return res;
+    result.resultValue = AI_ATTACK_STEP_PANEL_MOVE;
+    result.cmp = cmp_operands_for_clear_nz(collision.carry, collision.overflow);
+    return result;
 }
 
-/* aiAttack_moveToTargetPanelStep_81075E8(r5 = battle object, r7 = attack vars) */
+/* aiAttack_moveToTargetPanelStep_81075E8(battle object, attack vars) */
 Next aiAttack_moveToTargetPanelStep_81075E8(void) {
-    AiStepResult_aiAttack_moveToTargetPanelStep_81075E8 res = move_to_target_panel_step(R5, R7);
-    R0 = res.r0;
+    AiStepResult_aiAttack_moveToTargetPanelStep_81075E8 res =
+        move_to_target_panel_step(R5, G(BattleObject, R5), G(AIAttackVars, R7));
+    R0 = res.resultValue;
     SET_FLAGS_CMP(res.cmp.a, res.cmp.b);
     RETURN_TO_CALLER();
 }
@@ -88586,7 +88598,7 @@ Next ai_dashAttackChargeTick(void) {
 
 /* ── ai_spawnDashEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFlip_result_ai_spawnDashEffect;
+typedef struct { u32 facing; } call_object_getFlip_result_ai_spawnDashEffect;
 /* register form: generated wrapper: object_getFlip has no typed C interface yet */
 static inline call_object_getFlip_result_ai_spawnDashEffect call_object_getFlip_ai_spawnDashEffect(u32 r5) {
     R5 = r5;
@@ -88594,7 +88606,7 @@ static inline call_object_getFlip_result_ai_spawnDashEffect call_object_getFlip_
     return (call_object_getFlip_result_ai_spawnDashEffect){ R0 };
 }
 
-typedef struct { u32 r3, r5; } call_spawnIllusionObject_80E33FA_result_ai_spawnDashEffect;
+typedef struct { u32 attr, parent; } call_spawnIllusionObject_80E33FA_result_ai_spawnDashEffect;
 /* register form: generated wrapper: spawnIllusionObject_80E33FA has no typed C interface yet */
 static inline call_spawnIllusionObject_80E33FA_result_ai_spawnDashEffect call_spawnIllusionObject_80E33FA_ai_spawnDashEffect(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R1 = r1;
@@ -88610,39 +88622,41 @@ static inline call_spawnIllusionObject_80E33FA_result_ai_spawnDashEffect call_sp
 
 /* ai_spawnDashEffect: spawn the dash illusion at the object's position.
  * The attribute word is the object's facing in bits 24-31, OR'd with 0x404.
- * r4, r6 and r7 are returned to the caller unchanged, as the original's push/pop does. */
+ * The caller's values that the spawn call overwrites are handed back unchanged. */
 
 #define DASH_EFFECT_ATTR_LOW   0x404u
-#define DASH_EFFECT_PARAM_R6   0x83E0u
-#define DASH_EFFECT_PARAM_R7   0x1010014u
+#define DASH_EFFECT_PARAM_A    0x83E0u
+#define DASH_EFFECT_PARAM_B    0x1010014u
 
 typedef struct {
-    u32 r4;
-    u32 r6;
-    u32 r7;
-} DashEffectSavedRegs;
+    u32 attr;
+    u32 param_a;
+    u32 param_b;
+} DashEffectCallerValues;
 
-static DashEffectSavedRegs spawn_dash_effect(u32 obj, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+static DashEffectCallerValues spawn_dash_effect(u32 obj_addr, BattleObject *obj,
+                                                u32 caller_attr, u32 caller_param_a, u32 caller_param_b) {
     /* Facing decides the effect's direction, stored in the top byte. */
-    u32 facing = call_object_getFlip_ai_spawnDashEffect(obj).r0;
+    u32 facing = call_object_getFlip_ai_spawnDashEffect(obj_addr).facing;
     u32 attr = (facing << 24) | DASH_EFFECT_ATTR_LOW;
 
-    u32 x = LD32(obj + oBattleObject_X);
-    u32 y = LD32(obj + oBattleObject_Y);
-    u32 z = LD32(obj + oBattleObject_Z);
+    /* Each position is read as a full 32-bit word, wider than the 16-bit member. */
+    u32 x = *(u32 *)&obj->X;
+    u32 y = *(u32 *)&obj->Y;
+    u32 z = *(u32 *)&obj->Z;
 
-    call_spawnIllusionObject_80E33FA_ai_spawnDashEffect(x, y, z, attr, obj,
-                                     DASH_EFFECT_PARAM_R6, DASH_EFFECT_PARAM_R7);
+    call_spawnIllusionObject_80E33FA_ai_spawnDashEffect(x, y, z, attr, obj_addr,
+                                                        DASH_EFFECT_PARAM_A, DASH_EFFECT_PARAM_B);
 
-    DashEffectSavedRegs saved = { entry_r4, entry_r6, entry_r7 };
-    return saved;
+    DashEffectCallerValues kept = { caller_attr, caller_param_a, caller_param_b };
+    return kept;
 }
 
 Next ai_spawnDashEffect(void) {
-    DashEffectSavedRegs kept = spawn_dash_effect(R5, R4, R6, R7);
-    R4 = kept.r4;
-    R6 = kept.r6;
-    R7 = kept.r7;
+    DashEffectCallerValues kept = spawn_dash_effect(R5, G(BattleObject, R5), R4, R6, R7);
+    R4 = kept.attr;
+    R6 = kept.param_a;
+    R7 = kept.param_b;
     RETURN_TO_CALLER();
 }
 

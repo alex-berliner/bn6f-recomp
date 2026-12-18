@@ -3527,7 +3527,7 @@ Next chatbox_startCurNaviScript_80419B4(void) {
 
 /* ── chatbox_processScriptEntry_80419D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r6, r7; } call_shop_checkUniqueItemLocked_8048C24_result;
+typedef struct { u32 locked, scratch_a, scratch_b, scratch_c, scratch_d; } call_shop_checkUniqueItemLocked_8048C24_result;
 /* register form: generated wrapper: shop_checkUniqueItemLocked_8048C24 has no typed C interface yet */
 static inline call_shop_checkUniqueItemLocked_8048C24_result call_shop_checkUniqueItemLocked_8048C24(u32 r0) {
     R0 = r0;
@@ -3535,7 +3535,7 @@ static inline call_shop_checkUniqueItemLocked_8048C24_result call_shop_checkUniq
     return (call_shop_checkUniqueItemLocked_8048C24_result){ R0, R2, R3, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_processScriptEntry_80419D0;
+typedef struct { u32 scratch_a, scratch_b, scratch_c, script_cursor; bool carry, overflow; } call_chatbox_config_80408D0_result_chatbox_processScriptEntry_80419D0;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
 static inline call_chatbox_config_80408D0_result_chatbox_processScriptEntry_80419D0 call_chatbox_config_80408D0_chatbox_processScriptEntry_80419D0(u32 r1, u32 r5) {
     R1 = r1;
@@ -3544,31 +3544,37 @@ static inline call_chatbox_config_80408D0_result_chatbox_processScriptEntry_8041
     return (call_chatbox_config_80408D0_result_chatbox_processScriptEntry_80419D0){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Script entry layout (5 bytes): [+2] kind byte, [+3] or [+4] script ID (+4 when kind is 0), 0xFF = empty. */
-#define CHATBOX_ENTRY_KIND_OFFSET 2
-#define CHATBOX_ENTRY_SIZE_chatbox_processScriptEntry_80419D0        5
-#define CHATBOX_SCRIPT_NONE       0xFF
+/* Script entry layout (5 bytes): [+2] kind byte, [+3] or [+4] script ID (+4 when kind is not locked), 0xFF = empty. */
+enum {
+    CHATBOX_ENTRY_KIND_OFFSET = 2,
+    CHATBOX_ENTRY_LOCKED_SCRIPT_OFFSET = 3,
+    CHATBOX_ENTRY_DEFAULT_SCRIPT_OFFSET = 4,
+    CHATBOX_ENTRY_SIZE_chatbox_processScriptEntry_80419D0 = 5,
+    CHATBOX_SCRIPT_NONE = 0xFF
+};
 
-/* Handles one script entry at `entry`. `arg5` is passed through to chatbox_config.
- * Returns the entry pointer to continue from: the callee's result if a script
- * was started, otherwise the next entry (entry + 5). */
-static u32 chatbox_process_script_entry(u32 entry, u32 arg5) {
-    u8 kind = LD8(entry + CHATBOX_ENTRY_KIND_OFFSET);
-    u32 kind_result = call_shop_checkUniqueItemLocked_8048C24(kind).r0;
+/* Handles one script entry: `entry` is its bytes, `entry_addr` its address in game memory.
+ * `config_arg` is passed through to chatbox_config.
+ * Returns the entry address to continue from: the callee's result if a script
+ * was started, otherwise the next entry. */
+static u32 chatbox_process_script_entry(u32 entry_addr, const u8 *entry, u32 config_arg) {
+    u8 kind = entry[CHATBOX_ENTRY_KIND_OFFSET];
+    bool item_locked = call_shop_checkUniqueItemLocked_8048C24(kind).locked != 0;
 
-    /* The script ID sits at +3 when the kind check is nonzero, otherwise at +4. */
-    u32 script_id_offset = (kind_result != 0) ? 3 : 4;
-    u8 script_id = LD8(entry + script_id_offset);
+    /* A locked unique item selects the alternate script ID. */
+    u32 script_id_offset = item_locked ? CHATBOX_ENTRY_LOCKED_SCRIPT_OFFSET
+                                       : CHATBOX_ENTRY_DEFAULT_SCRIPT_OFFSET;
+    u8 script_id = entry[script_id_offset];
 
     if (script_id == CHATBOX_SCRIPT_NONE)
-        return entry + CHATBOX_ENTRY_SIZE_chatbox_processScriptEntry_80419D0;
+        return entry_addr + CHATBOX_ENTRY_SIZE_chatbox_processScriptEntry_80419D0;
 
-    return call_chatbox_config_80408D0_chatbox_processScriptEntry_80419D0(script_id, arg5).r4;
+    return call_chatbox_config_80408D0_chatbox_processScriptEntry_80419D0(script_id, config_arg).script_cursor;
 }
 
 /* chatbox_processScriptEntry_80419D0: r4 = entry pointer, r5 = argument. Returns r0 = 1. */
 Next chatbox_processScriptEntry_80419D0(void) {
-    R4 = chatbox_process_script_entry(R4, R5);
+    R4 = chatbox_process_script_entry(R4, G(u8, R4), R5);
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -4356,66 +4362,81 @@ Next chatbox_cmd_playerFixedAnim_8041EE8(void) {
 
 /* ── chatbox_scriptWaitPlayerFrameStep_8041F1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
-static inline void call_chatbox_setflags_3e_chatbox_scriptWaitPlayerFrameStep_8041F1C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+
+/* chatbox_setflags_3e: sets bits in the chatbox's 16-bit flag word. It has no
+ * typed C interface yet, so this is its one register-form call. The value the
+ * callee leaves behind is overwritten by the sprite call below before the
+ * script step returns, so nothing from it is passed on. */
+/* register form: chatbox_setflags_3e has no typed C interface yet */
+static inline void chatbox_setflags_3e_for_wait(u32 flags_mask, u32 preserved_arg) {
+    R0 = flags_mask;
+    R5 = preserved_arg;
     GUEST_CALL(chatbox_setflags_3e);
 }
 
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result;
+typedef struct {
+    u32 attr_byte;      /* frame attribute byte; bit 7 marks the player step reached */
+    u32 flip_disable;   /* flip-disable flag of the current frame */
+    u32 tile_index;     /* tile index of the current frame */
+    bool c, v;
+} call_sprite_getFrameParameters_result;
+
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
-    R5 = r5;
+static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(sprite_getFrameParameters);
     return (call_sprite_getFrameParameters_result){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* chatbox_scriptWaitPlayerFrameStep_8041F1C (0x08041F1C):
- * Waits for a player-frame step. Sets the flags mask, then checks bit 7 of the
- * overworld player's current frame parameters. If the bit is set, the script
- * pointer advances past the 2-byte wait command and the step returns 1; otherwise
- * the script stays put and returns 0. r5 is preserved. */
+ * Waits for a player-frame step. Sets the chatbox flags mask, then checks bit 7
+ * of the overworld player's current frame attribute byte. If the bit is set, the
+ * script pointer advances past the 2-byte wait command and the step returns 1;
+ * otherwise the script stays put and returns 0. The preserved argument is
+ * returned unchanged. */
+
+#define FRAME_STEP_DONE_BIT  0x80  /* frame attribute bit 7: player step reached */
+#define WAIT_CMD_BYTES       2     /* size of the wait command in the script */
 
 typedef struct {
-    u32 r0;   /* 1 when the wait is satisfied, else 0 */
-    u32 r4;   /* script pointer, advanced by 2 when satisfied */
-    u32 r5;   /* preserved: the caller's r5 on entry */
+    u32 wait_done;          /* 1 when the wait is satisfied, else 0 */
+    u32 next_script_ptr;    /* script pointer, advanced past the wait command when satisfied */
+    u32 preserved_arg;      /* the argument passed in, returned unchanged */
 } wait_player_step_result;
 
-static wait_player_step_result chatbox_wait_player_frame_step(u32 script_ptr, u32 saved_r5, u32 toolkit) {
+static wait_player_step_result chatbox_wait_player_frame_step(u32 script_ptr, u32 preserved_arg) {
     wait_player_step_result res;
-    u32 game_state;
-    u32 player_object;
-    u32 frame_params;
+    GameState *state;
+    OWPlayerObject *player_object;
+    call_sprite_getFrameParameters_result frame;
 
     /* Set the chatbox flags mask (FLAGS_3E_UNK_0001). */
-    call_chatbox_setflags_3e_chatbox_scriptWaitPlayerFrameStep_8041F1C(FLAGS_3E_UNK_0001, saved_r5);
+    chatbox_setflags_3e_for_wait(FLAGS_3E_UNK_0001, preserved_arg);
 
-    /* Find the overworld player object and read its frame parameters. */
-    game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    frame_params = call_sprite_getFrameParameters(player_object).r0;
+    /* Find the overworld player object and read its current frame parameters. */
+    state = eToolkit.GameStatePtr;
+    player_object = state->OverworldPlayerObjectPtr;
+    frame = call_sprite_getFrameParameters((u32)(uintptr_t)player_object);
 
-    res.r5 = saved_r5;
-    if (frame_params & 0x80) {
+    res.preserved_arg = preserved_arg;
+    if (frame.attr_byte & FRAME_STEP_DONE_BIT) {
         /* Player frame step reached: move past the wait command. */
-        res.r4 = script_ptr + 2;
-        res.r0 = 1;
+        res.next_script_ptr = script_ptr + WAIT_CMD_BYTES;
+        res.wait_done = 1;
     } else {
-        res.r4 = script_ptr;
-        res.r0 = 0;
+        res.next_script_ptr = script_ptr;
+        res.wait_done = 0;
     }
     return res;
 }
 
-/* chatbox_scriptWaitPlayerFrameStep_8041F1C: r4 = script pointer, r5 preserved, r10 = toolkit.
- * Returns r0 = 1 if the wait is done (r4 advanced), else 0. */
+/* Adapter: script pointer in, wait result out. Returns 1 if the wait is done
+ * (script pointer advanced), else 0. */
 Next chatbox_scriptWaitPlayerFrameStep_8041F1C(void) {
-    wait_player_step_result res = chatbox_wait_player_frame_step(R4, R5, R10);
-    R0 = res.r0;
-    R4 = res.r4;
-    R5 = res.r5;
+    wait_player_step_result res = chatbox_wait_player_frame_step(R4, R5);
+    R0 = res.wait_done;
+    R4 = res.next_script_ptr;
+    R5 = res.preserved_arg;
     RETURN_TO_CALLER();
 }
 
@@ -5418,7 +5439,7 @@ Next chatbox_80424E0(void) {
 
 /* ── chatbox_804252C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r4, r5, r6, r10; bool v; } call_PlaySoundEffect_result_chatbox_804252C;
+typedef struct { u32 leftover_a, leftover_b, leftover_c, leftover_d, leftover_e, leftover_f; bool overflow; } call_PlaySoundEffect_result_chatbox_804252C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_chatbox_804252C call_PlaySoundEffect_chatbox_804252C(u32 r0, u32 r2) {
     R0 = r0;
@@ -5427,14 +5448,14 @@ static inline call_PlaySoundEffect_result_chatbox_804252C call_PlaySoundEffect_c
     return (call_PlaySoundEffect_result_chatbox_804252C){ R1, R2, R4, R5, R6, R10, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+typedef struct { u32 navi, game_state; } call_GetCurPETNavi_result;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
+typedef struct { u32 cur_hp, leftover_a, leftover_b, leftover_c, leftover_d, leftover_e; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
 /* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
 static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0) {
     R0 = r0;
@@ -5448,28 +5469,33 @@ static inline void call_pet_clampNaviStatToCap_80010EC(u32 navi, u32 value) {
     cap_navi_stat_and_store(navi, value);
 }
 
+/* Layout of the "add HP" chatbox command in the text script. */
+enum {
+    HP_COMMAND_AMOUNT_LOW = 2,      /* low byte of the HP amount */
+    HP_COMMAND_AMOUNT_HIGH = 3,     /* high byte of the HP amount */
+    HP_COMMAND_SIZE = 4             /* length of the whole command in bytes */
+};
+
 /* What the command leaves behind for the script interpreter. */
 struct HpCommandResult {
-    u32 next_script;    /* script pointer, advanced past this 4-byte command */
     u32 navi;           /* current PET navi */
     u32 hp_amount;      /* HP amount read from the command */
 };
 
 /* Chatbox command: play a sound and add the command's 16-bit HP amount to the
  * current PET navi's HP, passing the sum through the stat cap routine.
- * script[2..3] holds the amount, little-endian. */
-static void chatbox_add_navi_hp(u32 script, u32 sound_arg, struct HpCommandResult *result) {
+ * The amount is stored little-endian in the script. */
+static void chatbox_add_navi_hp(const u8 *script, u32 sound_arg, struct HpCommandResult *result) {
     call_PlaySoundEffect_chatbox_804252C(SOUND_UNK_8A, sound_arg);
 
-    u32 amount_low = LD8(script + 2);
-    u32 amount_high = LD8(script + 3);
+    u32 amount_low = script[HP_COMMAND_AMOUNT_LOW];
+    u32 amount_high = script[HP_COMMAND_AMOUNT_HIGH];
     u32 amount = amount_low | (amount_high << 8);
 
-    u32 navi = call_GetCurPETNavi().r0;
-    u32 hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi).r0;
-    call_pet_clampNaviStatToCap_80010EC(navi, hp + amount);
+    u32 navi = call_GetCurPETNavi().navi;
+    u32 current_hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi).cur_hp;
+    call_pet_clampNaviStatToCap_80010EC(navi, current_hp + amount);
 
-    result->next_script = script + 4;
     result->navi = navi;
     result->hp_amount = amount;
 }
@@ -5477,9 +5503,10 @@ static void chatbox_add_navi_hp(u32 script, u32 sound_arg, struct HpCommandResul
 /* chatbox_804252C(r2 = sound argument, r4 = script pointer) -> r0 = 0, r4, r6, r7 */
 Next chatbox_804252C(void) {
     struct HpCommandResult result;
-    chatbox_add_navi_hp(R4, R2, &result);
+    u32 script = R4;
+    chatbox_add_navi_hp(G(u8, script), R2, &result);
     R0 = 0;
-    R4 = result.next_script;
+    R4 = script + HP_COMMAND_SIZE;
     R6 = result.navi;
     R7 = result.hp_amount;
     RETURN_TO_CALLER();

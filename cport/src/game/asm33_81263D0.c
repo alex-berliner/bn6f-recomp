@@ -5894,22 +5894,23 @@ static inline call_chatbox_8040818_result_chatbox_commitAndResetText call_chatbo
 #define CHATBOX_TEXT_BYTES 0x80
 #define CHATBOX_RESET_CHAR 0x30
 
-static void commit_and_reset_chatbox(u32 chatbox_buf) {
+static void commit_and_reset_chatbox(u32 chatbox_addr, u8 *chatbox_text) {
     /* Skip the commit while the screen is fading. */
     if (call_IsScreenFadeActive_chatbox_commitAndResetText().z)
         return;
 
     /* Save the text buffer, clear it, and reset its first character. */
-    call_CopyWords(chatbox_buf, A_unk_2037780, CHATBOX_TEXT_BYTES);
-    call_ZeroFillByWord_chatbox_commitAndResetText(chatbox_buf, CHATBOX_TEXT_BYTES);
-    ST8(chatbox_buf, CHATBOX_RESET_CHAR);
+    call_CopyWords(chatbox_addr, A_unk_2037780, CHATBOX_TEXT_BYTES);
+    call_ZeroFillByWord_chatbox_commitAndResetText(chatbox_addr, CHATBOX_TEXT_BYTES);
+    chatbox_text[0] = CHATBOX_RESET_CHAR;
 
+    /* Hide the chatbox and clear its effect state. */
     call_chatbox_8040818_chatbox_commitAndResetText();
 }
 
 /* Thin adapter: r5 holds the chatbox buffer pointer on entry. */
 Next chatbox_commitAndResetText(void) {
-    commit_and_reset_chatbox(R5);
+    commit_and_reset_chatbox(R5, G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6996,21 +6997,35 @@ static inline void call_sub_8129018(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 
     GUEST_CALL(sub_8129018);
 }
 
-/* Chatbox pending-redraw flag: halfword at +0x1E, nonzero when a window draw is requested. */
-#define CHATBOX_REDRAW_PENDING_OFFSET 0x1E
+/* Fixed arguments of the chatbox window draw. The width and height follow the
+ * 32x12-tile window; the roles of the other values are inferred, not confirmed. */
+enum {
+    CHATBOX_WINDOW_COLUMN = 2,
+    CHATBOX_WINDOW_ROW = 0x12,
+    CHATBOX_WINDOW_WIDTH_TILES = 32,
+    CHATBOX_WINDOW_HEIGHT_TILES = 12,
+    CHATBOX_WINDOW_OAM_ATTR01 = 0x40000000,
+    CHATBOX_WINDOW_OAM_PARAMS = 0x10002
+};
 
-/* Draw the chatbox window if a redraw is pending. The callee clobbers r4-r7,
- * so the adapter restores them afterwards, as the original's pop does. */
-static void draw_chatbox_window_if_pending(u32 chatbox) {
-    if (LD16(chatbox + CHATBOX_REDRAW_PENDING_OFFSET) == 0)
+/* Draw the chatbox window while its redraw halfword is nonzero.
+ * The callee needs both the chatbox fields and its guest address. */
+static void draw_chatbox_window_if_pending(const Chatbox *chatbox, u32 chatbox_addr) {
+    /* the game tests the whole halfword that starts at this field */
+    const u16 *redraw_pending = (const u16 *)&chatbox->CurTileWidth16;
+
+    if (*redraw_pending == 0)
         return;
-    call_sub_8129018(2, 0x12, 0x20, 0xC, A_byte_8128CA8, chatbox, 0x40000000, 0x10002);
+    call_sub_8129018(CHATBOX_WINDOW_COLUMN, CHATBOX_WINDOW_ROW,
+                     CHATBOX_WINDOW_WIDTH_TILES, CHATBOX_WINDOW_HEIGHT_TILES,
+                     A_byte_8128CA8, chatbox_addr,
+                     CHATBOX_WINDOW_OAM_ATTR01, CHATBOX_WINDOW_OAM_PARAMS);
 }
 
 /* chatbox_drawWindow: input r5 (chatbox); outputs none, r4-r7 preserved. */
 Next chatbox_drawWindow(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    draw_chatbox_window_if_pending(R5);
+    draw_chatbox_window_if_pending(G(Chatbox, R5), R5);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -7089,7 +7104,11 @@ Next sub_8129018(void) {
 
 /* ── sub_812907C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result_sub_812907C;
+
+/* Results of object_computeAndQueueOamEntry_811FA98: the packed (tile, attribute)
+ * piece it computed, and three values the callee leaves behind. */
+typedef struct { u32 packedPiece, extra1, extra2, extra3; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result_sub_812907C;
+
 /* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
 static inline call_object_computeAndQueueOamEntry_811FA98_result_sub_812907C call_object_computeAndQueueOamEntry_811FA98_sub_812907C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
     R0 = r0;
@@ -7103,24 +7122,32 @@ static inline call_object_computeAndQueueOamEntry_811FA98_result_sub_812907C cal
     return (call_object_computeAndQueueOamEntry_811FA98_result_sub_812907C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Queue the fixed OAM entry for an object. Its position comes from the object's
- * fields at +0x1E (x) and +0x24 (y). The callee's r0-r3 and flags are left in
- * place by the call. */
-static void queue_object_oam_entry(u32 object) {
-    u32 attr01 = (0x62u << 16) | 0x0C;
-    u32 attr2 = 0x10002;
-    u32 posX = LD16(object + 0x1E);
-    u32 posY = LD16(object + 0x24);
+/* Packed attributes and arguments of the fixed OAM piece queued by this function. */
+static const u32 FIXED_PIECE_ATTR01 = (0x62u << 16) | 0x0C;
+static const u32 FIXED_PIECE_ATTR2 = 0x10002;
+static const u32 FIXED_PIECE_LAYER = 7;
+static const u32 FIXED_PIECE_TILE_TABLE = 0xB370;
+static const u32 FIXED_PIECE_SUB_INDEX = 0x48;
 
-    call_object_computeAndQueueOamEntry_811FA98_sub_812907C(attr01, attr2, posX, posY, 7, 0xB370, 0x48);
+/* Queue the fixed OAM piece for a battle object. The piece is placed at the object's
+ * position. The position fields are the ones the header names at +0x1E (x) and +0x24 (y);
+ * the struct mapping is inferred from the summary and not yet confirmed in game data. */
+static void queue_object_oam_entry(BattleObject *object) {
+    u32 attr01 = FIXED_PIECE_ATTR01;
+    u32 attr2 = FIXED_PIECE_ATTR2;
+    u32 posX = object->Unk_1e_Unk_1f;
+    u32 posY = object->HP;
+
+    call_object_computeAndQueueOamEntry_811FA98_sub_812907C(attr01, attr2, posX, posY,
+        FIXED_PIECE_LAYER, FIXED_PIECE_TILE_TABLE, FIXED_PIECE_SUB_INDEX);
 }
 
-/* sub_812907C: 0812907C-081290A4 THUMB. Inputs: r5 (object). The original pops
- * r4-r7 on return, so the adapter restores those registers after the call. */
+/* sub_812907C: 0812907C-081290A4 THUMB. Takes the object in R5. The original
+ * restores the saved registers on return, so the adapter restores them after the call. */
 Next sub_812907C(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, object = R5;
 
-    queue_object_oam_entry(object);
+    queue_object_oam_entry(G(BattleObject, object));
 
     R4 = savedR4;
     R5 = object;
