@@ -66496,7 +66496,7 @@ Next object_updateDestroyOnHit(void) {
 
 /* ── battle_objPlaySfxDelay ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_objPlaySfxDelay;
+typedef struct { u32 sound_out_1, sound_out_2, sound_out_3, sound_out_4, sound_out_5, sound_out_6, sound_out_7, sound_out_8; } call_PlaySoundEffect_result_battle_objPlaySfxDelay;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_battle_objPlaySfxDelay call_PlaySoundEffect_battle_objPlaySfxDelay(u32 r0, u32 r2) {
     R0 = r0;
@@ -66514,47 +66514,46 @@ enum {
 
 typedef struct {
     u32 timer_before;   /* timer value before this frame's tick (decides C and V) */
-    u32 r0;             /* ticked timer, or 0 once the delay has expired */
+    u32 timer_after;    /* ticked timer, or 0 once the delay has expired */
 } SfxDelayResult;
 
 /* Play a sound effect, wait for the timer to run out, then move the battle object
- * on to its next action. sfx_r2 is passed through to PlaySoundEffect. */
-static SfxDelayResult tick_sfx_delay(u32 obj_addr, u32 sfx_r2) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * on to its next action. sfx_param is passed through to PlaySoundEffect. */
+static SfxDelayResult tick_sfx_delay(BattleObject *obj, u32 sfx_param) {
     SfxDelayResult result;
 
     if (obj->PhaseInitialized == 0) {
         obj->Timer = SFX_DELAY_FRAMES;
-        call_PlaySoundEffect_battle_objPlaySfxDelay(SFX_OBJ_DELAY, sfx_r2);
+        call_PlaySoundEffect_battle_objPlaySfxDelay(SFX_OBJ_DELAY, sfx_param);
         obj->PhaseInitialized = SFX_DELAY_PHASE_STARTED;
     }
 
     result.timer_before = obj->Timer;
-    result.r0 = result.timer_before - 1;
-    obj->Timer = result.r0;
+    result.timer_after = result.timer_before - 1;
+    obj->Timer = result.timer_after;
 
-    if ((s32)result.r0 < 0) {
+    if ((s32)result.timer_after < 0) {
         /* Delay over: switch action and restart its phase state. */
         obj->CurAction = SFX_DELAY_NEXT_ACTION;
-        result.r0 = 0;
-        obj->CurPhaseAndPhaseInitialized = result.r0;
+        result.timer_after = 0;
+        obj->CurPhaseAndPhaseInitialized = result.timer_after;
     }
     return result;
 }
 
 /* battle_objPlaySfxDelay(r5 = battle object, r2 = PlaySoundEffect argument) -> r0, flags */
 Next battle_objPlaySfxDelay(void) {
-    SfxDelayResult result = tick_sfx_delay(R5, R2);
-    R0 = result.r0;
-    /* C and V come from the timer decrement; N and Z match the final r0. */
+    SfxDelayResult result = tick_sfx_delay(G(BattleObject, R5), R2);
+    R0 = result.timer_after;
+    /* C and V come from the timer decrement; N and Z match the final value. */
     SET_FLAGS_CMP(result.timer_before, 1);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.timer_after);
     RETURN_TO_CALLER();
 }
 
 /* ── object_waitFramesActionEnd ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_sprite_hasShadow_result_object_waitFramesActionEnd;
+typedef struct { u32 sprite_state, shadow_bits; } call_sprite_hasShadow_result_object_waitFramesActionEnd;
 /* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
 static inline call_sprite_hasShadow_result_object_waitFramesActionEnd call_sprite_hasShadow_object_waitFramesActionEnd(u32 r5) {
     R5 = r5;
@@ -66565,14 +66564,13 @@ static inline call_sprite_hasShadow_result_object_waitFramesActionEnd call_sprit
 /* Frame count left on the action timer, plus what the adapter needs to set the flags. */
 typedef struct {
     u32 timer_before;   /* timer value that was counted down this frame */
-    u32 r0;             /* new timer value, or 0 once the action has ended */
+    u32 new_timer;      /* new timer value, or 0 once the action has ended */
 } WaitFramesResult;
 
-/* Hold the object for Param2 frames, then end the current action.
- * The first call switches to animation 1 and loads the timer. When the timer
- * runs out, the object moves to action 8 with its phase reset. */
-static WaitFramesResult wait_frames_action_end(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+/* Hold the object for its Param2 frames, then end the current action.
+ * The first call switches to animation 1, shows the shadow and loads the timer.
+ * When the timer runs out, the object moves to action 8 with its phase reset. */
+static WaitFramesResult wait_frames_action_end(BattleObject *obj, u32 obj_addr) {
     WaitFramesResult result;
 
     if (obj->PhaseInitialized == 0) {
@@ -66583,29 +66581,29 @@ static WaitFramesResult wait_frames_action_end(u32 obj_addr) {
     }
 
     result.timer_before = obj->Timer;
-    result.r0 = result.timer_before - 1;
-    obj->Timer = result.r0;
+    result.new_timer = result.timer_before - 1;
+    obj->Timer = result.new_timer;
 
-    if ((s32)result.r0 < 0) {
+    if ((s32)result.new_timer < 0) {
         obj->CurAction = CUR_ACTION_DELAY_WAIT;
         obj->CurPhaseAndPhaseInitialized = 0;
-        result.r0 = 0;
+        result.new_timer = 0;
     }
     return result;
 }
 
-/* object_waitFramesActionEnd(r5 = battle object) -> r0, flags (r1/r3 left by sprite_hasShadow) */
+/* object_waitFramesActionEnd: battle object in, new timer value out, flags from the countdown */
 Next object_waitFramesActionEnd(void) {
-    WaitFramesResult result = wait_frames_action_end(R5);
-    R0 = result.r0;
+    WaitFramesResult result = wait_frames_action_end(G(BattleObject, R5), R5);
+    R0 = result.new_timer;
     SET_FLAGS_CMP(result.timer_before, 1);   /* C and V come from the countdown */
-    SET_FLAGS_NZ(result.r0);                 /* N and Z match the final r0 on both paths */
+    SET_FLAGS_NZ(result.new_timer);          /* N and Z match the final value on both paths */
     RETURN_TO_CALLER();
 }
 
 /* ── battle_stepForwardUntilOffEdge_80D73AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_sub_80D73AC;
+typedef struct { u32 objectAddr, scratch; } call_object_setPanelsFromCoordinates_result_sub_80D73AC;
 /* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
 static inline call_object_setPanelsFromCoordinates_result_sub_80D73AC call_object_setPanelsFromCoordinates_sub_80D73AC(u32 r5) {
     R5 = r5;
@@ -66613,7 +66611,7 @@ static inline call_object_setPanelsFromCoordinates_result_sub_80D73AC call_objec
     return (call_object_setPanelsFromCoordinates_result_sub_80D73AC){ R5, R6 };
 }
 
-typedef struct { u32 r2, r3, r4, r6; } call_object_updateCollisionPanels_result_sub_80D73AC;
+typedef struct { u32 scratchA, scratchB, scratchC, scratchD; } call_object_updateCollisionPanels_result_sub_80D73AC;
 /* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
 static inline call_object_updateCollisionPanels_result_sub_80D73AC call_object_updateCollisionPanels_sub_80D73AC(u32 r5) {
     R5 = r5;
@@ -66621,7 +66619,7 @@ static inline call_object_updateCollisionPanels_result_sub_80D73AC call_object_u
     return (call_object_updateCollisionPanels_result_sub_80D73AC){ R2, R3, R4, R6 };
 }
 
-typedef struct { u32 r1; } call_object_clearCollisionRegion_result_sub_80D73AC;
+typedef struct { u32 leftover; } call_object_clearCollisionRegion_result_sub_80D73AC;
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
 static inline call_object_clearCollisionRegion_result_sub_80D73AC call_object_clearCollisionRegion_sub_80D73AC(u32 r5) {
     R5 = r5;
@@ -66631,37 +66629,38 @@ static inline call_object_clearCollisionRegion_result_sub_80D73AC call_object_cl
 
 /* Off-field limit: whole-pixel X must stay within -0x96..+0x96 of the field centre. */
 #define OFFSCREEN_X_LIMIT 0x96
+#define OFFSCREEN_X_RANGE (OFFSCREEN_X_LIMIT * 2)
 
 typedef struct {
-    u32 r0;      /* biased screen X, or CUR_STATE_DESTROY if the object was destroyed */
-    u32 r1;      /* width of the on-field range, or what clearing the collision left */
-    u32 nzValue; /* value whose sign/zero give the final N and Z flags */
-    u32 cmpX;    /* biased screen X used in the bounds check (gives C and V) */
+    u32 stateOrX;        /* biased screen X, or CUR_STATE_DESTROY if the object was destroyed */
+    u32 rangeOrLeftover; /* width of the on-field range, or what clearing the collision left */
+    u32 nzValue;         /* value whose sign/zero give the final N and Z flags */
+    u32 cmpX;            /* biased screen X used in the bounds check (gives C and V) */
 } MoveResult;
 
 /* Advance a horizontally moving object by one frame; destroy it once it leaves the field. */
-static MoveResult move_x_and_destroy_offscreen(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static MoveResult move_x_and_destroy_offscreen(u32 obj_addr, BattleObject *obj) {
+    /* The position is a whole 16.16 fixed-point word starting at X, which the header declares as u16. */
+    u32 *x_fixed = (u32 *)&obj->X;
     MoveResult result;
 
-    ST32(obj_addr + oBattleObject_X,
-         obj->XVelocity + LD32(obj_addr + oBattleObject_X));
+    *x_fixed += obj->XVelocity;
     call_object_setPanelsFromCoordinates_sub_80D73AC(obj_addr);
     call_object_updateCollisionPanels_sub_80D73AC(obj_addr);
 
-    /* X is 16.16 fixed point; bias the pixel part so one unsigned compare checks both sides. */
-    u32 biasedX = ((s32)LD32(obj_addr + oBattleObject_X) >> 16) + OFFSCREEN_X_LIMIT;
-    u32 range = OFFSCREEN_X_LIMIT * 2;
+    /* Bias the pixel part so one unsigned compare checks both sides. */
+    u32 biasedX = ((s32)*x_fixed >> 16) + OFFSCREEN_X_LIMIT;
+    u32 range = OFFSCREEN_X_RANGE;
 
-    result.r0 = biasedX;
-    result.r1 = range;
+    result.stateOrX = biasedX;
+    result.rangeOrLeftover = range;
     result.nzValue = biasedX - range;
     result.cmpX = biasedX;
 
     if (biasedX > range) {
-        result.r1 = call_object_clearCollisionRegion_sub_80D73AC(obj_addr).r1;
+        result.rangeOrLeftover = call_object_clearCollisionRegion_sub_80D73AC(obj_addr).leftover;
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        result.r0 = CUR_STATE_DESTROY;
+        result.stateOrX = CUR_STATE_DESTROY;
         result.nzValue = CUR_STATE_DESTROY;
     }
     return result;
@@ -66669,10 +66668,10 @@ static MoveResult move_x_and_destroy_offscreen(u32 obj_addr) {
 
 /* battle_stepForwardUntilOffEdge_80D73AC(r5 = battle object) -> r0, r1, flags */
 Next battle_stepForwardUntilOffEdge_80D73AC(void) {
-    MoveResult result = move_x_and_destroy_offscreen(R5);
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_CMP(result.cmpX, OFFSCREEN_X_LIMIT * 2);
+    MoveResult result = move_x_and_destroy_offscreen(R5, G(BattleObject, R5));
+    R0 = result.stateOrX;
+    R1 = result.rangeOrLeftover;
+    SET_FLAGS_CMP(result.cmpX, OFFSCREEN_X_RANGE);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }
@@ -93155,7 +93154,7 @@ Next battle_objectIsOffscreenLeft(void) {
 
 /* ── battle_spawnFieldHitbox ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5, r6, r7; } call_object_spawnCollisionRegion_result_battle_spawnFieldHitbox;
+typedef struct { u32 spawned_object, template_object, damage_word, element; } call_object_spawnCollisionRegion_result_battle_spawnFieldHitbox;
 /* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
 static inline call_object_spawnCollisionRegion_result_battle_spawnFieldHitbox call_object_spawnCollisionRegion_battle_spawnFieldHitbox(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -93170,7 +93169,7 @@ static inline call_object_spawnCollisionRegion_result_battle_spawnFieldHitbox ca
     return (call_object_spawnCollisionRegion_result_battle_spawnFieldHitbox){ R2, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_sub_80E2FE8_result;
+typedef struct { u32 spawned_child, panel_count, child_timer; } call_sub_80E2FE8_result;
 /* register form: generated wrapper: sub_80E2FE8 has no typed C interface yet */
 static inline call_sub_80E2FE8_result call_sub_80E2FE8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -93185,24 +93184,31 @@ static inline call_sub_80E2FE8_result call_sub_80E2FE8(u32 r0, u32 r1, u32 r2, u
 
 /* Collision flags/attributes used for the field-wide hitbox. */
 #define FIELD_HITBOX_FLAGS 0x405FF81
+/* Position and element the field hitbox is spawned with. */
+#define FIELD_HITBOX_REGION_X 2
+#define FIELD_HITBOX_REGION_Y 2
+#define FIELD_HITBOX_ELEMENT 2
+/* Timer given to the follow-up child object spawned by sub_80E2FE8. */
+#define FIELD_HITBOX_CHILD_TIMER 1
 
 /* Spawn the object's field hitbox: first the collision region, then the
  * follow-up spawn through sub_80E2FE8 with the same flags.
- * The caller-visible r1/r2 are whatever sub_80E2FE8 leaves behind. */
-static void spawn_field_hitbox(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * object_addr is the object's guest address; object is the same object. */
+static void spawn_field_hitbox(BattleObject *object, u32 object_addr) {
     u32 damage_word = object->DamageAndStaminaDamageCounterDisabler;
     call_object_spawnCollisionRegion_result_battle_spawnFieldHitbox region =
-        call_object_spawnCollisionRegion_battle_spawnFieldHitbox(2, 2, 0, 0, FIELD_HITBOX_FLAGS, object_addr, damage_word, 2);
+        call_object_spawnCollisionRegion_battle_spawnFieldHitbox(
+            FIELD_HITBOX_REGION_X, FIELD_HITBOX_REGION_Y, 0, 0,
+            FIELD_HITBOX_FLAGS, object_addr, damage_word, FIELD_HITBOX_ELEMENT);
 
-    /* r2 and r5 carry over from the collision region call */
-    call_sub_80E2FE8(FIELD_HITBOX_FLAGS, 0, region.r2, 0, 1, region.r5);
+    /* the follow-up spawn uses the new object and the template object from the region call */
+    call_sub_80E2FE8(FIELD_HITBOX_FLAGS, 0, region.spawned_object, 0, FIELD_HITBOX_CHILD_TIMER, region.template_object);
 }
 
-/* battle_spawnFieldHitbox(r5 = battle object) -> r1, r2 (left by sub_80E2FE8) */
+/* battle_spawnFieldHitbox(battle object) -> the values left by sub_80E2FE8 */
 Next battle_spawnFieldHitbox(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* the callees overwrite these */
-    spawn_field_hitbox(R5);
+    spawn_field_hitbox(G(BattleObject, R5), R5);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
