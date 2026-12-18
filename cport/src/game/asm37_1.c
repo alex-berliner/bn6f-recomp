@@ -2076,8 +2076,13 @@ Next GetSoulWeaponCursorCameraOffsetForMap(void) {
 }
 
 /* ── GetSoulWeaponCursorCameraCoords ── */
+/* Name constants used by the cursor camera math. */
+#define PACKED_TILE_ROW_STRIDE 256   /* packed pair = y * 256 + x */
+#define CAMERA_CENTER_TILE     0x80  /* tile the cursor is recentred on */
+#define HALF_TILE_UNITS        0x10  /* half a tile in 32-unit scale */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_GetSoulWeaponCursorCameraOffsetForMap_result;
+typedef struct { u32 offset_x, offset_y; } call_GetSoulWeaponCursorCameraOffsetForMap_result;
 /* register form: generated wrapper: GetSoulWeaponCursorCameraOffsetForMap has no typed C interface yet */
 static inline call_GetSoulWeaponCursorCameraOffsetForMap_result call_GetSoulWeaponCursorCameraOffsetForMap(void) {
     GUEST_CALL(GetSoulWeaponCursorCameraOffsetForMap);
@@ -2093,22 +2098,22 @@ typedef struct {
     u32 y;
 } CursorCameraPos;
 
-static CursorCameraPos soul_weapon_cursor_camera_pos(u32 packed) {
-    s32 tile_y = (s32)packed / 256;
-    s32 tile_x = (s32)packed % 256;
-    u32 origin_x = (tile_x - 0x80) << 5;
-    u32 origin_y = (tile_y - 0x80) << 5;
+static CursorCameraPos soul_weapon_cursor_camera_pos(u32 packed_tiles) {
+    s32 tile_y = (s32)packed_tiles / PACKED_TILE_ROW_STRIDE;
+    s32 tile_x = (s32)packed_tiles % PACKED_TILE_ROW_STRIDE;
+    u32 origin_x = (tile_x - CAMERA_CENTER_TILE) << 5;
+    u32 origin_y = (tile_y - CAMERA_CENTER_TILE) << 5;
 
     call_GetSoulWeaponCursorCameraOffsetForMap_result cam =
         call_GetSoulWeaponCursorCameraOffsetForMap();
 
     CursorCameraPos pos;
-    pos.x = (origin_x - cam.r0 + 0x10) << 16;
-    pos.y = (origin_y - cam.r1 + 0x10) << 16;
+    pos.x = (origin_x - cam.offset_x + HALF_TILE_UNITS) << 16;
+    pos.y = (origin_y - cam.offset_y + HALF_TILE_UNITS) << 16;
     return pos;
 }
 
-/* GetSoulWeaponCursorCameraCoords(r0 = packed tile pair) -> r0 = x, r1 = y, r2 = 0 */
+/* GetSoulWeaponCursorCameraCoords(R0 = packed tile pair) -> R0 = x, R1 = y, R2 = 0 */
 Next GetSoulWeaponCursorCameraCoords(void) {
     CursorCameraPos pos = soul_weapon_cursor_camera_pos(R0);
     R0 = pos.x;

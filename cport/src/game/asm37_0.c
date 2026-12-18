@@ -1873,7 +1873,7 @@ static void applyNaviStats(void) {
     call_battle_naviStatsClearHalfword_813C678();
 
     /* EVENT_170D: flag bank 0x17, index 0x0D */
-    call_ClearEventFlagFromImmediate(0x17, 0xD);
+    call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0xD);
 
     /* The Navi index stays in r4 across these steps, so reselect the saved index. */
     call_applyNavicustPrograms_813C684();

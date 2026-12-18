@@ -980,7 +980,7 @@ static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, u32 battle_obj) {
     }
 
     /* Mark the turn as done: CurAction = 8, CurPhaseAndPhaseInitialized = 0. */
-    ST8(battle_obj + oBattleObject_CurAction, 8);
+    ST8(battle_obj + oBattleObject_CurAction, CUR_ACTION_DELAY_WAIT);
     ST16(battle_obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
     return regs;
 }

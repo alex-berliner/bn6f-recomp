@@ -13941,7 +13941,7 @@ Next battle_applyCollectedPanelEntry(void) {
 
 /* ── battle_breakFrontPanels ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_breakFrontPanels;
+typedef struct { u32 front_direction; } call_object_getFrontDirection_result_battle_breakFrontPanels;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_battle_breakFrontPanels call_object_getFrontDirection_battle_breakFrontPanels(u32 r5) {
     R5 = r5;
@@ -13949,7 +13949,7 @@ static inline call_object_getFrontDirection_result_battle_breakFrontPanels call_
     return (call_object_getFrontDirection_result_battle_breakFrontPanels){ R0 };
 }
 
-typedef struct { u32 r5, r7; } call_battle_spawnPanelBreakEffect_result;
+typedef struct { u32 effect_object, effect_extra; } call_battle_spawnPanelBreakEffect_result;
 /* register form: generated wrapper: battle_spawnPanelBreakEffect has no typed C interface yet */
 static inline call_battle_spawnPanelBreakEffect_result call_battle_spawnPanelBreakEffect(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -13963,7 +13963,7 @@ static inline call_battle_spawnPanelBreakEffect_result call_battle_spawnPanelBre
     return (call_battle_spawnPanelBreakEffect_result){ R5, R7 };
 }
 
-typedef struct { u32 r0, r2, r3; } call_object_isPanelSolid_result;
+typedef struct { u32 is_solid, solid_extra_a, solid_extra_b; } call_object_isPanelSolid_result;
 /* register form: generated wrapper: object_isPanelSolid has no typed C interface yet */
 static inline call_object_isPanelSolid_result call_object_isPanelSolid(u32 r0, u32 r1) {
     R0 = r0;
@@ -13972,7 +13972,9 @@ static inline call_object_isPanelSolid_result call_object_isPanelSolid(u32 r0, u
     return (call_object_isPanelSolid_result){ R0, R2, R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_setPanelType_result;
+typedef struct {
+    u32 panel_y, panel_x, type_extra_a, type_extra_b, type_extra_c, type_extra_d, type_extra_e;
+} call_object_setPanelType_result;
 /* register form: generated wrapper: object_setPanelType has no typed C interface yet */
 static inline call_object_setPanelType_result call_object_setPanelType(u32 r0, u32 r1, u32 r2, u32 r7) {
     R0 = r0;
@@ -13993,32 +13995,31 @@ enum {
 /* Break the column of three panels directly in front of the battle object
  * (rows PanelY-1 to PanelY+1). The break effect is spawned for every row, but
  * only solid panels change type.
- * Returns the value the original leaves in r1 after the last row. */
-static u32 break_front_panels(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 r1_out = 0;
+ * Returns the y of the last row, as the panel-type change reports it when it runs. */
+static u32 break_front_panels(u32 obj_addr, BattleObject *obj) {
+    u32 result_y = 0;
 
     for (s32 row_offset = -1; row_offset <= 1; row_offset++) {
-        u32 x = call_object_getFrontDirection_battle_breakFrontPanels(obj_addr).r0 + obj->PanelX;
-        u32 y = obj->PanelY + row_offset;
+        u32 panel_x = call_object_getFrontDirection_battle_breakFrontPanels(obj_addr).front_direction + obj->PanelX;
+        u32 panel_y = obj->PanelY + row_offset;
 
         call_battle_spawnPanelBreakEffect(
-            x, y, PANEL_BREAK_EFFECT_KIND, PANEL_BREAK_EFFECT_R3, PANEL_BREAK_EFFECT_PARAMS, obj_addr,
+            panel_x, panel_y, PANEL_BREAK_EFFECT_KIND, PANEL_BREAK_EFFECT_R3, PANEL_BREAK_EFFECT_PARAMS, obj_addr,
             obj->DamageAndStaminaDamageCounterDisabler);
 
-        r1_out = y;
-        if (call_object_isPanelSolid(x, y).r0 != 0)
-            r1_out = call_object_setPanelType(x, y, BROKEN_PANEL_TYPE, row_offset).r1;
+        result_y = panel_y;
+        if (call_object_isPanelSolid(panel_x, panel_y).is_solid != 0)
+            result_y = call_object_setPanelType(panel_x, panel_y, BROKEN_PANEL_TYPE, row_offset).panel_y;
     }
 
-    return r1_out;
+    return result_y;
 }
 
 /* battle_breakFrontPanels(r5 = battle object) -> r1; r2/r3 are left by the last callee.
  * The calls load arguments into r4/r6/r7, so those are put back afterwards. */
 Next battle_breakFrontPanels(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R1 = break_front_panels(R5);
+    R1 = break_front_panels(R5, G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -49218,8 +49219,7 @@ static void call_bass_state_handler(u32 state, u32 handler) { /* register form: 
 
 /* Per-frame update of Bass's chip object: run the handler for its current state
  * (init, run action, or despawn), then update its sprite, respecting timestop. */
-static void update_bass_chip_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void update_bass_chip_object(BattleObject *object) {
     /* CurState is already a byte offset into the handler table (0, 4, 8). */
     u32 state = object->CurState;
     u32 handler = LD32(A_off_80C3988 + state);
@@ -49227,12 +49227,12 @@ static void update_bass_chip_object(u32 object_addr) {
     call_bass_state_handler(state, handler);
 
     /* Its registers and flags are also what this function leaves to its caller. */
-    call_object_updateSpriteTimestop_bassChipObject_80C3970(object_addr);
+    call_object_updateSpriteTimestop_bassChipObject_80C3970((u32)(uintptr_t)object);
 }
 
 /* bassChipObject_80C3970(r5 = battle object) */
 Next bassChipObject_80C3970(void) {
-    update_bass_chip_object(R5);
+    update_bass_chip_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -49930,9 +49930,8 @@ static inline call_sub_80C3CA0_result call_sub_80C3CA0(u32 r5) {
  * 5 times out of 8 the pick first uses the alliance-dependent panel filter. The other
  * times, or if that filter matches no panel, any valid panel may be picked.
  * r1-r3 are left as the last function called here leaves them. */
-static void bass_attack_random_panel(u32 bass_addr) {
-    BattleObject *bass = G(BattleObject, bass_addr);
-    if (call_bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance_80C3C2C(bass_addr).r0 == 0)
+static void bass_attack_random_panel(BattleObject *bass) {
+    if (call_bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance_80C3C2C((u32)(uintptr_t)bass).r0 == 0)
         return;
 
     u32 panel_x = 0;
@@ -49940,15 +49939,15 @@ static void bass_attack_random_panel(u32 bass_addr) {
     u32 roll = call_GetPositiveSignedRNG_bassChipObject_80C3B54().r0 & 7;
     if (roll >= 3) {
         call_GetAllianceDependentPanelParamArgs2_result filter =
-            call_GetAllianceDependentPanelParamArgs2(A_off_80C3BB0, bass_addr);
+            call_GetAllianceDependentPanelParamArgs2(A_off_80C3BB0, (u32)(uintptr_t)bass);
         call_bassChipObject_somePanelLoop_80C3BC0_result pick =
-            call_bassChipObject_somePanelLoop_80C3BC0(filter.r2, filter.r3, bass_addr);
+            call_bassChipObject_somePanelLoop_80C3BC0(filter.r2, filter.r3, (u32)(uintptr_t)bass);
         panel_x = pick.r0;
         panel_y = pick.r1;
     }
     if (panel_x == 0) {
         call_bassChipObject_somePanelLoop_80C3BC0_result pick =
-            call_bassChipObject_somePanelLoop_80C3BC0(BASS_ANY_PANEL_PARAM, 0, bass_addr);
+            call_bassChipObject_somePanelLoop_80C3BC0(BASS_ANY_PANEL_PARAM, 0, (u32)(uintptr_t)bass);
         panel_x = pick.r0;
         panel_y = pick.r1;
     }
@@ -49957,19 +49956,19 @@ static void bass_attack_random_panel(u32 bass_addr) {
 
     /* Panel coordinates start at 1 */
     u32 panel_index = (panel_y - 1) * BASS_PANEL_COLUMNS + panel_x - 1;
-    ST8(bass_addr + oBattleObject_ExtraVars + BASS_CHIP_EV_UNK_PANEL_COUNTS + panel_index,
+    ST8((u32)(uintptr_t)bass + oBattleObject_ExtraVars + BASS_CHIP_EV_UNK_PANEL_COUNTS + panel_index,
         BASS_PANEL_MARK_VALUE);
 
     u32 damage = bass->DamageAndStaminaDamageCounterDisabler;
     u32 owner = call_battleObject_spawnSummonWithFlag(panel_x, panel_y, 0, 0,
-                                                      BASS_SUMMON_PARAMS, bass_addr, damage).r5;
+                                                      BASS_SUMMON_PARAMS, (u32)(uintptr_t)bass, damage).r5;
     call_sub_80C3CA0(owner);
 }
 
 /* bassChipObject_80C3B54(r5 = Bass chip object); r4, r6 and r7 are preserved */
 Next bassChipObject_80C3B54(void) {
     u32 r4 = R4, r6 = R6, r7 = R7;
-    bass_attack_random_panel(R5);
+    bass_attack_random_panel(G(BattleObject, R5));
     R4 = r4;
     R6 = r6;
     R7 = r7;
@@ -50007,11 +50006,10 @@ typedef struct {
  * A panel qualifies if it has all of wantedFlags, none of unwantedFlags, and its entry in the
  * object's per-panel count table is zero.
  * y is only changed if at least one column was scanned or a panel was picked. */
-static BassPanelPick pick_bass_chip_panel(u32 wantedFlags, u32 unwantedFlags, u32 object_addr, u32 y) {
-    BattleObject *object = G(BattleObject, object_addr);
+static BassPanelPick pick_bass_chip_panel(u32 wantedFlags, u32 unwantedFlags, BattleObject *object, u32 y) {
     u8 candidates[0x18];    /* packed as (y << 4) | x */
     u32 candidateCount = 0;
-    u32 columnPtr = object_addr + oBattleObject_ExtraVars + BASS_CHIP_DESIRED_COLUMNS;
+    u32 columnPtr = (u32)(uintptr_t)object + oBattleObject_ExtraVars + BASS_CHIP_DESIRED_COLUMNS;
     u32 x;
     BassPanelPick pick;
 
@@ -50025,7 +50023,7 @@ static BassPanelPick pick_bass_chip_panel(u32 wantedFlags, u32 unwantedFlags, u3
 
             /* u8 table[3 or more rows][6], indexed [y - 1][x - 1] */
             tableIndex = (y - 1) * 6 + (x - 1);
-            if (LD8(object_addr + oBattleObject_ExtraVars + BASS_CHIP_EV_UNK_PANEL_COUNTS + tableIndex) != 0)
+            if (LD8((u32)(uintptr_t)object + oBattleObject_ExtraVars + BASS_CHIP_EV_UNK_PANEL_COUNTS + tableIndex) != 0)
                 continue;
 
             candidates[candidateCount] = (y << 4) | x;
@@ -50054,7 +50052,7 @@ static BassPanelPick pick_bass_chip_panel(u32 wantedFlags, u32 unwantedFlags, u3
  *   -> r0 = panel x (0 if none), r1 = panel y */
 Next bassChipObject_somePanelLoop_80C3BC0(void) {
     u32 savedR7 = R7;    /* the RNG call changes r7; the original restores it on return */
-    BassPanelPick pick = pick_bass_chip_panel(R2, R3, R5, R1);
+    BassPanelPick pick = pick_bass_chip_panel(R2, R3, G(BattleObject, R5), R1);
     R0 = pick.x;
     R1 = pick.y;
     R2 = pick.scratch2;
@@ -54162,7 +54160,7 @@ static u32 battle_state_enter_load_sprite(u32 obj) {
     call_sprite_noShadow_battle_stateEnter_loadSprite0x80_80C4B48(obj);
 
     /* Set bit 1 of the object flags. */
-    ST8(obj + oObjectHeader_Flags, (u8)(LD8(obj + oObjectHeader_Flags) | 2));
+    ST8(obj + oObjectHeader_Flags, (u8)(LD8(obj + oObjectHeader_Flags) | OBJECT_FLAG_VISIBLE));
 
     /* Start the animation picked for this object's death effect. */
     u32 anim = call_battleObject_decideDeathEffectKind_80C4C52(obj).r1;

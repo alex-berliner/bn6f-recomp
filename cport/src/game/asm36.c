@@ -8961,7 +8961,7 @@ static u32 confirm_selection(u32 cursorArg, u32 r4, u32 obj, u32 r6, u32 r7) {
             bool leaveSubmenu = false;
             if (!check.z) {
                 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-                leaveSubmenu = LD8(gameState + oGameState_MapGroup) >= 0x80;
+                leaveSubmenu = LD8(gameState + oGameState_MapGroup) >= MAP_GROUP_REAL_WORLD_START;
             }
 
             if (leaveSubmenu) {

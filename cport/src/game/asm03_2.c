@@ -10540,8 +10540,7 @@ Next battle_runScreenFlashEffect_804C144(void) {
  * each table. dword_804C208 gives the x step, byte_804C20C the y step.
  * The offsets kept in the object (+0x15, +0x16) are 8-bit and wrap on store,
  * but the full unwrapped sum is added to the BG scroll registers. */
-static u32 apply_scroll_offset(u32 obj, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 apply_scroll_offset(u32 obj, Toolkit *toolkit) {
     u32 step_index = LD8(A_byte_2013965);
     u32 step_x = LD8(A_dword_804C208 + step_index);
     u32 step_y = LD8(A_byte_804C20C + step_index);
@@ -10565,7 +10564,7 @@ static u32 apply_scroll_offset(u32 obj, u32 toolkit_addr) {
 
 /* applyScrollOffset_804C1D4(r5 = object, r10 = toolkit); r5 is returned unchanged. */
 Next applyScrollOffset_804C1D4(void) {
-    R5 = apply_scroll_offset(R5, R10);
+    R5 = apply_scroll_offset(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

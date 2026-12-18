@@ -2768,7 +2768,7 @@ static inline call_PlaySoundEffect_result_naviAi_changePanel_8013CC4 call_PlaySo
 
 static void try_change_navi_panel(u32 x, u32 y, u32 battleObject) {
     u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
-    if (LD8(aiData + oAIData_ActorType) != 2)
+    if (LD8(aiData + oAIData_ActorType) != ACTOR_TYPE_PLAYER)
         return;
 
     /* The Navi's panel change chance is measured in eighths. */
@@ -13569,8 +13569,7 @@ static void call_reserve_panel(u32 x, u32 y) {
  * resets the object to its idle phase.
  * Returns the phase-state byte that must appear in r0 at exit (4 or 8);
  * nz is derived from it by the adapter.  r1/r2 are left by the final callee. */
-static u32 battle_phase_advance(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 battle_phase_advance(BattleObject *obj) {
     /* Flag this object as moving and give it a turn in the dispatcher. */
     call_set_flag1(MOVE_FLAG_BIT);
     call_dispatch_actor_turn();
@@ -13622,7 +13621,7 @@ static u32 battle_phase_advance(u32 obj_addr) {
 
 /* battleAdvanceObjectPhase_8016D08(r5 = battle object ptr) -> r0 (4 or 8), r1/r2 from callee, nz */
 Next battleAdvanceObjectPhase_8016D08(void) {
-    R0 = battle_phase_advance(R5);
+    R0 = battle_phase_advance(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

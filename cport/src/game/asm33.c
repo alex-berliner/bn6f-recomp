@@ -4083,8 +4083,7 @@ static u32 test_event_flag_from_immediate(u16 flag) {
 }
 
 /* Redraw the three background strips for the scene described by *state. */
-static void update_background_strips(u32 toolkit_r10_addr) {
-    Toolkit *toolkit_r10 = G(Toolkit, toolkit_r10_addr);
+static void update_background_strips(Toolkit *toolkit_r10) {
     S2001c04 *state = G(S2001c04, toolkit_r10->S2001c04_Ptr);
 
     /* Strip at i=8: real tiles when state+0x24 is set, cleared otherwise. */
@@ -4111,7 +4110,7 @@ static void update_background_strips(u32 toolkit_r10_addr) {
  * push/pop; r0-r3 and the flags are left as the last callee left them. */
 Next background_updateSceneStrips_812475C(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    update_background_strips(R10);
+    update_background_strips(G(Toolkit, R10));
     R4 = r4;
     R5 = r5;
     R6 = r6;

@@ -233,7 +233,7 @@ static u32 update_dim_screen(u32 obj) {
     if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
         call_SetScreenFade_object_dimScreen(0x3C, 4);
         ST16(obj + oBattleObject_Timer, 0);
-        ST8(obj + oBattleObject_PhaseInitialized, 4);
+        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
     }
 
     ST16(obj + oBattleObject_Timer, (u16)(LD16(obj + oBattleObject_Timer) + 1));
