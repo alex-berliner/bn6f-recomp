@@ -12026,7 +12026,7 @@ Next battle_submenuOpenTextWindows_812B4AC(void) {
 
 /* ── sprite_drawIfFlagSet_812B504 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504;
+typedef struct { u32 attr01, attr2, nextRow, tableAddr, lastTileWord, lastAttr, loopScratch; bool z, n, c, v; } call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504;
 /* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
 static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504 call_battleObject_queueOamFromTableRow_811FAF4_sprite_drawIfFlagSet_812B504(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -12038,58 +12038,61 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawI
     return (call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sprite_drawIfFlagSet_812B504: if the object's flag byte (+0x1B) has bit 0x10 set,
- * queue its OAM table row with fixed arguments. Otherwise return the flag byte in r0,
- * 0x10 in r1, and the flags from the TST. */
+/* sprite_drawIfFlagSet: if bit 0x10 of the object's flag byte (+0x1B) is set,
+ * queue its OAM table row with fixed arguments. Otherwise return the flag byte as
+ * the first result, 0x10 as the second, and the flags from the test. */
 
-#define OBJ_DRAW_FLAGS_OFFSET 0x1B  /* flag byte inside the battle object */
-#define OBJ_DRAW_FLAG_DRAW    0x10  /* bit: draw this object's sprite */
+#define OBJ_DRAW_FLAG_DRAW   0x10        /* bit: draw this object's sprite */
+#define OAM_DRAW_ATTR01      0xC80008    /* fixed attribute pair 0/1 for the draw row */
+#define OAM_DRAW_ATTR2       0x20004     /* fixed attribute 2 for the draw row */
+#define OAM_DRAW_EXTRA       0x80004000  /* fixed extra argument for the draw row */
+#define NZ_SOURCE_NEGATIVE   0x80000000u /* value with the sign bit set: N = 1, Z = 0 */
 
 /* Values the adapter writes back to guest registers. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r4;        /* entry value of r4, restored (the call overwrote it) */
-    u32 nzSource;  /* value whose N/Z flags match the original's flags */
+    u32 firstResult;   /* flag byte, or the callee's first result when drawn */
+    u32 secondResult;  /* draw bit, or the callee's second result when drawn */
+    u32 preservedArg;  /* the caller's extra argument, as it came in */
+    u32 nzSource;      /* value whose N/Z flags match the original's flags */
 } SpriteDrawResult;
 
 /* Returns a value for SET_FLAGS_NZ that gives N = n and Z = z. */
-static u32 nz_source_from_flags(bool z, bool n) {
+u32 nz_source_from_flags(bool z, bool n) {
     if (n)
-        return 0x80000000u;
+        return NZ_SOURCE_NEGATIVE;
     return z ? 0 : 1;
 }
 
-static SpriteDrawResult sprite_drawIfFlagSet(u32 r4Entry, u32 object) {
+static SpriteDrawResult sprite_drawIfFlagSet(u32 preservedArg, BattleObject *obj) {
     SpriteDrawResult res;
-    u32 flagByte = LD8(object + OBJ_DRAW_FLAGS_OFFSET);
+    u32 flagByte = obj->PanelShiftCounter;  /* flag byte at +0x1B (bn6f names this member PanelShiftCounter) */
     u32 flagBit = flagByte & OBJ_DRAW_FLAG_DRAW;
 
     if (flagBit == 0) {
-        /* Not set: nothing is drawn. TST leaves Z set and N clear. */
-        res.r0 = flagByte;
-        res.r1 = OBJ_DRAW_FLAG_DRAW;
-        res.r4 = r4Entry;
+        /* Not set: nothing is drawn. The test leaves Z set and N clear. */
+        res.firstResult = flagByte;
+        res.secondResult = OBJ_DRAW_FLAG_DRAW;
+        res.preservedArg = preservedArg;
         res.nzSource = flagBit;
         return res;
     }
 
     /* Set: queue the OAM row. The callee's flags and results are left in place. */
-    call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504 draw =
-        call_battleObject_queueOamFromTableRow_811FAF4_sprite_drawIfFlagSet_812B504(0xC80008, 0x20004, 0,
-                                                       A_dword_8129184, 0x80004000);
-    res.r0 = draw.r0;
-    res.r1 = draw.r1;
-    res.r4 = r4Entry;
-    res.nzSource = nz_source_from_flags(draw.z, draw.n);
+    call_battleObject_queueOamFromTableRow_811FAF4_result_sprite_drawIfFlagSet_812B504 drawResult =
+        call_battleObject_queueOamFromTableRow_811FAF4_sprite_drawIfFlagSet_812B504(OAM_DRAW_ATTR01, OAM_DRAW_ATTR2, 0,
+                                                       A_dword_8129184, OAM_DRAW_EXTRA);
+    res.firstResult = drawResult.attr01;
+    res.secondResult = drawResult.attr2;
+    res.preservedArg = preservedArg;
+    res.nzSource = nz_source_from_flags(drawResult.z, drawResult.n);
     return res;
 }
 
 Next sprite_drawIfFlagSet_812B504(void) {
-    SpriteDrawResult res = sprite_drawIfFlagSet(R4, R5);
-    R0 = res.r0;
-    R1 = res.r1;
-    R4 = res.r4;
+    SpriteDrawResult res = sprite_drawIfFlagSet(R4, G(BattleObject, R5));
+    R0 = res.firstResult;
+    R1 = res.secondResult;
+    R4 = res.preservedArg;
     SET_FLAGS_NZ(res.nzSource);
     RETURN_TO_CALLER();
 }

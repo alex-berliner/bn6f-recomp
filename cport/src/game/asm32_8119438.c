@@ -728,7 +728,7 @@ Next e_setField13(void) {
 
 /* ── sprite_setPositionForIdRange3_8119854 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; bool z, n; } call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854;
+typedef struct { u32 inUseFlag, entryAddr, entryAux; bool z, n; } call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
 static inline call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854 call_getStructFrom2008450_sprite_setPositionForIdRange3_8119854(u32 r0) {
     R0 = r0;
@@ -736,7 +736,7 @@ static inline call_getStructFrom2008450_result_sprite_setPositionForIdRange3_811
     return (call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854;
+typedef struct { u32 subEntry; } call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854 call_sprite_setCoordinates_sprite_setPositionForIdRange3_8119854(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -746,38 +746,41 @@ static inline call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_81
     return (call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854){ R3 };
 }
 
+/* Number of consecutive sprite-table entries moved by one call. */
+enum { SPRITES_PER_GROUP = 3 };
+
 /* sprite_setPositionForIdRange3_8119854: sets the position of the three sprites
  * with ids firstId, firstId+1, firstId+2. Entities that do not exist are skipped.
  * Flags come from the final loop comparison (counter vs. end).
- * r5 is used as scratch by the original but restored from the stack on return,
+ * The caller's preserved value is saved on entry and restored on return,
  * so it is passed in and returned unchanged. */
 typedef struct {
-    u32 counter;  /* loop counter after the last iteration */
-    u32 end;      /* exclusive end id */
-    u32 r5;       /* r5 as on entry (the original restores it by pop) */
+    u32 counter;         /* loop counter after the last iteration */
+    u32 end;             /* exclusive end id */
+    u32 preservedValue;  /* the caller's value, returned unchanged */
 } IdRangeLoopEnd;
 
-static IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 entryR5) {
+static IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue) {
     u32 id = firstId;
-    u32 end = firstId + 3;
+    u32 end = firstId + SPRITES_PER_GROUP;
 
     do {
         call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854 found = call_getStructFrom2008450_sprite_setPositionForIdRange3_8119854(id);
         /* Skip ids whose entity does not exist (Z set by getStructFrom2008450). */
         if (!found.z) {
-            call_sprite_setCoordinates_sprite_setPositionForIdRange3_8119854(x, y, found.r1);
+            call_sprite_setCoordinates_sprite_setPositionForIdRange3_8119854(x, y, found.entryAddr);
         }
         id += 1;
     } while ((s32)id < (s32)end);
 
-    IdRangeLoopEnd loop = { id, end, entryR5 };
+    IdRangeLoopEnd loop = { id, end, preservedValue };
     return loop;
 }
 
 /* sprite_setPositionForIdRange3_8119854(r0 = x, r1 = y, r2 = firstId, r5 preserved) */
 Next sprite_setPositionForIdRange3_8119854(void) {
     IdRangeLoopEnd loop = setPositionForIdRange3(R0, R1, R2, R5);
-    R5 = loop.r5;
+    R5 = loop.preservedValue;
     SET_FLAGS_CMP(loop.counter, loop.end);
     RETURN_TO_CALLER();
 }
@@ -1157,7 +1160,7 @@ Next battleObject_beastSpAdvanceAndDrawTiles_8119A48(void) {
 
 /* ── copyBgTilesFromTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result;
+typedef struct { u32 keptA, keptB; } call_CopyBackgroundTiles_result;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -1170,23 +1173,33 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
     return (call_CopyBackgroundTiles_result){ R6, R7 };
 }
 
+/* Each call copies one rectangle of tile IDs, TILE_RECT_WIDTH tiles wide and
+ * TILE_RECT_HEIGHT tiles high. The table rows are halfword pairs, so the table
+ * pointer steps TABLE_ROW_BYTES per row. */
+enum {
+    TILE_RECT_WIDTH = 1,      /* tiles per row of the copied rectangle */
+    TILE_RECT_HEIGHT = 2,     /* tile rows of the copied rectangle */
+    TABLE_ROW_BYTES = 4,      /* byte stride between table rows */
+    TABLE_ROW_COUNT = 10,     /* most rows copied in one run */
+};
+
 /* copyBgTilesFromTable: 08119AA0-08119ACC THUMB, bn6f asm32.s:24929
  * Calls CopyBackgroundTiles once per row of a 10-row tile-ID table, starting at
  * column j and stepping the table pointer by 4 bytes per row. Runs `count` calls
  * (at least one), stopping early after 10 rows.
- * Returns the final count (r2) and table pointer (r3). */
+ * Returns the final count and table pointer. */
 typedef struct {
-    u32 r2;
-    u32 r3;
+    u32 remainingCount;
+    u32 tablePtr;
 } CopyBgTilesResult;
 
 static CopyBgTilesResult copy_bg_tiles_from_table(u32 column, u32 row, u32 count, u32 tileIds) {
     u32 remaining = count;
-    u32 ptr = tileIds;
+    u32 tablePtr = tileIds;
     u32 rowIndex = 0;
 
     for (;;) {
-        call_CopyBackgroundTiles(column, row, 0, ptr, 1, 2);
+        call_CopyBackgroundTiles(column, row, 0, tablePtr, TILE_RECT_WIDTH, TILE_RECT_HEIGHT);
 
         /* The original tests the count after decrementing it, with a signed
          * "greater than zero" check: continue only if the old count is > 1. */
@@ -1196,15 +1209,15 @@ static CopyBgTilesResult copy_bg_tiles_from_table(u32 column, u32 row, u32 count
             break;
 
         column += 1;
-        ptr += 4;
+        tablePtr += TABLE_ROW_BYTES;
         rowIndex += 1;
-        if (rowIndex >= 10)
+        if (rowIndex >= TABLE_ROW_COUNT)
             break;
     }
 
     CopyBgTilesResult result;
-    result.r2 = remaining;
-    result.r3 = ptr;
+    result.remainingCount = remaining;
+    result.tablePtr = tablePtr;
     return result;
 }
 
@@ -1217,8 +1230,8 @@ Next copyBgTilesFromTable(void) {
     R1 = entryR1;
     R4 = entryR4;
     R5 = entryR5;
-    R2 = res.r2;
-    R3 = res.r3;
+    R2 = res.remainingCount;
+    R3 = res.tablePtr;
     RETURN_TO_CALLER();
 }
 

@@ -80242,7 +80242,7 @@ Next sub_8106E0C(void) {
 
 /* ── ai_attackCommitStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_object_removePanelReserve_result_ai_attackCommitStep;
+typedef struct { u32 released; } call_object_removePanelReserve_result_ai_attackCommitStep;
 /* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
 static inline call_object_removePanelReserve_result_ai_attackCommitStep call_object_removePanelReserve_ai_attackCommitStep(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -80258,7 +80258,10 @@ static inline void call_object_setCoordinatesFromPanels_ai_attackCommitStep(u32 
     GUEST_CALL(object_setCoordinatesFromPanels);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_ai_attackCommitStep;
+typedef struct {
+    u32 collisionPanelX, collisionPanelY, collisionPixelX, collisionPixelY, facing;
+    bool carry, overflow;
+} call_object_updateCollisionPanels_result_ai_attackCommitStep;
 /* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
 static inline call_object_updateCollisionPanels_result_ai_attackCommitStep call_object_updateCollisionPanels_ai_attackCommitStep(u32 r5) {
     R5 = r5;
@@ -80271,14 +80274,19 @@ static inline call_object_updateCollisionPanels_result_ai_attackCommitStep call_
  * reservation, update the sprite position and collision panels, then arm the
  * next step timer and clear the hit element.
  *
- * Flags: while the timer is still running, the result is flags from the timer
- * decrement (CMP timer, 1). After the commit, the last flag-setting instruction
- * is MOV r0,#8 (N and Z clear), so C and V come from the collision update. */
+ * Flags: while the timer is still running, the result is the flags from the timer
+ * decrement (compare timer with 1). After the commit, the last flag-setting
+ * instruction is the move of the step value (N and Z clear), so C and V come
+ * from the collision update. */
 
-typedef struct { u32 a; u32 b; } CmpOperands_ai_attackCommitStep;   /* SET_FLAGS_CMP(a, b) operands */
+/* Values used by the flag-only compare after the commit. */
+#define CMP_SIGN_BIT 0x80000000u
+#define CMP_NEGATED_NEXT_STEP (0u - AI_ATTACK_STEP_NEXT_STEP)
+
+typedef struct { u32 lhs; u32 rhs; } CmpOperands_ai_attackCommitStep;   /* SET_FLAGS_CMP(lhs, rhs) operands */
 
 typedef struct {
-    u32 r0;
+    u32 resultValue;
     CmpOperands_ai_attackCommitStep flags;
 } AttackStepResult_ai_attackCommitStep;
 
@@ -80288,57 +80296,58 @@ typedef struct {
 static CmpOperands_ai_attackCommitStep cmp_operands_for_nonzero_result(bool carry, bool overflow) {
     CmpOperands_ai_attackCommitStep ops;
     if (carry && overflow) {
-        ops.a = 0x80000000u; ops.b = 8u;       /* 0x7FFFFFF8, C set, V set */
+        ops.lhs = CMP_SIGN_BIT; ops.rhs = AI_ATTACK_STEP_NEXT_STEP;   /* C set, V set */
     } else if (overflow) {
-        ops.a = 0u; ops.b = 0xFFFFFFF8u;       /* unreachable encoding: see note above */
+        ops.lhs = 0u; ops.rhs = CMP_NEGATED_NEXT_STEP;                /* unreachable encoding: see note above */
     } else if (carry) {
-        ops.a = 8u; ops.b = 0u;                /* 8, C set, V clear */
+        ops.lhs = AI_ATTACK_STEP_NEXT_STEP; ops.rhs = 0u;             /* C set, V clear */
     } else {
-        ops.a = 0u; ops.b = 0xFFFFFFF8u;       /* 8, C clear, V clear */
+        ops.lhs = 0u; ops.rhs = CMP_NEGATED_NEXT_STEP;                /* C clear, V clear */
     }
     return ops;
 }
 
-static AttackStepResult_ai_attackCommitStep attack_commit_step(u32 obj, u32 attackVars) {
+static AttackStepResult_ai_attackCommitStep attack_commit_step(BattleObject *obj, AIAttackVars *attackVars) {
     AttackStepResult_ai_attackCommitStep res;
-    u32 timerBefore = LD16(attackVars + oAIAttackVars_StepTimer);
-    s32 timerLeft = (s32)timerBefore - 1;
+    u32 objAddr = (u32)(uintptr_t)obj;   /* guest address of the object, for the game calls */
+    u16 timerBefore = attackVars->StepTimer;
+    s32 timerLeft = timerBefore - 1;
 
-    ST16(attackVars + oAIAttackVars_StepTimer, (u16)timerLeft);
+    attackVars->StepTimer = timerLeft;
 
     /* Timer still running: return the decremented value, flags from timer - 1. */
     if (timerLeft > 0) {
-        res.r0 = timerBefore - 1u;
-        res.flags.a = timerBefore;
-        res.flags.b = 1u;
+        res.resultValue = timerLeft;
+        res.flags.lhs = timerBefore;
+        res.flags.rhs = 1u;
         return res;
     }
 
     /* Timer expired: commit the move. */
-    ST8(obj + oBattleObject_CurAnim, 3);
+    obj->CurAnim = CUR_ANIM_ANIM_WAIT;
     {
-        u32 futureX = LD8(obj + oBattleObject_FuturePanelX);
-        u32 futureY = LD8(obj + oBattleObject_FuturePanelY);
-        ST8(obj + oBattleObject_PanelX, futureX);
-        ST8(obj + oBattleObject_PanelY, futureY);
-        call_object_removePanelReserve_ai_attackCommitStep(futureX, futureY, obj);
+        u8 futureX = obj->FuturePanelX;
+        u8 futureY = obj->FuturePanelY;
+        obj->PanelX = futureX;
+        obj->PanelY = futureY;
+        call_object_removePanelReserve_ai_attackCommitStep(futureX, futureY, objAddr);
     }
-    call_object_setCoordinatesFromPanels_ai_attackCommitStep(obj);
+    call_object_setCoordinatesFromPanels_ai_attackCommitStep(objAddr);
     {
-        call_object_updateCollisionPanels_result_ai_attackCommitStep upd = call_object_updateCollisionPanels_ai_attackCommitStep(obj);
-        ST16(attackVars + oAIAttackVars_StepTimer, 3);
-        ST16(attackVars + oAIAttackVars_HitElement, 8);   /* asm offset is HitElement, not 0 */
-        res.r0 = 8;
-        res.flags = cmp_operands_for_nonzero_result(upd.c, upd.v);
+        call_object_updateCollisionPanels_result_ai_attackCommitStep upd = call_object_updateCollisionPanels_ai_attackCommitStep(objAddr);
+        attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
+        attackVars->HitElement = AI_ATTACK_STEP_NEXT_STEP;
+        res.resultValue = AI_ATTACK_STEP_NEXT_STEP;
+        res.flags = cmp_operands_for_nonzero_result(upd.carry, upd.overflow);
     }
     return res;
 }
 
 /* ai_attackCommitStep(r5 = battle object, r7 = attack vars) -> r0, flags */
 Next ai_attackCommitStep(void) {
-    AttackStepResult_ai_attackCommitStep res = attack_commit_step(R5, R7);
-    R0 = res.r0;
-    SET_FLAGS_CMP(res.flags.a, res.flags.b);
+    AttackStepResult_ai_attackCommitStep res = attack_commit_step(G(BattleObject, R5), G(AIAttackVars, R7));
+    R0 = res.resultValue;
+    SET_FLAGS_CMP(res.flags.lhs, res.flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -85139,7 +85148,7 @@ Next battle_aiAttackDispatch_8109E7A(void) {
 
 /* ── aiAttack_countdownToGuardStep_8109E98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_8109E98;
+typedef struct { u32 Result; u32 ScratchWord; } call_object_setFlag1_result_sub_8109E98;
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_sub_8109E98 call_object_setFlag1_sub_8109E98(u32 r0, u32 r5) {
     R0 = r0;
@@ -85151,11 +85160,10 @@ static inline call_object_setFlag1_result_sub_8109E98 call_object_setFlag1_sub_8
 /* aiAttack_countdownToGuardStep_8109E98: AI attack step. On the first call the attack is armed (attack element = 1,
  * object animation 2, timer 0x22). Every call counts the timer down. When it reaches zero,
  * the object switches to animation 3, gets the guard flag, and the hit element is set to 4.
- * r1 is passed in and returned unchanged unless the guard flag call runs (its r1 is returned).
- * Note: the disassembly stores HitElement at [r7 + oAIAttackVars_HitElement]; the machine
+ * incoming_result is returned unchanged unless the guard flag call runs (its Result is returned).
+ * Note: the disassembly stores HitElement at [attack vars + oAIAttackVars_HitElement]; the machine
  * translation used offset 0, which was a translation error. This port follows the assembly. */
-static u32 ai_attack_step_sub_8109E98(BattleObject *obj, AIAttackVars *attack_vars, u32 r1_in) {
-    u16 timer;
+static u32 ai_attack_step_sub_8109E98(BattleObject *obj, AIAttackVars *attack_vars, u32 incoming_result) {
     call_object_setFlag1_result_sub_8109E98 flag_result;
 
     if (attack_vars->AttackElement == 0) {
@@ -85164,16 +85172,17 @@ static u32 ai_attack_step_sub_8109E98(BattleObject *obj, AIAttackVars *attack_va
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_GUARD_COUNTDOWN;
     }
 
-    timer = attack_vars->StepTimer;
-    timer--;
-    attack_vars->StepTimer = timer;
-    if (timer != 0)
-        return r1_in;
+    if (--attack_vars->StepTimer != 0)
+        return incoming_result;
 
     obj->CurAnim = CUR_ANIM_ANIM_WAIT;
     flag_result = call_object_setFlag1_sub_8109E98(OBJECT_FLAGS_GUARD, (uintptr_t)obj);
-    ST16(attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
-    return flag_result.r1;
+    /* The original is one halfword store at HitElement (0x00). Its low byte is HitElement and its
+     * high byte is AttackElement (0x01). AI_ATTACK_STEP_START is below 0x100, so that high byte is 0.
+     * Written as two byte stores in the same order (little-endian), with the same result in memory. */
+    attack_vars->HitElement = AI_ATTACK_STEP_START;
+    attack_vars->AttackElement = 0;
+    return flag_result.Result;
 }
 
 /* aiAttack_countdownToGuardStep_8109E98(r5 = object, r7 = attack vars, r1 passed through) -> r1 */

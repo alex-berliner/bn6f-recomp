@@ -5887,6 +5887,8 @@ Next battle_runIntroFrame(void) {
 
 /* ── chatbox_flagResolve_8125254 ── */
 #define EVENT_CHATBOX_FLAG 0x1711
+/* eFlags word bit: per-dialogue state, cleared when the chatbox closes */
+#define CHATBOX_DIALOGUE_STATE_BIT 0x40
 
 /* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
 static bool event_flag_set_sub_8125254(u16 flag) {
@@ -5897,7 +5899,7 @@ static bool event_flag_set_sub_8125254(u16 flag) {
 }
 
 /* register form: calls ClearEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void event_flag_clear(u16 flag) {
+void event_flag_clear(u16 flag) {
     R0 = flag >> 8;
     R1 = flag & 0xFF;
     GUEST_CALL(ClearEventFlagFromImmediate);
@@ -5915,17 +5917,17 @@ static void chatbox_clear_eflags(u32 bits) {
 }
 
 /* register form: calls pet_menuExitToMap_811F708 outside this file, which has no typed C interface yet */
-static void pet_menu_exit_to_map(void) {
+void pet_menu_exit_to_map(void) {
     GUEST_CALL(pet_menuExitToMap_811F708);
 }
 
 /* Handle the chatbox/pet-menu decision gated on EVENT_CHATBOX_FLAG.
- * If the flag is set: close the chatbox, clear eFlags bit 0x40, clear the flag, return 1.
+ * If the flag is set: close the chatbox, clear the dialogue state bit, clear the flag, return 1.
  * Otherwise: exit the pet menu back to the map, return 0. */
 static u32 handle_chatbox_flag_action(void) {
     if (event_flag_set_sub_8125254(EVENT_CHATBOX_FLAG)) {
         chatbox_close();
-        chatbox_clear_eflags(0x40);
+        chatbox_clear_eflags(CHATBOX_DIALOGUE_STATE_BIT);
         event_flag_clear(EVENT_CHATBOX_FLAG);
         return 1;
     }

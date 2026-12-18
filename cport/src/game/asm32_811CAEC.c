@@ -855,38 +855,45 @@ Next battle_rosterIconUpdate_811DF94(void) {
 }
 
 /* ── battle_rosterIconSetShade ── */
+/* Battle object fields and shade constants used by the roster icon. */
+enum {
+    SHADE_FULL_LIT = 0xFF,               /* shade index: fully lit */
+    SHADE_FULL_LIT_WORD = 0x3F800000,    /* float 1.0 bit pattern written for a lit icon */
+    SHADE_BIT_BASE = 0x1D,               /* a shade index clears bit (base - index) */
+    FLAG_WORD_BITS = 32                  /* width of the flag word in bits */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
-static inline void call_sprite_setUnk0x2c(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline void call_sprite_setUnk0x2c(u32 word, u32 sprite) {
+    R0 = word;
+    R5 = sprite;
     GUEST_CALL(sprite_setUnk0x2c);
 }
 
-/* Set the roster icon's shade field on a battle object.
- * r6 points to the object: +4 holds the shade index, +0x20 a flag word.
- * Shade 0xFF means "fully lit": the whole 0x3F800000 bit pattern is written.
- * Any other value clears bit (0x1D - shade) of the existing word.
- * Either way sprite_setUnk0x2c is called with the (new) word in r0 and the
- * sprite handle in r5. */
-static void roster_icon_set_shade(u32 sprite, u32 obj) {
-    u32 shade = LD8(obj + 4);
+/* Set the roster icon's shade on a battle object.
+ * The shade index is in obj->Param1. Shade SHADE_FULL_LIT writes
+ * SHADE_FULL_LIT_WORD over the whole 32-bit flag word. Any other index clears
+ * one bit of that word, chosen by the index. Either way the sprite is updated
+ * with the new word and the sprite handle. */
+static void roster_icon_set_shade(u32 sprite, BattleObject *obj) {
+    u32 shade = obj->Param1;
 
-    if (shade == 0xFF) {
-        ST32(obj + 0x20, 0x3F800000);
-        call_sprite_setUnk0x2c(0x3F800000, sprite);
+    if (shade == SHADE_FULL_LIT) {
+        obj->TimerAndTimer2 = SHADE_FULL_LIT_WORD;
+        call_sprite_setUnk0x2c(SHADE_FULL_LIT_WORD, sprite);
     } else {
-        u32 shift = (0x1Du - shade) & 0xFF;      /* LSL count is taken from the low byte */
-        u32 mask = (shift < 32) ? (1u << shift) : 0;
-        u32 word = LD32(obj + 0x20) & ~mask;
+        u32 shift = (SHADE_BIT_BASE - shade) & 0xFF;   /* low byte of the shift count */
+        u32 mask = (shift < FLAG_WORD_BITS) ? (1u << shift) : 0;
+        u32 word = obj->TimerAndTimer2 & ~mask;
 
-        ST32(obj + 0x20, word);
+        obj->TimerAndTimer2 = word;
         call_sprite_setUnk0x2c(word, sprite);
     }
 }
 
 Next battle_rosterIconSetShade(void) {
-    roster_icon_set_shade(R5, R6);
+    roster_icon_set_shade(R5, G(BattleObject, R6));
     RETURN_TO_CALLER();
 }
 
@@ -7263,7 +7270,7 @@ Next battle_packChipIntoBattlePackEntry_8120504(void) {
 
 /* ── battleObject_drawIndicatorOrStatusIcon_812053C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r6; bool c, v; } call_sprite_queueTwoOamEntries_81205C0_result;
+typedef struct { u32 status, unk1, unk2, unk3, unk4, unk6; bool c, v; } call_sprite_queueTwoOamEntries_81205C0_result;
 /* register form: generated wrapper: sprite_queueTwoOamEntries_81205C0 has no typed C interface yet */
 static inline call_sprite_queueTwoOamEntries_81205C0_result call_sprite_queueTwoOamEntries_81205C0(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -7274,7 +7281,7 @@ static inline call_sprite_queueTwoOamEntries_81205C0_result call_sprite_queueTwo
     return (call_sprite_queueTwoOamEntries_81205C0_result){ R0, R1, R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
+typedef struct { u32 result; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
 static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -7288,37 +7295,40 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
 /* Attr01 bits cleared and set when the indicator is drawn (values as the original uses them). */
 #define INDICATOR_ATTR_CLEAR_MASK 0xC0008000u
 #define INDICATOR_ATTR_SET_BITS   0x00004000u
-/* Offset added to the object's list position for the indicator entry. */
-#define INDICATOR_POS_OFFSET      0xCu
+/* Step from the object's list position to the list position of its indicator entry.
+ * This is a list index step, not a struct field offset, so no bn6f member applies. */
+#define INDICATOR_ENTRY_POS_STEP  0xCu
+/* Bit pattern whose sign bit alone is set: a negative carrier value for nz_flag_carrier. */
+#define NEGATIVE_FLAG_CARRIER     0x80000000u
 
 /* Value whose sign and zeroness match the given N/Z flags, so SET_FLAGS_NZ reproduces them. */
 static u32 nz_flag_carrier(bool negative, bool zero) {
     if (zero)
         return 0;
     if (negative)
-        return 0x80000000u;
+        return NEGATIVE_FLAG_CARRIER;
     return 1;
 }
 
 /* Queues the status icon for a battle object. Returns the value whose N/Z flags the
- * caller must see: on the early exit it is the first call's result (flags from TST),
+ * caller must see: on the early exit it is the first call's status (flags from TST),
  * otherwise it encodes the N/Z flags left by the second call. */
 static u32 battleObject_drawIndicatorOrStatusIcon(u32 attr01, u32 objectPos, u32 attr2) {
-    call_sprite_queueTwoOamEntries_81205C0_result first =
+    call_sprite_queueTwoOamEntries_81205C0_result firstCall =
         call_sprite_queueTwoOamEntries_81205C0(attr01, objectPos, attr2, 0);
 
-    /* blt: taken when N != V. TST sets N from the result and leaves V as the callee's V. */
-    bool negative = (s32)first.r0 < 0;
-    if (negative != first.v)
-        return first.r0;
+    /* Skip the early exit only when the status is negative and the callee's overflow flag is clear. */
+    bool negative = (s32)firstCall.status < 0;
+    if (negative != firstCall.v)
+        return firstCall.status;
 
     /* Retarget the attribute and queue the indicator entry. */
-    u32 indicatorAttr01 = (first.r0 & ~INDICATOR_ATTR_CLEAR_MASK) | INDICATOR_ATTR_SET_BITS;
-    u32 indicatorPos = objectPos + INDICATOR_POS_OFFSET;
+    u32 indicatorAttr01 = (firstCall.status & ~INDICATOR_ATTR_CLEAR_MASK) | INDICATOR_ATTR_SET_BITS;
+    u32 indicatorPos = objectPos + INDICATOR_ENTRY_POS_STEP;
 
-    call_sprite_queueOamEntryThunk_802FE28_result second =
+    call_sprite_queueOamEntryThunk_802FE28_result secondCall =
         call_sprite_queueOamEntryThunk_802FE28(indicatorAttr01, indicatorPos, 0, 1);
-    return nz_flag_carrier(second.n, second.z);
+    return nz_flag_carrier(secondCall.n, secondCall.z);
 }
 
 /* battleObject_drawIndicatorOrStatusIcon_812053C(r0 = attr01, r1 = object position, r2 = attr2)
