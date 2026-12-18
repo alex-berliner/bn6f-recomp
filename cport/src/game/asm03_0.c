@@ -3545,7 +3545,7 @@ static TutorialStepResult run_first_tutorial_chatbox_step(u32 state, u32 entryR2
         return result;
     }
 
-    u32 archive = LD32(A_TextScriptFirstBattleTutorials + tutorialId * 4);
+    u32 archive = TextScriptFirstBattleTutorials[tutorialId];
     call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep script = call_chatbox_runScript_battle_runFirstTutorialChatboxStep(archive, TUTORIAL_SCRIPT_INDEX);
 
     ST8(state + TUTORIAL_STATE_CHAT_STATE, 4);
@@ -7531,7 +7531,7 @@ static void push_sprite_strip(u32 r5) {
 
     /* Walk the 0x48-byte table (18 u32 entries), one record per entry. */
     for (u32 i = 0; i < 0x48; i += 4) {
-        u32 attr = LD32(A_byte_8028A30 + i) + base_xy;
+        u32 attr = byte_8028A30[i / sizeof(*byte_8028A30)] + base_xy;
 
         /* After the 5th entry the tile index shifts up by one row. */
         if (i == 0x10)
@@ -9072,7 +9072,7 @@ static Sub8029344Regs request_emotion_store(u32 in_r0, u32 in_r1, u32 in_r2,
     }
 
     call_storeRequestBytes_8015952(request_code, 0, navi_stat);
-    ST8(A_byte_20349B0, 1);
+    byte_20349B0 = 1;
 
     Sub8029344Regs out = { in_r0, in_r1, in_r2, in_r3, in_r4, emotion.r5, in_r6 };
     return out;

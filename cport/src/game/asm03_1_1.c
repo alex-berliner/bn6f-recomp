@@ -1887,7 +1887,7 @@ static BC7C_Result draw_overlay_tiles(u32 style, u32 state) {
 
     /* Column x-offset from the per-row table, indexed by counter at +0x0A. */
     u32 row = LD8(state + 0xA);
-    u32 col = LD16(A_byte_803BCE4 + row * 2u);
+    u32 col = byte_803BCE4[row];
 
     /* Draw the left half-tile. */
     call_sub_802FE28_sub_803BC7C(tile_left, col, 0, 0);
@@ -3511,16 +3511,15 @@ static LogoDispatchRegs logoScreen_dispatch(u32 entry_r4, u32 entry_r5,
                                             u32 entry_r6, u32 entry_r7,
                                             u32 r8_in, u32 r9_in,
                                             u32 r11_in, u32 r12_in) {
-    u32 state = A_eLogoScreenState;
 
     /* The state index is a byte; each table entry is one 32-bit handler address. */
-    u32 index = LD8(state + oLogoScreenState_Index_00);
-    u32 handler = LD32(A_off_803D1E4 + index);
-    call_state_handler(handler, state);
+    u32 index = eLogoScreenState.Index_00;
+    u32 handler = off_803D1E4[index / sizeof(*off_803D1E4)];
+    call_state_handler(handler, A_eLogoScreenState);
 
     /* The animation step takes the state block in r5 and r7 as the original does. */
     call_startScreen_AnimatePressStart_803E938_result res =
-        call_startScreen_AnimatePressStart_803E938(state, entry_r7, r8_in, r9_in,
+        call_startScreen_AnimatePressStart_803E938(A_eLogoScreenState, entry_r7, r8_in, r9_in,
                                                    r11_in, r12_in);
 
     LogoDispatchRegs out;
@@ -4682,7 +4681,7 @@ Next eStruct200BC30_getJumpOffset00_pushpop(void) {
 /* ── eStruct200BC30_setJumpOffset00 ── */
 /* Store the low byte of value into the eStruct200BC30 jump-offset byte. */
 static void eStruct200BC30_store_jump_offset00(u8 offset) {
-    ST8(A_eStruct200BC30, offset);
+    eStruct200BC30.unk_00 = offset;
 }
 
 /* eStruct200BC30_setJumpOffset00(r0 = offset). Takes no results; r1 is clobbered. */

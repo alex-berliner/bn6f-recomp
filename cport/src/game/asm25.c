@@ -749,7 +749,7 @@ static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
 u32 ow_player_step_toward_target(void) {
     /* The turn routine's r4/r5 results are not used: the original keeps its own
      * moved flag (starting at 0) and the object pointer loaded before the call. */
-    u32 obj = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 obj = owPlayerStatePtr_808F5D4;
     bool stepped = false;
 
     call_owPlayer_turnTowardTarget_808FA38();
@@ -824,7 +824,7 @@ static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_
 #define OWPLAYERTargetY   (A_dword_2000324  - 0x2000310)
 
 void player_turn_toward_target(void) {
-    u32 player = LD32(A_owPlayerStatePtr_808F5D4);   /* overworld player object pointer */
+    u32 player = owPlayerStatePtr_808F5D4;   /* overworld player object pointer */
 
     call_ReadOWPlayerObjectCoords_result coords = call_ReadOWPlayerObjectCoords();
 
@@ -953,7 +953,7 @@ typedef struct {
 /* Move the camera straight to the stored target selected in the overworld player state.
  * unk is passed through unchanged to camera_writeUnk03_14_80301b2 as its second argument. */
 static CameraSnapPos snap_camera_to_indexed_target(u32 unk) {
-    u32 state = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 state = owPlayerStatePtr_808F5D4;
 
     call_camera_writeUnk03_14_80301b2(0, unk);
 
@@ -1247,7 +1247,7 @@ static struct OWMoveResult ow_player_step(u32 r2_in, u32 r3_in, u32 r7_in) {
     struct OWMoveResult res = { 0, r2_in, r3_in, r7_in };
 
     /* Load the state-block pointer from the global indirection. */
-    u32 state = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 state = owPlayerStatePtr_808F5D4;
 
     /* Decrement the remaining-move counter; stop when it hits zero. */
     u8 counter = LD8(state + OW_COUNTER_OFF);
@@ -2614,7 +2614,7 @@ static find_ring_capture_result find_ring_capture(u32 state, u32 r4_in) {
     res.last_r3 = 0;
 
     for (u32 i = 0; i < RING_CAPTURE_FLAG_COUNT; i++) {
-        u16 flag = LD16(A_byte_8090220 + i * 2);
+        u16 flag = byte_8090220[i];
         call_TestEventFlag_result f = call_TestEventFlag(flag);
         res.last_r1 = f.r1;
         res.last_r3 = f.r3;

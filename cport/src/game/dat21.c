@@ -308,7 +308,7 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 /* Reset this scenario's state block and clear its seven progress flags
  * (EVENT_445, 447, 449, 44B, 44D, 44F, 451). Always returns 0. */
 static u32 clear_scenario_state(void) {
-    u32 state_block = LD32(A_scenarioStateBlockPtr_8083C38);
+    u32 state_block = scenarioStateBlockPtr_8083C38;
     call_ZeroFillByWord(state_block, STATE_BLOCK_SIZE);
 
     for (u32 flag = FIRST_CLEARED_FLAG; flag <= LAST_CLEARED_FLAG; flag += 2)
@@ -905,8 +905,8 @@ void step_staged_gfx_anim(u32 obj) {
         return;
 
     u32 stage = LD8(obj + ANIM_STAGE);
-    call_LoadGFXAnim(LD32(A_gfxAnimStagePtrsA_8084040 + stage * 4));
-    call_LoadGFXAnim(LD32(A_gfxAnimStagePtrsB_8084054 + stage * 4));
+    call_LoadGFXAnim(gfxAnimStagePtrsA_8084040[stage]);
+    call_LoadGFXAnim(gfxAnimStagePtrsB_8084054[stage]);
     ST8(obj + ANIM_INIT_DONE, 0);
 
     if (stage < ANIM_LAST_STAGE)
@@ -1559,7 +1559,7 @@ static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectl
 /* Move the overworld player to the position picked by the index stored in unk_2011A90.
  * Table coordinates are whole units; they are shifted up into 16.16 fixed point. */
 static void warp_player_to_indexed_position(void) {
-    u32 index = LD8(A_unk_2011A90 + PLAYER_WARP_INDEX_OFFSET);
+    u32 index = unk_2011A90.unk_0C;
     u32 entry = A_byte_8086BA0 + index * PLAYER_WARP_ENTRY_SIZE;
 
     u32 x = LD16(entry + 0) << 16;
@@ -1898,7 +1898,7 @@ static inline call_sub_80871F4_result call_sub_80871F4(u32 r5) {
  * run the Beast cutscene on the start screen, and start the in-battle Beast SP cutscene once
  * EVENT_5ED is set. sub_80871F4 runs last, and its r1-r3 are what the caller sees. */
 static void battle_beast_sp_update_step(u32 r2) {
-    u32 data = LD32(A_areaStatePointer_8086D18);   /* the r5 work pointer shared by the callees */
+    u32 data = areaStatePointer_8086D18;   /* the r5 work pointer shared by the callees */
 
     if (call_battle_aiGetCurActionPanelY_8087140() != 0) {
         call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result refreshed =

@@ -217,9 +217,9 @@ Next sprite_initBattleFadeGfxState_80027C4(void) {
 /* Set up the palette transfer state block at byte_20098A8:
  * +0 = 0x0A, +1 = 0x04, +2 = 0x02FF (halfword). */
 static void palette_init_transfer_state(void) {
-    ST8(A_byte_20098A8 + 1, 4);
-    ST8(A_byte_20098A8, 0xA);
-    ST16(A_byte_20098A8 + 2, 0x2FF);
+    byte_20098A8.unk_01 = 4;
+    byte_20098A8.unk_00 = 0xA;
+    byte_20098A8.unk_02 = 0x2FF;
 }
 
 /* palette_InitTransferState_80027D4: no inputs or outputs. */
@@ -305,7 +305,7 @@ static inline call_WordFill_result call_WordFill(u32 r0, u32 r1, u32 r2) {
 /* Clear the sprite object-variable counter, then fill the object table with
  * 0xFFFFFFFF words (0x388 words starting at dword_200A890). */
 static void reset_sprite_obj_vars(void) {
-    ST32(A_dword_20093A8, 0);
+    dword_20093A8 = 0;
     call_WordFill(A_dword_200A890, 0x388, 0xFFFFFFFFu);
 }
 

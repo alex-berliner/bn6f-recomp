@@ -352,10 +352,11 @@ static void reset_request_bbs_slots(u32 slots) {
 }
 
 /* Clear the three request-BBS counter bytes (offsets 0, 4 and 6) at the given base. */
-static void reset_request_bbs_counters(u32 counters) {
-    ST8(counters + 0, 0);
-    ST8(counters + 4, 0);
-    ST8(counters + 6, 0);
+static void reset_request_bbs_counters(u32 counters_addr) {
+    S2009740 *counters = G(S2009740, counters_addr);
+    counters->Unk_00 = 0;
+    counters->Unk_04 = 0;
+    counters->Unk_06 = 0;
 }
 
 /* Draw the request-BBS text count and, once the screen fade has finished, reset
@@ -363,7 +364,7 @@ static void reset_request_bbs_counters(u32 counters) {
  * reset, else 0 (fade still running). */
 static u32 draw_request_bbs(u32 gui) {
     /* Set the render info halfword to 0x1F40 before drawing. */
-    ST16(LD32(A_eToolkit + oToolkit_RenderInfoPtr), 0x1F40);
+    eToolkit.RenderInfoPtr->LCDControl = 0x1F40;
     call_reqBBS_813E534_reqBBS_draw_813E1C8(gui);
 
     /* Wait while the screen fade is still active. */
@@ -379,8 +380,8 @@ static u32 draw_request_bbs(u32 gui) {
 
     call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122_reqBBS_draw_813E1C8();
 
-    reset_request_bbs_slots(LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr));
-    reset_request_bbs_counters(LD32(A_eToolkit + oToolkit_Unk2009740_Ptr));
+    reset_request_bbs_slots(eToolkit.Unk200f3a0_Ptr);
+    reset_request_bbs_counters(eToolkit.Unk2009740_Ptr);
 
     call_resetGameStateToOpening_8005F84_reqBBS_draw_813E1C8();
     return 1;
@@ -639,20 +640,20 @@ static void reqBBS_draw_frame(u32 gui) {
 
     /* Panel: byte +6 minus 8 (kept as 32-bit, as the original does), stored
      * back, then that value shifted right by 4 goes to byte +4. */
-    panel = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+    panel = eToolkit.Unk2009740_Ptr;
     moved = (u32)LD8(panel + 6) - 8;
     ST8(panel + 6, moved);
     ST8(panel + 4, moved >> 4);
 
     /* Sprite: byte +9 = 0x1B, then byte +7 += 8 and byte +6 -= 8. */
-    sprite = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+    sprite = eToolkit.Unk200f3a0_Ptr;
     ST8(sprite + 9, 0x1B);
     ST8(sprite + 7, LD8(sprite + 7) + 8);
     ST8(sprite + 6, LD8(sprite + 6) - 8);
 
     /* Count the animation timer down by one. */
-    timer = (s32)LD8(r5 + oReqBBSGui_AnimationTimer0) - 1;
-    ST8(r5 + oReqBBSGui_AnimationTimer0, timer);
+    timer = (s32)G(ReqBBSGui, r5)->AnimationTimer0 - 1;
+    G(ReqBBSGui, r5)->AnimationTimer0 = timer;
 
     /* Timer expired (signed result <= 0): advance the state and reset the sprite. */
     if (timer <= 0) {
@@ -663,7 +664,7 @@ static void reqBBS_draw_frame(u32 gui) {
         /* The original sets r7 to the toolkit (r10) before this call, and the
          * sprite record is read through that pointer. The wrapper cannot set
          * guest r7, so use the toolkit directly rather than the callee's r7. */
-        sprite = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
+        sprite = eToolkit.Unk200f3a0_Ptr;
         ST8(sprite + 9, 0x3F);
         ST8(sprite + 0xA, 0x3F);
         ST8(sprite + 3, 0xFF);
@@ -703,13 +704,13 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E398 call_reqBBS_813E534
 /* Fill the toolkit's draw-control block (r0 = toolkit->Unk200f3a0 pointer).
  * Reads the pointer fresh each time, as the original does. */
 static void set_bbs_draw_fields(void) {
-    u32 draw_ctrl = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(draw_ctrl + 9, 0x1A);
-    ST8(draw_ctrl + 0xA, 0x36);
-    ST8(draw_ctrl + 3, 0);
-    ST8(draw_ctrl + 2, 0xFF);
-    ST8(draw_ctrl + 7, 0x50);
-    ST8(draw_ctrl + 6, 0x50);
+    S200F3A0 *draw_ctrl = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    draw_ctrl->Unk_09 = 0x1A;
+    draw_ctrl->Unk_0a = 0x36;
+    draw_ctrl->Unk_03 = 0;
+    draw_ctrl->Unk_02 = 0xFF;
+    draw_ctrl->Unk_07 = 0x50;
+    draw_ctrl->Unk_06 = 0x50;
 }
 
 /* Set up the BBS draw request. If a screen fade is running, also reset the
@@ -717,10 +718,10 @@ static void set_bbs_draw_fields(void) {
 static void request_bbs_draw(u32 state_ptr) {
     set_bbs_draw_fields();
     if (!call_IsScreenFadeActive_reqBBS_draw_813E398().z) {
-        u32 fade_ctrl = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-        ST8(fade_ctrl, 0xF7);
-        ST8(fade_ctrl + 4, 0);
-        ST8(fade_ctrl + 6, 0);
+        S2009740 *fade_ctrl = G(S2009740, eToolkit.Unk2009740_Ptr);
+        fade_ctrl->Unk_00 = 0xF7;
+        fade_ctrl->Unk_04 = 0;
+        fade_ctrl->Unk_06 = 0;
         ST8(state_ptr, 0x0C);
         set_bbs_draw_fields();
     }
@@ -752,13 +753,13 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E3F4 call_reqBBS_813E534
 
 /* Writes the BBS draw parameters into the toolkit's BBS draw block. */
 static void set_bbs_draw_params(void) {
-    u32 bbsDraw = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(bbsDraw + 9, 0x1A);
-    ST8(bbsDraw + 0xA, 0x36);
-    ST8(bbsDraw + 3, 0);
-    ST8(bbsDraw + 2, 0xFF);
-    ST8(bbsDraw + 7, 0x50);
-    ST8(bbsDraw + 6, 0x50);
+    S200F3A0 *bbsDraw = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    bbsDraw->Unk_09 = 0x1A;
+    bbsDraw->Unk_0a = 0x36;
+    bbsDraw->Unk_03 = 0;
+    bbsDraw->Unk_02 = 0xFF;
+    bbsDraw->Unk_07 = 0x50;
+    bbsDraw->Unk_06 = 0x50;
 }
 
 /* While a screen fade is running, also set up the fade state block and
@@ -769,10 +770,10 @@ static u32 request_bbs_draw_reqBBS_draw_813E3F4(u32 requestState) {
 
     /* IsScreenFadeActive: Z set when no fade is active */
     if (!call_IsScreenFadeActive_reqBBS_draw_813E3F4().z) {
-        u32 fadeState = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-        ST8(fadeState, 0xF7);
-        ST8(fadeState + 4, 0);
-        ST8(fadeState + 6, 0);
+        S2009740 *fadeState = G(S2009740, eToolkit.Unk2009740_Ptr);
+        fadeState->Unk_00 = 0xF7;
+        fadeState->Unk_04 = 0;
+        fadeState->Unk_06 = 0;
         ST8(requestState, 0x1C);
         set_bbs_draw_params();
     }
@@ -1270,7 +1271,7 @@ static u32 load_bbs_board_vram(u32 entry_r5) {
 
     /* The board variant (byte at [r5 + 4]) selects one of five data blocks. */
     u32 variant = LD8(board_r5 + 4);
-    u32 variant_data = LD32(A_off_813E758 + (u32)variant * 4);
+    u32 variant_data = off_813E758[variant];
     call_decompAndCopyData_reqBBS_vram_813E6D0(variant_data);
 
     call_ZeroFillGFX30025c0_reqBBS_vram_813E6D0();
@@ -1399,13 +1400,14 @@ static inline call_call_sub_3005EBA_result_reqBBS_813E890 call_call_sub_3005EBA_
 /* Loads the BBS background: one tile block from the BBS tile list, a second
  * layer whose tile list is reached through the object, and then the
  * sub_3005EBA setup pass. `object` is the caller's r5 on entry. */
-static void load_bbs_background(u32 object) {
+static void load_bbs_background(u32 object_addr) {
+    ReqBBSGui *object = G(ReqBBSGui, object_addr);
     /* Main layer: 0x17 x 0x10 tiles from the BBS tile list, block 2. */
     call_CopyBackgroundTiles_reqBBS_813E890(5, 3, 2, A_tileIds_813DBE4, 0x17, 0x10);
 
     /* Second layer: tile list at *(object + 0x28) + 0x1C, block 1,
      * 0x1E x 0x14 tiles from the origin. Read after the first copy. */
-    u32 layer_tiles = LD32(LD32(object + 0x28) + 0x1C);
+    u32 layer_tiles = LD32(object->TwoTextRelatedPointers + 0x1C);
     call_CopyBackgroundTiles_reqBBS_813E890(0, 0, 1, layer_tiles, 0x1E, 0x14);
 
     /* Block 3 setup over the same 0x1E x 0x14 area. */
@@ -1974,19 +1976,20 @@ struct bbs_entry_regs {
  * then advances the object's step index (wrapping to 1 at the table terminator).
  * Returns r0..r3 as they came in, since the original restores them on return. */
 static struct bbs_entry_regs reqbbs_stream_and_queue(u32 entry_r0, u32 entry_r1,
-                                                     u32 entry_r2, u32 entry_r3, u32 obj) {
-    u32 step = (u32)LD8(obj + 9);
+                                                     u32 entry_r2, u32 entry_r3, u32 obj_addr) {
+    ReqBBSGui *obj = G(ReqBBSGui, obj_addr);
+    u32 step = (u32)obj->AnimationTimer1;
     u32 bank = (u32)LD8(SEQ_BANK_TABLE + step);
     call_QueueEightWordAlignedGFXTransfer_reqBBS_813EDE4(A_unk_201AA04 + (bank << 7), SEQ_VRAM_DEST, SEQ_BANK_SIZE);
 
     /* Re-read after the transfer, as the original does. */
-    u32 tile = (u32)LD16(obj + 0x20) * SEQ_OAM_TILE_SCALE + SEQ_OAM_TILE_OFFSET;
+    u32 tile = (u32)obj->CursorPos * SEQ_OAM_TILE_SCALE + SEQ_OAM_TILE_OFFSET;
     u32 attr0 = SEQ_OAM_SHAPE | tile;
 
-    u32 next_step = (u32)LD8(obj + 9) + 1;
+    u32 next_step = (u32)obj->AnimationTimer1 + 1;
     if (LD8(SEQ_BANK_TABLE + next_step) == SEQ_TABLE_END)
         next_step = 1;
-    ST8(obj + 9, next_step);
+    obj->AnimationTimer1 = next_step;
 
     call_sprite_queueOamEntryThunk_802FE28_reqBBS_813EDE4(attr0 | SEQ_OAM_BASE_ATTR, SEQ_OAM_ATTR1, 0, 3);
 
@@ -3532,13 +3535,13 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813FA54 call_reqBBS_813F8F0_reqB
 
 /* Writes the BBS display register block in the toolkit's Unk200f3a0 struct. */
 static void write_bbs_display_regs(void) {
-    u32 regs = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(regs + 9, 0x1A);
-    ST8(regs + 0xA, 0x36);
-    ST8(regs + 3, 0);
-    ST8(regs + 2, 0xFF);
-    ST8(regs + 7, 0x50);
-    ST8(regs + 6, 0x50);
+    S200F3A0 *regs = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    regs->Unk_09 = 0x1A;
+    regs->Unk_0a = 0x36;
+    regs->Unk_03 = 0;
+    regs->Unk_02 = 0xFF;
+    regs->Unk_07 = 0x50;
+    regs->Unk_06 = 0x50;
 }
 
 /* request_byte: the caller's byte (r5) that receives the 0x30 request code. */
@@ -3547,10 +3550,10 @@ static void request_bbs(u32 request_byte) {
 
     /* Original branches (beq) past this block when Z is set, i.e. when no fade is active. */
     if (!call_IsScreenFadeActive_reqBBS_813FA54().z) {
-        u32 fade_regs = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-        ST8(fade_regs, 0xF7);
-        ST8(fade_regs + 4, 0);
-        ST8(fade_regs + 6, 0);
+        S2009740 *fade_regs = G(S2009740, eToolkit.Unk2009740_Ptr);
+        fade_regs->Unk_00 = 0xF7;
+        fade_regs->Unk_04 = 0;
+        fade_regs->Unk_06 = 0;
         ST8(request_byte, 0x30);
         /* The fade path re-primes the display registers, reloading the pointer. */
         write_bbs_display_regs();
@@ -3964,16 +3967,16 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813FC30 call_reqBBS_813F8F0_reqB
 static void request_bbs_step(u32 request) {
     /* Drop the toolkit's counter by 8 and store its high nibble alongside it.
      * The counter stays 32-bit so the shift sees the same bits as the original. */
-    u32 toolkit_state = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
-    u32 counter = LD8(toolkit_state + 6) - 8;
-    ST8(toolkit_state + 6, counter);
-    ST8(toolkit_state + 4, counter >> 4);
+    S2009740 *toolkit_state = G(S2009740, eToolkit.Unk2009740_Ptr);
+    u32 counter = (u32)toolkit_state->Unk_06 - 8;
+    toolkit_state->Unk_06 = counter;
+    toolkit_state->Unk_04 = counter >> 4;
 
     /* Set the sprite's animation frame and nudge its position by 8 units. */
-    u32 sprite = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(sprite + 9, 0x1B);
-    ST8(sprite + 7, LD8(sprite + 7) + 8);
-    ST8(sprite + 6, LD8(sprite + 6) - 8);
+    S200F3A0 *sprite = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+    sprite->Unk_09 = 0x1B;
+    sprite->Unk_07 = (u32)sprite->Unk_07 + 8;
+    sprite->Unk_06 = (u32)sprite->Unk_06 - 8;
 
     /* Count the request timer down; keep waiting while it is still positive. */
     s32 timer = (s32)LD8(request + 8) - 1;
@@ -3985,13 +3988,13 @@ static void request_bbs_step(u32 request) {
 
         /* The original reads the sprite through the toolkit pointer in r7 here,
          * and r7 holds the toolkit at this point, so read it through A_eToolkit. */
-        u32 reset_sprite = LD32(A_eToolkit + oToolkit_Unk200f3a0_Ptr);
-        ST8(reset_sprite + 9, 0x3F);
-        ST8(reset_sprite + 0xA, 0x3F);
-        ST8(reset_sprite + 3, 0xFF);
-        ST8(reset_sprite + 2, 0);
-        ST8(reset_sprite + 7, 0xFF);
-        ST8(reset_sprite + 6, 0);
+        S200F3A0 *reset_sprite = G(S200F3A0, eToolkit.Unk200f3a0_Ptr);
+        reset_sprite->Unk_09 = 0x3F;
+        reset_sprite->Unk_0a = 0x3F;
+        reset_sprite->Unk_03 = 0xFF;
+        reset_sprite->Unk_02 = 0;
+        reset_sprite->Unk_07 = 0xFF;
+        reset_sprite->Unk_06 = 0;
     }
 
     call_reqBBS_813F8F0_reqBBS_813FC30(request);
@@ -4753,7 +4756,7 @@ static void load_bbs_tile_rows(u32 selector) {
     call_reqBBS_81408C8_result_reqBBS_81402CC lookup = call_reqBBS_81408C8_reqBBS_81402CC(selector);
 
     /* The table stores count - 1, and the original adds 1, so the count is 1..256. */
-    u32 rowCount = LD8(A_byte_813F380 + lookup.r0) + 1;
+    u32 rowCount = (u32)byte_813F380[lookup.r0] + 1;
 
     /* Rows fill from the bottom of the block upward. */
     for (u32 row = 0; row < rowCount; row++) {
@@ -5287,7 +5290,7 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_setChatboxHeaderBasedOn_0
 static void render_chatbox_header(u32 gui) {
     u32 text_table = LD32(gui + 0x28);
     u32 text_ptr = LD32(text_table);
-    u32 header_id = LD8(A_eReqBBSGui + 0xF);
+    u32 header_id = eReqBBSGui.Unk_0F;
 
     call_renderTextGfx_8045F8C_reqBBS_setChatboxHeaderBasedOn_0F(text_ptr, header_id, A_byte_201B200, 0x6008400,
                                0x17, 1, A_textFontGlyphTiles_86A5D60, 0);

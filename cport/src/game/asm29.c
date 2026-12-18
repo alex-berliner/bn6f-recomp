@@ -3511,7 +3511,7 @@ u32 beast_out_check_unlock_flag(u32 obj) {
         slot -= 0x28;
 
     /* Table of u16 flag IDs (byte_80A5FB4), indexed by slot * 2. */
-    u16 flag_id = LD16(A_byte_80A5FB4 + slot * 2);
+    u16 flag_id = byte_80A5FB4[slot];
 
     /* TestEventFlag: Z clear when the flag is set. */
     if (call_TestEventFlag_battle_beastOutCheckUnlockFlag(flag_id).z)
@@ -4289,7 +4289,7 @@ static u32 load_list_entry_script(u32 state, u32 lists) {
 
     ST8(state + 5, script_id);   /* only the low byte of the id is kept */
     /* the table index uses the full halfword id */
-    ST32(state + 0x28, LD32(A_off_80A619C + script_id * 4));
+    ST32(state + 0x28, off_80A619C[script_id]);
 
     call_addToWordAt_80A6E70_sub_80A6D8A(4, state, lists);
     return 1;
@@ -6284,7 +6284,7 @@ static void dispatch_ai_data_left_ability(u32 obj) {
 
     /* Pick the handler for this object's dispatch index and call it. */
     u32 index = LD8(obj + 8);
-    u32 handler = LD32(A_off_80A78D0 + index);
+    u32 handler = off_80A78D0[index / sizeof(*off_80A78D0)];
     call_dispatch_handler(handler, index);
 }
 
@@ -6723,7 +6723,7 @@ static camera_pan_t step_camera_pan(u32 entity_ptr, u32 target_ptr) {
     ST16(tgt + 6, remaining);
 
     /* sinTable index: (64 - remaining/256) * 2 (entries are 16-bit) */
-    s32 ease = LDS16(A_math_sinTable + (0x40u - ((u32)remaining >> 8)) * 2u);
+    s32 ease = (s16)math_sinTable[(0x40u - ((u32)remaining >> 8))];
 
     /* Step = (target - start) >> 8 * ease, then add start back. */
     u32 step_x = ((s32)(LD32(tgt + 0x1C) - LD32(tgt + 0x14)) >> 8) * ease;
@@ -8072,7 +8072,7 @@ static inline call_sprite_setPalette_result call_sprite_setPalette_sub_80A8020(u
  */
 static u32 apply_form_palette(u32 sprite, u32 work) {
     u32 formIndex = LD8(work + 2);                       /* ldrb r0, [r7,#2]   */
-    u32 palette   = LD8(A_off_80A8034 + formIndex);      /* ldrb r0, [r1,r0]   */
+    u32 palette   = off_80A8034[formIndex];      /* ldrb r0, [r1,r0]   */
     call_sprite_setPalette_sub_80A8020(palette, sprite);             /* bl sprite_setPalette (r0 = palette, r5 = sprite) */
     return sprite;                                       /* r5 passes through unchanged */
 }
@@ -10512,7 +10512,7 @@ static u32 update_cybercrow(u32 object) {
 
     /* the state byte is a byte offset into the handler table */
     u32 state = LD8(obj + 8);
-    call_cybercrow_state_handler(LD32(A_off_80A8AE8 + state), state, z, record);
+    call_cybercrow_state_handler(off_80A8AE8[state / sizeof(*off_80A8AE8)], state, z, record);
 
     x = LD32(obj + 0xC);
     y = LD32(obj + 0x10);
@@ -13584,7 +13584,7 @@ static inline void call_SetEventFlag_sub_80A9614(u32 r0) {
  * indexes a table of flag IDs at byte_80A9648. SetEventFlag also reads r10. */
 void set_selected_event_flag(u32 work) {
     u32 index = LD8(work + 4) * 2;
-    u16 flag_id = LD16(A_byte_80A9648 + index);
+    u16 flag_id = byte_80A9648[index / sizeof(*byte_80A9648)];
     call_SetEventFlag_sub_80A9614(flag_id);   /* r10 (some flag context) stays as on entry */
 }
 
@@ -13609,7 +13609,7 @@ static inline call_TestEventFlag_result_sub_80A9628 call_TestEventFlag_sub_80A96
  * byte_80A9648. Returns 1 if that flag is set, 0 if it is clear. */
 static u32 is_object_event_flag_set(u32 object) {
     u32 flag_index = LD8(object + 4);
-    u32 flag_id = LD16(A_byte_80A9648 + flag_index * 2);
+    u32 flag_id = byte_80A9648[flag_index];
 
     if (call_TestEventFlag_sub_80A9628(flag_id).z)        /* TestEventFlag: Z set when the flag is clear */
         return 0;
@@ -14724,7 +14724,7 @@ static u32 run_object_state_handler(u32 handler, u32 state, u32 r2, u32 r5) {
 
 static call_sprite_update_result sprite_object_update(u32 r2, u32 r5) {
     u32 state = LD8(r5 + 9);
-    u32 handler = LD32(A_off_80A9DA4 + state);   /* jump table indexed by the state byte */
+    u32 handler = off_80A9DA4[state / sizeof(*off_80A9DA4)];   /* jump table indexed by the state byte */
 
     run_object_state_handler(handler, state, r2, r5);
     return call_sprite_update(r5);

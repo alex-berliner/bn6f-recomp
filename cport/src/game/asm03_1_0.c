@@ -702,7 +702,7 @@ static void call_sub_802FE28_sub_8033B80(u32 a1, u16 a2, int a3, int a4) {
 void apply_offset_and_tick(u32 index, u32 state_ptr) {
     u32 state_byte = LD8(state_ptr + 5);
     u32 table_index = state_byte + index * 0x18u;
-    u32 offset = LD8(A_byte_8033BB8 + table_index);
+    u32 offset = byte_8033BB8[table_index];
     u32 routine_addr = 0x80028003u + (offset << 16);
     u32 frame = state_byte + 1;
 
@@ -3263,7 +3263,7 @@ typedef struct {
 } EntryCheckResult;
 
 static EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alliance) {
-    u32 byte_table = LD32(A_off_8034EDC + (category << 2));
+    u32 byte_table = off_8034EDC[category];
 
     /* Category 0 has special shortcut checks before the byte-table lookup. */
     if (category == 0) {

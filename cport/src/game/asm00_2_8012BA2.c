@@ -5137,7 +5137,7 @@ static void install_descriptor_blocks(const u32 *src0, const u32 *src1) {
     copy_words(src1, (u32 *)A_unk_203A990,    0x10);
 
     ST32(state_base, 0);
-    ST8(A_dword_20367F0 + 4, 1);
+    dword_20367F0.unk_04 = 1;
 }
 
 /* chatbox_installDescriptorBlocks_80147E4(r0 = src0 = byte_203F558,
@@ -5150,8 +5150,8 @@ Next chatbox_installDescriptorBlocks_80147E4(void) {
 /* ── timer_resetAndStart_801482C ── */
 /* Zero the timer counter at dword_20367F0 and set the byte at +4 to 1 (start the timer). */
 void timer_reset_and_start(void) {
-    ST32(A_dword_20367F0, 0);
-    byte_20367F4 = 1;
+    dword_20367F0.unk_00 = 0; /* Timer counter */
+    byte_20367F4 = 1;   /* Timer active flag */
 }
 
 /* timer_resetAndStart_801482C: no register inputs or outputs beyond the return address. */
@@ -5182,13 +5182,14 @@ static u32 call_controller_handler(u32 handler, u32 state) {
     return result;
 }
 
+/* Runs the handler for the current controller state and returns the
+ * controller's status byte afterwards. */
 static u32 run_controller_step(void) {
-    u32 state = LD8(A_dword_20367F0);
+    u32 state = dword_20367F0.unk_00_u8; /* Controller state byte */
     /* The index is the raw state byte, not scaled by 4, as the original indexes the table. */
-    u32 handler = LD32(A_off_8014860 + state);
+    u32 handler = off_8014860[state / sizeof(*off_8014860)]; /* Controller handler table in ROM */
     call_controller_handler(handler, state);
-    /* The original's final ldrb reads byte_20367F4 relative to r5, which is dword_20367F0. */
-    return LD8(A_byte_20367F4);
+    return byte_20367F4; /* Controller status byte */
 }
 
 /* battle_runControllerStep_801483C: 0801483C-0801486C THUMB */
@@ -9369,20 +9370,22 @@ Next battleObject_clearStatusAndTimers_80158FA(void) {
 
 /* ── sub_8015940 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6; } call_battle_preUpdateAndGetPlayerObject_80103EC_result;
+typedef struct { u32 player_object, leftover_first, leftover_second, leftover_third; } call_battle_preUpdateAndGetPlayerObject_80103EC_result;
 /* register form: generated wrapper: battle_preUpdateAndGetPlayerObject_80103EC has no typed C interface yet */
 static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result call_battle_preUpdateAndGetPlayerObject_80103EC(void) {
     GUEST_CALL(battle_preUpdateAndGetPlayerObject_80103EC);
     return (call_battle_preUpdateAndGetPlayerObject_80103EC_result){ R0, R4, R5, R6 };
 }
 
-/* Mark the two battle player slots as empty (0xFF), then store the player
- * object returned by battle_preUpdateAndGetPlayerObject_80103EC. */
+/* Mark the two battle player slots as empty, then store the player object
+ * returned by battle_preUpdateAndGetPlayerObject_80103EC. */
 static void update_player_object_slot(void) {
-    ST8(A_byte_203CED0, 0xFF);
-    ST8(A_dword_203CED4, 0xFF);
-    u32 player_object = call_battle_preUpdateAndGetPlayerObject_80103EC().r0;
-    ST32(A_byte_203CED8, player_object);
+    enum { PLAYER_SLOT_EMPTY = 0xFF };
+
+    byte_203CED0.unk_00 = PLAYER_SLOT_EMPTY;
+    dword_203CED4 = PLAYER_SLOT_EMPTY;
+    u32 player_object = call_battle_preUpdateAndGetPlayerObject_80103EC().player_object;
+    byte_203CED8 = player_object;
 }
 
 /* sub_8015940(): no register outputs. */
@@ -9395,9 +9398,9 @@ Next sub_8015940(void) {
 /* Record three bytes of request state at byte_203CED0 (offsets 0, 1 and 3; the
  * byte at offset 2 is left untouched). */
 void store_request_bytes(u32 value0, u32 value1, u32 value2) {
-    ST8(A_byte_203CED0, value0);
-    ST8(A_byte_203CED0 + 1, value1);
-    ST8(A_byte_203CED0 + 3, value2);
+    byte_203CED0.unk_00 = value0;
+    byte_203CED0.unk_01 = value1;
+    byte_203CED0.unk_03 = value2;
 }
 
 /* storeRequestBytes_8015952(r0, r1, r2 = bytes to store) -> nothing */

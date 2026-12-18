@@ -3057,7 +3057,7 @@ static u32 queue_sprite_oam_row(u32 sprite) {
         /* Attribute 1: tile/size word chosen by the sprite's table index,
          * plus the 0x800 size bit and a per-slot offset. */
         u32 table_index = LD8(sprite + 6) << 2;
-        u32 attr1 = LD32(A_byte_811A56C + table_index) | 0x800;
+        u32 attr1 = byte_811A56C[table_index / sizeof(*byte_811A56C)] | 0x800;
         attr1 += slot * 2;
 
         call_sprite_queueOamEntryThunk_802FE28(attr0, attr1, 0, 4);
@@ -4663,7 +4663,7 @@ void set_object_state_byte(u32 enable_flag, u32 object_id) {
     u32 state = 1;
     if (enable_flag != 0) {
         u8 table_index = LD8(found.r1 + 0xC);
-        u8 table_entry = LD8(A_byte_811BF94 + table_index);
+        u8 table_entry = byte_811BF94[table_index];
         if (table_entry != 0)
             state = 0x23;
     }

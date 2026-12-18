@@ -1104,7 +1104,7 @@ static inline call_reqBBS_81409E4_result call_reqBBS_81409E4(void) {
  * generated wrapper already leaves them in place, so nothing here touches them.
  */
 static u32 poll_touch_trigger(void) {
-    u32 workBase = LD32(A_dword_808CA44);   /* pointer to the work area (0x2000B40) */
+    u32 workBase = dword_808CA44;   /* pointer to the work area (0x2000B40) */
     u32 triggerId = call_reqBBS_81409E4().r0;
 
     if (triggerId >= 0xC0 && triggerId <= 0xCC) {
@@ -1266,7 +1266,7 @@ struct CheckLockedEventsResult {
 static struct CheckLockedEventsResult check_locked_event_table(void) {
     struct CheckLockedEventsResult out;
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084();
-    u32 table = LD32(A_off_808CEBC + ai_mode * 4);
+    u32 table = off_808CEBC[ai_mode];
     s32 limit = ((s32)ai_mode < 3) ? 3 : 4;
     u32 last_r3 = 0;
     u32 found = 0;
@@ -1356,7 +1356,7 @@ static u32 clear_beast_sp_event_flags(void) {
     u32 mode = call_ai_getAIModeForMapGroup_808D084_init_clearBeastSpEventFlagTable();
 
     /* ldr r4, off_808CEB8 (= A_off_808CEBC); ldr r4, [r4, r0] */
-    u32 entry_base = LD32(A_off_808CEBC + (mode << 2));
+    u32 entry_base = off_808CEBC[mode];
 
     u32 num_entries = ((s32)mode < 3) ? 3 : 4;
 
@@ -1506,10 +1506,10 @@ static void sync_ai_mode_flags(void) {
     u32 modeOffset = call_ai_getAIModeForMapGroup_808D084_sub_808CF50() * 2u;   /* byte offset into the u16 tables */
 
     /* TestEventFlag leaves Z set when the flag is clear, so only then set it. */
-    if (!call_TestEventFlag_sub_808CF50(LD16(A_byte_808CF7C + modeOffset)).z)
+    if (!call_TestEventFlag_sub_808CF50(byte_808CF7C[modeOffset / sizeof(*byte_808CF7C)]).z)
         return;
 
-    call_SetEventFlag_sub_808CF50(LD16(A_byte_808CF84 + modeOffset));
+    call_SetEventFlag_sub_808CF50(byte_808CF84[modeOffset / sizeof(*byte_808CF84)]);
 }
 
 /* ai_syncModeEventFlag_808CF50() -> r7 (r7 comes back exactly as it entered: the original's

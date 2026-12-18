@@ -222,16 +222,17 @@ static inline call_SetScreenFade_result_subsystem_launchBBS call_SetScreenFade_s
 
 /* Open a bulletin board: request the BBS, remember the current map group,
  * start the screen fade and switch the game state to the BBS subsystem. */
-void launch_bbs(u32 bbs, u32 toolkit) {
+void launch_bbs(u32 bbs, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_reqBBS_813E07C(bbs);
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST16(gameState + oGameState_LastMapGroup, LD16(gameState + oGameState_MapGroup));
+    GameState *gameState = toolkit->GameStatePtr;
+    ST16((u32)(uintptr_t)gameState + oGameState_LastMapGroup, LD16((u32)(uintptr_t)gameState + oGameState_MapGroup));
 
     call_updatePlayerGameState_800107A_subsystem_launchBBS();
     call_SetScreenFade_subsystem_launchBBS(0xC, 0x10);
 
-    ST8(gameState + oGameState_SubsystemIndex, SUBSYSTEM_BBS);
+    gameState->SubsystemIndex = SUBSYSTEM_BBS;
 }
 
 /* subsystem_launchBBS(r0 = BBS request argument, r10 = toolkit) */
@@ -390,7 +391,8 @@ enum {
 
 /* Open the chip trader if the player has at least `requiredChips` chips to offer.
  * Returns CHIP_TRADER_LAUNCHED, or CHIP_TRADER_TOO_FEW_CHIPS if nothing was started. */
-static u32 launch_chip_trader(u32 requiredChips, u32 r5, u32 r6, u32 r7, u32 toolkit) {
+static u32 launch_chip_trader(u32 requiredChips, u32 r5, u32 r6, u32 r7, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* sub_8120A38 counts the chips in three parts (r0, r1, r3). */
     call_sub_8120A38_result count = call_sub_8120A38(requiredChips, r5, r6, r7);
     s32 availableChips = (s32)(count.r0 + count.r1 + count.r3);
@@ -401,15 +403,15 @@ static u32 launch_chip_trader(u32 requiredChips, u32 r5, u32 r6, u32 r7, u32 too
     call_submenu_initSceneChipTrader(count.r4);
 
     /* Remember where the player stands and faces, to restore it afterwards. */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-    ST32(gameState + oGameState_PlayerX, LD32(player + PLAYER_OBJECT_X));
-    ST32(gameState + oGameState_PlayerY, LD32(player + PLAYER_OBJECT_Y));
-    ST32(gameState + oGameState_PlayerZ, LD32(player + PLAYER_OBJECT_Z));
-    ST32(gameState + oGameState_FacingDirectionAfterWarp, LD8(player + PLAYER_OBJECT_FACING));
+    GameState *gameState = toolkit->GameStatePtr;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
+    gameState->PlayerX = player->X;
+    gameState->PlayerY = player->Y;
+    gameState->PlayerZ = player->Z;
+    gameState->FacingDirectionAfterWarp = player->FacingDirection;
 
     /* Fade out, then switch to the trader scene. */
-    ST8(gameState + oGameState_SubsystemIndex, SUBSYSTEM_FADE_TRANSITION);
+    gameState->SubsystemIndex = SUBSYSTEM_FADE_TRANSITION;
     call_SetScreenFade_subsystem_launchChipTrader(0xC, 0x10);
     return CHIP_TRADER_LAUNCHED;
 }
@@ -1262,7 +1264,7 @@ static void update_screen_fades(void) {
 
         /* byte 1 of the slot is a byte offset into the handler table */
         u32 stateOffset = LD8(slot + 1);
-        run_fade_handler(LD32(A_off_8005FB4 + stateOffset), stateOffset, i, slot);
+        run_fade_handler(off_8005FB4[stateOffset / sizeof(*off_8005FB4)], stateOffset, i, slot);
     }
 }
 
@@ -2024,7 +2026,7 @@ static u32 circle_line_edges(u32 centerX, u32 halfWidth) {
 /* Store a line's edges if its table offset is on screen. */
 static void put_line_edges(u32 offset, u32 edges) {
     if ((u16)offset < EDGE_TABLE_SIZE)
-        ST16(A_chatboxDiagonalEdgeTable + (u16)offset, edges);
+        chatboxDiagonalEdgeTable[((u16)offset) / sizeof(*chatboxDiagonalEdgeTable)] = edges;
 }
 
 /* Build the chatbox window edge table for a circle: the circle's scanlines are written
@@ -2261,9 +2263,9 @@ static void copy_words_RandomizeExtraToolkitPointers(u32 src, u32 dest, u32 size
 static void randomize_extra_toolkit_pointers(u32 return_address, u32 toolkit_pointers,
                                              ExtraToolkitPtrsExit *out) {
     u32 new_offset = get_rng_RandomizeExtraToolkitPointers() & 0u;                              /* drawn offset, masked to zero */
-    u32 old_offset = LD32(A_eUnusedExtraToolkitPtrsOffset) & 0u;  /* read, then masked to zero */
+    u32 old_offset = eUnusedExtraToolkitPtrsOffset.unk_00 & 0u;  /* read, then masked to zero */
 
-    ST32(A_eUnusedExtraToolkitPtrsOffset, new_offset);
+    eUnusedExtraToolkitPtrsOffset.unk_00 = new_offset;
 
     copy_words_RandomizeExtraToolkitPointers(A_eToolkitExtraPtrsMemory + old_offset, A_eToolkitExtraPtrsMemory + new_offset, TOOLKIT_EXTRA_MEM_SIZE);
 
@@ -2272,7 +2274,7 @@ static void randomize_extra_toolkit_pointers(u32 return_address, u32 toolkit_poi
 
     u32 index = 0;
     while (index < EXTRA_PTR_LOOP_BOUND) {
-        u32 offset = LD32(A_ToolkitExtraPtrsOffsets + index);
+        u32 offset = ToolkitExtraPtrsOffsets[index / sizeof(*ToolkitExtraPtrsOffsets)];
         ST32(ptr_table + index, block_base + offset);
         index += 4;
     }
@@ -2507,7 +2509,7 @@ Next encryption_xorBufferWithKey_8006df6(void) {
  * indices size-1 down to 0; a size of 0 still processes one byte at index
  * 0xFFFFFFFF, as the original loop does. The key is written back unchanged. */
 static void xor_buffer_with_key(u32 base, u32 size) {
-    u32 key = LD32(A_eUnusedExtraToolkitPtrsOffset + 4);
+    u32 key = eUnusedExtraToolkitPtrsOffset.unk_04;
     u32 index = size - 1;
     for (;;) {
         ST8(base + index, LD8(base + index) ^ key);
@@ -2515,7 +2517,7 @@ static void xor_buffer_with_key(u32 base, u32 size) {
             break;
         index--;
     }
-    ST32(A_eUnusedExtraToolkitPtrsOffset + 4, key);
+    eUnusedExtraToolkitPtrsOffset.unk_04 = key;
 }
 
 /* encryption_save_memSetFlags_8006E0E(r0 = buffer, r1 = size) -> nothing */

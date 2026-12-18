@@ -95,7 +95,7 @@ Next sub_814189A(void) {
 static void set_event_struct_flag(void) {
     /* ldr r5, =eStruct2001010 ; strb 1, [r5, #0xD] -- the flag byte is the
      * second byte of dword_200101C, i.e. eStruct2001010 + 0xD. */
-    ST8(A_dword_200101C + 1, 1);
+    dword_200101C.unk_01 = 1;
 }
 
 Next eventStruct_setActiveFlag_81418AA(void) {
@@ -159,9 +159,9 @@ typedef struct {
 static AIDataVersionFields read_ai_data_version_fields(void) {
     AIDataVersionFields fields;
 
-    fields.field16 = LD8(A_dword_2001024 + 2);
-    fields.field15 = LD8(A_dword_2001024 + 1);
-    fields.field14 = LD8(A_dword_2001024);
+    fields.field16 = dword_2001024.unk_02;
+    fields.field15 = dword_2001024.unk_01;
+    fields.field14 = dword_2001024.unk_00_u8;
     return fields;
 }
 
@@ -3393,11 +3393,11 @@ static u32 process_completed_rewards(u32 r2_unchanged) {
     call_reqBBS_setFlag_e17b0f7_8140A00_reqBBS_processCompletedRewards();
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_reqBBS_processCompletedRewards().r0;
 
-    u32 entry = LD32(A_off_8143168 + area * 4);
+    u32 entry = off_8143168[area];
     bool any_processed = false;
     while (LD8(entry) != 0) {
         u32 slot = LD8(entry);
-        ST32(A_unk_2011EA0 + slot * 4, LD32(entry + 4));
+        unk_2011EA0[slot] = LD32(entry + 4);
         call_SetEventFlag(REWARD_FLAG_BASE + slot - 1);
         entry += REWARD_ENTRY_SIZE;
         any_processed = true;
@@ -3831,10 +3831,9 @@ void tick_crows(void) {
         if (LD8(crow) == 0)
             continue;
 
-        u32 player = LD32(LD32(A_eToolkit + oToolkit_GameStatePtr)
-                          + oGameState_OverworldPlayerObjectPtr);
-        u32 dx = LD32(crow + 0xC) - LD32(player + 0x20);
-        u32 dy = LD32(crow + 8) - LD32(player + 0x1C);
+        OWPlayerObject *player = G(OWPlayerObject, (u32)(uintptr_t)eToolkit.GameStatePtr->OverworldPlayerObjectPtr);
+        u32 dx = LD32(crow + 0xC) - player->Y;
+        u32 dy = LD32(crow + 8) - player->X;
         u32 distance = call_calc_hypotFixed12_t3_tickCrows(dx, dy).r0;
 
         if ((s32)distance < (s32)CROW_ALERT_RANGE)
@@ -4067,7 +4066,7 @@ static inline call_GetRNG_result_sub_8143406 call_GetRNG_sub_8143406(void) {
 /* Store the low two bits of a fresh RNG roll in byte_200101A (eStruct2001010 + 0xA). */
 void store_rng_low_bits(void) {
     u32 roll = call_GetRNG_sub_8143406().r0;
-    ST8(A_byte_200101A, (u8)(roll & 3));
+    byte_200101A = (u8)(roll & 3);
 }
 
 /* sub_8143406() -> (no outputs; r0-r3 and lr are clobbered, r4-r7 preserved) */
@@ -4086,7 +4085,7 @@ static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
     GUEST_CALL(ByteFill);
 }
 
-typedef struct { u32 r0, r2, r3, r5; } call_pickWeightedIndex_8000E3A_result;
+typedef struct { u32 index, scratch_cursor, draw_count, table_pos; } call_pickWeightedIndex_8000E3A_result;
 /* register form: generated wrapper: pickWeightedIndex_8000E3A has no typed C interface yet */
 static inline call_pickWeightedIndex_8000E3A_result call_pickWeightedIndex_8000E3A(u32 r0, u32 r1) {
     R0 = r0;
@@ -4100,14 +4099,16 @@ static inline call_pickWeightedIndex_8000E3A_result call_pickWeightedIndex_8000E
 #define SCRATCH_FILL   0x20
 #define PICK_CHOICES   3
 
-/* Fill a 16-byte scratch buffer, pick a weighted index into it, and store the
- * word from the lookup table at that index into the eStruct2001010 slot. */
+/* Fill a scratch buffer, pick a weighted index using it, and set the Cybercrow spawn cooldown to the
+ * table entry at that index. */
 static void fill_pick_and_store(u32 scratch) {
     call_ByteFill(scratch, SCRATCH_BYTES, SCRATCH_FILL);
     call_pickWeightedIndex_8000E3A_result pick =
         call_pickWeightedIndex_8000E3A(scratch, PICK_CHOICES);
-    u32 value = LD32(A_byte_8143464 + (pick.r0 << 2));
-    ST32(A_dword_200101C, value);
+    /* Cooldown value table */
+    u32 cooldown = byte_8143464[pick.index];
+    /* Cybercrow spawn cooldown word */
+    dword_200101C.unk_00 = cooldown;
 }
 
 /* register form: the scratch buffer lives on the stack, so its guest address (SP)
@@ -4136,7 +4137,7 @@ typedef struct {
 /* Count the crow counter down by one, stopping at zero. */
 static CrowCounterStep crow_tick_counter(void) {
     CrowCounterStep step;
-    u32 counter = LD32(A_dword_200101C);
+    u32 counter = dword_200101C.unk_00;   /* Crow counter (eStruct2001010+0xC) */
 
     step.previous = counter;
     if ((s32)counter > 0)
@@ -4144,17 +4145,17 @@ static CrowCounterStep crow_tick_counter(void) {
     else
         step.remaining = 0;
 
-    ST32(A_dword_200101C, step.remaining);
+    dword_200101C.unk_00 = step.remaining;   /* Crow counter */
     return step;
 }
 
 /* crow_decrementCounter: 08143470-08143482 THUMB, bn6f asm37_1.s:3464 */
 Next crow_decrementCounter(void) {
-    u32 entry_r5 = R5;   /* the original pushes and pops r5, so it comes back unchanged */
+    u32 saved_r5 = R5;   /* the original pushes and pops r5, so it comes back unchanged */
     CrowCounterStep step = crow_tick_counter();
 
     R0 = step.remaining;
-    R5 = entry_r5;
+    R5 = saved_r5;
     SET_FLAGS_CMP(step.previous, 1);   /* C and V as the original's SUBS r0, #1 */
     SET_FLAGS_NZ(step.remaining);      /* N and Z as the original's TST r0, r0 */
     RETURN_TO_CALLER();
@@ -4574,8 +4575,8 @@ static inline call_TestEventFlag_result_sub_8143BB0 call_TestEventFlag_sub_8143B
 /* Returns 1 if the first row matching key has its event flag clear, else 0. */
 static u32 groundman_minigame_flag_clear(u32 key) {
     u32 offset = call_GetGroundmanMinigameMapIndex_sub_8143BB0().r0 << 2;
-    u32 row = LD32(A_off_814380C + offset);
-    u32 flag = LD32(A_groundmanMinigameMapActiveFlags_8143bf0 + offset);
+    u32 row = off_814380C[offset / sizeof(*off_814380C)];
+    u32 flag = groundmanMinigameMapActiveFlags_8143bf0[offset / sizeof(*groundmanMinigameMapActiveFlags_8143bf0)];
 
     for (; LD16(row) != GROUNDMAN_ROW_END; row += 2, flag += 1) {
         u32 entry = LD16(row);
@@ -5495,28 +5496,29 @@ Next get_eStruct2001010Field10(void) {
 }
 
 /* ── e_setFieldC ── */
-/* Set the word at offset 0xC of eStruct2001010 (dword_200101C). */
-void set_struct2001010_field_c(u32 value) {
-    ST32(A_dword_200101C, value);
+/* Set the 0/1 enable word at offset 0xC of the global struct at 0x2001010. */
+static void set_struct2001010_enable(u32 enable) {
+    dword_200101C.unk_00 = enable; /* no struct member known for offset 0xC of eStruct2001010 */
 }
 
-/* e_setFieldC(r0 = value)
+/* e_setFieldC(r0 = enable value)
  * r4 and r5 are left as the caller had them, so there is nothing to write back. */
 Next e_setFieldC(void) {
-    set_struct2001010_field_c(R0);
+    set_struct2001010_enable(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8143F72 ── */
-/* The word at eStruct2001010 + 0xC (dword_200101C). */
-static u32 get_struct2001010_word_0c(void) {
-    return LD32(A_dword_200101C);
+/* The word at eStruct2001010 + 0xC (dword_200101C): the minigame flag word. it needs a member added to
+ * the header by tools/ptr_pass.py. */
+static u32 get_minigame_flag_word(void) {
+    return dword_200101C.unk_00; /* Minigame state flag word */
 }
 
-/* sub_8143F72() -> r0 = the word, Z set when it is zero.
+/* sub_8143F72() -> the flag word, Z set when it is zero.
  * r4 and r5 are left as the caller had them. */
 Next sub_8143F72(void) {
-    R0 = get_struct2001010_word_0c();
+    R0 = get_minigame_flag_word();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5600,12 +5602,12 @@ Next groundmanMinigame_getCountdownScaled40_8143F90(void) {
 
 /* Reset three consecutive state words in eStruct2001010 (+0x14, +0x18, +0x1C). */
 void reset_state_fields(void) {
-    ST32(A_dword_2001024, 0);
-    dword_2001028 = 0;
-    dword_200102C = STATE_FIELD_1C_INITIAL;
+    dword_2001024.unk_00 = 0;                       /* no struct member: state word +0x14 */
+    dword_2001028 = 0;                       /* no struct member: state word +0x18 */
+    dword_200102C = STATE_FIELD_1C_INITIAL;  /* no struct member: state word +0x1C */
 }
 
-/* e_resetStateFields() -> r5 unchanged (saved and restored by the original) */
+/* e_resetStateFields() -> the saved registers are left unchanged */
 Next e_resetStateFields(void) {
     reset_state_fields();
     RETURN_TO_CALLER();

@@ -3236,7 +3236,7 @@ static void draw_chatbox_rows(u32 box) {
         return;
 
     do {
-        u32 glyph = LD8(A_byte_201D74C + row);
+        u32 glyph = byte_201D74C[row];
         if (glyph >= 0x40)
             call_sub_8127760(glyph, box);
 
@@ -3335,8 +3335,8 @@ static bool event_flag_set(u32 flag_id) {
 static void raise_event_f7_if_any_flag_set(void) {
     for (s32 offset = 0; offset < 0x34; offset += 4) {
         /* Short-circuit: the second table is only read when the first flag is clear. */
-        if (event_flag_set(LD32(A_byte_8127834 + offset)) ||
-            event_flag_set(LD32(A_off_812787C + offset))) {
+        if (event_flag_set(byte_8127834[offset / sizeof(*byte_8127834)]) ||
+            event_flag_set(off_812787C[offset / sizeof(*off_812787C)])) {
             call_SetEventFlagFromImmediate(0, EVENT_F7);
             return;
         }
@@ -5103,7 +5103,7 @@ typedef struct {
 static ActorScriptResult run_actor_text_script(u32 entry_r4, u32 actor) {
     ActorScriptResult run;
     u32 slot = (LD16(actor + 0x20) + LD16(actor + 0x24)) * 0x20;
-    u32 entry_word = LD32(A_dword_2027590 + slot + 0x18);
+    u32 entry_word = dword_2027590[slot / sizeof(*dword_2027590) + 6];
     u32 archive = A_eTextScript201C700;
     u32 script_index = entry_word & 0xFFFF;
     u32 high_half = entry_word >> 16;
@@ -5301,7 +5301,7 @@ Next sub_812848C(void) {
 /* Writes two state bytes at 0x2000FE0 (7) and 0x2000FE1 (4).
  * Only memory is written; no registers are returned. */
 static void store_state_byte_pair(void) {
-    ST8(A_byte_2000FE0, 7);
+    byte_2000FE0.unk_00 = 7;
     ST8(A_byte_2000FE1, 4);
 }
 
@@ -5317,23 +5317,31 @@ Next sub_81284A4(void) {
  * byte_2006530: byte array of tag indices into byte_812851C.
  * byte_812851C: 4-byte-per-entry table; byte 0 of each entry carries the flag. */
 
+enum {
+    TAG_ENTRY_SIZE = 4,       /* bytes per entry in the tag table */
+    TAG_ENTRY_FLAG_BIT = 0x80 /* bit 7 of the entry's first byte */
+};
+
 typedef struct { u32 set_count; u32 reset_count; } TagCounts;
 
 static TagCounts count_tag_entries(void) {
-    u32 remaining   = LD32(A_dword_2001140);
-    u32 idx_ptr     = A_byte_2006530;
+    /* Entry count to scan */
+    u32 remaining   = dword_2001140.unk_00;
+    u32 tag_slot    = 0;
     u32 set_count   = 0;
     u32 reset_count = 0;
 
     /* do-while: body always executes at least once; loop while remaining (signed) > 0 */
     do {
-        u32 tag_index   = LD8(idx_ptr);
-        u32 entry_flags = byte_812851C[tag_index * 4];
-        if (entry_flags & 0x80)
+        /* Byte array of tag indices */
+        u32 tag_index   = byte_2006530[tag_slot];
+        /* ROM tag table, 4 bytes per entry */
+        u32 entry_flags = byte_812851C[tag_index * TAG_ENTRY_SIZE];
+        if (entry_flags & TAG_ENTRY_FLAG_BIT)
             set_count++;
         else
             reset_count++;
-        idx_ptr++;
+        tag_slot++;
         remaining--;
     } while ((s32)remaining > 0);
 
@@ -5367,7 +5375,7 @@ static inline call_battle_fieldLockDispatch_8120018_result call_battle_fieldLock
  * to the field-lock dispatcher. The dispatcher leaves r4..r12 as this
  * function's outputs, so nothing is returned here. */
 static void field_lock_apply(u32 object, u32 r8) {
-    u32 lockByte0 = LD8(A_byte_2000FE0);
+    u32 lockByte0 = byte_2000FE0.unk_00;
     u32 lockByte1 = LD8(A_byte_2000FE1);
     u32 objectValue = LD16(object + 0x1E);
 
@@ -6563,7 +6571,7 @@ static void call_scene_state_handler(u32 handler, u32 state_offset) { /* registe
  * tick the battle state and its entities (offset 4). */
 static void run_event_scene_state(u32 scene) {
     u32 state_offset = LD8(scene + SCENE_STATE_OFFSET);
-    u32 handler = LD32(A_off_8128CD0 + state_offset);
+    u32 handler = off_8128CD0[state_offset / sizeof(*off_8128CD0)];
 
     call_scene_state_handler(handler, state_offset);
 }
@@ -8203,7 +8211,7 @@ static void menu_screens3_run(u32 menu) {
         menu = call_sprite_drawIfFlagSet_812B504_menu_screens3Dispatch(menu).r5;
 
     screen_index = LD8(menu + 2);
-    call_screen_routine(LD32(A_off_81295B4 + screen_index));
+    call_screen_routine(off_81295B4[screen_index / sizeof(*off_81295B4)]);
 }
 
 Next menu_screens3Dispatch(void) {
@@ -8420,7 +8428,7 @@ static HandlerRegs_sub_8129658 call_state_handler(u32 handler) {
 /* Runs the handler for the object's current state, then the frame update with r0 = 0xE.
  * The state index is a byte at object+3, added unscaled to the table base. */
 static void run_battle_state(u32 object) {
-    u32 handler = LD32(A_off_8129670 + LD8(object + 3));
+    u32 handler = off_8129670[(LD8(object + 3)) / sizeof(*off_8129670)];
     HandlerRegs_sub_8129658 after = call_state_handler(handler);
     call_battle_runFrameUpdate(0xE, after.r4, after.r5, after.r6);
 }
@@ -10056,7 +10064,7 @@ static StepResult sub_8129C28_step(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
 
     /* Dispatch on the current state. */
     u32 index = LD8(r5 + 3);
-    u32 handler = LD32(A_off_8129C40 + index);
+    u32 handler = off_8129C40[index / sizeof(*off_8129C40)];
     HandlerRegs left = run_state_handler_sub_8129C28(handler, index);
 
     /* Tail work: battle_runFrameUpdate(0x13) with the handler's register state. */
@@ -10788,7 +10796,7 @@ static void call_guest_handler(u32 handler, u32 index) {
  * not by word index, so the byte is used directly as the offset. */
 static void dispatch_state_handler(u32 state_ptr) {
     u32 index = LD8(state_ptr + 2);
-    u32 handler = LD32(A_off_8129FF4 + index);
+    u32 handler = off_8129FF4[index / sizeof(*off_8129FF4)];
     call_guest_handler(handler, index);
 }
 
@@ -11115,22 +11123,22 @@ void build_and_load_init_refs(void) {
     u32 dst = 0;
 
     do {
-        u32 key = LD32(A_off_812B024 + src);
+        u32 key = off_812B024[src / sizeof(*off_812B024)];
         src += 4;
-        u32 index = LD32(A_off_812B024 + src);
+        u32 index = off_812B024[src / sizeof(*off_812B024)];
         src += 4;
 
-        ST32(A_unk_201D020 + dst, call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(key, index).r0);
+        unk_201D020[dst / sizeof(*unk_201D020)] = call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(key, index).r0;
         dst += 4;
 
         for (int i = 0; i < 2; i++) {
-            ST32(A_unk_201D020 + dst, LD32(A_off_812B024 + src));
+            unk_201D020[dst / sizeof(*unk_201D020)] = off_812B024[src / sizeof(*off_812B024)];
             dst += 4;
             src += 4;
         }
     } while ((s32)src < INIT_REF_SOURCE_SIZE);
 
-    ST32(A_unk_201D020 + dst, 0);  /* list terminator */
+    unk_201D020[dst / sizeof(*unk_201D020)] = 0;  /* list terminator */
     call_decompAndCopyData_decomp_buildInitRefTable_812AF3C(A_unk_201D020);
 }
 
@@ -11411,7 +11419,7 @@ static void load_entry_pair_table(u32 list) {
 
     do {
         u32 result = init_emotion_entry(list, slot);
-        ST32(A_unk_20251A0 + slot * 4, result);
+        unk_20251A0[slot] = result;
         slot++;
         list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
     } while (LD8(list) != ENTRY_LIST_END);
@@ -12141,7 +12149,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
  * in the entity's flags byte. */
 static void load_entity_jump_offset00_gfx(u32 entity) {
     u32 table_index = call_eStruct200BC30_getJumpOffset00().r0;
-    u32 src = LD32(A_off_812B55C + table_index);
+    u32 src = off_812B55C[table_index / sizeof(*off_812B55C)];
     u32 decomp_buf = A_eDecompBuffer2013A00;
 
     call_SWI_LZ77UnCompReadNormalWrite8bit(src, decomp_buf);

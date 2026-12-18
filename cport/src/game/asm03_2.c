@@ -3097,7 +3097,7 @@ typedef struct {
  * to keep incrementing). */
 static ColumnStep advance_column(u32 upper, u32 lower, u32 column) {
     u32 packed = 0x40000000 | (upper << 16) | lower;
-    u16 entry = LD16(A_byte_8047318 + column * 2);
+    u16 entry = byte_8047318[column];
 
     emit_column(packed, entry);
 
@@ -3504,9 +3504,10 @@ static inline call_renderTextGfx_8045F8C_result_chatbox_uploadWindowTileGfx_8047
 /* chatbox_uploadWindowTileGfx_804754C (0804754C): copies the toolkit's BG tile
  * block into the chatbox window staging buffer, then renders the window text
  * into VRAM. Returns the chatbox pointer unchanged (the original pops r5 back). */
-static u32 chatbox_upload_window_tile_gfx(u32 chatbox, u32 toolkit) {
+static u32 chatbox_upload_window_tile_gfx(u32 chatbox, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Tile block sits 0x800 bytes past the toolkit's BG tile-ID block pointer */
-    u32 tile_block = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr) + (0x80 << 4);
+    u32 tile_block = toolkit->iBGTileIdBlocks_Ptr + (0x80 << 4);
 
     call_CopyByEightWords_chatbox_uploadWindowTileGfx_804754C(A_chatboxWindowTileStaging, tile_block, 0x800);
 
@@ -4734,13 +4735,14 @@ static inline void call_CopyBytes_shop_resetStockTable_8048C68(u32 r0, u32 r1, u
 
 /* Clear the shop's stock table, then copy each entry whose flag byte is set
  * from the ROM template. */
-static void shop_reset_stock_table(u32 toolkit) {
-    u32 stock = LD32(toolkit + oToolkit_ShopDataPtr);
+static void shop_reset_stock_table(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 stock = toolkit->ShopDataPtr;
     call_ZeroFillByWord_shop_resetStockTable_8048C68(stock, SHOP_STOCK_TABLE_SIZE);
 
     /* Reload the table pointer after the clear, as the original does. */
     u32 src = A_byte_8047DA0;
-    u32 dest = LD32(toolkit + oToolkit_ShopDataPtr);
+    u32 dest = toolkit->ShopDataPtr;
 
     for (s32 remaining = SHOP_STOCK_TABLE_SIZE;
          remaining >= SHOP_STOCK_ENTRY_SIZE;
@@ -7191,9 +7193,10 @@ static inline call_ZeroFillByWord_result_submenu_clearTraderState call_ZeroFillB
 
 /* Reset the trader's state before use: zero its own state block and the
  * submenu work area that the toolkit points to. */
-void clear_trader_state(u32 toolkit) {
+void clear_trader_state(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_ZeroFillByWord_submenu_clearTraderState(A_eS200AC80, TRADER_STATE_SIZE);
-    call_ZeroFillByWord_submenu_clearTraderState(LD32(toolkit + oToolkit_SubmenuPtr), SUBMENU_WORK_SIZE);
+    call_ZeroFillByWord_submenu_clearTraderState((u32)(uintptr_t)toolkit->SubmenuPtr, SUBMENU_WORK_SIZE);
 }
 
 /* submenu_clearTraderState(r10 = toolkit); r5 is left unchanged. */
@@ -9438,7 +9441,7 @@ static inline call_sprite_positionSubmenuEntries_8116FDC_result call_sprite_posi
 /* Set up the object's sprite halfword pair, then position the submenu entries. */
 static void setup_submenu_sprites(u32 object) {
     u32 value = LD16(object + OBJECT_SPRITE_VALUE_OFFSET);
-    u32 shared_value = LD32(A_dword_200ACB0); /* eS200AC80 + 0x30 */
+    u32 shared_value = dword_200ACB0; /* eS200AC80 + 0x30 */
 
     call_sprite_setStructHalfwordPairOnThree_8117084(value, shared_value, 3);
     call_sprite_positionSubmenuEntries_8116FDC(0xCC, 0x1B, 3);
@@ -11209,7 +11212,7 @@ static u32 timer_tick(u32 obj, u32 r10_in) {
     call_GetRNG_result rng = call_GetRNG();
     ST32(obj + 0x14, (rng.r0 & 0xFF) + 0x12C);
 
-    u32 sound_id = LD16(A_byte_804C858 + LD8(obj + 0xE));
+    u32 sound_id = byte_804C858[(LD8(obj + 0xE)) / sizeof(*byte_804C858)];
     if (sound_id != 0)
         return call_PlaySoundEffect_sub_804C818(sound_id, rng.r2).r10;
 
@@ -11475,9 +11478,10 @@ static MarkerProjResult update_marker_projection(u32 address, u32 object) { /* r
 
 /* Turn on the full-screen background layer and draw its 30x20 tilemap, then update the marker
  * projection. If that reports a non-zero result, advance the object to state 8. */
-static FullScreenBgResult show_full_screen_background(u32 toolkit, u32 object) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info, LD16(render_info) | DISPCNT_SHOW_BG3_AND_WIN0);
+static FullScreenBgResult show_full_screen_background(u32 toolkit_addr, u32 object) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    render_info->LCDControl = render_info->LCDControl | DISPCNT_SHOW_BG3_AND_WIN0;
 
     /* x 0, y 0, screen block 3, 30x20 tiles (one full screen) */
     call_CopyBackgroundTiles_t3_showFullScreenBackground(0, 0, 3, A_FullScreenBackgroundTilemap, 30, 20);

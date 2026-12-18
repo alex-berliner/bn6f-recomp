@@ -229,20 +229,21 @@ static inline call_IsScreenFadeActive_result_object_dimScreen call_IsScreenFadeA
  * On first entry, start the fade and reset the timer. Each call bumps the timer.
  * When the fade finishes, advance CurAction by 4 and clear the phase counter.
  * Returns obj unchanged (the original leaves r5 alone). */
-static u32 update_dim_screen(u32 obj) {
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+static u32 update_dim_screen(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj->PhaseInitialized == 0) {
         call_SetScreenFade_object_dimScreen(0x3C, 4);
-        ST16(obj + oBattleObject_Timer, 0);
-        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        obj->Timer = 0;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    ST16(obj + oBattleObject_Timer, (u16)(LD16(obj + oBattleObject_Timer) + 1));
+    obj->Timer = (u16)((u32)obj->Timer + 1);
 
     if (call_IsScreenFadeActive_object_dimScreen().r0 == 0) {
-        ST8(obj + oBattleObject_CurAction, (u8)(LD8(obj + oBattleObject_CurAction) + 4));
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        obj->CurAction = (u8)((u32)obj->CurAction + 4);
+        obj->CurPhaseAndPhaseInitialized = 0;
     }
-    return obj;
+    return obj_addr;
 }
 
 /* object_dimScreen(r5 = object) -> r5 */
@@ -2468,7 +2469,7 @@ static PanelBreakResult break_panel_object_breakPanel(u32 arg0, u32 arg1) {
     if (panel == 0)
         return (PanelBreakResult){ 0, lookup.r2 };
 
-    u32 flags = LD32(panel + oPanelData_Flags);
+    u32 flags = G(PanelData, panel)->Flags;
 
     /* Panel is not breakable: fail, with r2 holding the tested mask. */
     if ((flags & PANEL_FLAG_BREAKABLE) == 0)
@@ -2480,9 +2481,9 @@ static PanelBreakResult break_panel_object_breakPanel(u32 arg0, u32 arg1) {
 
     /* Clear the state bits, bump the flags value, and mark the panel as broken. */
     flags = (flags & ~PANEL_FLAG_RESET_MASK) + 1;
-    ST32(panel + oPanelData_Flags, flags);
-    ST8(panel + oPanelData_Type, PANEL_TYPE_BROKEN_object_breakPanel);
-    ST8(panel + oPanelData_Animation, PANEL_TYPE_BROKEN_object_breakPanel);
+    G(PanelData, panel)->Flags = flags;
+    G(PanelData, panel)->Type = PANEL_TYPE_BROKEN_object_breakPanel;
+    G(PanelData, panel)->Animation = PANEL_TYPE_BROKEN_object_breakPanel;
 
     /* Play the break sound. Its r2 is what the sound routine left behind. */
     call_PlaySoundEffect_result_object_breakPanel sfx = call_PlaySoundEffect_object_breakPanel(SFX_PANEL_BREAK_object_breakPanel, PANEL_TYPE_BROKEN_object_breakPanel);
@@ -3185,7 +3186,7 @@ static HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY,
     u32 flipSide = flipArgs & 0xFF;
     u32 flipMode = flipArgs >> 8;
     u32 xDirection = call_object_getFlipDirection(flipSide, flipMode).r0;
-    u32 offset = LD32(A_PanelOffsetListsPointerTable + shape * 4);
+    u32 offset = PanelOffsetListsPointerTable[shape];
 
     /* values left in r2/r3 if the list is empty */
     HighlightRegionLeftovers leftovers = { shape * 4, flipMode };
@@ -3881,7 +3882,7 @@ typedef struct {
  * direction. Each accepted panel is written to out_list as one byte, x | (y << 4). */
 static PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_flags,
                                     u32 shape, u32 alliance, u32 out_list) {
-    u32 offset = LD32(A_PanelOffsetListsPointerTable + (shape << 2));
+    u32 offset = PanelOffsetListsPointerTable[shape];
     u32 direction = call_object_getAllianceDirection_object_getPanelRegion(alliance).r0;
     PanelRegion region = { 0, y };  /* r1 stays y if the shape is empty */
 
@@ -4750,10 +4751,11 @@ static inline call_convertXYToPanelXY_800E258_result_object_setPanelsFromCoordin
  * Reads the object's X and Y, converts them to panel coordinates, and stores
  * the result in PanelX/PanelY. Returns the object's Z, which the original
  * leaves in r2 for the caller (the conversion does not change r2). */
-u32 set_panels_from_object(u32 obj) {
-    u32 x = LD32(obj + oBattleObject_X);
-    u32 y = LD32(obj + oBattleObject_Y);
-    u32 z = LD32(obj + oBattleObject_Z);
+u32 set_panels_from_object(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u32 x = LD32(obj_addr + oBattleObject_X);
+    u32 y = LD32(obj_addr + oBattleObject_Y);
+    u32 z = LD32(obj_addr + oBattleObject_Z);
 
     /* The conversion takes only X and Y; Z is left in r2 across the call. */
     call_convertXYToPanelXY_800E258_result_object_setPanelsFromCoordinates panel =
@@ -5716,7 +5718,8 @@ typedef struct {
 /* Check the panel at (panel_x, panel_y) for the battle object. The table row
  * depends on the object's alliance and on bit 0x10 of its flags. */
 static PanelCheckResult check_panel_by_alliance(u32 panel_x, u32 panel_y,
-                                                u32 r3_in, u32 object) {
+                                                u32 r3_in, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     PanelCheckResult res;
     call_object_isValidPanel_result_battle_objectCheckPanelByAlliance_800E5AC valid = call_object_isValidPanel_battle_objectCheckPanelByAlliance_800E5AC(panel_x, panel_y);
 
@@ -5725,16 +5728,16 @@ static PanelCheckResult check_panel_by_alliance(u32 panel_x, u32 panel_y,
          * V keeps the value left by the validity check. */
         res.r1 = valid.r1;
         res.r3 = r3_in;
-        res.r5 = object;
+        res.r5 = object_addr;
         nzv_as_add_operands(true, false, valid.v, &res.flag_a, &res.flag_b);
         return res;
     }
 
-    u32 flags = call_object_getFlag_battle_objectCheckPanelByAlliance_800E5AC(object);
+    u32 flags = call_object_getFlag_battle_objectCheckPanelByAlliance_800E5AC(object_addr);
     u32 row_offset = 0;
     if (flags & 0x10)
         row_offset = 0x10;
-    row_offset += (u32)LD8(object + oBattleObject_Alliance) << 3;
+    row_offset += (u32)object->Alliance << 3;
 
     u32 entry = A_byte_800E660 + row_offset;
     u32 word0 = LD32(entry);
@@ -6608,19 +6611,20 @@ static inline call_object_clearFlag2_result_battle_applyFlattenHitStatus_800EB26
 
 /* If the object was hit and its final status is not in the exempt range,
  * set the flatten status and update the object's flag2 bits. */
-void apply_flatten_hit_status(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+void apply_flatten_hit_status(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
 
-    if ((LD32(collision + oCollisionData_FlagsFromCollision) & COLLISION_FLAG_HIT) == 0)
+    if ((collision->FlagsFromCollision & COLLISION_FLAG_HIT) == 0)
         return;
 
-    u8 status = LD8(collision + oCollisionData_StatusEffectFinal);
+    u8 status = collision->StatusEffectFinal;
     if (status >= STATUS_EXEMPT_MIN && status <= STATUS_EXEMPT_MAX)
         return;
 
-    ST8(collision + oCollisionData_StatusEffectFinal, STATUS_EFFECT_FLATTEN);
-    call_object_setFlag2(OBJECT_FLAG2_BIT_4000, object);
-    call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(OBJECT_FLAG2_CLEAR_ID, object);
+    collision->StatusEffectFinal = STATUS_EFFECT_FLATTEN;
+    call_object_setFlag2(OBJECT_FLAG2_BIT_4000, object_addr);
+    call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(OBJECT_FLAG2_CLEAR_ID, object_addr);
 }
 
 /* Thin adapter: no results or flags to return. */

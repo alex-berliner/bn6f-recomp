@@ -73,7 +73,7 @@ static void call_state_handler_menu_dispatchStateHandler(u32 handler, u32 table,
 static void dispatch_menu_state(u32 menu) {
     u32 value = call_sub_803E8F8_menu_dispatchStateHandler();
     u32 state = LD8(menu + MENU_STATE_INDEX);
-    u32 handler = LD32(A_jt_81322AC + state * 4);
+    u32 handler = jt_81322AC[state];
 
     call_state_handler_menu_dispatchStateHandler(handler, A_jt_81322AC, value);
 }
@@ -227,7 +227,7 @@ static void call_menu_handler(u32 handler, u32 tableBase, u32 returnAddress) {
  * register file, and whatever the handler leaves in r2-r12 is the result. */
 static void dispatch_menu_handler(u32 objectPtr, u32 returnAddress) {
     u32 state = LD8(objectPtr + 0x12);
-    u32 handler = LD32(A_jt_8132324 + (state << 2));
+    u32 handler = jt_8132324[state];
     call_menu_handler(handler, A_jt_8132324, returnAddress);
 }
 
@@ -1267,9 +1267,9 @@ static void decompose_tile_block(u32 tile_block_header) {
     u32 right = total << 1;   /* byte position where right column begins */
 
     /* Fixed header pair from word_201C4E0 */
-    ST16(buf + left,  LD16(A_word_201C4E0));
+    ST16(buf + left,  word_201C4E0.unk_00);
     left  += 2;
-    ST16(buf + right, LD16(A_word_201C4E0 + 2));
+    ST16(buf + right, word_201C4E0.unk_02);
     right += 2;
 
     /* Block 0: sequential tile IDs from VRAM base 0x30B250 */
@@ -3381,7 +3381,7 @@ static u32 call_state_handler_sub_813399C(u32 handler, u32 state) {
  * for that object. The state index is the byte at object + 2. */
 static void run_state_handler_and_draw_box(u32 object) {
     u32 state = LD8(object + 2);
-    u32 handler = LD32(A_off_81339B4 + state);
+    u32 handler = off_81339B4[state / sizeof(*off_81339B4)];
     u32 object_after_handler = call_state_handler_sub_813399C(handler, state);
     call_menu_drawSubmenuBox_8134490_sub_813399C(object_after_handler);
 }
@@ -4500,7 +4500,7 @@ static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setP
  * x-distance to target at +0x1A and a threshold on x itself. */
 void update_battle_sprite_pos(u32 obj_ptr) {
     u8 sub_id = LD8(obj_ptr + 0xE);
-    u16 base = LD16(A_dword_813418C + (u32)sub_id * 2);
+    u16 base = dword_813418C[sub_id];
     s32 x_raw = LDS16(obj_ptr + 0x18);
     u32 adj = base - (x_raw << 3);
 
@@ -5512,7 +5512,7 @@ static PanelGridResult queue_oam_panel_grid(u32 obj, u32 in_r1, u32 in_r2, u32 i
     }
 
     u32 state = LD32(obj + 0x40);
-    u32 base_y = LD32(A_byte_813470C + state * 4);
+    u32 base_y = byte_813470C[state];
     s32 offset = LDS16(obj + 0x18);
     u32 attr01 = (base_y - (offset << 3)) << 16;
 
@@ -6094,7 +6094,7 @@ static AiPanelResult ai_checkPanelRangeAndAttack(u32 cellPosOffset, u32 targetX,
                                                  u32 attackParam) {
     AiPanelResult res;
     u32 offset = index << 2;
-    u32 slotMask = LD32(A_byte_8134994 + offset);
+    u32 slotMask = byte_8134994[offset / sizeof(*byte_8134994)];
     u32 slotPosField;
     u32 panelValue;
     u32 cellPos;
@@ -6109,7 +6109,7 @@ static AiPanelResult ai_checkPanelRangeAndAttack(u32 cellPosOffset, u32 targetX,
     if ((LD32(obj + 0x4C) & slotMask) == 0)
         return res;
 
-    slotPosField = LD32(A_off_81349A0 + offset);
+    slotPosField = off_81349A0[offset / sizeof(*off_81349A0)];
     panelValue = LD32(obj + slotPosField);
     cellPos = LD16(obj + cellPosOffset);
     diff = panelValue - cellPos;
@@ -11480,8 +11480,8 @@ static inline call_sub_8046696_result_submenu_navigateThreeChoiceCursor call_sub
  *   Up/Down: step the cursor. Down past the end wraps to 0, and a step below zero becomes 1.
  * sfx_arg is the r2 passed through to PlaySoundEffect. menu is r5, the cursor's owner. */
 static void navigate_three_choice_cursor(u32 sfx_arg, u32 menu) {
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    u32 keys = LD16(joypad + 2);
+    Joypad *joypad = eToolkit.JoypadPtr;
+    u32 keys = joypad->Pressed;
 
     if (keys & 0x0002) {                              /* B: leave the submenu */
         /* Callees may change r5, so keep the r5 they return for the store below. */
@@ -13275,7 +13275,7 @@ static call_beastsp_dispatchHandler_81356D4_result run_beastsp_dialog(
 
     /* Jump table: handler = *(off_8136E2C + LD8(scratch)) */
     u32 idx = LD8(scratch);
-    u32 handler_addr = LD32(A_off_8136E2C + idx);
+    u32 handler_addr = off_8136E2C[idx / sizeof(*off_8136E2C)];
 
     /* Dispatch to the selected dialog handler, then call the beast SP dispatcher */
     call_beastsp_dispatchHandler_81356D4_result res =
@@ -15297,7 +15297,7 @@ Next clearBeastSpState(void) {
 /* ── sub_81375F4 ── */
 /* Table entry selected by index: 0x40000000 for entry 0, 0x50000000 for entry 1. */
 static u32 select_handler_arg(u32 table_index) {
-    return LD32(A_byte_813760C + (table_index << 2));
+    return byte_813760C[table_index];
 }
 
 /* register form: loc_8001048 has no generated wrapper and takes its arguments in
@@ -16879,7 +16879,7 @@ static void run_npc_script(u32 actor) {
     do {
         u32 cursor = LD32(actor + NPC_SCRIPT_CURSOR);
         u32 opcode = LD8(cursor);
-        u32 handler = LD32(A_off_8138618 + opcode);
+        u32 handler = off_8138618[opcode / sizeof(*off_8138618)];
 
         yield = run_npc_script_command(handler, A_off_8138618, cursor);
     } while (yield == 0);
@@ -17230,7 +17230,7 @@ static inline call_decompAndCopyData_result_sub_8138768 call_decompAndCopyData_s
 #define BG_TEXT_VRAM_BASE       0x6006000
 
 static void fill_bg_tile_id_block(void) {
-    u32 block = LD32(A_eToolkit + oToolkit_iBGTileIdBlocks_Ptr) + BG_TILE_ID_BLOCK_BYTES;
+    u32 block = eToolkit.iBGTileIdBlocks_Ptr + BG_TILE_ID_BLOCK_BYTES;
     /* Walk from the last halfword down to offset 0, inclusive. */
     for (s32 offset = BG_TILE_ID_BLOCK_BYTES - 2; offset >= 0; offset -= 2)
         ST16(block + (u32)offset, BG_TILE_ID_BLANK);

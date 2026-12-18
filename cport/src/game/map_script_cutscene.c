@@ -5316,7 +5316,7 @@ static void run_cutscene_special(u32 script_pointer) {
     u32 script_byte = read.r4;
     u32 nibble_bits = script_byte & 0xF0;   /* high nibble selects the sub-command */
     u32 table_offset = nibble_bits >> 2;    /* 4 bytes per table entry */
-    u32 handler = LD32(A_off_8037E38 + table_offset);
+    u32 handler = off_8037E38[table_offset / sizeof(*off_8037E38)];
     call_subcmd_handler(handler, script_byte, nibble_bits, table_offset);
 }
 

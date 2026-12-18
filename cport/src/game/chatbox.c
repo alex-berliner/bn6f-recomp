@@ -3621,7 +3621,7 @@ typedef struct {
  * event-flag chips in a group lies within [min, max]. */
 static ChipCountBranch branch_on_chip_count(u32 cursor, u32 chatbox) {
     u32 group_index = LD8(cursor + CMD_CHIP_SUBCOMMAND) - CMD_CHIP_FIRST_SUBCOMMAND;
-    u32 group = LD8(A_byte_8041AB4 + group_index);
+    u32 group = byte_8041AB4[group_index];
     call_countEventFlagChips_81207F8_result counted = call_countEventFlagChips_81207F8(group);
     s32 count = counted.r0;
 
@@ -4472,15 +4472,16 @@ static void keep_player_object_in_r7(u32 player) {
 /* Chatbox script step: copy the chatbox's player state to the overworld player (if in range),
  * request the matching fixed animation and advance past this command.
  * Returns the new script position. */
-static u32 sync_player_text_state(u32 chatbox, u32 toolkit) {
+static u32 sync_player_text_state(u32 chatbox, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_chatbox_setflags_3e_chatbox_scriptStepSyncPlayerTextState_8041F44(FLAGS_3E_UNK_0001, chatbox);
 
     u32 state = LD8(chatbox + PLAYER_STATE_OFFSET);
     if (state <= PLAYER_STATE_LIMIT) {
-        u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-        u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-        ST8(player + PLAYER_OBJECT_FIELD, state);
-        keep_player_object_in_r7(player);
+        GameState *game_state = toolkit->GameStatePtr;
+        OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+        player->FacingDirection = state;
+        keep_player_object_in_r7((u32)(uintptr_t)player);
     }
 
     /* the script position (r4) is read back after the request, then stepped */

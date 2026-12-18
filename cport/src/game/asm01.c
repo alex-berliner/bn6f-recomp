@@ -329,7 +329,7 @@ static void battle_link_exchange(u32 mode, u32 toolkit_addr) {
     if (info & 0xFC00) {
         call_input_recordStateChangeForEntry_800A0D6(0, info);
         G(BattleState, battleState)->BackgroundType = LD8(recvBase + 6);
-        ST16(A_unk_2036120 + 0x2C, LD16(recvBase + 0xC));
+        unk_2036120.unk_2C = LD16(recvBase + 0xC);
         idx = LDS8(recvBase + 4);
         if ((s32)idx >= 0)
             ST32(transferBuf + (idx << 2), LD32(recvBase + 8));
@@ -344,7 +344,7 @@ static void battle_link_exchange(u32 mode, u32 toolkit_addr) {
     if (LD8(linkState) == 0 || (info & 0xFC00)) {
         call_input_recordStateChangeForEntry_800A0D6(1, info);
         G(BattleState, battleState)->PendingFieldChange = LD8(recvBase + 6);
-        ST16(A_unk_20362F0 + 0x2C, LD16(recvBase + 0xC));
+        unk_20362F0.unk_2C = LD16(recvBase + 0xC);
         idx = LDS8(recvBase + 4);
         if ((s32)idx >= 0)
             ST32(transferBuf + (idx << 2), LD32(recvBase + 8));

@@ -4766,11 +4766,11 @@ static FlowAdvanceResult check_flow_advance_flags(u32 r2_entry) {
     res.r3 = A_dword_2036820;
     res.r2 = flag_mask;
 
-    if (LD16(A_dword_2036824) & flag_mask) {
+    if (dword_2036824.unk_00_u16 & flag_mask) {
         res.r0 = 0;
         return res;
     }
-    if (LD16(A_dword_203682C) & flag_mask)
+    if (dword_203682C.unk_00_u16 & flag_mask)
         res.r0 = 1;
     return res;
 }
@@ -6460,10 +6460,10 @@ Next battle_testFlag0x40_800A8F8(void) {
 }
 
 /* ── clearBattleStateCounter_800A908 ── */
-/* Clear the 32-bit battle state counter at dword_2000B30 to 0 and return its address in r1.
- * r0 is set to 0 so callers can detect "just cleared" via the NZ flag. */
+/* Clear the 32-bit battle state counter to 0.
+ * Returns 0 so callers can detect "just cleared" via the zero flag. */
 static u32 clear_battle_state_counter(void) {
-    ST32(A_dword_2000B30, 0);
+    dword_2000B30.unk_00 = 0; /* Bn6f has no global for the battle state counter */
     return 0;
 }
 
@@ -7455,14 +7455,15 @@ static inline call_eStruct2035280_DrawMessageMode_801E228_result call_eStruct203
  * r4 is saved on entry and returned unchanged, as the original's push/pop does.
  * The battle state pointer is only used locally, and the DrawMessageMode call
  * may leave a different r4, so the timer uses the pointer it returns. */
-static u32 update_phase_state(u32 toolkit, u32 saved_r4) {
-    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u8 delay_counter = LD8(state + oBattleState_PhaseMessageDelayCounter);
-    u8 panel_selected = LD8(state + oBattleState_PanelSelectedCount);
+static u32 update_phase_state(u32 toolkit_addr, u32 saved_r4) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 state = toolkit->BattleStatePtr;
+    u8 delay_counter = G(BattleState, state)->PhaseMessageDelayCounter;
+    u8 panel_selected = G(BattleState, state)->PanelSelectedCount;
 
     /* A longer phase message delay raises the selected-panel count. */
     if (delay_counter > panel_selected) {
-        ST8(state + oBattleState_PanelSelectedCount, delay_counter);
+        G(BattleState, state)->PanelSelectedCount = delay_counter;
 
         /* Show the phase message only for delays of 2 or more, outside battle mode 6. */
         if (delay_counter >= 2 && call_GetBattleMode_battle_updatePhaseState_800AE0C() != 6) {
@@ -7473,11 +7474,11 @@ static u32 update_phase_state(u32 toolkit, u32 saved_r4) {
     }
 
     /* Count down the message timer, or clear the delay counter when it has expired. */
-    u8 message_timer = LD8(state + oBattleState_MessageTimer);
+    u8 message_timer = G(BattleState, state)->MessageTimer;
     if (message_timer != 0) {
-        ST8(state + oBattleState_MessageTimer, (u8)(message_timer - 1));
+        G(BattleState, state)->MessageTimer = (u8)(message_timer - 1);
     } else {
-        ST8(state + oBattleState_PhaseMessageDelayCounter, 0);
+        G(BattleState, state)->PhaseMessageDelayCounter = 0;
     }
 
     return saved_r4;
@@ -8597,7 +8598,7 @@ static inline call_battle_requestSetBattleMode_80200A4_result_sub_800B428 call_b
  * then requests battle mode 4. */
 static void prepare_and_request_battle_mode(void) {
     call_battle_fillBattleResultRecord_802C8FA(A_dword_203CBE4);
-    ST32(A_dword_203CBE0, BATTLE_MODE_SENTINEL);
+    dword_203CBE0.Unk_00 = BATTLE_MODE_SENTINEL;
     call_battle_requestSetBattleMode_80200A4_sub_800B428(BATTLE_MODE_REQUEST);
 }
 
@@ -8726,7 +8727,7 @@ typedef struct {
 static BattleResultRead read_battle_result(void) {
     BattleResultRead out;
     out.objectEndAddr = A_eOWPlayerObjectEnd;
-    out.result = LD8(A_eOWPlayerObjectEnd + 1);
+    out.result = eOWPlayerObjectEnd.unk_01;
     return out;
 }
 
@@ -8739,9 +8740,10 @@ Next eStruct200A008_getBattleResult(void) {
 }
 
 /* ── eStruct200A008_setUnk00 ── */
-/* Store the low byte of value at eOWPlayerObjectEnd (the original strb through a literal-pool address). */
+/* Store the low byte of the value at the end marker of the overworld player object. */
 static void set_ow_player_object_end(u8 value) {
-    ST8(A_eOWPlayerObjectEnd, value);
+    /* The header declares no variable for this address, so the raw store stays */
+    eOWPlayerObjectEnd.unk_00 = value;
 }
 
 /* eStruct200A008_setUnk00(r0 = value) -> no outputs; r1 is clobbered and not returned. */

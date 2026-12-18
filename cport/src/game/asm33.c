@@ -2079,18 +2079,18 @@ static void pet_menu_draw_status_icons(u32 ctx) {
     if (LD8(ctx + 0x11) == 0) {
         /* Normal table set: emblem icon, then status icon */
         call_battleObject_queueOamFromTableRow_811FAF4(
-            LD32(A_byte_8123EC8 + frame), 0x20005, 0,
+            byte_8123EC8[frame / sizeof(*byte_8123EC8)], 0x20005, 0,
             A_dword_81233BC, 0x80004000);
         call_battleObject_queueOamFromTableRow_811FAF4(
-            LD32(A_byte_8123EE4 + frame), 0x20005, 0,
+            byte_8123EE4[frame / sizeof(*byte_8123EE4)], 0x20005, 0,
             A_dword_81233C0, 0x8000);
     } else {
         /* Alternate table set (same frames, other OAM table pointers) */
         call_battleObject_queueOamFromTableRow_811FAF4(
-            LD32(A_byte_8123F00 + frame), 0x20005, 0,
+            byte_8123F00[frame / sizeof(*byte_8123F00)], 0x20005, 0,
             A_dword_81233C4, 0x80004000);
         call_battleObject_queueOamFromTableRow_811FAF4(
-            LD32(A_byte_8123F1C + frame), 0x20005, 0,
+            byte_8123F1C[frame / sizeof(*byte_8123F1C)], 0x20005, 0,
             A_dword_81233C8, 0x8000);
     }
 
@@ -2821,18 +2821,19 @@ static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_81242
 /* Sets EVENT_170A, points the toolkit's S2001c04 slot at 0x1770, marks the subchip
  * state (+2 = 0x10), then runs chatbox script 10 with the state's halfword at +0x10
  * stored into the chatbox. Returns the script call's r5 unchanged. */
-static u32 submenu_subchip_core(u32 state, u32 toolkit) {
+static u32 submenu_subchip_core(u32 state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_SetEventFlagFromImmediate(0x17, 0xA);            /* EVENT_170A: r0 = 0x17, r1 = 10 */
 
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST32(s2001c04 + 0x24, 0x1770);
+    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    s2001c04->EncounterGate = 0x1770;
 
     ST8(state + 2, 0x10);
 
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
-    ST32(chatbox + 0x4C, LD16(state + 0x10));
+    Chatbox *chatbox = toolkit->ChatboxPtr;
+    chatbox->TextParam1 = LD16(state + 0x10);
 
-    return call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(0xA, chatbox, state).r5;
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(0xA, (u32)(uintptr_t)chatbox, state).r5;
 }
 
 /* submenu_subchip_8124230(r5 = state, r10 = toolkit) -> r5 */
@@ -2872,12 +2873,12 @@ static u32 run_subchip_chatbox_script(u32 state) {
     call_SetEventFlagFromImmediate_submenu_subchip_812425C(0x17, 9);            /* EVENT_1709 */
     ST8(state + 2, 0x10);
 
-    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
     u32 value = LD16(state + 0x10);
-    ST32(chatbox + 0x4C, value);
+    chatbox->TextParam1 = value;
 
     call_chatbox_runScript201C100_812474C_result_submenu_subchip_812425C result =
-        call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(0xA, chatbox, state);
+        call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(0xA, (u32)(uintptr_t)chatbox, state);
     return result.r5;
 }
 
@@ -2915,14 +2916,14 @@ static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_81242
 static u32 submenu_subchip_setup(u32 state) {
     call_SetEventFlagFromImmediate_submenu_subchip_812427C(0x17, 0xB);      /* movflag EVENT_170B */
 
-    u32 subchip = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    ST32(subchip + 0x28, 0x1770);
-    ST32(subchip + 0x2C, LD32(subchip + 0x1C));
+    S2001c04 *subchip = eToolkit.S2001c04_Ptr;
+    subchip->EncounterGateFlag = 0x1770;
+    subchip->OptCurBattleDataPtr = subchip->Unk_1c;
     ST8(state + 2, 0x10);
 
-    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
-    ST32(chatbox + 0x4C, LD16(state + 0x10));
-    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(0xA, chatbox, state).r5;
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
+    chatbox->TextParam1 = LD16(state + 0x10);
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(0xA, (u32)(uintptr_t)chatbox, state).r5;
 }
 
 /* submenu_subchip_812427C: r5 = state -> r5 */
@@ -2961,13 +2962,13 @@ static u32 submenu_subchip_close(u32 state) {
     call_SetEventFlagFromImmediate_submenu_subchip_81242AC(0x17, 8);      /* movflag EVENT_1708 */
     ST8(state + 2, 0x14);                         /* submenu state byte */
 
-    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
-    ST32(chatbox + 0x4C, LD16(state + 0x10));
-    call_chatbox_runScript201C100_812474C_submenu_subchip_81242AC(0xA, chatbox, state);
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
+    chatbox->TextParam1 = LD16(state + 0x10);
+    call_chatbox_runScript201C100_812474C_submenu_subchip_81242AC(0xA, (u32)(uintptr_t)chatbox, state);
 
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_EnterMapFadeParam1, 0xC);
-    ST8(game_state + oGameState_EnterMapFadeParam2, fade_param2);
+    GameState *game_state = eToolkit.GameStatePtr;
+    game_state->EnterMapFadeParam1 = 0xC;
+    game_state->EnterMapFadeParam2 = fade_param2;
     return fade_param2;
 }
 
@@ -3508,7 +3509,7 @@ static u32 refresh_text_box(u32 box) {
     ST8(box + 0xE, 0);
     if (LD8(box + 0xC) != 0) {
         u32 table_index = LD16(box + 0x14) << 1;
-        u32 tile_value = LD8(A_unk_201C400 + table_index) - 0x80u;
+        u32 tile_value = (u32)unk_201C400[table_index] - 0x80u;
         ST8(box + 0xF, tile_value);
 
         /* Render the text: script, buffer, VRAM 0x6007000, width 0xB, mode 3. */
@@ -3852,9 +3853,9 @@ static void show_npc_story_text(u8 text_index, u32 npc) {
     }
 
     /* Pass the text index to the chatbox, then start the script */
-    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
-    ST32(chatbox + 0x4C, LD8(npc + 0x10));
-    call_chatbox_runScript201C100_812474C_npc_showTextByStoryFlag(script_id, chatbox, npc);
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
+    chatbox->TextParam1 = LD8(npc + 0x10);
+    call_chatbox_runScript201C100_812474C_npc_showTextByStoryFlag(script_id, (u32)(uintptr_t)chatbox, npc);
 }
 
 /* npc_showTextByStoryFlag: r0 = text index, r5 = NPC object.
@@ -3977,9 +3978,9 @@ static void npc_conditional_chat(u32 value, u32 entry_r4, u32 npc) {
         ST8(npc + NPC_CHAT_MODE_B_OFF, 0x14);
 
         /* Hand the stored value (low byte) to the toolkit's chatbox, then run the script. */
-        u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
-        ST32(chatbox + CHATBOX_VALUE_OFF, (u32)(u8)value);
-        call_chatbox_runScript201C100_812474C_npc_conditionalChat(CHAT_SCRIPT_ID_MYSTERY, chatbox, npc);
+        Chatbox *chatbox = eToolkit.ChatboxPtr;
+        chatbox->TextParam1 = (u32)(u8)value;
+        call_chatbox_runScript201C100_812474C_npc_conditionalChat(CHAT_SCRIPT_ID_MYSTERY, (u32)(uintptr_t)chatbox, npc);
     } else {
         ST8(npc + NPC_CHAT_MODE_A_OFF, 8);
         call_chatbox_runScript201C100_812474C_npc_conditionalChat(CHAT_SCRIPT_ID_DEFAULT, entry_r4, npc);
@@ -8142,22 +8143,23 @@ static void clear_tile_row(u32 dest) {
 }
 
 /* A chip id failed the check: flag it in the submenu state and wipe some of its fields */
-static void reset_submenu_on_bad_chip(u32 toolkit) {
-    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
+static void reset_submenu_on_bad_chip(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    SubMenu *submenu = toolkit->SubmenuPtr;
 
-    ST32(submenu + 0x7C, LD32(submenu + 0x7C) | 1);
+    ST32((u32)(uintptr_t)submenu + 0x7C, LD32((u32)(uintptr_t)submenu + 0x7C) | 1);
 
-    ST32(submenu + 0x58, 0);
-    ST32(submenu + 0x5C, 0);
-    ST32(submenu + 0x60, 0);
-    ST32(submenu + 0x64, 0);
-    ST32(submenu + 0x68, 0);
+    ST32((u32)(uintptr_t)submenu + 0x58, 0);
+    ST32((u32)(uintptr_t)submenu + 0x5C, 0);
+    ST32((u32)(uintptr_t)submenu + 0x60, 0);
+    ST32((u32)(uintptr_t)submenu + 0x64, 0);
+    ST32((u32)(uintptr_t)submenu + 0x68, 0);
 
-    ST16(submenu + 0x12, 0);
-    ST16(submenu + 0x1C, 0);
-    ST16(submenu + 0x26, 0);
-    ST16(submenu + 0x30, 0);
-    ST16(submenu + 0x3A, 0);
+    ST16((u32)(uintptr_t)submenu + 0x12, 0);
+    ST16((u32)(uintptr_t)submenu + 0x1C, 0);
+    ST16((u32)(uintptr_t)submenu + 0x26, 0);
+    ST16((u32)(uintptr_t)submenu + 0x30, 0);
+    ST16((u32)(uintptr_t)submenu + 0x3A, 0);
 }
 
 /* Draw the names of a run of chips in a submenu list as 8-pixel text tiles.

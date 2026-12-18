@@ -1971,7 +1971,7 @@ static inline call_CheckKeyItem_result_submenu_getBeastOutGateAnimScriptTablePtr
 
 static u32 beast_out_gate_anim_script_table(void) {
     u32 variant = call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(KEY_ITEM_BEAST_OUT_GATE).r0;
-    return LD32(A_off_813C4DC + (variant << 2));
+    return off_813C4DC[variant];
 }
 
 /* submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(lr) -> r1
@@ -4596,7 +4596,7 @@ typedef struct {
 static bool secret_code_matches(u32 entry, u32 input) {
     for (u32 i = 0; i < SECRET_CODE_LEN; i++) {
         u8 expected = LD8(entry + 4 + i);
-        u8 translated = LD8(A_byte_813D410 + LD8(input + i));
+        u8 translated = byte_813D410[LD8(input + i)];
         if (expected != translated)
             return false;
     }
@@ -4797,7 +4797,7 @@ static u32 run_start_screen_state(void) {
     u32 state = LD8(A_eS200BC50 + 2);   /* byte_200BC52: current state */
     if (state == 8)
         return 1;                        /* no handler for this state */
-    call_state_handler(LD32(A_off_813DAB8 + state), state);
+    call_state_handler(off_813DAB8[state / sizeof(*off_813DAB8)], state);
     return 0;
 }
 

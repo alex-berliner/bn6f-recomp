@@ -2174,7 +2174,7 @@ static void call_queue_frame_pieces(u32 piece_list) {
 /* Register-free pass over the object table: project and queue each object
  * according to its status bits, then finalize the frame. */
 static void sprite_update_pass(void) {
-    u32 object_count = LD8(A_byte_2036778);
+    u32 object_count = byte_2036778;
     u32 slot_addr = A_object_PtrPairs;
 
     for (u32 i = 0; i < object_count; i++) {
@@ -2313,7 +2313,7 @@ static u32 draw_visible_object(u32 obj, u32 flags) {
 /* Render every battle object in the list, then record the palette count for group 3.
  * Returns the r3 value the original leaves behind (entry r3 if the list is empty). */
 u32 render_object_sprites(u32 r3) {
-    s32 count = LD8(A_dword_203CA7C);
+    s32 count = dword_203CA7C;
     u32 entry = A_dword_203A010;
 
     for (s32 i = 0; i < count; i++, entry += 4) {

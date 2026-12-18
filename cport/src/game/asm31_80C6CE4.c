@@ -13219,25 +13219,26 @@ typedef struct {
 /* Counts down the object's fire-attack timer. When the timer reaches zero, fires the
  * attack at the panel in front of the object and sets the object's action to 4.
  * Returns r1 and r5 unchanged unless the attack fired. */
-static FireTickResult countdown_fire_attack_tick(u32 r1, u32 r2, u32 r4, u32 r5) {
-    FireTickResult result = { r1, r5 };
+static FireTickResult countdown_fire_attack_tick(u32 r1, u32 r2, u32 r4, u32 r5_addr) {
+    BattleObject *r5 = G(BattleObject, r5_addr);
+    FireTickResult result = { r1, r5_addr };
 
     /* Count down the timer. A 32-bit subtract wraps 0 to 0xFFFFFFFF, which is nonzero. */
-    u32 timer = (u32)(LD16(r5 + oBattleObject_Timer) - 1);
-    ST16(r5 + oBattleObject_Timer, (u16)timer);
+    u32 timer = (u32)((u32)r5->Timer - 1);
+    r5->Timer = (u16)timer;
 
     if (timer != 0)
         return result;
 
     /* Target panel = the panel in front of the object, offset by its panel X and Y. */
-    u32 front_direction = call_object_getFrontDirection_battle_objectCountdownFireAttackTick_80C9CA2(r5).r0;
-    u32 target_x = front_direction + LD8(r5 + oBattleObject_PanelX);
-    u32 panel_y = LD8(r5 + oBattleObject_PanelY);
-    u32 z = LD32(r5 + oBattleObject_Z);
-    u32 damage_disabler = LD32(r5 + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+    u32 front_direction = call_object_getFrontDirection_battle_objectCountdownFireAttackTick_80C9CA2(r5_addr).r0;
+    u32 target_x = front_direction + (u32)r5->PanelX;
+    u32 panel_y = r5->PanelY;
+    u32 z = LD32(r5_addr + oBattleObject_Z);
+    u32 damage_disabler = r5->DamageAndStaminaDamageCounterDisabler;
 
     call_battle_spawnAndInitObject2F_80C9CDA_result fire =
-        call_battle_spawnAndInitObject2F_80C9CDA(target_x, panel_y, r2, z, r4, r5, damage_disabler);
+        call_battle_spawnAndInitObject2F_80C9CDA(target_x, panel_y, r2, z, r4, r5_addr, damage_disabler);
 
     /* Set the action to 4 on the object that the fire routine left in r5. */
     ST8(fire.r5 + oBattleObject_CurAction, CUR_ACTION_WAIT_ANIM);
@@ -13282,13 +13283,14 @@ static inline call_object_clearCollisionRegion_result_battle_objectDestroyWhenAn
  * Clears the object's collision region and switches it to CUR_STATE_DESTROY.
  * Returns the value r1 holds on exit: 0x80 if nothing was done, otherwise
  * whatever object_clearCollisionRegion left in r1. */
-static u32 destroy_when_anim_frame_done(u32 object) {
+static u32 destroy_when_anim_frame_done(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 r1_out = 0x80;
-    u32 frame_flags = call_sprite_getFrameParameters_battle_objectDestroyWhenAnimFrameDone_80C9CC4(object).r0;
+    u32 frame_flags = call_sprite_getFrameParameters_battle_objectDestroyWhenAnimFrameDone_80C9CC4(object_addr).r0;
 
     if ((frame_flags & 0x80) != 0) {
-        r1_out = call_object_clearCollisionRegion_battle_objectDestroyWhenAnimFrameDone_80C9CC4(object).r1;
-        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        r1_out = call_object_clearCollisionRegion_battle_objectDestroyWhenAnimFrameDone_80C9CC4(object_addr).r1;
+        object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
     return r1_out;
 }
@@ -14079,8 +14081,8 @@ static void spawn_area_panels(u32 panel_x, u32 panel_y, u32 spawn_arg2, u32 spaw
         size = MAX_PATTERN;
 
     u32 front = call_object_getFrontDirection_battle_spawnAreaPanels(caster).r0;
-    u32 object_params = LD32(A_byte_80CA170 + size * 4);
-    u32 panel = LD32(A_off_80CA160 + size * 4);
+    u32 object_params = byte_80CA170[size];
+    u32 panel = off_80CA160[size];
 
     for (; LDS8(panel) != PATTERN_END; panel += 2) {
         u32 x = LDS8(panel) * front + panel_x;

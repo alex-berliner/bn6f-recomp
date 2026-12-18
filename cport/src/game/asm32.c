@@ -979,17 +979,18 @@ typedef struct {
 /* Highlights the attack area for every shape entry. The object and attack
  * vars are threaded through each panel call, because the callee returns
  * updated r5/r7. */
-static HighlightAttackPanelsResult highlight_attack_area_panels(u32 object, u32 attack_vars) {
-    u32 index_a = LD8(object + OBJ_SHAPE_INDEX_A_OFF);
-    u32 index_b = LD8(object + OBJ_SHAPE_INDEX_B_OFF);
-    u32 shape_row_table = LD32(LD32(A_off_810DF98 + (index_a << 2)) + (index_b << 2));
+static HighlightAttackPanelsResult highlight_attack_area_panels(u32 object_addr, u32 attack_vars) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 index_a = object->SpriteData.InitFlag;
+    u32 index_b = object->SpriteData.OamAttributes;
+    u32 shape_row_table = LD32(off_810DF98[index_a] + (index_b << 2));
 
-    u32 obj = object;
+    u32 obj = object_addr;
     u32 vars = attack_vars;
     u32 last_r1 = 0;  /* always set by the first panel call, since the loop runs */
 
     for (u32 i = 0; i < ATTACK_PANEL_COUNT; i++) {
-        u32 attack_boost = LD8(vars + oAIAttackVars_AttackBoost2);
+        u32 attack_boost = G(AIAttackVars, vars)->AttackBoost2;
         u32 boost_hi = attack_boost >> 4;
         u32 boost_lo = attack_boost & 7;
 
@@ -1003,7 +1004,7 @@ static HighlightAttackPanelsResult highlight_attack_area_panels(u32 object, u32 
          * the generated wrapper takes only r0-r3, so it is not passed here. */
         call_object_getFrontDirection_ai_highlightAttackAreaPanels(obj);
 
-        u32 flip = LD8(obj + oBattleObject_Alliance) ^ LD8(obj + oBattleObject_DirectionFlip);
+        u32 flip = G(BattleObject, obj)->Alliance ^ G(BattleObject, obj)->DirectionFlip;
 
         call_highlightPanelIfSomeCondition_8109660_result_ai_highlightAttackAreaPanels res =
             call_highlightPanelIfSomeCondition_8109660_ai_highlightAttackAreaPanels(panel_x, panel_y, 1, flip);
@@ -1951,13 +1952,14 @@ static inline call_sprite_getFrameParameters_result_aiAttack_tickWindupThenWaitA
 /* Windup timer ran out: start the attack sound and switch to animation 3.
  * If the object has an extra-vars sub-object, tell it to enter state 8.
  * Returns the last animation-related value the original leaves in r1. */
-static u32 start_attack_after_windup(u32 battleObj, u32 soundArg2, u32 aiVars) {
+static u32 start_attack_after_windup(u32 battleObj, u32 soundArg2, u32 aiVars_addr) {
+    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
     u32 r1;
 
-    ST8(aiVars + oAIAttackVars_AttackElement, 1);
+    aiVars->AttackElement = 1;
     battleObj = call_PlaySoundEffect_aiAttack_tickWindupThenWaitAnim_810E5F4(SFX_ATTACK_WINDUP_END, soundArg2).r5;
 
-    ST8(battleObj + oBattleObject_CurAnim, CUR_ANIM_ANIM_WAIT);
+    G(BattleObject, battleObj)->CurAnim = CUR_ANIM_ANIM_WAIT;
     r1 = 3;
 
     u32 extraVars = LD32(battleObj + oBattleObject_ExtraVars + 4);
@@ -1972,31 +1974,34 @@ static u32 start_attack_after_windup(u32 battleObj, u32 soundArg2, u32 aiVars) {
  * switch to animation 4, load the attack timer, and clear the windup state.
  * Returns SPRITE_FRAME_READY (r1 in the original) when the frame has been reached,
  * or SPRITE_FRAME_READY too while it is not yet ready. */
-static u32 wait_for_windup_frame(u32 battleObj, u32 aiVars) {
-    if ((call_sprite_getFrameParameters_aiAttack_tickWindupThenWaitAnim_810E5F4(battleObj).r0 & SPRITE_FRAME_READY) == 0)
+static u32 wait_for_windup_frame(u32 battleObj_addr, u32 aiVars_addr) {
+    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
+    if ((call_sprite_getFrameParameters_aiAttack_tickWindupThenWaitAnim_810E5F4(battleObj_addr).r0 & SPRITE_FRAME_READY) == 0)
         return SPRITE_FRAME_READY;
 
-    ST8(battleObj + oBattleObject_CurAnim, CUR_ANIM_DESPAWN);
-    ST16(aiVars + oAIAttackVars_StepTimer, LD16(aiVars + oAIAttackVars_Unk_32));
-    ST8(aiVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
-    ST8(aiVars + oAIAttackVars_AttackElement, 0);
+    battleObj->CurAnim = CUR_ANIM_DESPAWN;
+    aiVars->StepTimer = aiVars->Unk_32;
+    aiVars->HitElement = AI_ATTACK_STEP_NEXT_STEP;
+    aiVars->AttackElement = 0;
     return SPRITE_FRAME_READY;
 }
 
 /* prevR1 is the r1 value on entry; the original leaves it alone when the
  * windup timer has not run out yet. */
-static u32 tick_windup_then_wait_anim(u32 prevR1, u32 r2, u32 battleObj, u32 aiVars) {
-    if (LD8(aiVars + oAIAttackVars_AttackElement) == 0) {
-        s32 remaining = (s32)LD16(aiVars + oAIAttackVars_StepTimer) - 1;
-        ST16(aiVars + oAIAttackVars_StepTimer, (u16)remaining);
+static u32 tick_windup_then_wait_anim(u32 prevR1, u32 r2, u32 battleObj, u32 aiVars_addr) {
+    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
+    if (aiVars->AttackElement == 0) {
+        s32 remaining = (s32)aiVars->StepTimer - 1;
+        aiVars->StepTimer = (u16)remaining;
 
         if (remaining >= 0)
             return prevR1;
 
-        return start_attack_after_windup(battleObj, r2, aiVars);
+        return start_attack_after_windup(battleObj, r2, aiVars_addr);
     }
 
-    return wait_for_windup_frame(battleObj, aiVars);
+    return wait_for_windup_frame(battleObj, aiVars_addr);
 }
 
 /* aiAttack_tickWindupThenWaitAnim_810E5F4: r2 r5 r7 -> r1 (r3, r10 left by callees) */
@@ -2374,9 +2379,10 @@ static inline call_spawn_t1_0x0_EffectObject_result_spawn_panelEffectForSide cal
  * Original: r5 = battle object; r0/r1 = coordinate query args. Preserves r4-r7. */
 #define PANEL_EFFECT_BASE_FLAGS 0x14u
 
-static void spawn_panel_effect_for_side(u32 coordArg0, u32 coordArg1, u32 battleObject) {
-    u32 alliance = (u32)LD8(battleObject + oBattleObject_Alliance);
-    u32 directionFlip = (u32)LD8(battleObject + oBattleObject_DirectionFlip);
+static void spawn_panel_effect_for_side(u32 coordArg0, u32 coordArg1, u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    u32 alliance = (u32)battleObject->Alliance;
+    u32 directionFlip = (u32)battleObject->DirectionFlip;
     u32 sideBits = (alliance ^ directionFlip) << 8;
 
     call_object_getCoordinatesForPanels_result_spawn_panelEffectForSide coords =
@@ -2426,22 +2432,23 @@ typedef struct {
     u32 r4;
 } TetheredSpawnRegs;
 
-static TetheredSpawnRegs spawn_tethered_aux_object(u32 self, u32 saved_r4) {
+static TetheredSpawnRegs spawn_tethered_aux_object(u32 self_addr, u32 saved_r4) {
+    BattleObject *self = G(BattleObject, self_addr);
     TetheredSpawnRegs out;
-    u32 spawned = call_battle_spawnOwnedObject54_aiAttack_spawnTetheredAuxObject_810E81E(0, 0, 0, 1, 0x12D10, self).r0;
+    u32 spawned = call_battle_spawnOwnedObject54_aiAttack_spawnTetheredAuxObject_810E81E(0, 0, 0, 1, 0x12D10, self_addr).r0;
 
-    ST32(self + oBattleObject_ExtraVars, spawned);
+    ST32(self_addr + oBattleObject_ExtraVars, spawned);
 
     {
-        u8 alliance = LD8(self + oBattleObject_Alliance);
-        ST8(spawned + oBattleObject_DirectionFlip, alliance);
+        u8 alliance = self->Alliance;
+        G(BattleObject, spawned)->DirectionFlip = alliance;
     }
 
     call_sub_80C407C(spawned);
 
     /* Clear the tether byte at offset 0x74 and the extra-vars slot at +0x1C. */
-    ST8(self + 0x74, 0);
-    ST32(self + (oBattleObject_ExtraVars + 0x1C), 0);
+    self->SpriteData.ScratchHalfword = 0;
+    ST32(self_addr + (oBattleObject_ExtraVars + 0x1C), 0);
 
     out.r0 = 0;
     out.r1 = 0x74;
@@ -2787,17 +2794,18 @@ typedef struct {
     u32 r5;
 } anim_step_result;
 
-static anim_step_result battle_object_anim_step(u32 obj, u32 aiData, u32 soundArg2) {
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+static anim_step_result battle_object_anim_step(u32 obj, u32 aiData_addr, u32 soundArg2) {
+    AIData *aiData = G(AIData, aiData_addr);
+    if (G(BattleObject, obj)->PhaseInitialized == 0) {
         /* First entry: mark initialized before the sound call, as the original does. */
-        ST8(obj + oBattleObject_PhaseInitialized, 1);
+        G(BattleObject, obj)->PhaseInitialized = 1;
 
         call_PlaySoundEffect_result_sub_810E97A snd = call_PlaySoundEffect_sub_810E97A(SFX_ANIM_START, soundArg2);
 
         /* The callee may change r5; the original uses the returned value from here on. */
         obj = snd.r5;
 
-        ST8(obj + oBattleObject_CurAnim, ANIM_START);
+        G(BattleObject, obj)->CurAnim = ANIM_START;
 
         u32 extraVars = LD32(obj + (oBattleObject_ExtraVars + 4));
         ST8(extraVars + 0x10, PHASE_NEXT);
@@ -2811,12 +2819,12 @@ static anim_step_result battle_object_anim_step(u32 obj, u32 aiData, u32 soundAr
     if ((frame.r0 & FRAME_FLAG_READY) == 0)
         return (anim_step_result){ .r1 = FRAME_FLAG_READY, .r3 = frame.r3, .r5 = obj };
 
-    ST8(obj + oBattleObject_CurAnim, ANIM_ACTIVE);
+    G(BattleObject, obj)->CurAnim = ANIM_ACTIVE;
 
     /* Timer comes from a per-version byte table; r1 keeps the version index. */
-    u32 versionIndex = LD8(aiData + oAIData_Version_16);
-    ST16(obj + oBattleObject_Timer, LD8(A_byte_810E7FC + versionIndex));
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, PHASE_NEXT);
+    u32 versionIndex = aiData->Version_16;
+    G(BattleObject, obj)->Timer = byte_810E7FC[versionIndex];
+    G(BattleObject, obj)->CurPhaseAndPhaseInitialized = PHASE_NEXT;
 
     return (anim_step_result){ .r1 = versionIndex, .r3 = frame.r3, .r5 = obj };
 }
@@ -5001,7 +5009,8 @@ typedef struct {
     u32 r1;
 } RushApproachColumn;
 
-static RushApproachColumn rush_approach_column(u32 object, u32 attack_vars) {
+static RushApproachColumn rush_approach_column(u32 object, u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     RushApproachColumn result;
 
     /* Object flag at +0x7F set: pick a random target panel instead. */
@@ -5019,7 +5028,7 @@ static RushApproachColumn rush_approach_column(u32 object, u32 attack_vars) {
 
     /* Otherwise measure the column relative to the object's front direction. */
     call_object_getFrontDirection_result_ai_rushGetApproachColumn front = call_object_getFrontDirection_ai_rushGetApproachColumn(object);
-    u32 target = LD32(attack_vars + oAIAttackVars_TargetObjectPtr);
+    u32 target = attack_vars->TargetObjectPtr;
 
     /* No target, or the target has no HP (u16 at +0x24): nothing to approach. */
     if (target == 0 || (s32)LD16(target + 0x24) <= 0) {
@@ -5388,7 +5397,8 @@ static PanelUpdate panel_cv(u32 r3, bool c, bool v) {
     return panel_cmp(r3, c ? 1u : 0u, c ? 0u : 1u);
 }
 
-static PanelUpdate update_panel(u32 x, u32 y, u32 entry_r3, u32 ai_data, u32 r7) {
+static PanelUpdate update_panel(u32 x, u32 y, u32 entry_r3, u32 ai_data_addr, u32 r7) {
+    AIData *ai_data = G(AIData, ai_data_addr);
     /* Grid is x in 1..6, y in 1..3. Early exits keep r3 as it was on entry. */
     if ((s32)x <= 0)
         return panel_cmp(entry_r3, x, 0);
@@ -5404,8 +5414,8 @@ static PanelUpdate update_panel(u32 x, u32 y, u32 entry_r3, u32 ai_data, u32 r7)
         return panel_cv(solid.r3, solid.c, solid.v);
 
     /* Panel type for this AI version; 0xFF means no change. */
-    u32 version = LD8(ai_data + oAIData_Version_16);
-    u32 panel_type = LD8(A_byte_810FC9C + version);
+    u32 version = ai_data->Version_16;
+    u32 panel_type = byte_810FC9C[version];
     if (panel_type == 0xFF)
         return panel_cmp(A_byte_810FC9C, panel_type, 0xFF);
 
@@ -5496,14 +5506,15 @@ static inline call_battleObject_initAndRunAI_8016B02_result_sub_810FD70 call_bat
 /* Per-frame update of a battle object: if it was hit by something carrying one of
  * the flags above, remove its collision region, then run its AI as usual.
  * All output registers and flags are those left by the AI call. */
-static void clear_region_on_hit_and_run_ai(u32 r4, u32 object, u32 r7, u32 r8) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 hitFlags = LD32(collision + oCollisionData_FlagsFromCollision);
+static void clear_region_on_hit_and_run_ai(u32 r4, u32 object_addr, u32 r7, u32 r8) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    u32 hitFlags = collision->FlagsFromCollision;
 
     if (hitFlags & COLLISION_FLAGS_CLEAR_REGION)
-        call_object_clearCollisionRegion_sub_810FD70(object);
+        call_object_clearCollisionRegion_sub_810FD70(object_addr);
 
-    call_battleObject_initAndRunAI_8016B02_sub_810FD70(r4, object, r7, r8);
+    call_battleObject_initAndRunAI_8016B02_sub_810FD70(r4, object_addr, r7, r8);
 }
 
 /* sub_810FD70(r5 = battle object; r4, r7, r8 passed on to the AI runner) */
@@ -5537,14 +5548,15 @@ static inline call_battle_objectStatePendingCommit_result call_battle_objectStat
 /* If this frame's collision flags include either of the region-clearing bits,
  * remove the object's collision region. Then run the pending battle-object
  * state commit, whose registers and flags are this function's results. */
-static void clear_region_on_hit_and_commit(u32 r4, u32 object, u32 r7, u32 r8) {
-    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 hitFlags = LD32(collisionData + oCollisionData_FlagsFromCollision);
+static void clear_region_on_hit_and_commit(u32 r4, u32 object_addr, u32 r7, u32 r8) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
+    u32 hitFlags = collisionData->FlagsFromCollision;
 
     if (hitFlags & COLLISION_FLAGS_CLEAR_REGION_sub_810FD90)
-        call_object_clearCollisionRegion_sub_810FD90(object);
+        call_object_clearCollisionRegion_sub_810FD90(object_addr);
 
-    call_battle_objectStatePendingCommit(r4, object, r7, r8);
+    call_battle_objectStatePendingCommit(r4, object_addr, r7, r8);
 }
 
 /* sub_810FD90(r4, r5 = battle object, r7, r8) -> as battle_objectStatePendingCommit */
@@ -5714,16 +5726,18 @@ typedef struct {
     u32 r5;   /* the actor pointer, unchanged */
 } ScriptCheckResult;
 
-static ScriptCheckResult check_actor_nearby_or_timeout_script(u32 actor, u32 aiState) {
+static ScriptCheckResult check_actor_nearby_or_timeout_script(u32 actor_addr, u32 aiState_addr) {
+    BattleObject *actor = G(BattleObject, actor_addr);
+    AIState *aiState = G(AIState, aiState_addr);
     ScriptCheckResult out;
     call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_checkActorNearbyOrTimeoutScript search;
     u32 pending;
     u32 counter;
     u32 resetOffset;
 
-    out.r5 = actor;
-    call_object_setCollisionRegion_ai_checkActorNearbyOrTimeoutScript(1, actor);
-    search = call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_ai_checkActorNearbyOrTimeoutScript(0x60, 0x5B, 0x60, actor);
+    out.r5 = actor_addr;
+    call_object_setCollisionRegion_ai_checkActorNearbyOrTimeoutScript(1, actor_addr);
+    search = call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_ai_checkActorNearbyOrTimeoutScript(0x60, 0x5B, 0x60, actor_addr);
 
     /* Someone is nearby: leave the script alone. r1 is whatever the search left. */
     if (search.r0 != 0) {
@@ -5731,17 +5745,17 @@ static ScriptCheckResult check_actor_nearby_or_timeout_script(u32 actor, u32 aiS
         return out;
     }
 
-    pending = LD8(actor + 0x7D);
+    pending = LD8(actor_addr + 0x7D);
     if (pending != 0) {
         /* One-shot flag is set: it gets cleared below. */
         resetOffset = 0x7D;
     } else {
         /* Count this frame toward the timeout. */
-        counter = LD8(actor + 0x66) + 1;
-        ST8(actor + 0x66, counter);
+        counter = (u32)actor->SpriteData.AttributeFlags + 1;
+        actor->SpriteData.AttributeFlags = counter;
         if (counter <= 2) {
             /* Not timed out yet: switch to the wait script. */
-            ST8(aiState + oAIState_ScriptId, AI_SCRIPT_ATTACK);
+            aiState->ScriptId = AI_SCRIPT_ATTACK;
             out.r1 = counter;
             return out;
         }
@@ -5750,9 +5764,9 @@ static ScriptCheckResult check_actor_nearby_or_timeout_script(u32 actor, u32 aiS
     }
 
     /* Reset whichever byte fired, mark the actor, and move to the next script. */
-    ST8(actor + resetOffset, 0);
-    ST32(actor + oBattleObject_ExtraVars, 1);
-    ST8(aiState + oAIState_ScriptId, AI_SCRIPT_WAIT);
+    ST8(actor_addr + resetOffset, 0);
+    ST32(actor_addr + oBattleObject_ExtraVars, 1);
+    aiState->ScriptId = AI_SCRIPT_WAIT;
     out.r1 = 0;
     return out;
 }
@@ -6152,10 +6166,11 @@ static inline void call_spawn_t1_0x0_EffectObject_sub_811013C(u32 r1, u32 r2, u3
  * Inputs: r0, r1 = panel coordinates to resolve, r2 = effect argument, r5 = battle object.
  * Nothing is returned. The spawn call clobbers r4, so the adapter restores it. */
 static void spawn_effect_at_object_panel(u32 panelArg0, u32 panelArg1,
-                                         u32 effectArg, u32 battleObject) {
+                                         u32 effectArg, u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     /* Read the flip bits before the panel lookup, as the original does. */
-    u32 alliance = LD8(battleObject + oBattleObject_Alliance);
-    u32 directionFlip = LD8(battleObject + oBattleObject_DirectionFlip);
+    u32 alliance = battleObject->Alliance;
+    u32 directionFlip = battleObject->DirectionFlip;
     u32 flipBits = (alliance ^ directionFlip) << 8;
 
     call_object_getCoordinatesForPanels_result_sub_811013C panel =
@@ -6200,9 +6215,10 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnEffectAtPanelFli
 /* Spawn an effect at the panel resolved from (a1, a2). The attribute word is EFFECT_ATTR_BASE
  * OR'd with (alliance XOR direction flip) << 8. Returns the spawn's r3. The object fields are
  * read before the panel lookup, as in the original. */
-static u32 spawn_effect_at_panel_flipped(u32 a1, u32 a2, u32 extra, u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
-    u32 direction = LD8(object + oBattleObject_DirectionFlip);
+static u32 spawn_effect_at_panel_flipped(u32 a1, u32 a2, u32 extra, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 alliance = object->Alliance;
+    u32 direction = object->DirectionFlip;
     u32 flipBits = (alliance ^ direction) << 8;
 
     call_object_getCoordinatesForPanels_result_battle_spawnEffectAtPanelFlipped_811016C panel = call_object_getCoordinatesForPanels_battle_spawnEffectAtPanelFlipped_811016C(a1, a2);
@@ -6579,44 +6595,47 @@ static inline call_battle_ResetObjectTimerTo8_80C4072_result_ai_releaseChargedAt
 
 /* Returns true while the charge is still running. Decrements ChargeCycles
  * when it does and stores the result back as a halfword. */
-static bool still_charging(u32 object, u32 vars) {
+static bool still_charging(u32 object, u32 vars_addr) {
+    AIAttackVars *vars = G(AIAttackVars, vars_addr);
     if (call_object_getFlag_ai_releaseChargedAttack(object) & OBJECT_FLAG_BIT12)
         return false;                          /* flag set: release now */
 
-    u32 attack_param = LD32(vars + oAIAttackVars_AiAttackParam);
+    u32 attack_param = LD32(vars_addr + oAIAttackVars_AiAttackParam);
     if (LD32(attack_param) == 0)
         return false;                          /* nothing held: release */
 
     /* Signed decrement, as the original's sub + bgt: keep counting while > 0. */
-    s32 cycles_left = (s32)LD16(vars + oAIAttackVars_ChargeCycles) - 1;
-    ST16(vars + oAIAttackVars_ChargeCycles, (u16)cycles_left);
+    s32 cycles_left = (s32)vars->ChargeCycles - 1;
+    vars->ChargeCycles = (u16)cycles_left;
     return cycles_left > 0;
 }
 
-static u32 release_charged_attack(u32 object, u32 vars) {
-    if (still_charging(object, vars))
+static u32 release_charged_attack(u32 object_addr, u32 vars_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIAttackVars *vars = G(AIAttackVars, vars_addr);
+    if (still_charging(object_addr, vars_addr))
         return CHARGE_HOLD_R1;
 
     /* Clear the held attack and its callback slot. */
-    u32 attack_param = LD32(vars + oAIAttackVars_AiAttackParam);
+    u32 attack_param = LD32(vars_addr + oAIAttackVars_AiAttackParam);
     ST32(attack_param, 0);
 
-    u32 callback_slot = LD32(vars + oAIAttackVars_PanelChooseCallback);
+    u32 callback_slot = vars->PanelChooseCallback;
     u32 callback_arg = LD32(callback_slot);
     ST32(callback_slot, 0);
     call_battle_ResetObjectTimerTo8_80C4072_ai_releaseChargedAttack(callback_arg);
 
     /* Clear the second slot (param + 4) and reset its timer. The result
      * of this call is what the function returns in r1. */
-    u32 timer_slot = LD32(vars + oAIAttackVars_AiAttackParam) + 4;
+    u32 timer_slot = LD32(vars_addr + oAIAttackVars_AiAttackParam) + 4;
     u32 timer_arg = LD32(timer_slot);
     ST32(timer_slot, 0);
     u32 result_r1 = call_battle_ResetObjectTimerTo8_80C4072_ai_releaseChargedAttack(timer_arg).r1;
 
     /* Set the object's animation to 3 and the hit element to 0xC.
      * The assembly stores at [r7, #oAIAttackVars_HitElement]. */
-    ST8(object + oBattleObject_CurAnim, CUR_ANIM_ANIM_WAIT);
-    ST16(vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+    object->CurAnim = CUR_ANIM_ANIM_WAIT;
+    ST16(vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
 
     return result_r1;
 }
@@ -8863,19 +8882,21 @@ static inline call_highlightPanelIfSomeCondition_8109660_result_ai_sweepPanelHig
  * next animation and the timer is re-armed. Otherwise, while bit 2 of the timer
  * is clear, the panels are highlighted using the attack's boost bits.
  * Returns the r1 value the original leaves behind. */
-static u32 sweep_highlight_step(u32 battleObject, u32 attackVars) {
-    u32 timer = (u32)LD16(attackVars + oAIAttackVars_StepTimer) - 1u;
-    ST16(attackVars + oAIAttackVars_StepTimer, timer);
+static u32 sweep_highlight_step(u32 battleObject_addr, u32 attackVars_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    u32 timer = (u32)attackVars->StepTimer - 1u;
+    attackVars->StepTimer = timer;
 
     if (timer == 0) {
         /* Time is up: reset the counter, pick the next animation, re-arm. */
-        call_object_setCounterTime_ai_sweepPanelHighlightStep(0x18, battleObject);
-        u32 animIndex = LD8(battleObject + 0x69);
-        u8 nextAnim = LD8(A_off_8111288 + animIndex);
-        ST8(battleObject + oBattleObject_CurAnim, nextAnim);
-        ST16(attackVars + oAIAttackVars_StepTimer, 0xB);
-        ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);     /* strh r0, [r7,#oAIAttackVars_HitElement] */
-        ST8(attackVars + oAIAttackVars_AttackElement, 0);
+        call_object_setCounterTime_ai_sweepPanelHighlightStep(0x18, battleObject_addr);
+        u32 animIndex = battleObject->SpriteData.PaletteRowIndex;
+        u8 nextAnim = off_8111288[animIndex];
+        battleObject->CurAnim = nextAnim;
+        attackVars->StepTimer = 0xB;
+        ST16(attackVars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);     /* strh r0, [r7,#oAIAttackVars_HitElement] */
+        attackVars->AttackElement = 0;
         return A_off_8111288;
     }
 
@@ -8883,9 +8904,9 @@ static u32 sweep_highlight_step(u32 battleObject, u32 attackVars) {
     if (timer & 4)
         return 4;
 
-    u32 boost = LD8(attackVars + oAIAttackVars_AttackBoost2);
-    u32 alliance = LD8(battleObject + oBattleObject_Alliance);
-    u32 directionFlip = LD8(battleObject + oBattleObject_DirectionFlip);
+    u32 boost = attackVars->AttackBoost2;
+    u32 alliance = battleObject->Alliance;
+    u32 directionFlip = battleObject->DirectionFlip;
     /* r0 = low 3 bits of boost, r1 = high nibble, r2 = 1, r3 = alliance ^ flip */
     return call_highlightPanelIfSomeCondition_8109660_ai_sweepPanelHighlightStep(boost & 7, boost >> 4, 1,
                                                       alliance ^ directionFlip).r1;
@@ -9012,11 +9033,13 @@ static inline call_sub_80D9CA4_result call_sub_80D9CA4(u32 r1, u32 r2, u32 r3, u
 /* Pack the AI attack flags for sub_80D9CA4's r4 argument.
  * Bits 0-7: table entry chosen by the AI version; bits 8-15: timer/cycles;
  * bits 16-18: low 3 bits of boost; bits 24-27: high nibble of boost. */
-static u32 pack_attack_flags(u32 aiData, u32 attackVars) {
-    u32 boost = LD8(attackVars + oAIAttackVars_AttackBoost2);
-    u32 version = LD8(aiData + oAIData_Version_16);
-    u32 tableEntry = LD8(A_byte_8111328 + version);
-    u32 timer = LD8(attackVars + oAIAttackVars_TimerOrCycles);
+static u32 pack_attack_flags(u32 aiData_addr, u32 attackVars_addr) {
+    AIData *aiData = G(AIData, aiData_addr);
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    u32 boost = attackVars->AttackBoost2;
+    u32 version = aiData->Version_16;
+    u32 tableEntry = byte_8111328[version];
+    u32 timer = attackVars->TimerOrCycles;
 
     return tableEntry
          | ((boost & 7) << 16)
@@ -9025,25 +9048,27 @@ static u32 pack_attack_flags(u32 aiData, u32 attackVars) {
 }
 
 /* Damage in the low halfword, extra damage in the high halfword. */
-static u32 pack_damage(u32 attackVars) {
-    u32 damage = LD16(attackVars + oAIAttackVars_Damage);
-    u32 extraDamage = LD16(attackVars + oAIAttackVars_ExtraDamage);
+static u32 pack_damage(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    u32 damage = attackVars->Damage;
+    u32 extraDamage = attackVars->ExtraDamage;
 
     return damage | (extraDamage << 16);
 }
 
 /* Spawn the attack one step in front of the object (16 units per facing step,
  * 8 units up on Z). The callee's r2 result is left in the registers by the call. */
-static void spawn_front_attack(u32 aiData, u32 object, u32 attackVars) {
+static void spawn_front_attack(u32 aiData, u32 object_addr, u32 attackVars) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 damageWord = pack_damage(attackVars);
     u32 flagsWord = pack_attack_flags(aiData, attackVars);
-    u32 facing = call_object_getFrontDirection_sub_81112DC(object).r0;
+    u32 facing = call_object_getFrontDirection_sub_81112DC(object_addr).r0;
 
-    u32 x = LD32(object + oBattleObject_X) + ((facing * 0x10u) << 16);
-    u32 z = LD32(object + oBattleObject_Z) + (0x20u << 16);
-    u32 y = LD32(object + oBattleObject_Y);
+    u32 x = LD32(object_addr + oBattleObject_X) + ((facing * 0x10u) << 16);
+    u32 z = LD32(object_addr + oBattleObject_Z) + (0x20u << 16);
+    u32 y = LD32(object_addr + oBattleObject_Y);
 
-    call_sub_80D9CA4(x, y, z, flagsWord, object, damageWord);
+    call_sub_80D9CA4(x, y, z, flagsWord, object_addr, damageWord);
 }
 
 /* sub_81112DC: r4 = AI data, r5 = battle object, r7 = AI attack vars.
@@ -9086,20 +9111,22 @@ static void run_ai_script_ai_battlesweepUpdate(u32 script_id, u32 target) {
 
 /* Starts the sweep attack the first time it is armed; otherwise runs the
  * AI script selected by the current script id. */
-static void ai_battlesweep_update(u32 obj, u32 state, u32 vars) {
+static void ai_battlesweep_update(u32 obj, u32 state_addr, u32 vars_addr) {
+    AIState *state = G(AIState, state_addr);
+    AIAttackVars *vars = G(AIAttackVars, vars_addr);
     bool sweep_ready = LD8(obj + OBJ_SWEEP_ARMED) != 0
                     && LD8(obj + OBJ_SWEEP_STARTED) == 0;
 
     if (sweep_ready) {
         ST8(obj + OBJ_SWEEP_STARTED, 1);
-        ST16(vars + oAIAttackVars_StepTimer, SWEEP_STEP_TIMER);
+        vars->StepTimer = SWEEP_STEP_TIMER;
         call_object_setAttack0_ai_battlesweepUpdate(SWEEP_ATTACK_ID, obj);
         return;
     }
 
     /* The table is indexed by the raw script id byte, as the original does. */
-    u32 script_id = LD8(state + oAIState_ScriptId);
-    u32 target = LD32(A_off_81113B8 + script_id);
+    u32 script_id = state->ScriptId;
+    u32 target = off_81113B8[script_id / sizeof(*off_81113B8)];
     run_ai_script_ai_battlesweepUpdate(script_id, target);
 }
 
@@ -9269,32 +9296,33 @@ typedef struct {
 
 /* entry_r4 and entry_r6 are the caller's r4/r6 on entry. The wrappers below
  * overwrite the guest r4/r6, so the adapter writes these values back. */
-static PanelPick_battle_pickRandomPanelFacingAdjacent pick_random_panel_facing_adjacent(u32 object, u32 entry_r4, u32 entry_r6) {
+static PanelPick_battle_pickRandomPanelFacingAdjacent pick_random_panel_facing_adjacent(u32 object_addr, u32 entry_r4, u32 entry_r6) {
+    BattleObject *object = G(BattleObject, object_addr);
     PanelPick_battle_pickRandomPanelFacingAdjacent pick;
 
     /* Facing index (byte at object + 0x64) selects a (dx, dy) pair; each entry is 2 bytes. */
-    u32 facing = LD8(object + 0x64);
+    u32 facing = object->SpriteData.AnimationIndex;
     u32 step = facing << 1;
-    s32 dx = LDS8(A_byte_8111524 + step);
-    s32 dy = LDS8(A_byte_8111524 + step + 1);
+    s32 dx = byte_8111524[step];
+    s32 dy = byte_8111524[step + 1];
 
     /* Panel one tile away in the facing direction. */
-    u32 panelX = LD8(object + oBattleObject_PanelX) + dx;
-    u32 panelY = LD8(object + oBattleObject_PanelY) + dy;
+    u32 panelX = (u32)object->PanelX + dx;
+    u32 panelY = (u32)object->PanelY + dy;
 
     /* Alliance-dependent parameters (the callee reads only r3 and r5). */
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent params =
-        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelFacingAdjacent(A_byte_8111740, object);
+        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelFacingAdjacent(A_byte_8111740, object_addr);
 
     /* Random panel near that spot for this object's alliance, with the fixed flag 1. */
-    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 alliance = object->Alliance;
     call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelFacingAdjacent found =
         call_GetRandomRelativePanelFiltered_battle_pickRandomPanelFacingAdjacent(panelX, panelY, params.r2, params.r3, 1, alliance);
 
     pick.r0 = found.r0;
     pick.r1 = found.r1;
     pick.r4 = entry_r4;
-    pick.r5 = object;
+    pick.r5 = object_addr;
     pick.r6 = entry_r6;
     return pick;
 }
@@ -13981,17 +14009,17 @@ static void init_attack_from_preset(u32 rowObj) {
     u32 preset = LD8(holder + 0x16);
 
     /* Per-preset byte fields of the attack struct. */
-    ST8(attack + 0xF,  LD8(A_byte_81130DE + preset));
-    ST8(attack + 0xE,  LD8(A_byte_81130D8 + preset));
-    ST8(attack + 0xC,  LD8(A_byte_81130C6 + preset));
-    ST8(attack + 0x18, LD8(A_byte_81130D2 + preset));
+    ST8(attack + 0xF,  byte_81130DE[preset]);
+    ST8(attack + 0xE,  byte_81130D8[preset]);
+    ST8(attack + 0xC,  byte_81130C6[preset]);
+    ST8(attack + 0x18, byte_81130D2[preset]);
 
     /* Halfword fields: one byte from the table, then a fixed value of 10. */
-    ST16(attack + 0x8, LD8(A_byte_81130C0 + preset));
+    ST16(attack + 0x8, byte_81130C0[preset]);
     ST16(attack + 0xA, 0xA);
 
     /* Word field: 4-byte entry of the table, indexed by preset * 4. */
-    ST32(attack + 0x30, LD32(A_byte_81130A8 + preset * 4));
+    ST32(attack + 0x30, byte_81130A8[preset]);
 
     call_object_setAttack0_battle_initAttackFromPreset_8113162(0xA, pick.r5);
 }
@@ -14884,25 +14912,27 @@ typedef struct {
  * If no attack is in progress, start the first attack animation and mark the attack as started.
  * Otherwise, when the frame parameters have bit 0x80 set, switch to the second animation and record the hit element.
  * When the frame parameters lack bit 0x80, the original leaves r1 = 0x80 from its own mask setup. */
-static AttackStepR1 ai_update_attack_element(u32 battle_obj, u32 attack_vars) {
+static AttackStepR1 ai_update_attack_element(u32 battle_obj_addr, u32 attack_vars_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     AttackStepR1 keep_r1 = { 0, 0 };
     AttackStepR1 r1_is_0x80 = { 0xFFFFFFFFu, 0x80u };
 
-    if (LD8(attack_vars + oAIAttackVars_AttackElement) == 0) {
-        ST8(battle_obj + oBattleObject_CurAnim, 1);
-        call_sub_80C00C2_sub_811389E(LD32(battle_obj + oBattleObject_ExtraVars + 8), 7);
-        ST8(attack_vars + oAIAttackVars_AttackElement, 1);
+    if (attack_vars->AttackElement == 0) {
+        battle_obj->CurAnim = 1;
+        call_sub_80C00C2_sub_811389E(LD32(battle_obj_addr + oBattleObject_ExtraVars + 8), 7);
+        attack_vars->AttackElement = 1;
         return keep_r1;
     }
 
     /* Only continue when the sprite's frame parameters have bit 0x80 set. */
-    if ((call_sprite_getFrameParameters_sub_811389E(battle_obj).r0 & 0x80) == 0)
+    if ((call_sprite_getFrameParameters_sub_811389E(battle_obj_addr).r0 & 0x80) == 0)
         return r1_is_0x80;
 
-    ST8(battle_obj + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
-    call_sub_80C00C2_sub_811389E(LD32(battle_obj + oBattleObject_ExtraVars + 8), 8);
-    ST16(attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
-    ST8(attack_vars + oAIAttackVars_AttackElement, 0);
+    battle_obj->CurAnim = CUR_ANIM_SETTLE;
+    call_sub_80C00C2_sub_811389E(LD32(battle_obj_addr + oBattleObject_ExtraVars + 8), 8);
+    ST16(attack_vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
+    attack_vars->AttackElement = 0;
     return keep_r1;
 }
 
@@ -15044,22 +15074,24 @@ static inline call_object_clearFlag_result_ai_sweepTimerTick call_object_clearFl
  * object's animation, send the sweep request, re-arm the timer for one step,
  * clear flag 0x40 and set the hit element. Returns r1: unchanged while the
  * timer is still running, otherwise the r1 left by object_clearFlag. */
-static u32 ai_sweepTimer_tick(u32 battleObject, u32 attackVars, u32 r1) {
+static u32 ai_sweepTimer_tick(u32 battleObject_addr, u32 attackVars_addr, u32 r1) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     /* Decrement the timer. The branch tests the subtraction's Z flag, which is
      * set only when the old timer value was 1, so compare the stored value. */
-    u16 timer = (u16)(LD16(attackVars + oAIAttackVars_StepTimer) - 1);
-    ST16(attackVars + oAIAttackVars_StepTimer, timer);
+    u16 timer = (u16)((u32)attackVars->StepTimer - 1);
+    attackVars->StepTimer = timer;
     if (timer != 0)
         return r1;
 
-    ST8(battleObject + oBattleObject_CurAnim, 0);
-    call_sub_80C00C2_ai_sweepTimerTick(LD32(battleObject + (oBattleObject_ExtraVars + 8)), 6);
+    battleObject->CurAnim = 0;
+    call_sub_80C00C2_ai_sweepTimerTick(LD32(battleObject_addr + (oBattleObject_ExtraVars + 8)), 6);
 
-    ST16(attackVars + oAIAttackVars_StepTimer, 1);
-    u32 clearedR1 = call_object_clearFlag_ai_sweepTimerTick(0x40, battleObject).r1;
+    attackVars->StepTimer = 1;
+    u32 clearedR1 = call_object_clearFlag_ai_sweepTimerTick(0x40, battleObject_addr).r1;
 
-    ST16(attackVars + oAIAttackVars_HitElement, 0x24);
-    ST8(attackVars + oAIAttackVars_AttackElement, 0);
+    ST16(attackVars_addr + oAIAttackVars_HitElement, 0x24);
+    attackVars->AttackElement = 0;
     return clearedR1;
 }
 
@@ -15979,20 +16011,22 @@ static inline call_object_spawnCollisionRegion_result_sub_8113BEC call_object_sp
 #define COLLISION_REGION_PARAM 0x0707FF01u   /* constant from the original's literal pool */
 #define COLLISION_REGION_KIND  3u
 
-static void spawn_front_collision_region(u32 object, u32 attack) {
+static void spawn_front_collision_region(u32 object_addr, u32 attack_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIAttackVars *attack = G(AIAttackVars, attack_addr);
     /* Read the attack's damage first, before the calls that may change memory. */
-    u32 damage = (u32)LD16(attack + oAIAttackVars_Damage);
-    u32 extra_damage = (u32)LD16(attack + oAIAttackVars_ExtraDamage);
+    u32 damage = (u32)attack->Damage;
+    u32 extra_damage = (u32)attack->ExtraDamage;
     u32 packed_damage = damage | (extra_damage << 16);
 
     /* The region is placed at the object's panel, offset by its front direction. */
-    u32 front = call_object_getFrontDirection_sub_8113BEC(object).r0;
-    u32 panel_x = (u32)LD8(object + oBattleObject_PanelX);
-    u32 panel_y = (u32)LD8(object + oBattleObject_PanelY);
-    u32 init_flag = (u32)LD8(attack + oAIAttackVars_InitFlag);
+    u32 front = call_object_getFrontDirection_sub_8113BEC(object_addr).r0;
+    u32 panel_x = (u32)object->PanelX;
+    u32 panel_y = (u32)object->PanelY;
+    u32 init_flag = (u32)attack->InitFlag;
 
     call_object_spawnCollisionRegion_sub_8113BEC(front + panel_x, panel_y, init_flag, 0,
-                                     COLLISION_REGION_PARAM, object,
+                                     COLLISION_REGION_PARAM, object_addr,
                                      packed_damage, COLLISION_REGION_KIND);
 }
 
@@ -16112,16 +16146,18 @@ typedef struct {
 
 /* Spawns an effect at the object's current panel, then calls sub_80E060E
  * if the spawn returned non-zero. */
-static ai_spawn_regs spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(u32 aiData, u32 object, u32 savedR7) {
-    u32 versionBits = (u32)(LD8(aiData + oAIData_Version_16) + 0x10) << 16;
-    u32 sideBits = (u32)(LD8(object + oBattleObject_Alliance) ^
-                         LD8(object + oBattleObject_DirectionFlip)) << 8;
+static ai_spawn_regs spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(u32 aiData_addr, u32 object_addr, u32 savedR7) {
+    AIData *aiData = G(AIData, aiData_addr);
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 versionBits = (u32)((u32)aiData->Version_16 + 0x10) << 16;
+    u32 sideBits = (u32)(object->Alliance ^
+                         object->DirectionFlip) << 8;
     u32 effectFlags = EFFECT_SPAWN_BASE_FLAGS | sideBits | versionBits;
 
     /* Convert the object's panel position to screen coordinates. */
     call_object_getCoordinatesForPanels_result_ai_spawnEffectAtObjectPanel coords =
-        call_object_getCoordinatesForPanels_ai_spawnEffectAtObjectPanel(LD8(object + oBattleObject_PanelX),
-                                            LD8(object + oBattleObject_PanelY));
+        call_object_getCoordinatesForPanels_ai_spawnEffectAtObjectPanel(object->PanelX,
+                                            object->PanelY);
 
     /* Spawn the effect with no extra parameter (r3 = 0). */
     call_spawn_t1_0x0_EffectObject_result_ai_spawnEffectAtObjectPanel spawned =
@@ -16131,7 +16167,7 @@ static ai_spawn_regs spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(u3
     if (spawned.r0 != 0)
         call_sub_80E060E(spawned.r0, spawned.r5);
 
-    ai_spawn_regs regs = { aiData, object, savedR7 };
+    ai_spawn_regs regs = { aiData_addr, object_addr, savedR7 };
     return regs;
 }
 
@@ -16182,7 +16218,8 @@ typedef struct {
 /* Spawns the panel-hit effect at the panel the object stands on, and gives it
  * a timer based on the attacker's timer field. Does nothing if the panel
  * object is null or its halfword at +0x24 is zero. */
-static PanelHitRegs spawn_panel_hit_effect_aiAttack_spawnPanelHitEffect_8113C84(u32 panel_obj, u32 battle_obj, u32 in_r1, u32 in_r2) {
+static PanelHitRegs spawn_panel_hit_effect_aiAttack_spawnPanelHitEffect_8113C84(u32 panel_obj, u32 battle_obj_addr, u32 in_r1, u32 in_r2) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     PanelHitRegs regs = { in_r1, in_r2 };
     u32 side_bits;
     u32 timer;
@@ -16198,8 +16235,8 @@ static PanelHitRegs spawn_panel_hit_effect_aiAttack_spawnPanelHitEffect_8113C84(
     }
 
     /* Side bit: alliance XOR direction flip, moved up to bit 8. */
-    side_bits = (u32)(LD8(battle_obj + oBattleObject_Alliance) ^
-                      LD8(battle_obj + oBattleObject_DirectionFlip)) << 8;
+    side_bits = (u32)(battle_obj->Alliance ^
+                      battle_obj->DirectionFlip) << 8;
 
     /* Convert the object's panel position to the spawn coordinates. */
     panel = call_object_getCoordinatesForPanels_aiAttack_spawnPanelHitEffect_8113C84(LD8(panel_obj + 0x12), LD8(panel_obj + 0x13));
@@ -16216,7 +16253,7 @@ static PanelHitRegs spawn_panel_hit_effect_aiAttack_spawnPanelHitEffect_8113C84(
     }
 
     /* Give the new effect a timer derived from the attacker's field. */
-    timer = (u32)LD8(battle_obj + PANEL_HIT_TIMER_FIELD) + PANEL_HIT_TIMER_BONUS;
+    timer = (u32)LD8(battle_obj_addr + PANEL_HIT_TIMER_FIELD) + PANEL_HIT_TIMER_BONUS;
     ST16(effect.r0 + oBattleObject_Timer, timer);
 
     regs.r1 = timer;
@@ -16770,10 +16807,11 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_81141BC call_spawn_t1_0x
 /* Spawns the effect for a battle object. The spawn position comes from
  * object_getCoordinatesForPanels(query_a, query_b). The spawn argument carries the
  * effect kind in the low byte and (alliance XOR direction flip) << 8 above it. */
-static void spawn_object_effect(u32 object, u32 query_a, u32 query_b) {
+static void spawn_object_effect(u32 object_addr, u32 query_a, u32 query_b) {
+    BattleObject *object = G(BattleObject, object_addr);
     /* Read the flip bits before the coordinate lookup, as the original does. */
-    u32 alliance = LD8(object + oBattleObject_Alliance);
-    u32 flip = LD8(object + oBattleObject_DirectionFlip);
+    u32 alliance = object->Alliance;
+    u32 flip = object->DirectionFlip;
     u32 flip_bits = (alliance ^ flip) << 8;
 
     call_object_getCoordinatesForPanels_result_sub_81141BC pos =
@@ -17011,20 +17049,20 @@ static inline call_object_setFlag1_result_sub_81142F0 call_object_setFlag1_sub_8
  * When the timer reaches zero it sets the object's currently-moving flag, reloads the
  * timer from the attack duration, marks the attack as having moved, and sets the hit
  * element to 0xC. Otherwise it only stores the decremented timer. */
-static void tick_attack_step_timer(u32 object, u32 attack_vars) {
+static void tick_attack_step_timer(u32 object, u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     /* Decrement as 32 bits so a loaded 0 wraps to non-zero, as the original's Z flag does. */
-    u32 timer_after = (u32)LD16(attack_vars + oAIAttackVars_StepTimer) - 1;
-    ST16(attack_vars + oAIAttackVars_StepTimer, (u16)timer_after);
+    u32 timer_after = (u32)attack_vars->StepTimer - 1;
+    attack_vars->StepTimer = (u16)timer_after;
     if (timer_after != 0)
         return;
 
     call_object_clearFlag_sub_81142F0(0x40, object);
     call_object_setFlag1_sub_81142F0(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
-    ST16(attack_vars + oAIAttackVars_StepTimer,
-         LD16(attack_vars + oAIAttackVars_AttackDuration));
-    ST8(attack_vars + oAIAttackVars_HasMoved, 1);
-    ST16(attack_vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
+    attack_vars->StepTimer = attack_vars->AttackDuration;
+    attack_vars->HasMoved = 1;
+    ST16(attack_vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
 }
 
 /* sub_81142F0(r5 = object, r7 = attack vars). r1 is left by the object_setFlag1 call
@@ -17066,16 +17104,18 @@ static void call_attack_handler_snakearmAI_attack0xa_81144B4(u32 hitElement, u32
 
 /* If the object's collision flags include bits 26 or 27, clear its collision region.
  * Then run the attack-state handler selected by the attack's HitElement. */
-static void snakearm_attack_0xa_ai(u32 battleObject, u32 attackVars) {
-    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
-    u32 flagsFromCollision = LD32(collisionData + oCollisionData_FlagsFromCollision);
+static void snakearm_attack_0xa_ai(u32 battleObject_addr, u32 attackVars_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
+    u32 flagsFromCollision = collisionData->FlagsFromCollision;
 
     if (flagsFromCollision & 0x0C000000)
-        call_object_clearCollisionRegion_snakearmAI_attack0xa_81144B4(battleObject);
+        call_object_clearCollisionRegion_snakearmAI_attack0xa_81144B4(battleObject_addr);
 
     /* The table is indexed by the raw HitElement value as a byte offset, as in the original. */
-    u32 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
-    u32 handler = LD32(A_off_81144D8 + hitElement);
+    u32 hitElement = attackVars->HitElement;
+    u32 handler = off_81144D8[hitElement / sizeof(*off_81144D8)];
     call_attack_handler_snakearmAI_attack0xa_81144B4(hitElement, handler);
 }
 
@@ -17727,25 +17767,27 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_sna
     return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_snakearmAI_update_0x0_8114824){ R0, R1, R3, R5, R6 };
 }
 
-static void snakearm_choose_script(u32 context, u32 actor, u32 aiState) {
+static void snakearm_choose_script(u32 context, u32 actor_addr, u32 aiState_addr) {
+    BattleObject *actor = G(BattleObject, actor_addr);
+    AIState *aiState = G(AIState, aiState_addr);
     const u32 activeFlag = oBattleObject_ExtraVars + 0x14;
 
-    ST32(actor + oBattleObject_ExtraVars + 0x1C, 0);
-    ST32(actor + oBattleObject_ExtraVars + 0x20, 0);
+    ST32(actor_addr + oBattleObject_ExtraVars + 0x1C, 0);
+    ST32(actor_addr + oBattleObject_ExtraVars + 0x20, 0);
 
-    if (call_snakearmAI_8114CF2(context, actor).r0 != 0) {
+    if (call_snakearmAI_8114CF2(context, actor_addr).r0 != 0) {
         /* Start script 8 only if no SnakeArm has the active flag set. */
         call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_snakearmAI_update_0x0_8114824 actors =
-            call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_snakearmAI_update_0x0_8114824(activeFlag, 0x97, 0x9C, actor);
+            call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_snakearmAI_update_0x0_8114824(activeFlag, 0x97, 0x9C, actor_addr);
 
         if (actors.r0 == 0) {
-            ST32(actor + activeFlag, 1);
-            ST8(aiState + oAIState_ScriptId, AI_SCRIPT_ATTACK);
+            ST32(actor_addr + activeFlag, 1);
+            aiState->ScriptId = AI_SCRIPT_ATTACK;
             return;
         }
     }
 
-    ST8(aiState + oAIState_ScriptId, AI_SCRIPT_WAIT);
+    aiState->ScriptId = AI_SCRIPT_WAIT;
 }
 
 Next snakearmAI_update_0x0_8114824(void) {
@@ -18342,15 +18384,16 @@ static SnakeArmAIResult call_snakearm_handler(u32 handler, u32 offset) {
     return (SnakeArmAIResult){ R0, R1 };
 }
 
-static SnakeArmAIResult snakearm_update_ai(u32 ai, u32 object) {
+static SnakeArmAIResult snakearm_update_ai(u32 ai_addr, u32 object) {
+    AIData *ai = G(AIData, ai_addr);
     const u32 skip_mask = 0x8000;
 
     if (call_object_getFlag_snakearmAI_8114CF2(object) & skip_mask)
         return (SnakeArmAIResult){ 0, skip_mask };
 
     /* The version selects a cycle counter or a random flip roll. */
-    u32 offset = LD8(ai + oAIData_Version_16) * 4;
-    u32 handler = LD32(A_off_8114D14 + offset);
+    u32 offset = (u32)ai->Version_16 * 4;
+    u32 handler = off_8114D14[offset / sizeof(*off_8114D14)];
     return call_snakearm_handler(handler, offset);
 }
 
@@ -21161,19 +21204,20 @@ static inline call_PlaySoundEffect_result_sub_8115E94 call_PlaySoundEffect_sub_8
 }
 
 /* Keep collision disabled until the 60-frame wait ends. */
-static u32 update_collision_wait(u32 object, u32 soundArg) {
-    call_object_clearCollisionRegion_sub_8115E94(object);
+static u32 update_collision_wait(u32 object_addr, u32 soundArg) {
+    BattleObject *object = G(BattleObject, object_addr);
+    call_object_clearCollisionRegion_sub_8115E94(object_addr);
 
-    u32 timer = LD8(object + 0x6B) + 1;
-    ST8(object + 0x6B, timer);
+    u32 timer = LD8(object_addr + 0x6B) + 1;
+    ST8(object_addr + 0x6B, timer);
     if (timer != 60)
         return timer;
 
     /* Reset the timer and switch to the next animation and state. */
-    ST8(object + 0x6B, 0);
-    ST8(object + oBattleObject_CurAnim, CUR_ANIM_ATTACK_START);
+    ST8(object_addr + 0x6B, 0);
+    object->CurAnim = CUR_ANIM_ATTACK_START;
     call_PlaySoundEffect_result_sub_8115E94 sound = call_PlaySoundEffect_sub_8115E94(0x143, soundArg);
-    ST32(object + oBattleObject_ExtraVars, 4);
+    ST32(object_addr + oBattleObject_ExtraVars, 4);
     return sound.r1;
 }
 
@@ -21280,7 +21324,9 @@ static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_battleswee
     return (call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_battlesweepCycleScriptSelect){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-static void select_battlesweep_cycle_script(u32 aiData, u32 object, u32 aiState) {
+static void select_battlesweep_cycle_script(u32 aiData_addr, u32 object, u32 aiState_addr) {
+    AIData *aiData = G(AIData, aiData_addr);
+    AIState *aiState = G(AIState, aiState_addr);
     u32 cycleCounter = object + 0x6B;
     u8 scriptId = 8;
 
@@ -21291,15 +21337,15 @@ static void select_battlesweep_cycle_script(u32 aiData, u32 object, u32 aiState)
         u32 count = LD8(cycleCounter) + 1;
         ST8(cycleCounter, count);
 
-        u8 version = LD8(aiData + oAIData_Version_16);
-        u8 cycleLimit = LD8(A_byte_8115E34 + version);
+        u8 version = aiData->Version_16;
+        u8 cycleLimit = byte_8115E34[version];
         if (count > cycleLimit) {
             ST8(cycleCounter, 0);
             scriptId = 4;
         }
     }
 
-    ST8(aiState + oAIState_ScriptId, scriptId);
+    aiState->ScriptId = scriptId;
     call_battleObject_refreshSpriteAndArm_800F2C6_ai_battlesweepCycleScriptSelect(object);
 }
 
@@ -21667,18 +21713,19 @@ typedef struct {
 } DirectionFlipResult;
 
 static DirectionFlipResult set_direction_flip_from_closest_object(u32 x, u32 y,
-                                                                  u32 object) {
-    u32 enemyAlliance = LD8(object + oBattleObject_Alliance) ^ 1;
+                                                                  u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 enemyAlliance = object->Alliance ^ 1;
     u32 closest = call_battleObject_findClosestEnemyBattleObject_80103F8_battle_setDirectionFlipFromClosestObject(
-        enemyAlliance, object).r0;
+        enemyAlliance, object_addr).r0;
     u32 dx = x - LD8(closest + 0x12);
-    u32 direction = call_object_getEnemyDirection(object).r0;
+    u32 direction = call_object_getEnemyDirection(object_addr).r0;
 
     /* All rows use the same horizontal facing rule. */
     bool flip = (s32)(dx * direction) > 0;
-    ST8(object + oBattleObject_DirectionFlip, flip);
+    object->DirectionFlip = flip;
 
-    return (DirectionFlipResult){ x, y, object };
+    return (DirectionFlipResult){ x, y, object_addr };
 }
 
 Next battle_setDirectionFlipFromClosestObject(void) {
@@ -21708,11 +21755,12 @@ static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_batt
     return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_setSweepSectorTowardEnemy){ R0, R5 };
 }
 
-static void set_sweep_sector_toward_enemy(u32 object) {
-    u32 direction = call_object_getEnemyDirection_battle_setSweepSectorTowardEnemy(object).r0;
-    u32 enemyAlliance = LD8(object + oBattleObject_Alliance) ^ 1;
+static void set_sweep_sector_toward_enemy(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 direction = call_object_getEnemyDirection_battle_setSweepSectorTowardEnemy(object_addr).r0;
+    u32 enemyAlliance = object->Alliance ^ 1;
     call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_setSweepSectorTowardEnemy closest =
-        call_battleObject_findClosestEnemyBattleObject_80103F8_battle_setSweepSectorTowardEnemy(enemyAlliance, object);
+        call_battleObject_findClosestEnemyBattleObject_80103F8_battle_setSweepSectorTowardEnemy(enemyAlliance, object_addr);
 
     u32 enemyX = LD8(closest.r0 + 0x12);
     u32 enemyY = LD8(closest.r0 + 0x13);
@@ -23188,7 +23236,7 @@ static u32 call_variant_handler(u32 handler, u32 variant, u32 object) {
  * by call_sprite_update_sprite_dispatchVariantUpdate_8116B9C. */
 static void dispatch_variant_then_update(u32 object) {
     u32 variant = LD8(object + 9);
-    u32 handler = LD32(A_off_8116BB4 + variant);
+    u32 handler = off_8116BB4[variant / sizeof(*off_8116BB4)];
     u32 object_after_handler = call_variant_handler(handler, variant, object);
     call_sprite_update_sprite_dispatchVariantUpdate_8116B9C(object_after_handler);
 }
@@ -23442,40 +23490,41 @@ static inline call_sprite_setPalette_result call_sprite_setPalette_sub_8116C78(u
  * timer reaches zero we load the next entry's frame/timer pair.  Either
  * way the (possibly default) bank and palette are handed to the sprite
  * helpers, and bit 6 of byte 0 is cleared. */
-static void sub_8116C78_impl(u32 sprite_ptr, u32 related_ptr) {
+static void sub_8116C78_impl(u32 sprite_ptr_addr, u32 related_ptr) {
+    BattleObject *sprite_ptr = G(BattleObject, sprite_ptr_addr);
     u32 bank = 0xD;
     u32 palette = 1;
     bool animate = false;
 
-    if (LD8(related_ptr + 4) == LD8(sprite_ptr + 4)) {
+    if (LD8(related_ptr + 4) == sprite_ptr->Param1) {
         bank = 0xC;
         palette = 0;
         animate = true;
     }
 
     /* Clear the match flag (bit 6) in the sprite's control byte. */
-    ST8(sprite_ptr, LD8(sprite_ptr) & ~0x40);
+    sprite_ptr->Flags = sprite_ptr->Flags & ~0x40;
 
     if (animate) {
         u32 tbl = A_byte_8116CCC;
-        u32 off = LD8(sprite_ptr + 0xC) << 2;
+        u32 off = (u32)sprite_ptr->DirectionAngle << 2;
         bank = LD8(tbl + off);
         palette = LD8(tbl + off + 1);
 
         /* Decrement the frame timer (32-bit wrap mirrors the original SUBS). */
-        u32 timer = LD8(sprite_ptr + 0xD);
+        u32 timer = sprite_ptr->MoveSubState;
         u32 new_timer = timer - 1;
-        ST8(sprite_ptr + 0xD, new_timer);
+        sprite_ptr->MoveSubState = new_timer;
 
         /* On underflow (timer was 0) load the next frame/timer pair. */
         if ((s32)new_timer < 0) {
-            ST8(sprite_ptr + 0xC, LD8(tbl + off + 2));
-            ST8(sprite_ptr + 0xD, LD8(tbl + off + 3));
+            sprite_ptr->DirectionAngle = LD8(tbl + off + 2);
+            sprite_ptr->MoveSubState = LD8(tbl + off + 3);
         }
     }
 
-    call_sprite_setSubEntryPaletteBank_800304A_sub_8116C78(bank, sprite_ptr);
-    call_sprite_setPalette_sub_8116C78(palette, sprite_ptr);
+    call_sprite_setSubEntryPaletteBank_800304A_sub_8116C78(bank, sprite_ptr_addr);
+    call_sprite_setPalette_sub_8116C78(palette, sprite_ptr_addr);
 }
 
 Next sprite_tickMatchPaletteAnim_8116C78(void) {
@@ -24090,7 +24139,7 @@ static void call_kind_handler(u32 handler) { /* register form: calls through a g
  * sprite_update call expects; the parameter below is that object. */
 static void update_object_by_kind(u32 object) {
     u32 kind = LD8(object + 4);                         /* byte at +4 selects the routine */
-    u32 handler = LD32(A_jt_8116F4C + (kind << 2));     /* table of 32-bit entries */
+    u32 handler = jt_8116F4C[kind];     /* table of 32-bit entries */
 
     call_kind_handler(handler);
     call_sprite_update_battle_objectUpdateByKind_8116F34(object);                         /* leaves r2 r3 r5 as sprite_update does */
@@ -25684,10 +25733,11 @@ static inline call_renderTextGfx_8045F8C_result_keyItemMenu_renderDescription_81
 /* keyItemMenu_renderDescription_81179E4 (0x081179E4): look up the key item in the menu
  * entry at `entry`, store the lookup result in the toolkit's info block (+8), then render
  * the description text using the cursor state that CheckKeyItem returned in r7. */
-static void render_key_item_description(u32 entry, u32 toolkit) {
+static void render_key_item_description(u32 entry, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4 check = call_CheckKeyItem_keyItemMenu_renderDescription_81179E4(LD16(entry + 2));
-    u32 info = LD32(toolkit + oToolkit_Unk200a220_Ptr);
-    ST32(info + 8, check.r0);
+    S200A220 *info = toolkit->Unk200a220_Ptr;
+    info->Unk_08 = check.r0;
     call_renderTextGfx_8045F8C_keyItemMenu_renderDescription_81179E4(LD32(check.r7 + 0x24), 0x12, A_unk_2016200,
                                0x6013520, 2, 1, A_textFontGlyphTiles_86A5D60, 0);
 }
@@ -27177,7 +27227,7 @@ static void call_beastsp_phase_handler(u32 handler_address) {
  * The phase byte at +0xA is a byte offset into the handler table, not an index. */
 static void beastsp_dispatch_to_phase_handler(u32 obj) {
     u8 phase = LD8(obj + 0xA);
-    u32 handler = LD32(A_off_8117FE0 + phase);
+    u32 handler = off_8117FE0[phase / sizeof(*off_8117FE0)];
 
     call_beastsp_phase_handler(handler);
 
@@ -27495,7 +27545,7 @@ static u32 submenu_applyRowSpriteParam(u32 object) {
      * as a table of u32 sprite parameters. */
     u32 entry = A_word_201DA80 + ((u32)row << 2);
     u32 paramIndex = (u32)LD16(entry + 2) << 2;
-    u32 spriteParam = LD32(A_byte_811820C + paramIndex);
+    u32 spriteParam = byte_811820C[paramIndex / sizeof(*byte_811820C)];
 
     call_sprite_setUnk0x2c_submenu_applySpriteParamForRow(spriteParam, object);
     return object;
@@ -28643,7 +28693,7 @@ typedef struct {
 static BeastSlotMaskResult beast_update_slot_mask(u32 sprite, u32 r5_in, u32 r10_in) {
     /* Index into the AI pattern word array from the sprite's two half-word fields */
     u32 idx = (LD16(sprite + 0x3A) + LD16(sprite + 0x38)) << 2;
-    u32 pattern_id = LD16(A_word_201DA80 + idx) - 0x90;   /* asm: sub r0, #0x90 on 32 bits, no 16-bit mask */
+    u32 pattern_id = (u32)word_201DA80[idx / sizeof(*word_201DA80)] - 0x90;   /* asm: sub r0, #0x90 on 32 bits, no 16-bit mask */
     u32 sub_index = LD8(sprite + 0x0E);
 
     /* Dispatch table yields the pattern base pointer and other registers */
@@ -28962,7 +29012,7 @@ static void call_submenu_handler(u32 handler, u32 index) {
 /* Reads the dispatch index from the object and calls the matching handler. */
 static void dispatch_by_object_index(u32 object) {
     u8 index = LD8(object + 8);
-    u32 handler = LD32(A_off_81187FC + index);
+    u32 handler = off_81187FC[index / sizeof(*off_81187FC)];
     call_submenu_handler(handler, index);
 }
 
@@ -30110,7 +30160,7 @@ static void battle_object_update_by_type(u32 obj, u32 type_ptr) {
 
     /* Look up the handler for this object's type. The index is a byte offset into the table. */
     table_index = LD8(type_ptr + 2);
-    handler = LD32(A_off_8118C48 + table_index);
+    handler = off_8118C48[table_index / sizeof(*off_8118C48)];
 
     call_type_handler(handler, obj, type_ptr);
 
@@ -30287,7 +30337,7 @@ static void call_gui_sprite_handler_submenu_stepGuiSprite(u32 handler, u32 state
 static void step_gui_sprite(u32 sprite) {
     /* The sprite state is a byte offset into the handler table. */
     u8 state = LD8(sprite + 8);
-    u32 handler = LD32(A_off_8118D74 + state);
+    u32 handler = off_8118D74[state / sizeof(*off_8118D74)];
     call_gui_sprite_handler_submenu_stepGuiSprite(handler, state, sprite, A_sSubmenu);
 }
 
@@ -30477,7 +30527,7 @@ static inline call_sprite_setUnk0x2c_result_sub_8118DFC call_sprite_setUnk0x2c_s
 static u32 update_sprite_unk0x2c(u32 object, u32 work) {
     call_sub_8118E24_result updated = call_sub_8118E24(object, work);
     u32 tableIndex = LD16(updated.r6 + 0x30);
-    u32 value = LD32(A_off_8118E14 + tableIndex * 4);
+    u32 value = off_8118E14[tableIndex];
 
     call_sprite_setUnk0x2c_sub_8118DFC(value, updated.r5);
     return updated.r5;
@@ -30880,7 +30930,7 @@ static u32 call_dispatch_target(u32 target, u32 sprite) {
  * The index is the byte at sprite+6 and selects a word in the handler table. */
 static void update_sprite(u32 sprite) {
     u32 dispatch_index = LD8(sprite + 6);
-    u32 handler = LD32(A_off_8118FD8 + (dispatch_index << 2));
+    u32 handler = off_8118FD8[dispatch_index];
     u32 sprite_after_handler = call_dispatch_target(handler, sprite);
     call_sprite_update_sprite_dispatchUpdate_8118FC0(sprite_after_handler);
 }

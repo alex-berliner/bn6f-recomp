@@ -485,7 +485,7 @@ static void call_state_handler_sub_811DC34(u32 handler, u32 state) { /* register
  * Whatever the handler leaves in the registers and flags is the result. */
 static void run_object_state(u32 object) {
     u32 state = LD8(object + OBJECT_STATE_OFFSET);
-    u32 handler = LD32(A_off_811DC48 + state);
+    u32 handler = off_811DC48[state / sizeof(*off_811DC48)];
 
     call_state_handler_sub_811DC34(handler, state);
 }
@@ -2795,7 +2795,7 @@ static void call_sprite_handler(u32 handler, u32 index, u32 struct_base) { /* re
 static void dispatch_sprite_update(u32 object) {
     /* The byte at +8 selects one of three handlers in the table. */
     u32 index = LD8(object + 8);
-    u32 handler = LD32(A_off_811E7E8 + index);
+    u32 handler = off_811E7E8[index / sizeof(*off_811E7E8)];
     call_sprite_handler(handler, index, A_eStruct2001010);
 }
 
@@ -6707,7 +6707,7 @@ static u32 chip_name_string(u32 chip_id) {
 
     /* Two text script banks of 256 names, each starting with a table of
      * 16-bit offsets to its strings. */
-    u32 script = LD32(A_off_8120178 + (chip_id >> 8) * 4);
+    u32 script = off_8120178[(chip_id >> 8)];
     return script + LD16(script + (chip_id & 0xFF) * 2);
 }
 
@@ -7975,7 +7975,7 @@ typedef struct {
 
 static RollResult roll_table_entry(u32 index) {
     /* Range for this index, from the word table at off_8120A14. Read before any call. */
-    u32 range = LD32(A_off_8120A14 + (index << 2));
+    u32 range = off_8120A14[index];
 
     /* Roll an offset in [0, range). The BIOS Div leaves a remainder with the sign of
      * the numerator, which matches C's % for signed values. */
@@ -7993,7 +7993,7 @@ static RollResult roll_table_entry(u32 index) {
 
     RollResult result;
     result.r0 = offset & 0xFF;
-    result.r1 = LD8(A_byte_8120A20 + slot);
+    result.r1 = byte_8120A20[slot];
     return result;
 }
 
@@ -8099,10 +8099,10 @@ static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
  * Walks the folder pages from the last one down to the first, and for each
  * 16-bit entry (9-bit chip id plus count bits) takes the chip out of the pack. */
 void remove_folder_chips_from_pack(void) {
-    u32 page = LD8(LD32(A_eToolkit + oToolkit_S2001c04_Ptr) + 5);
+    u32 page = LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + 5);
 
     do {
-        u32 row = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr)
+        u32 row = eToolkit.S_Chip_2002178_Ptr
                 + (page - 1) * FOLDER_SLOT_BYTES;
         u32 offset;
 

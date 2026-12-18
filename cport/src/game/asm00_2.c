@@ -4974,7 +4974,7 @@ static u32 chip_effect_dispatch(u32 which_chip, u32 arg) {
         return effect_value;
 
     u32 table_index = effect_value - CHIP_EFFECT_BASE_VALUE;
-    u32 handler = LD32(A_off_80109DC + table_index * 4);
+    u32 handler = off_80109DC[table_index];
     return invoke_chip_effect_handler(handler, which_chip, arg);
 }
 
@@ -5030,7 +5030,7 @@ static RankedChipValue get_ranked_chip_value(u32 chip, u32 counter_row) {
     /* rank = number of thresholds the count exceeds */
     u32 rank = 0;
     do {
-        result.threshold = LD32(A_byte_8010B2C + rank * 4);
+        result.threshold = byte_8010B2C[rank];
         if (count_bcd <= (s32)result.threshold)
             break;
         rank++;
@@ -5226,13 +5226,13 @@ static u32 chip_scale_or_raw(u32 chip_id) {
         return value;
 
     u32 scaling_index = value - SCALING_CHIP_BASE;
-    u32 counter = LD16(A_unk_20018C0 + scaling_index * 2);
+    u32 counter = unk_20018C0[scaling_index];
     u32 counter_bcd = call_memory_bcd_8000D84(counter).r0;
 
     /* The tier is the first BCD threshold the counter does not exceed. */
     u32 tier = 0;
     while (tier < SCALING_MAX_TIER &&
-           (s32)counter_bcd > (s32)LD32(A_byte_8010CB8 + tier * 4))
+           (s32)counter_bcd > (s32)byte_8010CB8[tier])
         tier++;
 
     /* One row of halfword values per scaling chip, one column per tier. */
@@ -5412,7 +5412,7 @@ static u32 dispatch_enemy_ai(u32 enemy_idx) {
     u32 actor = call_GetVerActorTyAndAIIdx_80182B4(enemy_idx).r0;
     u32 version_offset = LD8(actor + 1) << 2;
     u32 ai_offset = LD8(actor + 2) << 2;
-    u32 version_row = LD32(A_off_8010E0C + version_offset);
+    u32 version_row = off_8010E0C[version_offset / sizeof(*off_8010E0C)];
     u32 routine = LD32(version_row + ai_offset);
     return invoke_enemy_ai_routine(routine, version_offset);
 }

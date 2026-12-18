@@ -3282,21 +3282,22 @@ static inline call_object_clearFlag2_result_battle_clearObjectStatusFlagsAndTime
 /* battle_clearObjectStatusFlagsAndTimers_801A264: clears the object's status-effect
  * flags and the six collision-data timers. Returns the object's collision data pointer
  * (the original leaves it in r3). */
-static u32 clear_object_status_and_timers(u32 object) {
+static u32 clear_object_status_and_timers(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     /* Clear the status-effect flag bitfields. */
-    call_object_clearFlag_battle_clearObjectStatusFlagsAndTimers_801A264(0x8001E800, object);
-    call_object_clearFlag2_battle_clearObjectStatusFlagsAndTimers_801A264(0x300E8, object);
+    call_object_clearFlag_battle_clearObjectStatusFlagsAndTimers_801A264(0x8001E800, object_addr);
+    call_object_clearFlag2_battle_clearObjectStatusFlagsAndTimers_801A264(0x300E8, object_addr);
 
     /* Zero every status and hit timer in the object's collision data. */
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    ST16(collision + oCollisionData_StatusEffectTimer1, 0);
-    ST16(collision + oCollisionData_StatusEffectTimer, 0);
-    ST16(collision + oCollisionData_BlindTimer, 0);
-    ST16(collision + oCollisionData_StatusEffectTimer8, 0);
-    ST16(collision + oCollisionData_HitInvulTimer, 0);
-    ST16(collision + oCollisionData_HitStunTimer, 0);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    collision->StatusEffectTimer1 = 0;
+    collision->StatusEffectTimer = 0;
+    collision->BlindTimer = 0;
+    collision->StatusEffectTimer8 = 0;
+    collision->HitInvulTimer = 0;
+    collision->HitStunTimer = 0;
 
-    return collision;
+    return (u32)(uintptr_t)collision;
 }
 
 /* battle_clearObjectStatusFlagsAndTimers_801A264(r5 = object) -> r0 = 0, r3 = collision data ptr, flags from r0 = 0 */
@@ -3327,14 +3328,15 @@ static inline call_object_clearFlag2_result_battle_object_clearFlagsAndCollision
 
 /* Clear the object's 0x800 and 8 flag bits, then zero its collision status-effect timer.
  * Returns the collision data pointer (the original leaves it in r3). */
-static u32 clear_flags_and_reset_status_timer(u32 battleObject) {
-    call_object_clearFlag_battle_object_clearFlagsAndCollisionCounter_801A284(0x800, battleObject);
-    call_object_clearFlag2_battle_object_clearFlagsAndCollisionCounter_801A284(8, battleObject);
+static u32 clear_flags_and_reset_status_timer(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    call_object_clearFlag_battle_object_clearFlagsAndCollisionCounter_801A284(0x800, battleObject_addr);
+    call_object_clearFlag2_battle_object_clearFlagsAndCollisionCounter_801A284(8, battleObject_addr);
 
     /* Reload the pointer after the calls, as the original does. */
-    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
-    ST16(collisionData + oCollisionData_StatusEffectTimer1, 0);
-    return collisionData;
+    CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
+    collisionData->StatusEffectTimer1 = 0;
+    return (u32)(uintptr_t)collisionData;
 }
 
 /* battle_object_clearFlagsAndCollisionCounter_801A284(r5 = battle object) -> r3 = collision data */
@@ -3366,12 +3368,13 @@ static inline call_object_clearFlag2_result_battleObject_clearHitFlags_801A29A c
 
 /* Clears the object's hit flags and zeroes its hit invulnerability timer.
  * Returns the collision data pointer, which the original leaves in r3. */
-static u32 clear_hit_flags(u32 object) {
-    call_object_clearFlag_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, object);
-    call_object_clearFlag2_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, object);
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    ST16(collision + oCollisionData_HitInvulTimer, 0);
-    return collision;
+static u32 clear_hit_flags(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    call_object_clearFlag_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, object_addr);
+    call_object_clearFlag2_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    collision->HitInvulTimer = 0;
+    return (u32)(uintptr_t)collision;
 }
 
 /* battleObject_clearHitFlags_801A29A: inputs r5 (object), outputs r0 = 0, r3 = collision data ptr.
@@ -3403,15 +3406,16 @@ static inline call_object_clearFlag2_result_battleObject_resetCollisionState_801
 
 /* Clear the object's collision state: its hit-stun timer, and its Z position
  * restored from the saved value in its AI data. */
-static void battleObject_resetCollisionState(u32 object) {
-    call_object_clearFlag_battleObject_resetCollisionState_801A2B0(0x80000000, object);
-    call_object_clearFlag2_battleObject_resetCollisionState_801A2B0(0x20000, object);
+static void battleObject_resetCollisionState(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    call_object_clearFlag_battleObject_resetCollisionState_801A2B0(0x80000000, object_addr);
+    call_object_clearFlag2_battleObject_resetCollisionState_801A2B0(0x20000, object_addr);
 
-    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
-    ST16(collisionData + oCollisionData_HitStunTimer, 0);
+    CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
+    collisionData->HitStunTimer = 0;
 
-    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
-    ST16(object + oBattleObject_Z16, LD16(aiData + oAIData_SavedZ16));
+    AIData *aiData = G(AIData, object->AIDataPtr);
+    object->Z16 = aiData->SavedZ16;
 }
 
 /* battleObject_resetCollisionState_801A2B0: r5 = object.
@@ -3779,20 +3783,20 @@ typedef struct {
  * regs.r5 is the battle object. Returns regs unchanged when nothing is spawned. */
 static HitEffectRegs spawn_hit_effect_at_arm(HitEffectRegs regs) {
     u32 object = regs.r5;
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    CollisionData *collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
 
-    if (LD8(collision + COLLISION_ACTIVE_BYTE_OFFSET) == 0)
+    if (collision->ExclamationIndicator == 0)
         return regs;
-    if (LD16(collision + COLLISION_EFFECT_HALF_OFFSET) == 0)
+    if (collision->FinalDamage == 0)
         return regs;
 
     /* Work out where the arm is, using the object's name, alliance and facing. */
     call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitEffectAtArm_801A42E arm =
         call_getBattleArmPositionMaybe_8018810_battle_spawnHitEffectAtArm_801A42E(
-            LD16(object + oBattleObject_NameID),
+            G(BattleObject, object)->NameID,
             5,
-            LD8(object + oBattleObject_Alliance),
-            LD8(object + oBattleObject_DirectionFlip));
+            G(BattleObject, object)->Alliance,
+            G(BattleObject, object)->DirectionFlip);
 
     /* Spawn the effect at that position (x and y in the upper halves). */
     call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnHitEffectAtArm_801A42E spawned =
@@ -3982,17 +3986,18 @@ typedef struct { u32 r4, r5, r6, r7; } ArmHitEffectRegs;
 #define ARM_POSITION_KIND       5       /* r1 argument to getBattleArmPositionMaybe */
 #define HIT_EFFECT_KIND         3       /* r4 argument to the effect spawner */
 
-static ArmHitEffectRegs battle_spawnArmHitEffect(u32 r4, u32 r5, u32 r6, u32 r7) {
-    ArmHitEffectRegs out = { r4, r5, r6, r7 };
-    u32 collisionData = LD32(r5 + oBattleObject_CollisionDataPtr);
-    u8 collisionType = LD8(collisionData + COLLISION_TYPE_OFFSET);
+static ArmHitEffectRegs battle_spawnArmHitEffect(u32 r4, u32 r5_addr, u32 r6, u32 r7) {
+    BattleObject *r5 = G(BattleObject, r5_addr);
+    ArmHitEffectRegs out = { r4, r5_addr, r6, r7 };
+    CollisionData *collisionData = G(CollisionData, r5->CollisionDataPtr);
+    u8 collisionType = LD8((u32)(uintptr_t)collisionData + COLLISION_TYPE_OFFSET);
 
     if (collisionType != COLLISION_TYPE_A && collisionType != COLLISION_TYPE_B)
         return out;
 
-    u16 nameId = LD16(r5 + oBattleObject_NameID);
-    u8 alliance = LD8(r5 + oBattleObject_Alliance);
-    u8 directionFlip = LD8(r5 + oBattleObject_DirectionFlip);
+    u16 nameId = r5->NameID;
+    u8 alliance = r5->Alliance;
+    u8 directionFlip = r5->DirectionFlip;
 
     call_getBattleArmPositionMaybe_8018810_result pos =
         call_getBattleArmPositionMaybe_8018810(nameId, ARM_POSITION_KIND, alliance, directionFlip);
@@ -4139,26 +4144,27 @@ static inline call_object_clearFlag2_result_battleObject_applyStatusEffect_801A5
 
 /* Applies the object's final status effect: patches its collision data from the
  * effect table, sets flag2 for the effect, and clears flag2 for the 0x50..0x55 range. */
-void apply_status_effect(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 status = LD8(collision + oCollisionData_StatusEffectFinal);
+void apply_status_effect(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    u32 status = collision->StatusEffectFinal;
     if (status == 0)
         return;
 
     /* High nibble picks a record table, low nibble picks an 8-byte record in it. */
     u32 table_index = ((status >> 4) - 1) << 2;
-    u32 table = LD32(A_battleStatusEffectTable_80209EC + table_index);
+    u32 table = battleStatusEffectTable_80209EC[table_index / sizeof(*battleStatusEffectTable_80209EC)];
     u32 record = table + ((status & 0xF) << 3);
 
     /* The record says which halfword of the collision data to overwrite. */
     u32 patch_value = LD16(record + 4);
     u32 patch_offset = LD8(record + 6);
-    ST16(collision + patch_offset, patch_value);
+    ST16((u32)(uintptr_t)collision + patch_offset, patch_value);
 
-    call_object_setFlag2_battleObject_applyStatusEffect_801A554(LD32(record), object);
+    call_object_setFlag2_battleObject_applyStatusEffect_801A554(LD32(record), object_addr);
 
     if (status >= STATUS_CLEAR_FLAG_MIN && status <= STATUS_CLEAR_FLAG_MAX)
-        call_object_clearFlag2_battleObject_applyStatusEffect_801A554(FLAG2_CLEAR_ID, object);
+        call_object_clearFlag2_battleObject_applyStatusEffect_801A554(FLAG2_CLEAR_ID, object_addr);
 }
 
 /* battleObject_applyStatusEffect_801A554: r5 = battle object. No results. */

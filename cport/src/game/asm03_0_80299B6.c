@@ -1975,9 +1975,10 @@ static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_battle_ge
  * and asks the emotion routine for the matching alliance. Alliance 0 uses
  * callPossiblyGetBattleEmotion, anything else uses the player priority thunk.
  * Both callees leave their results in r0..r6, so nothing is returned here. */
-static void battle_getActorEmotion(u32 toolkit, u32 actor) {
-    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-    u8 playerSide = LD8(battleState + oBattleState_PlayerSide);
+static void battle_getActorEmotion(u32 toolkit_addr, u32 actor) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
+    u8 playerSide = battleState->PlayerSide;
     u8 alliance = LD8(actor + 0x15);
 
     if (alliance == 0)
@@ -2259,7 +2260,7 @@ static void call_battle_state_handler(u32 tableOffset, u32 handler, u32 battleSt
 static u32 run_battle_state(void) {
     u32 battleState = call_get_battleStatePtr_sub_802A87C();
     u32 stateOffset = LD8(battleState);
-    u32 handler = LD32(A_off_802A898 + stateOffset);
+    u32 handler = off_802A898[stateOffset / sizeof(*off_802A898)];
 
     call_battle_state_handler(stateOffset, handler, battleState);
     return LD8(battleState + 4);
@@ -4692,7 +4693,7 @@ static void update_state_machine(void) {
     ST32(block + STATE_BLOCK_FRAME_COUNT, frame_count + 1);
 
     state = LD8(block + STATE_BLOCK_STATE);
-    handler = LD32(A_off_802B750 + state);
+    handler = off_802B750[state / sizeof(*off_802B750)];
     call_state_handler_sub_802B734(state, handler, block);
 }
 
@@ -5510,7 +5511,7 @@ static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1,
 /* Run the sound routine behind call_sub_3005EBA, but only once the preview-ready
  * flag is set. The arguments are passed straight through to it. */
 static void sound_preview_play_if_ready(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    if (LD8(A_word_2036660 + PREVIEW_READY_FLAG_OFFSET) != 0)
+    if (word_2036660.unk_07 != 0)
         call_call_sub_3005EBA(r0, r1, r2, r3, r4, r5);
 }
 
@@ -6492,7 +6493,7 @@ static void call_state_handler_runObjectStateHandler_802C1D4(u32 state_offset, u
  *   4: sub_802C218 */
 static void run_object_state_handler(u32 object) {
     u32 state_offset = LD8(object + 3);
-    u32 handler = LD32(A_off_802C1E8 + state_offset);
+    u32 handler = off_802C1E8[state_offset / sizeof(*off_802C1E8)];
 
     call_state_handler_runObjectStateHandler_802C1D4(state_offset, handler);
 }
@@ -6621,7 +6622,7 @@ static void tail_branch_to_802C4B2(void) { /* register form: calls through a gue
 static u32 chip_select_wait_button_then_branch(u32 obj, u32 r7_in) {
     if (LD8(obj + 3) == 0) {
         /* Idle phase: wait for a key in mask 0x9 in either of the two key words. */
-        u32 keys = LD16(A_dword_2036824) | LD16(A_dword_203682C);
+        u32 keys = dword_2036824.unk_00_u16 | dword_203682C.unk_00_u16;
 
         if (keys & 9) {
             ST8(obj + 0xB, 0x14);   /* start the countdown */
@@ -6908,20 +6909,21 @@ typedef struct {
 
 /* Moves the chip-select cursor up or down, clamping the row span.
  * battle_obj holds two row indices at offsets 6 and 7. */
-static chip_select_updown_result chip_select_handle_updown(u32 battle_obj, u32 r2_in, u32 r3_in,
+static chip_select_updown_result chip_select_handle_updown(u32 battle_obj_addr, u32 r2_in, u32 r3_in,
                                                            u32 r4_in, u32 r6_in) {
+    S20364C0 *battle_obj = G(S20364C0, battle_obj_addr);
     chip_select_updown_result res;
     call_battle_chipSelectClampRowSpan_802C490_result clamp;
     call_call_sub_3005EBA_result_battle_chipSelect_handleUpDownInput_802C460 sub;
-    s32 row_a = (s32)LDS8(battle_obj + 6);
-    s32 row_b = (s32)LDS8(battle_obj + 7);
+    s32 row_a = (s32)(s8)battle_obj->Unk_06;
+    s32 row_b = (s32)(s8)battle_obj->ChipSelectCursorPos;
     s32 start, distance;
 
     /* Values the original leaves unchanged on every path (r4 and r5 are restored by its pop). */
     res.r2 = r2_in;
     res.r3 = r3_in;
     res.r4 = r4_in;
-    res.r5 = battle_obj;
+    res.r5 = battle_obj_addr;
     res.r1 = (u32)row_b;
 
     if (row_a == row_b) {              /* nothing to move: the original's CMP flags stand */
@@ -7203,11 +7205,12 @@ typedef struct {
 /* Open the dialog window: record the window id in the toolkit's window state,
  * then render the dialog text and draw its tile block into the row buffer.
  * savedR4..savedR7 are the caller's values, which the original restores on return. */
-static TextWindowOpenRegs textWindow_openDialog(u32 windowId, u32 toolkit,
+static TextWindowOpenRegs textWindow_openDialog(u32 windowId, u32 toolkit_addr,
                                                 u32 savedR4, u32 savedR5,
                                                 u32 savedR6, u32 savedR7) {
-    u32 windowState = LD32(toolkit + oToolkit_Unk200a220_Ptr);
-    ST32(windowState + 8, windowId);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *windowState = toolkit->Unk200a220_Ptr;
+    windowState->Unk_08 = windowId;
 
     call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0 render =
         call_renderTextGfx_8045F8C_textWindow_openDialog_802C5B0(A_TextScript8736D74, 5, A_unk_2035320, 0x600BA80,
@@ -8022,7 +8025,8 @@ typedef struct {
  * slot from sub_80AABA4. Buffers swap by loser side.
  * Early-return caveat: the original keeps the C/V that GetBattleEffects left.
  * The typed wrapper does not return those, so C/V are approximated as (0, 0). */
-static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, u32 battle_obj) {
+static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, u32 battle_obj_addr) {
+    Toolkit *battle_obj = G(Toolkit, battle_obj_addr);
     SyncResult out;
 
     u32 effects = call_GetBattleEffects_battle_syncEffectSlotBetweenBuffers_802C9EA();   /* uses the battle object in r10 */
@@ -8037,8 +8041,8 @@ static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, u32 battle_obj) {
     /* Buffers are swapped when the loser side is nonzero. */
     u32 src = A_unk_203526C;
     u32 dst = A_unk_2035260;
-    u32 battle_state = LD32(battle_obj + oToolkit_BattleStatePtr);
-    u32 loser_side = LD8(battle_state + oBattleState_LoserSide);
+    BattleState *battle_state = G(BattleState, battle_obj->BattleStatePtr);
+    u32 loser_side = battle_state->LoserSide;
     if (loser_side != 0) {
         src = A_unk_2035260;
         dst = A_unk_203526C;
@@ -8946,7 +8950,8 @@ Next initStateCounters100_802D08C(void) {
 /* ── sub_802D150 ── */
 /* Zero the 32-bit word at dword_2006740. */
 static void clear_dword_2006740(void) {
-    ST32(A_dword_2006740, 0);
+    /* The header declares no global for this counter word */
+    dword_2006740.unk_00 = 0;
 }
 
 /* sub_802D150: no arguments; r0 and r1 are clobbered, so no outputs are written. */

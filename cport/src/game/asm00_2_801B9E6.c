@@ -64,13 +64,14 @@ static AIAttackRegs call_attack_handler(u32 handler, u32 tableOffset, u32 r2Valu
     return (AIAttackRegs){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
-static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle,
+static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle_addr,
                                   u32 r8, u32 r9, u32 r11, u32 r12,
                                   u32 savedR4, u32 savedR6, u32 savedR7) {
-    u32 aiData = LD32(battle + oBattleObject_AIDataPtr);
-    u32 aiState = aiData + oAIData_AIState;
-    u32 attackVars = aiData + oAIData_AttackVars;
-    u32 curAction = LD8(battle + oBattleObject_CurAction);
+    BattleObject *battle = G(BattleObject, battle_addr);
+    AIData *aiData = G(AIData, battle->AIDataPtr);
+    u32 aiState = (u32)(uintptr_t)aiData + oAIData_AIState;
+    AIAttackVars *attackVars = G(AIAttackVars, (u32)(uintptr_t)aiData + oAIData_AttackVars);
+    u32 curAction = battle->CurAction;
 
     /* Below 0x10 the table is the one r0 pointed to on entry */
     u32 tableBase = entryR0;
@@ -78,11 +79,11 @@ static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle,
     u32 handlerR2 = entryR2;
 
     if (curAction >= CUR_ACTION_PLAY_ANIM_WAIT) {
-        u32 pwrAtkState = LD8(attackVars + oAIAttackVars_PwrAtkState);
+        u32 pwrAtkState = attackVars->PwrAtkState;
         if (pwrAtkState == 1) {
             /* Power attack in progress: run its step instead */
             call_battle_runPwrAtkStep_result step = call_battle_runPwrAtkStep(
-                pwrAtkState, aiData, battle, aiState, attackVars, r8, r9, r11, r12);
+                pwrAtkState, (u32)(uintptr_t)aiData, battle_addr, aiState, (u32)(uintptr_t)attackVars, r8, r9, r11, r12);
             restore_pointer_regs(savedR4, savedR6, savedR7);
             return (AIAttackRegs){ step.r1, step.r3, step.r5, step.r8,
                                    step.r9, step.r10, step.r11, step.r12 };
@@ -95,7 +96,7 @@ static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle,
 
     return call_attack_handler(LD32(tableBase + tableIndex * 4),
                                tableIndex << 2, handlerR2,
-                               aiData, aiState, attackVars,
+                               (u32)(uintptr_t)aiData, aiState, (u32)(uintptr_t)attackVars,
                                savedR4, savedR6, savedR7);
 }
 
@@ -662,16 +663,17 @@ static inline call_object_removePanelReserve_result call_object_removePanelReser
 #define LAST_PANEL_Y 4
 
 /* Release every panel on the battle field that is reserved by this object. */
-static void remove_battle_object_panel_reserves(u32 object) {
-    if (!(LD8(object + oObjectHeader_Flags) & OBJECT_FLAG_UNK_20))
+static void remove_battle_object_panel_reserves(u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    if (!(object->Flags & OBJECT_FLAG_UNK_20))
         return;
 
     for (u32 y = LAST_PANEL_Y; y != 0; y--) {
         for (u32 x = LAST_PANEL_X; x != 0; x--) {
             u32 panel = call_object_getPanelDataOffset(x, y).r0;
 
-            if (panel != 0 && LD32(panel + oPanelData_ReserverObjectPtr) == object)
-                call_object_removePanelReserve(x, y, object);
+            if (panel != 0 && (u32)(uintptr_t)G(PanelData, panel)->ReserverObjectPtr == object_addr)
+                call_object_removePanelReserve(x, y, object_addr);
         }
     }
 }
@@ -1592,9 +1594,9 @@ void reset_battle_buffers(void) {
     zero_fill_by_word_sub_801BE70(A_byte_203EB50, 0x50);
 
     /* Clear the two dword slots. */
-    ST32(A_dword_203CA48,     0);
-    ST32(A_dword_203CA48 + 4, 0);
-    ST32(A_dword_20367E0,     0);
+    dword_203CA48.unk_00 = 0;
+    dword_203CA48.unk_04 = 0;
+    dword_20367E0.unk_00_u32 = 0;
 }
 
 Next resetBattleBuffers_801BE70(void) {
@@ -3612,7 +3614,7 @@ static inline call_battleObject_resolveEmotionPalette_801E6A8_result call_battle
  * the return value is always the input object_id unchanged. */
 static u32 load_beast_outform_gfx(u32 object_id, u32 r4, u32 r5, u32 r6) {
     /* Look up palette index from the per-object table (byte_801CDDC) */
-    u32 palette_idx = LD8(A_byte_801CDDC + (object_id - 1));
+    u32 palette_idx = byte_801CDDC[(object_id - 1)];
 
     /* Queue tile and palette GFX only if the form index differs from object_id */
     u32 current_form = LD8(r5 + 0x15);
@@ -4455,9 +4457,10 @@ static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_scen
 
 /* Set the battle scene's display control bits, queue its GFX transfers, and
  * store the player object pointer in the battle struct for later frames. */
-void battle_setupSceneFrame(u32 toolkit) {
-    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo + oRenderInfo_DisplayControlBits, 0x1F09);
+void battle_setupSceneFrame(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *renderInfo = toolkit->RenderInfoPtr;
+    renderInfo->DisplayControlBits = 0x1F09;
 
     call_QueueGFXTransfersInList_battle_sceneFrameSetup_801DA24(A_battleSceneGfxTransferList);
 
@@ -7377,14 +7380,14 @@ static CrossNetCheck check_cross_net_battle_ready(bool overflow_in) {
 
     result.status = CROSS_NET_NOT_READY;
 
-    u32 remote_state = LD8(A_byte_2036840 + 8);
+    u32 remote_state = byte_2036840.unk_08;
     if (remote_state != 4 && remote_state != 2) {
         result.cmp_lhs = remote_state;
         result.cmp_rhs = 2;
         return result;
     }
 
-    u32 local_state = LD8(A_byte_2036840);
+    u32 local_state = byte_2036840.unk_00;
     if (local_state == 4)
         result.status = CROSS_NET_READY;
     result.cmp_lhs = local_state;

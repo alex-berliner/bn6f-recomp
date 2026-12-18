@@ -771,24 +771,24 @@ static void clear_rfu_api_variables(void) {
     ST16(A_InterruptMasterEnableRegister, 0);
 
     /* Link-state block: clear 40 bytes, but bit 3 of byte 0 survives the reset. */
-    u32 link_state = LD32(A_dword_2010CC4);
+    u32 link_state = dword_2010CC4;
     u8 kept_flag = LD8(link_state) & 0x08;
     cpu_set_fill16(0, link_state, 20);
-    ST8(LD32(A_dword_2010CC4), kept_flag);
+    ST8(dword_2010CC4, kept_flag);
 
     /* API work block: clear 180 bytes, then re-seed the header fields. */
-    cpu_set_fill16(0, LD32(A_dword_2010CC0), 90);
-    ST8(LD32(A_dword_2010CC0) + 9, 4);
-    ST8(LD32(A_dword_2010CC4) + 6, 0);
-    ST8(LD32(A_dword_2010CC0), 0xFF);
+    cpu_set_fill16(0, dword_2010CC0, 90);
+    ST8(dword_2010CC0 + 9, 4);
+    ST8(dword_2010CC4 + 6, 0);
+    ST8(dword_2010CC0, 0xFF);
 
     rfu_clear_all_slots();
 
-    ST8(LD32(A_dword_2010CC4) + 9, 0);
+    ST8(dword_2010CC4 + 9, 0);
     /* Four halfword flags at +0x12..+0x18 of the link-state block
      * (the pointer is re-read every iteration, as the original does). */
     for (u32 i = 0; i < 4; i++)
-        ST16(LD32(A_dword_2010CC4) + 0x12 + 2 * i, 0);
+        ST16(dword_2010CC4 + 0x12 + 2 * i, 0);
 
     ST16(A_InterruptMasterEnableRegister, saved_ime);
 }

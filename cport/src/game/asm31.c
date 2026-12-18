@@ -886,7 +886,7 @@ static TargetPanel find_target_panel_ahead(u32 object_addr) {
     u32 x = object->PanelX + direction;
     u32 y = object->PanelY;
     u32 alliance = object->Alliance;
-    u32 panelMask = LD32(A_byte_80B84E4 + alliance * 4);
+    u32 panelMask = byte_80B84E4[alliance];
 
     do {
         if (call_object_getPanelParameters_sub_80B84A4(x, y).r0 & panelMask)
@@ -2928,7 +2928,7 @@ static u32 update_elemental_projectile_spawner(u32 object, u32 saved_r4) {
     }
 
     u32 phase = G(BattleObject, object)->CurPhase;
-    run_phase_handler_sub_80B8AD4(phase, LD32(A_off_80B8B00 + phase));
+    run_phase_handler_sub_80B8AD4(phase, off_80B8B00[phase / sizeof(*off_80B8B00)]);
     return saved_r4;
 }
 
@@ -5294,12 +5294,13 @@ static u32 call_object_state_handler(u32 state, u32 handler) { /* register form:
 /* Per-frame update of the object: run the handler for its current state
  * (0 = reload sprite, 4 = battleObject_runCurrentActionHandler_80B931A, 8 = free the object), then advance its
  * sprite, respecting timestop. */
-static void update_object_by_state_t1_0x8_80B92B8(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);   /* byte offset into the table */
-    u32 handler = LD32(A_off_80B92D0 + state);
+static void update_object_by_state_t1_0x8_80B92B8(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state = object->CurState;   /* byte offset into the table */
+    u32 handler = off_80B92D0[state / sizeof(*off_80B92D0)];
 
     call_object_state_handler(state, handler);
-    call_object_updateSpriteTimestop_t1_0x8_80B92B8(object);
+    call_object_updateSpriteTimestop_t1_0x8_80B92B8(object_addr);
 }
 
 /* t1_0x8_80B92B8(r5 = battle object); r0-r5 and flags are left as
@@ -14260,13 +14261,14 @@ static void call_state_handler_t1_0x13_80BAF50(u32 state, u32 handler) { /* regi
 
 /* Per-frame update of a battle object: run the handler for its current state
  * (init, update or destroy), then advance its sprite. */
-static void update_object_by_state(u32 object) {
+static void update_object_by_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     /* CurState is already a byte offset into the handler table (0, 4, 8). */
-    u32 state = LD8(object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80BAF68 + state);
+    u32 state = object->CurState;
+    u32 handler = off_80BAF68[state / sizeof(*off_80BAF68)];
 
     call_state_handler_t1_0x13_80BAF50(state, handler);
-    call_object_updateSprite_t1_0x13_80BAF50(object);
+    call_object_updateSprite_t1_0x13_80BAF50(object_addr);
 }
 
 /* t1_0x13_80BAF50(r5 = battle object) */
@@ -15782,7 +15784,7 @@ static void update_player_linked_object(u32 object_addr) {
 
     /* CurPhase is a byte offset into the handler table. */
     u32 phase = object->CurPhase;
-    u32 handler = LD32(A_off_80BB388 + phase);
+    u32 handler = off_80BB388[phase / sizeof(*off_80BB388)];
     call_phase_handler_sub_80BB35C(phase, handler);
 }
 
@@ -32857,12 +32859,13 @@ static u32 run_state_handler_t1_0x24_80BF260(u32 state, u32 handler) { /* regist
 
 /* Per-frame update of this battle object: dispatch on its current state
  * (0: sub_80BF284, 4: action update, 8: free the object), then update its sprite. */
-static void update_object_t1_0x24_80BF260(u32 object) {
-    u32 state = LD8(object + oBattleObject_CurState);   /* byte offset into the table */
-    u32 handler = LD32(A_off_80BF278 + state);
+static void update_object_t1_0x24_80BF260(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state = object->CurState;   /* byte offset into the table */
+    u32 handler = off_80BF278[state / sizeof(*off_80BF278)];
 
     run_state_handler_t1_0x24_80BF260(state, handler);
-    call_object_updateSprite_t1_0x24_80BF260(object);
+    call_object_updateSprite_t1_0x24_80BF260(object_addr);
 }
 
 /* t1_0x24_80BF260(r5 = battle object) */
@@ -35706,7 +35709,7 @@ static PanelPatternResult spawn_panel_pattern(u32 pattern, u32 variant, u32 user
     u32 typeByte = (2 - pattern) * 8 + variant;
     /* Packed spawn parameters, lowest byte first: 5, type, 8, pattern. */
     u32 params = 5 | ((typeByte & 0xFF) << 8) | (8 << 16) | ((pattern & 0xFF) << 24);
-    u32 panel = LD32(A_off_80BFD68 + (pattern << 2));
+    u32 panel = off_80BFD68[pattern];
     u32 front = call_object_getFrontDirection_sub_80BFD02(user).r0;
     PanelPatternResult result = { typeByte, 8 };
 
@@ -42023,7 +42026,7 @@ static void spawn_panel_effect(u32 panelX, u32 panelY, u32 variant, u32 object_a
     call_object_getCoordinatesForPanels_result_sub_80C1820 pos =
         call_object_getCoordinatesForPanels_sub_80C1820(panelX, panelY);
 
-    u32 effectParam = LD32(A_byte_80C1854 + variant * 4) | mirror;
+    u32 effectParam = byte_80C1854[variant] | mirror;
 
     /* X, Y, Z = 0, effect parameter */
     call_spawn_t1_0x0_EffectObject_sub_80C1820(pos.r0, pos.r1, 0, effectParam);
@@ -50535,7 +50538,7 @@ static void run_action_handler_sub_80C3D9C(u32 action_offset, u32 handler, u32 o
 static u32 update_object_while_on_valid_panel(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 action_offset = object->CurAction;
-    u32 handler = LD32(A_off_80C3DC0 + action_offset);
+    u32 handler = off_80C3DC0[action_offset / sizeof(*off_80C3DC0)];
     run_action_handler_sub_80C3D9C(action_offset, handler, object_addr + 0x78);
 
     u32 panel_valid = call_object_isCurrentPanelValid_sub_80C3D9C(object_addr).r0;
