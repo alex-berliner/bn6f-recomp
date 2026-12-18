@@ -27,11 +27,19 @@ Register-free form (2026-12-10): the wrapper keeps no guest register. It calls t
 typed(index); }`. The register results of a generated wrapper are what the adapter left in R0..R12 and the flags:
 the typed function's value (R0 or the register the adapter writes), and every other register untouched, that is
 the value the wrapper set before the call. A struct result nobody reads (every call is a statement) becomes void
-and its typedef goes. What stays as it is (the honest limit, counted by `stats`, reason in Plan.limits):
-  - a caller reads fields of the result struct (`.r2`: the part still names guest registers; needs a rewrite);
+and its typedef goes. A struct result whose fields callers read keeps only those fields, each from C values (the
+typed function's result, the argument the wrapper put in that register, a flag the adapter's SET_FLAGS computes);
+one field becomes a plain value (`T v = call_X(a); v.r0` -> `u32 v = call_X(a); v`), and an `rN` field is renamed
+for what it holds (`result`, or the parameter's name). A register the wrapper writes must not reach the entry's
+caller: it is free in the entry's lifted contract, the entry sets it, or the entry's original leaves it unchanged
+(never writes it, or pushes and pops it: unchanged(), 2026-12-18). What stays as it is (the honest limit, counted
+by `stats`, reason in Plan.limits):
+  - a caller reads a result field that is not a C value (a guest register the wrapper does not set, a flag the
+    adapter does not compute), or uses the result struct other than by reading a field;
   - the typed function reads a register the wrapper does not set (a value the caller left in a guest register);
   - the wrapper returns R0 that neither the typed function nor a set gives it;
-  - a body that is not the generated shape.
+  - a register the wrapper writes is an output of the entry (the entry's original changes it and a caller reads it);
+  - a body that is not the generated shape (a wrapper parameter renamed by hand, `R5 = obj;`, is the generated shape).
 Parts already unwrapped in the older register form (`R0 = r0; R0 = typed(R0); return R0;`) are rewritten again.
 Results and the old parts are kept in build-claude-convert/_unwrap/NAME (result.json, old_part.c) for the batch
 (tools/claude_batch.py --unwrap N) to install and take out again.
@@ -60,7 +68,7 @@ WRAPPER = re.compile(
     r"runs its typed function (?P<typed>\w+) directly[^\n]*?) \*/\n"
     r"static inline (?P<ret>[\w ]+?) (?P<wrapper>call_\w+)\((?P<params>[^)]*)\) \{\n"
     r"(?P<body>(?:    [^\n]*\n)*?)\}\n")
-SET = re.compile(r"R(\d+) = (r\d+);")
+SET = re.compile(r"R(\d+) = (\w+);")    # the value is one of the wrapper's parameters (checked)
 ADAPTER_STATEMENT = re.compile(r"(?:R\d+ = )?(?P<typed>\w+)\((?:R\d+(?:, R\d+)*)?\);|SET_FLAGS_(?:NZ|CMP)\(R\d+(?:, R\d+)?\);")
 TOOLKIT = "A_eToolkit"
 PRIMITIVE = r"(?:void|u8|u16|u32|s8|s16|s32|bool)"
@@ -81,6 +89,8 @@ class Callee:
     static: bool
     prototype: str        # `u32 f(u32 a, u8 b)` without static
     guest: bool = False   # the typed function itself reads or writes guest registers or flags (a register form)
+    writes: bool = True   # it, or a function it calls, may change a guest register or flag (a GUEST_CALL in a
+                          # register-form wrapper it calls): its adapter's caller saw those changes only through it
 
 
 def stub(name: str) -> None:
@@ -146,7 +156,8 @@ def callees(game: Path) -> dict[str, Callee]:
         if not all(PARAM.fullmatch(p) for p in params):
             continue
         sig = f"{m[2]}({', '.join(params) or 'void'})"
-        out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig, uses_guest(t, by_name))
+        out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig, uses_guest(t, by_name),
+                             touches_guest(t, by_name))
     return out
 
 
@@ -174,6 +185,33 @@ def uses_guest(t, by_name: dict) -> bool:
         if leaks_guest(f.text):
             return True
         visit(f)
+    return False
+
+
+GUEST_WRITE = re.compile(r"\b(?:R(?:[0-9]|1[0-2])|SP|LR)\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)|\bSET_FLAGS_|\bcpu\.\w+\s*=(?!=)"
+                         r"|\bGUEST_CALL|\bswi_call\b|&R(?:[0-9]|1[0-2])\b")
+
+
+def touches_guest(t, by_name: dict) -> bool:
+    """Whether the typed function T, or any function it calls (transitively, as uses_guest follows them, call_
+    wrappers included), may change a guest register or flag: a write, a GUEST_CALL or a BIOS call. Called through
+    its adapter, such a change was inside the callee; called directly, it is the caller's own (batch planning
+    2026-12-18: spawn_and_place_object runs call_object_spawnType4, which changes R5 that its caller's original
+    pushes and pops; tools/abi/preserves.py found 13 such)."""
+    seen, todo = set(), [t]
+    while todo:
+        f = todo.pop()
+        if f.name in seen:
+            continue
+        seen.add(f.name)
+        code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.text, flags=re.S)
+        body = code[code.find("{") + 1:]
+        if GUEST_WRITE.search(body):
+            return True
+        for c in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", body)):
+            g = by_name.get(c)
+            if g is not None and g.name not in seen and g.kind not in ("adapter", "next"):
+                todo.append(g)
     return False
 
 
@@ -294,26 +332,87 @@ def clobbers() -> dict[str, set[str]]:
     return _CLOBBERS
 
 
-def unobserved(regs: set[int], flags: bool, text: str) -> str:
+REAL_OUTPUTS = False     # also drop what no caller reads (tools/contract_outputs.py); off: farm.py's test compares it
+
+
+def read_after_call(body: str, reg: str) -> bool:
+    """Whether the `Next` BODY reads REG (`R5`, or a flag macro) in a statement after its first call: the value a
+    wrapper left there would reach the adapter itself, not only the entry's caller."""
+    stmts = [x for x in re.sub(r"/\*.*?\*/|//[^\n]*", " ", body, flags=re.S).split(";")]
+    first = next((i for i, x in enumerate(stmts) if re.search(r"\b(?!(?:if|while|for|switch|return|sizeof|G)\b)[A-Za-z_]\w*\s*\(", x)), None)
+    if first is None:
+        return False
+    pat = (rf"\b{reg}\b(?!\s*=(?!=))" if reg.startswith("R") else
+           r"\b(?:ZERO|NEGATIVE|CARRY|OVERFLOW)_FLAG\(|\bcpu\.(?:nz|c|v)\b")
+    return any(re.search(pat, x) for x in stmts[first + 1:])
+
+
+def unchanged(entry: str, reg: str, body: str, text: str, callee: Callee | None = None) -> bool:
+    """Whether a value a wrapper leaves in REG (`r5`, or a flag `nz`, `c`, `v`) cannot reach ENTRY's caller even though
+    the lifted contract does not leave REG free: the original ENTRY leaves REG as it was at entry (it never writes it,
+    or pushes and pops it: tools/contract_outputs.may_change), so its caller sees the entry value, which a write that
+    is dropped does not change; or, with REAL_OUTPUTS, no caller reads REG after ENTRY returns (contract_outputs.
+    real_outputs, from bn6f's assembly). False whenever the part could read the register itself: a call through a
+    code address (its inputs are unknown) or a read in the adapter after its first call; and False when the CALLEE's
+    typed function may change guest state itself (touches_guest: then what reaches the caller is not only what the
+    wrapper writes). What the C leaves in REG is then checked by the gate (tools/abi/preserves.py: the entry value on
+    every path) as for any other part."""
+    import contract_outputs
+    if callee is None or callee.writes or "GUEST_CALL_ADDR" in text or read_after_call(body, reg.upper() if reg.startswith("r") else reg):
+        return False
+    ch = contract_outputs.may_change(entry)
+    if ch is None:
+        return False
+    if reg not in ch:
+        return True
+    if REAL_OUTPUTS:
+        real = contract_outputs.real_outputs(entry)
+        return real is not None and reg not in real
+    return False
+
+
+def unobserved(regs: set[int], flags: bool, text: str, callee: Callee | None = None) -> str:
     """The reason a register-free wrapper that no longer writes REGS (and the flags, if FLAGS) would change what
     the part's entry points leave in guest state, or '' when it cannot: each `Next` entry of the part either
-    has the register free in its contract or sets it itself."""
+    has the register free in its contract, sets it itself, or leaves it unchanged (unchanged())."""
     free = clobbers()
     for name, body in ENTRY.findall(text):
         if name not in free:
             return f"{name} has no lifted contract to check the registers against"
         for r in sorted(regs):
-            if f"r{r}" not in free[name] and not re.search(rf"\bR{r} = ", body):
+            if f"r{r}" not in free[name] and not re.search(rf"\bR{r} = ", body) and not unchanged(name, f"r{r}", body, text, callee):
                 return f"R{r} is an output of {name}: the registers the wrapper leaves reach its caller"
-        if flags and not {"nz", "c", "v"} <= free[name] and "SET_FLAGS" not in body:
+        if flags and not {"nz", "c", "v"} <= free[name] and "SET_FLAGS" not in body and \
+                not all(unchanged(name, f, body, text, callee) for f in ("nz", "c", "v") if f not in free[name]):
             return f"the flags the wrapper leaves reach the caller of {name}"
     return ""
 
 
-def register_free(m: re.Match, cs: dict[str, Callee], text: str) -> str:
+def declares_otherwise(typed: str, proto: str, text: str) -> str | None:
+    """A declaration or definition of TYPED in TEXT whose signature is not PROTO (spaces aside), or None. A second
+    prototype in the same file that disagrees does not compile (asm00_2.c, 2026-12-18: another part declares
+    `u32 forward_battle_emotion(u32)`, the definition is void)."""
+    norm = lambda x: re.sub(r"\s+", " ", re.sub(r"\s*([*(),])\s*", r"\1", x)).strip()
+    sig = lambda x: [norm(re.sub(r"\s*\b[A-Za-z_]\w*$", "", a)) if len(a.split()) > 1 or "*" in a else norm(a)
+                     for a in split_params(x)]
+    pm = re.fullmatch(rf"\s*(.+?)\b{re.escape(typed)}\((.*)\)\s*", proto, re.S)
+    params = lambda x: [] if sig(x) == ["void"] else sig(x)
+    for d in re.finditer(rf"^(?:static |extern )?([A-Za-z_][\w *]*?)\s*\b{re.escape(typed)}\(([^;{{)]*)\)\s*[;{{]",
+                         text, re.M):
+        if d[1].strip() == "return":
+            continue
+        if pm is None or norm(d[1]) != norm(pm[1]) or params(d[2]) != params(pm[2]):
+            return f"{norm(d[1])} {typed}({d[2].strip()})"
+    return None
+
+
+def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | None = None, others: str = "") -> str:
     """The replacement text of the wrapper match M (a generated one, or one unwrapped into the register form) as a
-    register-free direct call; raises Limit with the reason when it cannot be one."""
+    register-free direct call; raises Limit with the reason when it cannot be one. When the callers read fields of
+    the result struct, the result keeps only those fields (narrow_result()); the edits the callers need (a field
+    renamed, or the struct gone for a single value) go to EDITS, applied to the part after the wrapper."""
     body = [x.strip() for x in m["body"].splitlines()]
+    pnames = {x.split()[-1].lstrip("*") for x in split_params(m["params"])}
     env: dict[int, str] = {}            # register -> the wrapper parameter that holds its value
     stmts: list[str] = []
     tail = ""
@@ -321,7 +420,7 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str) -> str:
     if callee is not None and callee.guest:
         raise Limit(f"{callee.typed} itself uses guest registers")
     for line in body:
-        if (sm := SET.fullmatch(line)):
+        if (sm := SET.fullmatch(line)) and sm[2] in pnames:     # `R5 = r5;`, or a renamed parameter `R5 = obj;`
             env[int(sm[1])] = sm[2]
         elif line == f"GUEST_CALL({m['callee']});":
             if callee is None:
@@ -347,15 +446,23 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str) -> str:
     regs = [int(x) for x in re.findall(r"R(\d+)", calls[0][calls[0].index(typed):])]
     if len(regs) != len(ptypes):
         raise Limit("adapter arguments do not match the prototype")
-    why = unobserved(set(env) | ({int(dest[1])} if dest else set()), any(x.startswith("SET_FLAGS") for x in stmts), text)
+    why = unobserved(set(env) | ({int(dest[1])} if dest else set()), any(x.startswith("SET_FLAGS") for x in stmts), text,
+                     callee)
     if why:
         raise Limit(why)
     # tail: what the wrapper returns
     ret = m["ret"].strip()
+    uses = None
     if tail and tail != "return R0;":
         if not statement_only(m["wrapper"], m["tdname"], text, m.span()):
-            raise Limit("a caller reads the result's fields (guest registers by name)")
-        ret, tail = "void", ""
+            uses = result_uses(m, text)            # raises Limit when a use is not `v.field` or `call(...).field`
+            if not uses.fields:
+                if uses.vars:
+                    raise Limit("a caller reads the result's fields: a result is kept in a local that is never read")
+                uses = None                        # every call is a statement (one after a comment, say)
+                ret, tail = "void", ""
+        else:
+            ret, tail = "void", ""
     elif tail and ret != "u32":
         raise Limit("unexpected return")
     wparams = split_params(m["params"])
@@ -390,8 +497,12 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str) -> str:
                 rename.pop(result, None)
         else:
             raise Limit("returns R0, which neither the typed function nor the wrapper sets")
+    keep = set()
+    if uses is not None:
+        src = result_sources(m)
+        keep = {env[int(src[f][1:])] for f in uses.fields if re.fullmatch(r"R\d+", src[f]) and int(src[f][1:]) in env}
     for n in wnames:
-        if n not in want and n != env.get(0):
+        if n not in want and n != env.get(0) and n not in keep:
             rename.setdefault(n, "unused_" + n)
     name = lambda n: rename.get(n, n)
     args = []
@@ -402,6 +513,22 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str) -> str:
         else:
             args.append(f"({pt.rsplit(' ', 1)[0].strip()})(uintptr_t){name(src)}" if "*" in pt else name(src))
     call = f"{typed}({', '.join(args)})"
+    if uses is not None:
+        if "result" in {name(n) for n in wnames}:
+            raise Limit("a caller reads the result's fields, and a parameter is named result")
+        ret, line, typedef, edit = narrow_result(m, uses, env, dest, stmts, call, rettype, name,
+                                                 callee is None or callee.writes)
+        if edits is not None:
+            edits.append(edit)
+        plist = ", ".join(f"u32 {name(n)}" for n in wnames) or "void"
+        own = re.search(rf"^(?:static )?[\w *]+ \*?{re.escape(typed)}\([^;{{]*\)\s*\{{", text, re.M)
+        declare = "" if own else f"{rettype} {typed}({', '.join(ptypes) or 'void'});\n"
+        disagree = declares_otherwise(typed, declare.rstrip(";\n"), others + "\n" + text) if declare else None
+        if disagree:
+            raise Limit(f"another declaration in the file disagrees: `{disagree}`")
+        return (f"{declare}{typedef}/* generated wrapper: {m['callee']} calls its typed function "
+                f"{typed} directly (C values, no guest registers) */\n"
+                f"static inline {ret} {m['wrapper']}({plist}) {{\n{line}}}\n")
     if tail == "return R0;":
         if result is None:
             line = f"    return {'(u32)(uintptr_t)' if '*' in rettype else ''}{call};\n"
@@ -412,25 +539,208 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str) -> str:
     plist = ", ".join(f"u32 {name(n)}" for n in wnames) or "void"
     own = re.search(rf"^(?:static )?[\w *]+ \*?{re.escape(typed)}\([^;{{]*\)\s*\{{", text, re.M)
     declare = "" if own else f"{rettype} {typed}({', '.join(ptypes) or 'void'});\n"
+    disagree = declares_otherwise(typed, declare.rstrip(";\n"), others + "\n" + text) if declare else None
+    if disagree:
+        raise Limit(f"another declaration in the file disagrees: `{disagree}`")
     return (f"{declare}/* generated wrapper: {m['callee']} calls its typed function "
             f"{typed} directly (C values, no guest registers) */\n"
             f"static inline {ret} {m['wrapper']}({plist}) {{\n{line}}}\n")
 
+FLAG_FIELD = {"ZERO_FLAG()": "z", "NEGATIVE_FLAG()": "n", "CARRY_FLAG()": "c", "OVERFLOW_FLAG()": "v"}
+
+
+@dataclasses.dataclass
+class Uses:
+    vars: list[str]          # locals declared with the result type
+    fields: list[str]        # the fields the callers read, in the struct's order
+    direct: bool             # some caller reads `call_X(...).field` directly
+
+
+def struct_fields(td_text: str) -> list[str]:
+    """The field names of `typedef struct { u32 r0, r5; bool z; } T;`, in order."""
+    inner = re.sub(r"/\*.*?\*/", " ", td_text, flags=re.S).split("{", 1)[1].split("}", 1)[0]
+    return re.findall(r"(\w+)\s*[,;]", inner)
+
+
+def result_sources(m: re.Match) -> dict[str, str]:
+    """Field -> the value the register-form wrapper M puts in it (`R5`, `ZERO_FLAG()`), by position."""
+    names = struct_fields(m["td"]) if m["td"] else []
+    tail = m["body"].split("return", 1)[1] if "return" in m["body"] else ""
+    init = re.search(r"\{(.*)\}", tail, re.S)
+    inits = [x.strip() for x in init[1].split(",")] if init else []
+    if not names or len(inits) != len(names):
+        raise Limit("a caller reads the result's fields, and its fields and values do not line up")
+    return dict(zip(names, inits))
+
+
+def call_end(text: str, open_paren: int) -> int:
+    """The index just after the `)` that closes the `(` at OPEN_PAREN."""
+    depth = 0
+    for i in range(open_paren, len(text)):
+        depth += {"(": 1, ")": -1}.get(text[i], 0)
+        if depth == 0:
+            return i + 1
+    return len(text)
+
+
+def result_uses(m: re.Match, text: str) -> Uses:
+    """How the part uses the struct result of wrapper M: only through locals of the result type whose fields it
+    reads (`T v = call_X(...); ... v.r5`, `v = call_X(...)`) and `call_X(...).r5`; raises Limit otherwise."""
+    td, w = m["tdname"], m["wrapper"]
+    if not td:
+        raise Limit("a caller reads the result's fields, and the result type is not the wrapper's own")
+    fields_decl = struct_fields(m["td"])
+    rest = text[:m.start()] + "\n" * m[0].count("\n") + text[m.end():]
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", lambda x: " " * len(x[0]), rest, flags=re.S)
+    vars_: list[str] = []
+    for t in re.finditer(rf"\b{re.escape(td)}\b", code):
+        d = re.match(r"\s+(\w+)\s*([=;])", code[t.end():])
+        if not d:
+            raise Limit("a caller reads the result's fields: the result type is used other than for a local")
+        vars_.append(d[1])
+    read: set[str] = set()
+    direct = False
+    for v in set(vars_):
+        for u in re.finditer(rf"(?<![\w.>]){re.escape(v)}\b", code):
+            before = code[:u.start()].rstrip()
+            after = code[u.end():]
+            if before.endswith(td):
+                continue                                                  # the declaration
+            f = re.match(r"\.(\w+)\b(?!\s*(?:=(?!=)|[-+*/%&|^]=|\+\+|--))", after)
+            if f and f[1] in fields_decl:
+                read.add(f[1])
+                continue
+            if re.match(rf"\s*=\s*{re.escape(w)}\s*\(", after):
+                continue                                                  # `v = call_X(...)`
+            raise Limit(f"a caller reads the result's fields: {v} is used other than by reading a field")
+    for c in re.finditer(rf"\b{re.escape(w)}\s*\(", code):
+        end = call_end(code, c.end() - 1)
+        before = code[:c.start()].rstrip()
+        f = re.match(r"\s*\.(\w+)\b", code[end:])
+        if f and f[1] in fields_decl:
+            read.add(f[1])
+            direct = True
+        elif before.endswith("=") and re.search(rf"(?:\b{re.escape(td)}\s+)?\b(?:{'|'.join(map(re.escape, vars_)) or '(?!)'})\s*=$", before):
+            continue
+        elif before[-1:] in (";", "{", "}", "") and code[end:].lstrip()[:1] == ";":
+            continue                                                      # a call statement
+        else:
+            raise Limit("a caller reads the result's fields: a call is used other than by reading a field")
+    return Uses(sorted(set(vars_)), [f for f in fields_decl if f in read], direct)
+
+
+def narrow_result(m: re.Match, uses: Uses, env: dict[int, str], dest, stmts: list[str], call: str,
+                  rettype: str, name, writes: bool = True) -> tuple[str, str, str, object]:
+    """(return type, body, typedef text, edit of the part) of wrapper M whose callers read USES.fields: each field
+    gets its value from C (the typed function's result, the argument the wrapper put in that register, or a flag
+    computed from them as the adapter's SET_FLAGS does), and the struct keeps only those fields. One field: the
+    wrapper returns it as a value and `v.field` becomes `v`. A `rN` field is renamed for what it holds (`result`
+    or the parameter's name). Raises Limit when a field would need a guest register or flag the wrapper does not
+    set. When the typed function may change guest state (WRITES, touches_guest: a GUEST_CALL in a wrapper it calls),
+    a register after the call is not the argument the wrapper put there, so only the typed result is known
+    (callPossiblyGetBattleEmotion_8015B54: forward_battle_emotion leaves R0..R6 from the guest callee)."""
+    td = m["tdname"]
+    source = result_sources(m)
+    val: dict[int, str] = {r: name(p) for r, p in env.items()}
+    flags: dict[str, str] = {}
+    called = False
+    result = "(u32)(uintptr_t)" + call if "*" in rettype else call
+    for st in stmts:
+        if st.startswith("SET_FLAGS_NZ"):
+            r = int(re.search(r"R(\d+)", st)[1])
+            if r not in val:
+                raise Limit(f"a caller reads the result's fields: the flags come from R{r}, which the wrapper does not set")
+            x = val[r]
+            flags = {"z": f"{x} == 0", "n": f"(s32){x} < 0"}
+        elif st.startswith("SET_FLAGS_CMP"):
+            a, b = (int(x) for x in re.findall(r"R(\d+)", st))
+            if a not in val or b not in val:
+                raise Limit("a caller reads the result's fields: the flags compare a register the wrapper does not set")
+            x, y = val[a], val[b]
+            flags = {"z": f"{x} == {y}", "n": f"(s32)({x} - {y}) < 0", "c": f"{x} >= {y}",
+                     "v": f"((({x} ^ {y}) & ({x} ^ ({x} - {y}))) >> 31) != 0"}
+        else:
+            called = True
+            if writes:
+                val = {}
+            if dest:
+                val[int(dest[1])] = "result"
+    if not called:
+        raise Limit("a caller reads the result's fields, and there is no typed call")
+    out: list[tuple[str, str, str]] = []           # (old field, new field, C expression)
+    for f in uses.fields:
+        src = source[f]
+        if src in FLAG_FIELD:
+            if FLAG_FIELD[src] not in flags:
+                raise Limit(f"a caller reads the result's fields: .{f} is a flag the typed function does not set")
+            out.append((f, f, flags[FLAG_FIELD[src]]))
+        elif re.fullmatch(r"R\d+", src) and int(src[1:]) in val:
+            x = val[int(src[1:])]
+            out.append((f, ("result" if x == "result" else x) if re.fullmatch(r"r\d+", f) else f, x))
+        else:
+            raise Limit(f"a caller reads the result's fields: .{f} is guest {src}, which the wrapper does not set"
+                        + (f" or the typed function may change" if writes and re.fullmatch(r"R\d+", src) else ""))
+    if len(set(n for _, n, _ in out)) != len(out):
+        raise Limit("a caller reads the result's fields, and two would get the same name")
+    uses_result = any(re.search(r"\bresult\b", e) for _, _, e in out)
+    pre = f"    u32 result = {result};\n" if uses_result else f"    {call};\n"
+    if len(out) == 1:
+        f, _, e = out[0]
+        typ = "bool" if source[f] in FLAG_FIELD else "u32"
+        body = f"    return {result};\n" if e == "result" else pre + f"    return {e};\n"
+        typedef = ""
+        rename = {f: None}
+        ret = typ
+    else:
+        decl = " ".join(f"{'bool' if source[f] in FLAG_FIELD else 'u32'} {n};" for f, n, _ in out)
+        typedef = f"typedef struct {{ {decl} }} {td};\n"
+        body = pre + f"    return ({td}){{ {', '.join(e for _, _, e in out)} }};\n"
+        rename = {f: n for f, n, _ in out if f != n}
+        ret = td
+    w = m["wrapper"]
+    single = len(out) == 1
+    vars_ = list(uses.vars)
+
+    def edit(text: str) -> str:
+        for v in vars_:
+            if single:
+                text = re.sub(rf"\b{re.escape(td)}(\s+){re.escape(v)}\b", rf"{ret}\g<1>{v}", text)
+            for f, n in rename.items():
+                text = re.sub(rf"(?<![\w.>]){re.escape(v)}\.{f}\b", v if n is None else f"{v}.{n}", text)
+        if uses.direct and rename:
+            pos = 0
+            while (c := re.search(rf"\b{re.escape(w)}\s*\(", text[pos:])) is not None:
+                start = pos + c.start()
+                end = call_end(text, pos + c.end() - 1)
+                fm = re.match(r"\s*\.(\w+)\b", text[end:])
+                if fm and fm[1] in rename:
+                    n = rename[fm[1]]
+                    text = text[:end] + ("" if n is None else f".{n}") + text[end + fm.end():]
+                pos = end if end > start else start + 1
+        return text
+    return ret, body, typedef, edit
+
+
 
 def rewrite_part(text: str, file: str, cs: dict[str, Callee], wanted: set[str] | None = None,
-                 limits: list[str] | None = None) -> str:
+                 limits: list[str] | None = None, others: str = "") -> str:
     """The part TEXT with the wrappers of the callees in WANTED (default: every one) as register-free direct
     calls; a wrapper that cannot be one stays as it is (its reason goes to LIMITS)."""
+    edits: list = []
+
     def one(m: re.Match) -> str:
         if wanted is not None and m["callee"] not in wanted:
             return m[0]
         try:
-            return register_free(m, cs, text)
+            return register_free(m, cs, text, edits, others)
         except Limit as e:
             if limits is not None:
                 limits.append(f"{m['wrapper']}: {e}")
             return m[0]
-    return WRAPPER.sub(one, text)
+    out = WRAPPER.sub(one, text)
+    for edit in edits:
+        out = edit(out)
+    return out
 
 
 def plans(game: Path = GAME, only: set[str] | None = None) -> list[Plan]:
@@ -445,9 +755,10 @@ def plans(game: Path = GAME, only: set[str] | None = None) -> list[Plan]:
                 continue
             limits: list[str] = []
             ok, exports = [], []
+            others = "\n".join(q.text for q in parts if q is not p)
             for m in ms:
                 try:
-                    register_free(m, cs, p.text)
+                    register_free(m, cs, p.text, None, others)
                 except Limit as e:
                     limits.append(f"{m['wrapper']}: {e}")
                     continue
@@ -480,7 +791,8 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict
             if pl is None:
                 new.append(p.text)
                 continue
-            text = rewrite_part(p.text, file, cs, set(pl.unwrap))   # the same wrappers register_free() passed
+            others = "\n".join(q.text for q in parts if q is not p)
+            text = rewrite_part(p.text, file, cs, set(pl.unwrap), None, others)   # the same wrappers register_free() passed
             if text == p.text:
                 new.append(p.text)
                 continue
@@ -719,6 +1031,9 @@ def main() -> None:
     for n in ("list", "apply", "stats"):
         p = sub.add_parser(n)
         p.add_argument("--game", default=str(GAME))
+        p.add_argument("--real-outputs", action="store_true",
+                       help="also drop register writes no caller reads (tools/contract_outputs.py); farm.py's test still "
+                            "compares those registers, so this is off in the batch")
         if n == "stats":
             p.add_argument("--list", metavar="FILE", help="write every blocked wrapper with a typed callee (wrapper, caller part, callee, kind, why) to FILE as tsv")
         if n == "list":
@@ -729,6 +1044,8 @@ def main() -> None:
             p.add_argument("--no-store", action="store_true")
     a = ap.parse_args()
     game = Path(a.game)
+    global REAL_OUTPUTS
+    REAL_OUTPUTS = a.real_outputs
     if a.cmd == "list":
         for p in ranked(game, a.all)[:a.limit]:
             print(f"{p.part}\t{len(p.unwrap)} wrappers\tleft: {', '.join(p.left) or '-'}")

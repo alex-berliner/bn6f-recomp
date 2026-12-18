@@ -96,13 +96,16 @@ The kinds of contract work:
 
 - **4a. Thin adapter (built: `unwrap.py`).** The callee's adapter is only `R0 = typed(R0, R1)`. The caller's
   wrapper becomes a direct call. `unwrap.py stats` finds 0 such wrappers left: the easy ones are done.
-- **4b. Over-wide wrapper results (not built).** A generated wrapper returns every register the callee might
+- **4b. Over-wide wrapper results (built 2026-12-18: `unwrap.py` result narrowing).** A generated wrapper returns every register the callee might
   leave: `{ r0, r1, r2, r3, r6, r7, z, n, c, v }` for `object_exitAttackState`, whose typed function returns
   nothing. Narrow each wrapper to the outputs its callers read, checked against `farm.py`'s captures; then
-  `unwrap.py` can take it. No model.
-- **4c. Extra register outputs (not built).** The callee's adapter leaves a second output, for example
+  `unwrap.py` can take it. No model. Now: the struct keeps only the fields the part reads, each a C value, and a
+  register the entry's original leaves unchanged no longer blocks (docs/PROCESS.md, "Unchanged registers").
+- **4c. Extra register outputs (partly built 2026-12-18: `tools/contract_outputs.py`).** The callee's adapter leaves a second output, for example
   `sub_800FE28` sets `R1 = table` (109 callers are blocked by it). If no caller reads it, drop it. If some do,
-  the typed function returns a struct and those callers use the field. Mostly mechanical.
+  the typed function returns a struct and those callers use the field. Mostly mechanical. contract_outputs.py
+  finds what callers read from the assembly; it agrees with the lifted contracts or is more careful, so dropping
+  outputs (`unwrap.py --real-outputs`) is off until farm.py's test can leave those registers free.
 - **4d. Jump tables (not built).** A dispatcher loads a handler from a table and calls it with registers. Every
   handler in the table needs one typed signature first (stage 1 for each). Then the table becomes a typed array
   of function pointers and the dispatcher calls `table[i](obj)`. Handlers need a model; the table and the
@@ -131,3 +134,6 @@ and counted; no model call is spent on them.
     Parts with callee blockers only are skipped already (see stage 3).
   - Sonnet only for near misses.
   - Stages 4b, 4c and 4d to be built.
+- 2026-12-18: 4b built and 4c's analysis built (`unwrap.py`, `tools/contract_outputs.py`). Blocked wrapper rows
+  3,078 to 1,996 on a snapshot; 710 parts would change, 18 of them become idiomatic. Live at the loop's next
+  `--unwrap` step. Check: `python3 tools/unwrap.py stats`.

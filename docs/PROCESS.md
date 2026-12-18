@@ -979,6 +979,30 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   function that any other part (same file too) names; a toolkit parameter that callers pass stays until they change too (part stays level 2).
   The idiomatic prompt also asks for `A_eToolkit` instead of an r10 parameter (the test pins r10 to it,
   `farm.pinned_cfg`) and for `o<Struct>_<Field>` names in place of a local `#define X_OFFSET n`.
+  Unchanged registers (2026-12-18, ROADMAP stage 4b/4c): a register a wrapper writes that the entry's original
+  leaves unchanged (it never writes it, or pushes and pops it: lifted outputs and clobbers minus preserved,
+  `contract_outputs.may_change`) no longer blocks. The entry's caller sees the entry value there, and dropping a
+  write cannot change that; the gate's preserves check still proves the C leaves it unchanged. It still blocks when
+  the part calls through a code address, the adapter reads the register after its first call, or the callee's typed
+  function changes guest state itself (`unwrap.touches_guest`: a GUEST_CALL in a register-form wrapper it calls;
+  preserves found 13 such parts in a trial without this rule). A wrapper parameter renamed by hand (`R5 = obj;`)
+  is the generated shape. A result struct whose fields callers read keeps only those fields, each a C value (the
+  typed result, the argument in that register, a flag the adapter's SET_FLAGS computes); one field becomes a plain
+  value and an `rN` field is renamed (`result` or the parameter's name). A field from an argument needs a callee
+  that leaves guest state alone. A prototype that disagrees with another declaration in the file blocks.
+  Callers' reads: `tools/contract_outputs.py stats` and `show NAME` work out from bn6f's assembly what callers
+  read after each function returns. It is conservative: an address used anywhere (in the source, or as bytes in
+  bn6f.gba), a return that may unwind, or no call site means all registers. It knows the callers of 2,939
+  functions. Against the lifted outputs it is narrower for 3 and wider for 1,100 (mostly c, v, r1 to r3 through
+  unknown callers' callers). So the lifted contracts stay the basis. Dropping what no caller reads
+  (`unwrap.py --real-outputs`) stays off: farm.py's test compares every register its contract does not leave
+  free. Numbers (snapshot of cport/src/game, 2026-12-18): blocked wrapper rows 3,078 before, 1,996 after
+  ("register it leaves reaches the entry's caller" 1,342 to 891, "caller reads result fields" 720 to 409, "body
+  not the generated shape" and the rest 382 to 32; "typed function reads a register the wrapper does not set"
+  41 to 79, because those wrappers now get past the earlier checks). `unwrap.py stats` would change 710 parts
+  (792 wrappers), all run by a route; 18 of them become `north_star.idiomatic()`. Check:
+  `python3 -c "import sys; sys.path[:0]=['tools','tools/abi','tools/verify']; import unwrap, collections;
+  print(collections.Counter(unwrap.limit_kind(r[4]) for r in unwrap.blocked()).most_common())"`.
 - **Batch** (2026-12-08; `tools/claude_batch.py`, called as `python3 tools/claude_convert.py batch`): one batch end
   to end, so a batch is one command and not a set of scratch scripts. Steps: wait while `tools/claude_usage.sh` shows the
   5-hour or weekly meter at 80% or more (the weekly one ends the run); pick and convert; install by name (retype

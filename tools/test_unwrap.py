@@ -1,0 +1,200 @@
+"""Tests of tools/unwrap.py's register-free rewrite: python3 -m pytest tools/test_unwrap.py -q
+
+Each test gives register_free()/rewrite_part() one part with a generated wrapper, a callee whose adapter is thin,
+and a lifted contract for the part's entry (patched in, so the tests do not depend on the lifted headers)."""
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import contract_outputs as co  # noqa: E402
+import unwrap  # noqa: E402
+
+CALLEE = unwrap.Callee(name="X", typed="x_typed", statements=["R0 = x_typed(R0, R5);", "SET_FLAGS_NZ(R0);"],
+                       file="b.c", static=False, prototype="u32 x_typed(u32 value, u32 obj)", writes=False)
+
+
+@pytest.fixture(autouse=True)
+def contracts(monkeypatch):
+    """Entry E: outputs r0 r1 r4 nz (callers read them), clobbers r2 r3 c v, preserves r4; never writes r5..r7.
+    Callee X: outputs r0."""
+    monkeypatch.setattr(unwrap, "_CLOBBERS", {"E": {"r2", "r3", "c", "v"}, "X": set()})
+    monkeypatch.setattr(unwrap, "_OUTPUTS", {"E": {"r0", "r1", "r4", "nz"}, "X": {"r0"}})
+    monkeypatch.setattr(co, "_CONTRACTS", {"E": {"inputs": set(), "outputs": {"r0", "r1", "r4", "nz"},
+                                                 "clobbers": {"r2", "r3", "c", "v"}, "preserved": {"r4"}}})
+    monkeypatch.setattr(unwrap, "REAL_OUTPUTS", False)
+
+
+def part(wrapper_params: str, sets: str, use: str, adapter: str = "    f(R5);\n", result: str = "",
+         ret: str = "void") -> str:
+    td = f"typedef struct {{ {result} }} call_X_result;\n" if result else ""
+    tail = "    return (call_X_result){ R0, R5, ZERO_FLAG() };\n" if result else ""
+    return (f"{td}/* register form: generated wrapper: X has no typed C interface yet */\n"
+            f"static inline {'call_X_result' if result else ret} call_X({wrapper_params}) {{\n{sets}"
+            f"    GUEST_CALL(X);\n{tail}}}\n\n"
+            f"static void f(u32 obj) {{\n{use}}}\n\nNext E(void) {{\n{adapter}    RETURN_TO_CALLER();\n}}\n")
+
+
+def rewrite(text: str) -> tuple[str, list[str]]:
+    limits: list[str] = []
+    return unwrap.rewrite_part(text, "a.c", {"X": CALLEE}, None, limits), limits
+
+
+def test_register_the_entry_never_writes_is_not_an_output():
+    # the wrapper writes R5 (E never writes r5: its caller sees the entry value) and R0 (an output of E, but the
+    # adapter... does not set it): R0 blocks
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    call_X(1, obj);\n")
+    out, limits = rewrite(text)
+    assert limits == ["call_X: R0 is an output of E: the registers the wrapper leaves reach its caller"]
+    # the adapter sets R0 itself: now only r5 and the flags remain, and E leaves r5 unchanged
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    call_X(1, obj);\n",
+                adapter="    f(R5);\n    R0 = 0;\n    SET_FLAGS_NZ(R0);\n")
+    out, limits = rewrite(text)
+    assert limits == []
+    assert "x_typed(value, obj);" in out and "GUEST_CALL" not in out
+
+
+def test_preserved_register_is_not_an_output():
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R4);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=False)
+    text = part("u32 r4", "    R4 = r4;\n", "    call_X(obj);\n")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits == [] and "x_typed(n);" in out          # E pushes and pops r4
+
+
+def test_real_output_still_blocks():
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R1);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=False)
+    text = part("u32 r1", "    R1 = r1;\n", "    call_X(obj);\n")
+    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits == ["call_X: R1 is an output of E: the registers the wrapper leaves reach its caller"]
+
+
+def test_dead_output_with_real_outputs(monkeypatch):
+    # REAL_OUTPUTS: r1 is a lifted output of E, but no caller reads it (contract_outputs.real_outputs)
+    monkeypatch.setattr(unwrap, "REAL_OUTPUTS", True)
+    monkeypatch.setattr(co, "real_outputs", lambda name: {"r0", "nz"} if name == "E" else None)
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R1);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=False)
+    text = part("u32 r1", "    R1 = r1;\n", "    call_X(obj);\n")
+    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits == []
+
+
+def test_adapter_reading_the_register_after_its_call_keeps_the_limit():
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R5);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=False)
+    text = part("u32 r5", "    R5 = r5;\n", "    call_X(obj);\n", adapter="    f(R5);\n    R0 = R5;\n")
+    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits and "R5 is an output of E" in limits[0]
+
+
+def test_code_address_call_keeps_the_limit():
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R5);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=False)
+    text = part("u32 r5", "    R5 = r5;\n", "    call_X(obj);\n    GUEST_CALL_ADDR(obj);\n")
+    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits and "R5 is an output of E" in limits[0]
+
+
+def test_renamed_parameter_is_the_generated_shape():
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R5);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=False)
+    text = part("u32 object_addr", "    R5 = object_addr;\n", "    call_X(obj);\n")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits == [] and "static inline void call_X(u32 n) {\n    x_typed(n);\n}" in out
+
+
+def test_one_field_read_becomes_a_value():
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n",
+                "    call_X_result res = call_X(1, obj);\n    ST32(obj, res.r0);\n",
+                adapter="    f(R5);\n    R0 = 0;\n    SET_FLAGS_NZ(R0);\n", result="u32 r0, r5; bool z;")
+    out, limits = rewrite(text)
+    assert limits == []
+    assert "static inline u32 call_X(u32 value, u32 obj) {\n    return x_typed(value, obj);\n}" in out
+    assert "u32 res = call_X(1, obj);" in out and "ST32(obj, res);" in out
+    assert "call_X_result" not in out
+
+
+def test_several_fields_keep_a_narrow_struct_with_plain_names():
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n",
+                "    call_X_result res = call_X(1, obj);\n    if (res.z) ST32(res.r5, 0);\n    ST32(obj, call_X(2, obj).r0);\n",
+                adapter="    f(R5);\n    R0 = 0;\n    SET_FLAGS_NZ(R0);\n", result="u32 r0, r5; bool z;")
+    out, limits = rewrite(text)
+    assert limits == []
+    assert "typedef struct { u32 result; u32 obj; bool z; } call_X_result;" in out
+    assert "u32 result = x_typed(value, obj);\n    return (call_X_result){ result, obj, result == 0 };" in out
+    assert "if (res.z) ST32(res.obj, 0);" in out and "call_X(2, obj).result" in out
+    assert not re.search(r"\.r\d\b", out)
+
+
+def test_field_the_wrapper_does_not_set_keeps_the_limit():
+    text = part("u32 r0", "    R0 = r0;\n", "    call_X_result res = call_X(1);\n    ST32(obj, res.r5);\n",
+                adapter="    f(R5);\n    R0 = 0;\n    SET_FLAGS_NZ(R0);\n", result="u32 r0, r5; bool z;")
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["R0 = x_typed(R0);"], file="b.c", static=False,
+                           prototype="u32 x_typed(u32 value)", writes=False)
+    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert len(limits) == 1 and unwrap.limit_kind(limits[0].split(": ", 1)[1]) == "caller reads result fields"
+
+
+def test_callee_that_changes_guest_state_keeps_the_limit():
+    # the typed function runs a register-form wrapper (GUEST_CALL) itself: through the adapter that change was the
+    # callee's, called directly it is the entry's, so an unchanged register is not enough
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R5);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=True)
+    text = part("u32 r5", "    R5 = r5;\n", "    call_X(obj);\n")
+    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits and "R5 is an output of E" in limits[0]
+
+
+def test_touches_guest_follows_calls():
+    class F:
+        def __init__(self, name, text, kind="typed"):
+            self.name, self.text, self.kind = name, text, kind
+    inner = F("call_Y", "static inline void call_Y(u32 r5) {\n    R5 = r5;\n    GUEST_CALL(Y);\n}", "wrapper")
+    t = F("t", "void t(u32 a) {\n    helper(a);\n}")
+    helper = F("helper", "static void helper(u32 a) {\n    call_Y(a);\n}")
+    clean = F("c", "u32 c(u32 a) {\n    return a + 1;\n}")
+    by = {f.name: f for f in (inner, t, helper, clean)}
+    assert unwrap.touches_guest(t, by) and not unwrap.touches_guest(clean, by)
+
+
+def test_statement_calls_after_a_comment_become_void():
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    /* note */\n    call_X(1, obj);\n",
+                adapter="    f(R5);\n    R0 = 0;\n    SET_FLAGS_NZ(R0);\n", result="u32 r0, r5; bool z;")
+    out, limits = rewrite(text)
+    assert limits == [] and "static inline void call_X(u32 value, u32 obj) {\n    x_typed(value, obj);\n}" in out
+    assert "call_X_result" not in out
+
+
+def test_field_from_an_argument_needs_a_callee_that_leaves_guest_state():
+    # forward_battle_emotion's case: the typed function runs a register-form wrapper, so R5 after the call is
+    # whatever that guest callee left, not the argument
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["R0 = x_typed(R0, R5);", "SET_FLAGS_NZ(R0);"],
+                           file="b.c", static=False, prototype="u32 x_typed(u32 value, u32 obj)", writes=True)
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n",
+                "    call_X_result res = call_X(1, obj);\n    ST32(res.r5, res.r0);\n",
+                adapter="    f(R5);\n    R0 = 0;\n    SET_FLAGS_NZ(R0);\n", result="u32 r0, r5; bool z;")
+    # through rewrite_part the write of R5 already blocks (unchanged() needs a callee that leaves guest state);
+    # narrow_result() on its own blocks the field too
+    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert len(limits) == 1 and unwrap.limit_kind(limits[0].split(": ", 1)[1]) in (
+        "caller reads result fields", "register it leaves reaches the entry's caller")
+    m = next(unwrap.WRAPPER.finditer(text))
+    uses = unwrap.result_uses(m, text)
+    with pytest.raises(unwrap.Limit, match="the result's fields: .r5 is guest R5"):
+        unwrap.narrow_result(m, uses, {0: "r0", 5: "r5"}, re.match(r"R(\d+) = ", "R0 = "), callee.statements,
+                             "x_typed(r0, r5)", "u32", lambda n: n, writes=True)
+
+
+def test_disagreeing_declaration_elsewhere_in_the_file_blocks():
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R5);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=False)
+    text = part("u32 r5", "    R5 = r5;\n", "    call_X(obj);\n")
+    other = "u32 x_typed(u32 n);\nstatic void g(void) {\n    u32 v = x_typed(1);\n}\n"
+    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [], others=other)
+    assert limits and "another declaration in the file disagrees: `u32 x_typed(u32 n)`" in limits[0]
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [], others="void x_typed(u32 count);\n")
+    assert limits == [] and "x_typed(n);" in out
