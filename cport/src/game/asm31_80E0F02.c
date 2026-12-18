@@ -6447,7 +6447,7 @@ Next sub_80E3242(void) {
 
 /* ── battle_getFirstPanelInFrontByParam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_getFirstPanelInFrontByParam;
+typedef struct { u32 direction; } call_object_getFrontDirection_result_battle_getFirstPanelInFrontByParam;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_battle_getFirstPanelInFrontByParam call_object_getFrontDirection_battle_getFirstPanelInFrontByParam(u32 r5) {
     R5 = r5;
@@ -6455,7 +6455,7 @@ static inline call_object_getFrontDirection_result_battle_getFirstPanelInFrontBy
     return (call_object_getFrontDirection_result_battle_getFirstPanelInFrontByParam){ R0 };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_getFirstPanelInFrontByParam;
+typedef struct { u32 param, args; } call_GetAllianceDependentPanelParamArgs_result_battle_getFirstPanelInFrontByParam;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_battle_getFirstPanelInFrontByParam call_GetAllianceDependentPanelParamArgs_battle_getFirstPanelInFrontByParam(u32 r3, u32 r5) {
     R3 = r3;
@@ -6464,7 +6464,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_battle_getFirstPane
     return (call_GetAllianceDependentPanelParamArgs_result_battle_getFirstPanelInFrontByParam){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; } call_object_getFirstPanelInDirectionFiltered_result;
+typedef struct { u32 column, row, param, args, object; } call_object_getFirstPanelInDirectionFiltered_result;
 /* register form: generated wrapper: object_getFirstPanelInDirectionFiltered has no typed C interface yet */
 static inline call_object_getFirstPanelInDirectionFiltered_result call_object_getFirstPanelInDirectionFiltered(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -6476,51 +6476,24 @@ static inline call_object_getFirstPanelInDirectionFiltered_result call_object_ge
     return (call_object_getFirstPanelInDirectionFiltered_result){ R0, R1, R2, R3, R5 };
 }
 
-/* battle_getFirstPanelInFrontByParam: 080E3264-080E3290 THUMB, bn6f asm31.s:99830
- *
- * Finds the first panel in front of a battle object. The search direction is the
- * object's facing direction, and the panel-parameter table at A_off_80E3280 supplies
- * the search arguments for the object's alliance. The original preserves r4 (push/pop),
- * so the caller's r4 is passed in and returned unchanged.
- */
+/* Find the first panel ahead that matches the object's alliance filter. */
+static void find_first_panel_in_front(BattleObject *obj, u32 object_addr) {
+    u32 direction = call_object_getFrontDirection_battle_getFirstPanelInFrontByParam(object_addr).direction;
+    u32 panel_x = obj->PanelX;
+    u32 panel_y = obj->PanelY;
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5;
-} panel_search_result;
+    call_GetAllianceDependentPanelParamArgs_result_battle_getFirstPanelInFrontByParam filter =
+        call_GetAllianceDependentPanelParamArgs_battle_getFirstPanelInFrontByParam(A_off_80E3280, object_addr);
 
-static panel_search_result find_first_panel_in_front(u32 object, u32 entry_r4) {
-    u32 direction = call_object_getFrontDirection_battle_getFirstPanelInFrontByParam(object).r0;
-    u32 panel_x = LD8(object + oBattleObject_PanelX);
-    u32 panel_y = LD8(object + oBattleObject_PanelY);
-
-    /* The literal pool at 080E327C holds A_off_80E3280, so r3 is that address directly. */
-    call_GetAllianceDependentPanelParamArgs_result_battle_getFirstPanelInFrontByParam params =
-        call_GetAllianceDependentPanelParamArgs_battle_getFirstPanelInFrontByParam(A_off_80E3280, object);
-
-    call_object_getFirstPanelInDirectionFiltered_result found =
-        call_object_getFirstPanelInDirectionFiltered(panel_x, panel_y,
-                                                     params.r2, params.r3,
-                                                     direction);
-
-    panel_search_result result;
-    result.r0 = found.r0;
-    result.r1 = found.r1;
-    result.r2 = found.r2;
-    result.r3 = found.r3;
-    result.r4 = entry_r4;   /* restored, as the original's pop {r4} does */
-    result.r5 = found.r5;
-    return result;
+    call_object_getFirstPanelInDirectionFiltered(panel_x, panel_y,
+                                                 filter.param, filter.args,
+                                                 direction);
 }
 
-/* Thin adapter: r5 = battle object in, r0-r3 and r5 = search result out, r4 preserved. */
 Next battle_getFirstPanelInFrontByParam(void) {
-    panel_search_result found = find_first_panel_in_front(R5, R4);
-    R0 = found.r0;
-    R1 = found.r1;
-    R2 = found.r2;
-    R3 = found.r3;
-    R5 = found.r5;
-    R4 = found.r4;
+    u32 saved_direction = R4;
+    find_first_panel_in_front(G(BattleObject, R5), R5);
+    R4 = saved_direction;
     RETURN_TO_CALLER();
 }
 

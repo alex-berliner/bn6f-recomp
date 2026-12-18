@@ -3931,7 +3931,14 @@ Next battle_tickCollisionHighlight_80C7D08(void) {
 
 /* ── spawnThunderboltObject_80C7D50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_spawnThunderboltObject_80C7D50;
+typedef struct {
+    u32 spawn_parameter;
+    u32 object_address;
+    u32 damage;
+    u32 caller_context;
+    BattleObject *object;
+} call_object_spawnType3_result_spawnThunderboltObject_80C7D50;
+
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_spawnThunderboltObject_80C7D50 call_object_spawnType3_spawnThunderboltObject_80C7D50(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -3940,86 +3947,77 @@ static inline call_object_spawnType3_result_spawnThunderboltObject_80C7D50 call_
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType3);
-    return (call_object_spawnType3_result_spawnThunderboltObject_80C7D50){ R4, R5, R6, R7 };
+    return (call_object_spawnType3_result_spawnThunderboltObject_80C7D50){
+        R4, R5, R6, R7, R5 ? G(BattleObject, R5) : NULL
+    };
 }
 
-/* Thunderbolt spawner (080C7D50).
- *
- * Entry registers: r0/r1 = panel x/y, r2 = element, r3/r4 = forwarded to the
- * spawner, r5 = object whose alliance the new object inherits, r6 = damage.
- * object_spawnType3 spawns object type 0x1C and returns the new object in r5
- * (0 if the pool was full). When it succeeded, the caller's position/element/
- * damage are written into the new object, its alliance halfword is copied from
- * the source object and header flag 0x10 is set.
- *
- * Exit registers: r0 = new object pointer, r1 = entry r0, r2 = entry r1,
- * r3 = entry r2 (the saved r0-r2 come back shifted one slot through
- * push {r0-r2,r5} / pop {r1-r3,r5}; the stores then reuse r1-r3 as scratch,
- * so on the success path they end as 0x10, the ORR result and the alliance
- * value). r5 is restored to the entry value. Flags: "mov r0, r5" is
- * Thumb ADDS r0, r5, #0, so N/Z come from the pointer and C/V are cleared;
- * on success the final ORRS only rewrites N/Z, leaving C/V at 0.
- * r4/r6/r7 pass unchanged through the callee, which the wrapper call already
- * reproduces, so the adapter leaves them alone. */
-#define THUNDERBOLT_TYPE   0x1C   /* object type handed to object_spawnType3 */
-#define OBJHDR_FLAG_0x10   0x10   /* header flag set on the spawned object */
+#define THUNDERBOLT_TYPE 0x1C
+#define THUNDERBOLT_HEADER_FLAG 0x10
 
 typedef struct {
-    u32 object;     /* r0: new object pointer, 0 if the spawn failed */
-    u32 exit_r1;
-    u32 exit_r2;
-    u32 exit_r3;
-    u32 exit_r5;    /* the caller's r5, restored by the pop */
-    u32 flags_val;  /* value the exit N/Z describe (C/V are always clear) */
+    u32 object_address;
+    u32 flag_mask;
+    u32 header_flags;
+    u32 alliance;
+    u32 source_address;
+    u32 condition_value;
 } thunderbolt_spawn_result;
 
-static thunderbolt_spawn_result spawn_thunderbolt_object(u32 panel_x, u32 panel_y,
-        u32 element, u32 spawn_arg3, u32 spawn_arg4,
-        u32 source_object_addr, u32 damage)
+/* Spawn a thunderbolt on the target panel and inherit the attacker's alliance. */
+static thunderbolt_spawn_result spawn_thunderbolt_object(
+        u32 panel_x, u32 panel_y, u32 element, u32 spawn_arg3,
+        u32 spawn_arg4, BattleObject *source, u32 source_address, u32 damage)
 {
-    BattleObject *source_object = G(BattleObject, source_object_addr);
-    call_object_spawnType3_result_spawnThunderboltObject_80C7D50 spawned = call_object_spawnType3_spawnThunderboltObject_80C7D50(
-        THUNDERBOLT_TYPE, panel_y, element, spawn_arg3, spawn_arg4);
-    u32 object = spawned.r5;
+    call_object_spawnType3_result_spawnThunderboltObject_80C7D50 spawned =
+        call_object_spawnType3_spawnThunderboltObject_80C7D50(
+            THUNDERBOLT_TYPE, panel_y, element, spawn_arg3, spawn_arg4);
 
-    thunderbolt_spawn_result out;
-    out.object = object;
-    out.exit_r1 = panel_x;      /* pop {r1-r3,r5}: saved caller r0-r2 come */
-    out.exit_r2 = panel_y;      /* back shifted into r1-r3 */
-    out.exit_r3 = element;
-    out.exit_r5 = source_object_addr;
-    out.flags_val = object;     /* ADDS object, #0: N/Z from it, C/V cleared */
+    BattleObject *bolt = spawned.object;
 
-    if (object == 0)
-        return out;             /* spawn failed: register shuffling only */
+    /* A full object pool leaves the panel coordinates and element intact. */
+    if (bolt == NULL) {
+        return (thunderbolt_spawn_result){
+            .object_address = 0,
+            .flag_mask = panel_x,
+            .header_flags = panel_y,
+            .alliance = element,
+            .source_address = source_address,
+            .condition_value = 0
+        };
+    }
 
-    G(BattleObject, object)->PanelX = panel_x;
-    G(BattleObject, object)->PanelY = panel_y;
-    G(BattleObject, object)->Element = element;
-    G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = damage;
+    bolt->PanelX = panel_x;
+    bolt->PanelY = panel_y;
+    bolt->Element = element;
+    bolt->DamageAndStaminaDamageCounterDisabler = damage;
 
-    u32 alliance = source_object->AllianceAndDirectionFlip;
-    G(BattleObject, object)->AllianceAndDirectionFlip = alliance;
+    u32 alliance = source->AllianceAndDirectionFlip;
+    bolt->AllianceAndDirectionFlip = alliance;
 
-    u32 flags = G(ObjectHeader, object)->Flags | OBJHDR_FLAG_0x10;
-    G(ObjectHeader, object)->Flags = flags;
+    ObjectHeader *header = (ObjectHeader *)bolt;
+    u32 flags = header->Flags | THUNDERBOLT_HEADER_FLAG;
+    header->Flags = flags;
 
-    out.exit_r1 = OBJHDR_FLAG_0x10;  /* mov r1, #0x10 */
-    out.exit_r2 = flags;             /* orr r2, r1 result */
-    out.exit_r3 = alliance;          /* ldrh scratch */
-    out.flags_val = flags;           /* ORRS re-set N/Z; C/V stay clear */
-    return out;
+    return (thunderbolt_spawn_result){
+        .object_address = spawned.object_address,
+        .flag_mask = THUNDERBOLT_HEADER_FLAG,
+        .header_flags = flags,
+        .alliance = alliance,
+        .source_address = source_address,
+        .condition_value = flags
+    };
 }
 
 Next spawnThunderboltObject_80C7D50(void) {
-    thunderbolt_spawn_result res =
-        spawn_thunderbolt_object(R0, R1, R2, R3, R4, R5, R6);
-    R0 = res.object;
-    R1 = res.exit_r1;
-    R2 = res.exit_r2;
-    R3 = res.exit_r3;
-    R5 = res.exit_r5;
-    SET_FLAGS_ADD(res.flags_val, 0);  /* ADDS val, #0: N/Z from val, C/V = 0 */
+    thunderbolt_spawn_result result = spawn_thunderbolt_object(
+        R0, R1, R2, R3, R4, G(BattleObject, R5), R5, R6);
+    R0 = result.object_address;
+    R1 = result.flag_mask;
+    R2 = result.header_flags;
+    R3 = result.alliance;
+    R5 = result.source_address;
+    SET_FLAGS_ADD(result.condition_value, 0);
     RETURN_TO_CALLER();
 }
 
@@ -6611,7 +6609,13 @@ Next battle_objectMoveByVelocityExpireOnTimer(void) {
 
 /* ── battle_spawnObject21 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnObject21;
+typedef struct {
+    u32 spawnArg4;
+    u32 objectAddress;
+    u32 damage;
+    u32 spawnContext;
+} call_object_spawnType3_result_battle_spawnObject21;
+
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
 static inline call_object_spawnType3_result_battle_spawnObject21 call_object_spawnType3_battle_spawnObject21(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -6626,66 +6630,50 @@ static inline call_object_spawnType3_result_battle_spawnObject21 call_object_spa
 #define BATTLE_OBJECT21_ID 0x21
 #define OBJECT21_HEADER_FLAG 0x10
 
-/* What the function leaves in r1, r2, r3 and r5. */
 typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    u32 r5;
+    u32 panelXOrFlag;
+    u32 panelYOrFlags;
+    u32 elementOrAllianceAndFlip;
 } SpawnObject21Result;
 
-/* Spawn type-3 object 0x21 on behalf of `parent`, on the given panel with the given element.
- * The new object takes its damage word from r6 and faces the same way, on the same side,
- * as the parent. Nothing is written if no object could be spawned. */
+/* Spawn an object on the requested panel with the parent's alliance and facing. */
 static SpawnObject21Result spawn_object21(u32 panelX, u32 panelY, u32 element,
-                                          u32 spawnArg3, u32 spawnArg4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
-    SpawnObject21Result result;
-    call_object_spawnType3_result_battle_spawnObject21 spawned;
-    u32 object;
+                                          u32 spawnArg3, u32 spawnArg4,
+                                          BattleObject *parent) {
+    call_object_spawnType3_result_battle_spawnObject21 spawned =
+        call_object_spawnType3_battle_spawnObject21(
+            BATTLE_OBJECT21_ID, panelY, element, spawnArg3, spawnArg4);
 
-    /* The spawner receives r1-r4 as they came in. */
-    spawned = call_object_spawnType3_battle_spawnObject21(BATTLE_OBJECT21_ID, panelY, element, spawnArg3, spawnArg4);
-    object = spawned.r5;
+    if (spawned.objectAddress == 0)
+        return (SpawnObject21Result){ panelX, panelY, element };
 
-    /* The parent is back in r5, and the first three arguments end up in r1-r3. */
-    result.r1 = panelX;
-    result.r2 = panelY;
-    result.r3 = element;
-    result.r5 = parent_addr;
+    BattleObject *object = (BattleObject *)(uintptr_t)spawned.objectAddress;
+    ObjectHeader *header = (ObjectHeader *)object;
 
-    if (object != 0) {
-        u32 allianceAndFlip;
-        u32 headerFlags;
+    object->PanelX = panelX;
+    object->PanelY = panelY;
+    object->Element = element;
+    object->DamageAndStaminaDamageCounterDisabler = spawned.damage;
 
-        G(BattleObject, object)->PanelX = panelX;
-        G(BattleObject, object)->PanelY = panelY;
-        G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawned.r6;
+    u32 allianceAndFlip = parent->AllianceAndDirectionFlip;
+    object->AllianceAndDirectionFlip = allianceAndFlip;
 
-        allianceAndFlip = parent->AllianceAndDirectionFlip;
-        G(BattleObject, object)->AllianceAndDirectionFlip = allianceAndFlip;
+    u32 headerFlags = header->Flags | OBJECT21_HEADER_FLAG;
+    header->Flags = headerFlags;
 
-        headerFlags = G(ObjectHeader, object)->Flags | OBJECT21_HEADER_FLAG;
-        G(ObjectHeader, object)->Flags = headerFlags;
-
-        /* Leftover working values that callers see in r1-r3. */
-        result.r1 = OBJECT21_HEADER_FLAG;
-        result.r2 = headerFlags;
-        result.r3 = allianceAndFlip;
-    }
-
-    return result;
+    return (SpawnObject21Result){
+        OBJECT21_HEADER_FLAG, headerFlags, allianceAndFlip
+    };
 }
 
-/* battle_spawnObject21(r0 = panel X, r1 = panel Y, r2 = element, r3, r4 = spawner args,
- * r5 = parent object, r6 = damage word) -> r1, r2, r3, r5, r7 (r7 as the spawner leaves it) */
 Next battle_spawnObject21(void) {
-    SpawnObject21Result result = spawn_object21(R0, R1, R2, R3, R4, R5);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
-    R5 = result.r5;
+    u32 parentAddress = R5;
+    SpawnObject21Result result = spawn_object21(
+        R0, R1, R2, R3, R4, G(BattleObject, parentAddress));
+    R1 = result.panelXOrFlag;
+    R2 = result.panelYOrFlags;
+    R3 = result.elementOrAllianceAndFlip;
+    R5 = parentAddress;
     RETURN_TO_CALLER();
 }
 
@@ -11484,28 +11472,23 @@ Next CheckIfThunderObjectFindsOpponentByGoingLeft(void) {
 }
 
 /* ── t3_0x2b_80C96A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result;
+typedef struct { u32 timeStop, battleFlags; bool z, n; } call_battle_isTimeStop_result;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result call_battle_isTimeStop(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x2b_80C96A0;
+typedef struct {
+    u32 spriteResult, animationData, frameData, spriteData, spriteAddress, objectAddress;
+    bool z, n, c, v;
+} call_object_updateSprite_result_t3_0x2b_80C96A0;
 /* register form: generated wrapper: object_updateSprite has no typed C interface yet */
 static inline call_object_updateSprite_result_t3_0x2b_80C96A0 call_object_updateSprite_t3_0x2b_80C96A0(u32 r5) {
     R5 = r5;
     GUEST_CALL(object_updateSprite);
     return (call_object_updateSprite_result_t3_0x2b_80C96A0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
-
-/* Shield battle object, run once per frame (task handler at 080C96A0).
- *
- * The object's CurState indexes a three-entry jump table of per-state
- * routines: 0 -> battleObject_initElement_80C96C8, 1 -> battle_runObjectActionHandler_80C9726, 2 -> object_freeMemory.
- * After the selected routine runs, the sprite is refreshed unless time
- * stop is currently active. */
 
 /* Invoke the state handler selected by CurState (r5 = object).
  * register form: the handler leaves its results in r8-r12 and an updated
@@ -11523,27 +11506,21 @@ static u32 shield_run_state_handler(u32 object, u32 state)
     return R5;                      /* object pointer as the handler left it */
 }
 
-/* Typed body: object pointer in, object pointer out (as the callees leave
- * it).  r8-r12 are likewise left behind by the state handler itself. */
-static u32 shield_tick(u32 object_addr)
+/* Run the shield's current state, then advance its sprite unless time is stopped. */
+static u32 shield_tick(BattleObject *shield, u32 objectAddress)
 {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 state = object->CurState;
+    u32 state = shield->CurState;
+    u32 updatedObjectAddress = shield_run_state_handler(objectAddress, state);
 
-    u32 obj = shield_run_state_handler(object_addr, state);
-
-    /* battle_isTimeStop sets Z when time stop is not active; the original
-     * branches past the sprite update (bne) when Z is clear. */
     if (call_battle_isTimeStop().z)
-        call_object_updateSprite_t3_0x2b_80C96A0(obj);
+        call_object_updateSprite_t3_0x2b_80C96A0(updatedObjectAddress);
 
-    return obj;
+    return updatedObjectAddress;
 }
 
-/* t3_0x2b_80C96A0(r5 = shield object, r10 = battle context) -> r5 (r8-r12 as left by the callees) */
 Next t3_0x2b_80C96A0(void)
 {
-    R5 = shield_tick(R5);
+    R5 = shield_tick(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

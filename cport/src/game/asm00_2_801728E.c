@@ -379,7 +379,7 @@ static void call_sprite_setMosaicSize(u32 half) {
 }
 
 /* register form: calls sprite_setAlpha_8002c7a outside this file, which has no typed C interface yet */
-static u32 call_sprite_setAlpha(u32 alpha) {
+u32 call_sprite_setAlpha(u32 alpha) {
     R0 = alpha;
     GUEST_CALL(sprite_setAlpha_8002c7a);
     return R0;
@@ -391,7 +391,7 @@ static void call_sprite_clearMosaic(void) {
 }
 
 /* register form: calls sprite_disableAlpha outside this file, which has no typed C interface yet */
-static void call_sprite_disableAlpha(void) {
+void call_sprite_disableAlpha(void) {
     GUEST_CALL(sprite_disableAlpha);
 }
 
@@ -405,54 +405,56 @@ static void call_battle_getObjectNameID(void) {
     GUEST_CALL(battle_getObjectNameID_8011020);
 }
 
-/* Per-branch output: the value to leave in R0 plus the CMP operands whose subtraction
- * reproduces the original's outgoing flags, so the adapter can apply a single SET_FLAGS. */
+enum {
+    INTRO_DURATION_FRAMES = 0x20,
+    INTRO_INITIAL_ALPHA = 0x10,
+    INTRO_ALIVE_FLAG = 2,
+    INTRO_PHASE_INITIALIZED = 8
+};
+
 typedef struct {
-    u32 r0;
-    u32 cmp_a;
-    u32 cmp_b;
+    u32 value;
+    u32 comparisonLeft;
+    u32 comparisonRight;
 } IntroResult;
 
-/* Tick a battle object's appearance timer. While it ramps from 0 to 0x20, shrink the sprite
- * mosaic and fade its alpha. At 0x20 the intro finishes: clear the effects, drop the alive
- * flag, refresh the object's name, and mark the state action phase as initialized. */
-static IntroResult tick_intro(u32 object_ptr_addr) {
-    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
-    u32 timer = (u32)object_ptr->Timer + 1;
-    object_ptr->Timer = timer;
+/* Advance the sprite's intro effects until the battle object is ready. */
+static IntroResult tick_intro(BattleObject *object) {
+    u32 timer = object->Timer + 1;
+    object->Timer = timer;
 
-    if (timer == 0x20) {
+    if (timer == INTRO_DURATION_FRAMES) {
         call_sprite_clearMosaic();
         call_sprite_disableAlpha();
         call_battle_ClearAllianceTargetSlotIfSelf();
-
-        u8 flags = object_ptr->Flags;
-        object_ptr->Flags = flags & ~2;
+        object->Flags &= ~INTRO_ALIVE_FLAG;
 
         call_battle_getObjectNameID();
-        object_ptr->CurStateActionPhaseAndPhaseInitialized = 8;
+        object->CurStateActionPhaseAndPhaseInitialized = INTRO_PHASE_INITIALIZED;
 
-        /* Flags inherited from CMP r0,#0x20 (equal: Z=1, C=1). The trailing `mov r0,#8`
-         * does not update flags, so the outgoing state matches CMP(0x20, 0x20). */
-        IntroResult r = { 8, 0x20, 0x20 };
-        return r;
+        return (IntroResult){
+            INTRO_PHASE_INITIALIZED,
+            timer,
+            INTRO_DURATION_FRAMES
+        };
     }
 
-    /* Mid-fade: mosaic halves each tick, alpha ramps from 0x10 toward 0. */
-    u32 half = timer >> 1;
-    call_sprite_setMosaicSize(half);
-    u32 r0 = call_sprite_setAlpha(0x10 - half);
+    /* Increase the mosaic size and reduce alpha every other frame. */
+    u32 mosaicSize = timer >> 1;
+    call_sprite_setMosaicSize(mosaicSize);
+    u32 blendResult = call_sprite_setAlpha(INTRO_INITIAL_ALPHA - mosaicSize);
 
-    /* Flags come from `neg r0,r0` (RSBS r0,r0,#0) where r0 had just been (half - 0x10);
-     * that's equivalent to CMP #0, (half - 0x10). R0 is the clobbered return from setAlpha. */
-    IntroResult res = { r0, 0, half - 0x10 };
-    return res;
+    return (IntroResult){
+        blendResult,
+        0,
+        mosaicSize - INTRO_INITIAL_ALPHA
+    };
 }
 
 Next battle_tickIntroState_80174BE(void) {
-    IntroResult res = tick_intro(R5);
-    R0 = res.r0;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    IntroResult result = tick_intro(G(BattleObject, R5));
+    R0 = result.value;
+    SET_FLAGS_CMP(result.comparisonLeft, result.comparisonRight);
     RETURN_TO_CALLER();
 }
 

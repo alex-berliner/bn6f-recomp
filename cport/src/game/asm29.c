@@ -13747,7 +13747,7 @@ Next owMapObject_weatherOrb_spawnInit_80A9680(void) {
 
 /* ── owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r10; } call_owMapObject_weatherOrb_checkRingClosed_80A979C_result;
+typedef struct { u32 mapObject, context, toolkit; } call_owMapObject_weatherOrb_checkRingClosed_80A979C_result;
 /* register form: generated wrapper: owMapObject_weatherOrb_checkRingClosed_80A979C has no typed C interface yet */
 static inline call_owMapObject_weatherOrb_checkRingClosed_80A979C_result call_owMapObject_weatherOrb_checkRingClosed_80A979C(u32 r5, u32 r6) {
     R5 = r5;
@@ -13772,7 +13772,7 @@ static inline void call_sprite_setAnimation_owMapObject_weatherOrb_stepFadeOutWh
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8;
+typedef struct { u32 spriteDataA, spriteDataB, mapObject; } call_sprite_loadAnimationData_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8 call_sprite_loadAnimationData_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(u32 r5) {
     R5 = r5;
@@ -13786,7 +13786,7 @@ static inline void call_sprite_noShadow_owMapObject_weatherOrb_stepFadeOutWhenDu
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r4, r5; } call_object_fadeWhiteUpdate_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8;
+typedef struct { u32 fadeResult, mapObject; } call_object_fadeWhiteUpdate_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8;
 /* register form: generated wrapper: object_fadeWhiteUpdate has no typed C interface yet */
 static inline call_object_fadeWhiteUpdate_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8 call_object_fadeWhiteUpdate_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(u32 r5) {
     R5 = r5;
@@ -13794,7 +13794,7 @@ static inline call_object_fadeWhiteUpdate_result_owMapObject_weatherOrb_stepFade
     return (call_object_fadeWhiteUpdate_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8){ R4, R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8;
+typedef struct { u32 resultA, resultB, resultC, resultD; bool zero, negative, carry, overflow; } call_sprite_update_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8 call_sprite_update_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(u32 r5) {
     R5 = r5;
@@ -13802,28 +13802,29 @@ static inline call_sprite_update_result_owMapObject_weatherOrb_stepFadeOutWhenDu
     return (call_sprite_update_result_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-#define WEATHER_ORB_STATE_OFFSET 0x08  /* state byte of the map object */
 #define WEATHER_ORB_STATE_FADING 8
 #define WEATHER_ORB_ANIM_FADE_OUT 7
 
 /* Per-frame step of a weather orb: once it is due, switch it to its fade-out
  * state and animation and start the white fade. The sprite is updated either way.
- * `obj` is the orb's map object; `context` is passed on to the orb's checks. */
-static void weather_orb_step_fade_out_when_due(u32 obj, u32 context) {
+ * `mapObject` is the orb's map object; `context` is passed on to the orb's checks. */
+static void weather_orb_step_fade_out_when_due(u32 mapObject, u32 context) {
     call_owMapObject_weatherOrb_checkRingClosed_80A979C_result ring =
-        call_owMapObject_weatherOrb_checkRingClosed_80A979C(obj, context);
-    obj = ring.r5;
+        call_owMapObject_weatherOrb_checkRingClosed_80A979C(mapObject, context);
+    mapObject = ring.mapObject;
 
     /* Z clear when the orb is due to fade out */
-    if (!call_owMapObject_weatherOrb_isDueToFadeOut_80A971C(obj, ring.r6).z) {
-        ST8(obj + WEATHER_ORB_STATE_OFFSET, WEATHER_ORB_STATE_FADING);
-        call_sprite_setAnimation_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(WEATHER_ORB_ANIM_FADE_OUT, obj);
-        obj = call_sprite_loadAnimationData_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(obj).r5;
-        call_sprite_noShadow_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(obj);
-        obj = call_object_fadeWhiteUpdate_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(obj).r5;
+    if (!call_owMapObject_weatherOrb_isDueToFadeOut_80A971C(mapObject, ring.context).z) {
+        /* state byte of the orb (battle-object layout assumed for this map object) */
+        BattleObject *orb = (BattleObject *)mapObject;
+        orb->CurState = WEATHER_ORB_STATE_FADING;
+        call_sprite_setAnimation_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(WEATHER_ORB_ANIM_FADE_OUT, mapObject);
+        mapObject = call_sprite_loadAnimationData_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(mapObject).mapObject;
+        call_sprite_noShadow_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(mapObject);
+        mapObject = call_object_fadeWhiteUpdate_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(mapObject).mapObject;
     }
 
-    call_sprite_update_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(obj);
+    call_sprite_update_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(mapObject);
 }
 
 /* owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(r5 = map object, r6) */
