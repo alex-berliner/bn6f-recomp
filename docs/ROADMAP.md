@@ -69,7 +69,8 @@ Each pass rewrites what it can prove, with no model:
 - **Entry:** a level 2 part whose remaining blockers are **inside its own typed body**: LD/ST with a struct to
   use, bare offsets, magic numbers, register-named values, casts.
 - **Not for:** a part whose only blockers are callee contracts (stage 4). A model cannot fix those from the
-  caller's side; it can only mark helpers `register form:`.
+  caller's side; it can only mark helpers `register form:`. The loop already skips them:
+  `claude_convert.idiomatic_candidates()` takes only parts with `north_star.part_failures()` (body criteria).
 - **Work:** `claude_convert.py --idiomatic`, with the places to fix listed in the prompt.
 - **Exit:** `rewritten()` is true.
 
@@ -126,7 +127,7 @@ and counted; no model call is spent on them.
 ## Changes
 
 - 2026-12-18: written. Not yet in the loop (each needs the user's approval):
-  - Stage 3 entry rule: skip parts with callee blockers only, and parts with an exported signature that forces a
-    cast.
+  - Stage 3 entry rule: skip parts whose exported signature forces a `G()` cast (other files pass a `u32`).
+    Parts with callee blockers only are skipped already (see stage 3).
   - Sonnet only for near misses.
   - Stages 4b, 4c and 4d to be built.
