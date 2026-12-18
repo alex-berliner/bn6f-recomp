@@ -834,6 +834,8 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
             f"no model, tools/unwrap.py)" if n_un == len(ins) else
             f"{n_id} typed parts rewritten as idiomatic C (north_star.rewritten() passes; {len(ins) - n_id} more "
             f"are typed C with thin adapters)" if n_id else f"{len(ins)} more functions are typed C with thin adapters")
+    note = os.environ.get("BATCH_NOTE", "").strip()     # a one-off batch's own numbers (goal 7a's before/after count)
+    what += f" ({note})" if note else ""
     msg = (f"{kind.capitalize()} batch {p['N']}: {what}{flips} " +
            (f"(no model call: the callees' adapters are the call; their typed functions were tested by their own batches); " if n_un == len(ins) else
            f"(no model call: each part passed farm.py's test on the rewritten text before it was installed); " if n_st == len(ins) or n_sg == len(ins) or n_ca == len(ins) or n_co == len(ins) or n_pt == len(ins) else
