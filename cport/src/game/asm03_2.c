@@ -11705,18 +11705,17 @@ static void call_beast_handler(u32 handler_addr) {
     GUEST_CALL_ADDR(handler_addr);
 }
 
-/* Reads the spawn index from the beast object (byte at +0xC) and runs the
- * matching handler. Handler outputs (r2 r8 r9 r10 r11 r12) are left as the callee leaves them. */
-static void beast_spawn_dispatch(u32 beast) {
-    u32 spawn_index = LD8(beast + 0xC);
-    u32 handler = LD32(A_off_804CCA4 + (spawn_index << 2));
-    call_beast_handler(handler);
+/* Reads the spawn index (AIState Unk_0c byte) from the beast and runs the
+ * matching handler. Handler outputs are left as the callee leaves them. */
+static void beast_spawn_dispatch(AIState *beast) {
+    u8 spawn_index = beast->Unk_0c;
+    call_beast_handler(off_804CCA4[spawn_index]);
 }
 
 /* beastSp_spawnIndexDispatcher_804CC8E: r5 = beast object.
  * Preserves r4-r7 and returns to the caller. */
 Next beastSp_spawnIndexDispatcher_804CC8E(void) {
-    beast_spawn_dispatch(R5);
+    beast_spawn_dispatch(G(AIState, R5));
     RETURN_TO_CALLER();
 }
 

@@ -2891,17 +2891,26 @@ static bool cutscene_script_present(void) {
     return !ZERO_FLAG();   /* Z set → script is null */
 }
 
+/* Event flag (page, bit) that is set once the player has been allowed to advance forward. */
+enum {
+    EVENT_PLAYER_ADVANCE_FORWARD_PAGE = 0x17,
+    EVENT_PLAYER_ADVANCE_FORWARD_BIT  = 0x17
+};
+
+/* Chatbox/cutscene flag bit that blocks automatic forward advance. */
+#define CHATBOX_ADVANCE_BLOCK_FLAG 0x80
+
 /* Return 1 if all conditions for player forward-advance are met:
  * screen fade active, advance flag clear, no blocking state. */
 u32 can_player_advance_forward(void) {
     if (!screen_fade_active_sub_8034C6E())
         return 0;
-    /* EVENT_1717_PLAYER_ADVANCE_FORWARD: page 0x17, bit 0x17 */
-    if (event_flag_set_sub_8034C6E(0x17, 0x17))
+    if (event_flag_set_sub_8034C6E(EVENT_PLAYER_ADVANCE_FORWARD_PAGE,
+                                   EVENT_PLAYER_ADVANCE_FORWARD_BIT))
         return 0;
     if (sub_809E462_nonzero())
         return 0;
-    if (chatbox_mask_active(0x80))
+    if (chatbox_mask_active(CHATBOX_ADVANCE_BLOCK_FLAG))
         return 0;
     if (cutscene_script_present())
         return 0;

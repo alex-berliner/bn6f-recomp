@@ -2120,7 +2120,7 @@ Next NPCCommand_init_movement(void) {
 
 /* ── NPCCommand_change_movement_direction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_npc_disableScript0x19_809f51e_result_NPCCommand_change_movement_direction;
+typedef struct { u32 value; } call_npc_disableScript0x19_809f51e_result_NPCCommand_change_movement_direction;
 /* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
 static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_change_movement_direction call_npc_disableScript0x19_809f51e_NPCCommand_change_movement_direction(u32 r5) {
     R5 = r5;
@@ -2128,43 +2128,48 @@ static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_change_moveme
     return (call_npc_disableScript0x19_809f51e_result_NPCCommand_change_movement_direction){ R0 };
 }
 
-/* Result of turning an NPC: the distance reload byte is left in r2, and r6 is the script pointer past the operand. */
+enum {
+    DIRECTION_MASK = 7,             /* eight facing directions */
+    TURN_COMMAND_LENGTH = 2         /* script command byte and its turn operand */
+};
+
+/* Result of turning an NPC: the distance reload value and the number of script bytes used. */
 typedef struct {
-    u32 r2;
-    u32 r6;
+    u32 distance_reload;
+    u32 command_length;
 } NpcTurnResult;
 
 /* Turn an NPC by a relative amount (0, 2, 4 or 6 for 0/90/180/270 degrees), then copy its
  * movement speed and distance reload values into the active movement fields. */
-static NpcTurnResult npc_change_movement_direction(u32 npc, u32 script_ptr) {
-    u32 turn = LD8(script_ptr + 1);
-    u32 direction = LD8(npc + oOverworldNPCObject_MovementDirectionReload);
+static NpcTurnResult npc_change_movement_direction(OverworldNPCObject *npc, u32 npc_addr,
+                                                   const u8 *script) {
+    u32 turn = script[1];
+    u32 direction = npc->MovementDirectionReload;
 
-    /* Eight directions, so wrap the new direction with mod 8. */
-    ST8(npc + oOverworldNPCObject_MovementDirection, (direction + turn) & 7);
+    /* Wrap the new direction around the eight directions. */
+    npc->MovementDirection = (direction + turn) & DIRECTION_MASK;
 
     /* Transfer the movement speed and distance reload values. */
-    ST8(npc + oOverworldNPCObject_MovementSpeed,
-        LD8(npc + oOverworldNPCObject_MovementSpeedReload));
-    u32 distance_reload = LD8(npc + oOverworldNPCObject_MovementDistanceReload);
-    ST8(npc + oOverworldNPCObject_MovementDistance, distance_reload);
+    npc->MovementSpeed = npc->MovementSpeedReload;
+    u32 distance_reload = npc->MovementDistanceReload;
+    npc->MovementDistance = distance_reload;
 
     /* Set the default moving action and clear the movement flags. */
-    ST8(npc + oOverworldNPCObject_CurAction, MOVEMENT_FLAG_DEFAULT_MOVING);
-    ST16(npc + oOverworldNPCObject_MovementFlag_0a_Unk_0b, 0);
+    npc->CurAction = MOVEMENT_FLAG_DEFAULT_MOVING;
+    npc->MovementFlag_0a_Unk_0b = 0;
 
-    npc_disableScript0x19_809f51e_call: ;
-    call_npc_disableScript0x19_809f51e_NPCCommand_change_movement_direction(npc);
+    /* Suspend the NPC's primary script while it moves. */
+    call_npc_disableScript0x19_809f51e_NPCCommand_change_movement_direction(npc_addr);
 
-    NpcTurnResult result = { distance_reload, script_ptr + 2 };
+    NpcTurnResult result = { distance_reload, TURN_COMMAND_LENGTH };
     return result;
 }
 
 /* NPCCommand_change_movement_direction: r5 = NPC object, r6 = script pointer. Outputs r2 and r6. */
 Next NPCCommand_change_movement_direction(void) {
-    NpcTurnResult result = npc_change_movement_direction(R5, R6);
-    R2 = result.r2;
-    R6 = result.r6;
+    NpcTurnResult result = npc_change_movement_direction(G(OverworldNPCObject, R5), R5, G(u8, R6));
+    R2 = result.distance_reload;
+    R6 += result.command_length;
     RETURN_TO_CALLER();
 }
 

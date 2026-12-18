@@ -19567,8 +19567,7 @@ static inline call_object_spawnType3_result_sub_80CB686 call_object_spawnType3_s
  * Returns what the original leaves in r3: the copied alliance/facing halfword,
  * or the element unchanged if no object could be spawned. */
 static u32 spawn_attack_object_3B(u32 panelX, u32 panelY, u32 element,
-                                  u32 spawnArg3, u32 spawnArg4, u32 spawner_addr) {
-    BattleObject *spawner = G(BattleObject, spawner_addr);
+                                  u32 spawnArg3, u32 spawnArg4, BattleObject *spawner) {
     call_object_spawnType3_result_sub_80CB686 spawned =
         call_object_spawnType3_sub_80CB686(SPAWN_ID_80CB686, panelY, element, spawnArg3, spawnArg4);
     u32 object = spawned.r5;
@@ -19600,7 +19599,7 @@ static u32 spawn_attack_object_3B(u32 panelX, u32 panelY, u32 element,
  *   -> r1 = panel X, r2 = panel Y, r3 */
 Next aiAttack_spawnPanelAttackObject_80CB686(void) {
     u32 panelX = R0, panelY = R1, spawner = R5;
-    R3 = spawn_attack_object_3B(panelX, panelY, R2, R3, R4, spawner);
+    R3 = spawn_attack_object_3B(panelX, panelY, R2, R3, R4, G(BattleObject, spawner));
     R1 = panelX;
     R2 = panelY;
     R5 = spawner;
@@ -32476,15 +32475,14 @@ static u32 bios_remainder(u32 numerator, u32 denominator) { /* register form: a 
 /* Choose the panel an AI object aims at. Candidates are packed as x | (y << 4) into `list`:
  * four fixed panels, then the panels passing the alliance's filter, scanned column by column.
  * With Param2 clear, the panel stored in ExtraVars is kept while the current panel is valid. */
-static PanelTarget pick_random_panel_target_ai_pickRandomPanelTarget(u32 object_addr, u32 list) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PanelTarget pick_random_panel_target_ai_pickRandomPanelTarget(BattleObject *object, u32 list) {
     PanelTarget target;
 
     if (object->Param2 == 0) {
-        u32 extraVars = LD32(object_addr + oBattleObject_ExtraVars);
+        u32 extraVars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
         target.x = LD8(extraVars + 0x12);
         target.y = LD8(extraVars + 0x13);
-        if (call_object_isCurrentPanelValid_ai_pickRandomPanelTarget(object_addr).r0 != 0)
+        if (call_object_isCurrentPanelValid_ai_pickRandomPanelTarget((u32)(uintptr_t)object).r0 != 0)
             return target;
     }
 
@@ -32500,7 +32498,7 @@ static PanelTarget pick_random_panel_target_ai_pickRandomPanelTarget(u32 object_
     }
 
     /* scan from this side's starting column, moving against the object's front direction */
-    s32 step = -(s32)call_object_getFrontDirection_ai_pickRandomPanelTarget(object_addr).r0;
+    s32 step = -(s32)call_object_getFrontDirection_ai_pickRandomPanelTarget((u32)(uintptr_t)object).r0;
     u32 filter = A_byte_80CEE28 + (object->Alliance << 3);
     u32 requiredFlags = LD32(filter);
     u32 forbiddenFlags = LD32(filter + 4);
@@ -32528,7 +32526,7 @@ Next ai_pickRandomPanelTarget(void) {
      * object_getPanelsInColumnFiltered in r7, which must be restored afterwards */
     u32 savedR7 = R7;
     SP -= PICK_FRAME_SIZE;
-    PanelTarget target = pick_random_panel_target_ai_pickRandomPanelTarget(R5, SP + PICK_LIST_OFFSET);
+    PanelTarget target = pick_random_panel_target_ai_pickRandomPanelTarget(G(BattleObject, R5), SP + PICK_LIST_OFFSET);
     SP += PICK_FRAME_SIZE;
     R0 = target.x;
     R1 = target.y;
@@ -60174,9 +60172,8 @@ typedef struct {
  * The new object starts on the parent's panel, with the parent's alliance and facing.
  * If no object slot is free, r1-r3 hand back panel_x, panel_y and element. */
 static SpawnChildResult_sub_80D5EB0 spawn_object_86(u32 panel_x, u32 panel_y, u32 element,
-                                        u32 spawn_r3, u32 spawn_r4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
-    SpawnChildResult_sub_80D5EB0 result = { panel_x, panel_y, element, parent_addr };
+                                        u32 spawn_r3, u32 spawn_r4, BattleObject *parent) {
+    SpawnChildResult_sub_80D5EB0 result = { panel_x, panel_y, element, (u32)(uintptr_t)parent };
 
     call_object_spawnType3_result_sub_80D5EB0 spawned =
         call_object_spawnType3_sub_80D5EB0(0x86, panel_y, element, spawn_r3, spawn_r4);
@@ -60211,7 +60208,7 @@ static SpawnChildResult_sub_80D5EB0 spawn_object_86(u32 panel_x, u32 panel_y, u3
 /* aiAttack_spawnChildAtTargetPanel_80D5EB0(r0 = panel X, r1 = panel Y, r2 = element, r3, r4 = spawn args,
  *             r5 = parent object, r6 = damage) -> r1, r2, r3, r5 */
 Next aiAttack_spawnChildAtTargetPanel_80D5EB0(void) {
-    SpawnChildResult_sub_80D5EB0 result = spawn_object_86(R0, R1, R2, R3, R4, R5);
+    SpawnChildResult_sub_80D5EB0 result = spawn_object_86(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R1 = result.r1;
     R2 = result.r2;
     R3 = result.r3;
@@ -61807,14 +61804,13 @@ typedef struct {
  * element. It inherits the parent's alliance and facing direction. Nothing is set up
  * if no object could be spawned. */
 static AttackSpawnRegs spawn_child_attack_object_sub_80D63FC(u32 panel_x, u32 panel_y, u32 element,
-                                                 u32 r3, u32 r4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                                 u32 r3, u32 r4, BattleObject *parent) {
     call_object_spawnType3_result_sub_80D63FC spawn =
         call_object_spawnType3_sub_80D63FC(SPAWNED_T3_OBJECT_INDEX, panel_y, element, r3, r4);
     u32 object = spawn.r5;
     AttackSpawnRegs regs;
 
-    regs.parent = parent_addr;
+    regs.parent = (u32)(uintptr_t)parent;
     if (object == 0) {
         regs.r1 = panel_x;
         regs.r2 = panel_y;
@@ -61824,7 +61820,7 @@ static AttackSpawnRegs spawn_child_attack_object_sub_80D63FC(u32 panel_x, u32 pa
     G(BattleObject, object)->PanelX = panel_x;
     G(BattleObject, object)->PanelY = panel_y;
     G(BattleObject, object)->Element = element;
-    G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+    G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
     /* damage word, passed through in r6 */
     G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawn.r6;
     G(BattleObject, object)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
@@ -61840,7 +61836,7 @@ static AttackSpawnRegs spawn_child_attack_object_sub_80D63FC(u32 panel_x, u32 pa
 /* aiAttack_spawnChildAttackAtPanel_80D63FC(r0 = panel X, r1 = panel Y, r2 = element, r3, r4, r5 = parent object,
  * r6 = damage) -> r1, r2, r5, r7 (r7 is left by object_spawnType3) */
 Next aiAttack_spawnChildAttackAtPanel_80D63FC(void) {
-    AttackSpawnRegs regs = spawn_child_attack_object_sub_80D63FC(R0, R1, R2, R3, R4, R5);
+    AttackSpawnRegs regs = spawn_child_attack_object_sub_80D63FC(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R1 = regs.r1;
     R2 = regs.r2;
     R5 = regs.parent;
@@ -75958,9 +75954,9 @@ static u32 lingering_phase(u32 obj, u32 toolkit, u32 r1_in) {
         ST16(battle_state + oBattleState_Reward2Bonus,
              LD16(obj + oBattleObject_Param1));
         ST8(obj + oBattleObject_CurAnim, 1);
-        ST16(obj + oBattleObject_Timer, 0x5A);
+        ST16(obj + oBattleObject_Timer, BATTLE_OBJECT_TIMER_TIMED_DESTROY_DELAY);
         r1_out = call_object_clearCollisionRegion_battle_objectLingerThenDestroyPhase_80DA974(obj).r1;
-        ST8(obj + oBattleObject_PhaseInitialized, 4);
+        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
     }
 
     /* Count down in 32-bit signed arithmetic, as the original's flags do:

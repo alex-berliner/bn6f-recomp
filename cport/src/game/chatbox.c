@@ -3006,7 +3006,7 @@ Next chatbox_80416F0(void) {
 
 /* ── chatbox_804171C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result;
+typedef struct { u32 leftover; bool z, n; } call_TestEventFlag_result;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
 static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     R0 = r0;
@@ -3014,7 +3014,7 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_804171C;
+typedef struct { u32 leftover_first, leftover_second, leftover_third, cursor; bool c, v; } call_chatbox_config_80408D0_result_chatbox_804171C;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
 static inline call_chatbox_config_80408D0_result_chatbox_804171C call_chatbox_config_80408D0_chatbox_804171C(u32 r1, u32 r5) {
     R1 = r1;
@@ -3023,12 +3023,12 @@ static inline call_chatbox_config_80408D0_result_chatbox_804171C call_chatbox_co
     return (call_chatbox_config_80408D0_result_chatbox_804171C){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* chatbox_804171C: the chatbox entry at r4 holds an event flag (u16 at +2/+3)
- * and two script IDs. If the flag is set, the script byte at +4 is used,
- * otherwise the byte at +5. A script ID of 0xFF means nothing to run: the
- * entry is skipped and r4 advances by 6. Otherwise the script runner is called.
- * Always returns r0 = 1. r2 holds the chosen slot offset on both paths. */
+/* chatbox_804171C: a chatbox script command holding an event flag (little-endian
+ * u16) and two text script IDs. If the flag is set, the first ID is used,
+ * otherwise the second. An ID of 0xFF means nothing to run: the command is
+ * skipped. Otherwise the chatbox is configured to play that script. */
 
+/* byte positions of the operands within the command */
 #define CHATBOX_ENTRY_FLAG_LO    2
 #define CHATBOX_ENTRY_FLAG_HI    3
 #define CHATBOX_SCRIPT_IF_SET    4
@@ -3037,58 +3037,56 @@ static inline call_chatbox_config_80408D0_result_chatbox_804171C call_chatbox_co
 #define CHATBOX_NO_SCRIPT        0xFF
 
 typedef struct {
-    u32 r0;
-    u32 r2;
-    u32 r3;
-    u32 r4;
+    u32 keep_running;   /* always 1 */
+    u32 script_operand; /* position of the script ID that was chosen */
+    u32 leftover;       /* value left behind by the last callee */
+    u32 next_cursor;    /* where the chatbox script continues */
 } chatbox_entry_result;
 
-static chatbox_entry_result chatbox_entry_step(u32 entry, u32 r5) {
-    chatbox_entry_result res;
-    u32 flag;
-    u32 script_slot;
+static chatbox_entry_result chatbox_entry_step(const u8 *command, u32 command_addr, u32 chatbox) {
+    chatbox_entry_result result;
+    u32 event_flag;
+    u32 script_operand;
     u32 script_id;
-    call_TestEventFlag_result ev;
-    call_chatbox_config_80408D0_result_chatbox_804171C cfg;
+    call_TestEventFlag_result flag_test;
+    call_chatbox_config_80408D0_result_chatbox_804171C config;
 
-    /* The entry stores its event flag as a little-endian u16. */
-    flag = LD8(entry + CHATBOX_ENTRY_FLAG_LO)
-         | (LD8(entry + CHATBOX_ENTRY_FLAG_HI) << 8);
+    event_flag = command[CHATBOX_ENTRY_FLAG_LO]
+               | (command[CHATBOX_ENTRY_FLAG_HI] << 8);
 
     /* TestEventFlag: Z is clear when the flag is set. */
-    ev = call_TestEventFlag(flag);
+    flag_test = call_TestEventFlag(event_flag);
 
-    /* Flag set -> offset +4, flag clear -> offset +5. */
-    if (ev.z)
-        script_slot = CHATBOX_SCRIPT_IF_CLEAR;
+    if (flag_test.z)
+        script_operand = CHATBOX_SCRIPT_IF_CLEAR;
     else
-        script_slot = CHATBOX_SCRIPT_IF_SET;
+        script_operand = CHATBOX_SCRIPT_IF_SET;
 
-    script_id = LD8(entry + script_slot);
+    script_id = command[script_operand];
 
-    res.r0 = 1;
-    res.r2 = script_slot;
+    result.keep_running = 1;
+    result.script_operand = script_operand;
 
     if (script_id == CHATBOX_NO_SCRIPT) {
-        /* Nothing to run: skip this entry. r3 is left as TestEventFlag returned it. */
-        res.r3 = ev.r3;
-        res.r4 = entry + CHATBOX_ENTRY_SIZE;
+        /* Nothing to run: skip this command. */
+        result.leftover = flag_test.leftover;
+        result.next_cursor = command_addr + CHATBOX_ENTRY_SIZE;
     } else {
-        /* Run the script. r3 and r4 are whatever the runner leaves. */
-        cfg = call_chatbox_config_80408D0_chatbox_804171C(script_id, r5);
-        res.r3 = cfg.r3;
-        res.r4 = cfg.r4;
+        /* Start the script; the callee decides where the cursor goes. */
+        config = call_chatbox_config_80408D0_chatbox_804171C(script_id, chatbox);
+        result.leftover = config.leftover_third;
+        result.next_cursor = config.cursor;
     }
-    return res;
+    return result;
 }
 
-/* chatbox_804171C: r4 = entry, r5 = passed to the script runner -> r0 r2 r3 r4 */
+/* chatbox_804171C: r4 = command, r5 = passed to the script setup -> r0 r2 r3 r4 */
 Next chatbox_804171C(void) {
-    chatbox_entry_result res = chatbox_entry_step(R4, R5);
-    R0 = res.r0;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
+    chatbox_entry_result res = chatbox_entry_step(G(u8, R4), R4, R5);
+    R0 = res.keep_running;
+    R2 = res.script_operand;
+    R3 = res.leftover;
+    R4 = res.next_cursor;
     RETURN_TO_CALLER();
 }
 

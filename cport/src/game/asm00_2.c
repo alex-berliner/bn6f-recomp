@@ -2992,8 +2992,7 @@ static void set_beast_out_pwr_atk(u32 ai_data, u32 value) {
 /* (Re)fill the AI data block of the navi that owns battle_object from its alliance's navi
  * stats table: unknown stat 0x04, the B-button ability, the attack powers and the BeastOut
  * attack.  A set stat 0x2C means the navi manages its own AI data and is left untouched. */
-static void refresh_ai_data(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static void refresh_ai_data(BattleObject *battle_object) {
     AIData *ai = G(AIData, battle_object->AIDataPtr);
 
     if (navi_stat_byte(0x2C) != 0)
@@ -3017,7 +3016,7 @@ static void refresh_ai_data(u32 battle_object_addr) {
 
 /* ai_refreshNaviAiDataFromStats_800FF5E(r5 = battle object): refresh the owner navi's AI data; no outputs. */
 Next ai_refreshNaviAiDataFromStats_800FF5E(void) {
-    refresh_ai_data(R5);
+    refresh_ai_data(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -345,7 +345,8 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4(void) {
     set_event_flag_e17_b0_f7();
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8083DC4;
+/* flag_byte and flag_mask are the two values the game leaves in its result registers */
+typedef struct { u32 flag_byte, flag_mask; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8083DC4;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_sub_8083DC4 call_TestEventFlagFromImmediate_sub_8083DC4(u32 r0, u32 r1) {
     R0 = r0;
@@ -365,7 +366,7 @@ static inline void call_chatbox_startDispatchEntry(void) {
 static void apply_scenario_state_8083dc4(void) {
     call_SetEventFlagFromImmediate_sub_8083DC4(EVENT_4FB >> 8, EVENT_4FB & 0xFF);
 
-    u32 scenario_state_block = LD32(A_scenarioStateBlockPtr_8083C38);
+    u32 scenario_state_block = scenarioStateBlockPtr_8083C38;
     call_struct_copy_8084120(scenario_state_block);
     call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4();
 
@@ -374,11 +375,12 @@ static void apply_scenario_state_8083dc4(void) {
         call_chatbox_startDispatchEntry();
 }
 
-/* sub_8083DC4() -> r1, r2, r3 as left by the callees; r5 is kept */
+/* Adapter: the callees leave their results in the output registers; the
+ * pointer passed in the caller's last register is restored afterwards. */
 Next sub_8083DC4(void) {
-    u32 caller_r5 = R5;   /* struct_copy_8084120 takes its argument in r5 */
+    u32 saved_caller_arg = R5;
     apply_scenario_state_8083dc4();
-    R5 = caller_r5;
+    R5 = saved_caller_arg;
     RETURN_TO_CALLER();
 }
 

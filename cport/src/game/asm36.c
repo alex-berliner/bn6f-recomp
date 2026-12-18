@@ -10008,7 +10008,7 @@ Next navicust_drawLabelText_8135F34(void) {
 
 /* ── sub_8135F5C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool v; } call_call_sub_3005EBA_result_sub_8135F5C;
+typedef struct { u32 callee_result; bool overflow; } call_call_sub_3005EBA_result_sub_8135F5C;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
 static inline call_call_sub_3005EBA_result_sub_8135F5C call_call_sub_3005EBA_sub_8135F5C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -10021,11 +10021,23 @@ static inline call_call_sub_3005EBA_result_sub_8135F5C call_call_sub_3005EBA_sub
     return (call_call_sub_3005EBA_result_sub_8135F5C){ R2, OVERFLOW_FLAG() };
 }
 
+/* Fixed arguments of the shared BG tile routine (sub_3005EBA) used for the board redraw.
+ * Their game meaning is not identified yet, so each is named by its argument slot. */
+enum {
+    NAVICUST_BG_LOAD_ARG0 = 0x12,
+    NAVICUST_BG_LOAD_ARG1 = 0xD,
+    NAVICUST_BG_LOAD_ARG2 = 3,
+    NAVICUST_BG_LOAD_ARG4 = 0xA,
+    NAVICUST_BG_LOAD_ARG5 = 6
+};
+
 /* sub_8135F5C: start the navi customizer graphics load.
- * Calls sub_3005EBA with fixed arguments (r0=0x12, r1=0xD, r2=3, r3=0, r4=0xA, r5=6).
- * r2 is whatever the callee leaves there. */
+ * Calls sub_3005EBA with fixed arguments (argument slots 0..5 = 0x12, 0xD, 3, 0, 0xA, 6).
+ * The callee's result is whatever it leaves in the result register; it is not used here. */
 static void start_navi_customizer_gfx_load(void) {
-    call_call_sub_3005EBA_sub_8135F5C(0x12, 0xD, 3, 0, 0xA, 6);
+    call_call_sub_3005EBA_sub_8135F5C(NAVICUST_BG_LOAD_ARG0, NAVICUST_BG_LOAD_ARG1,
+                                      NAVICUST_BG_LOAD_ARG2, 0,
+                                      NAVICUST_BG_LOAD_ARG4, NAVICUST_BG_LOAD_ARG5);
 }
 
 /* Entry point: the original saves r4-r7 and restores them after the call. */

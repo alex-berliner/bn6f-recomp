@@ -83,7 +83,7 @@ static inline call_battle_spawnObject3COnPanel_result call_battle_spawnObject3CO
  * the hit element to 8. The wrappers leave r1/r3/r5 (and r7) as the
  * original returns them. */
 static void spawn_attack_effect_and_hit(u32 actor) {
-    ST8(actor + oBattleObject_CurAnim, 2);
+    ST8(actor + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
 
     /* Effect object, spawned at the actor's panel. */
     call_object_getCoordinatesForPanels_result coords = call_object_getCoordinatesForPanels(
@@ -107,7 +107,7 @@ static void spawn_attack_effect_and_hit(u32 actor) {
         panelX, panelY, 0, 0x10u << 16, 0x10000, hitActor, damage);
 
     /* Store the hit element through the attack vars the hit call returned (r7). */
-    ST16(hit.r7 + oAIAttackVars_HitElement, 8);
+    ST16(hit.r7 + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
 }
 
 Next sub_810C4B4(void) {

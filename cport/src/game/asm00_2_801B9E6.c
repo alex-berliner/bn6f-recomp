@@ -77,7 +77,7 @@ static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle,
     u32 tableIndex = curAction;
     u32 handlerR2 = entryR2;
 
-    if (curAction >= 0x10) {
+    if (curAction >= CUR_ACTION_PLAY_ANIM_WAIT) {
         u32 pwrAtkState = LD8(attackVars + oAIAttackVars_PwrAtkState);
         if (pwrAtkState == 1) {
             /* Power attack in progress: run its step instead */
@@ -3991,10 +3991,10 @@ Next event_raiseFlag8000AndDispatch_801CEFA(void) {
 /* ── state_dispatchHandler_801CF0E ── */
 /* Handler table: entry i holds the Thumb address (low bit set) of the handler for state i. */
 
-/* Reads the current state byte and returns the address of its handler from the table. */
+/* Returns the address of the handler for the current state byte, from the table. */
 static u32 state_handler_address(void) {
-    u32 state = LD8(A_byte_2036848);
-    return LD32(A_off_801CF28 + (state << 2));
+    u8 state = byte_2036848;
+    return off_801CF28[state];
 }
 
 /* register form: the handler expects r7 = state block base (A_byte_2036840) and r1 = the

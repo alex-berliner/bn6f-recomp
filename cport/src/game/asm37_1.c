@@ -2119,7 +2119,11 @@ Next GetSoulWeaponCursorCameraCoords(void) {
 
 /* ── getSoulWeaponCursorDir8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; } call_GetSoulWeaponCursorCameraCoords_result;
+typedef struct {
+    u32 camera_x;   /* camera-relative x, 16.16 fixed point */
+    u32 camera_y;   /* camera-relative y, 16.16 fixed point */
+    u32 spare_a, spare_b, spare_c, spare_d, spare_e;   /* other outputs the wrapper returns; not used here */
+} call_GetSoulWeaponCursorCameraCoords_result;
 /* register form: generated wrapper: GetSoulWeaponCursorCameraCoords has no typed C interface yet */
 static inline call_GetSoulWeaponCursorCameraCoords_result call_GetSoulWeaponCursorCameraCoords(u32 r0) {
     R0 = r0;
@@ -2127,7 +2131,10 @@ static inline call_GetSoulWeaponCursorCameraCoords_result call_GetSoulWeaponCurs
     return (call_GetSoulWeaponCursorCameraCoords_result){ R0, R1, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r2; } call_calcAngle_800117C_result;
+typedef struct {
+    u32 angle;      /* direction of the vector, 0..255 over a full turn */
+    u32 spare;      /* second output of the wrapper; not used here */
+} call_calcAngle_800117C_result;
 /* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
 static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
     R0 = r0;
@@ -2136,22 +2143,29 @@ static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r
     return (call_calcAngle_800117C_result){ R0, R2 };
 }
 
+enum {
+    ANGLE_SECTOR_SHIFT = 4,                        /* angle units per sector: 1 << 4 = 16 */
+    ANGLE_SECTOR_COUNT = 16,                       /* sectors per full turn */
+    ANGLE_SECTOR_BIAS = 1 << ANGLE_SECTOR_SHIFT,   /* the original adds one whole sector before dividing */
+    DIRECTION_COUNT = 8,                           /* directions the sixteen sectors fold into */
+};
+
 /* Direction (0-7) from the cursor's camera position toward the other cursor point.
  * Matches the original: angle = calcAngle(x2 - x1, y1 - y2), then
- * ((angle + 0x10) >> 4 & 0xF) >> 1, minus 1, & 7 (u32 wrap-around is intended). */
+ * ((angle + one sector) >> 4 & 15) >> 1, minus 1, & 7 (u32 wrap-around is intended). */
 static u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry) {
     call_GetSoulWeaponCursorCameraCoords_result from =
         call_GetSoulWeaponCursorCameraCoords(cursor_entry);
     call_GetSoulWeaponCursorCameraCoords_result to =
         call_GetSoulWeaponCursorCameraCoords(target_entry);
 
-    u32 dx = to.r0 - from.r0;
-    u32 dy = from.r1 - to.r1;
-    u32 angle = call_calcAngle_800117C(dx, dy).r0;
+    u32 dx = to.camera_x - from.camera_x;
+    u32 dy = from.camera_y - to.camera_y;
+    u32 angle = call_calcAngle_800117C(dx, dy).angle;
 
-    /* Round to the nearest 1/16 turn, then fold 16 steps into 8 directions. */
-    u32 sector = ((angle + 0x10) >> 4) & 0xF;
-    return ((sector >> 1) - 1) & 7;
+    /* Pick the 1/16-turn sector, then fold 16 sectors into 8 directions. */
+    u32 sector = ((angle + ANGLE_SECTOR_BIAS) >> ANGLE_SECTOR_SHIFT) & (ANGLE_SECTOR_COUNT - 1);
+    return ((sector >> 1) - 1) & (DIRECTION_COUNT - 1);
 }
 
 /* getSoulWeaponCursorDir8(r0 = cursor, r1 = target) -> r0 (r5 unchanged) */
@@ -5279,7 +5293,7 @@ Next groundmanMinigameGetPlayerGridIndex(void) {
 
 /* ── groundmanMinigameGridDirBetween ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result;
+typedef struct { u32 map_x, map_y, aux_a, aux_b, aux_c, aux_d, aux_e; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result;
 /* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
 static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result call_ConvertGroundmanMinigameGridCoordsToMapCoords(u32 r0) {
     R0 = r0;
@@ -5287,7 +5301,7 @@ static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result call_Con
     return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result){ R0, R1, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r2; } call_calcAngle_800117C_result_groundmanMinigameGridDirBetween;
+typedef struct { u32 angle, aux; } call_calcAngle_800117C_result_groundmanMinigameGridDirBetween;
 /* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
 static inline call_calcAngle_800117C_result_groundmanMinigameGridDirBetween call_calcAngle_800117C_groundmanMinigameGridDirBetween(u32 r0, u32 r1) {
     R0 = r0;
@@ -5295,6 +5309,14 @@ static inline call_calcAngle_800117C_result_groundmanMinigameGridDirBetween call
     GUEST_CALL(calcAngle_800117C);
     return (call_calcAngle_800117C_result_groundmanMinigameGridDirBetween){ R0, R2 };
 }
+
+/* Angle arithmetic: the angle is a byte over a full turn, so one sixteenth
+ * of a turn is 16 units. The bias rounds to the nearest sixteenth. */
+enum {
+    ANGLE_ROUNDING_BIAS = 0x10,
+    SIXTEENTH_TURN_MASK = 0xF,
+    DIRECTION_MASK = 7,
+};
 
 /* groundmanMinigameGridDirBetween: 08143EB0-08143EDC THUMB
  * Direction index (0..7) from one groundman minigame grid cell to another.
@@ -5307,14 +5329,14 @@ static u32 groundman_grid_dir_between(u32 from_cell, u32 to_cell) {
         call_ConvertGroundmanMinigameGridCoordsToMapCoords(to_cell);
 
     /* Offset from the first cell to the second, in map units (y axis is flipped). */
-    u32 dx = to.r0 - from.r0;
-    u32 dy = from.r1 - to.r1;
-    u32 angle = call_calcAngle_800117C_groundmanMinigameGridDirBetween(dx, dy).r0;
+    u32 dx = to.map_x - from.map_x;
+    u32 dy = from.map_y - to.map_y;
+    u32 angle = call_calcAngle_800117C_groundmanMinigameGridDirBetween(dx, dy).angle;
 
     /* Round the angle to the nearest 16th of a turn, then pick one of 8 sectors. */
-    u32 sector = ((angle + 0x10) >> 4) & 0xF;
+    u32 sector = ((angle + ANGLE_ROUNDING_BIAS) >> 4) & SIXTEENTH_TURN_MASK;
     sector = (sector >> 1) - 1;
-    return sector & 7;
+    return sector & DIRECTION_MASK;
 }
 
 /* Thin adapter: r0 = from cell, r1 = to cell -> r0 = direction. */

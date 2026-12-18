@@ -605,8 +605,8 @@ static u32 begin_paralysis(u32 actorContext, u32 object, u32 aiContext, u32 batt
     }
 
     /* Start the paralysis animation and release attack references. */
-    ST8(object + oBattleObject_CurAnim, 2);
-    ST8(object + oBattleObject_CurAnimCopy, 0xFF);
+    ST8(object + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
+    ST8(object + oBattleObject_CurAnimCopy, BATTLE_OBJ_ANIM_NONE);
     call_sprite_setFlip_battleObject_actionParalyze_80175B8(call_object_getFlip_battleObject_actionParalyze_80175B8(object).r0, object);
     ST32(object + oBattleObject_RelatedObject1Ptr, 0);
 
@@ -614,7 +614,7 @@ static u32 begin_paralysis(u32 actorContext, u32 object, u32 aiContext, u32 batt
     ST32(aiData + oAIData_TempAttackObjectPtr, 0);
 
     call_tableAddSaturatedByte_800AB46_battleObject_actionParalyze_80175B8(LD8(object + oBattleObject_Alliance), 3, 1);
-    ST8(object + oBattleObject_PhaseInitialized, 4);
+    ST8(object + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
     return object;
 }
 
@@ -645,7 +645,7 @@ static bool update_paralysis(u32 actorContext, u32 object, u32 aiContext,
         call_ClearAIData_Unk_44_Flag_battleObject_actionParalyze_80175B8(0x1000003F, object);
         call_object_clearFlag_battleObject_actionParalyze_80175B8(PARALYZE_ACTION_FLAG, object);
         ST8(object + oBattleObject_CurAnim, 0);
-        ST8(object + oBattleObject_CurAction, 8);
+        ST8(object + oBattleObject_CurAction, CUR_ACTION_DELAY_WAIT);
         ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
     }
 
@@ -7656,7 +7656,7 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
             /* Begin the defeat action at its first phase. */
             call_object_clearFlag2_battleObject_dispatchActionHandler_801B394(1, object);
             call_object_setFlag1_battleObject_dispatchActionHandler_801B394(invulnerable, object);
-            ST8(object + oBattleObject_CurAction, 2);
+            ST8(object + oBattleObject_CurAction, CUR_ACTION_ENTER);
             ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
         } else {
             /* Some status effects replace normal action processing. */
@@ -7700,11 +7700,11 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
                         ST32(object + oBattleObject_PendingStateAction, state);
                     }
 
-                    ST8(object + oBattleObject_CurAction, 5);
+                    ST8(object + oBattleObject_CurAction, CUR_ACTION_HIT_REACTION);
                     ST8(object + oBattleObject_CurPhase, 0);
                     ST8(object + oBattleObject_MoveSubState, 0);
                 } else if (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object) & (1u << 20)) {
-                    ST8(object + oBattleObject_CurAction, 5);
+                    ST8(object + oBattleObject_CurAction, CUR_ACTION_HIT_REACTION);
                 } else {
                     ST8(object + oBattleObject_MoveSubState, 0);
                 }

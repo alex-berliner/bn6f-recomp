@@ -2604,20 +2604,17 @@ static void call_pavilion_comp_map_handler(u32 handler) { /* register form: call
 }
 
 /* Run the Pavilion Comp handler for the current map number (one table entry per map).
- * Whatever the handler leaves in r1-r3 and r8-r11 is passed on to the caller. */
-static void run_pavilion_comp_map_handler(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 map_number = game_state->MapNumber;
-    u32 handler = LD32(A_off_806ACD8 + map_number * 4);
-
-    call_pavilion_comp_map_handler(handler);
+ * Whatever the handler leaves in the result and scratch registers is passed on to the caller. */
+static void run_pavilion_comp_map_handler(void) {
+    u32 map_number = eToolkit.GameStatePtr->MapNumber;
+    call_pavilion_comp_map_handler(off_806ACD8[map_number]);
 }
 
-/* PavilionComp_UnkFunction_806acc0(r10 = toolkit) */
+/* Runs the map-specific Pavilion Comp handler. */
 Next PavilionComp_UnkFunction_806acc0(void) {
-    /* r4-r7 survive this function even if the map handler changes them. */
+    /* The saved registers survive this function even if the map handler changes them. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_pavilion_comp_map_handler(G(Toolkit, R10));
+    run_pavilion_comp_map_handler();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
