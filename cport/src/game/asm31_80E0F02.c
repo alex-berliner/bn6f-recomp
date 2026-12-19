@@ -15182,7 +15182,7 @@ Next sub_80E61F4(void) {
 
 /* ── battle_spawnDimmingRegionAndLinkPanelActor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_spawnDimmingCollisionRegion_result_battle_spawnDimmingRegionAndLinkPanelActor;
+typedef struct { u32 spawn_params, battle_object_addr, disabler, spawn_flags; } call_object_spawnDimmingCollisionRegion_result_battle_spawnDimmingRegionAndLinkPanelActor;
 /* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
 static inline call_object_spawnDimmingCollisionRegion_result_battle_spawnDimmingRegionAndLinkPanelActor call_object_spawnDimmingCollisionRegion_battle_spawnDimmingRegionAndLinkPanelActor(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -15197,7 +15197,7 @@ static inline call_object_spawnDimmingCollisionRegion_result_battle_spawnDimming
     return (call_object_spawnDimmingCollisionRegion_result_battle_spawnDimmingRegionAndLinkPanelActor){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6; } call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result;
+typedef struct { u32 actor_addr, panel_position, alliance, panel_word, scan_state; } call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result;
 /* register form: generated wrapper: ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 has no typed C interface yet */
 static inline call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -15207,7 +15207,7 @@ static inline call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_r
     return (call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result){ R0, R1, R2, R3, R6 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_battle_spawnLinkedObject_80E1A6A_result;
+typedef struct { u32 linked_object_addr, link_parent, link_slot; } call_battle_spawnLinkedObject_80E1A6A_result;
 /* register form: generated wrapper: battle_spawnLinkedObject_80E1A6A has no typed C interface yet */
 static inline call_battle_spawnLinkedObject_80E1A6A_result call_battle_spawnLinkedObject_80E1A6A(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
     R1 = r1;
@@ -15220,44 +15220,45 @@ static inline call_battle_spawnLinkedObject_80E1A6A_result call_battle_spawnLink
     return (call_battle_spawnLinkedObject_80E1A6A_result){ R1, R2, R3 };
 }
 
-#define DIMMING_REGION_SPAWN_PARAMS 0x19050601u /* r4 for object_spawnDimmingCollisionRegion (literal pool) */
-#define LINKED_OBJECT_SPAWN_PARAMS  0x2402u     /* r4 for battle_spawnLinkedObject_80E1A6A: (0x24 << 8) + 2 */
+#define REGION_INDEX_MASK          7u
+#define DIMMING_REGION_SPAWN_PARAMS 0x19050601u /* argument for object_spawnDimmingCollisionRegion (literal pool) */
+#define DIMMING_REGION_SPAWN_FLAGS  3u          /* argument for object_spawnDimmingCollisionRegion */
+#define LINKED_OBJECT_SPAWN_PARAMS  0x2402u     /* argument for battle_spawnLinkedObject_80E1A6A: (0x24 << 8) + 2 */
 
 /* Spawn the dimming collision region for a packed (region, panel position) word, then, if a
  * battle actor is on that panel for this object's alliance, link a spawned object to it.
- * Returns battle_object unchanged (the original pops r5 back to its entry value). */
-static u32 spawn_dimming_region_and_link_panel_actor(u32 packed, u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    u32 region_index = packed & 7;
+ * Returns battle_object_addr unchanged. The spawn is assumed to hand back the same battle
+ * object, so its alliance is read from the object directly. */
+static u32 spawn_dimming_region_and_link_panel_actor(u32 packed, u32 battle_object_addr, BattleObject *battle_object) {
+    u32 region_index = packed & REGION_INDEX_MASK;
     u32 panel_position = packed >> 4;
     u32 disabler = battle_object->DamageAndStaminaDamageCounterDisabler;
 
-    /* Spawn the dimming region. The callee may change r5, so alliance is read from its result. */
-    call_object_spawnDimmingCollisionRegion_result_battle_spawnDimmingRegionAndLinkPanelActor spawn =
-        call_object_spawnDimmingCollisionRegion_battle_spawnDimmingRegionAndLinkPanelActor(region_index, panel_position, 0, 0,
-                                                DIMMING_REGION_SPAWN_PARAMS,
-                                                battle_object_addr, disabler, 3);
-    u32 alliance = LD8(spawn.r5 + oBattleObject_Alliance);
+    /* Spawn the dimming region on the panel. */
+    call_object_spawnDimmingCollisionRegion_battle_spawnDimmingRegionAndLinkPanelActor(region_index, panel_position, 0, 0,
+                                            DIMMING_REGION_SPAWN_PARAMS,
+                                            battle_object_addr, disabler, DIMMING_REGION_SPAWN_FLAGS);
+    u32 alliance = battle_object->Alliance;
 
     /* Find the battle actor on that panel. If there is one, link a spawned object to it. */
-    call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result panel =
+    call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result panel_actor =
         call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(
             region_index, panel_position, alliance);
 
-    if (panel.r0 != 0) {
-        call_battle_spawnLinkedObject_80E1A6A(panel.r1, panel.r2, panel.r3,
-                                              LINKED_OBJECT_SPAWN_PARAMS, panel.r0, 0);
+    if (panel_actor.actor_addr != 0) {
+        call_battle_spawnLinkedObject_80E1A6A(panel_actor.panel_position, panel_actor.alliance, panel_actor.panel_word,
+                                              LINKED_OBJECT_SPAWN_PARAMS, panel_actor.actor_addr, 0);
     }
     return battle_object_addr;
 }
 
-/* battle_spawnDimmingRegionAndLinkPanelActor (0x080e621c): r0 = packed, r5 = battle object.
+/* battle_spawnDimmingRegionAndLinkPanelActor (0x080e621c): packed word in R0, battle object in R5.
  * The original pushes and pops r4-r7, so those are restored here after the wrapper calls. */
 Next battle_spawnDimmingRegionAndLinkPanelActor(void) {
     u32 entry_r4 = R4;
     u32 entry_r6 = R6;
     u32 entry_r7 = R7;
-    R5 = spawn_dimming_region_and_link_panel_actor(R0, R5);
+    R5 = spawn_dimming_region_and_link_panel_actor(R0, R5, G(BattleObject, R5));
     R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;
@@ -27314,7 +27315,7 @@ Next battle_dpadHoldCountdownTick(void) {
 
 /* ── spawnParamDimRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_object_spawnDimmingCollisionRegion_result_spawnParamDimRegion;
+typedef struct { u32 region_result1, region_result2, region_result3, region_result5; bool carry, overflow; } call_object_spawnDimmingCollisionRegion_result_spawnParamDimRegion;
 /* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
 static inline call_object_spawnDimmingCollisionRegion_result_spawnParamDimRegion call_object_spawnDimmingCollisionRegion_spawnParamDimRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -27329,13 +27330,14 @@ static inline call_object_spawnDimmingCollisionRegion_result_spawnParamDimRegion
     return (call_object_spawnDimmingCollisionRegion_result_spawnParamDimRegion){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Config word passed to the collision-region spawn as its fourth argument. */
+enum { DIMMING_REGION_SPAWN_CONFIG = 0x0B05FF01 };
+
 /* spawnParamDimRegion: 080E9F64-080E9F9C THUMB, bn6f asm31.s:116579.
- * Spawns a dimming collision region for the battle object in r5. The region
- * parameters come from a 4-byte table indexed by Param3. The callee's results
- * (r1-r3, c, v) are left in place by the wrapper call; r4, r6 and r7 are
- * restored to their entry values, as the original's pop does. */
-static void spawn_param_dim_region(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * Spawns a dimming collision region for the battle object. The region
+ * parameters come from a 4-byte table indexed by Param3. The spawn call's
+ * results are not used here. */
+static void spawn_param_dim_region(BattleObject *obj, u32 obj_addr) {
     u32 table_index = (u32)obj->Param3 << 2;
     u32 table_value = byte_80E9F8C[table_index / sizeof(*byte_80E9F8C)];
     u32 param1 = (u32)obj->Param1;
@@ -27343,13 +27345,13 @@ static void spawn_param_dim_region(u32 obj_addr) {
     u32 element = (u32)obj->Element;
     u32 stamina_disabler = (u32)obj->StaminaDamageCounterDisabler << 16;
 
-    call_object_spawnDimmingCollisionRegion_spawnParamDimRegion(param1, param2, element, 0, 0x0B05FF01u,
+    call_object_spawnDimmingCollisionRegion_spawnParamDimRegion(param1, param2, element, 0, DIMMING_REGION_SPAWN_CONFIG,
                                             obj_addr, stamina_disabler, table_value);
 }
 
 Next spawnParamDimRegion(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_param_dim_region(R5);
+    spawn_param_dim_region(G(BattleObject, R5), R5);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;

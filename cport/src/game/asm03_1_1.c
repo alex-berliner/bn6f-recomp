@@ -6274,12 +6274,12 @@ Next renderInfo_applyScrollDelta_803FC14(void) {
 
 /* ── copyTileData_803FC64 ── */
 /* register form: calls resetAllGraphicsState_8005F40 outside this file, which has no typed C interface yet */
-static void reset_all_graphics_state(void) {
+void reset_all_graphics_state(void) {
     GUEST_CALL(resetAllGraphicsState_8005F40);
 }
 
 /* register form: calls runSetupStepAndClearWorkArea_8005F6C outside this file, which has no typed C interface yet */
-static void run_setup_step_and_clear_work_area(void) {
+void run_setup_step_and_clear_work_area(void) {
     GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
 }
 
@@ -6316,10 +6316,18 @@ static void copy_background_tiles_copyTileData_803FC64(u32 j, u32 i, u32 which_t
     R5 = saved_r5;
 }
 
+/* Destination tile blocks and sizes (in tiles) of the two background maps. */
+enum {
+    FIRST_MAP_TILE_BLOCK = 1,
+    SECOND_MAP_TILE_BLOCK = 2,
+    FIRST_MAP_WIDTH_TILES = 32,
+    SECOND_MAP_WIDTH_TILES = 30,
+    MAP_HEIGHT_TILES = 20
+};
+
 /* One-time graphics setup: restore default graphics state, decompress the
  * shared font/palette data listed in the init table, clear the tile GFX
- * area, then blit the two background tile maps into VRAM tile blocks 1
- * (32x20 tiles) and 2 (30x20 tiles). */
+ * area, then blit the two background tile maps into their VRAM tile blocks. */
 static void copy_tile_data(void) {
     reset_all_graphics_state();
     run_setup_step_and_clear_work_area();
@@ -6328,8 +6336,12 @@ static void copy_tile_data(void) {
     decomp_and_copy_data((const u32 *)A_initRefs803FCA4);
     zero_fill_gfx();
 
-    copy_background_tiles_copyTileData_803FC64(0, 0, 1, (const u16 *)A_eTileIds2018A04, 0x20, 0x14);
-    copy_background_tiles_copyTileData_803FC64(0, 0, 2, (const u16 *)A_eTileIds2017A04, 0x1E, 0x14);
+    copy_background_tiles_copyTileData_803FC64(0, 0, FIRST_MAP_TILE_BLOCK,
+                                               (const u16 *)A_eTileIds2018A04,
+                                               FIRST_MAP_WIDTH_TILES, MAP_HEIGHT_TILES);
+    copy_background_tiles_copyTileData_803FC64(0, 0, SECOND_MAP_TILE_BLOCK,
+                                               (const u16 *)A_eTileIds2017A04,
+                                               SECOND_MAP_WIDTH_TILES, MAP_HEIGHT_TILES);
 }
 
 /* Inputs r0/r1 and r2-r7/r10 are ignored. r5-r7 are preserved (the original

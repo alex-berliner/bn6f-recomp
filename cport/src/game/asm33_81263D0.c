@@ -6618,7 +6618,7 @@ Next battle_tickStateAndEntities(void) {
 
 /* ── sub_8128DF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6; } call_sub_811C2A8_result;
+typedef struct { u32 gui_sprite, gui_sprite_data, gui_sprite_flags; } call_sub_811C2A8_result;
 /* register form: generated wrapper: sub_811C2A8 has no typed C interface yet */
 static inline call_sub_811C2A8_result call_sub_811C2A8(u32 r0, u32 r1) {
     R0 = r0;
@@ -6627,7 +6627,7 @@ static inline call_sub_811C2A8_result call_sub_811C2A8(u32 r0, u32 r1) {
     return (call_sub_811C2A8_result){ R4, R5, R6 };
 }
 
-typedef struct { u32 r4, r5, r6; } call_battle_loadEnemySprite_result;
+typedef struct { u32 enemy_sprite_slot, enemy_sprite_index, enemy_sprite_flags; } call_battle_loadEnemySprite_result;
 /* register form: generated wrapper: battle_loadEnemySprite has no typed C interface yet */
 static inline call_battle_loadEnemySprite_result call_battle_loadEnemySprite(u32 r0, u32 r1) {
     R0 = r0;
@@ -6643,7 +6643,7 @@ static inline call_IsScreenFadeActive_result_sub_8128DF4 call_IsScreenFadeActive
     return (call_IsScreenFadeActive_result_sub_8128DF4){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_chatbox_drawWindow_result_sub_8128DF4;
+typedef struct { u32 window_tilemap, window_data, window_row, window_col; } call_chatbox_drawWindow_result_sub_8128DF4;
 /* register form: generated wrapper: chatbox_drawWindow has no typed C interface yet */
 static inline call_chatbox_drawWindow_result_sub_8128DF4 call_chatbox_drawWindow_sub_8128DF4(u32 r5) {
     R5 = r5;
@@ -6651,7 +6651,10 @@ static inline call_chatbox_drawWindow_result_sub_8128DF4 call_chatbox_drawWindow
     return (call_chatbox_drawWindow_result_sub_8128DF4){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_812907C_result_sub_8128DF4;
+typedef struct {
+    u32 oam_slot, oam_tile_base, oam_attr, oam_list_pos, oam_x, oam_y, oam_count, oam_flags;
+    bool z, n, c, v;
+} call_sub_812907C_result_sub_8128DF4;
 /* register form: generated wrapper: sub_812907C has no typed C interface yet */
 static inline call_sub_812907C_result_sub_8128DF4 call_sub_812907C_sub_8128DF4(u32 r5) {
     R5 = r5;
@@ -6659,28 +6662,32 @@ static inline call_sub_812907C_result_sub_8128DF4 call_sub_812907C_sub_8128DF4(u
     return (call_sub_812907C_result_sub_8128DF4){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Per-frame update for the enemy display object at r5.
- * While the state byte at +3 is clear, load the enemy sprite using the
- * halfword at byte_201BDB8 (sub_811C2A8 with 0, then battle_loadEnemySprite
- * with 1) and set the byte at +3. If the screen fade is running (Z clear),
- * set the byte at +2 to 4. Then redraw the chatbox window and run sub_812907C,
- * whose results are the function's results. */
-static void update_enemy_display(u32 obj) {
-    if (LD8(obj + 3) == 0) {
+/* Display state the object moves to once the screen fade has ended. */
+enum { ENEMY_DISPLAY_STATE_AFTER_FADE = 4 };
+
+/* Per-frame update for the enemy display object.
+ * While the state field is clear, load the enemy sprite using the
+ * value at byte_201BDB8 (sub_811C2A8 with 0, then battle_loadEnemySprite
+ * with 1) and set the state field. If the screen fade is running,
+ * set the display state to ENEMY_DISPLAY_STATE_AFTER_FADE. Then redraw the
+ * chatbox window and queue the fixed OAM piece; the results of the last
+ * call are the function's results. */
+static void update_enemy_display(BattleObject *obj) {
+    if (obj->ListIndex == 0) {
         u32 sprite_id = byte_201BDB8[0];
         call_sub_811C2A8(sprite_id, 0);
         call_battle_loadEnemySprite(sprite_id, 1);
-        ST8(obj + 3, 1);
+        obj->ListIndex = 1;
     }
     if (!call_IsScreenFadeActive_sub_8128DF4().z)
-        ST8(obj + 2, 4);
-    call_chatbox_drawWindow_sub_8128DF4(obj);
-    call_sub_812907C_sub_8128DF4(obj);
+        obj->Type = ENEMY_DISPLAY_STATE_AFTER_FADE;
+    call_chatbox_drawWindow_sub_8128DF4((u32)obj);
+    call_sub_812907C_sub_8128DF4((u32)obj);
 }
 
-/* sub_8128DF4(r5 = object) -> r0..r7, nz, c, v as left by sub_812907C */
+/* sub_8128DF4(object) -> the registers and flags left by sub_812907C */
 Next sub_8128DF4(void) {
-    update_enemy_display(R5);
+    update_enemy_display(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -1481,8 +1481,7 @@ Next battle_animEndSelectNextAnim(void) {
 /* Sets hit flag 0x64 or 0x65 on a battle object from its collision flags.
  * Returns the value the original leaves in r1 on each path; when the original
  * leaves r1 untouched, the entry value is returned unchanged. */
-static u32 set_hit_flag_64_or_65(u32 battle_obj_addr, u32 r1) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+static u32 set_hit_flag_64_or_65(BattleObject *battle_obj, u32 r1) {
     CollisionData *collision_data = G(CollisionData, battle_obj->CollisionDataPtr);
     u32 collision_flags = collision_data->FlagsFromCollision;
 
@@ -1515,7 +1514,7 @@ static u32 set_hit_flag_64_or_65(u32 battle_obj_addr, u32 r1) {
 
 /* ai_collisionHook_setHitFlag64Or65_810E2A6(r5 = battle object, lr) -> r1 */
 Next ai_collisionHook_setHitFlag64Or65_810E2A6(void) {
-    R1 = set_hit_flag_64_or_65(R5, R1);
+    R1 = set_hit_flag_64_or_65(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -1759,24 +1758,23 @@ Next battle_cleanupAndUpdateObject(void) {
 
 /* Reset the object's extra variables 0x08..0x17, then set its field at 0x7C
  * from a table indexed by the AI's version. Returns the value stored. */
-static u32 init_version_value(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    ST32(object_addr + (oBattleObject_ExtraVars + 0x8), 0);
-    ST32(object_addr + (oBattleObject_ExtraVars + 0xC), 0);
-    ST32(object_addr + (oBattleObject_ExtraVars + 0x10), 0);
-    ST32(object_addr + (oBattleObject_ExtraVars + 0x14), 0);
+static u32 init_version_value(BattleObject *object) {
+    ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 0x8), 0);
+    ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 0xC), 0);
+    ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 0x10), 0);
+    ST32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 0x14), 0);
 
     AIData *ai_data = G(AIData, object->AIDataPtr);
     u8 version = ai_data->Version_16;
     u8 value = byte_810E174[version];
 
-    ST16(object_addr + OBJECT_VERSION_VALUE_OFFSET, value);
+    ST16((u32)(uintptr_t)object + OBJECT_VERSION_VALUE_OFFSET, value);
     return value;
 }
 
 /* ai_clearExtraVarsAndLoadTimer_810E386(r5 = battle object) -> r0 = stored value, r1 = field offset */
 Next ai_clearExtraVarsAndLoadTimer_810E386(void) {
-    R0 = init_version_value(R5);
+    R0 = init_version_value(G(BattleObject, R5));
     R1 = OBJECT_VERSION_VALUE_OFFSET;
     SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
@@ -2114,14 +2112,12 @@ enum {
 
 /* Hit the object's own panel, show the panel effect and release the charge effect.
  * Returns r2 as left by the panel effects, which PlaySoundEffect later receives. */
-static u32 charged_panel_strike_hit(u32 obj_addr, u32 attackVars_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    u32 damage = LD32(attackVars_addr + oAIAttackVars_Damage);
+static u32 charged_panel_strike_hit(BattleObject *obj, AIAttackVars *attackVars) {
+    u32 damage = LD32((u32)(uintptr_t)attackVars + oAIAttackVars_Damage);
 
     call_object_spawnCollisionRegion(obj->PanelX,
                                      obj->PanelY,
-                                     2, 0, STRIKE_REGION_PARAMS, obj_addr, damage, 3);
+                                     2, 0, STRIKE_REGION_PARAMS, (u32)(uintptr_t)obj, damage, 3);
 
     u32 panelX = obj->PanelX;
     u32 panelY = obj->PanelY;
@@ -2129,18 +2125,17 @@ static u32 charged_panel_strike_hit(u32 obj_addr, u32 attackVars_addr) {
     u32 soundArg = call_battleObject_spawnPanelEffects_801BD3C(panelX, panelY, 0x32, 0x10,
                                                                facing, 0).r2;
 
-    call_battle_ResetObjectTimerTo8_80C4072_ai_chargedPanelStrikeUpdate(LD32(obj_addr + (oBattleObject_ExtraVars + 4)));
-    ST32(obj_addr + (oBattleObject_ExtraVars + 4), 0);
+    call_battle_ResetObjectTimerTo8_80C4072_ai_chargedPanelStrikeUpdate(LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4)));
+    ST32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 4), 0);
 
     return soundArg;
 }
 
 /* Per-frame update of the charged panel strike attack.
  * r2 is only forwarded to PlaySoundEffect. */
-static void charged_panel_strike_update(u32 obj, u32 attackVars_addr, u32 r2) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void charged_panel_strike_update(u32 obj, AIAttackVars *attackVars, u32 r2) {
     if (attackVars->StepTimer == STRIKE_STEP)
-        r2 = charged_panel_strike_hit(obj, attackVars_addr);
+        r2 = charged_panel_strike_hit(G(BattleObject, obj), attackVars);
 
     u32 cycles = (u32)attackVars->ChargeCycles + 1;
     attackVars->ChargeCycles = cycles;
@@ -2163,7 +2158,7 @@ static void charged_panel_strike_update(u32 obj, u32 attackVars_addr, u32 r2) {
  * r4, r6 and r7 are loaded by the callee wrappers, so they are saved and restored here. */
 Next ai_chargedPanelStrikeUpdate(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    charged_panel_strike_update(R5, savedR7, R2);
+    charged_panel_strike_update(R5, G(AIAttackVars, savedR7), R2);
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -5451,8 +5446,7 @@ static s32 bios_div_ai_computeDiveDuration(s32 numerator, s32 denominator) { /* 
     return (s32)R0;
 }
 
-static DiveDurationRegs compute_dive_duration(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static DiveDurationRegs compute_dive_duration(BattleObject *battleObject) {
     /* Table of 32-bit entries, selected by the byte at +0x74. */
     u32 tableIndex = (u32)battleObject->SpriteData.ScratchHalfword << 2;
     s32 numerator = (s32)byte_810FCC4[tableIndex / sizeof(*byte_810FCC4)];
@@ -5470,12 +5464,12 @@ static DiveDurationRegs compute_dive_duration(u32 battleObject_addr) {
     if (quotient < 0)
         magnitude = 0u - magnitude;
 
-    ST8(battleObject_addr + 0x6E, (u8)quotient);
+    ST8((u32)(uintptr_t)battleObject + 0x6E, (u8)quotient);
     return (DiveDurationRegs){ 0x6E, magnitude };
 }
 
 Next ai_computeDiveDuration(void) {
-    DiveDurationRegs regs = compute_dive_duration(R5);
+    DiveDurationRegs regs = compute_dive_duration(G(BattleObject, R5));
     R1 = regs.r1;
     R3 = regs.r3;
     RETURN_TO_CALLER();
@@ -5727,18 +5721,16 @@ typedef struct {
     u32 r5;   /* the actor pointer, unchanged */
 } ScriptCheckResult;
 
-static ScriptCheckResult check_actor_nearby_or_timeout_script(u32 actor_addr, u32 aiState_addr) {
-    BattleObject *actor = G(BattleObject, actor_addr);
-    AIState *aiState = G(AIState, aiState_addr);
+static ScriptCheckResult check_actor_nearby_or_timeout_script(BattleObject *actor, AIState *aiState) {
     ScriptCheckResult out;
     call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_checkActorNearbyOrTimeoutScript search;
     u32 pending;
     u32 counter;
     u32 resetOffset;
 
-    out.r5 = actor_addr;
-    call_object_setCollisionRegion_ai_checkActorNearbyOrTimeoutScript(1, actor_addr);
-    search = call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_ai_checkActorNearbyOrTimeoutScript(0x60, 0x5B, 0x60, actor_addr);
+    out.r5 = (u32)(uintptr_t)actor;
+    call_object_setCollisionRegion_ai_checkActorNearbyOrTimeoutScript(1, (u32)(uintptr_t)actor);
+    search = call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_ai_checkActorNearbyOrTimeoutScript(0x60, 0x5B, 0x60, (u32)(uintptr_t)actor);
 
     /* Someone is nearby: leave the script alone. r1 is whatever the search left. */
     if (search.r0 != 0) {
@@ -5746,7 +5738,7 @@ static ScriptCheckResult check_actor_nearby_or_timeout_script(u32 actor_addr, u3
         return out;
     }
 
-    pending = LD8(actor_addr + 0x7D);
+    pending = LD8((u32)(uintptr_t)actor + 0x7D);
     if (pending != 0) {
         /* One-shot flag is set: it gets cleared below. */
         resetOffset = 0x7D;
@@ -5765,15 +5757,15 @@ static ScriptCheckResult check_actor_nearby_or_timeout_script(u32 actor_addr, u3
     }
 
     /* Reset whichever byte fired, mark the actor, and move to the next script. */
-    ST8(actor_addr + resetOffset, 0);
-    ST32(actor_addr + oBattleObject_ExtraVars, 1);
+    ST8((u32)(uintptr_t)actor + resetOffset, 0);
+    ST32((u32)(uintptr_t)actor + oBattleObject_ExtraVars, 1);
     aiState->ScriptId = AI_SCRIPT_WAIT;
     out.r1 = 0;
     return out;
 }
 
 Next ai_checkActorNearbyOrTimeoutScript(void) {
-    ScriptCheckResult res = check_actor_nearby_or_timeout_script(R5, R6);
+    ScriptCheckResult res = check_actor_nearby_or_timeout_script(G(BattleObject, R5), G(AIState, R6));
     R1 = res.r1;
     R5 = res.r5;
     RETURN_TO_CALLER();
@@ -10729,7 +10721,7 @@ Next ai_beginNewTurn(void) {
 
 /* ── battle_checkPanelAtObjectOffset ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset;
+typedef struct { u32 param_word, args_addr; } call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset call_GetAllianceDependentPanelParamArgs_battle_checkPanelAtObjectOffset(u32 r3, u32 r5) {
     R3 = r3;
@@ -10738,7 +10730,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAt
     return (call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset){ R2, R3 };
 }
 
-typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_battle_checkPanelAtObjectOffset;
+typedef struct { u32 matches, side_result_a, side_result_b; } call_object_checkPanelParameters_result_battle_checkPanelAtObjectOffset;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_battle_checkPanelAtObjectOffset call_object_checkPanelParameters_battle_checkPanelAtObjectOffset(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -10751,19 +10743,19 @@ static inline call_object_checkPanelParameters_result_battle_checkPanelAtObjectO
 
 /* Result of battle_checkPanelAtObjectOffset: the coordinates that were checked
  * (x forced to 0 when the check fails) plus the side results that
- * object_checkPanelParameters leaves behind in r4/r5. */
+ * object_checkPanelParameters leaves behind. */
 typedef struct {
-    u32 x;   /* -> r0 */
-    u32 y;   /* -> r1 */
-    u32 r4;  /* -> r4 */
-    u32 r5;  /* -> r5 */
+    u32 x;
+    u32 y;
+    u32 side_result_a;
+    u32 side_result_b;
 } check_panel_at_object_offset_result;
 
 /* Check the panel at (object's panel x + x_offset, object's panel y) against the
- * alliance-dependent panel rules. Reports the checked x on success, 0 on failure. */
-static check_panel_at_object_offset_result check_panel_at_object_offset(u32 x_offset, u32 object_addr)
+ * alliance-dependent panel rules. Reports the checked x on success, 0 on failure.
+ * object_addr is the object's guest address; object is the same object as a pointer. */
+static check_panel_at_object_offset_result check_panel_at_object_offset(u32 x_offset, u32 object_addr, BattleObject *object)
 {
-    BattleObject *object = G(BattleObject, object_addr);
     u32 x = x_offset + object->PanelX;
     u32 y = object->PanelY;
 
@@ -10772,25 +10764,25 @@ static check_panel_at_object_offset_result check_panel_at_object_offset(u32 x_of
         call_GetAllianceDependentPanelParamArgs_battle_checkPanelAtObjectOffset(A_byte_8111F60, object_addr);
 
     call_object_checkPanelParameters_result_battle_checkPanelAtObjectOffset check =
-        call_object_checkPanelParameters_battle_checkPanelAtObjectOffset(x, y, rules.r2, rules.r3);
+        call_object_checkPanelParameters_battle_checkPanelAtObjectOffset(x, y, rules.param_word, rules.args_addr);
 
     check_panel_at_object_offset_result out;
-    if (check.r0 != 0)
+    if (check.matches != 0)
         out.x = x;
     else
         out.x = 0;
     out.y = y;
-    out.r4 = check.r4;
-    out.r5 = check.r5;
+    out.side_result_a = check.side_result_a;
+    out.side_result_b = check.side_result_b;
     return out;
 }
 
 Next battle_checkPanelAtObjectOffset(void) {
-    check_panel_at_object_offset_result res = check_panel_at_object_offset(R0, R5);
+    check_panel_at_object_offset_result res = check_panel_at_object_offset(R0, R5, G(BattleObject, R5));
     R0 = res.x;
     R1 = res.y;
-    R4 = res.r4;
-    R5 = res.r5;
+    R4 = res.side_result_a;
+    R5 = res.side_result_b;
     RETURN_TO_CALLER();
 }
 
@@ -20979,9 +20971,7 @@ static inline call_highlightPanelIfSomeCondition_8109660_result_ai_chargedAttack
     return (call_highlightPanelIfSomeCondition_8109660_result_ai_chargedAttackUpdate){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-static u32 update_charged_attack(u32 object_addr, u32 attack_addr, u32 previousR1) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attack = G(AIAttackVars, attack_addr);
+static u32 update_charged_attack(BattleObject *object, AIAttackVars *attack, u32 previousR1) {
     /* Start the windup as soon as charging finishes. */
     if (attack->AttackElement == 0) {
         u16 chargeCycles = (u32)attack->ChargeCycles - 1;
@@ -20997,15 +20987,15 @@ static u32 update_charged_attack(u32 object_addr, u32 attack_addr, u32 previousR
 
     if (stepTimer == 0) {
         /* Release the attack and open the counter window. */
-        call_object_setCounterTime_ai_chargedAttackUpdate(0x10, object_addr);
+        call_object_setCounterTime_ai_chargedAttackUpdate(0x10, (u32)(uintptr_t)object);
         object->CurAnim = CUR_ANIM_SETTLE;
-        call_ai_spawnFrontHitRegion(object_addr, attack_addr);
+        call_ai_spawnFrontHitRegion((u32)(uintptr_t)object, (u32)(uintptr_t)attack);
         call_spawn_effectOnFacingPanel_result effect =
-            call_spawn_effectOnFacingPanel(object_addr);
+            call_spawn_effectOnFacingPanel((u32)(uintptr_t)object);
         call_PlaySoundEffect_result_ai_chargedAttackUpdate sound =
             call_PlaySoundEffect_ai_chargedAttackUpdate(0x10A, effect.r2);
 
-        ST16(attack_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
+        ST16((u32)(uintptr_t)attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
         attack->AttackElement = 0;
         return sound.r1;
     }
@@ -21014,7 +21004,7 @@ static u32 update_charged_attack(u32 object_addr, u32 attack_addr, u32 previousR
     if (stepTimer & 4)
         return 4;
 
-    u32 direction = call_object_getFrontDirection_ai_chargedAttackUpdate(object_addr).r0;
+    u32 direction = call_object_getFrontDirection_ai_chargedAttackUpdate((u32)(uintptr_t)object).r0;
     u32 panelX = (u32)object->PanelX + direction;
     u32 panelY = object->PanelY;
     u32 alliance = object->Alliance;
@@ -21025,7 +21015,7 @@ static u32 update_charged_attack(u32 object_addr, u32 attack_addr, u32 previousR
 }
 
 Next ai_chargedAttackUpdate(void) {
-    R1 = update_charged_attack(R5, R7, R1);
+    R1 = update_charged_attack(G(BattleObject, R5), G(AIAttackVars, R7), R1);
     RETURN_TO_CALLER();
 }
 

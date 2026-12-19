@@ -742,58 +742,62 @@ Next battleObject_initNaviRosterEntry_811DF40(void) {
 }
 
 /* ── battle_rosterIconUpdate_811DF94 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py).
+ * The game functions can only be reached through these wrappers, so they stay.
+ * update_roster_icon returns the roster entry too, and the adapter writes it back to the output register. */
+
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline void call_sprite_setAnimation(u32 animation, u32 sprite) {
+    R0 = animation;
+    R5 = sprite;
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result;
+typedef struct { u32 data_block, aux, sprite; } call_sprite_loadAnimationData_result;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData(u32 r5) {
-    R5 = r5;
+static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData(u32 sprite) {
+    R5 = sprite;
     GUEST_CALL(sprite_loadAnimationData);
     return (call_sprite_loadAnimationData_result){ R2, R4, R5 };
 }
 
-typedef struct { u32 r1; } call_sprite_noShadow_result;
+typedef struct { u32 result; } call_sprite_noShadow_result;
 /* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result call_sprite_noShadow(u32 r5) {
-    R5 = r5;
+static inline call_sprite_noShadow_result call_sprite_noShadow(u32 sprite) {
+    R5 = sprite;
     GUEST_CALL(sprite_noShadow);
     return (call_sprite_noShadow_result){ R1 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_TestEventFlagFromImmediate_result_sub_811DF94;
+typedef struct { u32 value; bool z, n; } call_TestEventFlagFromImmediate_result_sub_811DF94;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_811DF94 call_TestEventFlagFromImmediate_sub_811DF94(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_TestEventFlagFromImmediate_result_sub_811DF94 call_TestEventFlagFromImmediate_sub_811DF94(u32 flag_group, u32 flag_value) {
+    R0 = flag_group;
+    R1 = flag_value;
     GUEST_CALL(TestEventFlagFromImmediate);
     return (call_TestEventFlagFromImmediate_result_sub_811DF94){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* register form: generated wrapper: battle_rosterIconSetShade has no typed C interface yet */
-static inline void call_battle_rosterIconSetShade(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
+static inline void call_battle_rosterIconSetShade(u32 sprite, u32 roster_entry) {
+    R5 = sprite;
+    R6 = roster_entry;
     GUEST_CALL(battle_rosterIconSetShade);
 }
 
-typedef struct { u32 r5; } call_sprite_playAltAnimationOnce_result;
+typedef struct { u32 sprite; } call_sprite_playAltAnimationOnce_result;
 /* register form: generated wrapper: sprite_playAltAnimationOnce has no typed C interface yet */
-static inline call_sprite_playAltAnimationOnce_result call_sprite_playAltAnimationOnce(u32 r5) {
-    R5 = r5;
+static inline call_sprite_playAltAnimationOnce_result call_sprite_playAltAnimationOnce(u32 sprite) {
+    R5 = sprite;
     GUEST_CALL(sprite_playAltAnimationOnce);
     return (call_sprite_playAltAnimationOnce_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_update_result;
+/* value0..value3 are the post-update values in wrapper order; sprite is the object after the update */
+typedef struct { u32 value0, value1, value2, value3, sprite; bool z, n, c, v; } call_sprite_update_result;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result call_sprite_update(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result call_sprite_update(u32 sprite) {
+    R5 = sprite;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -802,50 +806,63 @@ static inline call_sprite_update_result call_sprite_update(u32 r5) {
 #define FLAG_BF2_GROUP  0xB
 #define FLAG_BF2_VALUE  0xF2
 
+/* Roster slot marker written to Param1 when the slot is empty/idle. */
+#define ROSTER_SLOT_EMPTY  0xFF
+
+/* Values the update hands back to the entry point. */
+typedef struct {
+    u32 value2;        /* post-update value, wrapper order */
+    u32 value3;        /* post-update value, wrapper order */
+    u32 sprite;        /* sprite after the update */
+    u32 roster_entry;  /* the roster entry, unchanged */
+} roster_icon_update_result;
+
 /*
  * Update a battle roster icon sprite.
  *
- * Reads the animation-state byte at state+0xB:
- *   0 → reset to idle: mark slot empty (state+4 = 0xFF), set animation 0,
+ * Reads the animation-state byte of the battle object (PhaseInitialized):
+ *   0 → reset to idle: mark roster slot as empty (Param1 = ROSTER_SLOT_EMPTY), set animation 0,
  *       load data, clear shadow, then apply shade.
  *   ≠0 → check EVENT_BF2:
  *         flag set   → play the alternate animation once
  *         flag clear → apply shade
  *
- * Finally, update the sprite and return its post-update registers.
+ * Finally, update the sprite and return its post-update values.
  */
-static call_sprite_update_result update_roster_icon(u32 sprite, u32 state) {
-    u32 anim_state = LD8(state + 0xB);
+static roster_icon_update_result update_roster_icon(u32 sprite, u32 roster_entry, BattleObject *entry) {
+    u8 anim_state = entry->PhaseInitialized;
 
     if (anim_state == 0) {
-        ST8(state + 4, 0xFF);              /* mark roster slot as empty/idle */
-        call_sprite_setAnimation(0, sprite);
+        entry->Param1 = ROSTER_SLOT_EMPTY;              /* mark roster slot as empty/idle */
+        call_sprite_setAnimation(0, sprite);            /* animation 0: idle */
         call_sprite_loadAnimationData_result data = call_sprite_loadAnimationData(sprite);
-        sprite = data.r5;
+        sprite = data.sprite;
         call_sprite_noShadow(sprite);
-        call_battle_rosterIconSetShade(sprite, state);
+        call_battle_rosterIconSetShade(sprite, roster_entry);
     } else {
         call_TestEventFlagFromImmediate_result_sub_811DF94 flag =
             call_TestEventFlagFromImmediate_sub_811DF94(FLAG_BF2_GROUP, FLAG_BF2_VALUE);
         if (flag.z) {
             /* EVENT_BF2 not set – just shade the icon */
-            call_battle_rosterIconSetShade(sprite, state);
+            call_battle_rosterIconSetShade(sprite, roster_entry);
         } else {
             /* EVENT_BF2 is set – play the alternate (reaction) animation */
             call_sprite_playAltAnimationOnce_result alt = call_sprite_playAltAnimationOnce(sprite);
-            sprite = alt.r5;
+            sprite = alt.sprite;
         }
     }
 
-    return call_sprite_update(sprite);
+    call_sprite_update_result updated = call_sprite_update(sprite);
+    return (roster_icon_update_result){ updated.value2, updated.value3, updated.sprite, roster_entry };
 }
 
-/* battle_rosterIconUpdate_811DF94(r5 = sprite ptr, r6 = roster-entry ptr) -> r2, r3, r5 */
+/* battle_rosterIconUpdate_811DF94(r5 = sprite ptr, r6 = roster-entry ptr) -> r2, r3, r5, r6 */
 Next battle_rosterIconUpdate_811DF94(void) {
-    call_sprite_update_result result = update_roster_icon(R5, R6);
-    R2 = result.r2;
-    R3 = result.r3;
-    R5 = result.r5;
+    roster_icon_update_result result = update_roster_icon(R5, R6, G(BattleObject, R6));
+    R2 = result.value2;
+    R3 = result.value3;
+    R5 = result.sprite;
+    R6 = result.roster_entry;
     RETURN_TO_CALLER();
 }
 

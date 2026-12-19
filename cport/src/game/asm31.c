@@ -60831,7 +60831,7 @@ Next battleObject_initTimedCollisionSpawner_80C681C(void) {
 
 /* ── battle_updateTimedCollisionSpawner ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnCollisionRegion_result_battle_updateTimedCollisionSpawner;
+typedef struct { u32 out_1, out_2, out_3, out_4, out_5, out_6, out_7; } call_object_spawnCollisionRegion_result_battle_updateTimedCollisionSpawner;   /* slots after the call; the spawner ignores them */
 /* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
 static inline call_object_spawnCollisionRegion_result_battle_updateTimedCollisionSpawner call_object_spawnCollisionRegion_battle_updateTimedCollisionSpawner(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -60853,17 +60853,17 @@ static inline call_object_spawnCollisionRegion_result_battle_updateTimedCollisio
 #define SPAWNER_LINGER_FRAMES    0x14  /* wait after the last region before despawning */
 #define SPAWNER_REGION_PARAMS    0x0A05FF01
 
-/* r0 on return, plus what the last flag-setting instructions saw */
+/* the handler's return value, plus what the last flag-setting instructions saw */
 typedef struct {
-    u32 r0;
+    u32 value;
     u32 cmp_lhs;   /* C and V come from cmp_lhs - cmp_rhs */
     u32 cmp_rhs;
     u32 nz_value;  /* N and Z come from this value */
 } SpawnerResult;
 
-static SpawnerResult spawner_result(u32 r0, u32 cmp_lhs, u32 cmp_rhs, u32 nz_value) {
+static SpawnerResult spawner_result(u32 value, u32 cmp_lhs, u32 cmp_rhs, u32 nz_value) {
     SpawnerResult result;
-    result.r0 = r0;
+    result.value = value;
     result.cmp_lhs = cmp_lhs;
     result.cmp_rhs = cmp_rhs;
     result.nz_value = nz_value;
@@ -60871,8 +60871,7 @@ static SpawnerResult spawner_result(u32 r0, u32 cmp_lhs, u32 cmp_rhs, u32 nz_val
 }
 
 /* Wait out the linger timer, then mark the spawner object for destruction. */
-static SpawnerResult linger_then_destroy(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static SpawnerResult linger_then_destroy(BattleObject *obj) {
     u32 timer = obj->Timer;
     u32 remaining = timer - 1;
 
@@ -60885,13 +60884,13 @@ static SpawnerResult linger_then_destroy(u32 obj_addr) {
 }
 
 /* Spawns three collision regions on the object's panel, one every 7 frames,
- * then lingers for a while and destroys itself. */
-static SpawnerResult update_timed_collision_spawner(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * then lingers for a while and destroys itself. obj_addr is the object's
+ * guest address, passed on to the spawned region. */
+static SpawnerResult update_timed_collision_spawner(BattleObject *obj, u32 obj_addr) {
     u32 timer, damage, spawn_index, region_type, panel_x, panel_y, element, spawned;
 
     if (obj->CurPhase != SPAWNER_PHASE_SPAWNING)
-        return linger_then_destroy(obj_addr);
+        return linger_then_destroy(obj);
 
     if (obj->PhaseInitialized == 0)
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
@@ -60905,14 +60904,14 @@ static SpawnerResult update_timed_collision_spawner(u32 obj_addr) {
 
     damage = obj->DamageAndStaminaDamageCounterDisabler;
     spawn_index = obj->Timer2;
-    region_type = LD8(A_dword_80C68AC + spawn_index);  /* per-spawn table entry */
+    region_type = dword_80C68AC[spawn_index];  /* per-spawn table entry */
     panel_x = obj->PanelX;
     panel_y = obj->PanelY;
     element = obj->Element;
     call_object_spawnCollisionRegion_battle_updateTimedCollisionSpawner(panel_x, panel_y, element, 0,
                                      SPAWNER_REGION_PARAMS, obj_addr, damage, region_type);
 
-    spawned = (u32)obj->Timer2 + 1;
+    spawned = obj->Timer2 + 1;
     obj->Timer2 = spawned;
     if (spawned < SPAWNER_SPAWN_COUNT)
         return spawner_result(spawned, spawned, SPAWNER_SPAWN_COUNT,
@@ -60921,13 +60920,13 @@ static SpawnerResult update_timed_collision_spawner(u32 obj_addr) {
     /* last region spawned: start lingering (counts its first frame right away) */
     obj->CurPhaseAndPhaseInitialized = SPAWNER_PHASE_LINGERING;
     obj->Timer = SPAWNER_LINGER_FRAMES;
-    return linger_then_destroy(obj_addr);
+    return linger_then_destroy(obj);
 }
 
-/* battle_updateTimedCollisionSpawner(r5 = battle object) */
+/* battle_updateTimedCollisionSpawner: the battle object is the one passed in */
 Next battle_updateTimedCollisionSpawner(void) {
-    SpawnerResult result = update_timed_collision_spawner(R5);
-    R0 = result.r0;
+    SpawnerResult result = update_timed_collision_spawner(G(BattleObject, R5), R5);
+    R0 = result.value;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
     SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();

@@ -11670,8 +11670,11 @@ Next sub_81365F0(void) {
 }
 
 /* ── battle_beastOut_uploadSprites_813660C ── */
+/* Each half of the Beast Out sprite buffer is this many bytes. */
+enum { BEAST_SPRITE_HALF_BYTES = 0x100 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_CopyWords_result;
+typedef struct { u32 after_copy; } call_CopyWords_result;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
 static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -11681,7 +11684,7 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
     return (call_CopyWords_result){ R3 };
 }
 
-typedef struct { u32 r5, r6, r7; } call_sprite_writeBeastOutOamAttr0_result;
+typedef struct { u32 attr0, attr1, attr2; } call_sprite_writeBeastOutOamAttr0_result;
 /* register form: generated wrapper: sprite_writeBeastOutOamAttr0 has no typed C interface yet */
 static inline call_sprite_writeBeastOutOamAttr0_result call_sprite_writeBeastOutOamAttr0(u32 r0) {
     R0 = r0;
@@ -11689,19 +11692,19 @@ static inline call_sprite_writeBeastOutOamAttr0_result call_sprite_writeBeastOut
     return (call_sprite_writeBeastOutOamAttr0_result){ R5, R6, R7 };
 }
 
-/* Copy 0x100 words of beast sprite data from unk_201CF80 into unk_30019E0,
- * then write the beast OAM attributes. A nonzero select reads the buffer from
- * its start, and zero reads it from 0x100 bytes in. The writer gets 1 or 0
- * to match. Returns the registers the writer leaves (r5, r6, r7). */
+/* Copy one half of the Beast Out sprite data into the working buffer, then write
+ * the Beast Out OAM attributes. A nonzero select copies the first half and a zero
+ * select copies the second half. The writer gets 1 or 0 to match.
+ * Returns the attribute values the writer leaves behind. */
 static call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select) {
     u32 src = A_unk_201CF80;
     u32 writer_arg;
 
     if (select != 0) {
-        call_CopyWords(src, A_unk_30019E0, 0x100);
+        call_CopyWords(src, A_unk_30019E0, BEAST_SPRITE_HALF_BYTES);
         writer_arg = 1;
     } else {
-        call_CopyWords(src + 0x100, A_unk_30019E0, 0x100);
+        call_CopyWords(src + BEAST_SPRITE_HALF_BYTES, A_unk_30019E0, BEAST_SPRITE_HALF_BYTES);
         writer_arg = 0;
     }
     return call_sprite_writeBeastOutOamAttr0(writer_arg);
@@ -11710,9 +11713,9 @@ static call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select)
 /* battle_beastOut_uploadSprites_813660C(r0 = select) -> r5 r6 r7 */
 Next battle_beastOut_uploadSprites_813660C(void) {
     call_sprite_writeBeastOutOamAttr0_result w = upload_beast_sprites(R0);
-    R5 = w.r5;
-    R6 = w.r6;
-    R7 = w.r7;
+    R5 = w.attr0;
+    R6 = w.attr1;
+    R7 = w.attr2;
     RETURN_TO_CALLER();
 }
 
@@ -16271,32 +16274,32 @@ Next startFadeState(void) {
 
 /* ── game_dispatchStepThenSubstep_81383F4 ── */
 /* game_dispatchStepThenSubstep_81383F4 (081383F4): runs the step handler and then the
- * substep handler for the object in r5. Each handler is looked up in a jump table, using
- * a byte offset read from the object: the step table is indexed by byte +2, the substep
- * table by byte +3. The table entries hold the handler addresses, and the offset is
- * also passed to the handler in r1. */
+ * substep handler for the battle object. Each handler is looked up in a jump table, using
+ * a byte read from the object: the step table is indexed by the object's Type byte, the
+ * substep table by its ListIndex byte. The table entries hold the handler addresses, and
+ * the index is also passed to the handler as its second argument. */
 
-/* Calls the guest handler at `entry` with r1 = `offset`, as `mov lr, pc; bx r0` does.
- * The original keeps r5 across the call, so the object pointer stays valid. */
-static void call_table_entry(u32 entry, u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
+/* Calls the guest handler at `entry` with `offset` as its second argument, through an
+ * indirect branch as the original does. The object pointer stays valid across the call. */
+void call_table_entry(u32 entry, u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(entry);
 }
 
-static void dispatch_step_then_substep(u32 object) {
-    /* Step handler: table at A_off_8138410, byte offset from object+2. */
-    u32 step_offset = LD8(object + 2);
+static void dispatch_step_then_substep(BattleObject *object) {
+    /* Step handler: table at off_8138410, indexed by the object's Type byte. */
+    u32 step_offset = object->Type;
     call_table_entry(off_8138410[step_offset / sizeof(*off_8138410)], step_offset);
 
-    /* Substep handler: table at A_off_8138420, byte offset from object+3.
-     * The object pointer is read from the parameter after the first call. */
-    u32 substep_offset = LD8(object + 3);
+    /* Substep handler: table at off_8138420, indexed by the object's ListIndex byte.
+     * The byte is read after the step handler has run, as in the original. */
+    u32 substep_offset = object->ListIndex;
     call_table_entry(off_8138420[substep_offset / sizeof(*off_8138420)], substep_offset);
 }
 
-/* Thin adapter: r5 is the object pointer; the handlers' register results are left as
+/* Thin adapter: passes the battle object in; the handlers' register results are left as
  * the wrappers return them. */
 Next game_dispatchStepThenSubstep_81383F4(void) {
-    dispatch_step_then_substep(R5);
+    dispatch_step_then_substep(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
