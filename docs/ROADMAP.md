@@ -30,6 +30,49 @@ divided by 3 (`north_star.pct()`): a level 2 function counts 2/3, an idiomatic o
 
 The loop's idiomatic step checks only 1. A part can pass that step and still sit at level 2.
 
+**Examples, one per level** (every one is code in the tree today):
+
+- **Level 0, lifted only:** `aiAttack_walkForwardThenAttack_80ED7A2` (`grep -n -A20 "^Next aiAttack_walkForwardThenAttack_80ED7A2" cport/src/lifted/asm31_11.c`).
+  The lifter's C runs the instructions one by one on local copies of the registers:
+  ```c
+  /* 080ED7A4: ldrb r0, [r7,#oAIAttackVars_AttackElement] */
+  r0 = LD8(r7 + oAIAttackVars_AttackElement);
+  /* 080ED7A6: tst r0, r0 */
+  if ((r0 & r0) != 0) goto L_080ED7C0;
+  ```
+- **Level 1, register form:** `GetBattleMode` (cport/src/game/battle_helpers.c). Readable, but it reads R10, writes R0
+  and calls its callee through the registers:
+  ```c
+  Next GetBattleMode(void) {
+      u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
+      R0 = LD32(battleState + oBattleState_BattleSettings);
+      GUEST_CALL(GetBattleModeFromBattleSettings);
+      RETURN_TO_CALLER();
+  }
+  ```
+- **Level 2, typed:** `ReadMapScriptByte` before its rewrite. A typed function plus a thin adapter, but the body
+  still reads memory with a macro (`python3 -c "import sys; sys.path.insert(0,'tools'); import north_star as ns;
+  print(ns.part_failures('ReadMapScriptByte'))"`):
+  ```c
+  static u8 read_map_script_byte(u32 script_ptr, u32 byte_offset) {
+      return LD8(script_ptr + byte_offset);
+  }
+  Next ReadMapScriptByte(void) { R4 = read_map_script_byte(R7, R6); RETURN_TO_CALLER(); }
+  ```
+- **Level 3, idiomatic:** `object_canMove` (cport/src/game/object.c) since batch 272
+  (`north_star.idiomatic('object_canMove')` is True). A named constant, and its one callee called directly with a C
+  value; only the adapter touches registers:
+  ```c
+  static bool object_can_move(u32 object) {
+      u32 flags = call_object_getFlag_object_canMove(object);   /* now: return object_read_flags(object_addr); */
+      return (flags & OBJECT_IMMOBILE_FLAGS) == 0;
+  }
+  Next object_canMove(void) { R0 = object_can_move(R5); R1 = OBJECT_IMMOBILE_FLAGS; SET_FLAGS_ADD(R0, 0); RETURN_TO_CALLER(); }
+  ```
+- **Passes check 1 but not check 2:** `aiAttack_dispatchByHitElement`. Its body is clean (`rewritten()` is True), but
+  its helper `call_attack_element_handler` writes R0 and R1 under a `register form:` comment to jump through a
+  table, so `guest_state()` stops it.
+
 Numbers now: `python3 tools/north_star.py` (2026-12-18 22:40: lifted only 4,773, register form 202, typed 8,158,
 idiomatic 558; at 16:50 idiomatic was 539).
 
@@ -50,6 +93,14 @@ Every function exists as lifted C. Level 0. Nothing left to do here.
 - **Callees:** calls to callees that are not typed yet go through generated `call_X` wrappers. Those wrappers
   set and read guest registers. That is expected at this stage.
 
+Example: `object_getFlag` was converted to a typed function with an adapter (cport/src/game/asm00_2_801728E.c):
+```c
+Next object_getFlag(void) {
+    R0 = object_read_flags(R5);      /* registers in, typed call, registers out */
+    RETURN_TO_CALLER();
+}
+```
+
 ### Stage 2. Mechanical typing (no model, every batch)
 
 Each pass rewrites what it can prove, with no model:
@@ -64,6 +115,39 @@ Each pass rewrites what it can prove, with no model:
 
 **Exit:** none of its own. It shrinks what stages 3 and 4 have to do.
 
+Examples, one per pass (from batch commits of 2026-12-18; `git show HASH -- cport/src/game`):
+
+- **Struct fields** (`62a6fa0bf`):
+  ```diff
+  -    u8 message_timer = LD8(state + oBattleState_MessageTimer);
+  +    u8 message_timer = G(BattleState, state)->MessageTimer;
+  ```
+- **ROM table as an array** (`10dbeeb50`):
+  ```diff
+  -    u32 handler = LD32(A_off_8008E90 + stateOffset);
+  +    u32 handler = off_8008E90[stateOffset / sizeof(*off_8008E90)]; /* State handler table of code addresses */
+  ```
+- **Record as a struct** (`62a6fa0bf`):
+  ```diff
+  -    ST32(A_eUnusedExtraToolkitPtrsOffset, new_offset);
+  +    eUnusedExtraToolkitPtrsOffset.unk_00 = new_offset;
+  ```
+- **Typed pointer parameter** (`714b90cea`, batch 269): the parameter becomes a pointer, and the one conversion
+  moves to the adapter:
+  ```diff
+  -static ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, u32 battle_object_addr) {
+  -    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+  +static ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object) {
+  ...
+  -    ClearAIFlagsResult result = clear_ai_data_flags_ClearAIData_Unk_44_Flag(R0, R5);
+  +    ClearAIFlagsResult result = clear_ai_data_flags_ClearAIData_Unk_44_Flag(R0, G(BattleObject, R5));
+  ```
+- **Shared constant** (`98bed6bb9`): a part-local name for a value that already has a shared name goes:
+  ```diff
+  -        state->SubPhaseInitFlag = SUB_PHASE_COUNTING;
+  +        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+  ```
+
 ### Stage 3. Body rewrite (model)
 
 - **Entry:** a level 2 part whose remaining blockers are **inside its own typed body**: LD/ST with a struct to
@@ -73,6 +157,21 @@ Each pass rewrites what it can prove, with no model:
   `claude_convert.idiomatic_candidates()` takes only parts with `north_star.part_failures()` (body criteria).
 - **Work:** `claude_convert.py --idiomatic`, with the places to fix listed in the prompt.
 - **Exit:** `rewritten()` is true.
+
+Example: `ReadMapScriptByte`, replayed with `python3 tools/audit_attempt.py ReadMapScriptByte` (2026-12-18). Haiku
+kept the macro twice; Sonnet made the parameter a byte pointer and passed:
+```c
+static u8 read_map_script_byte(const u8 *script, u32 offset) {
+    return script[offset];
+}
+Next ReadMapScriptByte(void) {
+    R4 = read_map_script_byte(G(u8, R7), R6);
+    RETURN_TO_CALLER();
+}
+```
+A part stage 3 cannot finish: `battle_ResetObjectActionState_80165B8`. Other files call its typed function with a
+`u32`, so the parameter has to stay, and the `G()` cast it forces fails the check (the exported-signature skip in
+"Changes" is for these).
 
 ### Stage 4. Contracts, callee first (4a and 4b running, 4c partly built, 4d and 4e not built)
 
@@ -107,7 +206,7 @@ The kinds of contract work:
   `GUEST_CALL_ADDR`, which unwrap's guest-register check does not see yet). 580 parts were left for later
   batches at 125 a batch (`python3 tools/unwrap.py stats`).
 - **4c. Extra register outputs (partly built 2026-12-18: `tools/contract_outputs.py`).** The callee's adapter leaves a second output, for example
-  `sub_800FE28` sets `R1 = table` (109 callers are blocked by it). If no caller reads it, drop it. If some do,
+  `sub_800FE28` sets `R1 = table` (109 parts are blocked by it). If no caller reads it, drop it. If some do,
   the typed function returns a struct and those callers use the field. Mostly mechanical. contract_outputs.py
   finds what callers read from the assembly; it agrees with the lifted contracts or is more careful, so dropping
   outputs (`unwrap.py --real-outputs`) is off until farm.py's test can leave those registers free.
@@ -141,20 +240,78 @@ The kinds of contract work:
 - **Exit:** `untyped_callees()` and `guest_state()` are empty, so `idiomatic()` is true. Level 3. The port is
   free of register contracts for a function once 4e has retired its adapter.
 
+Examples for each kind:
+
+- **4a, thin adapter.** The shape `tools/unwrap.py` writes (its docstring): a wrapper that set registers and ran the
+  callee through them becomes `static inline u32 call_X(u32 index) { return typed(index); }`.
+- **4b, unchanged register** (`object_canMove`, batch 272, `c285700c2`):
+  ```diff
+  -static inline u32 call_object_getFlag_object_canMove(u32 r5) {
+  -    R5 = r5;
+  -    GUEST_CALL(object_getFlag);
+  -    return R0;
+  +u32 object_read_flags(u32 object_addr);
+  +static inline u32 call_object_getFlag_object_canMove(u32 object_addr) {
+  +    return object_read_flags(object_addr);
+  ```
+  The original `object_canMove` never writes r5, so its caller sees the r5 it passed in either way.
+- **4b, result narrowing** (`groundmanMinigame_getCountdownStart_8143BFC`, batch 272): the wrapper returned
+  `{ map_index, overflow }` and the part read only `.map_index`; now it returns a `u32`. Evidence and diff:
+  build-claude-convert/_stage4/demo.md.
+- **4c, a second register output** (`sub_800FE28`, cport/src/game/asm00_2.c): the adapter hands R1 back as well, which
+  keeps 109 parts at level 2 (2026-12-18 17:00, `north_star.untyped_callees`):
+  ```c
+  Next sub_800FE28(void) {
+      u32 table = R0;
+      R0 = read_ai_tier_byte(G(u8, table), R5);
+      R1 = table;
+      RETURN_TO_CALLER();
+  }
+  ```
+- **4d, a jump table** (`off_80ED75C`, read by `aiAttack_dispatchByHitElement`). The ROM table:
+  ```
+  off_80ED75C:  .word ai_attackTelegraphStep+1
+                .word aiAttack_walkForwardThenAttack_80ED7A2+1
+  ```
+  Today the dispatcher jumps through it with `R0 = element; R1 = handler; GUEST_CALL_ADDR(handler);`. With 2
+  entries the rule gives a switch, once the second handler has a typed function (it is lifted only); this is the
+  target, not code in the tree:
+  ```c
+  switch (vars->HitElement) {
+  case 0: ai_attack_telegraph_step(obj, vars, arg); break;
+  case 1: walk_forward_then_attack(obj); break;
+  }
+  ```
+- **4e, an adapter that must stay for now** (`object_getFlag`, adapter in stage 1's example). Typed C calls
+  `object_read_flags()` directly, but the adapter still has register callers: 231 call sites in lifted code
+  (`grep -rhoE "CALL\w*\(object_getFlag," cport/src/lifted/*.c | wc -l`) and 53 `GUEST_CALL(object_getFlag)` in
+  register-form wrappers (`grep -rhoE "GUEST_CALL\(object_getFlag\)" cport/src/game/*.c | wc -l`), on 2026-12-19.
+  At 0 and 0 it can go.
+
 ### Stage 5. Permanent exceptions
 
 Some code cannot be plain C on any interface: BIOS calls (SWI), reads of the caller's stack, entries into the
 middle of a function. These keep a `register form: why` comment for good and stay at level 2. They are listed
 and counted; no model call is spent on them.
 
+Example: `sub_8006A6C` (cport/src/game/asm00_1_8005C04.c) asks the BIOS for a square root. The BIOS takes and
+returns its value in r0, so the helper stays in register form:
+```c
+static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc SWI_SQRT) (noted by the tool) */
+    R0 = value;
+    swi_call(SWI_SQRT);
+    return R0;
+}
+```
+
 ## Which stage a part goes to
 
-| The part's state | Next stage |
-|---|---|
-| Level 0 or 1, executed by a route | 1 |
-| Level 2, body blockers present (`rewritten()` false) | 2, then 3 for what is left |
-| Level 2, `rewritten()` true, callee blockers only | 4, on the callee, not the part |
-| Level 2, blocked by a stage 5 exception | none |
+| The part's state | Next stage | Example |
+|---|---|---|
+| Level 0 or 1, executed by a route | 1 | `aiAttack_walkForwardThenAttack_80ED7A2` (level 0), `GetBattleMode` (level 1) |
+| Level 2, body blockers present (`rewritten()` false) | 2, then 3 for what is left | `ReadMapScriptByte` (a memory macro) |
+| Level 2, `rewritten()` true, callee blockers only | 4, on the callee, not the part | `aiAttack_dispatchByHitElement` (waits for 4d on `off_80ED75C`) |
+| Level 2, blocked by a stage 5 exception | none | `sub_8006A6C` (BIOS square root) |
 
 ## Changes
 
@@ -176,3 +333,4 @@ and counted; no model call is spent on them.
 - 2026-12-18 22:55: stage 4e (retire adapters) added to the plan (user). Not built.
 - 2026-12-18 23:10: stage 4d's form rule added (user): a switch for 8 entries or fewer, else a superset typedef,
   a context struct or shims.
+- 2026-12-19: an example for every level, stage, pass and kind of contract work (user).
