@@ -1,13 +1,12 @@
 name: nullsub_8
 address: '0x080B8784'
 kind: function
-status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+status: probable
+summary: An empty stub that does nothing and returns to its caller.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_8 sits at 0x080B8784 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_8 sits at 0x080B8784 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_8::?' bn6f/asm/asm31.s
@@ -15,12 +14,34 @@ evidence:
     / nullsub_8: / mov pc, lr / thumb_func_end nullsub_8'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 5 reference lines name it, from battle_lobbedProjectileUpdate, battle_lobbedProjectileLandPhase,
-    do_nothing_8.
+  detail: 5 reference lines name it, from battle_lobbedProjectileUpdate, battle_lobbedProjectileLandPhase, do_nothing_8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly is a single `mov pc, lr`, and the C body of do_nothing_8 is empty, so the routine has no
+    effect.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: battle_lobbedProjectileUpdate refers to nullsub_8, which fits a placeholder hook called from the lobbed-projectile
+    update, though the context does not show the call itself.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_8 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
