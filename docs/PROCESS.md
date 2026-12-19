@@ -657,6 +657,17 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   | 101-200 bytes | 3 | 78.7k |
   | over 200 bytes | 5 | 111.3k |
 
+- **Captures for the new pool** (2026-12-19): the `--new` pool was empty while 294 executed lifted-only functions
+  had no captured calls. 69 run in IWRAM (mgba_run `--snap-funcs` takes ROM addresses only); 11 never run their
+  entry (the maps have PCs inside the unit only); the other 214 had a `wf capture` that saved 0 calls, because it
+  steps the window of the first route its execution map names, and three scenario maps (scn_hp_r4_bass,
+  scn_hp_r11_ai18, scn_tier_r11_1) list code their current recordings never run (made before the recordings were
+  rebuilt; the map JSON holds no fingerprint of the recording). Whole-route captures, every route whose map
+  names the function, shortest first, filled 188 of them (the other 26: 25 named only by those three maps, 1 by none): `KEEP_INTERRUPTED=1 tools/convert/capture.sh
+  build-snapshots tools/traces/ROUTE.trace 0 END 40 NAME...`. Check that a map is stale: the same command on
+  scn_hp_r4_bass for `aiAttack_windupAndCollectTargetPanels_81023C0` saves 0 calls, while
+  `build/intervene/exec-maps-spare/scn_hp_r4_bass.json` has its entry 0x081023C0. Count:
+  `python3 tools/claude_convert.py pick --max-bytes 400 | wc -l` (0 before, 187 after).
 - **Retype** (plan step 3): `python3 tools/claude_convert.py run --retype --limit 40 --install` types
   executed register-form bodies (queue rows in `tools/abi/retype_queue.tsv` first, then bn6f order; one laid-out
   part, at most 400 bytes, captured calls, one entry). Always pass names to `install`: a bare `install` installs
