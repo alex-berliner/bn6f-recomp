@@ -1322,7 +1322,7 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 - **Goal of 2026-12-19 (start 50.7%: symbols 57.1%, C 44.3%; target 51.5%; deadline the weekly reset 2026-12-22
   02:00):** the north star reached 51.5% at 2026-12-19 16:37, row `2026-12-19 16:37  51.54  57.78  45.30` of
   build/north-star-levels.tsv. Repro: `awk -F'\t' '$2>=51.5 && $1>"2026-12-19"{print; exit}' build/north-star-levels.tsv`.
-  - **North star** (`python3 tools/north_star.py --dry`, 2026-12-19 18:35, after batch 294, 8a9beeaf3): overall
+  - **North star** (`python3 tools/north_star.py --dry`, 2026-12-19 18:08, after batch 294, 8a9beeaf3): overall
     51.8%; symbols 57.8% (functions 68.4%: none 0, hypothesis 2,291, probable 8,406, confirmed 2,994; struct fields
     48.7%: none 0, hypothesis 619, probable 522, confirmed 2; data labels 45.8%: none 6, hypothesis 7,048, probable
     4,229, confirmed 7); C conversion 45.9% (lifted only 4,493, register form 203, typed 8,342, idiomatic 653). Past
@@ -1338,7 +1338,7 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     pool (0 to 187), and `--new 100` gave +0.26 in batch 294 for 4.31M tokens. Dropped: a re-check that ignored suite
     take-outs. The "confirmed" status stays runtime evidence only: a difftest match is already the C level.
   - **Meaning score** (Claude Haiku, `python3 tools/sig/rank_meaning.py`): start 37.73% (2026-12-15 20:02, the end
-    of the previous goal); now 38.01% (2026-12-19 18:30; 17 model calls, 810 changed texts rescored; 31,369 of
+    of the previous goal); now 38.01% (2026-12-19 18:10; 17 model calls, 810 changed texts rescored; 31,369 of
     31,419 rated: functions 60.76%, data 20.42%; written to symbols/meaning_scores.tsv).
   - **bn6f**: bf6a4c7b on recomp-fixes; bn6f.gba sha1 0676ecd4d58a976af3346caebb44b9b6489ad099 (`sha1sum
     bn6f/bn6f.gba`). `python3 tools/symdb.py check`: 28,312 entries, 0 problems.
