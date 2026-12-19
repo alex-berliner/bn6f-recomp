@@ -12,6 +12,8 @@ function that becomes typed adds about 0.0024%.
 | 2026-12-15 | Runtime judge rounds for hypothesis functions (`tools/runtime_judge.py`) | a4df27df0 | about 15 promotions per 30 functions on plain routes, 7 of 32 on scenario routes; 662 candidates left | about +0.1% over all 662, slow on the spare | Haiku judge per round | deferred |
 | 2026-12-19 | `--idiomatic` picks only parts a passing rewrite lifts to level 3, and stale passes are retired | afa804c31 | batch 287: 14 rewrites passed, 13 reach `north_star.idiomatic()`; before it, 203 of 205 installed rewrites in 12 h stayed at level 2 | about +0.016% per batch (before: about 0) | 2.04M per batch | kept |
 | 2026-12-19 | Harness: a captured call's store below 0x02000000 is dropped as the GBA does (difftest, cpu.h) | 6adcc1865 | 171 of 230 never-compared functions now compared; 163 have a stored attempt that passes the re-check; batch 288 installs 152 | about +0.37% (152 functions, level 0 to 2) | 0 model tokens; one Claude subagent (about 0.21M) | kept (pending batch 288's suite) |
+| 2026-12-19 | Re-check the stored attempts of 171 functions whose test differed, on the fixed harness | none | 141 passed, but 140 of them had been taken out by the route suite earlier; those 140 were put back as they were, 1 kept (object_setAttack1) | about +0.002 | 0 model tokens | dropped (a re-check must skip results the suite took out) |
+| 2026-12-19 | Fact-only hypothesis entries for the 277 functions with no symbols/db entry (199 sub_, 78 nullsub_) | 8c0716095, 6529a2102 | 277 entries, `python3 tools/symdb.py check`: 0 problems | +0.18 (symbols +0.35) | 0 model tokens | kept |
 
 ## Next levers, ranked by expected gain per token
 
