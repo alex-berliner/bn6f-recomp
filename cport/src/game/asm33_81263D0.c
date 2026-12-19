@@ -5293,16 +5293,18 @@ Next email_drawSortMenuTiles_812848C(void) {
 }
 
 /* ── gameState_resetModeSevenPhaseFour_81284A4 ── */
-/* Writes two state bytes at 0x2000FE0 (7) and 0x2000FE1 (4).
- * Only memory is written; no registers are returned. */
-static void store_state_byte_pair(void) {
-    byte_2000FE0.unk_00 = 7;
-    ST8(A_byte_2000FE1, 4);
+enum {
+    GAME_STATE_RESET_MODE = 7,
+    GAME_STATE_RESET_PHASE = 4
+};
+
+static void reset_game_state(void) {
+    byte_2000FE0.unk_00 = GAME_STATE_RESET_MODE;
+    byte_2000FE0.unk_01 = GAME_STATE_RESET_PHASE;
 }
 
-/* gameState_resetModeSevenPhaseFour_81284A4(lr) -> no outputs (r0/r1 are clobbered, so their final values don't matter) */
 Next gameState_resetModeSevenPhaseFour_81284A4(void) {
-    store_state_byte_pair();
+    reset_game_state();
     RETURN_TO_CALLER();
 }
 

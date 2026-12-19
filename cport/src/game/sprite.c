@@ -216,15 +216,19 @@ Next sprite_initBattleFadeGfxState_80027C4(void) {
 }
 
 /* ── palette_InitTransferState_80027D4 ── */
-/* Set up the palette transfer state block at byte_20098A8:
- * +0 = 0x0A, +1 = 0x04, +2 = 0x02FF (halfword). */
+enum {
+    PALETTE_DMA_ENTRY_SIZE = 4,
+    PALETTE_DMA_ENTRY_COUNT = 10,
+    PALETTE_DMA_TRANSFER_LENGTH = 0x2FF
+};
+
+/* Initialize the palette DMA transfer task. */
 static void palette_init_transfer_state(void) {
-    byte_20098A8.unk_01 = 4;
-    byte_20098A8.unk_00 = 0xA;
-    byte_20098A8.unk_02 = 0x2FF;
+    byte_20098A8.unk_01 = PALETTE_DMA_ENTRY_SIZE;
+    byte_20098A8.unk_00 = PALETTE_DMA_ENTRY_COUNT;
+    byte_20098A8.unk_02 = PALETTE_DMA_TRANSFER_LENGTH;
 }
 
-/* palette_InitTransferState_80027D4: no inputs or outputs. */
 Next palette_InitTransferState_80027D4(void) {
     palette_init_transfer_state();
     RETURN_TO_CALLER();
@@ -1295,32 +1299,32 @@ Next sprite_getFrameParameters(void) {
 }
 
 /* ── checkSubEntryHiddenFlag_8002E04 ── */
-/* checkSubEntryHiddenFlag_8002E04: read an attribute byte from one of an object's sub-entries.
- *
- * r5 points at an object; the high nibble of its byte at +2 selects one of
- * up to 16 sub-entries (16 bytes each, i.e. (byte & 0xF0) + r5). The entry's
- * byte at +3 is tested for bit 3 (a "hidden/disabled" style attribute).
- * Returns that masked value in r0 and the entry address in r3; the NZ flags
- * reflect the masked value, as the original's ANDS does.
- */
+enum {
+    SUB_ENTRY_OFFSET_MASK = 0xF0,
+    SUB_ENTRY_HIDDEN = 1 << 3
+};
+
 typedef struct {
-    u32 attr_bit;   /* r0: entry byte & 0x08, source of the NZ flags */
-    u32 entry_addr; /* r3: address of the selected sub-entry */
+    u32 hidden;
+    u32 entry_offset;
 } SubEntryAttr;
 
-static SubEntryAttr read_sub_entry_attr(u32 obj) {
-    SubEntryAttr res;
-    u32 entry = obj + (LD8(obj + 2) & 0xF0);
-    res.entry_addr = entry;
-    res.attr_bit = LD8(entry + 3) & 8;
-    return res;
+static SubEntryAttr read_sub_entry_attr(ObjectHeader *obj) {
+    u32 offset = obj->SpriteOffset & SUB_ENTRY_OFFSET_MASK;
+    ObjectSprite *entry = (ObjectSprite *)&((u8 *)obj)[offset];
+
+    SubEntryAttr result;
+    result.hidden = entry->SpriteFlags2 & SUB_ENTRY_HIDDEN;
+    result.entry_offset = offset;
+    return result;
 }
 
-/* checkSubEntryHiddenFlag_8002E04(r5 = object pointer) -> nz from (entry byte & 8), r3 = entry address */
 Next checkSubEntryHiddenFlag_8002E04(void) {
-    SubEntryAttr res = read_sub_entry_attr(R5);
-    R3 = res.entry_addr;
-    SET_FLAGS_NZ(res.attr_bit);
+    SubEntryAttr result = read_sub_entry_attr(G(ObjectHeader, R5));
+    R0 = result.hidden;
+    R1 = SUB_ENTRY_HIDDEN;
+    R3 = R5 + result.entry_offset;
+    SET_FLAGS_NZ(result.hidden);
     RETURN_TO_CALLER();
 }
 

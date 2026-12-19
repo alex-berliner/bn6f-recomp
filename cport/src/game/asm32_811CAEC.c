@@ -8293,12 +8293,12 @@ typedef struct {
  * Returns the registers left by the final pack call and the counter value of the last pass. */
 static pack_all_folder_result add_all_folder_chips_to_pack(void) {
     pack_all_folder_result res = {0};
-    u32 folder_count_pack_addAllFolderChipsToPack = LD8(LD32(A_eToolkit + oToolkit_S2001c04_Ptr) + 5);
+    u32 folder_count_pack_addAllFolderChipsToPack = LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + 5);
     u32 folder = folder_count_pack_addAllFolderChipsToPack;
 
     do {
         /* Folder records are laid out back to back; folder 1 is the first record. */
-        u32 record = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr)
+        u32 record = eToolkit.S_Chip_2002178_Ptr
                    + (folder - 1) * FOLDER_CHIP_RECORD_SIZE;
         u32 offset;
 

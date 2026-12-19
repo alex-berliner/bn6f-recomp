@@ -6184,19 +6184,22 @@ Next chatbox_initFromScriptEntry_80428C0(void) {
 }
 
 /* ── chatbox_copyCursorEntryAndAdvance_80428EC ── */
-/* Copy one 4-byte cursor entry into the chatbox cursor fields.
- * Byte 2 goes to CursorIdx and byte 3 to CursorX.
- * Returns the address just past the entry. */
-static u32 copy_cursor_entry(u32 entry, u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
-    chatbox->CursorIdx = LD8(entry + 2);
-    chatbox->CursorX = LD8(entry + 3);
-    return entry + 4;
+enum {
+    CURSOR_ENTRY_INDEX = 2,
+    CURSOR_ENTRY_X = 3,
+    CURSOR_ENTRY_SIZE = 4
+};
+
+/* Copy the cursor settings and return the script entry size. */
+static u32 copy_cursor_entry(const u8 *entry, Chatbox *chatbox) {
+    chatbox->CursorIdx = entry[CURSOR_ENTRY_INDEX];
+    chatbox->CursorX = entry[CURSOR_ENTRY_X];
+    return CURSOR_ENTRY_SIZE;
 }
 
 /* chatbox_copyCursorEntryAndAdvance_80428EC(r4 = entry, r5 = chatbox) -> r0 = 1, r4 = next entry */
 Next chatbox_copyCursorEntryAndAdvance_80428EC(void) {
-    R4 = copy_cursor_entry(R4, R5);
+    R4 += copy_cursor_entry(G(u8, R4), G(Chatbox, R5));
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -7877,17 +7880,15 @@ Next chatbox_8043A5C(void) {
 }
 
 /* ── chatbox_storeWord_8045EDC ── */
-/* Write one 32-bit word into the active chatbox's word buffer.
- * slot_index selects a 4-byte entry; the buffer starts at oChatbox_TextParam1.
- * caller_state is the caller's value for the output register, returned unchanged. */
+/* Store a word in the active chatbox's text parameter buffer. */
 static u32 chatbox_store_word(u32 slot_index, u32 value, u32 caller_state) {
-    Chatbox *chatbox = G(Chatbox, eToolkit.ChatboxPtr);
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
+    u32 *text_params = &chatbox->TextParam1;
 
-    ST32((uintptr_t)chatbox + oChatbox_TextParam1 + (slot_index << 2), value);
+    text_params[slot_index] = value;
     return caller_state;
 }
 
-/* chatbox_storeWord_8045EDC(r0 = slot index, r1 = value) -> r5 (unchanged) */
 Next chatbox_storeWord_8045EDC(void) {
     R5 = chatbox_store_word(R0, R1, R5);
     RETURN_TO_CALLER();

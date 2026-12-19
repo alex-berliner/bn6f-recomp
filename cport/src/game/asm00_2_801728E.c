@@ -5961,11 +5961,10 @@ static inline void call_applyChipAllianceEffect_8013AE4_battleObject_runPerFrame
     apply_chip_alliance_effect(battle_object);
 }
 
-/* register form: generated wrapper: battle_applyHitModifierFlags has no typed C interface yet */
-static inline void call_battle_applyHitModifierFlags_battleObject_runPerFrameUpdate_801AA48(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(battle_applyHitModifierFlags);
+void apply_hit_modifier_flags(u32 object, u32 collision);
+/* generated wrapper: battle_applyHitModifierFlags calls its typed function apply_hit_modifier_flags directly (C values, no guest registers) */
+static inline void call_battle_applyHitModifierFlags_battleObject_runPerFrameUpdate_801AA48(u32 object, u32 collision) {
+    apply_hit_modifier_flags(object, collision);
 }
 
 void apply_flatten_hit_status(u32 object);
@@ -6543,11 +6542,10 @@ static inline void call_applyChipAllianceEffect_8013AE4_battleObject_handleColli
     apply_chip_alliance_effect(battle_object);
 }
 
-/* register form: generated wrapper: battle_applyHitModifierFlags has no typed C interface yet */
-static inline void call_battle_applyHitModifierFlags(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(battle_applyHitModifierFlags);
+void apply_hit_modifier_flags(u32 object, u32 collision);
+/* generated wrapper: battle_applyHitModifierFlags calls its typed function apply_hit_modifier_flags directly (C values, no guest registers) */
+static inline void call_battle_applyHitModifierFlags(u32 object, u32 collision) {
+    apply_hit_modifier_flags(object, collision);
 }
 
 void apply_flatten_hit_status(u32 object);
@@ -7786,7 +7784,7 @@ static inline call_object_setFlag2_result_battle_applyHitModifierFlags call_obje
 #define OBJECT_FLAG2_FROM_BIT_1   0x2
 
 /* Turn the final hit modifiers of the last collision into secondary flags on the battle object. */
-static void apply_hit_modifier_flags(u32 object, u32 collision) {
+void apply_hit_modifier_flags(u32 object, u32 collision) {
     u8 modifiers = LD8(collision + oCollisionData_HitModifierFinal);
     u32 object_flags_battle_applyHitModifierFlags = call_object_getFlag_battle_applyHitModifierFlags(object);
 
@@ -9218,14 +9216,16 @@ static inline call_hideSummonsWhenBlind_80181F6_result_sub_801B750 call_hideSumm
 
 /* Hit check (801B778..801B794): true when flags2 should get bit 0 set.
  * Zeroes HP when the collision flags report a hit. */
-static bool object_damage_check(u32 obj, u32 coll) {
-    if ((LD32(coll + oCollisionData_FlagsFromCollision) & 0xC800002u) != 0) {
-        ST16(obj + oBattleObject_HP, 0);
+static bool object_damage_check(u32 obj_addr, u32 coll_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    CollisionData *coll = G(CollisionData, coll_addr);
+    if ((coll->FlagsFromCollision & 0xC800002u) != 0) {
+        obj->HP = 0;
         return true;
     }
-    if ((call_object_getFlag2_sub_801B750(obj) & 0x8000u) != 0)
+    if ((call_object_getFlag2_sub_801B750(obj_addr) & 0x8000u) != 0)
         return true;
-    return LD16(obj + oBattleObject_HP) == 0;
+    return obj->HP == 0;
 }
 
 /* Calls the action handler at code address `handler` with r1 = the table it came from. */
@@ -9247,8 +9247,8 @@ static void run_current_action(u32 table_base, u32 obj) {
 
 static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4,
                                  u32 r8, u32 r9, u32 r11, u32 r12) {
-    u32 coll = LD32(obj + oBattleObject_CollisionDataPtr);
-    u32 ai = LD32(obj + oBattleObject_AIDataPtr);
+    u32 coll = G(BattleObject, obj)->CollisionDataPtr;
+    u32 ai = G(BattleObject, obj)->AIDataPtr;
     u32 damage = LD16(coll + 0x80);
     bool set_flag2;
     u32 flags1, flags2;
@@ -9288,15 +9288,15 @@ static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4
     if ((flags2 & 1) != 0) {
         call_object_clearFlag2_sub_801B750(1, obj);
         call_object_setFlag1_sub_801B750(1u << OBJECT_FLAGS_INVULNERABLE, obj);
-        ST8(obj + oBattleObject_CurAction, 2);
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        G(BattleObject, obj)->CurAction = 2;
+        G(BattleObject, obj)->CurPhaseAndPhaseInitialized = 0;
         run_current_action(table_base, obj);
         return;
     }
 
     /* Animation selection. */
     if ((flags2 & 0xC00) != 0) {
-        ST8(obj + oBattleObject_PreventAnim, 0);
+        G(BattleObject, obj)->PreventAnim = 0;
         call_battle_runAnimHandler_sub_801B750(r2, r3, r4, obj, coll, ai, r8, r9, r11, r12);
         return;
     }
@@ -9305,7 +9305,7 @@ static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4
         return;
     }
     if ((flags2 & 0x3000) != 0) {
-        ST8(obj + oBattleObject_PreventAnim, 0);
+        G(BattleObject, obj)->PreventAnim = 0;
         call_object_stepAnim_sub_801B750(r2, r3, r4, obj, coll, ai, r8, r9, r11, r12);
         return;
     }
@@ -9321,20 +9321,19 @@ static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4
     }
 
     /* Idle path: clear PreventAnim and settle the object's action state. */
-    ST8(obj + oBattleObject_PreventAnim, 0);
+    G(BattleObject, obj)->PreventAnim = 0;
     flags2 = call_object_getFlag2_sub_801B750(obj);
     if ((flags2 & 0x100) != 0) {
         call_object_clearFlag2_sub_801B750(0x100, obj);
-        if (LD32(obj + oBattleObject_PendingStateAction) == 0)
-            ST32(obj + oBattleObject_PendingStateAction,
-                 LD32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized));
-        ST8(obj + oBattleObject_CurAction, 5);
-        ST8(obj + oBattleObject_CurPhase, 0);
-        ST8(obj + oBattleObject_MoveSubState, 0);
+        if (G(BattleObject, obj)->PendingStateAction == 0)
+            G(BattleObject, obj)->PendingStateAction = G(BattleObject, obj)->CurStateActionPhaseAndPhaseInitialized;
+        G(BattleObject, obj)->CurAction = 5;
+        G(BattleObject, obj)->CurPhase = 0;
+        G(BattleObject, obj)->MoveSubState = 0;
     } else if ((call_object_getFlag_sub_801B750(obj) & (1u << 20)) != 0) {
-        ST8(obj + oBattleObject_CurAction, 5);
+        G(BattleObject, obj)->CurAction = 5;
     } else {
-        ST8(obj + oBattleObject_MoveSubState, 0);
+        G(BattleObject, obj)->MoveSubState = 0;
     }
     run_current_action(table_base, obj);
 }

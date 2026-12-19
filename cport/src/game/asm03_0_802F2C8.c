@@ -3853,20 +3853,29 @@ Next math_pointLeftOfLineTest_80315DC(void) {
 }
 
 /* ── sub_8031600 ── */
-/* Copies the 16-bit word at *cursor into the record at dword_2011A20 (low half only),
- * advances the record's cursor past it, and sets the two bytes after the value to 0xFE. */
-static void advance_read_cursor(u32 cursor) {
-    u32 record = A_dword_2011A20;
-    u32 value = LD32(cursor);
-    ST16(record + (A_word_2011A24 - 0x2011A20), (u16)value);
-    ST32(record, cursor + 4);
-    ST8(record + (A_byte_2011A26 - 0x2011A20), 0xFE);
-    ST8(record + (A_byte_2011A27 - 0x2011A20), 0xFE);
+enum {
+    TEXT_COMMAND_SIZE = 4,
+    TEXT_PRINTER_END_BYTE = 0xFE
+};
+
+/* Queue the command operand and mark the text printer idle. */
+static void text_printer_queue_end_command(const u32 *command, u32 cursor,
+                                          u16 *operand, u32 *next_cursor,
+                                          u8 *first_marker, u8 *second_marker) {
+    u32 entry = *command;
+
+    *operand = entry;
+    *next_cursor = cursor + TEXT_COMMAND_SIZE;
+    *first_marker = TEXT_PRINTER_END_BYTE;
+    *second_marker = TEXT_PRINTER_END_BYTE;
 }
 
-/* sub_8031600(r0 = cursor) -> no results; r0, r1, r5 are clobbered */
 Next sub_8031600(void) {
-    advance_read_cursor(R0);
+    text_printer_queue_end_command(G(u32, R0), R0,
+                                   G(u16, A_word_2011A24),
+                                   G(u32, A_dword_2011A20),
+                                   G(u8, A_byte_2011A26),
+                                   G(u8, A_byte_2011A27));
     RETURN_TO_CALLER();
 }
 

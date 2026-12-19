@@ -374,7 +374,7 @@ static inline call_sound_8000808_result_sound_dispatchCueHandler_800068A call_so
 #define SOUND_CUE_HANDLER_TABLE A_off_8000704
 #define SOUND_CUE_HANDLER_ARG   (A_battle_smashFx_SetParams_814E87C + 1)
 
-static u32 dispatch_cue(u32 cueIndex, u32 r1Arg, u32 r10Value) {
+u32 dispatch_cue(u32 cueIndex, u32 r1Arg, u32 r10Value) {
     /* Table of u32 handler pointers, indexed by cue index * 4. */
     u32 handler = LD32(SOUND_CUE_HANDLER_TABLE + (cueIndex << 2));
     call_sound_8000808_sound_dispatchCueHandler_800068A(handler, r1Arg, r10Value, SOUND_CUE_HANDLER_ARG);
@@ -1973,23 +1973,24 @@ static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
 
 /* Reset the battle state pointers if the battle event flag is set or the map changed,
  * then always clear the battle event flag. */
-static void reset_battle_state_if_map_changed(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static void reset_battle_state_if_map_changed(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = toolkit->GameStatePtr;
 
     /* TestEventFlag: Z clear when the flag is set */
     bool event_flag_set_battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC = !call_TestEventFlagFromImmediate(EVENT_170C_R0, EVENT_170C_R1).z;
 
     bool map_changed =
-        LD8(game_state + oGameState_MapGroup) != LD8(game_state + oGameState_LastMapGroup) ||
-        LD8(game_state + oGameState_MapNumber) != LD8(game_state + oGameState_LastMapNumber);
+        game_state->MapGroup != game_state->LastMapGroup ||
+        game_state->MapNumber != game_state->LastMapNumber;
 
     if (event_flag_set_battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC || map_changed) {
-        ST32(game_state + oGameState_CurBattleDataPtr, 0);
+        ST32((u32)(uintptr_t)game_state + oGameState_CurBattleDataPtr, 0);
 
-        u32 battle_data = LD32(toolkit + oToolkit_S2001c04_Ptr);
-        ST32(battle_data + 0x1C, 0);
-        ST32(battle_data + 0x2C, 0);
-        ST32(battle_data + 0x28, 0);
+        S2001c04 *battle_data = toolkit->S2001c04_Ptr;
+        battle_data->Unk_1c = 0;
+        battle_data->OptCurBattleDataPtr = 0;
+        battle_data->EncounterGateFlag = 0;
     }
 
     call_ClearEventFlagFromImmediate(EVENT_170C_R0, EVENT_170C_R1);
@@ -3841,33 +3842,27 @@ Next BGScrollCB_BG3Diagonal3to2Scroll(void) {
 }
 
 /* ── BGScrollCB_BG1UpScroll ── */
-/* Scroll BG1 upward by one step: decrement the scroll counter by 4 and
- * publish the counter divided by 16 as the BG1 vertical scroll.
- * Reads the render info pointer from the global Toolkit. */
-static void scroll_bg1_up(void) {
-    u32 counter = eBGScrollCBCounters.Counter0 - 4;
-    eBGScrollCBCounters.Counter0 = counter;
+enum { BG1_UP_SCROLL_STEP = 4 };
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BGScrollY = counter >> 4;
+/* Scroll BG1 upward by a quarter pixel per update. */
+static void scroll_bg1_up(void) {
+    u32 counter = (eBGScrollCBCounters.Counter0 -= BG1_UP_SCROLL_STEP);
+    eToolkit.RenderInfoPtr->BGScrollY = counter >> 4;
 }
 
-/* BGScrollCB_BG1UpScroll: inputs r10 (Toolkit), lr; no outputs. */
 Next BGScrollCB_BG1UpScroll(void) {
     scroll_bg1_up();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG3UpScroll ── */
-/* Step the BG3 scroll counter down by 4, then publish counter / 16 as the
- * BG3 vertical scroll in the render info of the toolkit. */
-static void scroll_bg3_up(void) {
-    u32 counter_addr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
-    u32 counter = LD32(counter_addr) - 4;
-    ST32(counter_addr, counter);
+enum { BG3_UP_SCROLL_STEP = 4 };
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BG3ScrollY = counter >> 4;
+/* Advance the BG3 scroll counter and apply the vertical scroll offset. */
+static void scroll_bg3_up(void) {
+    u32 counter = eBGScrollCBCounters.Counter0 - BG3_UP_SCROLL_STEP;
+    eBGScrollCBCounters.Counter0 = counter;
+    eToolkit.RenderInfoPtr->BG3ScrollY = counter >> 4;
 }
 
 /* BGScrollCB_BG3UpScroll(r10 = toolkit) -> no register outputs */
@@ -3877,107 +3872,86 @@ Next BGScrollCB_BG3UpScroll(void) {
 }
 
 /* ── BGScrollCB_BG1DownScroll ── */
-/* Scroll BG1 downwards: advance the callback's counter by 4 each call and use
- * the counter divided by 16 as the background's Y scroll (1 pixel every 4 calls). */
-static void scroll_bg1_down(void) {
-    u32 counter = eBGScrollCBCounters.Counter0 + 4;
-    eBGScrollCBCounters.Counter0 = counter;
+enum {
+    BG1_SCROLL_STEP = 4,
+    BG1_SCROLL_FRACTION_BITS = 4
+};
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BGScrollY = counter >> 4;
+/* Scroll BG1 down one pixel every four calls. */
+static void scroll_bg1_down(void) {
+    u32 counter = (eBGScrollCBCounters.Counter0 += BG1_SCROLL_STEP);
+    eToolkit.RenderInfoPtr->BGScrollY = counter >> BG1_SCROLL_FRACTION_BITS;
 }
 
-/* BGScrollCB_BG1DownScroll(r10 = toolkit) */
 Next BGScrollCB_BG1DownScroll(void) {
     scroll_bg1_down();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG3DownScroll ── */
-/* Advance the BG3 scroll counter (4 per frame) and use it, divided by 16,
- * as BG3's vertical scroll: the background drifts one pixel every 4 frames. */
-static void scroll_bg3_down(void) {
-    u32 counter_addr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
-    u32 counter = LD32(counter_addr) + 4;
-    ST32(counter_addr, counter);
+enum { BG3_SCROLL_STEP = 4 };
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BG3ScrollY = counter >> 4;
+/* Scroll BG3 downward one pixel every four frames. */
+static void scroll_bg3_down(void) {
+    u32 counter = (eBGScrollCBCounters.Counter0 += BG3_SCROLL_STEP);
+    eToolkit.RenderInfoPtr->BG3ScrollY = counter >> 4;
 }
 
-/* BGScrollCB_BG3DownScroll: the toolkit is the global A_eToolkit */
 Next BGScrollCB_BG3DownScroll(void) {
     scroll_bg3_down();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG1SlowRightScroll ── */
-/* Scroll BG1 slowly: bump the frame counter and set the BG1 X offset to 1/16 of it,
- * so the background moves one pixel every 16 frames. */
+/* Scroll BG1 to the right by one pixel every 16 frames. */
 static void scroll_bg1_slow_right(void) {
-    u32 counter = eBGScrollCBCounters.Counter0 + 1;
-    eBGScrollCBCounters.Counter0 = counter;
-
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BGScrollXOffset = counter >> 4;
+    u32 frame_count = ++eBGScrollCBCounters.Counter0;
+    eToolkit.RenderInfoPtr->BGScrollXOffset = frame_count >> 4;
 }
 
-/* BGScrollCB_BG1SlowRightScroll(): the toolkit is always A_eToolkit */
 Next BGScrollCB_BG1SlowRightScroll(void) {
     scroll_bg1_slow_right();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG3SlowRightScroll ── */
-/* Per-frame background scroll callback: advance the scroll counter and set the
- * horizontal scroll to 1/16 of it (one pixel every 16 frames).
- * Despite the "BG3" in its name, it writes the BG2 X scroll. */
+/* Scroll BG2 to the right by one pixel every 16 frames. */
 static void scroll_background_slowly_right(void) {
-    u32 counterAddr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
-    u32 counter = LD32(counterAddr) + 1;
-    RenderInfo *renderInfo;
-
-    ST32(counterAddr, counter);
-
-    renderInfo = G(RenderInfo, eToolkit.RenderInfoPtr);
-    renderInfo->BG2ScrollX = counter >> 4;
+    u32 counter = ++eBGScrollCBCounters.Counter0;
+    eToolkit.RenderInfoPtr->BG2ScrollX = counter >> 4;
 }
 
-/* BGScrollCB_BG3SlowRightScroll(r10 = toolkit) */
 Next BGScrollCB_BG3SlowRightScroll(void) {
     scroll_background_slowly_right();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG1FastLeftScroll ── */
-/* BGScrollCB_BG1FastLeftScroll: fast leftward scroll of BG1.
- * Steps the BG1 scroll counter left by 8 units, then writes the new
- * counter divided by 16 into the render info's BG1 X scroll offset.
- * Nothing is returned and no flags are passed back. */
-static void scroll_bg1_fast_left(void) {
-    u32 counter = eBGScrollCBCounters.Counter0 - 8;
-    eBGScrollCBCounters.Counter0 = counter;
+enum {
+    BG1_FAST_LEFT_SCROLL_STEP = 8
+};
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BGScrollXOffset = counter >> 4;
+/* Scroll BG1 left by half a pixel per frame. */
+static void scroll_bg1_fast_left(void) {
+    u32 counter = eBGScrollCBCounters.Counter0 -= BG1_FAST_LEFT_SCROLL_STEP;
+    eToolkit.RenderInfoPtr->BGScrollXOffset = counter >> 4;
 }
 
-/* Entry point: the toolkit is the global A_eToolkit, so nothing is read from registers. */
 Next BGScrollCB_BG1FastLeftScroll(void) {
     scroll_bg1_fast_left();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG3FastLeftScroll ── */
-/* BG3 fast left-scroll callback: advance the shared BG scroll counter by 8 and
- * feed the top 16 bits of it into RenderInfo.Unk_18 for the BG3 layer. */
+enum { BG3_FAST_LEFT_SCROLL_STEP = 8 };
+
+/* Scroll left by half a pixel each frame. */
 static void bg3_fast_left_scroll(void) {
     u32 counter = eBGScrollCBCounters.Counter0;
-    counter -= 8;
+    counter -= BG3_FAST_LEFT_SCROLL_STEP;
     eBGScrollCBCounters.Counter0 = counter;
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BG2ScrollX = counter >> 4;
+    eToolkit.RenderInfoPtr->BG2ScrollX = counter >> 4;
 }
 
 Next BGScrollCB_BG3FastLeftScroll(void) {

@@ -2856,10 +2856,10 @@ static inline call_battle_spawnOwnedObject54_result_aiAttack_spawnTetheredAuxObj
     return (call_battle_spawnOwnedObject54_result_aiAttack_spawnTetheredAuxObject_810E81E){ R0, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_80C407C has no typed C interface yet */
-static inline void call_sub_80C407C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_80C407C);
+void set_object_extra_flag_sub_80C407C(u32 object);
+/* generated wrapper: sub_80C407C calls its typed function set_object_extra_flag_sub_80C407C directly (C values, no guest registers) */
+static inline void call_sub_80C407C(u32 object) {
+    set_object_extra_flag_sub_80C407C(object);
 }
 
 /* aiAttack_spawnTetheredAuxObject_810E81E: spawn an owned auxiliary object
@@ -11313,15 +11313,15 @@ static PanelPick_ai_pickForwardRowPanel panel_pick(u32 r0, u32 r1) {
     return pick;
 }
 
-static u32 panel_x_ai_pickForwardRowPanel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr); return obj->PanelX; }
-static u32 panel_y_ai_pickForwardRowPanel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr); return obj->PanelY; }
+static u32 panel_x_ai_pickForwardRowPanel(BattleObject *obj_addr) {
+    BattleObject *obj = obj_addr; return obj->PanelX; }
+static u32 panel_y_ai_pickForwardRowPanel(BattleObject *obj_addr) {
+    BattleObject *obj = obj_addr; return obj->PanelY; }
 static u32 alliance_of(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr); return obj->Alliance; }
 
 /* Row y + dy, with dy = +1 or -1. */
-static u32 offset_y(u32 obj, s32 dy) { return (u32)((s32)panel_y_ai_pickForwardRowPanel(obj) + dy); }
+static u32 offset_y(u32 obj, s32 dy) { return (u32)((s32)panel_y_ai_pickForwardRowPanel(G(BattleObject, obj)) + dy); }
 
 /* Flag-check parameter tables from the pointer list at off_8111624:
  * table 0 is byte_8111630; table 1 is the word at +4, byte_8111640. */
@@ -11351,20 +11351,20 @@ static PanelPick_ai_pickForwardRowPanel pick_single_forward_row(u32 obj, s32 dy)
         call_battle_pickRandomRowObjectFields_810971A_ai_pickForwardRowPanel(offset_y(obj, dy), obj);
     if (row.r0 == 0) {
         call_GetRandomRelativePanelFiltered_result found =
-            random_panel_at(obj, panel_x_ai_pickForwardRowPanel(obj), offset_y(obj, dy));
+            random_panel_at(obj, panel_x_ai_pickForwardRowPanel(G(BattleObject, obj)), offset_y(obj, dy));
         if (found.r0 != 0)
             return panel_pick(found.r0, found.r1);
     }
-    return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(obj), panel_y_ai_pickForwardRowPanel(obj), flag_table_1());
+    return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(G(BattleObject, obj)), panel_y_ai_pickForwardRowPanel(G(BattleObject, obj)), flag_table_1());
 }
 
 /* Random panel at row y + dy. If none is found (Z set), check this panel's
  * flags with table 1. */
 static PanelPick_ai_pickForwardRowPanel random_at_row_or_flags(u32 obj, s32 dy) {
     call_GetRandomRelativePanelFiltered_result found =
-        random_panel_at(obj, panel_x_ai_pickForwardRowPanel(obj), offset_y(obj, dy));
+        random_panel_at(obj, panel_x_ai_pickForwardRowPanel(G(BattleObject, obj)), offset_y(obj, dy));
     if (found.z)
-        return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(obj), panel_y_ai_pickForwardRowPanel(obj), flag_table_1());
+        return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(G(BattleObject, obj)), panel_y_ai_pickForwardRowPanel(G(BattleObject, obj)), flag_table_1());
     return panel_pick(found.r0, found.r1);
 }
 
@@ -11380,13 +11380,13 @@ static PanelPick_ai_pickForwardRowPanel pick_row_two(u32 obj) {
     if (!plusRow.z)
         return random_at_row_or_flags(obj, -1);
 
-    return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(obj), panel_y_ai_pickForwardRowPanel(obj), flag_table_0());
+    return check_flags_at(obj, panel_x_ai_pickForwardRowPanel(G(BattleObject, obj)), panel_y_ai_pickForwardRowPanel(G(BattleObject, obj)), flag_table_0());
 }
 
 /* Returns the r0/r1 pair that ai_pickForwardRowPanel leaves behind.
  * On the no-target path r0 = 0 and r1 stays as it was on entry. */
 static PanelPick_ai_pickForwardRowPanel pick_forward_row_panel(u32 obj, u32 r1Entry) {
-    u32 y = panel_y_ai_pickForwardRowPanel(obj);
+    u32 y = panel_y_ai_pickForwardRowPanel(G(BattleObject, obj));
 
     if (y == 1)
         return pick_single_forward_row(obj, +1);
@@ -17187,8 +17187,7 @@ static void call_ai_script_handler_ai_dispatchScriptStateHandler_811365A(u32 scr
 
 /* Picks the handler for the state's script id and runs it. The table holds words but is
  * indexed by the raw byte id (unscaled ldr), so the byte is used directly as the offset. */
-static void run_ai_script_handler_ai_dispatchScriptStateHandler_811365A(u32 ai_state_addr) {
-    AIState *ai_state = G(AIState, ai_state_addr);
+static void run_ai_script_handler_ai_dispatchScriptStateHandler_811365A(AIState *ai_state) {
     u32 script_id = ai_state->ScriptId;
     u32 handler = LD32(A_off_811366C + script_id);
     call_ai_script_handler_ai_dispatchScriptStateHandler_811365A(script_id, handler);
@@ -17200,7 +17199,7 @@ Next ai_dispatchScriptStateHandler_811365A(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     u32 saved_lr = LR;
-    run_ai_script_handler_ai_dispatchScriptStateHandler_811365A(R6);
+    run_ai_script_handler_ai_dispatchScriptStateHandler_811365A(G(AIState, R6));
     R4 = saved_r4;
     R6 = saved_r6;
     LR = saved_lr;
@@ -19663,43 +19662,40 @@ static u32 call_panelChooseCallback(u32 callback, u32 target_object, u32 *panel_
 }
 
 /* Clears HasMoved and exits the attack state. Returns the r1 the callee leaves. */
-static u32 exit_attack_state_ai_moveToChosenPanel(u32 object, u32 r6, u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 exit_attack_state_ai_moveToChosenPanel(u32 object, u32 r6, AIAttackVars *attack_vars) {
     attack_vars->HasMoved = 0;
-    return call_object_exitAttackState_ai_moveToChosenPanel(object, r6, attack_vars_addr).r1;
+    return call_object_exitAttackState_ai_moveToChosenPanel(object, r6, (u32)(uintptr_t)attack_vars).r1;
 }
 
 /* Returns the r1 value the original leaves: 1 on success, otherwise the exit call's r1.
  * On the failure path the adapter writes back the same r1 the wrapper already set. */
-static u32 ai_moveToChosenPanel_body(u32 object_addr, u32 r6, u32 attack_vars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
-    if (call_object_canMove_ai_moveToChosenPanel(object_addr).z)
-        return exit_attack_state_ai_moveToChosenPanel(object_addr, r6, attack_vars_addr);
+static u32 ai_moveToChosenPanel_body(BattleObject *object, u32 r6, AIAttackVars *attack_vars) {
+    if (call_object_canMove_ai_moveToChosenPanel((u32)(uintptr_t)object).z)
+        return exit_attack_state_ai_moveToChosenPanel((u32)(uintptr_t)object, r6, attack_vars);
 
     u32 target = attack_vars->TargetObjectPtr;
     u32 callback = attack_vars->PanelChooseCallback;
     u32 panel_y_ai_moveToChosenPanel;
     u32 panel_x_ai_moveToChosenPanel = call_panelChooseCallback(callback, target, &panel_y_ai_moveToChosenPanel);
     if (panel_x_ai_moveToChosenPanel == 0)
-        return exit_attack_state_ai_moveToChosenPanel(object_addr, r6, attack_vars_addr);
+        return exit_attack_state_ai_moveToChosenPanel((u32)(uintptr_t)object, r6, attack_vars);
 
     object->FuturePanelX = panel_x_ai_moveToChosenPanel;
     object->FuturePanelY = panel_y_ai_moveToChosenPanel;
-    call_object_reservePanel_ai_moveToChosenPanel(panel_x_ai_moveToChosenPanel, panel_y_ai_moveToChosenPanel, object_addr);
-    call_object_setFlag1_ai_moveToChosenPanel(OBJECT_FLAGS_CANNOT_SLIDE, object_addr);
+    call_object_reservePanel_ai_moveToChosenPanel(panel_x_ai_moveToChosenPanel, panel_y_ai_moveToChosenPanel, (u32)(uintptr_t)object);
+    call_object_setFlag1_ai_moveToChosenPanel(OBJECT_FLAGS_CANNOT_SLIDE, (u32)(uintptr_t)object);
 
     /* On odd difficulty tiers, the object takes the sub-step's animation */
     if (attack_vars->AiDifficultyTier & 1)
         object->CurAnim = attack_vars->SubStepIndex;
 
-    attack_vars->StepTimer = LD32(attack_vars_addr + oAIAttackVars_ScratchVar);
-    ST16(attack_vars_addr + oAIAttackVars_HitElement, 4);
+    attack_vars->StepTimer = LD32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar);
+    ST16((u32)(uintptr_t)attack_vars + oAIAttackVars_HitElement, 4);
     return 1;
 }
 
 Next ai_moveToChosenPanel(void) {
-    R1 = ai_moveToChosenPanel_body(R5, R6, R7);
+    R1 = ai_moveToChosenPanel_body(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

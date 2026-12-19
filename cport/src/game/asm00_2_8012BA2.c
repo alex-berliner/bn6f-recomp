@@ -12285,19 +12285,17 @@ static inline call_object_setPanelsFromCoordinates_result_battleObject_stepMoveT
 #define MOVE_COMPLETE_FLAG  (1u << 12)
 
 /* Advance the object one sub-pixel frame and refresh panel/collision state. */
-static void stepSubpixel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void stepSubpixel(BattleObject *obj) {
     s32 dx = (s8)obj->ContactPanelOffsetX;
     s32 dy = (s8)obj->ContactOffsetY;
-    ST32(obj_addr + oBattleObject_X, LD32(obj_addr + oBattleObject_X) + (SUBPIXEL_X_PER_PANEL * dx));
-    ST32(obj_addr + oBattleObject_Y, LD32(obj_addr + oBattleObject_Y) + (SUBPIXEL_Y_PER_PANEL * dy));
-    call_object_setPanelsFromCoordinates_battleObject_stepMoveToFuturePanel_8016730(obj_addr);
-    call_object_setCollisionPanelsToCurrent_battleObject_stepMoveToFuturePanel_8016730(obj_addr);
+    ST32((u32)(uintptr_t)obj + oBattleObject_X, LD32((u32)(uintptr_t)obj + oBattleObject_X) + (SUBPIXEL_X_PER_PANEL * dx));
+    ST32((u32)(uintptr_t)obj + oBattleObject_Y, LD32((u32)(uintptr_t)obj + oBattleObject_Y) + (SUBPIXEL_Y_PER_PANEL * dy));
+    call_object_setPanelsFromCoordinates_battleObject_stepMoveToFuturePanel_8016730((u32)(uintptr_t)obj);
+    call_object_setCollisionPanelsToCurrent_battleObject_stepMoveToFuturePanel_8016730((u32)(uintptr_t)obj);
 }
 
 /* Finalize the move: compute direction, reset AI/contact, clear the move-complete flag. */
-static void finishMove(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void finishMove(BattleObject *obj) {
     s32 dx = (s8)obj->ContactPanelOffsetX;
     s32 dy = (s8)obj->ContactOffsetY;
     u8 alliance = obj->Alliance;
@@ -12305,9 +12303,9 @@ static void finishMove(u32 obj_addr) {
 
     G(CollisionData, obj->CollisionDataPtr)->Direction = dir;
     obj->AIType = 0;
-    call_object_clearFlag_battleObject_stepMoveToFuturePanel_8016730(MOVE_COMPLETE_FLAG, obj_addr);
+    call_object_clearFlag_battleObject_stepMoveToFuturePanel_8016730(MOVE_COMPLETE_FLAG, (u32)(uintptr_t)obj);
     obj->ContactState = 0;
-    call_object_setCollisionPanelsToCurrent_battleObject_stepMoveToFuturePanel_8016730(obj_addr);
+    call_object_setCollisionPanelsToCurrent_battleObject_stepMoveToFuturePanel_8016730((u32)(uintptr_t)obj);
 }
 
 /* Decrement the shift counter and try to reserve the next panel.
@@ -12348,7 +12346,7 @@ static void stepMoveToFuturePanel(u32 obj) {
 
     /* Still walking: advance sub-pixels and refresh. */
     if ((s32)timer > 0) {
-        stepSubpixel(obj);
+        stepSubpixel(G(BattleObject, obj));
         return;
     }
 
@@ -12402,7 +12400,7 @@ static void stepMoveToFuturePanel(u32 obj) {
     if (goShift) {
         if (attemptShiftPanel(&obj))
             return;
-        finishMove(obj);
+        finishMove(G(BattleObject, obj));
         return;
     }
 
@@ -12412,7 +12410,7 @@ static void stepMoveToFuturePanel(u32 obj) {
     if (contactState == 3) {
         /* Already in contact: freeze AI, then finalize. */
         G(AIData, G(BattleObject, obj)->AIDataPtr)->CollisionFreezeTimer = CONTACT_FREEZE;
-        finishMove(obj);
+        finishMove(G(BattleObject, obj));
         return;
     }
 
@@ -12437,9 +12435,9 @@ static void stepMoveToFuturePanel(u32 obj) {
         if (attemptShiftPanel(&obj))
             return;
         /* Shift failed (counter exhausted or panel invalid): finalize. */
-        finishMove(obj);
+        finishMove(G(BattleObject, obj));
     } else {
-        finishMove(obj);
+        finishMove(G(BattleObject, obj));
     }
 }
 

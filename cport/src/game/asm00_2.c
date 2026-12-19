@@ -5006,14 +5006,13 @@ typedef struct {
  * Known difference: on the two exits taken after the "cmp r0, #0xFF" test, the
  * original leaves C/V from that compare. This port leaves them from the navi call,
  * since a flag-setting macro cannot be applied on those paths only. */
-static StealChipRegs steal_chip_from_enemy_navi(u32 chip_index, u32 self_obj_addr,
+static StealChipRegs steal_chip_from_enemy_navi(u32 chip_index, BattleObject *self_obj,
                                                 u32 entry_r2, u32 entry_r3,
                                                 u32 entry_r4, u32 entry_r6,
                                                 u32 entry_r7)
 {
-    BattleObject *self_obj = G(BattleObject, self_obj_addr);
     /* Defaults for every early exit: r0 = 0, everything else as the original leaves it. */
-    StealChipRegs out = { 0, 0, entry_r2, entry_r3, entry_r4, self_obj_addr, entry_r6, entry_r7 };
+    StealChipRegs out = { 0, 0, entry_r2, entry_r3, entry_r4, (u32)(uintptr_t)self_obj, entry_r6, entry_r7 };
 
     u32 effects = call_GetBattleEffects_battleObject_stealChipFromEnemyNavi_8010740();
     out.r1 = BATTLE_EFFECT_CHIP_STEAL;
@@ -5073,7 +5072,7 @@ static StealChipRegs steal_chip_from_enemy_navi(u32 chip_index, u32 self_obj_add
 /* battleObject_stealChipFromEnemyNavi_8010740(r0 = chip index, r5 = self object,
  * with the caller's r2..r4, r6, r7 preserved) -> r0 = 1 if a chip was stolen, else 0 */
 Next battleObject_stealChipFromEnemyNavi_8010740(void) {
-    StealChipRegs regs = steal_chip_from_enemy_navi(R0, R5, R2, R3, R4, R6, R7);
+    StealChipRegs regs = steal_chip_from_enemy_navi(R0, G(BattleObject, R5), R2, R3, R4, R6, R7);
     R0 = regs.r0, R1 = regs.r1, R2 = regs.r2, R3 = regs.r3,
     R4 = regs.r4, R5 = regs.r5, R6 = regs.r6, R7 = regs.r7;
     RETURN_TO_CALLER();

@@ -85,16 +85,15 @@ Next menu_dispatchStateHandler(void) {
 }
 
 /* ── menu_lookupStateTableEntry_81322B8 ── */
-/* Reads the byte at offset 0x12 of the object in r5 and uses it as an index
- * into the 4-byte table at byte_81322C4. Returns the table entry. */
-static u32 lookup_table_by_object_index(u32 object) {
-    u32 index = LD8(object + 0x12);
-    return byte_81322C4[index];
+enum { MENU_STATE_INDEX_OFFSET = 0x12 };
+
+static u32 lookup_menu_state_entry(const u8 *menu) {
+    u8 stateIndex = menu[MENU_STATE_INDEX_OFFSET];
+    return byte_81322C4[stateIndex];
 }
 
-/* menu_lookupStateTableEntry_81322B8(r5 = object) -> r0 = table entry, r1 = table address */
 Next menu_lookupStateTableEntry_81322B8(void) {
-    R0 = lookup_table_by_object_index(R5);
+    R0 = lookup_menu_state_entry(G(u8, R5));
     R1 = A_byte_81322C4;
     RETURN_TO_CALLER();
 }
@@ -128,27 +127,24 @@ Next menu_lookupStateTableByte_81322C8(void) {
 }
 
 /* ── menu_lookupSubIndexTableByte_81322D8 ── */
-/* Table lookup: the entry selected by the object's sub-index byte, plus the table address.
- * The original leaves the table address in the second output, so both are returned. */
 typedef struct {
-    u32 entry;          /* table entry selected by the object's sub-index byte */
-    u32 table_address;  /* address of the 4-entry constant table */
+    u32 entry;
+    u32 table_address;
 } TableLookupResult;
 
-static TableLookupResult lookup_table_byte_sub_81322D8(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static TableLookupResult lookup_table_byte_sub_81322D8(
+    const BattleObject *object, const u8 *table) {
+    u8 sub_index = object->PanelX;
     TableLookupResult result;
-    /* The sub-index byte at the object's +0x12 is taken to be its panel X (table index).
-     * The object's struct is inferred from the summary, not confirmed by the part. */
-    u32 sub_index = object->PanelX;
-    result.table_address = A_byte_81322E4;                  /* table base address */
-    result.entry = LD8(result.table_address + sub_index);   /* unsigned byte load */
+
+    result.entry = table[sub_index];
+    result.table_address = A_byte_81322E4;
     return result;
 }
 
-/* menu_lookupSubIndexTableByte_81322D8(object) -> entry = table entry, table_address = table address */
 Next menu_lookupSubIndexTableByte_81322D8(void) {
-    TableLookupResult result = lookup_table_byte_sub_81322D8(R5);
+    TableLookupResult result = lookup_table_byte_sub_81322D8(
+        G(BattleObject, R5), G(u8, A_byte_81322E4));
     R0 = result.entry;
     R1 = result.table_address;
     RETURN_TO_CALLER();

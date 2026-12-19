@@ -254,18 +254,17 @@ Next sub_8083C3C(void) {
 }
 
 /* ── cutsceneNavi_setScenarioState5A_8083D34 ── */
-/* Set byte 6 of the structure pointed to by scenarioStateBlockPtr_8083C38 to 0x5A.
- * Returns 0, the value the caller's N/Z flags are based on. */
-static u32 sub_8083D34_set_byte(void) {
-    u32 state = scenarioStateBlockPtr_8083C38;
+enum {
+    NAVI_CUTSCENE_GAME_PROGRESS = 0x5A
+};
 
-    ST8(state + 6, 0x5A);
+static u32 set_cutscene_scenario_progress(GameState *state) {
+    state->GameProgress = NAVI_CUTSCENE_GAME_PROGRESS;
     return 0;
 }
 
-/* cutsceneNavi_setScenarioState5A_8083D34() -> Z set, N clear; r5 unchanged */
 Next cutsceneNavi_setScenarioState5A_8083D34(void) {
-    u32 result = sub_8083D34_set_byte();
+    u32 result = set_cutscene_scenario_progress(G(GameState, scenarioStateBlockPtr_8083C38));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -1570,31 +1569,29 @@ Next dead_8086B7C(void) {
 }
 
 /* ── cutscene_setStateBlockValueThree_8086C08 ── */
-#define UNK_2011A90_STATE_BYTE  0x7   /* byte_2011A97 - unk_2011A90 */
-#define UNK_2011A90_STATE_3     3
+#define UNK_2011A90_STATE_BYTE 0x7
+#define UNK_2011A90_STATE_3    3
 
 typedef struct {
-    u32 state;  /* value stored (left in r1) */
-    u32 base;   /* struct base address (left in r3) */
+    u32 state;
+    u32 base;
 } SetStateResult;
 
-/* Set the state byte of the unk_2011A90 block to 3.
- * The original leaves the stored value in r1 and the block address in r3,
- * and sets the flags from "mov r0, #0" (Z set, N clear). */
+/* Set the cutscene state block to state 3. */
 static SetStateResult set_unk_2011A90_state_3(void) {
     SetStateResult result;
-    result.base  = A_unk_2011A90;
+    result.base = A_unk_2011A90;
     result.state = UNK_2011A90_STATE_3;
-    ST8(result.base + UNK_2011A90_STATE_BYTE, result.state);
+    ((u8 *)&unk_2011A90)[UNK_2011A90_STATE_BYTE] = result.state;
     return result;
 }
 
-/* cutscene_setStateBlockValueThree_8086C08() -> r1 = 3, r3 = unk_2011A90, flags from 0 */
 Next cutscene_setStateBlockValueThree_8086C08(void) {
     SetStateResult result = set_unk_2011A90_state_3();
     R1 = result.state;
     R3 = result.base;
-    SET_FLAGS_NZ(0);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

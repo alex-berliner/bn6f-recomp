@@ -3872,6 +3872,123 @@ Next ow_cybercrowSetCrowRecordState(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8143314 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; bool z, n, c, v; } call_crow_decrementCounter_result;
+/* register form: generated wrapper: crow_decrementCounter has no typed C interface yet */
+static inline call_crow_decrementCounter_result call_crow_decrementCounter(void) {
+    GUEST_CALL(crow_decrementCounter);
+    return (call_crow_decrementCounter_result){ R0, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_sub_814343A_result_sub_8143314;
+/* register form: generated wrapper: sub_814343A has no typed C interface yet */
+static inline call_sub_814343A_result_sub_8143314 call_sub_814343A_sub_8143314(void) {
+    GUEST_CALL(sub_814343A);
+    return (call_sub_814343A_result_sub_8143314){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetRNG_result_sub_8143314;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result_sub_8143314 call_GetRNG_sub_8143314(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result_sub_8143314){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r4, r5, r7; } call_init_setRandomTimer_result;
+/* register form: generated wrapper: init_setRandomTimer has no typed C interface yet */
+static inline call_init_setRandomTimer_result call_init_setRandomTimer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(init_setRandomTimer);
+    return (call_init_setRandomTimer_result){ R4, R5, R7 };
+}
+
+typedef struct { u32 r4, r5, r7; } call_ow_cybercrowRearmRandomCountdown_8143220_result;
+/* register form: generated wrapper: ow_cybercrowRearmRandomCountdown_8143220 has no typed C interface yet */
+static inline call_ow_cybercrowRearmRandomCountdown_8143220_result call_ow_cybercrowRearmRandomCountdown_8143220(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ow_cybercrowRearmRandomCountdown_8143220);
+    return (call_ow_cybercrowRearmRandomCountdown_8143220_result){ R4, R5, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SpawnOverworldMapObject_result_sub_8143314;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_sub_8143314 call_SpawnOverworldMapObject_sub_8143314(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_sub_8143314){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    CYBERCROW_SLOT_COUNT = 6,
+    CYBERCROW_SLOT_SIZE = 0x14,
+    CYBERCROW_MAP_OBJECT = 0x18
+};
+
+/* Try to spawn one cybercrow when the shared countdown expires. */
+static u32 try_spawn_cybercrow(void) {
+    /* register form: The counter wrapper omits the incoming slot pointer.
+     * The spawn wrapper also inherits overflow from the Y subtraction,
+     * and the full-pool path must replace the callee's flags. */
+    R5 = A_byte_2000D20;
+    call_crow_decrementCounter_result counter = call_crow_decrementCounter();
+    if (!counter.z)
+        return counter.r0;
+
+    call_sub_814343A_sub_8143314();
+    u32 slot = A_byte_2000D20;
+    u32 active = 0;
+
+    for (u32 index = 0; index < CYBERCROW_SLOT_COUNT; ++index, slot += CYBERCROW_SLOT_SIZE) {
+        active = LD8(slot);
+        if (active)
+            continue;
+
+        /* Reserve the first free slot and initialize its timers. */
+        ST8(slot, 1);
+        ST8(slot + 1, 0);
+        u32 seed = call_GetRNG_sub_8143314().r0;
+        ST16(slot + 4, seed);
+
+        R4 = index;
+        R5 = slot;
+        call_init_setRandomTimer(index);
+        call_ow_cybercrowRearmRandomCountdown_8143220(index);
+
+        /* Choose one of sixteen directions around the player. */
+        u32 angleOffset = (call_GetRNG_sub_8143314().r0 & 0xF0) * 2;
+        u32 dx = (u32)LDS16(A_math_cosTable + angleOffset) << 16;
+        u32 dy = (u32)LDS16(A_math_sinTable + angleOffset) << 16;
+
+        u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+        u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+        ST32(slot + 8, LD32(player + 0x1C) - dx);
+        u32 playerY = LD32(player + 0x20);
+        ST32(slot + 0xC, playerY - dy);
+
+        SET_FLAGS_CMP(playerY, dy);
+        return call_SpawnOverworldMapObject_sub_8143314(CYBERCROW_MAP_OBJECT, 0, 0, 0, index).r0;
+    }
+
+    /* All six slots are occupied. Leave the final loop comparison intact. */
+    SET_FLAGS_CMP(CYBERCROW_SLOT_COUNT, CYBERCROW_SLOT_COUNT);
+    return active;
+}
+
+Next sub_8143314(void) {
+    u32 saved4 = R4, saved5 = R5, saved7 = R7, returnAddress = LR;
+    R0 = try_spawn_cybercrow();
+    R4 = saved4;
+    R5 = saved5;
+    R7 = saved7;
+    LR = returnAddress;
+    RETURN_TO_CALLER();
+}
+
 /* ── e_initMinigameEffectSlot2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 scratchA, scratchB, preservedA, preservedB, preservedC; } call_initMinigameEffect_8003a64_result_e_initMinigameEffectSlot2;

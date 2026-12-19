@@ -926,9 +926,8 @@ typedef struct {
  * given panel and element and the parent's alliance/facing, and the byte at
  * `spawnedFlagPtr` is set to 1. Nothing is written if the spawn fails. */
 static LinkedSpawnResult_sub_80B84EC spawn_linked_object_sub_80B84EC(u32 panelX, u32 panelY, u32 element,
-                                             u32 z, u32 params, u32 parent_addr,
+                                             u32 z, u32 params, BattleObject *parent,
                                              u32 damage, u32 spawnedFlagPtr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
     LinkedSpawnResult_sub_80B84EC result;
     /* the spawn's x, y, z are this function's r1, r2, r3 */
     u32 object = call_object_spawnType1_sub_80B84EC(1, panelY, element, z, params).r5;
@@ -937,7 +936,7 @@ static LinkedSpawnResult_sub_80B84EC spawn_linked_object_sub_80B84EC(u32 panelX,
     result.r1 = panelX;
     result.panelY = panelY;
     result.element = element;
-    result.parent = parent_addr;
+    result.parent = (u32)(uintptr_t)parent;
     result.spawned = 0;
 
     if (object != 0) {
@@ -945,7 +944,7 @@ static LinkedSpawnResult_sub_80B84EC spawn_linked_object_sub_80B84EC(u32 panelX,
         G(BattleObject, object)->PanelY = panelY;
         G(BattleObject, object)->Element = element;
         G(BattleObject, object)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
-        G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = damage;
         ST32(object + (oBattleObject_ExtraVars + 4), spawnedFlagPtr);
         ST8(spawnedFlagPtr, 1);
@@ -960,7 +959,7 @@ static LinkedSpawnResult_sub_80B84EC spawn_linked_object_sub_80B84EC(u32 panelX,
  *             r5 = parent object, r6 = damage, r7 = spawned-flag pointer)
  *             -> r0 = new object or 0 */
 Next battleObject_spawnLinkedType1Child_80B84EC(void) {
-    LinkedSpawnResult_sub_80B84EC result = spawn_linked_object_sub_80B84EC(R0, R1, R2, R3, R4, R5, R6, R7);
+    LinkedSpawnResult_sub_80B84EC result = spawn_linked_object_sub_80B84EC(R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7);
     R0 = result.object;
     R1 = result.r1;
     R2 = result.panelY;
@@ -10216,8 +10215,7 @@ static inline call_sub_80D0996_result call_sub_80D0996(u32 r0, u32 r1, u32 r2, u
 /* Check rows 1..3 of one panel column. On each panel that passes the owner's
  * alliance-specific panel check, call sub_80D0996 for the related object.
  * r2, r3 and r7 are left as the last callee left them. */
-static void spawn_on_matching_panels_in_column(u32 object_addr, u32 panelX) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void spawn_on_matching_panels_in_column(BattleObject *object, u32 panelX) {
     s32 panelY;
 
     for (panelY = 1; panelY <= 3; panelY++) {
@@ -10241,7 +10239,7 @@ static void spawn_on_matching_panels_in_column(u32 object_addr, u32 panelX) {
 /* battleObject_spawnOnMatchingPanels_80BA238(r0 = panel X, r5 = battle object); r4, r5 and r6 are preserved */
 Next battleObject_spawnOnMatchingPanels_80BA238(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-    spawn_on_matching_panels_in_column(R5, R0);
+    spawn_on_matching_panels_in_column(G(BattleObject, R5), R0);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -15515,11 +15513,10 @@ static inline call_battle_spawnShortEffectTimer6_result call_battle_spawnShortEf
 /* Spawn four short effects at the corners of a rectangle that starts on the
  * object's stored target panel and extends toward the side it is facing.
  * The caller's r4 is handed back unchanged. */
-static u32 spawn_panel_corner_effects(u32 obj_addr, u32 caller_r4) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 direction = call_object_getFrontDirection_sub_80BB23E(obj_addr).r0;
-    u32 panelX = LD32(obj_addr + (oBattleObject_ExtraVars + 0x14));
-    u32 panelY = LD32(obj_addr + (oBattleObject_ExtraVars + 0x18));
+static u32 spawn_panel_corner_effects(BattleObject *obj, u32 caller_r4) {
+    u32 direction = call_object_getFrontDirection_sub_80BB23E((u32)(uintptr_t)obj).r0;
+    u32 panelX = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0x14));
+    u32 panelY = LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 0x18));
     call_object_getCoordinatesForPanels_result_sub_80BB23E coords =
         call_object_getCoordinatesForPanels_sub_80BB23E(panelX, panelY);
 
@@ -15545,7 +15542,7 @@ static u32 spawn_panel_corner_effects(u32 obj_addr, u32 caller_r4) {
 
 /* battleObject_spawnPanelRectCornerEffects_80BB23E(r5 = battle object) */
 Next battleObject_spawnPanelRectCornerEffects_80BB23E(void) {
-    R4 = spawn_panel_corner_effects(R5, R4);
+    R4 = spawn_panel_corner_effects(G(BattleObject, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -40160,8 +40157,7 @@ static FlagCompare_sub_80C1182 compare_with_carry_overflow(bool carry, bool over
 /* Once the related object's HP reaches 0, spawn the linked object, start a
  * 0x20 timer and switch to action 8.
  * Returns the related object's HP while it is still alive, else 0. */
-static LinkedSpawnResult_sub_80C1182 spawn_after_related_defeated(u32 r1, u32 r2, u32 r3, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static LinkedSpawnResult_sub_80C1182 spawn_after_related_defeated(u32 r1, u32 r2, u32 r3, BattleObject *object) {
     LinkedSpawnResult_sub_80C1182 result;
     BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
     u32 relatedHp = related->HP;
@@ -40174,7 +40170,7 @@ static LinkedSpawnResult_sub_80C1182 spawn_after_related_defeated(u32 r1, u32 r2
 
     AIData *aiData = G(AIData, object->AIDataPtr);
     call_battle_spawnLinkedObject_80E1A6A_result_sub_80C1182 spawn =
-        call_battle_spawnLinkedObject_80E1A6A_sub_80C1182(r1, r2, r3, 0x10000, object_addr, (uintptr_t)aiData + 0x74);
+        call_battle_spawnLinkedObject_80E1A6A_sub_80C1182(r1, r2, r3, 0x10000, (u32)(uintptr_t)object, (uintptr_t)aiData + 0x74);
 
     ST16(spawn.r5 + oBattleObject_Timer, BATTLE_OBJECT_TIMER_SPAWN_DELAY);
     ST8(spawn.r5 + oBattleObject_CurAction, CUR_ACTION_DELAY_WAIT);
@@ -40187,7 +40183,7 @@ static LinkedSpawnResult_sub_80C1182 spawn_after_related_defeated(u32 r1, u32 r2
 /* battleObject_spawnOnRelatedDefeat_80C1182(r1, r2, r3 = spawn arguments, r5 = battle object) -> r0, c, v */
 Next battleObject_spawnOnRelatedDefeat_80C1182(void) {
     u32 savedR4 = R4, savedR7 = R7; /* the spawn call uses r4/r7 for its arguments */
-    LinkedSpawnResult_sub_80C1182 result = spawn_after_related_defeated(R1, R2, R3, R5);
+    LinkedSpawnResult_sub_80C1182 result = spawn_after_related_defeated(R1, R2, R3, G(BattleObject, R5));
     R4 = savedR4;
     R7 = savedR7;
     R0 = result.r0;
@@ -48439,15 +48435,14 @@ typedef struct {
 /* Advance the object's future panel by step `step` of the movement pattern
  * (byte_80C2F20: signed {dx, dy} pairs, dx relative to the facing direction),
  * then check the new panel. The flags are those of the last panel check. */
-static PanelStepRegs step_future_panel(u32 step, u32 object_addr, u32 scratch) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PanelStepRegs step_future_panel(u32 step, BattleObject *object, u32 scratch) {
     /* Odd/even step, mirrored by the object's side and direction flip */
     u32 side = (step & 1)
              ^ object->Alliance
              ^ object->DirectionFlip;
     ST8(scratch + 0xC, side);
 
-    u32 front = call_object_getFrontDirection_sub_80C2EC4(object_addr).r0;
+    u32 front = call_object_getFrontDirection_sub_80C2EC4((u32)(uintptr_t)object).r0;
 
     u32 offset = A_byte_80C2F20 + step * 2;
     u32 dx = LDS8(offset) * front;
@@ -48481,7 +48476,7 @@ static PanelStepRegs step_future_panel(u32 step, u32 object_addr, u32 scratch) {
 
 /* battleObject_stepFuturePanel_80C2EC4(r0 = step index, r5 = battle object, r7 = scratch area) -> r1-r3, nz c v */
 Next battleObject_stepFuturePanel_80C2EC4(void) {
-    PanelStepRegs regs = step_future_panel(R0, R5, R7);
+    PanelStepRegs regs = step_future_panel(R0, G(BattleObject, R5), R7);
     R1 = regs.r1;
     R2 = regs.r2;
     R3 = regs.r3;
@@ -51003,8 +50998,7 @@ typedef struct {
  * the spawn is the new object's damage word, and r7 is a pointer to a byte that is
  * set to 1 once the object exists (the object also keeps that pointer). */
 static SpawnType1x50Result spawn_type1_object_50(u32 panelX, u32 panelY, u32 element,
-                                                 u32 spawnZ, u32 spawnParams, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                                 u32 spawnZ, u32 spawnParams, BattleObject *parent) {
     SpawnType1x50Result result;
 
     /* The spawn takes its x/y/z from the incoming r1/r2/r3 */
@@ -51016,7 +51010,7 @@ static SpawnType1x50Result spawn_type1_object_50(u32 panelX, u32 panelY, u32 ele
     result.r1 = panelX;
     result.panelY = panelY;
     result.element = element;
-    result.parent = parent_addr;
+    result.parent = (u32)(uintptr_t)parent;
     result.spawned = 0;
     if (object == 0)
         return result;
@@ -51037,7 +51031,7 @@ static SpawnType1x50Result spawn_type1_object_50(u32 panelX, u32 panelY, u32 ele
 /* battleObject_spawnType1Child50_80C3E98(r0 = panel X, r1 = panel Y, r2 = element, r3 = z, r4 = params,
  *             r5 = parent object, r6 = damage, r7 = flag byte pointer) -> r0 = object */
 Next battleObject_spawnType1Child50_80C3E98(void) {
-    SpawnType1x50Result result = spawn_type1_object_50(R0, R1, R2, R3, R4, R5);
+    SpawnType1x50Result result = spawn_type1_object_50(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = result.object;
     R1 = result.r1;
     R2 = result.panelY;
@@ -51581,7 +51575,7 @@ Next battle_ResetObjectTimerTo8_80C4072(void) {
 
 /* ── sub_80C407C ── */
 /* Raise the flag at ExtraVars+0x10 of a battle object, if there is an object (non-null). */
-static void set_object_extra_flag_sub_80C407C(u32 object) {
+void set_object_extra_flag_sub_80C407C(u32 object) {
     if (object != 0)
         ST32(object + (oBattleObject_ExtraVars + 0x10), 1);
 }
@@ -53154,19 +53148,17 @@ Next battle_setObjectStateActionPhase8(void) {
 }
 
 /* ── battle_objectInvalidateAnimCopy ── */
-/* Mark a battle object's cached animation copy as invalid (0xFF).
- * A null object pointer is ignored. Returns 0xFF if the cache was
- * invalidated, else r1 unchanged (the original leaves r1 alone). */
-static u32 invalidate_anim_copy(u32 object, u32 r1_in) {
-    if (object == 0)
-        return r1_in;
-    ST8(object + oBattleObject_CurAnimCopy, 0xFF);
-    return 0xFF;
+/* Invalidate the cached animation so it will be copied again. */
+static u32 invalidate_anim_copy(BattleObject *obj, u32 previous_result) {
+    if (obj == NULL)
+        return previous_result;
+
+    obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
+    return BATTLE_OBJ_ANIM_NONE;
 }
 
-/* battle_objectInvalidateAnimCopy(r0 = object, r1 = passthrough) -> r1 */
 Next battle_objectInvalidateAnimCopy(void) {
-    R1 = invalidate_anim_copy(R0, R1);
+    R1 = invalidate_anim_copy(G(BattleObject, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -55684,10 +55676,9 @@ static inline call_battle_object_stepLifetimeDestroyOnHit_80C532E_result call_ba
  * its collision data, then run the first update step. The object is freed instead if
  * its panel is invalid or no collision data could be created.
  * The final r5/r8 are whatever the last callee leaves in those registers. */
-static void init_chained_collision(u32 obj_addr, u32 r8) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    if (call_object_isCurrentPanelValid_battleObject_stepInitializeChainedCollision_80C52D0(obj_addr).r0 == 0) {
-        call_object_freeMemory_battleObject_stepInitializeChainedCollision_80C52D0(obj_addr);
+static void init_chained_collision(BattleObject *obj, u32 r8) {
+    if (call_object_isCurrentPanelValid_battleObject_stepInitializeChainedCollision_80C52D0((u32)(uintptr_t)obj).r0 == 0) {
+        call_object_freeMemory_battleObject_stepInitializeChainedCollision_80C52D0((u32)(uintptr_t)obj);
         return;
     }
 
@@ -55696,39 +55687,39 @@ static void init_chained_collision(u32 obj_addr, u32 r8) {
     u32 panel_y = obj->PanelY;
     call_object_getCoordinatesForPanels_result_battleObject_stepInitializeChainedCollision_80C52D0 pos =
         call_object_getCoordinatesForPanels_battleObject_stepInitializeChainedCollision_80C52D0(panel_x, panel_y);
-    ST32(obj_addr + oBattleObject_X, pos.r0);
-    ST32(obj_addr + oBattleObject_Y, pos.r1);
+    ST32((u32)(uintptr_t)obj + oBattleObject_X, pos.r0);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Y, pos.r1);
 
-    u32 collision = call_object_createCollisionData_battleObject_stepInitializeChainedCollision_80C52D0(obj_addr).r0;
+    u32 collision = call_object_createCollisionData_battleObject_stepInitializeChainedCollision_80C52D0((u32)(uintptr_t)obj).r0;
     if (collision == 0) {
-        call_object_freeMemory_battleObject_stepInitializeChainedCollision_80C52D0(obj_addr);
+        call_object_freeMemory_battleObject_stepInitializeChainedCollision_80C52D0((u32)(uintptr_t)obj);
         return;
     }
 
     /* configure the collision from the object's spawn parameters */
     u32 param4 = obj->Param4;
     u32 param3 = obj->Param3;
-    u32 extra0 = LD32(obj_addr + oBattleObject_ExtraVars);
-    call_object_setupCollisionData_battleObject_stepInitializeChainedCollision_80C52D0(collision, param4, param3, extra0, obj_addr);
+    u32 extra0 = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
+    call_object_setupCollisionData_battleObject_stepInitializeChainedCollision_80C52D0(collision, param4, param3, extra0, (u32)(uintptr_t)obj);
 
     u32 region = obj->Param1;
     G(CollisionData, collision)->Region = region;
-    call_object_setCollisionHitEffect_battleObject_stepInitializeChainedCollision_80C52D0(obj->Param2, obj_addr);
+    call_object_setCollisionHitEffect_battleObject_stepInitializeChainedCollision_80C52D0(obj->Param2, (u32)(uintptr_t)obj);
 
-    u32 status_effect = LD32(obj_addr + oBattleObject_ExtraVars + 4);
+    u32 status_effect = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 4);
     if (status_effect != 0)
-        call_object_setCollisionStatusEffect1_battleObject_stepInitializeChainedCollision_80C52D0(status_effect, obj_addr);
+        call_object_setCollisionStatusEffect1_battleObject_stepInitializeChainedCollision_80C52D0(status_effect, (u32)(uintptr_t)obj);
 
     /* r1 still holds the region when presenting, unless the packed param call replaces it */
     u32 present_r1 = region;
-    u32 packed_param = LD32(obj_addr + oBattleObject_ExtraVars + 8);
+    u32 packed_param = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 8);
     if (packed_param != 0) {
-        u32 packed_arg = LD32(obj_addr + oBattleObject_ExtraVars + 0xC);
-        present_r1 = call_battle_collisionSetPackedParam_battleObject_stepInitializeChainedCollision_80C52D0(packed_param, packed_arg, obj_addr).r1;
+        u32 packed_arg = LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 0xC);
+        present_r1 = call_battle_collisionSetPackedParam_battleObject_stepInitializeChainedCollision_80C52D0(packed_param, packed_arg, (u32)(uintptr_t)obj).r1;
     }
 
     call_object_presentCollisionData_result_battleObject_stepInitializeChainedCollision_80C52D0 presented =
-        call_object_presentCollisionData_battleObject_stepInitializeChainedCollision_80C52D0(present_r1, obj_addr, r8);
+        call_object_presentCollisionData_battleObject_stepInitializeChainedCollision_80C52D0(present_r1, (u32)(uintptr_t)obj, r8);
 
     /* switch to the update state and run its first step right away */
     ST32(presented.r5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
@@ -55738,7 +55729,7 @@ static void init_chained_collision(u32 obj_addr, u32 r8) {
 
 /* battleObject_stepInitializeChainedCollision_80C52D0(r5 = battle object, r8) -> r5, r8 */
 Next battleObject_stepInitializeChainedCollision_80C52D0(void) {
-    init_chained_collision(R5, R8);
+    init_chained_collision(G(BattleObject, R5), R8);
     RETURN_TO_CALLER();
 }
 

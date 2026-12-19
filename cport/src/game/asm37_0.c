@@ -186,6 +186,25 @@ Next copy_reverse7x7Grid(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_813B830 ── */
+/* Rotate a 7x7 grid 90 degrees counterclockwise. */
+static void rotate_grid_counterclockwise(u32 dest, u32 src) {
+    enum { GRID_SIZE_sub_813B830 = 7 };
+
+    for (u32 col = 0; col < GRID_SIZE_sub_813B830; col++) {
+        for (s32 row = GRID_SIZE_sub_813B830 - 1; row >= 0; row--) {
+            u8 cell = LD8(src);
+            ST8(dest + row * GRID_SIZE_sub_813B830 + col, cell);
+            src++;
+        }
+    }
+}
+
+Next sub_813B830(void) {
+    rotate_grid_counterclockwise(R4, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── storeWorkByte_813B920 ── */
 /* Store a byte into the work buffer at 0x20096D8.
  * The adapter leaves the buffer address in the scratch register, as the original does. */
@@ -2388,7 +2407,7 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom2 call_SetCu
 
 /* Raises NCP custom slot 2 by 2, capped at 8.
  * The Get/Set wrappers leave r0-r3, flags and lr as the callees do, so this writes nothing back. */
-static void navicust_NCP_Custom2_update(void) {
+void navicust_NCP_Custom2_update(void) {
     u32 current = call_GetCurPETNaviStatsByte_navicust_NCP_Custom2(0, 0xA).r0;
     u32 next = current + 2;
     if ((s32)next > 8)
@@ -3225,11 +3244,10 @@ static inline void call_navicust_NCP_MegFldr2(void) {
     apply_megfldr2();
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_navicust_NCP_Custom2_result;
-/* register form: generated wrapper: navicust_NCP_Custom2 has no typed C interface yet */
-static inline call_navicust_NCP_Custom2_result call_navicust_NCP_Custom2(void) {
-    GUEST_CALL(navicust_NCP_Custom2);
-    return (call_navicust_NCP_Custom2_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void navicust_NCP_Custom2_update(void);
+/* generated wrapper: navicust_NCP_Custom2 calls its typed function navicust_NCP_Custom2_update directly (C values, no guest registers) */
+static inline void call_navicust_NCP_Custom2(void) {
+    navicust_NCP_Custom2_update();
 }
 
 /* NaviCust program "FldrPak2": a bundle that applies the MegaFolder 2 effect,
@@ -3679,23 +3697,23 @@ Next navicust_NCP_HPPlus100(void) {
 #define HP_PLUS_200_BONUS 200
 
 typedef struct {
-    u32 bonusAddr;  /* address of the HP bonus counter */
-    u32 oldBonus;   /* counter value before this program was applied */
+    u32 bonusAddr;
+    u32 oldBonus;
 } HPBonusUpdate;
 
-/* NaviCust "HP+200" program: add 200 to the accumulated HP bonus. */
-static HPBonusUpdate apply_hp_plus_200(void) {
+/* Add the HP+200 program's bonus to the accumulated HP bonus. */
+static HPBonusUpdate apply_hp_plus_200(u16 *bonus) {
     HPBonusUpdate update;
 
     update.bonusAddr = eToolkit.Unk2004334_Ptr;
-    update.oldBonus = LD16(update.bonusAddr);
-    ST16(update.bonusAddr, update.oldBonus + HP_PLUS_200_BONUS);
+    update.oldBonus = *bonus;
+    *bonus = update.oldBonus + HP_PLUS_200_BONUS;
     return update;
 }
 
-/* navicust_NCP_HPPlus200() -> r0 = bonus address, r1 = new bonus, flags of the add */
 Next navicust_NCP_HPPlus200(void) {
-    HPBonusUpdate update = apply_hp_plus_200();
+    /* pointer field Unk2004334_Ptr is still u32 */
+    HPBonusUpdate update = apply_hp_plus_200(G(u16, eToolkit.Unk2004334_Ptr));
     R0 = update.bonusAddr;
     R1 = update.oldBonus + HP_PLUS_200_BONUS;
     SET_FLAGS_ADD(update.oldBonus, HP_PLUS_200_BONUS);
@@ -4218,6 +4236,27 @@ static void set_navi_stats_byte_26(void) {
 /* pet_setCurNaviStatFlagOn_813CDA0() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
 Next pet_setCurNaviStatFlagOn_813CDA0(void) {
     set_navi_stats_byte_26();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_813CDB4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void set_pet_navi_stat_pair(u32 stat_a, u32 stat_b);
+/* generated wrapper: pet_writeNaviStatPair_813CDD8 calls its typed function set_pet_navi_stat_pair directly (C values, no guest registers) */
+static inline void call_pet_writeNaviStatPair_813CDD8(u32 stat_a, u32 stat_b) {
+    set_pet_navi_stat_pair(stat_a, stat_b);
+}
+
+/* Write the PET Navi stat pair for stat 6 with value 1. */
+static void write_pet_navi_stat_6(void) {
+    call_pet_writeNaviStatPair_813CDD8(6, 1);
+}
+
+Next sub_813CDB4(void) {
+    u32 saved_r4 = R4, saved_r6 = R6;
+    write_pet_navi_stat_6();
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
