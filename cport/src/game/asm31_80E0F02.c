@@ -1786,14 +1786,10 @@ Next battle_aiIterateOverBattleObjectsByRow_80E1704(void) {
 
 /* ── battle_pickClosestPanelObject_80E1730 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_sub_80E175C_result;
-/* register form: generated wrapper: battle_pickCloserColumnObject_80E175C has no typed C interface yet */
-static inline call_sub_80E175C_result call_sub_80E175C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_pickCloserColumnObject_80E175C);
-    return (call_sub_80E175C_result){ R0, R6 };
+u32 closer_object_to_ref(u32 object_a, u32 object_b, u32 reference_addr);
+/* generated wrapper: battle_pickCloserColumnObject_80E175C calls its typed function closer_object_to_ref directly (C values, no guest registers) */
+static inline u32 call_sub_80E175C(u32 object_a, u32 object_b, u32 reference_addr) {
+    return closer_object_to_ref(object_a, object_b, reference_addr);
 }
 
 /*
@@ -1815,13 +1811,13 @@ static u32 pick_closest_panel_object(u32 objA, u32 objB_addr, u32 ref_addr) {
 
     if (refY == aY) {
         if (refY == bY)                     /* row matches both: tie-break */
-            return call_sub_80E175C(objB_addr, objA, ref_addr).r0;
+            return call_sub_80E175C(objB_addr, objA, ref_addr);
         return objA;                        /* row matches only candidate A */
     }
     if (refY == bY)
         return objB_addr;                        /* row matches only candidate B */
 
-    return call_sub_80E175C(objB_addr, objA, ref_addr).r0;  /* matches neither */
+    return call_sub_80E175C(objB_addr, objA, ref_addr);  /* matches neither */
 }
 
 /* battle_pickClosestPanelObject_80E1730(r0 = candidate A, r3 = candidate B,
@@ -1857,7 +1853,7 @@ static s32 abs_s32_battle_pickCloserColumnObject_80E175C(s32 value) {
 /* Of two battle objects, returns the one whose panel column is closer to the
  * reference object. If both are equally close, the reference's facing decides
  * which one wins. If both share a column, the row picker decides. */
-static u32 closer_object_to_ref(u32 object_a, u32 object_b, u32 reference_addr) {
+u32 closer_object_to_ref(u32 object_a, u32 object_b, u32 reference_addr) {
     BattleObject *reference = G(BattleObject, reference_addr);
     s32 reference_x = object_panel_x(reference_addr);
     s32 a_x = object_panel_x(object_a);
@@ -12519,12 +12515,10 @@ Next entity_resetTimerAndCounter_80E5410(void) {
 
 /* ── battle_setDropEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_entity_resetTimerAndCounter_80E5410_result;
-/* register form: generated wrapper: entity_resetTimerAndCounter_80E5410 has no typed C interface yet */
-static inline call_entity_resetTimerAndCounter_80E5410_result call_entity_resetTimerAndCounter_80E5410(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(entity_resetTimerAndCounter_80E5410);
-    return (call_entity_resetTimerAndCounter_80E5410_result){ R1 };
+u32 reset_entity_fields(u32 entity);
+/* generated wrapper: entity_resetTimerAndCounter_80E5410 calls its typed function reset_entity_fields directly (C values, no guest registers) */
+static inline u32 call_entity_resetTimerAndCounter_80E5410(u32 entity) {
+    return reset_entity_fields(entity);
 }
 
 /* battle_setDropEntry: 080E541A-080E543C THUMB, bn6f asm31.s:102863
@@ -12555,7 +12549,7 @@ static DropSetResult battle_set_drop_entry(u32 value0, u32 index, u32 value2, u3
     /* Clear the previous entry if one is present */
     out.resultR1 = slotOffset;
     if (oldEntry != 0)
-        out.resultR1 = call_entity_resetTimerAndCounter_80E5410(oldEntry).r1;
+        out.resultR1 = call_entity_resetTimerAndCounter_80E5410(oldEntry);
     out.resultR3 = oldEntry;
 
     /* Write the new entry: value0 at slot+0, value2 at slot+8 */

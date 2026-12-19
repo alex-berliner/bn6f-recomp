@@ -5231,10 +5231,9 @@ static inline call_ow_facePlayerSetAnim_result call_ow_facePlayerSetAnim(u32 r5)
 }
 
 void copy_map_group_extents(u32 obj);
-/* register form: generated wrapper: battleObject_loadMapGroupExtents_80A7514 runs its typed function copy_map_group_extents directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_sub_80A7514(u32 r5) {
-    R5 = r5;
-    copy_map_group_extents(R5);
+/* generated wrapper: battleObject_loadMapGroupExtents_80A7514 calls its typed function copy_map_group_extents directly (C values, no guest registers) */
+static inline void call_sub_80A7514(u32 obj) {
+    copy_map_group_extents(obj);
 }
 
 typedef struct { u32 r5; } call_ow_setAnimFromDirTable_result;

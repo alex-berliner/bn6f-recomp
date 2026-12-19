@@ -426,12 +426,12 @@ static inline call_object_reservePanel_result_object_transferPanelReserve call_o
     return (call_object_reservePanel_result_object_transferPanelReserve){ R0, R1 };
 }
 
-typedef struct { u32 packed_panel, out_a, out_b, out_c, object; } call_sub_8012DB8_result;
-/* register form: generated wrapper: battle_pickRandomAlliancePanel_8012DB8 has no typed C interface yet */
-static inline call_sub_8012DB8_result call_sub_8012DB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomAlliancePanel_8012DB8);
-    return (call_sub_8012DB8_result){ R0, R4, R6, R7, R5 };
+u32 query_alliance_panels(u32 object);
+typedef struct { u32 packed_panel; u32 object; } call_sub_8012DB8_result;
+/* generated wrapper: battle_pickRandomAlliancePanel_8012DB8 calls its typed function query_alliance_panels directly (C values, no guest registers) */
+static inline call_sub_8012DB8_result call_sub_8012DB8(u32 object) {
+    u32 result = query_alliance_panels(object);
+    return (call_sub_8012DB8_result){ result, object };
 }
 
 typedef struct { u32 result; } call_object_removePanelReserve_result_object_transferPanelReserve;
@@ -503,7 +503,7 @@ static inline call_sub_8015C94_result call_sub_8015C94(u32 r2, u32 r3, u32 r5) {
  * alliance (taken from the table at byte_8012DD4).
  * Returns 0 if no panel was picked (panel_x is 0), otherwise panel_x combined with
  * panel_y shifted up by 4 bits. `object` is the battle object. */
-static u32 query_alliance_panels(u32 object) {
+u32 query_alliance_panels(u32 object) {
     call_GetAllianceDependentPanelParamArgs_result params =
         call_GetAllianceDependentPanelParamArgs(A_byte_8012DD4, object);
     call_sub_8015C94_result picked =

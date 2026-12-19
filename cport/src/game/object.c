@@ -5896,11 +5896,10 @@ static inline call_object_isValidPanel_result call_object_isValidPanel(u32 r0, u
     return (call_object_isValidPanel_result){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { bool z, n; } call_object_isPanelSolid_result;

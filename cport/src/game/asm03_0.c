@@ -1809,12 +1809,10 @@ Next battle_endChipSelectionBeginTurn_8026DC4(void) {
 
 /* ── chatbox_stateMaybeFinishText_8026E4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flagState, unusedScratch; } call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C){ R0, R1 };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline u32 call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(u32 flag_mask) {
+    return chatbox_mask_eFlags(flag_mask);
 }
 
 typedef struct { u32 switchElement, scratchA, textArg, scratchB, scratchC, object, scratchD, scratchE; } call_battleObject_computePuppeteerSwitchElement_802A220_result;
@@ -1860,7 +1858,7 @@ static inline call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_stateM
 #define PUPPETEER_NO_SWITCH   0xFF
 
 static void chatbox_finishText(u32 textArg, GFXAnimState *anim, u32 object) {
-    if (call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(CHATBOX_FINISH_FLAG).flagState != 0) {
+    if (call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(CHATBOX_FINISH_FLAG) != 0) {
         call_battleObject_computePuppeteerSwitchElement_802A220_result puppet =
             call_battleObject_computePuppeteerSwitchElement_802A220(textArg, object);
         if (puppet.switchElement == PUPPETEER_NO_SWITCH) {
@@ -2916,12 +2914,10 @@ Next battleObject_setStateByteTo8_80273E4(void) {
 
 /* ── chatbox_resetTextStateIfHidden_80273EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_chatbox_mask_eFlags2009F38_result_chatbox_resetTextStateIfHidden_80273EC;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_resetTextStateIfHidden_80273EC call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden_80273EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_chatbox_resetTextStateIfHidden_80273EC){ R0 };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline u32 call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden_80273EC(u32 flag_mask) {
+    return chatbox_mask_eFlags(flag_mask);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_resetTextStateIfHidden_80273EC;
@@ -2939,7 +2935,7 @@ static inline call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_resetT
  * chip-select animation. The hidden check uses the mask-flag result, and the
  * animation tick runs on every path. */
 static void reset_text_state_if_hidden(u32 chatbox) {
-    if (call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden_80273EC(CHATBOX_HIDDEN_FLAG).r0 == 0) {
+    if (call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden_80273EC(CHATBOX_HIDDEN_FLAG) == 0) {
         /* Copy the stored text-state byte into the active slot, then clear the counter. */
         ST8(chatbox + 1, LD8(chatbox + 0xD));
         ST16(chatbox + 2, 0);
@@ -4506,17 +4502,10 @@ static inline void call_CopyByEightWords_initBackgroundTilemap(u32 r0, u32 r1, u
     GUEST_CALL(CopyByEightWords);
 }
 
-typedef struct { u32 r2, r6; } call_sub_8027CCC_result;
-/* register form: generated wrapper: tilemap_stampTileIndexRect_8027CCC has no typed C interface yet */
-static inline call_sub_8027CCC_result call_sub_8027CCC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(tilemap_stampTileIndexRect_8027CCC);
-    return (call_sub_8027CCC_result){ R2, R6 };
+u32 fill_grid_rect(u32 column, u32 row, u32 firstTile, u32 width, u32 height, u32 columnWise);
+/* generated wrapper: tilemap_stampTileIndexRect_8027CCC calls its typed function fill_grid_rect directly (C values, no guest registers) */
+static inline u32 call_sub_8027CCC(u32 column, u32 row, u32 firstTile, u32 width, u32 height, u32 columnWise) {
+    return fill_grid_rect(column, row, firstTile, width, height, columnWise);
 }
 
 typedef struct { u32 r2, r3, r6, r7; } call_CopyBackgroundTiles_result_initBackgroundTilemap;
@@ -4567,8 +4556,8 @@ static struct InitBgTilemapResult init_bg_tilemap(u32 r4, u32 r5, u32 r6) {
         u32 b3 = LD8(entry + 3);
         u32 b5 = LD8(entry + 5);
 
-        call_sub_8027CCC_result call_result = call_sub_8027CCC(b0, b1, attr, b2, b3, b5);
-        attr = call_result.r2;  /* tilemap_stampTileIndexRect_8027CCC returns a modified r2 used on the next iteration */
+        u32 call_result = call_sub_8027CCC(b0, b1, attr, b2, b3, b5);
+        attr = call_result;  /* tilemap_stampTileIndexRect_8027CCC returns a modified r2 used on the next iteration */
 
         entry += 6;
         if (LD8(entry) == 0xFF)
@@ -4940,7 +4929,7 @@ Next battle_tickTutorialCustomScreen(void) {
  *
  * Returns the index that follows the filled rectangle (firstTile plus the
  * number of cells written), which the original leaves in r2. */
-static u32 fill_grid_rect(u32 column, u32 row, u32 firstTile, u32 width, u32 height, u32 columnWise) {
+u32 fill_grid_rect(u32 column, u32 row, u32 firstTile, u32 width, u32 height, u32 columnWise) {
     u32 step = (columnWise == 1) ? height : 1; /* index change per column */
 
     u32 rowAddr = A_unk_2035000 + row * UNK_2035000_ROW_BYTES + column * 2;
@@ -8126,12 +8115,10 @@ static inline call_PlaySoundEffect_result_customScreen_confirmPlaceChip call_Pla
     return (call_PlaySoundEffect_result_customScreen_confirmPlaceChip){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r4, r5, r6; } call_sub_802A00C_result;
-/* register form: generated wrapper: customScreen_checkSpecialIdMatch_802A00C has no typed C interface yet */
-static inline call_sub_802A00C_result call_sub_802A00C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(customScreen_checkSpecialIdMatch_802A00C);
-    return (call_sub_802A00C_result){ R0, R2, R4, R5, R6 };
+u32 matches_special_id(u32 id);
+/* generated wrapper: customScreen_checkSpecialIdMatch_802A00C calls its typed function matches_special_id directly (C values, no guest registers) */
+static inline u32 call_sub_802A00C(u32 id) {
+    return matches_special_id(id);
 }
 
 /* Capacity of the placement list (the original's `cmp r0, #5` / `bge`). */
@@ -8171,7 +8158,7 @@ static u32 confirm_place_chip(u32 entryR2, u32 screen, u32 placement) {
     ST8(placement + 0xF, 1);
 
     /* If the chip check reports a nonzero result, record the placement result. */
-    if (call_sub_802A00C(LD16(LD32(screen + 8))).r0 != 0) {
+    if (call_sub_802A00C(LD16(LD32(screen + 8))) != 0) {
         ST8(placement + 1, 0x44);
         ST16(placement + 2, 0);
     }

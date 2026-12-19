@@ -5193,12 +5193,13 @@ Next CutsceneCmd_move_player_in_facing_direction(void) {
 
 /* ── CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u8 read_map_script_byte(u32 base, u32 offset);
 typedef struct { u32 result; u32 base; } call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac;
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+/* register form: generated wrapper: ReadMapScriptByte is called as a guest function (its typed function does not link here) */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(u32 offset, u32 base) {
-    u32 result = read_map_script_byte(base, offset);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac){ result, base };
+    R6 = offset;
+    R7 = base;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac){ R4, R7 };
 }
 
 /* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
@@ -5207,7 +5208,7 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
     return R0;
 }
 
-typedef struct { u32 r1, r3; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
+typedef struct { u32 leftover_a, leftover_b; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
 /* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
 static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0) {
     R0 = r0;
@@ -5215,66 +5216,69 @@ static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call
     return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result){ R1, R3 };
 }
 
-/* Outputs of the fixed-animation-select command: the callee's r1/r3 plus the
- * r4 and r7 the original leaves behind. */
+/* Values the command computes for its caller. */
 typedef struct {
-    u32 r1, r3, r4, r7;
+    u32 last_value;     /* the mode byte (0), or the animation index in relative mode */
+    u32 next_script_pos;
 } FixedAnimSelectResult;
 
 /* Read the animation index and mode from the map script, then set the player's
  * fixed animation. Mode 0 uses the index as-is; mode != 0 offsets it by the
  * player's facing direction. */
-static FixedAnimSelectResult write_fixed_anim_select(u32 script_base, u32 script_pos) {
+static FixedAnimSelectResult write_fixed_anim_select(const u8 *script_vars, u32 script_pos) {
+    enum {
+        PARAM_MODE = 1,
+        PARAM_INDEX_SOURCE = 2,
+        PARAM_INDEX_IMMEDIATE = 3,
+        INDEX_IS_IMMEDIATE = 0xFF,
+        COMMAND_SIZE_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac = 4
+    };
     FixedAnimSelectResult out;
     call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac read;
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result set;
-    u32 anim_index, anim_select, r4_out;
+    u32 anim_index, anim_select, last_value;
 
-    /* Index byte: 0xFF means the real index follows as an immediate byte;
-     * otherwise it is an offset into the script's index table. */
-    read = call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(2, script_pos);
+    /* Index source byte: the marker means the real index follows as an immediate
+     * byte; otherwise it selects an entry of the script's variable table. */
+    read = call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(PARAM_INDEX_SOURCE, script_pos);
     script_pos = read.base;
-    if (read.result == 0xFF) {
-        read = call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(3, script_pos);
+    if (read.result == INDEX_IS_IMMEDIATE) {
+        read = call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(PARAM_INDEX_IMMEDIATE, script_pos);
         script_pos = read.base;
         anim_index = read.result;
     } else {
-        anim_index = (u32)LD8(script_base + read.result);
+        anim_index = script_vars[read.result];
     }
 
     /* Mode byte: 0 = absolute, nonzero = relative to facing direction. */
-    read = call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(1, script_pos);
+    read = call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(PARAM_MODE, script_pos);
     script_pos = read.base;
-    r4_out = read.result;
+    last_value = read.result;
     anim_select = anim_index;
-    if (r4_out != 0) {
-        r4_out = anim_index;
+    if (last_value != 0) {
+        last_value = anim_index;
         anim_select = call_GetOWPlayerFacingDirection() + anim_index;
     }
 
-    set = call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(anim_select);
-    out.r1 = set.r1;
-    out.r3 = set.r3;
-    out.r4 = r4_out;
-    out.r7 = script_pos + 4;   /* skip the command's 4 parameter bytes */
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(anim_select);
+
+    out.last_value = last_value;
+    out.next_script_pos = script_pos + COMMAND_SIZE_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac;
     return out;
 }
 
-/* Thin adapter: r5 = script base, r7 = script position in; r1, r3, r4, r7 out;
- * flags as MOV r0, #1 leaves them. */
+/* Thin adapter: r5 = script variable table, r7 = script position in; r4, r7 out
+ * (r1 and r3 stay as the last callee leaves them); flags as MOV r0, #1 leaves them. */
 Next CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(void) {
-    FixedAnimSelectResult res = write_fixed_anim_select(R5, R7);
-    R1 = res.r1;
-    R3 = res.r3;
-    R4 = res.r4;
-    R7 = res.r7;
+    FixedAnimSelectResult res = write_fixed_anim_select(G(u8, R5), R7);
+    R4 = res.last_value;
+    R7 = res.next_script_pos;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── CutsceneCmd_spawn_free_ow_map_object_specials ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_spawn_free_ow_map_object_specials;
+typedef struct { u32 script_byte, script_pointer; } call_ReadMapScriptByte_result_CutsceneCmd_spawn_free_ow_map_object_specials;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_spawn_free_ow_map_object_specials call_ReadMapScriptByte_CutsceneCmd_spawn_free_ow_map_object_specials(u32 r6, u32 r7) {
     R6 = r6;
@@ -5284,31 +5288,39 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_spawn_free_ow_map_object
 }
 
 /* Sub-command handler call through a code address. Thumb table entries are passed
- * straight to GUEST_CALL_ADDR. Flags and results are left as the handler leaves them. */
-static void call_subcmd_handler(u32 handler, u32 r0_arg, u32 r1_arg, u32 r2_arg) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = r0_arg;
-    R1 = r1_arg;
-    R2 = r2_arg;
+ * straight to GUEST_CALL_ADDR. The handler also receives the script byte, and the
+ * value it leaves in that place is returned, since a handler may replace it.
+ * Flags and other results are left as the handler leaves them. */
+static u32 call_subcmd_handler(u32 handler, u32 script_byte, u32 nibble_bits, u32 table_offset) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = script_byte;
+    R1 = nibble_bits;
+    R2 = table_offset;
     R3 = handler;
+    R4 = script_byte;
     GUEST_CALL_ADDR(handler);
+    return R4;
 }
 
-/* Read one script byte, then run the sub-command its high nibble selects.
- * The table holds one 4-byte Thumb address per sub-command, indexed by
- * (byte & 0xF0) >> 2. */
-static void run_cutscene_special(u32 script_pointer) {
+/* The high nibble of the script byte selects the map object sub-command. */
+#define SUBCMD_SELECT_MASK 0xF0
+
+/* Read one script byte, then run the sub-command (spawn or free overworld map
+ * objects) its high nibble selects. The table holds one 4-byte Thumb address per
+ * sub-command, indexed by (byte & SUBCMD_SELECT_MASK) >> 2.
+ * Returns the script byte value as the handler leaves it. */
+static u32 run_cutscene_special(u32 script_pointer) {
     call_ReadMapScriptByte_result_CutsceneCmd_spawn_free_ow_map_object_specials read = call_ReadMapScriptByte_CutsceneCmd_spawn_free_ow_map_object_specials(1, script_pointer);
-    u32 script_byte = read.r4;
-    u32 nibble_bits = script_byte & 0xF0;   /* high nibble selects the sub-command */
+    u32 script_byte = read.script_byte;
+    u32 nibble_bits = script_byte & SUBCMD_SELECT_MASK;
     u32 table_offset = nibble_bits >> 2;    /* 4 bytes per table entry */
     u32 handler = off_8037E38[table_offset / sizeof(*off_8037E38)];
-    call_subcmd_handler(handler, script_byte, nibble_bits, table_offset);
+    return call_subcmd_handler(handler, script_byte, nibble_bits, table_offset);
 }
 
-/* Thin adapter: the flags and result registers come from the handler call,
- * so this function writes no outputs itself. */
+/* Thin adapter: the flags and the other result registers come from the handler
+ * call; only the script byte value is written back here. */
 Next CutsceneCmd_spawn_free_ow_map_object_specials(void) {
-    run_cutscene_special(R7);
+    R4 = run_cutscene_special(R7);
     RETURN_TO_CALLER();
 }
 
@@ -7315,71 +7327,83 @@ Next MapScriptCutsceneCmd_cmd_8038346(void) {
 }
 
 /* ── CutsceneCmd_give_or_take_chips ── */
+/* Command layout: a 6-byte command, read at fixed offsets from the script pointer. */
+enum {
+    CHIP_CMD_MODE_OFFSET = 1,
+    CHIP_CMD_CHIP_ID_OFFSET = 2,
+    CHIP_CMD_CHIP_CODE_OFFSET = 4,
+    CHIP_CMD_CHIP_COUNT_OFFSET = 5,
+    CHIP_CMD_SIZE = 6,
+};
+
+/* Mode byte value that takes chips away; any other value gives them. */
+enum {
+    CHIP_MODE_TAKE = 1,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips;
+typedef struct { u32 value, script; } call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips;
 /* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
-static inline call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_chips(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
+static inline call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_chips(u32 offset, u32 script) {
+    R6 = offset;
+    R7 = script;
     GUEST_CALL(ReadMapScriptHalfword);
     return (call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips){ R4, R7 };
 }
 
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips;
+typedef struct { u32 value, script; } call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips;
 /* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
+static inline call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(u32 offset, u32 script) {
+    R6 = offset;
+    R7 = script;
     GUEST_CALL(ReadMapScriptByte);
     return (call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips){ R4, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_GiveChips_result;
+typedef struct { u32 chip_out_1, chip_out_2, chip_out_3, chip_out_4, chip_out_5, chip_out_6, script; } call_GiveChips_result;
 /* register form: generated wrapper: GiveChips has no typed C interface yet */
-static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_GiveChips_result call_GiveChips(u32 chip_id, u32 chip_code, u32 chip_count) {
+    R0 = chip_id;
+    R1 = chip_code;
+    R2 = chip_count;
     GUEST_CALL(GiveChips);
     return (call_GiveChips_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r7; } call_TakeChips_result;
+typedef struct { u32 chip_out_1, chip_out_2, chip_out_3, chip_out_4, script; } call_TakeChips_result;
 /* register form: generated wrapper: TakeChips has no typed C interface yet */
-static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_TakeChips_result call_TakeChips(u32 chip_id, u32 chip_code, u32 chip_count) {
+    R0 = chip_id;
+    R1 = chip_code;
+    R2 = chip_count;
     GUEST_CALL(TakeChips);
     return (call_TakeChips_result){ R1, R2, R3, R4, R7 };
 }
 
 /* Script command: give chips to the player or take them away.
- * Command layout (6 bytes):
- *   +1 u8  mode (1 = take, otherwise give)
- *   +2 u16 chip ID
- *   +4 u8  chip code
- *   +5 u8  number of chips
  * Returns the script pointer advanced past the command. */
 static u32 give_or_take_chips(u32 script) {
-    call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips chip = call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_chips(2, script);
-    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips code = call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(4, chip.r7);
-    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips count = call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(5, code.r7);
-    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips mode = call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(1, count.r7);
+    call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips chip_id =
+        call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_chips(CHIP_CMD_CHIP_ID_OFFSET, script);
+    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips chip_code =
+        call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(CHIP_CMD_CHIP_CODE_OFFSET, chip_id.script);
+    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips chip_count =
+        call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(CHIP_CMD_CHIP_COUNT_OFFSET, chip_code.script);
+    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips mode =
+        call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(CHIP_CMD_MODE_OFFSET, chip_count.script);
 
-    if (mode.r4 == 1) {
-        call_TakeChips_result taken = call_TakeChips(chip.r4, code.r4, count.r4);
-        script = taken.r7;
+    if (mode.value == CHIP_MODE_TAKE) {
+        call_TakeChips_result taken = call_TakeChips(chip_id.value, chip_code.value, chip_count.value);
+        script = taken.script;
     } else {
-        call_GiveChips_result given = call_GiveChips(chip.r4, code.r4, count.r4);
-        script = given.r7;
+        call_GiveChips_result given = call_GiveChips(chip_id.value, chip_code.value, chip_count.value);
+        script = given.script;
     }
 
-    return script + 6;
+    return script + CHIP_CMD_SIZE;
 }
 
-/* CutsceneCmd_give_or_take_chips(r7 = script pointer) -> r7 = next command.
- * r1-r5 are left as GiveChips/TakeChips set them. */
+/* CutsceneCmd_give_or_take_chips(R7 = script pointer) -> R7 = next command. */
 Next CutsceneCmd_give_or_take_chips(void) {
     R7 = give_or_take_chips(R7);
     R0 = 1; /* continue running the script */

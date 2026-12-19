@@ -7945,11 +7945,10 @@ Next scoreboard_buildScoreBcdTilemap_8120900(void) {
 
 /* ── battle_pickElementAndBias_81209DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7; } call_GetPositiveSignedRNGSecondary_result;
-/* register form: generated wrapper: GetPositiveSignedRNGSecondary has no typed C interface yet */
-static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRNGSecondary(void) {
-    GUEST_CALL(GetPositiveSignedRNGSecondary);
-    return (call_GetPositiveSignedRNGSecondary_result){ R0, R7 };
+u32 advance_secondary_rng(void);
+/* generated wrapper: GetPositiveSignedRNGSecondary calls its typed function advance_secondary_rng directly (C values, no guest registers) */
+static inline u32 call_GetPositiveSignedRNGSecondary(void) {
+    return advance_secondary_rng();
 }
 
 typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result;
@@ -7975,8 +7974,8 @@ static RollResult roll_table_entry(u32 index) {
 
     /* Roll an offset in [0, range). The BIOS Div leaves a remainder with the sign of
      * the numerator, which matches C's % for signed values. */
-    call_GetPositiveSignedRNGSecondary_result first = call_GetPositiveSignedRNGSecondary();
-    u32 offset = (s32)first.r0 % (s32)range;
+    u32 first = call_GetPositiveSignedRNGSecondary();
+    u32 offset = (s32)first % (s32)range;
 
     /* Indices 2 and up shift the offset by 0x60. The original compares the index it
      * kept in r7 on entry, not any value the callee leaves behind. */

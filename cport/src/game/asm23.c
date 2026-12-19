@@ -703,11 +703,10 @@ static inline call_battle_countAliveActorsOnTeam_8142C20_result call_battle_coun
     return (call_battle_countAliveActorsOnTeam_8142C20_result){ R0, R5, R7 };
 }
 
-typedef struct { u32 r0, r4, r5, r7; } call_battleScenarioEffect_isActive_814216E_result_battle_tickBeastSp_808985A;
-/* register form: generated wrapper: battleScenarioEffect_isActive_814216E has no typed C interface yet */
-static inline call_battleScenarioEffect_isActive_814216E_result_battle_tickBeastSp_808985A call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A(void) {
-    GUEST_CALL(battleScenarioEffect_isActive_814216E);
-    return (call_battleScenarioEffect_isActive_814216E_result_battle_tickBeastSp_808985A){ R0, R4, R5, R7 };
+u32 scenario_effect_is_active(void);
+/* generated wrapper: battleScenarioEffect_isActive_814216E calls its typed function scenario_effect_is_active directly (C values, no guest registers) */
+static inline u32 call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A(void) {
+    return scenario_effect_is_active();
 }
 
 typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_tickBeastSp_808985A;
@@ -755,7 +754,7 @@ static BeastTickResult tick_beast_sp(u32 state_addr, u32 obj_addr, u32 r1_in) {
 
     /* Wait until the alive count matches the scenario effect state. */
     u32 alive_count = call_battle_countAliveActorsOnTeam_8142C20(0).r0;
-    u32 effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A().r0;
+    u32 effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A();
     if (effect_active != alive_count)
         return out;
 
@@ -764,7 +763,7 @@ static BeastTickResult tick_beast_sp(u32 state_addr, u32 obj_addr, u32 r1_in) {
         return out;
 
     /* Compare the scenario effect state against the object's expected value. */
-    effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A().r0;
+    effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A();
     if (effect_active != LD32(obj_addr + 0xC)) {
         ST8(state_addr, BEAST_SP_STATE_MISMATCH);
         return out;
@@ -1294,11 +1293,11 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
     return R0;
 }
 
-typedef struct { u32 r4, r5, r7; bool z, n; } call_battleScenarioEffect_isActive_814216E_result;
-/* register form: generated wrapper: battleScenarioEffect_isActive_814216E has no typed C interface yet */
-static inline call_battleScenarioEffect_isActive_814216E_result call_battleScenarioEffect_isActive_814216E(void) {
-    GUEST_CALL(battleScenarioEffect_isActive_814216E);
-    return (call_battleScenarioEffect_isActive_814216E_result){ R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 scenario_effect_is_active(void);
+/* generated wrapper: battleScenarioEffect_isActive_814216E calls its typed function scenario_effect_is_active directly (C values, no guest registers) */
+static inline bool call_battleScenarioEffect_isActive_814216E(void) {
+    u32 result = scenario_effect_is_active();
+    return result == 0;
 }
 
 typedef struct { u32 r5, r7; bool z, n; } call_e_scenarioEffectStateCountersAnySet_result;
@@ -1344,10 +1343,10 @@ static void beastOverworldAi_decideTransformOrIdle_impl(u32 player_obj) {
         call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_beastOverworldAi_decideTransformOrIdle_8089C16(facing);
         call_ai_setAIDataUnk18_8089CB0(0x1E, player_obj);
 
-        call_battleScenarioEffect_isActive_814216E_result eff =
+        bool eff =
             call_battleScenarioEffect_isActive_814216E();
 
-        if (eff.z) {
+        if (eff) {
             /* Scenario effect is not active → go idle */
             call_ai_setAIDataUnk18_8089CB0(0, player_obj);
             ST8(player_obj, 0x1C);

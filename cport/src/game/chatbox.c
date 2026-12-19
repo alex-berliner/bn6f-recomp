@@ -2187,12 +2187,10 @@ static inline call_chatbox_setflags_3e_result_chatbox_8041090 call_chatbox_setfl
     return (call_chatbox_setflags_3e_result_chatbox_8041090){ R1 };
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_chatbox_resetAndClearBuffers_8045F60_result;
-/* register form: generated wrapper: chatbox_resetAndClearBuffers_8045F60 has no typed C interface yet */
-static inline call_chatbox_resetAndClearBuffers_8045F60_result call_chatbox_resetAndClearBuffers_8045F60(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chatbox_resetAndClearBuffers_8045F60);
-    return (call_chatbox_resetAndClearBuffers_8045F60_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void chatbox_clear_buffers(u32 chatbox_addr);
+/* generated wrapper: chatbox_resetAndClearBuffers_8045F60 calls its typed function chatbox_clear_buffers directly (C values, no guest registers) */
+static inline void call_chatbox_resetAndClearBuffers_8045F60(u32 chatbox_addr) {
+    chatbox_clear_buffers(chatbox_addr);
 }
 
 typedef struct { u32 r1; } call_chatbox_clearFlags_3e_result;
@@ -2296,12 +2294,10 @@ static inline call_chatbox_setflags_3e_result_chatbox_804110C call_chatbox_setfl
     return (call_chatbox_setflags_3e_result_chatbox_804110C){ R1 };
 }
 
-typedef struct { u32 buffer_status_a, buffer_status_b; bool carry, overflow; } call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_804110C;
-/* register form: generated wrapper: chatbox_resetAndClearBuffers_8045F60 has no typed C interface yet */
-static inline call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_804110C call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(u32 chatbox_addr) {
-    R5 = chatbox_addr;
-    GUEST_CALL(chatbox_resetAndClearBuffers_8045F60);
-    return (call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_804110C){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void chatbox_clear_buffers(u32 chatbox_addr);
+/* generated wrapper: chatbox_resetAndClearBuffers_8045F60 calls its typed function chatbox_clear_buffers directly (C values, no guest registers) */
+static inline void call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(u32 chatbox_addr) {
+    chatbox_clear_buffers(chatbox_addr);
 }
 
 typedef struct { u32 flag_word; } call_chatbox_clearFlags_3e_result_chatbox_804110C;
@@ -3299,7 +3295,7 @@ Next chatbox_stepScriptEntry_80417A4(void) {
 
 /* ── chatbox_80417E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r6, r7; } call_CheckKeyItem_result;
+typedef struct { u32 ownedFlag, leftoverA, leftoverB, leftoverC; } call_CheckKeyItem_result;
 /* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
 static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
     R0 = r0;
@@ -3307,7 +3303,7 @@ static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
     return (call_CheckKeyItem_result){ R0, R3, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_80417E4;
+typedef struct { u32 leftoverA, leftoverB, leftoverC, nextCommand; bool carry, overflow; } call_chatbox_config_80408D0_result_chatbox_80417E4;
 /* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
 static inline call_chatbox_config_80408D0_result_chatbox_80417E4 call_chatbox_config_80408D0_chatbox_80417E4(u32 r1, u32 r5) {
     R1 = r1;
@@ -3318,60 +3314,71 @@ static inline call_chatbox_config_80408D0_result_chatbox_80417E4 call_chatbox_co
 
 /* chatbox_80417E4: 080417E4-08041818 THUMB, bn6f chatbox.s:3944
  *
- * Picks the script slot for a chatbox entry from CheckKeyItem's result. The
- * entry's bytes at +2 and +3 are passed to CheckKeyItem and compared with the
- * result. The chosen slot holds a script id, or 0xFF for "no script". With no
- * script the entry advances by 7 bytes. Otherwise the script is started.
- * r0 is always 1 on return, and r2 always holds the chosen slot index.
- *
- * The chatbox_config_80408D0 wrapper takes only r1 and r5 as arguments, so it
- * does not supply r2. Its r2 output is therefore not the caller's value, and
- * the slot index is returned in r2 on both paths. Flags are not part of the
- * contract. */
+ * Chatbox script command "check key item". The command names a key item and an
+ * expected value, followed by three script ids for the outcomes equal, greater
+ * and less. An id of 0xFF means "no script": the script cursor then just moves
+ * past the command. Otherwise the chosen script is started. */
+
+/* Byte positions within the command, and its total length. */
+enum {
+    CHECK_KEY_ITEM_INDEX_POS = 2,
+    CHECK_KEY_ITEM_EXPECTED_POS = 3,
+    CHECK_KEY_ITEM_SCRIPTS_POS = 4,
+    CHECK_KEY_ITEM_COMMAND_SIZE = 7
+};
+
+/* Order of the three script ids. */
+enum {
+    OUTCOME_EQUAL,
+    OUTCOME_GREATER,
+    OUTCOME_LESS
+};
+
+#define NO_SCRIPT 0xFF
 
 typedef struct {
-    u32 r0, r2, r4, r5;
+    u32 keepRunning;    /* always 1 */
+    u32 scriptPos;      /* position of the chosen script id in the command */
+    u32 nextCommand;    /* script cursor afterwards */
 } chatbox_result_chatbox_80417E4;
 
-static chatbox_result_chatbox_80417E4 chatbox_80417E4_body(u32 entry, u32 r5) {
-    chatbox_result_chatbox_80417E4 out;
-    u32 keyItem = call_CheckKeyItem(LD8(entry + 2)).r0;
-    u32 threshold = LD8(entry + 3);
-    u32 slotOffset;
-    u32 slot;
+static chatbox_result_chatbox_80417E4 chatbox_80417E4_body(const u8 *command, u32 commandAddr, u32 chatbox) {
+    chatbox_result_chatbox_80417E4 result;
+    u32 ownedFlag = call_CheckKeyItem(command[CHECK_KEY_ITEM_INDEX_POS]).ownedFlag;
+    u32 expected = command[CHECK_KEY_ITEM_EXPECTED_POS];
+    u32 outcome;
+    u32 scriptPos;
     u8 scriptId;
 
-    /* Equal -> 0, keyItem greater (signed) -> 1, otherwise -> 2. */
-    if (keyItem == threshold)
-        slotOffset = 0;
-    else if ((s32)keyItem > (s32)threshold)
-        slotOffset = 1;
+    /* The greater-than test is signed. */
+    if (ownedFlag == expected)
+        outcome = OUTCOME_EQUAL;
+    else if ((s32)ownedFlag > (s32)expected)
+        outcome = OUTCOME_GREATER;
     else
-        slotOffset = 2;
+        outcome = OUTCOME_LESS;
 
-    slot = slotOffset + 4;
-    scriptId = LD8(entry + slot);
+    scriptPos = outcome + CHECK_KEY_ITEM_SCRIPTS_POS;
+    scriptId = command[scriptPos];
 
-    out.r0 = 1;
-    out.r2 = slot;
-    out.r5 = r5;
-    if (scriptId == 0xFF) {
-        /* No script: the entry advances 7 bytes. */
-        out.r4 = entry + 7;
+    result.keepRunning = 1;
+    result.scriptPos = scriptPos;
+    if (scriptId == NO_SCRIPT) {
+        /* Nothing to start: skip to the next command. */
+        result.nextCommand = commandAddr + CHECK_KEY_ITEM_COMMAND_SIZE;
     } else {
-        /* Start the script. r4 comes from the callee. */
-        out.r4 = call_chatbox_config_80408D0_chatbox_80417E4(scriptId, r5).r4;
+        /* Start the script, which also sets the new cursor. */
+        result.nextCommand = call_chatbox_config_80408D0_chatbox_80417E4(scriptId, chatbox).nextCommand;
     }
-    return out;
+    return result;
 }
 
 /* Thin adapter: reads r4/r5, makes one call, writes the results back. */
 Next chatbox_80417E4(void) {
-    chatbox_result_chatbox_80417E4 res = chatbox_80417E4_body(R4, R5);
-    R0 = res.r0;
-    R2 = res.r2;
-    R4 = res.r4;
-    R5 = res.r5;
+    chatbox_result_chatbox_80417E4 res = chatbox_80417E4_body(G(u8, R4), R4, R5);
+    R0 = res.keepRunning;
+    R2 = res.scriptPos;
+    R4 = res.nextCommand;
     RETURN_TO_CALLER();
 }
 

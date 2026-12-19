@@ -1676,12 +1676,10 @@ Next cutsceneWeather_update_808FE74(void) {
 
 /* ── battle_runBattleFrameForCyberWorld_808FEA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_battleObject_togglePlayerAllyLockout_808FF44_result;
-/* register form: generated wrapper: battleObject_togglePlayerAllyLockout_808FF44 has no typed C interface yet */
-static inline call_battleObject_togglePlayerAllyLockout_808FF44_result call_battleObject_togglePlayerAllyLockout_808FF44(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_togglePlayerAllyLockout_808FF44);
-    return (call_battleObject_togglePlayerAllyLockout_808FF44_result){ R5 };
+u32 battleObject_togglePlayerAllyLockout(u32 object);
+/* generated wrapper: battleObject_togglePlayerAllyLockout_808FF44 calls its typed function battleObject_togglePlayerAllyLockout directly (C values, no guest registers) */
+static inline u32 call_battleObject_togglePlayerAllyLockout_808FF44(u32 object) {
+    return battleObject_togglePlayerAllyLockout(object);
 }
 
 void run_ai_dispatch(void);
@@ -1736,7 +1734,7 @@ static struct CyberFrameRegs runCyberWorldFrame(u32 toolkit_addr, u32 r8, u32 r9
 
     /* Re-apply the ally lockout; the callee repoints r5 to the state
      * struct it worked on, and that value is what the byte below reads. */
-    u32 state = call_battleObject_togglePlayerAllyLockout_808FF44(stateHandle).r5;
+    u32 state = call_battleObject_togglePlayerAllyLockout_808FF44(stateHandle);
 
     /* byte_2000315 (state+5): when set, skip AI dispatch this frame. */
     if (LD8(state + 5) != 0)
@@ -1832,7 +1830,7 @@ static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleOb
  * If the PET menu data flag is set, lock the ally out (store 1).
  * Otherwise, if the ally was locked out, clear its AI chip queue and
  * unlock it (store 0); if it was already unlocked, do nothing. */
-static u32 battleObject_togglePlayerAllyLockout(u32 object) {
+u32 battleObject_togglePlayerAllyLockout(u32 object) {
     /* TestPETMenuDataFlag: Z clear when the flag is set */
     if (!call_TestPETMenuDataFlag(1).z) {
         ST8(object + 5, 1);

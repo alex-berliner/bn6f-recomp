@@ -3861,11 +3861,10 @@ Next battle_getCrossNaviTableByte_8010332(void) {
 
 /* ── battle_lookupAllianceTableEntry_8010368 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_sub_8010368(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_sub_8010368(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 enum {

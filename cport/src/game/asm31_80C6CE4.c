@@ -2150,11 +2150,10 @@ Next battle_countActiveSlots(void) {
 
 /* ── battle_pickRandomPanelAndTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_battle_aiPickWeightedPanelTarget_result;
@@ -16017,12 +16016,10 @@ static inline call_object_updateCollisionData_result call_object_updateCollision
     return (call_object_updateCollisionData_result){ R1, R2, R3, R4, R6, R7 };
 }
 
-typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_battle_stepCrossFieldMovement;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_battle_stepCrossFieldMovement call_object_setCoordinatesFromPanels_battle_stepCrossFieldMovement(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_battle_stepCrossFieldMovement){ R2 };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_stepCrossFieldMovement(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 /* Actions and timer values used when the crossing movement finishes */
@@ -18449,10 +18446,10 @@ Next t3_0x3a_80CB284(void) {
 
 /* ── object_initArcingProjectile ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_initArcingProjectile(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_initArcingProjectile(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_object_initArcingProjectile;
@@ -19457,12 +19454,10 @@ static inline call_object_getFrontDirection_result_battle_walkStepPhaseUpdate ca
     return (call_object_getFrontDirection_result_battle_walkStepPhaseUpdate){ R0 };
 }
 
-typedef struct { u32 r2; bool c, v; } call_object_setCoordinatesFromPanels_result_battle_walkStepPhaseUpdate;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_battle_walkStepPhaseUpdate call_object_setCoordinatesFromPanels_battle_walkStepPhaseUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_battle_walkStepPhaseUpdate){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_walkStepPhaseUpdate(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 /* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
@@ -21522,10 +21517,10 @@ Next battle_phasePanelHighlight_80CC260(void) {
 
 /* ── battle_phaseAppear ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battle_phaseAppear(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_phaseAppear(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r2, r4, r6; } call_object_updateCollisionPanels_result_battle_phaseAppear;
@@ -30375,10 +30370,10 @@ Next battleObject_finishAndDespawn_80CE5F0(void) {
 
 /* ── object_updateAirborneFall ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_updateAirborneFall(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_updateAirborneFall(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r2, r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_object_updateAirborneFall;
@@ -31080,12 +31075,10 @@ static inline call_object_freeMemory_result_battle_objectSpawnForwardDash call_o
     return (call_object_freeMemory_result_battle_objectSpawnForwardDash){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_battle_objectSpawnForwardDash;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_battle_objectSpawnForwardDash call_object_setCoordinatesFromPanels_battle_objectSpawnForwardDash(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_battle_objectSpawnForwardDash){ R2 };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_objectSpawnForwardDash(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0; bool c, v; } call_object_getFrontDirection_result_battle_objectSpawnForwardDash;
@@ -31345,12 +31338,10 @@ Next sub_80CE8F4(void) {
 
 /* ── object_panelSlideMovementStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_object_setCoordinatesFromPanels_result_object_panelSlideMovementStep;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_object_panelSlideMovementStep call_object_setCoordinatesFromPanels_object_panelSlideMovementStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_object_panelSlideMovementStep){ R1, R2 };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_panelSlideMovementStep(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0, r2, r3, r5, r6; } call_convertXYToPanelXY_800E258_result_object_panelSlideMovementStep;
@@ -33568,11 +33559,10 @@ static inline call_object_removePanelReserve_result_object_destroySelfAndRemove 
     return (call_object_removePanelReserve_result_object_destroySelfAndRemove){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
-static inline u32 call_object_getFlag2_object_destroySelfAndRemove(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag2);
-    return R0;
+u32 get_object_flags2(u32 object_addr);
+/* generated wrapper: object_getFlag2 calls its typed function get_object_flags2 directly (C values, no guest registers) */
+static inline u32 call_object_getFlag2_object_destroySelfAndRemove(u32 object_addr) {
+    return get_object_flags2(object_addr);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_buildSpawnAttrsFromObject_result_object_destroySelfAndRemove;
@@ -34508,10 +34498,10 @@ Next battle_tickTimerThenPlaySfxAndSetAction4(void) {
 
 /* ── battle_updateBombFallLanding ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battle_updateBombFallLanding(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_updateBombFallLanding(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0, r2, r3; bool c, v; } call_object_getPanelParameters_result_battle_updateBombFallLanding;
@@ -35561,12 +35551,10 @@ static inline call_sprite_setPalette_result_init_battlePanelObject call_sprite_s
     return (call_sprite_setPalette_result_init_battlePanelObject){ R3 };
 }
 
-typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_init_battlePanelObject;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_init_battlePanelObject call_object_setCoordinatesFromPanels_init_battlePanelObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_init_battlePanelObject){ R2 };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_init_battlePanelObject(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0; } call_object_getFrontDirection_result_init_battlePanelObject;
@@ -37159,10 +37147,10 @@ Next t3_0x5d_80D00A0(void) {
 
 /* ── object_initLoadSprite ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_initLoadSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_initLoadSprite(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_object_initLoadSprite;
@@ -38910,10 +38898,10 @@ static inline call_object_presentCollisionData_result_battle_updateTimerObject c
     return (call_object_presentCollisionData_result_battle_updateTimerObject){ R2, R3, R4, R5, R6, R7, R8 };
 }
 
-/* register form: generated wrapper: battle_waitForRelatedAction has no typed C interface yet */
-static inline void call_battle_waitForRelatedAction(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_waitForRelatedAction);
+void wait_for_related_action(u32 obj_addr);
+/* generated wrapper: battle_waitForRelatedAction calls its typed function wait_for_related_action directly (C values, no guest registers) */
+static inline void call_battle_waitForRelatedAction(u32 obj_addr) {
+    wait_for_related_action(obj_addr);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_highlightPanel_result_battle_updateTimerObject;
@@ -39002,7 +38990,7 @@ Next battle_updateTimerObject(void) {
  * selects from byte_80D0794. While this object's CurAction is 0, a related object
  * in any other action reloads the timer with Param3 and stores Param3 as the new
  * CurAction. When the timer equals Param3, switch to animation 1. */
-static void wait_for_related_action(u32 obj_addr) {
+void wait_for_related_action(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     if (obj->CurAction == 0) {
         u32 wantedAction = LD8(A_byte_80D0794 + obj->Param1);
@@ -39986,10 +39974,10 @@ Next t3_0x64_80D0D7C(void) {
 
 /* ── object_spawnInitState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_spawnInitState(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_spawnInitState(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_object_spawnInitState;
@@ -42053,10 +42041,10 @@ Next object_bombUpdate_80D12CA(void) {
 
 /* ── object_leapAirborneStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_leapAirborneStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_leapAirborneStep(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r2, r3, r4, r6; } call_object_updateCollisionPanels_result_object_leapAirborneStep;
@@ -44912,10 +44900,10 @@ Next battle_draggedObjectCheckTargetPanel(void) {
 
 /* ── battle_objectDraggedPhaseHandler ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battle_objectDraggedPhaseHandler(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_objectDraggedPhaseHandler(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_battle_objectDraggedPhaseHandler;
@@ -46051,10 +46039,10 @@ static inline call_object_getFrontDirection_result_battle_sweepPanelStep call_ob
     return (call_object_getFrontDirection_result_battle_sweepPanelStep){ R0 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battle_sweepPanelStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_sweepPanelStep(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 /* One step of a sweeping attack object: it runs along its row in the direction it faces.
@@ -48613,10 +48601,10 @@ static inline call_object_getFrontDirection_result_battle_syncToPanelInFrontOfRe
     return (call_object_getFrontDirection_result_battle_syncToPanelInFrontOfRelated){ R0 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battle_syncToPanelInFrontOfRelated(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_syncToPanelInFrontOfRelated(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_battle_syncToPanelInFrontOfRelated;
@@ -51317,12 +51305,10 @@ static inline call_sprite_setFlip_result_object_initSpawnOnCurrentPanel call_spr
     return (call_sprite_setFlip_result_object_initSpawnOnCurrentPanel){ R3 };
 }
 
-typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_object_initSpawnOnCurrentPanel;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_object_initSpawnOnCurrentPanel call_object_setCoordinatesFromPanels_object_initSpawnOnCurrentPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_object_initSpawnOnCurrentPanel){ R2 };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_initSpawnOnCurrentPanel(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0; } call_object_getFrontDirection_result_object_initSpawnOnCurrentPanel;
@@ -55526,11 +55512,10 @@ static inline call_clearEntryOfBattleStateBattleObjectList_800F656_result_battle
     return (call_clearEntryOfBattleStateBattleObjectList_800F656_result_battle_objectHandleDestroy){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
-static inline u32 call_object_getFlag2_battle_objectHandleDestroy(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag2);
-    return R0;
+u32 get_object_flags2(u32 object_addr);
+/* generated wrapper: object_getFlag2 calls its typed function get_object_flags2 directly (C values, no guest registers) */
+static inline u32 call_object_getFlag2_battle_objectHandleDestroy(u32 object_addr) {
+    return get_object_flags2(object_addr);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_buildSpawnAttrsFromObject_result_battle_objectHandleDestroy;
@@ -58009,10 +57994,10 @@ static inline call_sprite_setPalette_result_dollThunderObject_init_80D5764 call_
     return (call_sprite_setPalette_result_dollThunderObject_init_80D5764){ R3 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_dollThunderObject_init_80D5764(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_dollThunderObject_init_80D5764(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0, r1, r3, r4, r5, r6; } call_getBattleArmPositionMaybe_8018810_result_dollThunderObject_init_80D5764;
@@ -58861,12 +58846,10 @@ Next t3_0x84_80D5ABC(void) {
 
 /* ── battle_spawnMovingProjectile_80D5AE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_battle_spawnMovingProjectile_80D5AE0;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_battle_spawnMovingProjectile_80D5AE0 call_object_setCoordinatesFromPanels_battle_spawnMovingProjectile_80D5AE0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_battle_spawnMovingProjectile_80D5AE0){ R2 };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_spawnMovingProjectile_80D5AE0(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_spawnMovingProjectile_80D5AE0;
@@ -59737,12 +59720,10 @@ Next t3_0x86_80D5D54(void) {
 
 /* ── e_initSpawnSprite ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_e_initSpawnSprite;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_e_initSpawnSprite call_object_setCoordinatesFromPanels_e_initSpawnSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_e_initSpawnSprite){ R2 };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_e_initSpawnSprite(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0; } call_object_getFrontDirection_result_e_initSpawnSprite;
@@ -60927,10 +60908,10 @@ Next sub_80D6098(void) {
 
 /* ── object_hopSidewaysAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_riseStep has no typed C interface yet */
-static inline void call_object_riseStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_riseStep);
+void rise_object(u32 object_addr);
+/* generated wrapper: object_riseStep calls its typed function rise_object directly (C values, no guest registers) */
+static inline void call_object_riseStep(u32 object_addr) {
+    rise_object(object_addr);
 }
 
 typedef struct { u32 r0, r1; } call_object_getPanelXStepDirAndQuot_result_object_hopSidewaysAction;
@@ -61237,10 +61218,10 @@ Next t3_0x88_80D622C(void) {
 
 /* ── object_spawnInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_spawnInit(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_spawnInit(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_object_spawnInit;
@@ -64743,10 +64724,10 @@ Next t3_0x8e_80D6D80(void) {
 
 /* ── object_initSpawnedBattleObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_initSpawnedBattleObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_initSpawnedBattleObject(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_object_initSpawnedBattleObject;
@@ -66044,12 +66025,10 @@ static inline call_object_updateCollisionPanels_result_battle_moveLinearStepHand
     return (call_object_updateCollisionPanels_result_battle_moveLinearStepHandler){ R1, R2, R3, R4, R6 };
 }
 
-typedef struct { u32 r1, r2; bool c, v; } call_object_setCoordinatesFromPanels_result_battle_moveLinearStepHandler;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_battle_moveLinearStepHandler call_object_setCoordinatesFromPanels_battle_moveLinearStepHandler(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_battle_moveLinearStepHandler){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_moveLinearStepHandler(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_moveLinearStepHandler;
@@ -68454,10 +68433,10 @@ Next t3_0x94_80D7ACC(void) {
 
 /* ── object_initSpriteAndCollision ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_initSpriteAndCollision(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_initSpriteAndCollision(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_object_initSpriteAndCollision;
@@ -71265,10 +71244,10 @@ static inline void call_sub_80D8BBC(u32 r5) {
     GUEST_CALL(battle_stepToFrontPanel_80D8BBC);
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_updateSlideMovement(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_updateSlideMovement(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_updateCollisionPanels_result_object_updateSlideMovement;
@@ -72631,12 +72610,10 @@ static inline call_sub_80D9298_result call_sub_80D9298(u32 r2, u32 r5) {
     return (call_sub_80D9298_result){ R0, R5, R10 };
 }
 
-typedef struct { u32 r1, r2; bool c, v; } call_object_setCoordinatesFromPanels_result_object_releaseAfterPanelExit;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_object_releaseAfterPanelExit call_object_setCoordinatesFromPanels_object_releaseAfterPanelExit(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_object_releaseAfterPanelExit){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_releaseAfterPanelExit(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 /* Battle object bytes holding the panel to return to after leaving the panel. */
@@ -79562,12 +79539,10 @@ Next t3_0xb0_80DB6A4(void) {
 
 /* ── object_initAppearance ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_object_initAppearance;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_object_initAppearance call_object_setCoordinatesFromPanels_object_initAppearance(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_object_initAppearance){ R2 };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_initAppearance(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0; } call_object_getFrontDirection_result_object_initAppearance;
@@ -81675,10 +81650,10 @@ Next battle_waitThenSetAction4(void) {
 
 /* ── battle_objectFallingLandUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battle_objectFallingLandUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battle_objectFallingLandUpdate(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0; } call_object_getPanelParameters_result_battle_objectFallingLandUpdate;
@@ -88569,12 +88544,10 @@ Next sub_80DE1F4(void) {
 
 /* ── object_updateCountedMovement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_object_updateSineBob_result;
-/* register form: generated wrapper: object_updateSineBob has no typed C interface yet */
-static inline call_object_updateSineBob_result call_object_updateSineBob(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSineBob);
-    return (call_object_updateSineBob_result){ R5, R6, R7 };
+void update_sine_bob(u32 obj);
+/* generated wrapper: object_updateSineBob calls its typed function update_sine_bob directly (C values, no guest registers) */
+static inline void call_object_updateSineBob(u32 obj) {
+    update_sine_bob(obj);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_object_setPanelsFromCoordinates_result_object_updateCountedMovement;
@@ -88916,7 +88889,7 @@ Next battle_initVariantJumpMotion(void) {
 #define BOB_AMPLITUDE     12
 
 /* Advance the object's bob phase and set its Y to the base Y offset by a sine wave. */
-static void update_sine_bob(u32 obj) {
+void update_sine_bob(u32 obj) {
     /* The stored phase wraps at a byte, but this update's table lookup uses the unwrapped sum. */
     u32 phase = LD8(obj + BOB_OBJ_PHASE) + LD8(obj + BOB_OBJ_SPEED);
     ST8(obj + BOB_OBJ_PHASE, phase);
@@ -93834,10 +93807,10 @@ static inline call_object_getFrontDirection_result_object_placeInFrontOfRelated 
     return (call_object_getFrontDirection_result_object_placeInFrontOfRelated){ R0 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_placeInFrontOfRelated(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_placeInFrontOfRelated(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r2, r3, r4, r6; } call_object_updateCollisionPanels_result_object_placeInFrontOfRelated;
@@ -93981,10 +93954,10 @@ Next t3_0xd3_80DFE40(void) {
 
 /* ── object_battleInitPhase_80DFE64 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_battleInitPhase_80DFE64(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_object_battleInitPhase_80DFE64(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0, r4; } call_object_createCollisionData_result_object_battleInitPhase_80DFE64;
@@ -95413,11 +95386,10 @@ static inline call_object_isCurrentPanelValid_result_battle_updateArmAttachedEff
     return (call_object_isCurrentPanelValid_result_battle_updateArmAttachedEffectObject){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_updateArmAttachedEffectObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battle_updateArmAttachedEffectObject(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_updateArmAttachedEffectObject;

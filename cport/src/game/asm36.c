@@ -1857,12 +1857,11 @@ static inline u32 call_submenu_getUnk02(void) {
     return R0;
 }
 
-typedef struct { u32 flag_bits; bool z, n; } call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScripts;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScripts call_chatbox_mask_eFlags2009F38_beastsp_handleInputAndScripts(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScripts){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_beastsp_handleInputAndScripts(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 pressed_mask; bool z, n; } call_IsButtonPressed_result_beastsp_handleInputAndScripts;
@@ -1965,10 +1964,10 @@ static u32 beastsp_handleInputAndScripts_impl(u32 sound_arg, u32 battle_state, C
         /* Other value: fall through to the closed-submenu path below. */
     }
 
-    call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScripts flag_check =
+    bool flag_check =
         call_chatbox_mask_eFlags2009F38_beastsp_handleInputAndScripts(CHATBOX_FLAG_PROMPT_SHOWING);
 
-    if (!flag_check.z) {
+    if (!flag_check) {
         /* A chatbox prompt is showing: play select sound, then advance or finish the script. */
         (void)call_PlaySoundEffect_beastsp_handleInputAndScripts(SOUND_MENU_SELECT, sound_arg);
 
@@ -11108,10 +11107,10 @@ static inline call_navicust_drawBoardTilemap_result_navicust_handlePlacementCanc
     return (call_navicust_drawBoardTilemap_result_navicust_handlePlacementCancelInput){ R2, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: navicust_setObjPoseFromTable_81362F8 has no typed C interface yet */
-static inline void call_navicust_setObjPoseFromTable_81362F8_navicust_handlePlacementCancelInput(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(navicust_setObjPoseFromTable_81362F8);
+void set_pose_from_table(u32 obj_addr);
+/* generated wrapper: navicust_setObjPoseFromTable_81362F8 calls its typed function set_pose_from_table directly (C values, no guest registers) */
+static inline void call_navicust_setObjPoseFromTable_81362F8_navicust_handlePlacementCancelInput(u32 obj_addr) {
+    set_pose_from_table(obj_addr);
 }
 
 /* Placement-cancel handler for the Navi Customizer board.
@@ -12569,12 +12568,11 @@ Next navicust_stateWaitFramesThenAdvance(void) {
 
 /* ── e_waitChatboxThenFadeOut ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_e_waitChatboxThenFadeOut;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_e_waitChatboxThenFadeOut call_chatbox_mask_eFlags2009F38_e_waitChatboxThenFadeOut(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_e_waitChatboxThenFadeOut){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_e_waitChatboxThenFadeOut(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 void copy_toolkit_buffers(u32 toolkit);
@@ -12636,9 +12634,9 @@ static void begin_fade_out(u32 state) {
 static void wait_chatbox_then_fade_out(u32 state) {
     if (LD8(state) != CHATBOX_STATE_DONE) {
         /* Z set means the flag test came back zero: keep waiting. */
-        if (call_chatbox_mask_eFlags2009F38_e_waitChatboxThenFadeOut(CHATBOX_FLAG_HOLD).z)
+        if (call_chatbox_mask_eFlags2009F38_e_waitChatboxThenFadeOut(CHATBOX_FLAG_HOLD))
             return;
-        if (call_chatbox_mask_eFlags2009F38_e_waitChatboxThenFadeOut(CHATBOX_FLAG_BUSY).z)
+        if (call_chatbox_mask_eFlags2009F38_e_waitChatboxThenFadeOut(CHATBOX_FLAG_BUSY))
             return;
 
         call_sub_813BAA8_e_waitChatboxThenFadeOut();
@@ -13364,12 +13362,11 @@ static inline call_navicust_countBeastOutUses_result call_navicust_countBeastOut
     return (call_navicust_countBeastOutUses_result){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_navicust_advanceBeastEventDialog;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_navicust_advanceBeastEventDialog call_chatbox_mask_eFlags2009F38_navicust_advanceBeastEventDialog(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_navicust_advanceBeastEventDialog){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_navicust_advanceBeastEventDialog(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* register form: generated wrapper: clearBeastSpState has no typed C interface yet */
@@ -13398,7 +13395,7 @@ static void advance_beast_event_dialog(u32 dialog_state_addr) {
     call_navicust_countBeastOutUses(dialog_state_addr);
 
     /* beq returns when Z is set: the chatbox mask check fails if Z is set. */
-    if (call_chatbox_mask_eFlags2009F38_navicust_advanceBeastEventDialog(8).z)
+    if (call_chatbox_mask_eFlags2009F38_navicust_advanceBeastEventDialog(8))
         return;
 
     call_clearBeastSpState(dialog_state_addr);
@@ -13442,12 +13439,11 @@ static inline call_navicust_countBeastOutUses_result_sub_8136F40 call_navicust_c
     return (call_navicust_countBeastOutUses_result_sub_8136F40){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8136F40;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_8136F40 call_chatbox_mask_eFlags2009F38_sub_8136F40(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_8136F40){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_8136F40(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* register form: generated wrapper: clearBeastSpState has no typed C interface yet */
@@ -13477,7 +13473,7 @@ static void trigger_beast_out_dialog(u32 status_addr) {
     call_navicust_countBeastOutUses_sub_8136F40(status_addr);
 
     /* chatbox_mask_eFlags2009F38: Z is set when mask bit 8 is clear */
-    if (call_chatbox_mask_eFlags2009F38_sub_8136F40(8).z)
+    if (call_chatbox_mask_eFlags2009F38_sub_8136F40(8))
         return;
 
     call_clearBeastSpState_sub_8136F40(status_addr);
@@ -13589,12 +13585,11 @@ Next navicust_runOnceDialog(void) {
 
 /* ── npc_holdTimerDuringChatbox ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_npc_holdTimerDuringChatbox;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_npc_holdTimerDuringChatbox call_chatbox_mask_eFlags2009F38_npc_holdTimerDuringChatbox(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_npc_holdTimerDuringChatbox){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_npc_holdTimerDuringChatbox(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* Mask for the chatbox event flag checked by this NPC's hold logic. */
@@ -13608,7 +13603,7 @@ static inline call_chatbox_mask_eFlags2009F38_result_npc_holdTimerDuringChatbox 
  * chatbox is closed, nothing changes. */
 static void npc_hold_timer_during_chatbox(u32 npc) {
     /* Z clear means the flag is not set; leave the NPC alone. */
-    if (!call_chatbox_mask_eFlags2009F38_npc_holdTimerDuringChatbox(CHATBOX_FLAG_MASK).z)
+    if (!call_chatbox_mask_eFlags2009F38_npc_holdTimerDuringChatbox(CHATBOX_FLAG_MASK))
         return;
 
     ST8(npc + 4, 0);                  /* clear hold timer */
@@ -14089,21 +14084,20 @@ Next sub_8137170(void) {
 
 /* ── chatbox_store40IfFlag80Clear_81371A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81371A0;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_81371A0 call_chatbox_mask_eFlags2009F38_sub_81371A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_81371A0){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_81371A0(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* Test chatbox eFlags bit 0x80; if that flag is clear (the original's bne not
  * taken), store 0x40 to the byte at dest. r0 ends as 0x40 on the store path
  * and as the mask-test result otherwise, but callers treat r0 as clobbered. */
 static void store_40h_if_chatbox_flag_clear(u32 dest) {
-    call_chatbox_mask_eFlags2009F38_result_sub_81371A0 mask =
+    bool mask =
         call_chatbox_mask_eFlags2009F38_sub_81371A0(0x80);
-    if (mask.z)                     /* Z set = masked flag value was zero */
+    if (mask)                     /* Z set = masked flag value was zero */
         ST8(dest, 0x40);
 }
 
@@ -14310,18 +14304,16 @@ Next navicust_delayedDialogTimer(void) {
 
 /* ── chatbox_setState50IfFlag80Clear_813725C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_813725C;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_813725C call_chatbox_mask_eFlags2009F38_sub_813725C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_813725C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline u32 call_chatbox_mask_eFlags2009F38_sub_813725C(u32 flag_mask) {
+    return chatbox_mask_eFlags(flag_mask);
 }
 
 /* If chatbox flag 0x80 (in eFlags2009F38) is clear, write 0x50 to the byte at r5.
  * The 0x50 looks like a textbox/screen state code stored into the caller's object. */
 static void set_state_byte_if_flag_clear(u32 target) {
-    u32 mask = call_chatbox_mask_eFlags2009F38_sub_813725C(0x80).r0;
+    u32 mask = call_chatbox_mask_eFlags2009F38_sub_813725C(0x80);
     if (mask == 0)                      /* flag not set -> bne not taken -> store runs */
         ST8(target, 0x50);
 }
@@ -14522,7 +14514,7 @@ Next sub_81372F4(void) {
 
 /* ── sub_8137334 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8137334;
+typedef struct { u32 group_out, flag_out, scratch; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8137334;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_sub_8137334 call_TestEventFlagFromImmediate_sub_8137334(u32 r0, u32 r1) {
     R0 = r0;
@@ -14531,7 +14523,7 @@ static inline call_TestEventFlagFromImmediate_result_sub_8137334 call_TestEventF
     return (call_TestEventFlagFromImmediate_result_sub_8137334){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result_sub_8137334;
+typedef struct { u32 selected_value, state, extra_a, extra_b, toolkit; } call_sub_81375F4_result_sub_8137334;
 /* register form: generated wrapper: sub_81375F4 has no typed C interface yet */
 static inline call_sub_81375F4_result_sub_8137334 call_sub_81375F4_sub_8137334(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -14541,7 +14533,7 @@ static inline call_sub_81375F4_result_sub_8137334 call_sub_81375F4_sub_8137334(u
     return (call_sub_81375F4_result_sub_8137334){ R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; bool z, n; } call_navicust_countBeastOutUses_result_sub_8137334;
+typedef struct { u32 use_count, extra_a, state, extra_b, extra_c; bool z, n; } call_navicust_countBeastOutUses_result_sub_8137334;
 /* register form: generated wrapper: navicust_countBeastOutUses has no typed C interface yet */
 static inline call_navicust_countBeastOutUses_result_sub_8137334 call_navicust_countBeastOutUses_sub_8137334(u32 r5) {
     R5 = r5;
@@ -14549,21 +14541,20 @@ static inline call_navicust_countBeastOutUses_result_sub_8137334 call_navicust_c
     return (call_navicust_countBeastOutUses_result_sub_8137334){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8137334;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_8137334 call_chatbox_mask_eFlags2009F38_sub_8137334(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_8137334){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_8137334(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
-/* register form: generated wrapper: clearBeastSpState has no typed C interface yet */
-static inline void call_clearBeastSpState_sub_8137334(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(clearBeastSpState);
+void clear_beast_sp_state(u32 object);
+/* generated wrapper: clearBeastSpState calls its typed function clear_beast_sp_state directly (C values, no guest registers) */
+static inline void call_clearBeastSpState_sub_8137334(u32 object) {
+    clear_beast_sp_state(object);
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_sub_8137334;
+typedef struct { u32 extra_a, extra_b, state, extra_c, extra_d; } call_RunTextScriptNaviCustDialog_result_sub_8137334;
 /* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
 static inline call_RunTextScriptNaviCustDialog_result_sub_8137334 call_RunTextScriptNaviCustDialog_sub_8137334(u32 r0) {
     R0 = r0;
@@ -14571,7 +14562,7 @@ static inline call_RunTextScriptNaviCustDialog_result_sub_8137334 call_RunTextSc
     return (call_RunTextScriptNaviCustDialog_result_sub_8137334){ R2, R4, R5, R6, R7 };
 }
 
-/* Event flag EE for movflag EVENT_EE: r0 = group 0, r1 = flag id 0xEE. */
+/* Event flag EE (EVENT_EE), passed as a group and a flag id. */
 #define EVENT_EE_GROUP 0
 #define EVENT_EE_ID    0xEE
 
@@ -14586,32 +14577,35 @@ static inline call_RunTextScriptNaviCustDialog_result_sub_8137334 call_RunTextSc
 
 /* Show the Beast Out dialog once, if the event flag is set, the
  * Beast Out count is nonzero, and the chatbox mask is clear.
- * beast_state_addr is the guest address of the Beast Out state byte. */
-static void beast_out_dialog_check(u32 beast_state_addr) {
+ * beast_state is the Beast Out dialog state byte, and beast_state_addr is
+ * its guest address, which the callees take.
+ * Returns that address, which the caller keeps using. */
+static u32 beast_out_dialog_check(u32 beast_state_addr, u8 *beast_state) {
     /* Stop unless the event flag is set. */
     if (call_TestEventFlagFromImmediate_sub_8137334(EVENT_EE_GROUP, EVENT_EE_ID).z)
-        return;
+        return beast_state_addr;
 
     call_sub_81375F4_sub_8137334(BEAST_SETUP_ARG0, BEAST_SETUP_ARG1, BEAST_SETUP_ARG2);
 
     /* Stop unless at least one Beast Out use is counted. */
     if (call_navicust_countBeastOutUses_sub_8137334(beast_state_addr).z)
-        return;
+        return beast_state_addr;
 
     /* Stop if the chatbox mask is set. */
-    if (!call_chatbox_mask_eFlags2009F38_sub_8137334(CHATBOX_MASK_BEAST).z)
-        return;
+    if (!call_chatbox_mask_eFlags2009F38_sub_8137334(CHATBOX_MASK_BEAST))
+        return beast_state_addr;
 
     call_clearBeastSpState_sub_8137334(beast_state_addr);
     call_RunTextScriptNaviCustDialog_sub_8137334(BEAST_DIALOG_SCRIPT);
 
     /* Mark the Beast Out state as done. */
-    ST8(beast_state_addr, BEAST_STATE_DONE);
+    *beast_state = BEAST_STATE_DONE;
+    return beast_state_addr;
 }
 
-/* sub_8137334(r5 = beast state address) */
+/* sub_8137334: takes the Beast Out state address and leaves it in place */
 Next sub_8137334(void) {
-    beast_out_dialog_check(R5);
+    R5 = beast_out_dialog_check(R5, G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -15102,12 +15096,11 @@ static inline call_navicust_countBeastOutUses_result_navicust_queueBeastOutDialo
     return (call_navicust_countBeastOutUses_result_navicust_queueBeastOutDialog){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_navicust_queueBeastOutDialog;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_navicust_queueBeastOutDialog call_chatbox_mask_eFlags2009F38_navicust_queueBeastOutDialog(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_navicust_queueBeastOutDialog){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_navicust_queueBeastOutDialog(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_navicust_queueBeastOutDialog;
@@ -15137,7 +15130,7 @@ static void queue_beast_out_dialog(void) {
         return;
 
     /* Chatbox mask 8 is busy. */
-    if (call_chatbox_mask_eFlags2009F38_navicust_queueBeastOutDialog(8).z)
+    if (call_chatbox_mask_eFlags2009F38_navicust_queueBeastOutDialog(8))
         return;
 
     /* Run the Beast Out text script, then mark the dialog as queued. */
@@ -15252,7 +15245,7 @@ static inline call_ClearEventFlagFromImmediate_result_clearBeastSpState call_Cle
  * Resets the two beast SP state bytes (+2, +3) of the object in r5,
  * then clears event flags EVENT_EE and EVENT_EF.
  * inputs: r5 (object pointer); outputs: none. */
-static void clear_beast_sp_state(u32 object) {
+void clear_beast_sp_state(u32 object) {
     ST8(object + 2, 0);
     ST8(object + 3, 0);
     call_ClearEventFlagFromImmediate_clearBeastSpState(0, EVENT_EE);
@@ -16942,10 +16935,10 @@ Next ow_scriptOpSpawnNpcGroup(void) {
 
 /* ── object_setStateAndWaitFrames ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_countdownTimer has no typed C interface yet */
-static inline void call_object_countdownTimer(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_countdownTimer);
+void tick_object_countdown(u32 object);
+/* generated wrapper: object_countdownTimer calls its typed function tick_object_countdown directly (C values, no guest registers) */
+static inline void call_object_countdownTimer(u32 object) {
+    tick_object_countdown(object);
 }
 
 /* Battle object fields used by this command (r5 = the object). */
@@ -16995,7 +16988,7 @@ Next sub_81386E4(void) {
 
 /* Tick the object's countdown by one frame; on reaching zero, clear its byte at +3.
  * A timer that is already 0 wraps to 0xFFFF and does not count as expiring. */
-static void tick_object_countdown(u32 object) {
+void tick_object_countdown(u32 object) {
     u32 remaining = LD16(object + COUNTDOWN_TIMER) - 1;
 
     ST16(object + COUNTDOWN_TIMER, remaining);

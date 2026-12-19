@@ -2556,6 +2556,11 @@ Next owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
 }
 
 /* ── owPlayer_809E0C8 ── */
+/* Story flag that gates facing sync: the facing direction is mirrored only while it is still clear. */
+#define EVENT_FLAG_FACING_SYNC_GATE 0x1719
+/* Low 3 bits of FacingDirection hold the direction. */
+#define FACING_DIRECTION_MASK 7
+
 /* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
 static bool event_flag_set_owPlayer_809E0C8(u16 flag) {
     R0 = (u8)(flag >> 8);   /* page */
@@ -2564,30 +2569,28 @@ static bool event_flag_set_owPlayer_809E0C8(u16 flag) {
     return !ZERO_FLAG();  /* Z clear means the flag IS set */
 }
 
-/* Synchronize overworld player position into the shared struct at 0x200ACE0.
+/* Synchronize overworld player position into the shared struct eStruct200ace0.
  * Also writes the player's facing direction (low 3 bits) into the animation-select
- * field, but only when event flag 0x1719 has NOT been set yet. */
-static void owPlayer_sync_to_shared_struct(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-
-    /* Toolkit → game state → overworld player object */
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player_obj = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+ * field, but only when event flag EVENT_FLAG_FACING_SYNC_GATE has NOT been set yet. */
+static void owPlayer_sync_to_shared_struct(void) {
+    /* Toolkit -> game state -> overworld player object */
+    GameState *game_state = eToolkit.GameStatePtr;
+    OWPlayerObject *player_obj = game_state->OverworldPlayerObjectPtr;
 
     /* Copy position (X, Y, Z) */
     eStruct200ace0.PlayerX = player_obj->X;
     eStruct200ace0.PlayerY = player_obj->Y;
     eStruct200ace0.PlayerZ = player_obj->Z;
 
-    /* Facing direction is only mirrored when event 0x1719 is still clear */
-    if (!event_flag_set_owPlayer_809E0C8(0x1719)) {
-        u8 facing = player_obj->FacingDirection & 7;
+    /* Facing direction is only mirrored when the gate flag is still clear */
+    if (!event_flag_set_owPlayer_809E0C8(EVENT_FLAG_FACING_SYNC_GATE)) {
+        u8 facing = player_obj->FacingDirection & FACING_DIRECTION_MASK;
         eStruct200ace0.owPlayerFixedAnimationSelect_02 = facing;
     }
 }
 
 Next owPlayer_809E0C8(void) {
-    owPlayer_sync_to_shared_struct(R10);
+    owPlayer_sync_to_shared_struct();
     RETURN_TO_CALLER();
 }
 

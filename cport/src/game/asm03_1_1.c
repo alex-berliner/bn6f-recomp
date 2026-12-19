@@ -3394,13 +3394,10 @@ Next GiveNaviCustPrograms(void) {
 
 /* ── npc_checkKeyItemTrampoline_803D138 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 slot_position, aux_2, aux_4, aux_5, aux_6, aux_7; } call_sub_803D148_result;
-/* register form: generated wrapper: battleObject_findSlotByAlliance_803D148 has no typed C interface yet */
-static inline call_sub_803D148_result call_sub_803D148(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_findSlotByAlliance_803D148);
-    return (call_sub_803D148_result){ R0, R2, R4, R5, R6, R7 };
+u32 find_battle_object_by_alliance(u32 table, u32 alliance);
+/* generated wrapper: battleObject_findSlotByAlliance_803D148 calls its typed function find_battle_object_by_alliance directly (C values, no guest registers) */
+static inline u32 call_sub_803D148(u32 table, u32 alliance) {
+    return find_battle_object_by_alliance(table, alliance);
 }
 
 typedef struct { u32 owned_flag, aux_1, aux_2, aux_3, aux_5, aux_6, aux_7; } call_CheckKeyItem_result;
@@ -3421,8 +3418,8 @@ typedef struct {
 /* Finds the first battle object slot matching the alliance, then checks whether the
  * player owns the key item stored in that slot. */
 static sub_803D138_out do_key_item_sequence(u32 alliance, u32 search_arg) {
-    call_sub_803D148_result slot = call_sub_803D148(alliance, search_arg);
-    call_CheckKeyItem_result key_item = call_CheckKeyItem(slot.slot_position);
+    u32 slot = call_sub_803D148(alliance, search_arg);
+    call_CheckKeyItem_result key_item = call_CheckKeyItem(slot);
 
     sub_803D138_out out;
     out.owned_flag = key_item.owned_flag;
@@ -3455,7 +3452,7 @@ static inline call_battleObject_getByIndex_813B780_result call_battleObject_getB
 /* Returns table + index for the first of the four battle objects (at
  * table - 0x90 + index, via battleObject_getByIndex_813B780) whose alliance
  * byte (offset 3) equals alliance, or 0 if none match. */
-static u32 find_battle_object_by_alliance(u32 table, u32 alliance) {
+u32 find_battle_object_by_alliance(u32 table, u32 alliance) {
     u32 base = table - 0x90;
     u32 index;
 

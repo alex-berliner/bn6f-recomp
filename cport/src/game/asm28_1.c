@@ -547,7 +547,7 @@ enum { MYSTERY_DATA_ENTRY0_OFFSET = 0 };
 /* Map-group selector MAP_GROUP_MYSTERY_DATA uses table entry 0 of the 64-byte-stride map group table.
  * Entry 0 has a zero offset, so the result is just the entry pointer.
  * Any other selector returns the entry unchanged. */
-static u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry) {
+u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry) {
     if (group_id != MAP_GROUP_MYSTERY_DATA)
         return entry;
     return entry + MYSTERY_DATA_ENTRY0_OFFSET;
@@ -567,13 +567,10 @@ static inline u32 call_sub_809FADE_mysteryData_registerNpcVisit(u32 index) {
     return table_entry_address(index, A_eToolkit);
 }
 
-typedef struct { u32 r0, r5, r6, r7; } call_mysteryData_resolveMapGroupEntry_809FBF2_result;
-/* register form: generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 has no typed C interface yet */
-static inline call_mysteryData_resolveMapGroupEntry_809FBF2_result call_mysteryData_resolveMapGroupEntry_809FBF2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(mysteryData_resolveMapGroupEntry_809FBF2);
-    return (call_mysteryData_resolveMapGroupEntry_809FBF2_result){ R0, R5, R6, R7 };
+u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
+/* generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 calls its typed function resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2 directly (C values, no guest registers) */
+static inline void call_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry) {
+    resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(group_id, entry);
 }
 
 u32 bump_if_matches_slot(u32 count, u32 id);

@@ -3756,11 +3756,10 @@ static inline call_object_getPanelDataOffset_result_object_updatePoisonPanelStat
     return (call_object_getPanelDataOffset_result_object_updatePoisonPanelStatus_801A186){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_object_updatePoisonPanelStatus_801A186(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_object_updatePoisonPanelStatus_801A186(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 /* register form: generated wrapper: object_addHP has no typed C interface yet */
@@ -4240,11 +4239,10 @@ static inline call_battle_isTimeStop_result_object_tickIcePanelFreeze_801A36A ca
     return (call_battle_isTimeStop_result_object_tickIcePanelFreeze_801A36A){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_object_tickIcePanelFreeze_801A36A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_object_tickIcePanelFreeze_801A36A(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result;
@@ -4342,11 +4340,10 @@ Next object_tickIcePanelFreeze_801A36A(void) {
 
 /* ── object_checkAndMarkContact_801A3DA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_sub_801A3DA(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_sub_801A3DA(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { u32 r1, r2; } call_object_setFlag2_result_sub_801A3DA;
@@ -4396,11 +4393,10 @@ Next object_checkAndMarkContact_801A3DA(void) {
 
 /* ── battle_startPlayerContact ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_startPlayerContact(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battle_startPlayerContact(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { u32 r1, r2; } call_object_setFlag2_result_battle_startPlayerContact;
@@ -7380,11 +7376,10 @@ static inline call_battle_isBattleOver_result_object_finishCollisionHitReaction_
     return (call_battle_isBattleOver_result_object_finishCollisionHitReaction_801AD12){ R0, R3 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_object_finishCollisionHitReaction_801AD12(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_object_finishCollisionHitReaction_801AD12(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 /* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
@@ -7501,11 +7496,10 @@ static inline call_battle_isBattleOver_result_object_resolveCollisionHit call_ba
     return (call_battle_isBattleOver_result_object_resolveCollisionHit){ R0, R3 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_object_resolveCollisionHit(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_object_resolveCollisionHit(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { u32 r2, r3; bool v; } call_object_calculateFinalDamage2_result_object_resolveCollisionHit;
@@ -7593,11 +7587,10 @@ static inline call_battle_isBattleOver_result_object_applyCollisionHit_801AD9E c
     return (call_battle_isBattleOver_result_object_applyCollisionHit_801AD9E){ R0, R3 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_object_applyCollisionHit_801AD9E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_object_applyCollisionHit_801AD9E(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 /* register form: generated wrapper: object_setFlag2 has no typed C interface yet */

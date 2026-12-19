@@ -1989,12 +1989,11 @@ static inline void call_ZeroFillGFX30025c0(void) {
     zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
-typedef struct { u32 r5; } call_decompJackInAnimationGfx_8034314_result;
-/* register form: generated wrapper: decompJackInAnimationGfx_8034314 has no typed C interface yet */
-static inline call_decompJackInAnimationGfx_8034314_result call_decompJackInAnimationGfx_8034314(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(decompJackInAnimationGfx_8034314);
-    return (call_decompJackInAnimationGfx_8034314_result){ R5 };
+void jack_in_animation_gfx(u32 obj);
+/* generated wrapper: decompJackInAnimationGfx_8034314 calls its typed function jack_in_animation_gfx directly (C values, no guest registers) */
+static inline u32 call_decompJackInAnimationGfx_8034314(u32 obj) {
+    jack_in_animation_gfx(obj);
+    return obj;
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -2027,7 +2026,7 @@ static call_sub_80343B0_result init_jack_in_animation_screen(u32 state) {
     call_toolkit_applyOverlayPalette_80015FC(9);
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
-    state = call_decompJackInAnimationGfx_8034314(state).r5;
+    state = call_decompJackInAnimationGfx_8034314(state);
     call_SetRenderInfoLCDControl(0x1341);
 
     ST16(state + 4, 0x50);
@@ -2272,7 +2271,7 @@ static void call_sub_80465A0(u32 frameList) {
  * frame list (tile 0x39 entries for tiles 0..E, 0xFF terminator).
  * r3 and the condition flags are left exactly as the original leaves them: by the
  * callees themselves, not by this code. */
-static void jack_in_animation_gfx(u32 obj) {
+void jack_in_animation_gfx(u32 obj) {
     call_decompAndCopyData(A_initRefs_8034338);
 
     ST8(obj + 3, 0);                            /* obj+3 = 0 */
@@ -3452,11 +3451,11 @@ static inline call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnter
     return (call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(void) {
+    u32 result = cutscene_script_position();
+    return result == 0;
 }
 
 typedef struct { u32 r2, r5; } call_StartCutscene_result;
@@ -3497,7 +3496,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit_addr) {
      * a script is present), so we continue when Z is set. */
     bool may_start = map_changed_since_last((uintptr_t)game_state)
                   && call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3).z        /* EVENT_1703 */
-                  && call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8().z;
+                  && call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8();
 
     if (!may_start) {
         call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3);                     /* EVENT_1703 */

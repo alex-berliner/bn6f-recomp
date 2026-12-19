@@ -1075,7 +1075,7 @@ Next chipIDIs13f_8029FF4(void) {
 /* Returns 1 if the low 9 bits of the ID equal either special ID, else 0.
  * The original's stack save/restore is not reproduced; the callee-saved
  * registers it restores are left untouched here. */
-static u32 matches_special_id(u32 id) {
+u32 matches_special_id(u32 id) {
     u32 key = id & MATCH_VALUE_MASK;
     if (key == SPECIAL_ID_PRIMARY)
         return 1;
@@ -3028,11 +3028,10 @@ static inline call_battle_spawnEnemyDecompressSprite_result call_battle_spawnEne
     return (call_battle_spawnEnemyDecompressSprite_result){ R0, R1, R3, R4, R5, R6, R7, R8, R9, R12 };
 }
 
-/* register form: generated wrapper: battle_getEnemySpriteBySlot has no typed C interface yet */
-static inline u32 call_battle_getEnemySpriteBySlot_sub_802AC10(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getEnemySpriteBySlot);
-    return R0;
+u32 get_enemy_sprite_by_slot(u32 object);
+/* generated wrapper: battle_getEnemySpriteBySlot calls its typed function get_enemy_sprite_by_slot directly (C values, no guest registers) */
+static inline u32 call_battle_getEnemySpriteBySlot_sub_802AC10(u32 object) {
+    return get_enemy_sprite_by_slot(object);
 }
 
 typedef struct { u32 r1, r2, r5; bool c, v; } call_object_setFlag80000_result_sub_802AC10;
@@ -3718,12 +3717,10 @@ static inline u32 call_battle_getEnemySpriteBySlot_sub_802AF0E(u32 r5) {
     return R0;
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setCoordinatesFromPanels_result;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result call_object_setCoordinatesFromPanels(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 /* Panel position in the slot's record (r5 on entry). */
@@ -3795,7 +3792,7 @@ Next object_setFlag80000(void) {
 /* ── battle_getEnemySpriteBySlot ── */
 /* Look up the enemy sprite for the object's current slot:
  * the byte at +5 selects an entry in the word table starting at +0x30. */
-static u32 get_enemy_sprite_by_slot(u32 object) {
+u32 get_enemy_sprite_by_slot(u32 object) {
     u32 slot = LD8(object + 5);
 
     return LD32(object + 0x30 + slot * 4);

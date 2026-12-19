@@ -2178,12 +2178,11 @@ static inline call_PlaySoundEffect_result_sub_8046E84 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_8046E84){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8046E84;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_8046E84 call_chatbox_mask_eFlags2009F38_sub_8046E84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_8046E84){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_8046E84(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result;
@@ -2231,9 +2230,9 @@ static ChatboxTickResult chatbox_tick(u32 cb) {
         call_PlaySoundEffect_sub_8046E84(SOUND_UNSELECT_68, setup.r2);
         run_default = true;
     } else {
-        call_chatbox_mask_eFlags2009F38_result_sub_8046E84 mask =
+        bool mask =
             call_chatbox_mask_eFlags2009F38_sub_8046E84(0x20);
-        if (!mask.z) {
+        if (!mask) {
             /* Flag 0x20 is set – chatbox is mid-prompt; check its state */
             call_chatbox_GetState_8045F4C_result st =
                 call_chatbox_GetState_8045F4C();
@@ -6115,12 +6114,10 @@ static inline call_sub_8049D4A_result call_sub_8049D4A(void) {
     return (call_sub_8049D4A_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1; } call_sub_8049D3A_result;
 u32 set_flag_byte_2001802(void);
-/* register form: generated wrapper: sub_8049D3A runs its typed function set_flag_byte_2001802 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_8049D3A_result call_sub_8049D3A(void) {
-    R1 = set_flag_byte_2001802();
-    return (call_sub_8049D3A_result){ R1 };
+/* generated wrapper: sub_8049D3A calls its typed function set_flag_byte_2001802 directly (C values, no guest registers) */
+static inline u32 call_sub_8049D3A(void) {
+    return set_flag_byte_2001802();
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_save_writeAndVerifyEWRAMToSRAM_803F79E_result;
@@ -6212,10 +6209,10 @@ static void chatbox_closeFadeHandler(u32 chatbox, u32 r8_in, u32 r9_in, u32 r11_
 
     call_sub_8049D70();
     call_sub_8049D4A_result d4a = call_sub_8049D4A();
-    call_sub_8049D3A_result d3a = call_sub_8049D3A();
+    u32 d3a = call_sub_8049D3A();
 
     call_save_writeAndVerifyEWRAMToSRAM_803F79E_result sram =
-        call_save_writeAndVerifyEWRAMToSRAM_803F79E(d3a.r1, d4a.r2, d4a.r3, d4a.r4,
+        call_save_writeAndVerifyEWRAMToSRAM_803F79E(d3a, d4a.r2, d4a.r3, d4a.r4,
                                                     d4a.r5, d4a.r6, d4a.r7,
                                                     r8_in, r9_in, r11_in, r12_in);
 
@@ -7705,12 +7702,10 @@ static inline void call_event_ackNewFlagByte_8003AEA(void) {
     ack_new_flag_byte();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_req_takeOrderedChips_result;
-/* register form: generated wrapper: req_takeOrderedChips has no typed C interface yet */
-static inline call_req_takeOrderedChips_result call_req_takeOrderedChips(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(req_takeOrderedChips);
-    return (call_req_takeOrderedChips_result){ R4, R5, R6, R7 };
+void take_ordered_chips(u32 state);
+/* generated wrapper: req_takeOrderedChips calls its typed function take_ordered_chips directly (C values, no guest registers) */
+static inline void call_req_takeOrderedChips(u32 state) {
+    take_ordered_chips(state);
 }
 
 typedef struct { u32 r0, r1, r4, r5, r6, r7, r8, r9; } call_chipTraderRollReward_result;
@@ -7814,12 +7809,11 @@ Next e_giveChipStep(void) {
 
 /* ── chatbox_startFadeOnIdle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_startFadeOnIdle;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_startFadeOnIdle call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_chatbox_startFadeOnIdle){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_chatbox_startFadeOnIdle;
@@ -7871,7 +7865,7 @@ enum {
  * either go back to the cursor-spin state or start a screen fade.
  * The scroll knob is queued for drawing either way. */
 static void chatbox_start_fade_on_idle(u32 menu) {
-    if (!call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x80).z && !call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x20).z) {
+    if (!call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x80) && !call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x20)) {
         if (call_chatbox_GetState_8045F4C_chatbox_startFadeOnIdle().r0 != 0) {
             ST8(menu + MENU_STATE, MENU_STATE_SPIN_CURSOR);
             ST8(menu + MENU_STEP, 0);
@@ -8273,7 +8267,7 @@ static inline void call_shop_incrementPurchaseCount(u32 shopIndex, u32 itemId) {
 
 /* Take one of each ordered chip and record the purchase.
  * The first entry is always processed, even if the count is 0. */
-static void take_ordered_chips(u32 state) {
+void take_ordered_chips(u32 state) {
     u32 entry = A_word_202A020;
     s32 count = LD16(state + ORDER_COUNT_OFFSET);
     s32 i = 0;
@@ -10438,12 +10432,11 @@ static inline void call_tickActionTimer_804C214(u32 r5) {
     GUEST_CALL(tickActionTimer_804C214);
 }
 
-typedef struct { u32 r5; } call_battle_flashTickFrames_result;
-/* register form: generated wrapper: battle_flashTickFrames has no typed C interface yet */
-static inline call_battle_flashTickFrames_result call_battle_flashTickFrames(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_flashTickFrames);
-    return (call_battle_flashTickFrames_result){ R5 };
+void flash_tick_frames(u32 state_obj, u32 toolkit_addr);
+/* generated wrapper: battle_flashTickFrames calls its typed function flash_tick_frames directly (C values, no guest registers) */
+static inline u32 call_battle_flashTickFrames(u32 state_obj) {
+    flash_tick_frames(state_obj, A_eToolkit);
+    return state_obj;
 }
 
 typedef struct { u32 r5; } call_applyScrollOffset_804C1D4_result;
@@ -10504,7 +10497,7 @@ static u32 tick_background_animation(u32 object, u32 toolkit_addr) {
     if (timer > TIMER_HIGH)
         call_tickActionTimer_804C214(current);
     else
-        current = call_battle_flashTickFrames(current).r5;
+        current = call_battle_flashTickFrames(current);
 
     current = call_applyScrollOffset_804C1D4(current).r5;
 
@@ -10623,7 +10616,7 @@ Next tickActionTimer_804C214(void) {
  * is reset to 2, the palette's colour index is advanced (if < 0x10), and the
  * ramp byte is decremented (if non-zero). */
 
-static void flash_tick_frames(u32 state_obj, u32 toolkit_addr) {
+void flash_tick_frames(u32 state_obj, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* --- Priming path: step counter at state+0x11 is zero --- */
     u8 step = LD8(state_obj + 0x11);
@@ -10989,12 +10982,10 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_battle_setupBackgroun
     return (call_QueueEightWordAlignedGFXTransfer_result_battle_setupBackgroundGfx){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5; } call_sub_804C844_result;
-/* register form: generated wrapper: sub_804C844 has no typed C interface yet */
-static inline call_sub_804C844_result call_sub_804C844(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_804C844);
-    return (call_sub_804C844_result){ R5 };
+u32 sub_804C844_impl(u32 obj);
+/* generated wrapper: sub_804C844 calls its typed function sub_804C844_impl directly (C values, no guest registers) */
+static inline u32 call_sub_804C844(u32 obj) {
+    return sub_804C844_impl(obj);
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result;
@@ -11028,7 +11019,7 @@ setup_background_gfx(u32 battleState, u32 toolkit_addr) {
     renderInfo->DisplayControlBits = 0x1F09;
 
     /* Update the battle state, then record setup step 4 in it at +0x10. */
-    battleState = call_sub_804C844(battleState).r5;
+    battleState = call_sub_804C844(battleState);
     ST8(battleState + 0x10, 4);
 
     /* Bring up the battlefield tiles and reset the SFX timer; its register
@@ -11216,7 +11207,7 @@ Next object_periodicSoundTimerTick_804C818(void) {
 /* ── sub_804C844 ── */
 /* Sets the field at [r5+0x14] to 0x10; r5 passes through unchanged.
  * (The data words following the routine are tables used by other code.) */
-static u32 sub_804C844_impl(u32 obj) {
+u32 sub_804C844_impl(u32 obj) {
     ST32(obj + 0x14, 0x10);
     return obj;
 }

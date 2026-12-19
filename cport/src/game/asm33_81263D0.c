@@ -250,7 +250,7 @@ static u32 get_chip_ptr(u32 which_chip) {
  * and the trailing u16 at offset 0xA.
  * Otherwise load chip data, take byte 5, compute base + byte5*3 into the last three u16
  * fields at offsets 6/8/0xA. The first three u16 fields (offsets 0, 2, 4) are zeroed. */
-static void fill_chip_slots(u32 chipIndex, u32 baseAddr, u32 slotAddr) {
+void fill_chip_slots(u32 chipIndex, u32 baseAddr, u32 slotAddr) {
     const u32 tableBase = 0x8340;
     u32 cursor = baseAddr + chipIndex * 4;
     u32 out = slotAddr;
@@ -3872,12 +3872,11 @@ Next submenu_HandleInput_8127B18(void) {
 
 /* ── chatbox_completeCutsceneStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_completeCutsceneStep;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_completeCutsceneStep call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_chatbox_completeCutsceneStep){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
@@ -3930,7 +3929,7 @@ static inline call_chatbox_runVariantScript_8127ED4_result call_chatbox_runVaria
  * original restores r4 from the stack on every path. */
 static u32 chatbox_complete_cutscene_step(u32 chatbox, u32 saved_r4) {
     /* Stop early unless the mask check passes (beq returns when Z is set). */
-    if (call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(8).z)
+    if (call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(8))
         return saved_r4;
 
     /* Find this entry's record: base + (u16 at +0x20 + u16 at +0x24) * 0x20. */
@@ -5459,12 +5458,11 @@ static inline call_sub_8128A44_result call_sub_8128A44(u32 r5) {
     return (call_sub_8128A44_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5; } call_sub_8128AB0_result;
-/* register form: generated wrapper: sprite_buildStagingTileIdTable_8128AB0 has no typed C interface yet */
-static inline call_sub_8128AB0_result call_sub_8128AB0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_buildStagingTileIdTable_8128AB0);
-    return (call_sub_8128AB0_result){ R5 };
+void build_tilemap(u32 object);
+/* generated wrapper: sprite_buildStagingTileIdTable_8128AB0 calls its typed function build_tilemap directly (C values, no guest registers) */
+static inline u32 call_sub_8128AB0(u32 object) {
+    build_tilemap(object);
+    return object;
 }
 
 typedef struct { u32 r5; } call_sub_8128B34_result_sub_8128750;
@@ -5516,7 +5514,7 @@ static void setup_overlay_screen(u32 state, u32 toolkit_addr) {
 
     state = call_submenu_buildKeyItemList(state).r5;
     state = call_sub_8128A44(state).r5;
-    state = call_sub_8128AB0(state).r5;
+    state = call_sub_8128AB0(state);
     call_sub_8128B34_sub_8128750();
 
     call_SetScreenFade_sub_8128750(8, 0x10);
@@ -5680,12 +5678,11 @@ static inline call_IsButtonPressed_result_menu_gridCursorScreenUpdate call_IsBut
     return (call_IsButtonPressed_result_menu_gridCursorScreenUpdate){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_menu_gridCursorScreenUpdate;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_menu_gridCursorScreenUpdate call_chatbox_mask_eFlags2009F38_menu_gridCursorScreenUpdate(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_menu_gridCursorScreenUpdate){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_menu_gridCursorScreenUpdate(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_submenu_ConfirmExitAndFade_811FB64_result_menu_gridCursorScreenUpdate;
@@ -5793,7 +5790,7 @@ static void grid_cursor_screen_update(u32 r2, u32 r4, u32 cursor, u32 r6, u32 r7
      * is masking input. */
     if (LD16(cursor + 0x1E) == 0 && button_pressed(JOYPAD_START | JOYPAD_B)) {
         exit_requested = true;
-    } else if (!call_chatbox_mask_eFlags2009F38_menu_gridCursorScreenUpdate(8).z && button_pressed(JOYPAD_START | JOYPAD_B)) {
+    } else if (!call_chatbox_mask_eFlags2009F38_menu_gridCursorScreenUpdate(8) && button_pressed(JOYPAD_START | JOYPAD_B)) {
         exit_requested = true;
     }
 
@@ -6254,7 +6251,7 @@ static inline call_HalfwordFill_result call_HalfwordFill(u32 r0, u32 r1, u32 r2)
  * outer iteration (max 4).  The row budget [r5+0x1E] − 2*[r5+0x24] gates how
  * many half-row checks pass before the outer loop terminates early; a zero
  * value in [r5+0x1E] skips the table build entirely. */
-static void build_tilemap(u32 object) {
+void build_tilemap(u32 object) {
     u16 total_rows = LD16(object + 0x1E);
     u16 skip       = LD16(object + 0x24);
     u32 remaining  = total_rows - (skip << 1);
@@ -8271,11 +8268,11 @@ static inline call_eStruct200BC30_getJumpOffset00_result_menu_runScreens3Step_81
     return (call_eStruct200BC30_getJumpOffset00_result_menu_runScreens3Step_81295D8){ R0, R1 };
 }
 
-typedef struct { bool z, n; } call_sub_8049D42_result;
-/* register form: generated wrapper: sub_8049D42 has no typed C interface yet */
-static inline call_sub_8049D42_result call_sub_8049D42(void) {
-    GUEST_CALL(sub_8049D42);
-    return (call_sub_8049D42_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 load_status_byte(void);
+/* generated wrapper: sub_8049D42 calls its typed function load_status_byte directly (C values, no guest registers) */
+static inline bool call_sub_8049D42(void) {
+    u32 result = load_status_byte();
+    return result == 0;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_initSaveStateBlock_8048F9C_result;
@@ -8395,7 +8392,7 @@ static u32 menu_runScreens3Step(void) {
     s32 jumpOffset = call_eStruct200BC30_getJumpOffset00_menu_runScreens3Step_81295D8().r0;
     if (jumpOffset <= 0)
         return loadScreensAndStartFade();
-    if (!call_sub_8049D42().z)
+    if (!call_sub_8049D42())
         return loadScreensAndStartFade();
 
     u32 flagsAddr = obj + 0x1B;
@@ -10941,12 +10938,11 @@ Next battle_object_updateDispatcher_812AEE0(void) {
 
 /* ── chatbox_checkMaskPollInputs_812AEFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flag_bits, scratch1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_812AEFC;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_812AEFC call_chatbox_mask_eFlags2009F38_sub_812AEFC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_812AEFC){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_812AEFC(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct {
@@ -10977,8 +10973,8 @@ typedef struct {
  * flag is clear. Returns the values unchanged when it skips the step. */
 static ChatboxRegs run_chatbox_step(u32 menu_record, u32 aux_a, u32 aux_b) {
     /* Gate flag set (result nonzero) means we also test the skip flag. */
-    bool gate_set = !call_chatbox_mask_eFlags2009F38_sub_812AEFC(CHATBOX_FLAG_GATE).z;
-    if (gate_set && call_chatbox_mask_eFlags2009F38_sub_812AEFC(CHATBOX_FLAG_SKIP).z) {
+    bool gate_set = !call_chatbox_mask_eFlags2009F38_sub_812AEFC(CHATBOX_FLAG_GATE);
+    if (gate_set && call_chatbox_mask_eFlags2009F38_sub_812AEFC(CHATBOX_FLAG_SKIP)) {
         ChatboxRegs unchanged = { menu_record, aux_a, aux_b };
         return unchanged;
     }

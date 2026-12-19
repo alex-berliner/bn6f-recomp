@@ -661,11 +661,10 @@ Next byte_8099E2C(void) {
 
 /* ── mysteryData_gatherForNavi ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_getMysteryDataId_result;
-/* register form: generated wrapper: getMysteryDataId has no typed C interface yet */
-static inline call_getMysteryDataId_result call_getMysteryDataId(void) {
-    GUEST_CALL(getMysteryDataId);
-    return (call_getMysteryDataId_result){ R7 };
+u32 get_mystery_data_id(void);
+/* generated wrapper: getMysteryDataId calls its typed function get_mystery_data_id directly (C values, no guest registers) */
+static inline u32 call_getMysteryDataId(void) {
+    return get_mystery_data_id();
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r12; bool c, v; } call_mysteryData_lookupForNavi_809FC96_result;
@@ -689,7 +688,7 @@ enum {
 /* A Navi picks up a mystery data: record which one it is, look up what it holds for this
  * Navi, and store the contents for later use. Always returns 0. */
 static u32 gather_mystery_data_for_navi(u32 object, u32 toolkit) {
-    u32 record = call_getMysteryDataId().r7;
+    u32 record = call_getMysteryDataId();
     u32 data_id = LD32(record + GATHER_SOURCE_DATA_ID);
 
     u32 state = LD32(toolkit + GATHER_TOOLKIT_STATE);
@@ -4654,11 +4653,11 @@ static inline call_TestEventFlagFromImmediate_result_overworldCoordInteractionUp
     return (call_TestEventFlagFromImmediate_result_overworldCoordInteractionUpdate_809C968){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_IsCutsceneScriptNonNull(void) {
+    u32 result = cutscene_script_position();
+    return result == 0;
 }
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
@@ -4737,7 +4736,7 @@ static bool event_flag_set(u32 flag) {
 }
 
 static bool cutscene_running(void) {
-    return !call_IsCutsceneScriptNonNull().z;
+    return !call_IsCutsceneScriptNonNull();
 }
 
 static bool can_advance_forward(void) {
