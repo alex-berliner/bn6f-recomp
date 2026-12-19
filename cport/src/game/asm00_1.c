@@ -3231,8 +3231,8 @@ static void call_owplayer_palette_idx(void) { GUEST_CALL(ZeroOWPlayerNaviPalette
 /* register form: calls owPlayer_zeroS2000AA0Param0x4_809e312 outside this file, which has no typed C interface yet */
 static void call_owplayer_zero4(void) { GUEST_CALL(owPlayer_zeroS2000AA0Param0x4_809e312); }
 
-/* register form: calls sub_809E3AA outside this file, which has no typed C interface yet */
-static void call_sub_809E3AA(void) { GUEST_CALL(sub_809E3AA); }
+/* register form: calls ow_player_clearStateByte_809E3AA outside this file, which has no typed C interface yet */
+static void call_sub_809E3AA(void) { GUEST_CALL(ow_player_clearStateByte_809E3AA); }
 
 /* register form: calls resetStruct2000aa0State_809E3B2 outside this file, which has no typed C interface yet */
 static void call_reset_2000aa0(void) { GUEST_CALL(resetStruct2000aa0State_809E3B2); }

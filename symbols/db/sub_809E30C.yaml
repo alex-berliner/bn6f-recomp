@@ -6,13 +6,12 @@ summary: Routine entry at the start of a routine; no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_809E30C sits at 0x0809E30C in bn6f/asm/ow_player.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_809E30C sits at 0x0809E30C in bn6f/asm/ow_player.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/ow_player.s
   reproduce: grep -n -B3 -A6 -E '^sub_809E30C::?' bn6f/asm/ow_player.s
-  result: 'definition and lines around it: thumb_func_end sub_809E304 /  / thumb_local_start / sub_809E30C:
-    / ldr r3, off_809E430 // =eStruct2000aa0 / ldrb r0, [r3,#0x3] // (byte_2000AA3 - 0x2000aa0)'
+  result: 'definition and lines around it: thumb_func_end sub_809E304 /  / thumb_local_start / sub_809E30C: / ldr
+    r3, off_809E430 // =eStruct2000aa0 / ldrb r0, [r3,#0x3] // (byte_2000AA3 - 0x2000aa0)'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -21,5 +20,10 @@ evidence:
 open_questions:
 - What sub_809E30C does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py

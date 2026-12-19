@@ -184,17 +184,17 @@ static inline void call_e_resetStateFields(void) {
 }
 
 typedef struct { u32 r1, r2, r5; } call_sub_8093212_result;
-/* register form: generated wrapper: sub_8093212 has no typed C interface yet */
+/* register form: generated wrapper: battle_initAIChipQueueSlots_8093212 has no typed C interface yet */
 static inline call_sub_8093212_result call_sub_8093212(void) {
-    GUEST_CALL(sub_8093212);
+    GUEST_CALL(battle_initAIChipQueueSlots_8093212);
     return (call_sub_8093212_result){ R1, R2, R5 };
 }
 
-/* Offset 0 of the state block that sub_8093212 leaves in r5 holds the current state number. */
+/* Offset 0 of the state block that battle_initAIChipQueueSlots_8093212 leaves in r5 holds the current state number. */
 enum { NEXT_STATE_sub_8092F64 = 0x0C };
 
-/* Reset the state fields, then move the state block selected by sub_8093212 to state 0x0C.
- * Always returns 1. r1 and r2 stay as sub_8093212 leaves them. */
+/* Reset the state fields, then move the state block selected by battle_initAIChipQueueSlots_8093212 to state 0x0C.
+ * Always returns 1. r1 and r2 stay as battle_initAIChipQueueSlots_8093212 leaves them. */
 static u32 reset_and_enter_state_0c(void) {
     call_e_resetStateFields();
     u32 state_block = call_sub_8093212().r5;
@@ -203,7 +203,7 @@ static u32 reset_and_enter_state_0c(void) {
     return 1;
 }
 
-/* sub_8092F64() -> r0 = 1, r1/r2 from sub_8093212; r5 is preserved */
+/* sub_8092F64() -> r0 = 1, r1/r2 from battle_initAIChipQueueSlots_8093212; r5 is preserved */
 Next sub_8092F64(void) {
     u32 caller_r5 = R5;   /* the callees repoint r5 */
     R0 = reset_and_enter_state_0c();
@@ -306,7 +306,7 @@ Next sub_8093074(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8093212 ── */
+/* ── battle_initAIChipQueueSlots_8093212 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* Fields: the callee's first result and the four values it leaves in the upper registers. */
 typedef struct { u32 value, aux1, aux2, aux3, aux4; bool c, v; } call_battleObject_initAIChipQueueSlot_80468C6_result;
@@ -334,8 +334,8 @@ static void init_ai_chip_queue_slots(void) {
     call_battleObject_initAIChipQueueSlot_80468C6(AI_CHIP_QUEUE_ACTOR_SLOT_SECOND, AI_CHIP_QUEUE_SETTING_SECOND, 0);
 }
 
-/* sub_8093212() -> r1, r2 as the last callee leaves them; r4-r7 kept */
-Next sub_8093212(void) {
+/* battle_initAIChipQueueSlots_8093212() -> r1, r2 as the last callee leaves them; r4-r7 kept */
+Next battle_initAIChipQueueSlots_8093212(void) {
     /* the callee changes the upper registers, which this function hands back as it received them */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     init_ai_chip_queue_slots();

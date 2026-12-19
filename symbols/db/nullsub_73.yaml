@@ -6,13 +6,13 @@ summary: An empty hook that returns at once and reads or writes nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_73 sits at 0x08071CEC in bn6f/maps/CentralArea/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_73 sits at 0x08071CEC in bn6f/maps/CentralArea/loader.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/maps/CentralArea/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_73::?' bn6f/maps/CentralArea/loader.s
-  result: 'definition and lines around it: thumb_func_end nullsub_72 /  / thumb_local_start / nullsub_73:
-    / mov pc, lr / thumb_func_end nullsub_73'
+  result: 'definition and lines around it: thumb_func_end nullsub_72 /  / thumb_local_start / nullsub_73: / mov
+    pc, lr / thumb_func_end nullsub_73'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from CentralArea_UnkFunction_8071cc4, nullsub_72, nullsub_73_body.
@@ -32,9 +32,8 @@ evidence:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: CentralArea_UnkFunction_8071cc4 selects this routine from a table of three per-map hook pointers
-    by map number. The caller's description is cut off, so it does not confirm that the other two are
-    also empty.
+  detail: CentralArea_UnkFunction_8071cc4 selects this routine from a table of three per-map hook pointers by map
+    number. The caller's description is cut off, so it does not confirm that the other two are also empty.
   refs:
   - cport/src/game/loader.c
 changes:
@@ -42,8 +41,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_73 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

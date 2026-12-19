@@ -2,18 +2,18 @@ name: nullsub_31
 address: '0x080691F8'
 kind: function
 status: probable
-summary: An empty no-op routine that returns immediately and changes nothing. It is a placeholder handler
-  in the JudgeTree comp's per-map dispatch table.
+summary: An empty no-op routine that returns immediately and changes nothing. It is a placeholder handler in the
+  JudgeTree comp's per-map dispatch table.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_31 sits at 0x080691F8 in bn6f/maps/JudgeTreeComp/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_31 sits at 0x080691F8 in bn6f/maps/JudgeTreeComp/loader.s, at the start of a routine. It is a
+    routine entry.
   refs:
   - bn6f/maps/JudgeTreeComp/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_31::?' bn6f/maps/JudgeTreeComp/loader.s
-  result: 'definition and lines around it: .word nullsub_33+1 /  / thumb_local_start / nullsub_31: / mov
-    pc, lr / thumb_func_end nullsub_31'
+  result: 'definition and lines around it: .word nullsub_33+1 /  / thumb_local_start / nullsub_31: / mov pc, lr
+    / thumb_func_end nullsub_31'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from JudgeTreeComp_UnkFunction_80691d4, nullsub_31_body.
@@ -28,9 +28,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/maps/JudgeTreeComp/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The dispatcher JudgeTreeComp_UnkFunction_80691d4 reads the map number and calls a handler from
-    a table at off_80691EC. This routine is one entry in that dispatch. The dispatcher is only probable,
-    so the placement is not confirmed.
+  detail: The dispatcher JudgeTreeComp_UnkFunction_80691d4 reads the map number and calls a handler from a table
+    at off_80691EC. This routine is one entry in that dispatch. The dispatcher is only probable, so the placement
+    is not confirmed.
   refs:
   - cport/src/game/loader.c
 changes:
@@ -38,8 +38,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_31 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

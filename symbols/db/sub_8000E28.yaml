@@ -6,21 +6,25 @@ summary: Routine entry at the start of a routine; no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8000E28 sits at 0x08000E28 in bn6f/asm/asm00_0.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8000E28 sits at 0x08000E28 in bn6f/asm/asm00_0.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_8000E28::?' bn6f/asm/asm00_0.s
-  result: 'definition and lines around it: thumb_func_end CapIncrementGameTimeFrames /  / thumb_func_start
-    sub_8000E28 / sub_8000E28: / mov r3, r10 / ldr r3, [r3,#oToolkit_S2001c04_Ptr]'
+  result: 'definition and lines around it: thumb_func_end CapIncrementGameTimeFrames /  / thumb_func_start sub_8000E28
+    / sub_8000E28: / mov r3, r10 / ldr r3, [r3,#oToolkit_S2001c04_Ptr]'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 7 reference lines name it, from playCreditsScene_81382D0, clock_breakPlayTimeIntoHMSF_8000DE0,
-    read_s2001c04_field_18, call_sub_8138768, call_sub_8000E28.
+  detail: 7 reference lines name it, from playCreditsScene_81382D0, clock_breakPlayTimeIntoHMSF_8000DE0, read_s2001c04_field_18,
+    call_sub_8138768, call_sub_8000E28.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8000E28' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm36.s'
 open_questions:
 - What sub_8000E28 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py

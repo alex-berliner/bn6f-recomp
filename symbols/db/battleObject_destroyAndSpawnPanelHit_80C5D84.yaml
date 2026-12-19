@@ -1,28 +1,30 @@
-name: sub_80C5D84
+name: battleObject_destroyAndSpawnPanelHit_80C5D84
 address: '0x080C5D84'
 kind: function
 status: probable
 summary: 'Proposed name: battleObject_destroyAndSpawnPanelHit_80C5D84. On destruction, clears the object''s
   collision region, spawns a sword-flavor panel hit for Param1 == 1 or a panel-break type-17 hit for Param1
   == 2 using the object''s panel, element and damage fields, then sets the state to destroy.'
-interface: "void sub_80C5D84(void);\n    // inputs:  r4, r5 (oBattleObject*), lr\n    // outputs: r1, r5\n    //\
-  \ clobbers: NZ CV, r0, r2, r3, r4, r6, lr\n"
+interface: "void sub_80C5D84(void);\n    // inputs:  r4, r5 (oBattleObject*), lr\n    // outputs: r1,\
+  \ r5\n    // clobbers: NZ CV, r0, r2, r3, r4, r6, lr\n"
 details: "Clears the object's collision region via object_clearCollisionRegion().\nBranches on oBattleObject_Param1:\n\
-  \  - == 1: packet for sub_80C6018 (sword-style spread); passes panel X/Y,\n    element, R3=0, R4=0x3C<<8 (shape/extent\
-  \ magic), and the\n    oBattleObject_DamageAndStaminaDamageCounterDisabler word.\n  - == 2: packet for sub_80C68B0\
-  \ (wind-style row spread); same X/Y/element,\n    R3=0, and the damage word (no R4 shape constant).\nAlways writes\
-  \ CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,\nqueuing the object for cleanup.\n\
-  \nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+  \  - == 1: packet for sub_80C6018 (sword-style spread); passes panel X/Y,\n    element, R3=0, R4=0x3C<<8\
+  \ (shape/extent magic), and the\n    oBattleObject_DamageAndStaminaDamageCounterDisabler word.\n  -\
+  \ == 2: packet for sub_80C68B0 (wind-style row spread); same X/Y/element,\n    R3=0, and the damage\
+  \ word (no R4 shape constant).\nAlways writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,\n\
+  queuing the object for cleanup.\n\nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798,\
+  \ register-form C allowed; tools/abi/retype_queue.tsv)."
 evidence:
 - method: coverage
   date: '2026-12-06'
-  detail: 'Reached only as T3 0x8''s (the thrown bomb, battle_spawnLinkedObject from ai_tieredAttackStep, AIAttackJumptable
-    action 2) CurAction 4: the bomb landed on a valid solid panel and its collision hit nothing (battle_processCollisionEvent_80C5C40
-    checks FlagsFromCollision first). Param1 is the low byte of AIAttackVars AttackBoost2, the chip''s attack_param_1:
-    EnergBom (0x37) and MegEnBom (0x38) have 2, so a miss spawns T3 0x11 (object_spawnType17PanelHit, t3_0x11_80C67F8,
-    sub_80C681C, battle_updateTimedCollisionSpawner: 4 functions). Param1 1 (object_spawnType3PanelHit, T3 0xA)
-    needs a family-18 chip of subfamily 0, 2, 4, 5, 0xA, 0xB or 0xF with attack_param_1 1; none has (MiniBomb 0,
-    BlkBomb 0, BugBomb 0, BigBomb 3), so that branch stays open (enemy AIs that throw were not checked).'
+  detail: 'Reached only as T3 0x8''s (the thrown bomb, battle_spawnLinkedObject from ai_tieredAttackStep,
+    AIAttackJumptable action 2) CurAction 4: the bomb landed on a valid solid panel and its collision
+    hit nothing (battle_processCollisionEvent_80C5C40 checks FlagsFromCollision first). Param1 is the
+    low byte of AIAttackVars AttackBoost2, the chip''s attack_param_1: EnergBom (0x37) and MegEnBom (0x38)
+    have 2, so a miss spawns T3 0x11 (object_spawnType17PanelHit, t3_0x11_80C67F8, sub_80C681C, battle_updateTimedCollisionSpawner:
+    4 functions). Param1 1 (object_spawnType3PanelHit, T3 0xA) needs a family-18 chip of subfamily 0,
+    2, 4, 5, 0xA, 0xB or 0xF with attack_param_1 1; none has (MiniBomb 0, BlkBomb 0, BugBomb 0, BigBomb
+    3), so that branch stays open (enemy AIs that throw were not checked).'
   refs:
   - bn6f/asm/asm31.s (off_80C5C94, ai_tieredAttackStep, off_80EB6F8)
   - tools/traces/scenarios/scn_w4b_r9_bomb.toml
@@ -33,16 +35,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
-    sub_80C5D84
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file
+    inbox_farm_old_4.c sub_80C5D84
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80C5D84
 
     ./wf verify --function sub_80C5D84 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out of
-    domain (verify run convert-20261011-053933-verify-3)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    299 out of domain (verify run convert-20261011-053933-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -63,8 +65,8 @@ evidence:
   reproduce: grep -l '^080c5d84 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_processCollisionEvent_80C5C40 handles collision hits and destroys the object when needed, and this
-    function is the destruction path that it refers to.
+  detail: battle_processCollisionEvent_80C5C40 handles collision hits and destroys the object when needed,
+    and this function is the destruction path that it refers to.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5D84|battleObject_destroyAndSpawnPanelHit_80C5D84'
@@ -72,23 +74,25 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function calls object_clearCollisionRegion first, then branches on oBattleObject_Param1: value 1
-    calls object_spawnType3PanelHit and value 2 calls object_spawnType17PanelHit, both fed with the panel X/Y, element
-    and damage fields of the object. It finishes by writing CUR_STATE_DESTROY into the object''s state field.'
+  detail: 'The function calls object_clearCollisionRegion first, then branches on oBattleObject_Param1:
+    value 1 calls object_spawnType3PanelHit and value 2 calls object_spawnType17PanelHit, both fed with
+    the panel X/Y, element and damage fields of the object. It finishes by writing CUR_STATE_DESTROY into
+    the object''s state field.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee names object_spawnType3PanelHit and object_spawnType17PanelHit describe panel-area hit spawners,
-    which matches the sword and wind hit flavors selected by Param1.
+  detail: The callee names object_spawnType3PanelHit and object_spawnType17PanelHit describe panel-area
+    hit spawners, which matches the sword and wind hit flavors selected by Param1.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 26607; null deterministic): return:0: display_io@26608
-    x840, sound_io@26608 x140; return:1: display_io@26608 x840, sound_io@26608 x140; skip: display_io@26609 x840,
-    sound_io@26609 x140. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
-    differ, with no screen change listed, so the panel-hit spawn in the proposed meaning has no visible evidence.'
+  detail: 'interventions on story6 (first executed at game frame 26607; null deterministic): return:0:
+    display_io@26608 x840, sound_io@26608 x140; return:1: display_io@26608 x840, sound_io@26608 x140;
+    skip: display_io@26609 x840, sound_io@26609 x140. Screenshots: no screenshots Verdict hypothesis:
+    Only display_io and sound_io registers differ, with no screen change listed, so the panel-hit spawn
+    in the proposed meaning has no visible evidence.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_80C5D84 --intervention return:0 --route story6 --frames 120
@@ -138,6 +142,14 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80C5D84 -> battleObject_destroyAndSpawnPanelHit_80C5D84
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
 readable_c: cport/src/game/asm31.c
 coverage:
 - story6
@@ -145,8 +157,8 @@ open_questions:
 - Exact battle objects/objects that reach this deinit with Param1 of 1 or 2.
 - Meaning of the R4=0x3C<<8 value passed to sub_80C6018 (panel range vs. width).
 - Whether Param1 values other than 1/2 are silently discarded (no else branch).
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-053933
 - recomp c87843c
@@ -172,11 +184,11 @@ signature:
   - 'liveness: r4 r5, but through a callee it could not narrow'
   - 'r4: captures: 1 calls, int 0x1'
   - 'r5: captures: 1 calls, struct eT3BattleObject0'
-  - 'model minimax/MiniMax-M3: own code reads r5; r4 is forwarded into sub_80C6018/sub_80C68B0 as the extraData
-    argument, so it is a real argument even though it is recomputed inside.'
+  - 'model minimax/MiniMax-M3: own code reads r5; r4 is forwarded into sub_80C6018/sub_80C68B0 as the
+    extraData argument, so it is a real argument even though it is recomputed inside.'
   - 'disagreement: r5: T3BattleObject *, captures pointed at T1BattleObject'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:877531696402ae53
@@ -194,3 +206,5 @@ stamp:
   body: af8f924a3892e6a1
   installed: c87843c
   stamped: '2026-10-12'
+previous_names:
+- sub_80C5D84

@@ -2,18 +2,18 @@ name: nullsub_77
 address: '0x08077E80'
 kind: function
 status: probable
-summary: A no-op routine that returns immediately. It fills a Green Area map-handler table slot where
-  no action is needed.
+summary: A no-op routine that returns immediately. It fills a Green Area map-handler table slot where no action
+  is needed.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_77 sits at 0x08077E80 in bn6f/maps/GreenArea/loader.s, at the start of a routine. It
-    is a branch or entry label of that routine.
+  detail: nullsub_77 sits at 0x08077E80 in bn6f/maps/GreenArea/loader.s, at the start of a routine. It is a branch
+    or entry label of that routine.
   refs:
   - bn6f/maps/GreenArea/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_77::?' bn6f/maps/GreenArea/loader.s
-  result: 'definition and lines around it: thumb_func_end GreenArea_UnkFunction_8077e60 /  / thumb_local_start
-    / nullsub_77: / mov pc, lr / thumb_func_end nullsub_77'
+  result: 'definition and lines around it: thumb_func_end GreenArea_UnkFunction_8077e60 /  / thumb_local_start /
+    nullsub_77: / mov pc, lr / thumb_func_end nullsub_77'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from GreenArea_UnkFunction_8077e60, do_nothing_nullsub_77.
@@ -21,16 +21,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/maps/GreenArea/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly is only a branch back to the link register (mov pc, lr), with no work done and
-    no state touched.
+  detail: The assembly is only a branch back to the link register (mov pc, lr), with no work done and no state touched.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_77' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/GreenArea/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: GreenArea_UnkFunction_8077e60 selects its handler from a table by map number, so an empty entry
-    is consistent with a placeholder slot.
+  detail: GreenArea_UnkFunction_8077e60 selects its handler from a table by map number, so an empty entry is consistent
+    with a placeholder slot.
   refs:
   - cport/src/game/loader.c
 changes:
@@ -38,8 +37,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_77 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

@@ -1,4 +1,4 @@
-name: sub_80EEB4C
+name: ai_dispatchNaviAttackStep_80EEB4C
 address: '0x080EEB4C'
 kind: function
 status: probable
@@ -8,15 +8,15 @@ summary: 'Proposed name: ai_dispatchNaviAttackStep_80EEB4C. Dispatches the curre
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads AIAttackVars HitElement, indexes a two-entry pointer table, and calls the selected handler
-    through bx r1. The two entries are ai_naviAttackStep and object_attackEndAfterDelay, so it is a per-element
-    step dispatcher.
+  detail: The routine loads AIAttackVars HitElement, indexes a two-entry pointer table, and calls the
+    selected handler through bx r1. The two entries are ai_naviAttackStep and object_attackEndAfterDelay,
+    so it is a per-element step dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed referrer is nullsub_105, a no-op stub in the same AI attack jumptable region, so the caller
-    context is thin.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEB4C|ai_dispatchNaviAttackStep_80EEB4C' bn6f |
-    grep -v '// symdb:'
+  detail: Its only listed referrer is nullsub_105, a no-op stub in the same AI attack jumptable region,
+    so the caller context is thin.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEB4C|ai_dispatchNaviAttackStep_80EEB4C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
@@ -47,3 +47,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80EEB4C -> ai_dispatchNaviAttackStep_80EEB4C
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80EEB4C

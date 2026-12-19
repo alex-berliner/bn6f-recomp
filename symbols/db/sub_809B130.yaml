@@ -6,13 +6,12 @@ summary: Routine entry at the start of a routine; no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_809B130 sits at 0x0809B130 in bn6f/asm/asm28_0.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_809B130 sits at 0x0809B130 in bn6f/asm/asm28_0.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm28_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_809B130::?' bn6f/asm/asm28_0.s
-  result: 'definition and lines around it: thumb_func_end ow_periodicObjectSpawner /  / thumb_local_start
-    / sub_809B130: / push {r4-r7,lr} / mov r7, r10'
+  result: 'definition and lines around it: thumb_func_end ow_periodicObjectSpawner /  / thumb_local_start / sub_809B130:
+    / push {r4-r7,lr} / mov r7, r10'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from ow_periodicObjectSpawner, start_copybot_trigger_cutscene.
@@ -21,5 +20,10 @@ evidence:
 open_questions:
 - What sub_809B130 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py

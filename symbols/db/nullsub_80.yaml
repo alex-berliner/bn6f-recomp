@@ -6,13 +6,13 @@ summary: An empty stub that does nothing. It only returns to its caller.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_80 sits at 0x0807948A in bn6f/maps/Underground/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_80 sits at 0x0807948A in bn6f/maps/Underground/loader.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/maps/Underground/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_80::?' bn6f/maps/Underground/loader.s
-  result: 'definition and lines around it: thumb_func_end nullsub_79 /  / thumb_local_start / nullsub_80:
-    / mov pc, lr / thumb_func_end nullsub_80'
+  result: 'definition and lines around it: thumb_func_end nullsub_79 /  / thumb_local_start / nullsub_80: / mov
+    pc, lr / thumb_func_end nullsub_80'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from Underground_UnkFunction_8079468, nullsub_79, do_nothing_nullsub_80.
@@ -20,16 +20,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/maps/Underground/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly is only a single 'mov pc, lr', so the routine has no body and just returns. The
-    readable C wraps an empty helper, which also does nothing.
+  detail: The assembly is only a single 'mov pc, lr', so the routine has no body and just returns. The readable
+    C wraps an empty helper, which also does nothing.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Underground/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller's note says both of its table entries are empty null stubs, and nullsub_80 is the
-    second one, so the per-map hook does nothing for this entry.
+  detail: The caller's note says both of its table entries are empty null stubs, and nullsub_80 is the second one,
+    so the per-map hook does nothing for this entry.
   refs:
   - cport/src/game/loader.c
 changes:
@@ -37,8 +37,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_80 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

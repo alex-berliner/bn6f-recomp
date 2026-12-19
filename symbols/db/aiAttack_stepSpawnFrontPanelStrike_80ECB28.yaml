@@ -1,4 +1,4 @@
-name: sub_80ECB28
+name: aiAttack_stepSpawnFrontPanelStrike_80ECB28
 address: '0x080ECB28'
 kind: function
 status: probable
@@ -9,13 +9,14 @@ summary: 'Proposed name: aiAttack_stepSpawnFrontPanelStrike_80ECB28. One frame o
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is zero it sets animation 9, clears StepTimer, sets the temp attack object animation
-    and sets AttackElement to 4. Later, at StepTimer 5, it shakes the camera and spawns object 0x3C on the panel
-    in front. At StepTimer 0x12 it sets HitElement to 8.
+  detail: When AttackElement is zero it sets animation 9, clears StepTimer, sets the temp attack object
+    animation and sets AttackElement to 4. Later, at StepTimer 5, it shakes the camera and spawns object
+    0x3C on the panel in front. At StepTimer 0x12 it sets HitElement to 8.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees cover animation, camera shake, front-panel direction and object spawning, which fit a single
-    attack strike sequence. ai_attackElementDispatch calls it as one of its three attack handlers.
+  detail: The callees cover animation, camera shake, front-panel direction and object spawning, which
+    fit a single attack strike sequence. ai_attackElementDispatch calls it as one of its three attack
+    handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECB28|aiAttack_stepSpawnFrontPanelStrike_80ECB28'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -56,3 +57,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80ECB28 -> aiAttack_stepSpawnFrontPanelStrike_80ECB28
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80ECB28

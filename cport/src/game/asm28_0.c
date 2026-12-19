@@ -1336,7 +1336,7 @@ Next ow_bugfragTrader_slideInFrame_809A1B4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A1FC ── */
+/* ── ow_bugfragTraderSlideOutStep_809A1FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A1FC;
 /* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
@@ -1433,8 +1433,8 @@ static u32 update_bugfrag_trader_screen_sub_809A1FC(u32 trader) {
     return 0;
 }
 
-/* sub_809A1FC(r5 = trader screen state) -> nz (Z set when chatbox flag 8 is set) */
-Next sub_809A1FC(void) {
+/* ow_bugfragTraderSlideOutStep_809A1FC(r5 = trader screen state) -> nz (Z set when chatbox flag 8 is set) */
+Next ow_bugfragTraderSlideOutStep_809A1FC(void) {
     R0 = update_bugfrag_trader_screen_sub_809A1FC(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

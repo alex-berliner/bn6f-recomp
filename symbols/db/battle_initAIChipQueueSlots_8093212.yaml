@@ -1,4 +1,4 @@
-name: sub_8093212
+name: battle_initAIChipQueueSlots_8093212
 address: '0x08093212'
 kind: function
 status: probable
@@ -7,12 +7,13 @@ summary: 'Proposed name: battle_initAIChipQueueSlots_8093212. Initializes the tw
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8093212 sits at 0x08093212 in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
+  detail: sub_8093212 sits at 0x08093212 in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8093212::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end e_countdownExpired /  / thumb_local_start / sub_8093212::
-    / push {r4-r7,lr} / mov r0, #0xa'
+  result: 'definition and lines around it: thumb_func_end e_countdownExpired /  / thumb_local_start /
+    sub_8093212:: / push {r4-r7,lr} / mov r0, #0xa'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 11 reference lines name it, from sub_8092F64, call_e_resetStateFields, call_sub_8093212, reset_and_enter_state_0c,
@@ -21,18 +22,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Calls battleObject_initAIChipQueueSlot_80468C6 twice, with (0xA, 3, 0) and (0xB, 4, 0), and preserves
-    r4 to r7 around the calls.
+  detail: Calls battleObject_initAIChipQueueSlot_80468C6 twice, with (0xA, 3, 0) and (0xB, 4, 0), and
+    preserves r4 to r7 around the calls.
   refs:
   - cport/src/game/dat26.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee initializes a 0x58-byte AI chip-queue slot in EWRAM for a given actor slot index, which matches
-    the purpose of this wrapper.
+  detail: The callee initializes a 0x58-byte AI chip-queue slot in EWRAM for a given actor slot index,
+    which matches the purpose of this wrapper.
   refs:
   - cport/src/game/dat26.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093212|battle_initAIChipQueueSlots_8093212' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093212|battle_initAIChipQueueSlots_8093212'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
   date: '2026-12-19'
@@ -72,3 +73,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_8093212 -> battle_initAIChipQueueSlots_8093212
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8093212

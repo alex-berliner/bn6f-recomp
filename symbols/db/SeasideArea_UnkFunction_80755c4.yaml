@@ -2,8 +2,8 @@ name: SeasideArea_UnkFunction_80755c4
 address: '0x080755C4'
 kind: function
 status: probable
-summary: Per-map hook for Seaside Area. It reads the current map number, picks one of three handler addresses
-  from a jump table, and calls it. All three handlers do nothing.
+summary: Per-map hook for Seaside Area. It reads the current map number, picks one of three handler addresses from
+  a jump table, and calls it. All three handlers do nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -28,18 +28,15 @@ evidence:
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly loads GameStatePtr, reads MapNumber, shifts it by 2, reads the handler from off_80755DC,
-    and calls it with bx r7. The C does the same lookup with LD32 on A_off_80755DC plus map_number times
-    4.
+    and calls it with bx r7. The C does the same lookup with LD32 on A_off_80755DC plus map_number times 4.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideArea_UnkFunction_80755c4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideArea_UnkFunction_80755c4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/SeasideArea/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The jump table has three entries, nullsub_74+1, nullsub_75+1 and nullsub_76+1. Each callee is
-    described as an empty no-op routine, which supports the claim that all three do nothing. The callees
-    are only probable.
+  detail: The jump table has three entries, nullsub_74+1, nullsub_75+1 and nullsub_76+1. Each callee is described
+    as an empty no-op routine, which supports the claim that all three do nothing. The callees are only probable.
   refs:
   - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
@@ -57,3 +54,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py

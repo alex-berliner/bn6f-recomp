@@ -3332,14 +3332,14 @@ Next owMapObject_isHoveringElevator_0809E3A2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809E3AA ── */
+/* ── ow_player_clearStateByte_809E3AA ── */
 /* Clear the byte at eStruct2000aa0 + 8 (byte_2000AA8). */
 static void clear_ow_player_state_byte(void) {
     ST8(A_eStruct2000aa0 + 8, 0);
 }
 
-/* sub_809E3AA: no inputs or outputs; r0 and r3 are scratch. */
-Next sub_809E3AA(void) {
+/* ow_player_clearStateByte_809E3AA: no inputs or outputs; r0 and r3 are scratch. */
+Next ow_player_clearStateByte_809E3AA(void) {
     clear_ow_player_state_byte();
     RETURN_TO_CALLER();
 }

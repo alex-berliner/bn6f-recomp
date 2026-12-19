@@ -6,8 +6,8 @@ summary: An empty routine that does nothing and returns at once.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_29 sits at 0x0806653C in bn6f/maps/RobotControlComp/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_29 sits at 0x0806653C in bn6f/maps/RobotControlComp/loader.s, at the start of a routine. It is
+    a routine entry.
   refs:
   - bn6f/maps/RobotControlComp/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_29::?' bn6f/maps/RobotControlComp/loader.s
@@ -27,9 +27,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/maps/RobotControlComp/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: RobotControlComp_UnkFunction_806651c is a per-map hook that calls handlers by map number. Its
-    note says those handlers are empty stubs, which fits, but that claim is the caller's note and is not
-    verified here.
+  detail: RobotControlComp_UnkFunction_806651c is a per-map hook that calls handlers by map number. Its note says
+    those handlers are empty stubs, which fits, but that claim is the caller's note and is not verified here.
   refs:
   - cport/src/game/loader.c
 changes:
@@ -37,8 +36,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_29 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

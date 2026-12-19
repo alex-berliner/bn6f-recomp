@@ -77908,7 +77908,7 @@ Next battleObject_runPerFrameUpdate_80DB148(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80DB198 ── */
+/* ── battleObject_checkPanelThenArm_80DB198 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool c, v; } call_object_checkPanelParameters_result_sub_80DB198;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
@@ -78002,8 +78002,8 @@ static PanelHazardResult update_panel_check_and_timer(u32 self_addr) {
     return panel_hazard_result(0, timer >= 1, false);
 }
 
-/* sub_80DB198(r5 = battle object) -> r0, flags */
-Next sub_80DB198(void) {
+/* battleObject_checkPanelThenArm_80DB198(r5 = battle object) -> r0, flags */
+Next battleObject_checkPanelThenArm_80DB198(void) {
     PanelHazardResult result = update_panel_check_and_timer(R5);
     R0 = result.r0;
     SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);

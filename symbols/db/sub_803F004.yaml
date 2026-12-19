@@ -6,13 +6,12 @@ summary: Routine entry at the start of a routine; no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803F004 sits at 0x0803F004 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_803F004 sits at 0x0803F004 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803F004::?' bn6f/asm/asm03_1_1.s
-  result: 'definition and lines around it: thumb_func_end sub_803EFFC /  / thumb_local_start / sub_803F004:
-    / ldr r1, off_803F268 // =byte_200AC20 / ldrb r0, [r1,#0x7] // (byte_200AC27 - 0x200ac20)'
+  result: 'definition and lines around it: thumb_func_end sub_803EFFC /  / thumb_local_start / sub_803F004: / ldr
+    r1, off_803F268 // =byte_200AC20 / ldrb r0, [r1,#0x7] // (byte_200AC27 - 0x200ac20)'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -21,5 +20,10 @@ evidence:
 open_questions:
 - What sub_803F004 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py

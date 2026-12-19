@@ -17416,7 +17416,7 @@ Next ai_setHitElementFromBoostTable(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811389E ── */
+/* ── aiAttack_stepAnimWaitForHitFrame_811389E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_sub_80C00C2_result_sub_811389E;
 /* register form: generated wrapper: sub_80C00C2 has no typed C interface yet */
@@ -17470,8 +17470,8 @@ static AttackStepR1 ai_update_attack_element(u32 battle_obj_addr, u32 attack_var
     return keep_r1;
 }
 
-/* sub_811389E(r5 = battle object, r7 = attack vars) -> r1 (r3 is left by callees) */
-Next sub_811389E(void) {
+/* aiAttack_stepAnimWaitForHitFrame_811389E(r5 = battle object, r7 = attack vars) -> r1 (r3 is left by callees) */
+Next aiAttack_stepAnimWaitForHitFrame_811389E(void) {
     AttackStepR1 result = ai_update_attack_element(R5, R7);
     /* Write only the bits the original sets. Where the mask is 0, R1 keeps the value the callee left. */
     R1 = (R1 & ~result.r1_mask) | (result.r1_value & result.r1_mask);

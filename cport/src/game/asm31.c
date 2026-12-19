@@ -58717,7 +58717,7 @@ Next battleObject_updateBombPanelBomb_80C5C9C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C5D84 ── */
+/* ── battleObject_destroyAndSpawnPanelHit_80C5D84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 scratch; } call_object_clearCollisionRegion_result_sub_80C5D84;
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
@@ -58785,8 +58785,8 @@ static void destroy_panel_hit_object(u32 inherited_spawn_params, BattleObject *o
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
-/* sub_80C5D84(r4 = inherited spawn params, r5 = battle object) -> r1, r5 (left behind by the callees) */
-Next sub_80C5D84(void) {
+/* battleObject_destroyAndSpawnPanelHit_80C5D84(r4 = inherited spawn params, r5 = battle object) -> r1, r5 (left behind by the callees) */
+Next battleObject_destroyAndSpawnPanelHit_80C5D84(void) {
     destroy_panel_hit_object(R4, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

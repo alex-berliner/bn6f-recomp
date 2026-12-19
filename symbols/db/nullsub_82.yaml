@@ -6,13 +6,13 @@ summary: An empty routine that does nothing. The Sky/ACDC per-map dispatcher ref
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_82 sits at 0x0807AAD2 in bn6f/maps/SkyACDCArea/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_82 sits at 0x0807AAD2 in bn6f/maps/SkyACDCArea/loader.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/maps/SkyACDCArea/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_82::?' bn6f/maps/SkyACDCArea/loader.s
-  result: 'definition and lines around it: thumb_func_end nullsub_81 /  / thumb_local_start / nullsub_82:
-    / mov pc, lr / thumb_func_end nullsub_82'
+  result: 'definition and lines around it: thumb_func_end nullsub_81 /  / thumb_local_start / nullsub_82: / mov
+    pc, lr / thumb_func_end nullsub_82'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from SkyACDCArea_UnkFunction_807aaac, nullsub_81, do_nothing_nullsub_82.
@@ -20,16 +20,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly is only `mov pc, lr`, so the routine returns immediately without doing any work.
-    The C wrapper calls an empty function and returns.
+  detail: The assembly is only `mov pc, lr`, so the routine returns immediately without doing any work. The C wrapper
+    calls an empty function and returns.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_82' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: SkyACDCArea_UnkFunction_807aaac refers to this address as one of the entries in its three-entry
-    per-map table. The context does not say which map number selects it.
+  detail: SkyACDCArea_UnkFunction_807aaac refers to this address as one of the entries in its three-entry per-map
+    table. The context does not say which map number selects it.
   refs:
   - cport/src/game/loader.c
 changes:
@@ -37,8 +37,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_82 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

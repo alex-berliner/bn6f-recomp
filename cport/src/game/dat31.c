@@ -41,7 +41,7 @@ Next sub_810C448(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810C4B4 ── */
+/* ── aiAttack_spawnEffectAndHitObject_810C4B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
@@ -77,7 +77,7 @@ static inline call_battle_spawnObject3COnPanel_result call_battle_spawnObject3CO
     return (call_battle_spawnObject3COnPanel_result){ R1, R2, R3, R5, R7 };
 }
 
-/* sub_810C4B4: 0810C4B4-0810C4EE THUMB, bn6f dat31.s:109.
+/* aiAttack_spawnEffectAndHitObject_810C4B4: 0810C4B4-0810C4EE THUMB, bn6f dat31.s:109.
  * Sets the actor's animation to 2, spawns an effect object on its panel
  * (effect ID depends on alliance XOR direction flip), then spawns the hit
  * object on the same panel with the effect's attack vars' damage and sets
@@ -112,7 +112,7 @@ static void spawn_attack_effect_and_hit(u32 actor_addr) {
     ST16(hit.r7 + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
 }
 
-Next sub_810C4B4(void) {
+Next aiAttack_spawnEffectAndHitObject_810C4B4(void) {
     /* The wrappers overwrite r4 and r6, but the original pushes and pops them,
      * so put back the entry values. */
     u32 savedR4 = R4;

@@ -1,4 +1,4 @@
-name: sub_8086C08
+name: cutscene_setStateBlockValueThree_8086C08
 address: '0x08086C08'
 kind: function
 status: probable
@@ -8,12 +8,13 @@ summary: 'Proposed name: cutscene_setStateBlockValueThree_8086C08. Stores the va
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8086C08 sits at 0x08086C08 in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
+  detail: sub_8086C08 sits at 0x08086C08 in bn6f/data/dat21.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_8086C08::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: .byte 0x20, 0x0, 0x0, 0x0 /  / thumb_local_start / sub_8086C08:: / push
-    {lr} / ldr r3, overworldStateBlockPtr_8086C14 // =unk_201'
+  result: 'definition and lines around it: .byte 0x20, 0x0, 0x0, 0x0 /  / thumb_local_start / sub_8086C08::
+    / push {lr} / ldr r3, overworldStateBlockPtr_8086C14 // =unk_201'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 6 reference lines name it, from cutscenescript_8086698, byte_80868C8, dead_8086B7C, set_unk_2011A90_state_3.
@@ -21,14 +22,15 @@ evidence:
   result: '4 lines in 1 files: bn6f/data/dat21.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine loads the address of unk_2011A90, stores 3 at offset 0x7 with strb, sets r0 to 0, and returns
-    r1 = 3 and r3 = the block address.
+  detail: The routine loads the address of unk_2011A90, stores 3 at offset 0x7 with strb, sets r0 to 0,
+    and returns r1 = 3 and r3 = the block address.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is referenced from cutscenescript_8086698, a cutscene script with player lock and fade commands, and
-    from byte_80868C8, the main beast special-attack cutscene script, so it likely marks a cutscene stage.
+  detail: It is referenced from cutscenescript_8086698, a cutscene script with player lock and fade commands,
+    and from byte_80868C8, the main beast special-attack cutscene script, so it likely marks a cutscene
+    stage.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086C08|cutscene_setStateBlockValueThree_8086C08'
@@ -76,3 +78,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_8086C08 -> cutscene_setStateBlockValueThree_8086C08
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8086C08

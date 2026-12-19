@@ -1,4 +1,4 @@
-name: sub_80F2D2C
+name: ai_lookupTierCycleWithFlagBonus_80F2D2C
 address: '0x080F2D2C'
 kind: function
 status: probable
@@ -8,12 +8,12 @@ summary: 'Proposed name: ai_lookupTierCycleWithFlagBonus_80F2D2C. Returns a batt
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls sub_800FE28 with a four-byte table (0x28, 0x1E, 0x18, 0x14), then tests the object flag word against
-    mask 0xA000 and adds 0x3C to the result if any bit is set.
+  detail: Calls sub_800FE28 with a four-byte table (0x28, 0x1E, 0x18, 0x14), then tests the object flag
+    word against mask 0xA000 and adds 0x3C to the result if any bit is set.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_initAttackSelection stores a tier-derived value as the cyc field, and this routine returns a tier-indexed
-    value with a conditional bonus, which fits that use.
+  detail: ai_initAttackSelection stores a tier-derived value as the cyc field, and this routine returns
+    a tier-indexed value with a conditional bonus, which fits that use.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D2C|ai_lookupTierCycleWithFlagBonus_80F2D2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -52,3 +52,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80F2D2C -> ai_lookupTierCycleWithFlagBonus_80F2D2C
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F2D2C

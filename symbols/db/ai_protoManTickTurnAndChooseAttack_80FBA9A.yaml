@@ -1,7 +1,8 @@
-name: sub_80FBA9A
+name: ai_protoManTickTurnAndChooseAttack_80FBA9A
 address: '0x080FBA9A'
 kind: function
-previous_names: []
+previous_names:
+- sub_80FBA9A
 status: probable
 summary: 'Proposed name: ai_protoManTickTurnAndChooseAttack_80FBA9A. ProtoMan AI step: GetPositiveSignedRNG
   & 0xF < 0xE gates the branch (a second roll follows).'
@@ -10,8 +11,8 @@ evidence:
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80FBA9A:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: bge loc_80FBAFE, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe; second roll at body
-    line 26
+  result: bge loc_80FBAFE, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe; second roll
+    at body line 26
 - method: caller-analysis
   date: '2026-12-19'
   detail: battle_aiDispatchScriptHandler calls this function each frame for the boss AI script, so it
@@ -52,3 +53,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80FBA9A -> ai_protoManTickTurnAndChooseAttack_80FBA9A
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py

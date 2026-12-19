@@ -1,4 +1,4 @@
-name: sub_80F3FB0
+name: aiAttack_slideTowardFuturePanelTick_80F3FB0
 address: '0x080F3FB0'
 kind: function
 status: probable
@@ -9,16 +9,17 @@ summary: 'Proposed name: aiAttack_slideTowardFuturePanelTick_80F3FB0. Each frame
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_tryStepTowardTargetRow is described as moving the object one panel toward a target row and reserving
-    the panel with slide velocity, which matches the velocity add and the future panel commit here.
+  detail: ai_tryStepTowardTargetRow is described as moving the object one panel toward a target row and
+    reserving the panel with slide velocity, which matches the velocity add and the future panel commit
+    here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3FB0|aiAttack_slideTowardFuturePanelTick_80F3FB0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code adds XVelocity and YVelocity to X and Y each call, decrements an AI step timer, and on expiry
-    copies FuturePanelX/Y into PanelX/Y, releases the reserve, and sets the currently-moving flag. It then picks
-    HitElement 0xc or 4 by comparing PanelY with AttackBoost2.
+  detail: The code adds XVelocity and YVelocity to X and Y each call, decrements an AI step timer, and
+    on expiry copies FuturePanelX/Y into PanelX/Y, releases the reserve, and sets the currently-moving
+    flag. It then picks HitElement 0xc or 4 by comparing PanelY with AttackBoost2.
 - method: caller-analysis
   date: '2026-12-19'
   detail: The routine adds XVelocity to X and YVelocity to Y each frame, then calls object_setPanelsFromCoordinates
@@ -66,3 +67,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80F3FB0 -> aiAttack_slideTowardFuturePanelTick_80F3FB0
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F3FB0

@@ -1,4 +1,4 @@
-name: sub_80F94D8
+name: ai_tenguWindupForwardLineAttack_80F94D8
 address: '0x080F94D8'
 kind: function
 status: probable
@@ -10,8 +10,8 @@ summary: 'Proposed name: ai_tenguWindupForwardLineAttack_80F94D8. Forward attack
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_tenguDispatchAttack selects this routine through the HitElement byte, placing it among the TenguMan
-    attack handlers.
+  detail: ai_tenguDispatchAttack selects this routine through the HitElement byte, placing it among the
+    TenguMan attack handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F94D8|ai_tenguWindupForwardLineAttack_80F94D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -61,3 +61,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80F94D8 -> ai_tenguWindupForwardLineAttack_80F94D8
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F94D8

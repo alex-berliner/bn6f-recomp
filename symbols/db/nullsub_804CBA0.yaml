@@ -10,8 +10,8 @@ evidence:
   refs:
   - bn6f/asm/asm03_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_804CBA0::?' bn6f/asm/asm03_2.s
-  result: 'definition and lines around it: thumb_func_end t3_showFullScreenBackground /  / thumb_local_start
-    / nullsub_804CBA0: / push {r4-r7,lr} / pop {r4-r7,pc}'
+  result: 'definition and lines around it: thumb_func_end t3_showFullScreenBackground /  / thumb_local_start / nullsub_804CBA0:
+    / push {r4-r7,lr} / pop {r4-r7,pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from bgEffect_tickFullScreenBackground_804CA90, t3_showFullScreenBackground,
@@ -20,23 +20,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly pushes r4-r7 and lr, then pops them into r4-r7 and pc. No other work is done, so
-    the routine has no effect beyond returning.
+  detail: The assembly pushes r4-r7 and lr, then pops them into r4-r7 and pc. No other work is done, so the routine
+    has no effect beyond returning.
   refs:
   - cport/src/game/asm03_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_804CBA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The readable C confirms an empty body wrapped in a register-preserving return, matching the
-    assembly.
+  detail: The readable C confirms an empty body wrapped in a register-preserving return, matching the assembly.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Its caller, bgEffect_tickFullScreenBackground_804CA90, is probably a per-step background effect
-    dispatcher, so this routine is likely an unused or disabled step hook. The caller is only probable,
-    so this is supporting context, not confirmation.
+  detail: Its caller, bgEffect_tickFullScreenBackground_804CA90, is probably a per-step background effect dispatcher,
+    so this routine is likely an unused or disabled step hook. The caller is only probable, so this is supporting
+    context, not confirmation.
   refs:
   - cport/src/game/asm03_2.c
 changes:
@@ -44,8 +43,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_804CBA0 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

@@ -1,4 +1,4 @@
-name: sub_80F31EE
+name: aiAttack_moveToTargetPanelAndCharge_80F31EE
 address: '0x080F31EE'
 kind: function
 status: probable
@@ -9,13 +9,14 @@ summary: 'Proposed name: aiAttack_moveToTargetPanelAndCharge_80F31EE. On its fir
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first tick it copies TargetPanelX and TargetPanelY into the object's panel fields, then calls object_setCoordinatesFromPanels
-    and object_updateCollisionPanels, and sets StepTimer to 30. Later ticks increment ChargeCycles and call ai_highlightPanelUnderObject
-    every 8 cycles, then count StepTimer down and set HitElement to 0xC when it expires.
+  detail: On the first tick it copies TargetPanelX and TargetPanelY into the object's panel fields, then
+    calls object_setCoordinatesFromPanels and object_updateCollisionPanels, and sets StepTimer to 30.
+    Later ticks increment ChargeCycles and call ai_highlightPanelUnderObject every 8 cycles, then count
+    StepTimer down and set HitElement to 0xC when it expires.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is one entry in the element-dispatch table called from sub_80F3124, and its callees show it moves the
-    object to a panel and highlights that panel before the strike.
+  detail: It is one entry in the element-dispatch table called from sub_80F3124, and its callees show
+    it moves the object to a panel and highlights that panel before the strike.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F31EE|aiAttack_moveToTargetPanelAndCharge_80F31EE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -61,3 +62,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80F31EE -> aiAttack_moveToTargetPanelAndCharge_80F31EE
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F31EE

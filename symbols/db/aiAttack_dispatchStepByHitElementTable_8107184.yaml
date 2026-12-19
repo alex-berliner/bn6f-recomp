@@ -1,4 +1,4 @@
-name: sub_8107184
+name: aiAttack_dispatchStepByHitElementTable_8107184
 address: '0x08107184'
 kind: function
 status: probable
@@ -8,13 +8,13 @@ summary: 'Proposed name: aiAttack_dispatchStepByHitElementTable_8107184. Reads t
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine loads HitElement, indexes a table of ten handler pointers with it, and calls the selected
-    handler through a blx-style jump. The handlers it points to are attack steps such as ai_attackChoosePanelAndReserve,
+  detail: The routine loads HitElement, indexes a table of ten handler pointers with it, and calls the
+    selected handler through a blx-style jump. The handlers it points to are attack steps such as ai_attackChoosePanelAndReserve,
     ai_attackSweepTick, and ai_tickChargedAttack.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its caller sub_81067D0 is described as spawning the hit region of a sliding enemy attack, so this table
-    dispatch runs the attack step for the current element.
+  detail: Its caller sub_81067D0 is described as spawning the hit region of a sliding enemy attack, so
+    this table dispatch runs the attack step for the current element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107184|aiAttack_dispatchStepByHitElementTable_8107184'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -47,8 +47,8 @@ evidence:
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The table is a separate dispatcher from aiAttack_runHitElementStepHandler_8106ECE, which uses seven entries, so
-  the reason for two dispatch tables is not shown in the context.
+- The table is a separate dispatcher from aiAttack_runHitElementStepHandler_8106ECE, which uses seven
+  entries, so the reason for two dispatch tables is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -61,3 +61,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_8107184 -> aiAttack_dispatchStepByHitElementTable_8107184
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8107184

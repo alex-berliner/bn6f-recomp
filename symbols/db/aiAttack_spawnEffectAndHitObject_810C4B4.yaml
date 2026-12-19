@@ -1,4 +1,4 @@
-name: sub_810C4B4
+name: aiAttack_spawnEffectAndHitObject_810C4B4
 address: '0x0810C4B4'
 kind: function
 status: probable
@@ -8,12 +8,13 @@ summary: 'Proposed name: aiAttack_spawnEffectAndHitObject_810C4B4. Starts a hit 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C4B4 sits at 0x0810C4B4 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810C4B4 sits at 0x0810C4B4 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C4B4::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C46C /  / thumb_local_start / sub_810C4B4:: / push
-    {r4,r6,lr} / mov r0, #2'
+  result: 'definition and lines around it: thumb_func_end sub_810C46C /  / thumb_local_start / sub_810C4B4::
+    / push {r4,r6,lr} / mov r0, #2'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C45C.
@@ -22,19 +23,20 @@ evidence:
 - method: assembly-reading
   date: '2026-12-16'
   detail: The routine stores 2 into oBattleObject_CurAnim, converts the actor panel position through object_getCoordinatesForPanels,
-    and calls spawn_t1_0x0_EffectObject with an effect ID built from alliance XOR direction flip plus 0x61.
+    and calls spawn_t1_0x0_EffectObject with an effect ID built from alliance XOR direction flip plus
+    0x61.
   refs:
   - cport/src/game/dat31.c
 - method: assembly-reading
   date: '2026-12-16'
-  detail: It then calls battle_spawnObject3COnPanel with the damage from the attack vars and writes 8 to oAIAttackVars_HitElement,
-    which is the hit element that sub_810C448 dispatches on.
+  detail: It then calls battle_spawnObject3COnPanel with the damage from the attack vars and writes 8
+    to oAIAttackVars_HitElement, which is the hit element that sub_810C448 dispatches on.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-16'
-  detail: It is one of the four entries in the table at off_810C45C, the same table that sub_810C448 uses to pick
-    a hit element handler.
+  detail: It is one of the four entries in the table at off_810C45C, the same table that sub_810C448 uses
+    to pick a hit element handler.
   refs:
   - cport/src/game/dat31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C4B4|aiAttack_spawnEffectAndHitObject_810C4B4'
@@ -79,3 +81,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_810C4B4 -> aiAttack_spawnEffectAndHitObject_810C4B4
+  where: bn6f ef32f2a9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_810C4B4

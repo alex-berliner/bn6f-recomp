@@ -6,8 +6,8 @@ summary: An empty placeholder routine that does nothing and returns at once.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_81 sits at 0x0807AAD0 in bn6f/maps/SkyACDCArea/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_81 sits at 0x0807AAD0 in bn6f/maps/SkyACDCArea/loader.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/maps/SkyACDCArea/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_81::?' bn6f/maps/SkyACDCArea/loader.s
@@ -20,17 +20,17 @@ evidence:
   result: '3 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly is a single mov pc, lr, so the routine only returns. The readable C shows an empty
-    body with a return wrapper, which matches.
+  detail: The assembly is a single mov pc, lr, so the routine only returns. The readable C shows an empty body with
+    a return wrapper, which matches.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_81' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Its caller, SkyACDCArea_UnkFunction_807aaac, looks up a per-map routine from a three-entry table
-    indexed by map number. Entry 81 in that table would be a no-op slot for a map with no special behaviour.
-    This is consistent with the stub, but the caller is only probable.
+  detail: Its caller, SkyACDCArea_UnkFunction_807aaac, looks up a per-map routine from a three-entry table indexed
+    by map number. Entry 81 in that table would be a no-op slot for a map with no special behaviour. This is consistent
+    with the stub, but the caller is only probable.
   refs:
   - cport/src/game/loader.c
 changes:
@@ -38,8 +38,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_81 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

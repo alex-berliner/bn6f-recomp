@@ -6,13 +6,12 @@ summary: Routine entry at the start of a routine; no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8115098 sits at 0x08115098 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8115098 sits at 0x08115098 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_8115098::?' bn6f/asm/asm32.s
-  result: 'definition and lines around it: thumb_func_end snakearmAI_8115074 /  / thumb_func_start sub_8115098
-    / sub_8115098: / push {r4-r7,lr} / pop {r4-r7,pc}'
+  result: 'definition and lines around it: thumb_func_end snakearmAI_8115074 /  / thumb_func_start sub_8115098 /
+    sub_8115098: / push {r4-r7,lr} / pop {r4-r7,pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 4 reference lines name it, from battle_8108F74, snakearmAI_8115074.
@@ -21,5 +20,10 @@ evidence:
 open_questions:
 - What sub_8115098 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py

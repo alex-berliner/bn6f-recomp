@@ -6,13 +6,13 @@ summary: An empty per-map hook handler that returns at once and does nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_75 sits at 0x080755EA in bn6f/maps/SeasideArea/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_75 sits at 0x080755EA in bn6f/maps/SeasideArea/loader.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/maps/SeasideArea/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_75::?' bn6f/maps/SeasideArea/loader.s
-  result: 'definition and lines around it: thumb_func_end nullsub_74 /  / thumb_local_start / nullsub_75:
-    / mov pc, lr / thumb_func_end nullsub_75'
+  result: 'definition and lines around it: thumb_func_end nullsub_74 /  / thumb_local_start / nullsub_75: / mov
+    pc, lr / thumb_func_end nullsub_75'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from SeasideArea_UnkFunction_80755c4, nullsub_74, do_nothing_75.
@@ -32,14 +32,14 @@ evidence:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: SeasideArea_UnkFunction_80755c4 picks one of three handlers by map number and is described as
-    having all three do nothing, which supports this routine being an empty handler.
+  detail: SeasideArea_UnkFunction_80755c4 picks one of three handlers by map number and is described as having all
+    three do nothing, which supports this routine being an empty handler.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C comment says the game calls this where it has nothing to do. The code alone does not show
-    why it is called, so that part is not confirmed.
+  detail: The C comment says the game calls this where it has nothing to do. The code alone does not show why it
+    is called, so that part is not confirmed.
   refs:
   - cport/src/game/loader.c
 changes:
@@ -47,8 +47,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_75 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

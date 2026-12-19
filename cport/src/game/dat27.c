@@ -115,7 +115,7 @@ Next sub_80958BC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80958CC ── */
+/* ── palette_loadTableRow2_80958CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 copy_palette_table_row(u32 rowIndex);
 /* generated wrapper: palette_copyTableRow_80AA104 calls its typed function copy_palette_table_row directly (C values, no guest registers) */
@@ -131,8 +131,8 @@ static u32 load_palette_table_row_2(void) {
     return 0;
 }
 
-/* sub_80958CC() -> r0 = 0, flags NZ from it; r1-r5, r7 are left by the palette copy */
-Next sub_80958CC(void) {
+/* palette_loadTableRow2_80958CC() -> r0 = 0, flags NZ from it; r1-r5, r7 are left by the palette copy */
+Next palette_loadTableRow2_80958CC(void) {
     R0 = load_palette_table_row_2();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

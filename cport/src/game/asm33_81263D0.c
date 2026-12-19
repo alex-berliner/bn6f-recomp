@@ -6654,10 +6654,10 @@ typedef struct {
     u32 oam_slot, oam_tile_base, oam_attr, oam_list_pos, oam_x, oam_y, oam_count, oam_flags;
     bool z, n, c, v;
 } call_sub_812907C_result_sub_8128DF4;
-/* register form: generated wrapper: sub_812907C has no typed C interface yet */
+/* register form: generated wrapper: sprite_queueFixedOamPieceAtObj_812907C has no typed C interface yet */
 static inline call_sub_812907C_result_sub_8128DF4 call_sub_812907C_sub_8128DF4(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812907C);
+    GUEST_CALL(sprite_queueFixedOamPieceAtObj_812907C);
     return (call_sub_812907C_result_sub_8128DF4){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -6684,7 +6684,7 @@ static void update_enemy_display(BattleObject *obj) {
     call_sub_812907C_sub_8128DF4((u32)obj);
 }
 
-/* sub_8128DF4(object) -> the registers and flags left by sub_812907C */
+/* sub_8128DF4(object) -> the registers and flags left by sprite_queueFixedOamPieceAtObj_812907C */
 Next sub_8128DF4(void) {
     update_enemy_display(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -6789,10 +6789,10 @@ static inline call_chatbox_drawWindow_result_sub_8128E2C call_chatbox_drawWindow
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_812907C_result_sub_8128E2C;
-/* register form: generated wrapper: sub_812907C has no typed C interface yet */
+/* register form: generated wrapper: sprite_queueFixedOamPieceAtObj_812907C has no typed C interface yet */
 static inline call_sub_812907C_result_sub_8128E2C call_sub_812907C_sub_8128E2C(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812907C);
+    GUEST_CALL(sprite_queueFixedOamPieceAtObj_812907C);
     return (call_sub_812907C_result_sub_8128E2C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -6885,10 +6885,10 @@ typedef struct {
     u32 attributes, spriteData, box, tileData, drawContext;
 } call_sub_812907C_result;
 
-/* register form: generated wrapper: sub_812907C has no typed C interface yet */
+/* register form: generated wrapper: sprite_queueFixedOamPieceAtObj_812907C has no typed C interface yet */
 static inline call_sub_812907C_result call_sub_812907C(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812907C);
+    GUEST_CALL(sprite_queueFixedOamPieceAtObj_812907C);
     return (call_sub_812907C_result){ R2, R4, R5, R6, R7 };
 }
 
@@ -7136,7 +7136,7 @@ Next sub_8129018(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812907C ── */
+/* ── sprite_queueFixedOamPieceAtObj_812907C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 
 /* Results of object_computeAndQueueOamEntry_811FA98: the packed (tile, attribute)
@@ -7176,9 +7176,9 @@ static void queue_object_oam_entry(BattleObject *object) {
         FIXED_PIECE_LAYER, FIXED_PIECE_TILE_TABLE, FIXED_PIECE_SUB_INDEX);
 }
 
-/* sub_812907C: 0812907C-081290A4 THUMB. Takes the object in R5. The original
+/* sprite_queueFixedOamPieceAtObj_812907C: 0812907C-081290A4 THUMB. Takes the object in R5. The original
  * restores the saved registers on return, so the adapter restores them after the call. */
-Next sub_812907C(void) {
+Next sprite_queueFixedOamPieceAtObj_812907C(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, object = R5;
 
     queue_object_oam_entry(G(BattleObject, object));

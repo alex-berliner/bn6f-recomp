@@ -1569,7 +1569,7 @@ Next dead_8086B7C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086C08 ── */
+/* ── cutscene_setStateBlockValueThree_8086C08 ── */
 #define UNK_2011A90_STATE_BYTE  0x7   /* byte_2011A97 - unk_2011A90 */
 #define UNK_2011A90_STATE_3     3
 
@@ -1589,8 +1589,8 @@ static SetStateResult set_unk_2011A90_state_3(void) {
     return result;
 }
 
-/* sub_8086C08() -> r1 = 3, r3 = unk_2011A90, flags from 0 */
-Next sub_8086C08(void) {
+/* cutscene_setStateBlockValueThree_8086C08() -> r1 = 3, r3 = unk_2011A90, flags from 0 */
+Next cutscene_setStateBlockValueThree_8086C08(void) {
     SetStateResult result = set_unk_2011A90_state_3();
     R1 = result.state;
     R3 = result.base;

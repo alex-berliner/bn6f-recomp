@@ -6,13 +6,12 @@ summary: Routine entry at the start of a routine; no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_813CCFC sits at 0x0813CCFC in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_813CCFC sits at 0x0813CCFC in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm37_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_813CCFC::?' bn6f/asm/asm37_0.s
-  result: 'definition and lines around it: thumb_func_end pet_setCurNaviStatsFlag31 /  / thumb_local_start
-    / sub_813CCFC: / push {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end pet_setCurNaviStatsFlag31 /  / thumb_local_start / sub_813CCFC:
+    / push {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from pet_processPETNaviStatSlots_813CBCC.
@@ -21,5 +20,10 @@ evidence:
 open_questions:
 - What sub_813CCFC does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py

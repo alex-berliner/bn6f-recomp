@@ -6,13 +6,13 @@ summary: An empty routine (nullsub) the disassembly names by number; no meaning 
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_66 sits at 0x08067D44 in bn6f/maps/AquariumComp/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_66 sits at 0x08067D44 in bn6f/maps/AquariumComp/loader.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/maps/AquariumComp/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_66::?' bn6f/maps/AquariumComp/loader.s
-  result: 'definition and lines around it: thumb_func_end nullsub_65 /  / thumb_local_start / nullsub_66:
-    / mov pc, lr / thumb_func_end nullsub_66'
+  result: 'definition and lines around it: thumb_func_end nullsub_65 /  / thumb_local_start / nullsub_66: / mov
+    pc, lr / thumb_func_end nullsub_66'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 6 reference lines name it, from AquariumComp_UnkFunction_8067d1c, nullsub_65, nullsub_66_body.
@@ -21,5 +21,10 @@ evidence:
 open_questions:
 - What nullsub_66 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
