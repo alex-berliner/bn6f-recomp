@@ -1,8 +1,9 @@
 name: nullsub_9
 address: '0x080BDB9E'
 kind: function
-status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+status: probable
+summary: An empty stub that does nothing. It is one state handler slot in the battle object's per-state
+  update dispatch, selected by Param3.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -19,6 +20,31 @@ evidence:
     do_nothing_nullsub_9.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_9' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C wrapper calls an empty function and returns, and the assembly is only a return (mov pc,
+    lr).
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_9' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The word 0x7FFF after the return is data in the literal area, not executable code, so it does
+    not change the routine's behaviour.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller object_runParam3StateHandler indexes a table of per-state handlers by Param3, and
+    this stub is one entry in that dispatch, so the caller's meaning is only probable.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What nullsub_9 does; its entry would settle this label.
 sources:

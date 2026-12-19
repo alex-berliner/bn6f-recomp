@@ -1,8 +1,8 @@
 name: nullsub_27
 address: '0x0806FF74'
 kind: function
-status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+status: probable
+summary: An empty routine that does nothing and returns at once.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -18,6 +18,25 @@ evidence:
   detail: 17 reference lines name it, from Comps2_UnkFunction_806ff08, do_nothing_nullsub_27.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_27' bn6f | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/maps/Comps2/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly is a single 'mov pc, lr' and the readable C body is empty, so the routine only
+    returns.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_27' bn6f | grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/maps/Comps2/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Comps2_UnkFunction_806ff08 refers to it as one of its per-map jump table targets. The caller
+    note is cut off, so it is unclear whether this slot is used only for maps without a real handler.
+  refs:
+  - cport/src/game/loader.c
+changes:
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What nullsub_27 does; its entry would settle this label.
 sources:

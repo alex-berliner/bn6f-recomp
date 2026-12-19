@@ -1,8 +1,8 @@
 name: nullsub_74
 address: '0x080755E8'
 kind: function
-status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+status: probable
+summary: An empty per-map hook handler that returns at once and does nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -18,6 +18,29 @@ evidence:
   detail: 6 reference lines name it, from SeasideArea_UnkFunction_80755c4, call_seaside_map_handler, nullsub_74_noop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SeasideArea/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly is only mov pc, lr, so the routine does nothing.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_74' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/SeasideArea/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C has an empty body and only calls RETURN_TO_CALLER, which matches the assembly.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: SeasideArea_UnkFunction_80755c4 picks one of three handlers by map number and is described as
+    having all three do nothing, which supports this routine being an empty handler.
+  refs:
+  - cport/src/game/loader.c
+changes:
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What nullsub_74 does; its entry would settle this label.
 sources:

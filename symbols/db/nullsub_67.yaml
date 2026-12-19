@@ -1,8 +1,8 @@
 name: nullsub_67
 address: '0x0806A1D8'
 kind: function
-status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+status: probable
+summary: An empty routine that returns at once without touching registers or memory.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -18,6 +18,29 @@ evidence:
   detail: 5 reference lines name it, from MrWeatherComp_UnkFunction_806a1b4, nullsub_67_body.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_67' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/MrWeatherComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly is a single instruction, mov pc, lr, so the routine only returns to its caller.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_67' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/MrWeatherComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C body is empty and only calls RETURN_TO_CALLER, which matches the assembly.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller, MrWeatherComp_UnkFunction_806a1b4, refers to this routine through its per-map handler
+    table, but the context does not show which maps use it.
+  refs:
+  - cport/src/game/loader.c
+changes:
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What nullsub_67 does; its entry would settle this label.
 sources:

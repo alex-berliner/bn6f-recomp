@@ -1,8 +1,9 @@
 name: nullsub_70
 address: '0x0806DC78'
 kind: function
-status: hypothesis
-summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+status: probable
+summary: An empty routine that does nothing and returns. It is probably a no-op handler that Comps1_UnkFunction_806dc0c
+  can call for a map.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -19,6 +20,25 @@ evidence:
     do_nothing_nullsub_70.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_70' bn6f | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/maps/Comps1/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly is only `mov pc, lr`, and the readable C body is empty, so the routine has no effect.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_70' bn6f | grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/maps/Comps1/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Comps1_UnkFunction_806dc0c refers to nullsub_70 and runs a handler for the current map from
+    a 16-entry table. The neighbour context does not confirm that nullsub_70 is one of those table entries,
+    so that use is likely but not shown.
+  refs:
+  - cport/src/game/loader.c
+changes:
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-145611)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What nullsub_70 does; its entry would settle this label.
 sources:
