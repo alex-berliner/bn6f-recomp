@@ -1,9 +1,10 @@
 name: sub_8086C08
 address: '0x08086C08'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_setStateBlockValueThree_8086C08. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: cutscene_setStateBlockValueThree_8086C08. Stores the value 3 into byte 7 of the
+  unk_2011A90 state block, then returns with r1 set to 3, r3 set to the block address, and r0 set to 0
+  so that the Z flag is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +34,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086C08|cutscene_setStateBlockValueThree_8086C08'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly loads the block address, moves 3 into r1, stores r1 at [r3, #0x7], moves 0 into
+    r0, and returns. The C does the same and gives the same register outputs.'
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086C08' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The C comment says mov r0, #0 sets Z and clears N, and SET_FLAGS_NZ(0) models that correctly.'
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly label for the block pointer is overworldStateBlockPtr_8086C14, so the block may
+    be an overworld state block. The context does not confirm this.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Both referrers, cutscenescript_8086698 (probable) and byte_80868C8 (hypothesis), are cutscene
+    scripts, which supports the cutscene prefix in the name.
+  refs:
+  - cport/src/game/dat21.c
 open_questions:
 - What sub_8086C08 does; its entry would settle this label.
 sources:
@@ -46,3 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80FC3C4
 address: '0x080FC3C4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_tickStepTimerAndStartMove_80FC3C4. Counts down a step timer and, when it runs
-  out, switches the object into its moving state'
+status: probable
+summary: 'Proposed name: aiAttack_tickStepTimerAndStartMove_80FC3C4. Counts down the attack step timer.
+  When it reaches zero or below, it clears flag 0x40, sets the currently-moving flag on the object, and
+  sets HitElement to 0x0C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +19,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC3C4|aiAttack_tickStepTimerAndStartMove_80FC3C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly decrements the halfword StepTimer and returns early on a positive result (bgt).
+    Otherwise it calls object_clearFlag with 0x40 and object_setFlag1 with the CURRENTLY_MOVING_1 bit,
+    then stores 0x0C into HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC3C4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The readable C follows the same logic: it subtracts one from StepTimer, returns early while
+    the remaining value is positive, and otherwise performs the two flag calls and the element store.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of flag 0x40 and of hit element 0xC is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -28,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

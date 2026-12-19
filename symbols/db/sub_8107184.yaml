@@ -1,9 +1,10 @@
 name: sub_8107184
 address: '0x08107184'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchStepByHitElementTable_8107184. Reads the current HitElement byte and calls
-  the matching attack step routine from a table of ten handler addresses.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchStepByHitElementTable_8107184. Reads the HitElement byte of
+  the attack vars and calls the attack step handler found at that offset in a table of ten code addresses,
+  then restores R7.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -17,6 +18,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107184|aiAttack_dispatchStepByHitElementTable_8107184'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads HitElement from [r7] and uses it as a byte offset added to the table base
+    (ldr r1, [r1, r0]), then calls the handler with mov lr, pc and bx r1. The C follows this flow.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107184' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table off_8107198 has ten code addresses, each a handler that matches the callee list (for
+    example ai_attackChargeStrike and ai_tickChargedAttack). This supports 'matching attack step routine
+    from a table of ten handler addresses'.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C indexes with element / sizeof(entry), which equals the raw byte offset only when HitElement
+    is a multiple of 4. The known hit element values (4, 0x14, 0x24) are multiples of 4, so the dispatch
+    works in practice. This is a detail of the C, not of the meaning.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller sub_81067D0 is listed as referring to this routine, and R7 is saved and restored
+    around the call, as the original pop {r7,pc} does.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The table is a separate dispatcher from aiAttack_runHitElementStepHandler_8106ECE, which uses seven entries, so
   the reason for two dispatch tables is not shown in the context.
@@ -28,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

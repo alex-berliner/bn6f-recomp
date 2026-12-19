@@ -1,9 +1,10 @@
 name: sub_80FAF44
 address: '0x080FAF44'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_aiAttackLoadTierParams_80FAF44. Reads three difficulty-tier values for an AI attack
-  from a fixed byte table and returns them'
+status: probable
+summary: 'Proposed name: battle_aiAttackLoadTierParams_80FAF44. Reads three difficulty-tier values for
+  an AI attack from a fixed byte table at byte_80FAF70 (entries at offsets 0, 4 and 8) and returns them
+  in r0, r1 and r2.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -16,6 +17,28 @@ evidence:
   date: '2026-12-15'
   detail: Calls sub_800FE28 three times on the same byte table at offsets 0, 4 and 8, saving the results in r0,
     r1 and r2 as the return values. sub_800FE28 is a lookup into the difficulty tier table indexed by its argument.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls sub_800FE28 three times with the table address plus 0, 4 and 8. The results
+    are kept in r0, r1 and r2 and returned, so the function reads and returns three values with no other
+    effect.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAF44' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table bytes are 0x12 four times, 0x3 four times and 0xC three times, which is a fixed table
+    of tier values.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller battle_aiAttackInit is described as loading the difficulty tier, which fits these
+    three returned values. The callee sub_800FE28 is only a hypothesis, so its indexing by the attack
+    index is taken from its description and not confirmed here.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of each of the three returned values (likely duration, timer and sub-step) is not confirmed
   by the context.
@@ -27,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

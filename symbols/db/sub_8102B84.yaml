@@ -1,9 +1,10 @@
 name: sub_8102B84
 address: '0x08102B84'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnPatternStepHits_8102B84. Starts one step of an attack pattern: sets the step
-  index and timer, then spawns effects on each panel in a pattern table mirrored by facing direction.'
+status: probable
+summary: 'Proposed name: aiAttack_spawnPatternStepHits_8102B84. Starts one step of an attack pattern by
+  setting the step index and timer, then spawns a panel attack hit for each (dx, dy) pair in that step''s
+  pattern list, with dx mirrored by facing direction. Does nothing when AiDifficultyTier is not 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +22,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102B84|aiAttack_spawnPatternStepHits_8102B84' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly exits early when AiDifficultyTier is nonzero (bne to loc_8102BD8), matching the
+    C check.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102B84' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: It stores the step index and writes the timer as (2 - step) * 8 + timer base, as in the C place_panel_attack_hits
+    function.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: It calls object_getFrontDirection once and multiplies each dx by that result, which is the facing
+    mirror. It then loops over the byte pairs in off_8102BDC[step] until 0x7F and calls ai_spawnPanelAttackHit_80D07A0
+    for each pair.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller sub_8102A6E is described as running the panel attack phase, which fits this function
+    being the step that spawns the panel hits.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The purpose of sub_80D07A0 is unknown, so the claim that this spawns hit objects is inferred from its arguments
   only.
@@ -32,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,11 @@
 name: sub_80F31EE
 address: '0x080F31EE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_moveToTargetPanelAndCharge_80F31EE. Moves the enemy onto its target panel, then
-  charges for 30 frames, highlighting the panel under it, and finally sets the hit element to 0xC for the strike.'
+status: probable
+summary: 'Proposed name: aiAttack_moveToTargetPanelAndCharge_80F31EE. On its first tick it moves the object
+  onto the target panel, recomputes its position and collision, and sets a 30 frame timer. On later ticks
+  it counts the timer down, highlights the panel under the object on 4 of every 8 frames, and sets hit
+  element 0xC when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +19,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F31EE|aiAttack_moveToTargetPanelAndCharge_80F31EE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When AttackElement is 0 the code sets it to 4, copies TargetPanelX and TargetPanelY into the
+    object's PanelX and PanelY, then calls object_setCoordinatesFromPanels and object_updateCollisionPanels.
+    This is the move onto the target panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F31EE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The first tick sets StepTimer to 0x1E (30 frames) and clears ChargeCycles. This is the 30 frame
+    charge.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On later ticks ChargeCycles is incremented and shifted right by 3. The carry is bit 2, so the
+    highlight runs only when that bit is clear. That is 4 of every 8 frames, matching the C comment on
+    the highlight.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: StepTimer is decremented each tick. When it is no longer greater than zero, HitElement is set
+    to 0xC for the strike, as the summary says.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The name of the strike that follows hit element 0xC is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_80FE8C4
 address: '0x080FE8C4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_dispatchScriptStateStep_80FE8C4. Reads the battle object''s AI state script ID and calls
-  the matching per-character AI step routine from a jump table.'
+status: probable
+summary: 'Proposed name: ai_dispatchScriptStateStep_80FE8C4. Reads the battle object''s AI state script
+  ID and jumps to the matching handler in a jump table, the only entry shown being aiCircusMan_advanceAttackSequence_80FE8E4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE8C4|ai_dispatchScriptStateStep_80FE8C4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads AIDataPtr from the battle object, takes the AI state at offset 0x80, reads
+    its ScriptId byte, and calls the handler at off_80FE8E0 indexed by that value. The C matches this
+    step for step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE8C4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee aiCircusMan_advanceAttackSequence_80FE8E4 is the only table entry visible here, so
+    calling the table 'per-character' rests on that one callee. The dispatch itself is generic over script
+    IDs.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller battle_highlightTargetColumns is an AI action handler, which fits this being part
+    of the enemy AI step chain. That caller is only probable.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The dispatch table entries beyond the first are not shown, so the full state list is unknown. The highlight caller
   makes it unclear whether this is purely an attack step dispatcher.
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

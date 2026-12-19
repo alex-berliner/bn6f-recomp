@@ -1,9 +1,10 @@
 name: sub_80EE66E
 address: '0x080EE66E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_fireAtPanelAndSetTimer_80EE66E. Fires the attack at the actor''s current panel,
-  sets the step timer by difficulty, sets a fixed velocity and moves to the next element state.'
+status: probable
+summary: 'Proposed name: aiAttack_fireAtPanelAndSetTimer_80EE66E. Fires the attack at the actor''s current
+  panel by calling the type 3 spawn helper sub_80D75D4, sets the step timer to 30 frames when the difficulty
+  tier is 0 or the boost level is 4 (otherwise 15), sets XVelocity to 3.0, and sets HitElement to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE66E|aiAttack_fireAtPanelAndSetTimer_80EE66E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads the panel X and Y, the init flag, the fixed 0xFFF40000 value and the boost
+    words, then calls sub_80D75D4. That is the fire step, though the helper's meaning is still a hypothesis.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE66E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The timer choice reads AiDifficultyTier and AttackBoost2. A tier of 0, or a boost byte of 4,
+    gives 0x1E (30 frames). Otherwise it is 0xF (15 frames). The summary's 'by difficulty' is correct
+    but abbreviated.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The velocity is set with mov r0, #3 and lsl 0x10 into XVelocity, which is the fixed velocity
+    of 3.0. HitElement is then written with 8, which is the move to the next element state.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact game effect of sub_80D75D4 is not in the context. The velocity and timer meanings are inferred from
   the field names.
@@ -31,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

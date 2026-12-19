@@ -1,9 +1,10 @@
 name: RobotControlComp_UnkFunction_806651c
 address: '0x0806651C'
 kind: function
-status: hypothesis
-summary: Per-map hook for the robot control computer. It looks up a handler by the current map number and calls
-  it. The handlers it reaches are empty stubs, so it does nothing visible.
+status: probable
+summary: Per-map hook for the robot control computer. It reads the current map number, looks up a handler
+  address in a jump table by that number, and calls it. The table entries are empty stubs, so it does
+  nothing visible.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -38,6 +39,28 @@ evidence:
   reproduce: ./wf intervene --function RobotControlComp_UnkFunction_806651c --intervention skip --route story7 --frames
     120
   result: 'skip: display_io@365 x816, sound_io@365 x136'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads GameStatePtr, reads MapNumber, shifts it by 2, reads the handler from the
+    table at off_8066534, and calls it with bx r7. This is the dispatch described.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_UnkFunction_806651c' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/RobotControlComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table has two entries, nullsub_29+1 and nullsub_30+1. Both callees are described as empty
+    or no-op routines, so the claim that it does nothing visible holds. Those callees are only probable,
+    so the stub claim rests on their descriptions.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The readable C follows the same steps: it saves and restores r4 to r7 around the indirect call
+    and passes the map-indexed handler address. The C matches the assembly.'
+  refs:
+  - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
 open_questions:
 - Which map numbers the table is meant to cover beyond the two words shown, and whether any real handler is ever
@@ -50,3 +73,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

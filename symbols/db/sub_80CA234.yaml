@@ -1,10 +1,10 @@
 name: sub_80CA234
 address: '0x080CA234'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_getPanelTypeTableValue_80CA234. Finds the panel under an object, looks up
-  its panel type in a small table, and returns that entry''s second value, or the default entry if the type is not
-  listed.'
+status: probable
+summary: 'Proposed name: battleObject_getPanelTypeTableValue_80CA234. Reads the battle object''s panel
+  position, finds the panel type there, looks up that type in a 3-byte-entry table ending in a 0xFF default,
+  and returns the entry''s third byte (value2).'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -35,6 +35,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA234|battleObject_getPanelTypeTableValue_80CA234'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C and the assembly both read PanelX and PanelY from the object, call object_getPanelDataOffset,
+    and read the panel Type byte from the returned data.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA234' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The loop in both versions stops at 0xFF or at a matching type, then returns the byte at entry
+    offset 2. The 0xFF entry serves as the default.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly also loads value1 into r1, but the C and the caller only use r0. The returned value
+    is value2, so the name's 'table value' wording is accurate.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: object_getPanelDataOffset is confirmed as the panel lookup, which supports the panel-under-object
+    reading. battle_initTrapObject is the only caller and is probable, so it gives weak support for the
+    trap use of this table.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What the returned value means for the trap setup, and what the table values represent, is not known from the context.
@@ -45,3 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

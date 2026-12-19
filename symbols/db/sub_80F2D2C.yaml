@@ -1,9 +1,10 @@
 name: sub_80F2D2C
 address: '0x080F2D2C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_lookupTierCycleWithFlagBonus_80F2D2C. Looks up a difficulty tier value from the tier
-  table and adds 60 when a battle object flag bit is set'
+status: probable
+summary: 'Proposed name: ai_lookupTierCycleWithFlagBonus_80F2D2C. Returns a battle object''s duration
+  in frames: a base value of 40, 30, 24 or 20 from a 4-byte tier table via sub_800FE28, plus 60 if either
+  0xA000 flag bit is set in the object''s flags.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D2C|ai_lookupTierCycleWithFlagBonus_80F2D2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C and assembly both load the table at dword_80F2D4C (bytes 28 1E 18 14, so 40, 30, 24, 20),
+    call sub_800FE28 for the base value, then add 0x3C when object_getFlag ANDed with 0xA000 is nonzero
+    (tst then beq).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D2C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C comment states the values are durations in frames, so the 'tier' wording in the existing
+    summary describes the table source rather than the result, which is a frame count.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: ai_initAttackSelection is the only caller and stores the result as the cyc value, which fits
+    a cycle or duration name.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of the table values and the flag 0xA000 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

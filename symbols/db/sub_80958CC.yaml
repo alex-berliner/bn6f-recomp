@@ -1,9 +1,9 @@
 name: sub_80958CC
 address: '0x080958CC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: palette_loadTableRow2_80958CC. Code label at the start of a routine; no meaning recorded
-  yet.'
+status: probable
+summary: 'Proposed name: palette_loadTableRow2_80958CC. Copies row 2 of the palette table into the work
+  buffer by calling palette_copyTableRow_80AA104 with index 2, and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +33,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80958CC|palette_loadTableRow2_80958CC' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly sets r0 = 2, calls palette_copyTableRow_80AA104, then sets r0 = 0 and returns.
+    The C has the same sequence and the comment says it always returns 0.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80958CC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee is confirmed to copy one 8-byte palette-row entry selected by index from a fixed
+    ROM table into the work buffer byte_20018B0, so the name palette_loadTableRow2 fits.
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The two known callers are cutscene scripts, one hypothesis and one probable, so the function
+    is used there for palette setup.
+  refs:
+  - cport/src/game/dat27.c
 open_questions:
 - What sub_80958CC does; its entry would settle this label.
 sources:
@@ -46,3 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

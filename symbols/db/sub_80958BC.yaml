@@ -1,9 +1,9 @@
 name: sub_80958BC
 address: '0x080958BC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_loadTableEntry1bToObject_80958BC. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: cutscene_loadTableEntry1bToObject_80958BC. Looks up entry 0x1B of the 20-byte-entry
+  table and stores the returned pointer at offset 0x34 of the cutscene state object in R5 (DefaultScriptTable).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +33,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80958BC|cutscene_loadTableEntry1bToObject_80958BC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly sets r0 = 0x1B, calls getIndexed20ByteTableEntry_80355DE, then stores r0 to [r5,
+    #0x34]. The C does the same, writing the entry pointer to cutscene->DefaultScriptTable.'
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80958BC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee is confirmed to return a pointer to entry index of a fixed 20-byte-per-entry table,
+    so the stored value is a table entry pointer.
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The function sets r0 to 0 before returning, which is only a return value and does not change
+    the meaning. The caller cutscenescript_8095866 is probable.
+  refs:
+  - cport/src/game/dat27.c
 open_questions:
 - What sub_80958BC does; its entry would settle this label.
 sources:
@@ -42,3 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

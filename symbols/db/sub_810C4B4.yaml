@@ -1,9 +1,10 @@
 name: sub_810C4B4
 address: '0x0810C4B4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_spawnEffectAndHitObject_810C4B4. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: aiAttack_spawnEffectAndHitObject_810C4B4. Starts a hit attack for an actor: sets
+  its animation to 2, spawns an effect object on its panel (effect ID from alliance XOR direction flip),
+  then spawns the hit object on the same panel with the attack''s damage and sets the hit element to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +40,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C4B4|aiAttack_spawnEffectAndHitObject_810C4B4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly sets CurAnim to 2, then computes (Alliance ^ DirectionFlip) << 8 + 0x61 as the
+    effect ID, and calls spawn_t1_0x0_EffectObject with the panel coordinates from object_getCoordinatesForPanels.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C4B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The second spawn reads the damage from the attack vars returned by the effect call (r7), passes
+    it to battle_spawnObject3COnPanel, and then stores 8 into HitElement through the attack vars that
+    call returns.
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The callee descriptions match the C: object_getCoordinatesForPanels converts panel row and
+    column to pixel coordinates, spawn_t1_0x0_EffectObject returns the spawned effect object, and battle_spawnObject3COnPanel
+    places a battle object on a panel with a damage field.'
+  refs:
+  - cport/src/game/dat31.c
 open_questions:
 - What sub_810C4B4 does; its entry would settle this label.
 sources:
@@ -52,3 +75,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d361a24f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

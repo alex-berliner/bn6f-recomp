@@ -1,9 +1,10 @@
 name: sub_8100C1C
 address: '0x08100C1C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementState_8100C1C. Dispatches the current AI attack to one of several
-  state handlers, selected by the attack''s hit element index.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementState_8100C1C. Dispatches the current AI attack to
+  one of six step handlers, chosen by the attack''s HitElement byte used as an offset into a code address
+  table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100C1C|aiAttack_dispatchHitElementState_8100C1C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads HitElement from the attack vars, uses it as a byte offset into off_8100C30,
+    and calls the code address it reads with bx r1. The C does the same through a register call and then
+    restores R7.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100C1C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table off_8100C30 holds six code addresses, which match the callees listed as step handlers
+    (move to panel, advance, wind-up, battle sweep, targeted panel attack, and sub_8100DB2).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The function is a pure selector: it does no work of its own beyond the indirect call, so the
+    name describing dispatch by hit element fits.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The caller note labels the caller as a JudgeMan picker, which does not match the attack context, so the caller
   relationship is unclear.
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

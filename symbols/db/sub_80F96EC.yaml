@@ -1,10 +1,11 @@
 name: sub_80F96EC
 address: '0x080F96EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_windupCountdownTick_80F96EC. Runs one tick of an AI attack wind-up: on first entry
-  it sets the attack element phase, plays animation 0x11 and loads the attack duration, then counts the timer down
-  and advances the hit element when it expires.'
+status: probable
+summary: 'Proposed name: aiAttack_windupCountdownTick_80F96EC. Runs one tick of an AI attack wind-up.
+  On the first tick it sets the attack element to 4, sets the animation to 0x11, calls object_setCounterTime
+  with 6 and loads the step timer from the attack duration. On later ticks it counts the timer down and
+  sets the hit element to 4 when the timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,6 +19,33 @@ evidence:
   detail: On first entry it writes AttackElement 4, sets CurAnim 0x11, calls object_setCounterTime with 6, and copies
     AttackDuration into StepTimer. On later entries it decrements StepTimer and writes HitElement 4 when the timer
     runs out.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly branches on AttackElement. When it is zero, the function stores 4 into AttackElement,
+    stores 0x11 into CurAnim, calls object_setCounterTime with 6 and copies AttackDuration into StepTimer.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F96EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When AttackElement is nonzero, the function decrements StepTimer and returns while it stays
+    positive. Otherwise it stores 4 into HitElement, which matches the wind-up countdown and hit-element
+    advance in the proposed meaning.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: object_setCounterTime is the only callee and is probable. Its description, writing a counter
+    time into the battle object's collision data, fits the 6 passed in as the wind-up counter time.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller sub_80F96C2 dispatches on the attacker's hit element state, which fits this function
+    being one step of an attack sequence.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of animation 0x11 and the attack duration value is not given in the context, so the wind-up
   label is a guess from the timer structure.
@@ -29,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

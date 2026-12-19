@@ -1,9 +1,9 @@
 name: t3_0x75_80D34CC
 address: '0x080D34CC'
 kind: function
-status: hypothesis
-summary: 'State dispatcher for object type 0x75: picks init, per-frame update, or destroy from the object''s current
-  state and runs it.'
+status: probable
+summary: 'Dispatches battle object type 3, index 0x75, by its CurState byte: it indexes a three-entry
+  jump table and calls the init, update, or destroy-style handler for that state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -17,6 +17,21 @@ evidence:
     reference, so it does not confirm the purpose.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x75_80D34CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads CurState with ldrb, indexes off_80D34E0 by that value through ldr r1, [r1,
+    r0], and calls the handler with bx r1, which is a state dispatch.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x75_80D34CC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The jump table has three handler entries. The callee names suggest state 0 is initialisation,
+    state 1 is per-frame update, and state 2 is a step that ends in destruction. The mapping from state
+    to role is inferred from those names, not from the dispatcher itself.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The caller link does not clearly match. It is unclear which object type 0x75 is in game, and the placeholder name
   only records the type ID. The three handlers suggest an enemy that spawns, updates, and then removes itself, but
@@ -28,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

@@ -1,10 +1,10 @@
 name: sub_80C5D84
 address: '0x080C5D84'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_destroyAndSpawnPanelHit_80C5D84. On battle-object destruction, spawns a sword-flavor
-  (Param1==1) or wind-flavor (Param1==2) panel-area hit using the object''s panel/element/damage fields, then sets
-  state to destroy.'
+status: probable
+summary: 'Proposed name: battleObject_destroyAndSpawnPanelHit_80C5D84. On destruction, clears the object''s
+  collision region, spawns a sword-flavor panel hit for Param1 == 1 or a panel-break type-17 hit for Param1
+  == 2 using the object''s panel, element and damage fields, then sets the state to destroy.'
 interface: "void sub_80C5D84(void);\n    // inputs:  r4, r5 (oBattleObject*), lr\n    // outputs: r1, r5\n    //\
   \ clobbers: NZ CV, r0, r2, r3, r4, r6, lr\n"
 details: "Clears the object's collision region via object_clearCollisionRegion().\nBranches on oBattleObject_Param1:\n\
@@ -93,6 +93,34 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_80C5D84 --intervention return:0 --route story6 --frames 120
   result: 'return:0: display_io@26608 x840, sound_io@26608 x140'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C first calls object_clearCollisionRegion, then branches on Param1 == 1 (spawns via object_spawnType3PanelHit
+    with spawn params 0x3C << 8) and Param1 == BATTLE_OBJECT_PARAM1_PANEL_BREAK (spawns via object_spawnType17PanelHit).
+    It always writes CUR_STATE_DESTROY at the end. The assembly does the same.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5D84' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: In the Param1 == 2 branch the assembly never sets r4, so it passes the inherited spawn parameters
+    from the caller. This matches the C, which passes inherited_spawn_params.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The sword and wind flavor labels come from the existing entry and the callee descriptions. The
+    code itself only shows the Param1 values and the callee names, so the flavor labels are not confirmed
+    by this code alone.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller battle_processCollisionEvent_80C5C40 is probable and fits a routine that destroys
+    a hit object after a collision.
+  refs:
+  - cport/src/game/asm31.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c
@@ -106,6 +134,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 coverage:
 - story6

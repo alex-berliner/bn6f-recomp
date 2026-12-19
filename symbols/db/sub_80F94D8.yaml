@@ -1,9 +1,12 @@
 name: sub_80F94D8
 address: '0x080F94D8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_tenguWindupForwardLineAttack_80F94D8. Plays a windup animation and sound, then spawns
-  a forward collision line of attack panels ahead of the TenguMan when its timer reaches the right count.'
+status: probable
+summary: 'Proposed name: ai_tenguWindupForwardLineAttack_80F94D8. Forward attack state machine for a TenguMan-style
+  attack. The first call sets the attack element, sets wind-up animation 0x16, plays sound 0xFB, sets
+  the counter time to 6 and starts the step timer at 0x14. Later calls highlight the panels ahead and
+  count the timer down, spawn the forward collision line at timer 0x11, and set the hit element to 0x10
+  when the timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +19,34 @@ evidence:
   date: '2026-12-11'
   detail: On entry it sets animation 0x16 and plays sound 0xfb. During the countdown it calls ai_spawnForwardCollisionLine
     at timer value 0x11, then sets HitElement to 0x10 when the timer runs out.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The first-frame branch (AttackElement == 0) in both the C and the assembly sets AttackElement,
+    writes 0x16 to CurAnim, calls PlaySoundEffect with 0xFB, calls object_setCounterTime with 6, and sets
+    StepTimer to 0x14.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F94D8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Later frames call aiAttack_highlightPanelsInFront_80F99FC, decrement StepTimer, and call ai_spawnForwardCollisionLine
+    when the timer equals 0x11. This matches the 'spawns a forward collision line' part of the existing
+    summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When the timer is 0 or below, the code writes 0x10 to HitElement. The existing summary does
+    not mention this arming step, and the meaning above adds it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: PlaySoundEffect is confirmed as a sound-start wrapper, which fits the sound-effect call. ai_tenguDispatchAttack,
+    which calls this routine, is a probable TenguMan dispatcher, which supports the TenguMan wording.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of sub_80F99FC, called every tick, is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

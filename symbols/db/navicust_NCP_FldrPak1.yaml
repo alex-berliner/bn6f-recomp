@@ -1,8 +1,8 @@
 name: navicust_NCP_FldrPak1
 address: '0x0813CA60'
 kind: function
-status: hypothesis
-summary: Handler for the family 1 NaviCust program slot. It runs the MegFldr1 and Custom1 handlers in turn.
+status: probable
+summary: Applies the NaviCust program bundle by calling the MegFldr1 handler and then the Custom1 handler.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -14,6 +14,33 @@ evidence:
   date: '2026-12-09'
   detail: The function only pushes lr, calls navicust_NCP_MegFldr1, calls navicust_NCP_Custom1, and returns. It
     has no logic of its own, so its effect is whatever those two callees do.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly is a plain sequence: push lr, bl navicust_NCP_MegFldr1, bl navicust_NCP_Custom1,
+    pop pc. Nothing else happens in the function body.'
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_FldrPak1' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C wrapper does the same two calls in the same order and returns through RETURN_TO_CALLER,
+    so the C matches the assembly.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller applyNavicustPrograms_813C684 dispatches this handler from the program jump table,
+    which fits a per-program handler that is itself a bundle.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The effects of the two callees are described as a stat byte increment with a cap at 10 (MegFldr1)
+    and a counter increment with a cap at 8 (Custom1). Those callee statuses are only probable, so the
+    exact effects rest on them.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
 - The callees have no descriptions in the context, so the game effect of the folder pack program is unknown. The
   name suggests a folder or pack effect, but this is not confirmed.
@@ -24,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions

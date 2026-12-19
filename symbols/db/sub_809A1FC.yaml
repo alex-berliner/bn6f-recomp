@@ -1,10 +1,10 @@
 name: sub_809A1FC
 address: '0x0809A1FC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_bugfragTraderSlideOutStep_809A1FC. Moves the BugFrag trader screen back toward its start
-  position each frame, refreshes its sprites and entities, and picks a draw mode from the BugFrag count and chatbox
-  state'
+status: probable
+summary: 'Proposed name: ow_bugfragTraderSlideOutStep_809A1FC. Slides the BugFrag trader screen back by
+  lowering its offset byte 16 per frame (floor 0), repositions its sprite, runs entity and sprite updates,
+  then redraws with a mode chosen from the chatbox flag, BugFrag count and chatbox state.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -35,6 +35,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A1FC|ow_bugfragTraderSlideOutStep_809A1FC' bn6f
     | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly subtracts 0x10 from the byte at r5+4 and clamps it at 0. Sprite x is that value
+    minus 48, with y 0x58 and id 0, so the screen slides back toward zero each frame.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A1FC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C calls the sprite, entity and eStruct sprite routines in the same order as the assembly,
+    then reads the chatbox flag mask 8.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When the flag bits are clear, the code redraws and returns 1 without changing the mode byte
+    at r5+9. When they are set, it stores mode 0 unless the BugFrag count is at least 10 and the chatbox
+    state is 0, which stores mode 1. This matches the picks-a-draw-mode part of the summary.
+  refs:
+  - cport/src/game/asm28_0.c
 readable_c: cport/src/game/asm28_0.c
 open_questions:
 - Whether this is a slide-out or a reset step is inferred from the subtraction and clamp. The exact meaning of the
@@ -46,3 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-152427)
+  tool: tools/name_data.py promote-functions
