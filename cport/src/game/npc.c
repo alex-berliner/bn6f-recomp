@@ -1014,17 +1014,19 @@ Next NPCCommand_set_active_and_invisible(void) {
 
 /* ── NPCCommand_set_collision_radius ── */
 /* NPCCommand_set_collision_radius: the command's operand byte is the collision radius.
- * Stores it in the NPC object and steps the script pointer past the 2-byte command.
- * Returns the advanced script pointer (the original leaves r0 clobbered). */
-static u32 set_collision_radius(OverworldNPCObject *npc, u32 script_ptr) {
-    u8 radius = LD8(script_ptr + 1);
+ * Stores it in the NPC object.
+ * Returns the length of the command, by which the script pointer advances. */
+static u32 set_collision_radius(OverworldNPCObject *npc, const u8 *script) {
+    enum { SET_COLLISION_RADIUS_CMD_SIZE = 2 };   /* opcode byte + radius byte */
+
+    u8 radius = script[1];
     npc->CollisionRadius = radius;
-    return script_ptr + 2;
+    return SET_COLLISION_RADIUS_CMD_SIZE;
 }
 
 /* NPCCommand_set_collision_radius(r5 = NPC object, r6 = script pointer) -> r6 */
 Next NPCCommand_set_collision_radius(void) {
-    R6 = set_collision_radius(G(OverworldNPCObject, R5), R6);
+    R6 += set_collision_radius(G(OverworldNPCObject, R5), G(u8, R6));
     RETURN_TO_CALLER();
 }
 
@@ -1067,16 +1069,19 @@ Next NPCCommand_disable_npc_interaction(void) {
  *   clobbers (unused by callers): nz c v r0
  *   preserved: - */
 
-/* Read the palette index byte that follows the command opcode and store it
- * in the NPC object. Returns the script pointer advanced past the 2-byte command. */
-static u32 set_npc_palette_index(OverworldNPCObject *npc, u32 script_ptr) {
-    u8 palette_index = LD8(script_ptr + 1);
-    npc->PaletteIndex = palette_index;
-    return script_ptr + 2;
+enum {
+    SET_PALETTE_INDEX_CMD_SIZE = 2  /* opcode byte + palette index byte */
+};
+
+/* Store the palette index byte that follows the command opcode in the NPC object.
+ * Returns the command's size, by which the script pointer advances. */
+static u32 set_npc_palette_index(OverworldNPCObject *npc, const u8 *script) {
+    npc->PaletteIndex = script[1];
+    return SET_PALETTE_INDEX_CMD_SIZE;
 }
 
 Next NPCCommand_set_npc_palette_index(void) {
-    R6 = set_npc_palette_index(G(OverworldNPCObject, R5), R6);
+    R6 += set_npc_palette_index(G(OverworldNPCObject, R5), G(u8, R6));
     RETURN_TO_CALLER();
 }
 
@@ -1324,16 +1329,18 @@ Next NPCCommand_set_sprite(void) {
 /* ── NPCCommand_set_text_script_index ── */
 /* Script command: set the NPC's text script index from the next script byte.
  * The command is two bytes (opcode, index). Stores the index in the NPC object
- * and returns the script pointer advanced past the command. */
-static u32 npc_command_set_text_script_index(OverworldNPCObject *npc, u32 script_ptr) {
-    u8 text_script_index = LD8(script_ptr + 1);
+ * and returns the number of script bytes the command takes up. */
+static u32 npc_command_set_text_script_index(OverworldNPCObject *npc, const u8 *command) {
+    enum { SET_TEXT_SCRIPT_COMMAND_SIZE = 2 };
+
+    u8 text_script_index = command[1];
     npc->TextScriptIndex = text_script_index;
-    return script_ptr + 2;
+    return SET_TEXT_SCRIPT_COMMAND_SIZE;
 }
 
 /* NPCCommand_set_text_script_index(r5 = NPC object, r6 = script pointer) -> r6 */
 Next NPCCommand_set_text_script_index(void) {
-    R6 = npc_command_set_text_script_index(G(OverworldNPCObject, R5), R6);
+    R6 += npc_command_set_text_script_index(G(OverworldNPCObject, R5), G(u8, R6));
     RETURN_TO_CALLER();
 }
 

@@ -5496,7 +5496,7 @@ Next copy_queue8Bytes(void) {
 /* The tile column just past the one BG2's horizontal scroll is in:
  * scroll position in pixels / 8 (the tile width), plus one. */
 u32 bg2_scroll_x_tile(void) {
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     u16 scroll_x = render_info->BG2ScrollX;
 
     return (scroll_x >> 3) + 1;

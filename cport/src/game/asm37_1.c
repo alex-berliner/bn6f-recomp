@@ -1009,14 +1009,14 @@ Next scenario_setEffectState0E(void) {
 }
 
 /* ── battleScenarioEffect_isActive_814216E ── */
-/* Returns the active flag byte of the scenario effect state (state + 0xE).
- * Callers only test it for zero or nonzero. */
+/* Returns the active flag of the scenario effect state: nonzero while a
+ * scenario effect is running. Callers only test it for zero or nonzero. */
 u32 scenario_effect_is_active(void) {
-    return LD8(A_eScenarioEffectState2000780 + (A_byte_200078E - 0x2000780));
+    return byte_200078E;
 }
 
-/* battleScenarioEffect_isActive_814216E(lr) -> r0, flags NZ from r0.
- * r4, r5 and r7 are restored by the original's pop, so they are left alone here. */
+/* battleScenarioEffect_isActive_814216E(lr) -> result, flags NZ from the result.
+ * The saved registers are restored by the original's pop, so they are left alone here. */
 Next battleScenarioEffect_isActive_814216E(void) {
     R0 = scenario_effect_is_active();
     SET_FLAGS_NZ(R0);

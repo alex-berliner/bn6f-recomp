@@ -2640,19 +2640,23 @@ Next battle_spawnLinkedObject_80E1A6A(void) {
 }
 
 /* ── battle_notifySpawnerIfPresent_80E1A86 ── */
-/* Stores 8 at offset 8 of the object at `obj` when it is non-null.
- * Returns 8 in that case; otherwise returns `r1_in` unchanged
- * (the original leaves r1 alone when r0 is zero). */
-static u32 set_field8_if_present(u32 obj, u32 r1_in) {
-    if (obj == 0)
-        return r1_in;
-    ST32(obj + 8, 8);
-    return 8;
+/* Object state written to the spawner: the destroy state of a battle object. */
+enum { SPAWNER_STATE_DESTROY = 8 };
+
+/* Puts the spawning object, if there is one, into the destroy state.
+ * Returns that state value when it was written; otherwise returns
+ * `unchanged_value`, which the original leaves alone when there is no spawner. */
+static u32 notify_spawner_if_present(BattleObject *spawner, u32 unchanged_value) {
+    if (spawner == NULL)
+        return unchanged_value;
+    /* one word store: sets the state and resets the action, phase and init flag */
+    spawner->CurStateActionPhaseAndPhaseInitialized = SPAWNER_STATE_DESTROY;
+    return SPAWNER_STATE_DESTROY;
 }
 
 /* battle_notifySpawnerIfPresent_80E1A86(r0 = object pointer, r1 = value in) -> r1 */
 Next battle_notifySpawnerIfPresent_80E1A86(void) {
-    R1 = set_field8_if_present(R0, R1);
+    R1 = notify_spawner_if_present(G(BattleObject, R0), R1);
     RETURN_TO_CALLER();
 }
 

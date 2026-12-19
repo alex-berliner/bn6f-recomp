@@ -3698,31 +3698,35 @@ Next spawn_t1_0x5_tempAttackObject_80B8E30(void) {
  * Results:
  *   - NULL object: the passed-in value is returned unchanged, and the
  *     flags are computed from 0.
- *   - Valid object: the phase is set to 8, and the flags are computed from 8.
+ *   - Valid object: the phase is set to PHASE_NOT_INITIALIZED, and the flags
+ *     are computed from that value.
  * The flag source is returned alongside the value so the adapter can set the
  * flags without branching. */
+
+/* Value of the phase-initialized field meaning the current phase has not been set up yet. */
+#define PHASE_NOT_INITIALIZED 8
+
 typedef struct {
     u32 value_out;   /* value handed back as the adapter's second output */
     u32 flag_source; /* value whose N/Z flags the last flag-setting op produced */
 } PhaseResetResult;
 
-static PhaseResetResult reset_battle_object_phase(u32 battle_object_addr, u32 passthrough_value) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static PhaseResetResult reset_battle_object_phase(BattleObject *battle_object, u32 passthrough_value) {
     PhaseResetResult result;
-    if (battle_object_addr == 0) {
+    if (battle_object == NULL) {
         result.value_out = passthrough_value; /* value is left unchanged on the skip path */
         result.flag_source = 0;               /* flags come from a zero value */
     } else {
-        battle_object->CurStateActionPhaseAndPhaseInitialized = 8;
-        result.value_out = 8;
-        result.flag_source = 8;               /* flags come from the stored phase value */
+        battle_object->CurStateActionPhaseAndPhaseInitialized = PHASE_NOT_INITIALIZED;
+        result.value_out = PHASE_NOT_INITIALIZED;
+        result.flag_source = PHASE_NOT_INITIALIZED; /* flags come from the stored phase value */
     }
     return result;
 }
 
 /* battle_resetObjectPhaseCounter_80B8E58(r0 = battle object) -> nz, r1 */
 Next battle_resetObjectPhaseCounter_80B8E58(void) {
-    PhaseResetResult result = reset_battle_object_phase(R0, R1);
+    PhaseResetResult result = reset_battle_object_phase(G(BattleObject, R0), R1);
     R1 = result.value_out;
     SET_FLAGS_NZ(result.flag_source);
     RETURN_TO_CALLER();
@@ -36895,18 +36899,16 @@ Next battle_spawnObj27LinkedToR5(void) {
 }
 
 /* ── sub_80C00C2 ── */
-/* Byte field written by this function; r0 points to the object that holds it. */
-#define OBJECT_BYTE_10 0x10
-
-/* Set the byte at +0x10 of an object, ignoring a null object pointer. */
-static void set_object_byte_10(u32 object, u8 value) {
-    if (object != 0)
-        ST8(object + OBJECT_BYTE_10, value);
+/* Set a battle object's animation byte (offset 0x10, taken to be CurAnim),
+ * ignoring a null object pointer. */
+static void set_battle_object_anim(BattleObject *obj, u8 anim) {
+    if (obj != NULL)
+        obj->CurAnim = anim;
 }
 
-/* sub_80C00C2(r0 = object or 0, r1 = value); r5 is left as the caller had it */
+/* sub_80C00C2(r0 = battle object or 0, r1 = value); r5 is left as the caller had it */
 Next sub_80C00C2(void) {
-    set_object_byte_10(R0, (u8)R1);
+    set_battle_object_anim(G(BattleObject, R0), (u8)R1);
     RETURN_TO_CALLER();
 }
 
@@ -51564,22 +51566,22 @@ Next battle_spawnOwnedObject54(void) {
 }
 
 /* ── battle_ResetObjectTimerTo8_80C4072 ── */
-/* Timer field offset within the battle object. */
-#define OBJ_TIMER_OFFSET 8
+/* The whole state word of a battle object: destroy state, with the action,
+ * phase and phase-initialized bytes cleared. */
+enum { OBJECT_STATE_WORD_DESTROY = 8 };
 
-/* Sets the object's timer to 8 unless the object pointer is null.
- * Returns the r1 value the original leaves behind: 8 if the timer was set,
- * otherwise the input unchanged. */
-static u32 reset_object_timer_to_8(u32 object, u32 unchanged_r1) {
-    if (object == 0)
-        return unchanged_r1;
-    ST32(object + OBJ_TIMER_OFFSET, 8);
-    return 8;
+/* Puts the battle object into its destroy state unless there is no object.
+ * Returns the state word if it was written, otherwise previous_value unchanged. */
+static u32 set_object_destroy_state(BattleObject *object, u32 previous_value) {
+    if (object == NULL)
+        return previous_value;
+    object->CurStateActionPhaseAndPhaseInitialized = OBJECT_STATE_WORD_DESTROY;
+    return OBJECT_STATE_WORD_DESTROY;
 }
 
 /* battle_ResetObjectTimerTo8_80C4072(r0 = object) -> r1 */
 Next battle_ResetObjectTimerTo8_80C4072(void) {
-    R1 = reset_object_timer_to_8(R0, R1);
+    R1 = set_object_destroy_state(G(BattleObject, R0), R1);
     RETURN_TO_CALLER();
 }
 

@@ -703,9 +703,9 @@ Next camera_writeUnk03_14_80301b2(void) {
 
 /* ── GetCameraXYZ ── */
 /* Read the current camera position (X/Y/Z) from the toolkit's active camera object.
- * The toolkit is the global A_eToolkit; its camera pointer is at oToolkit_CameraPtr. */
+ * The toolkit is the global eToolkit; its CameraPtr is the active camera. */
 static void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z) {
-    Camera *camera = G(Camera, eToolkit.CameraPtr);
+    Camera *camera = eToolkit.CameraPtr;
     *out_x = camera->X;
     *out_y = camera->Y;
     *out_z = camera->Z;
@@ -760,7 +760,7 @@ Next camera_initShakeEffect_80302a8(void) {
 /* cameraSetShake: store the shake index and frame count in the camera object.
  * Returns the camera pointer, which the original leaves in r2. */
 u32 camera_set_shake(u32 shake_index, u32 shake_frames) {
-    Camera *camera = G(Camera, eToolkit.CameraPtr);
+    Camera *camera = eToolkit.CameraPtr;
     camera->ShakeIndex = shake_index;
     camera->ShakeFrames = shake_frames;
     return (uintptr_t)camera;

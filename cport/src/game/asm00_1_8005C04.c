@@ -2466,7 +2466,7 @@ Next encryption_initAll_8006d00(void) {
 
 /* Follows the toolkit's game state pointer and reads its anti-tamper flags. */
 static u32 read_anti_tamper_flags(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     return game_state->AntiTamperFlags;
 }
 
