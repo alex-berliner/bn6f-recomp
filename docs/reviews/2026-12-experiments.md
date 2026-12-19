@@ -17,6 +17,7 @@ function that becomes typed adds about 0.0024%.
 | 2026-12-19 | Install refusals for name clashes renamed mechanically (`declash`), captures for 188 functions that had none | c18fb393d, 4213c957c | `--new` pool 0 -> 187 (`python3 tools/claude_convert.py pick --max-bytes 400 \| wc -l`); batch 293 installed 23 of the 32 refused | pool for later batches; loop `--new` raised 40 -> 100 | 0 model tokens; one Claude subagent (0.28M) | kept |
 | 2026-12-19 | Haiku naming pass (`promote-functions`) on the 277 new entries | 0f9809f5e | 30 of 277 promoted | +0.019 | 0.48M (0.04 per M) | kept |
 | 2026-12-19 | Same pass on the 818 hypothesis functions whose C is now typed (120 pilot, then 698) | loop names commit, latest commit | 34 of 120 and 196 of 698 promoted | +0.15 | 3.3M (0.045 per M) | kept |
+| 2026-12-19 | Loop `--new` 40 -> 100 on the reopened pool (batch 294) | 8a9beeaf3 | 209 of 247 passed, 187 installed, suite cc-294-783: 0 failed | +0.26 (C +0.53) | 4.31M (0.06 per M) | kept |
 
 ## Next levers, ranked by expected gain per token
 
