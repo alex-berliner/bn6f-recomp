@@ -334,3 +334,17 @@ static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc SWI_SQRT) (
 - 2026-12-18 23:10: stage 4d's form rule added (user): a switch for 8 entries or fewer, else a superset typedef,
   a context struct or shims.
 - 2026-12-19: an example for every level, stage, pass and kind of contract work (user).
+- 2026-12-19 00:15: unwrap's 4b relaxations (result narrowing, a hand-renamed wrapper parameter) now apply only
+  when the callee's typed function leaves guest state alone (`unwrap.guest_writer`: touches_guest false). Batch
+  274's two suite culprits were narrowed wrappers over such callees: init_spawned_panel_object reads, through its
+  own object_spawnType3 wrapper, the r6 only the old wrapper set; spawn_linked_object leaves R5 = the spawned
+  object, which the dropped adapter write used to reset for the part's next GUEST_CALL. On a snapshot this takes
+  70 of 451 executed parts (71 wrappers) out of `unwrap.py stats`. The loop needs a restart to load it.
+- 2026-12-19 00:15: 4d pilot built (`tools/dispatch_tables.py stats|show|pilot`, no model; switch form only).
+  713 of the 918 tables are read by one part each; 5 parts are eligible (the rest: a handler that changes guest
+  state 236, a handler adapter that is not thin 230, dispatcher not rewritten() 169, more than 8 entries 38,
+  a handler lifted only 21, other 16). All 5 pass farm.py's test and the idiomatic check, and on a scratch tree
+  compile, preserves 0, leftovers --deep unchanged; stored for `batch --idiomatic 5 --idiomatic-names
+  build-claude-convert/_idiomatic/dispatch-pilot.names --stock 0`. The `default:` keeps the table read (no
+  original has a bound check), so 0 reach `idiomatic()`; 5 would with a default that does nothing (needs a
+  decision). Demo: build-claude-convert/_stage4d/demo.md.

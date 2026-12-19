@@ -973,7 +973,18 @@ def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], m
         (GAME / file).write_text(trial[file])
     done = [n for n in todo if (r := load_result(n)) and r["installed"]]
     unwrap_installed(done)
+    reexport_idiomatic()
     return done
+
+
+def reexport_idiomatic() -> None:
+    """Drop `static` from every typed function an installed idiomatic result calls from another part (its "exports":
+    tools/dispatch_tables.py, the jump-table handlers its switch calls directly). Run after every install and take-out:
+    a handler's part put back from an older text brings its `static` back (unwrap.reexport, batch 167)."""
+    import unwrap
+    fns = unwrap.reexport(GAME, OUT / "_idiomatic")
+    if fns:
+        print(f"re-exported for installed idiomatic results: {' '.join(fns)}")
 
 
 def unwrap_installed(done: list[str]) -> None:
@@ -1131,6 +1142,13 @@ def cmd_finish(args: argparse.Namespace) -> None:
 
 
 def cmd_uninstall(args: argparse.Namespace) -> None:
+    """Take parts out (each step's own way), then keep the exports of installed idiomatic results (a part put back
+    from its old text can bring back the `static` of a function a jump-table switch calls)."""
+    _uninstall(args)
+    reexport_idiomatic()
+
+
+def _uninstall(args: argparse.Namespace) -> None:
     global IDIOMATIC
     if args.unwrap:
         import unwrap

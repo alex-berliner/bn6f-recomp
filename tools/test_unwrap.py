@@ -198,3 +198,26 @@ def test_disagreeing_declaration_elsewhere_in_the_file_blocks():
     assert limits and "another declaration in the file disagrees: `u32 x_typed(u32 n)`" in limits[0]
     out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [], others="void x_typed(u32 count);\n")
     assert limits == [] and "x_typed(n);" in out
+
+
+def test_result_narrowing_needs_a_callee_that_leaves_guest_state():
+    # batch 274 (battle_applyElementAttackModIfEnabled_80CAD14): the typed function reads, through a nested
+    # register-form wrapper's result, a register only the old wrapper set; narrowing is off for such a callee
+    writer = unwrap.Callee(name="X", typed="x_typed", statements=["R0 = x_typed(R0, R5);", "SET_FLAGS_NZ(R0);"],
+                           file="b.c", static=False, prototype="u32 x_typed(u32 value, u32 obj)", writes=True)
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n",
+                "    call_X_result res = call_X(1, obj);\n    ST32(obj, res.r0);\n",
+                adapter="    f(R5);\n    R0 = 0;\n    R5 = 0;\n    SET_FLAGS_NZ(R0);\n", result="u32 r0, r5; bool z;")
+    out = unwrap.rewrite_part(text, "a.c", {"X": writer}, None, limits := [])
+    assert out == text and len(limits) == 1 and "touches_guest" in limits[0]
+    assert unwrap.limit_kind(limits[0].split(": ", 1)[1]) == "caller reads result fields"
+    out, limits = rewrite(text)                            # the same callee leaving guest state alone: narrowed
+    assert limits == [] and "u32 res = call_X(1, obj);" in out
+
+
+def test_renamed_parameter_needs_a_callee_that_leaves_guest_state():
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R5);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=True)
+    text = part("u32 object_addr", "    R5 = object_addr;\n", "    call_X(obj);\n", adapter="    f(R5);\n    R5 = 0;\n")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert out == text and limits and "not the generated shape" in limits[0]

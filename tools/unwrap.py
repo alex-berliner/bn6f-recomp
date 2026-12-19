@@ -70,6 +70,10 @@ WRAPPER = re.compile(
     r"(?P<body>(?:    [^\n]*\n)*?)\}\n")
 SET = re.compile(r"R(\d+) = (\w+);")    # the value is one of the wrapper's parameters (checked)
 ADAPTER_STATEMENT = re.compile(r"(?:R\d+ = )?(?P<typed>\w+)\((?:R\d+(?:, R\d+)*)?\);|SET_FLAGS_(?:NZ|CMP)\(R\d+(?:, R\d+)?\);")
+# The same with struct-pointer arguments (`G(AIAttackVars, R7)`): tools/dispatch_tables.py calls such a typed function
+# itself (a jump-table handler); a call_ wrapper here still needs the plain form.
+_ARG = r"(?:R\d+|G\(\w+, R\d+\))"
+ADAPTER_STATEMENT_POINTERS = re.compile(rf"(?:R\d+ = )?(?P<typed>\w+)\((?:{_ARG}(?:, {_ARG})*)?\);|SET_FLAGS_(?:NZ|CMP)\(R\d+(?:, R\d+)?\);")
 TOOLKIT = "A_eToolkit"
 PRIMITIVE = r"(?:void|u8|u16|u32|s8|s16|s32|bool)"
 STRUCT_POINTER = r"[A-Z]\w* \*"       # `BattleObject *p`: a struct pointer parameter (tools/struct_sig.py)
@@ -117,8 +121,10 @@ def parts_by_file(game: Path):
     return {f: layout.parts_of(f, t) for f, t in layout.read_game(game_dir=str(game)).items() if layout.PART.search(t)}
 
 
-def callees(game: Path) -> dict[str, Callee]:
-    """Register entry -> Callee, for every callee that can be called directly (see the module docstring)."""
+def callees(game: Path, pointer_args: bool = False) -> dict[str, Callee]:
+    """Register entry -> Callee, for every callee that can be called directly (see the module docstring).
+    POINTER_ARGS: also adapters that pass a struct pointer (`f(G(T, R7), R5)`; tools/dispatch_tables.py)."""
+    statement = ADAPTER_STATEMENT_POINTERS if pointer_args else ADAPTER_STATEMENT
     import lint
     fns = lint.lint([str(game)])
     count: dict[str, int] = {}
@@ -138,7 +144,7 @@ def callees(game: Path) -> dict[str, Callee]:
             continue
         names = []
         for s in stmts:
-            m = ADAPTER_STATEMENT.fullmatch(s)
+            m = statement.fullmatch(s)
             if not m:
                 names = []
                 break
@@ -406,6 +412,20 @@ def declares_otherwise(typed: str, proto: str, text: str) -> str | None:
     return None
 
 
+STRICT_WRITERS = True    # 2026-12-19: the 4b relaxations only for callees whose typed function leaves guest state alone
+
+
+def guest_writer(callee: Callee | None) -> bool:
+    """Whether the 4b relaxations (result narrowing, a hand-renamed wrapper parameter; unchanged() has its own check)
+    are off for CALLEE: its typed function may change guest state (touches_guest, or no typed function known). Batch
+    274 (2026-12-19): two such unwraps failed routes. init_spawned_panel_object reads the r6 its register-form wrapper
+    of object_spawnType3 passes through (`spawned.r6`), which only the old wrapper's `R6 = r6` set; and
+    spawn_linked_object_battle_spawnLinkedObject_80E1A6A leaves R5 = the spawned object from its nested GUEST_CALL,
+    where its adapter's `R5 = ...` (dropped with the wrapper) put the parent back for the part's next GUEST_CALL.
+    Such a callee is unwrapped only in the HEAD-before-f2e1fbc0d form (a result nobody reads)."""
+    return STRICT_WRITERS and (callee is None or callee.writes)
+
+
 def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | None = None, others: str = "") -> str:
     """The replacement text of the wrapper match M (a generated one, or one unwrapped into the register form) as a
     register-free direct call; raises Limit with the reason when it cannot be one. When the callers read fields of
@@ -420,8 +440,8 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | N
     if callee is not None and callee.guest:
         raise Limit(f"{callee.typed} itself uses guest registers")
     for line in body:
-        if (sm := SET.fullmatch(line)) and sm[2] in pnames:     # `R5 = r5;`, or a renamed parameter `R5 = obj;`
-            env[int(sm[1])] = sm[2]
+        if (sm := SET.fullmatch(line)) and sm[2] in pnames and (re.fullmatch(r"r\d+", sm[2]) or not guest_writer(callee)):
+            env[int(sm[1])] = sm[2]                              # `R5 = r5;`, or a renamed parameter `R5 = obj;`
         elif line == f"GUEST_CALL({m['callee']});":
             if callee is None:
                 raise Limit(f"{m['callee']} has no typed function a wrapper can call")
@@ -455,6 +475,9 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | N
     uses = None
     if tail and tail != "return R0;":
         if not statement_only(m["wrapper"], m["tdname"], text, m.span()):
+            if guest_writer(callee):
+                raise Limit("a caller reads the result's fields, and the callee's typed function changes guest state "
+                            "(touches_guest)")
             uses = result_uses(m, text)            # raises Limit when a use is not `v.field` or `call(...).field`
             if not uses.fields:
                 if uses.vars:
