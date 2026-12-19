@@ -1662,10 +1662,21 @@ Next AquariumComp_LoadBGAnim(void) {
 }
 
 /* ── AquariumComp_UnkFunction_8067d1c ── */
+/* the handlers of off_8067D34 (typed functions, called directly) */
+void nullsub_64_body(void);
+void do_nothing_65(void);
+void nullsub_66_body(void);
 /* Call a per-map handler through its code address. */
 static void call_map_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(handler);
 }
+
+/* Selectors of off_8067D34 (an index; the ROM words, in order: 0x08067d41, 0x08067d43, 0x08067d45). */
+enum {
+    RUN_NULLSUB_64 = 0,
+    RUN_NULLSUB_65 = 1,
+    RUN_NULLSUB_66 = 2,
+};
 
 /* Run the Aquarium Comp handler for the current map.
  * The map number indexes a table of code pointers (all three entries are empty stubs). */
@@ -1673,9 +1684,21 @@ static void aquarium_comp_run_map_handler(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     /* ROM table of per-map handler code pointers */
-    u32 handler = off_8067D34[map_number];
 
-    call_map_handler(handler);
+    switch (map_number) {
+    case RUN_NULLSUB_64:
+        nullsub_64_body();
+        break;
+    case RUN_NULLSUB_65:
+        do_nothing_65();
+        break;
+    case RUN_NULLSUB_66:
+        nullsub_66_body();
+        break;
+    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
+        call_map_handler(off_8067D34[map_number]);
+        break;
+    }
 }
 
 /* AquariumComp_UnkFunction_8067d1c() */
@@ -1686,7 +1709,7 @@ Next AquariumComp_UnkFunction_8067d1c(void) {
 
 /* ── nullsub_64 ── */
 /* nullsub_64: an empty routine in the game; it does nothing and returns. */
-static void nullsub_64_body(void) {
+void nullsub_64_body(void) {
 }
 
 /* nullsub_64() -> nothing */
@@ -1697,7 +1720,7 @@ Next nullsub_64(void) {
 
 /* ── nullsub_65 ── */
 /* Empty stub: does nothing. */
-static void do_nothing_65(void) {
+void do_nothing_65(void) {
 }
 
 /* nullsub_65: no arguments, no results */
@@ -1708,7 +1731,7 @@ Next nullsub_65(void) {
 
 /* ── nullsub_66 ── */
 /* nullsub_66: empty placeholder routine; it has no effect and returns immediately. */
-static void nullsub_66_body(void) {
+void nullsub_66_body(void) {
     /* intentionally empty */
 }
 
@@ -2603,16 +2626,50 @@ Next PavilionComp_LoadBGAnim(void) {
 }
 
 /* ── PavilionComp_UnkFunction_806acc0 ── */
+/* the handlers of off_806ACD8 (typed functions, called directly) */
+void sub_806ACEC_stub(void);
+void sub_806ACF0_stub(void);
+void sub_806ACF4_stub(void);
+void sub_806ACF8_stub(void);
+void stub_806ACFC(void);
 /* Call a per-map handler through its code address. */
 static void call_pavilion_comp_map_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(handler);
 }
 
+/* Selectors of off_806ACD8 (an index; the ROM words, in order: 0x0806aced, 0x0806acf1, 0x0806acf5, 0x0806acf9, 0x0806acfd). */
+enum {
+    RUN_SUB_806ACEC = 0,
+    RUN_SUB_806ACF0 = 1,
+    RUN_SUB_806ACF4 = 2,
+    RUN_PAVILION_COMP_MAP_HOOK_NOOP_806ACF8 = 3,
+    RUN_PAVILION_COMP_MAP_HOOK_NOOP_806ACFC = 4,
+};
+
 /* Run the Pavilion Comp handler for the current map number (one table entry per map).
  * Whatever the handler leaves in the result and scratch registers is passed on to the caller. */
 static void run_pavilion_comp_map_handler(void) {
     u32 map_number = eToolkit.GameStatePtr->MapNumber;
-    call_pavilion_comp_map_handler(off_806ACD8[map_number]);
+    switch (map_number) {
+    case RUN_SUB_806ACEC:
+        sub_806ACEC_stub();
+        break;
+    case RUN_SUB_806ACF0:
+        sub_806ACF0_stub();
+        break;
+    case RUN_SUB_806ACF4:
+        sub_806ACF4_stub();
+        break;
+    case RUN_PAVILION_COMP_MAP_HOOK_NOOP_806ACF8:
+        sub_806ACF8_stub();
+        break;
+    case RUN_PAVILION_COMP_MAP_HOOK_NOOP_806ACFC:
+        stub_806ACFC();
+        break;
+    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
+        call_pavilion_comp_map_handler(off_806ACD8[map_number]);
+        break;
+    }
 }
 
 /* Runs the map-specific Pavilion Comp handler. */
@@ -2629,7 +2686,7 @@ Next PavilionComp_UnkFunction_806acc0(void) {
 
 /* ── sub_806ACEC ── */
 /* Empty stub: the original only saves lr and returns, changing no game state. */
-static void sub_806ACEC_stub(void) {
+void sub_806ACEC_stub(void) {
 }
 
 /* sub_806ACEC() */
@@ -2640,7 +2697,7 @@ Next sub_806ACEC(void) {
 
 /* ── sub_806ACF0 ── */
 /* An empty game routine: it has no effect and just returns. */
-static void sub_806ACF0_stub(void) {
+void sub_806ACF0_stub(void) {
 }
 
 /* sub_806ACF0() */
@@ -2651,7 +2708,7 @@ Next sub_806ACF0(void) {
 
 /* ── sub_806ACF4 ── */
 /* Empty stub: does nothing in game terms and returns straight to the caller. */
-static void sub_806ACF4_stub(void) {
+void sub_806ACF4_stub(void) {
 }
 
 /* sub_806ACF4() */
@@ -2662,7 +2719,7 @@ Next sub_806ACF4(void) {
 
 /* ── pavilionComp_mapHookNoop_806ACF8 ── */
 /* Empty hook: the original returns immediately and changes nothing. */
-static void sub_806ACF8_stub(void) {
+void sub_806ACF8_stub(void) {
 }
 
 /* pavilionComp_mapHookNoop_806ACF8() */
@@ -2673,7 +2730,7 @@ Next pavilionComp_mapHookNoop_806ACF8(void) {
 
 /* ── pavilionComp_mapHookNoop_806ACFC ── */
 /* Empty stub: does nothing and returns to its caller. */
-static void stub_806ACFC(void) {
+void stub_806ACFC(void) {
 }
 
 /* pavilionComp_mapHookNoop_806ACFC() */
@@ -4953,6 +5010,9 @@ Next GreenArea_LoadBGAnim(void) {
 }
 
 /* ── GreenArea_UnkFunction_8077e60 ── */
+/* the handlers of off_8077E78 (typed functions, called directly) */
+void do_nothing_nullsub_77(void);
+void do_nothing_nullsub_78(void);
 /* Call one Green Area map handler through its code address.
  * The original pushes r4-r7 around the call and pops them afterwards,
  * so whatever the handler does to them is undone here as well. */
@@ -4965,13 +5025,28 @@ static void call_green_area_map_handler(u32 handler) { /* register form: calls t
     R7 = savedR7;
 }
 
+/* Selectors of off_8077E78 (an index; the ROM words, in order: 0x08077e81, 0x08077e83). */
+enum {
+    RUN_NULLSUB_77 = 0,
+    RUN_NULLSUB_78 = 1,
+};
+
 /* Run the per-map handler for the current Green Area map: the table at off_8077E78 holds one handler
  * per map number. */
 static void run_green_area_map_handler(void) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
-    u32 handler = off_8077E78[mapNumber];
-    call_green_area_map_handler(handler);
+    switch (mapNumber) {
+    case RUN_NULLSUB_77:
+        do_nothing_nullsub_77();
+        break;
+    case RUN_NULLSUB_78:
+        do_nothing_nullsub_78();
+        break;
+    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
+        call_green_area_map_handler(off_8077E78[mapNumber]);
+        break;
+    }
 }
 
 /* GreenArea_UnkFunction_8077e60() */
@@ -4982,7 +5057,7 @@ Next GreenArea_UnkFunction_8077e60(void) {
 
 /* ── nullsub_77 ── */
 /* Placeholder routine that does nothing (an empty slot in the game code). */
-static void do_nothing_nullsub_77(void) {
+void do_nothing_nullsub_77(void) {
 }
 
 /* nullsub_77() */
@@ -4994,7 +5069,7 @@ Next nullsub_77(void) {
 /* ── nullsub_78 ── */
 /* nullsub_78: an empty handler that does nothing and returns straight away.
  * It fills a slot in a callback table where no action is needed. */
-static void do_nothing_nullsub_78(void) {
+void do_nothing_nullsub_78(void) {
 }
 
 /* nullsub_78() -> nothing */
@@ -5530,6 +5605,10 @@ Next SkyACDCArea_LoadBGAnim(void) {
 }
 
 /* ── SkyACDCArea_UnkFunction_807aaac ── */
+/* the handlers of off_807AAC4 (typed functions, called directly) */
+void nullsub_81_body(void);
+void do_nothing_nullsub_82(void);
+void do_nothing_nullsub_83(void);
 /* register form: the map routine is reached through a code address (`mov lr, pc; bx r7`), and
  * the original pushes/pops r4-r7 around it, so they are saved and restored here. */
 static void call_map_routine(u32 address) {
@@ -5546,13 +5625,33 @@ static void call_map_routine(u32 address) {
     R7 = saved_r7;
 }
 
+/* Selectors of off_807AAC4 (an index; the ROM words, in order: 0x0807aad1, 0x0807aad3, 0x0807aad5). */
+enum {
+    RUN_NULLSUB_81 = 0,
+    RUN_NULLSUB_82 = 1,
+    RUN_NULLSUB_83 = 2,
+};
+
 /* Run the Sky ACDC Area routine for the current map, chosen from a table indexed by map number.
  * All three entries are empty stubs. */
 static void run_sky_acdc_area_map_routine(void) {
     u32 map_number = eToolkit.GameStatePtr->MapNumber;
 
     /* Table of per-map routine addresses */
-    call_map_routine(off_807AAC4[map_number]);
+    switch (map_number) {
+    case RUN_NULLSUB_81:
+        nullsub_81_body();
+        break;
+    case RUN_NULLSUB_82:
+        do_nothing_nullsub_82();
+        break;
+    case RUN_NULLSUB_83:
+        do_nothing_nullsub_83();
+        break;
+    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
+        call_map_routine(off_807AAC4[map_number]);
+        break;
+    }
 }
 
 /* SkyACDCArea_UnkFunction_807aaac() */
@@ -5563,7 +5662,7 @@ Next SkyACDCArea_UnkFunction_807aaac(void) {
 
 /* ── nullsub_81 ── */
 /* Empty placeholder routine of the game: it has no effect and returns at once. */
-static void nullsub_81_body(void) {
+void nullsub_81_body(void) {
 }
 
 /* nullsub_81() -> nothing */
@@ -5574,7 +5673,7 @@ Next nullsub_81(void) {
 
 /* ── nullsub_82 ── */
 /* Intentionally does nothing: an empty stub in the original game. */
-static void do_nothing_nullsub_82(void) {
+void do_nothing_nullsub_82(void) {
 }
 
 /* nullsub_82() */
@@ -5585,7 +5684,7 @@ Next nullsub_82(void) {
 
 /* ── nullsub_83 ── */
 /* An empty stub in the original game: it has no effect. */
-static void do_nothing_nullsub_83(void) {
+void do_nothing_nullsub_83(void) {
 }
 
 /* nullsub_83() */

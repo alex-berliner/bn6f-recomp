@@ -11702,6 +11702,9 @@ Next sub_804CC7E(void) {
 }
 
 /* ── beastSp_spawnIndexDispatcher_804CC8E ── */
+/* the handlers of off_804CCA4 (typed functions, called directly) */
+void battle_dispatchBeastOutUpdateOrAnim(void);
+void set_cycle_frame_index(u32 toolkit_addr);
 /* Calls the handler for this spawn index through the table at off_804CCA4.
  * Entries are Thumb addresses (bit 0 set), as stored in the table.
  * register form: the target address is loaded from a table at runtime,
@@ -11710,11 +11713,35 @@ static void call_beast_handler(u32 handler_addr) {
     GUEST_CALL_ADDR(handler_addr);
 }
 
+/* Selectors of off_804CCA4 (an index; the ROM words, in order: 0x0804ccbd, 0x0804ccbd, 0x0804ccbd, 0x0804ccbd, 0x0804ccc1, 0x0804ccc1). */
+enum {
+    RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC = 0,
+    RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC_AT_1 = 1,
+    RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC_AT_2 = 2,
+    RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC_AT_3 = 3,
+    RUN_T4_SET_CYCLE_FRAME_INDEX = 4,
+    RUN_T4_SET_CYCLE_FRAME_INDEX_AT_5 = 5,
+};
+
 /* Reads the spawn index (AIState Unk_0c byte) from the beast and runs the
  * matching handler. Handler outputs are left as the callee leaves them. */
 static void beast_spawn_dispatch(AIState *beast) {
     u8 spawn_index = beast->Unk_0c;
-    call_beast_handler(off_804CCA4[spawn_index]);
+    switch (spawn_index) {
+    case RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC:
+    case RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC_AT_1:
+    case RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC_AT_2:
+    case RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC_AT_3:
+        battle_dispatchBeastOutUpdateOrAnim();
+        break;
+    case RUN_T4_SET_CYCLE_FRAME_INDEX:
+    case RUN_T4_SET_CYCLE_FRAME_INDEX_AT_5:
+        set_cycle_frame_index(A_eToolkit);
+        break;
+    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
+        call_beast_handler(off_804CCA4[spawn_index]);
+        break;
+    }
 }
 
 /* beastSp_spawnIndexDispatcher_804CC8E: r5 = beast object.
@@ -11729,7 +11756,7 @@ Next beastSp_spawnIndexDispatcher_804CC8E(void) {
  * Saves r4-r7 and lr, then restores r4-r7 and returns to lr.
  * Net effect: nothing beyond returning to the caller. r4-r7 are preserved,
  * so the typed body has no work to do. The push/pop pair is not reproduced. */
-static void battle_dispatchBeastOutUpdateOrAnim(void) {
+void battle_dispatchBeastOutUpdateOrAnim(void) {
     /* Nothing to do: the function is a bare return. */
 }
 
@@ -11743,7 +11770,7 @@ Next battle_dispatchBeastOutUpdateOrAnim_804CCBC(void) {
 /* Set the cycling animation state for the current battle effect:
  * look up a frame index from the low 4 bits of the global frame counter
  * and write it, plus the fixed sub-counter 0x10, into the state struct. */
-static void set_cycle_frame_index(u32 toolkit_addr) {
+void set_cycle_frame_index(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 frame_counter = LD16(toolkit->CurFramePtr);
     u32 state = toolkit->Unk2009740_Ptr;
