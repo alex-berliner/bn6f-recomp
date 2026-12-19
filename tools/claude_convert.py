@@ -684,6 +684,8 @@ def check(name: str, code: str) -> tuple[bool, str]:
     """farm.test; in idiomatic mode also north_star's idiomatic check of the code as it would be installed."""
     with tempfile.TemporaryDirectory() as workdir:
         lifted, _ = farm.find_lifted(name)
+        if lifted is None:  # renamed since it was picked (the batch's names step): nothing to compare against
+            return False, f"{name}: no lifted C under this name (renamed?)"
         ok, report = farm.test(name, code, str(SNAPSHOTS), farm.contract_of(lifted), workdir, leftovers=True)
     if ok and (IDIOMATIC or RETYPE):
         import unwrap
