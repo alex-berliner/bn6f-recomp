@@ -3827,10 +3827,10 @@ static inline call_battle_updateCursorPulsate_811F0C8_result_startScreen_naviSel
     return (call_battle_updateCursorPulsate_811F0C8_result_startScreen_naviSelectTick_811ED58){ R5, R7 };
 }
 
-/* register form: generated wrapper: petCommSaveInit_811F11C has no typed C interface yet */
-static inline void call_petCommSaveInit_811F11C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(petCommSaveInit_811F11C);
+void pet_comm_save_init(u32 state_addr);
+/* generated wrapper: petCommSaveInit_811F11C calls its typed function pet_comm_save_init directly (C values, no guest registers) */
+static inline void call_petCommSaveInit_811F11C(u32 state_addr) {
+    pet_comm_save_init(state_addr);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_PET_811EF70_result;
@@ -4002,10 +4002,10 @@ static inline call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelec
     return (call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelectScreen_811EDB4){ R5, R7 };
 }
 
-/* register form: generated wrapper: petCommSaveInit_811F11C has no typed C interface yet */
-static inline void call_petCommSaveInit_811F11C_pet_updateNaviSelectScreen_811EDB4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(petCommSaveInit_811F11C);
+void pet_comm_save_init(u32 state_addr);
+/* generated wrapper: petCommSaveInit_811F11C calls its typed function pet_comm_save_init directly (C values, no guest registers) */
+static inline void call_petCommSaveInit_811F11C_pet_updateNaviSelectScreen_811EDB4(u32 state_addr) {
+    pet_comm_save_init(state_addr);
 }
 
 /* Navi-select screen: one frame of input and drawing. Inputs: r5 = screen state, r10 = toolkit.
@@ -4238,10 +4238,10 @@ static inline call_battle_updateCursorPulsate_811F0C8_result_pet_initNavCustMenu
     return (call_battle_updateCursorPulsate_811F0C8_result_pet_initNavCustMenuSubscreen_811EED0){ R5, R7 };
 }
 
-/* register form: generated wrapper: petCommSaveInit_811F11C has no typed C interface yet */
-static inline void call_petCommSaveInit_811F11C_pet_initNavCustMenuSubscreen_811EED0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(petCommSaveInit_811F11C);
+void pet_comm_save_init(u32 state_addr);
+/* generated wrapper: petCommSaveInit_811F11C calls its typed function pet_comm_save_init directly (C values, no guest registers) */
+static inline void call_petCommSaveInit_811F11C_pet_initNavCustMenuSubscreen_811EED0(u32 state_addr) {
+    pet_comm_save_init(state_addr);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_PET_811EF70_result_pet_initNavCustMenuSubscreen_811EED0;

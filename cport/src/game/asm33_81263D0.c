@@ -1988,12 +1988,11 @@ static inline call_chatbox_8040818_result_submenu_stepSlideToSelection call_chat
     return (call_chatbox_8040818_result_submenu_stepSlideToSelection){ R5 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_stepSlideToSelection;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_submenu_stepSlideToSelection call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_submenu_stepSlideToSelection){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r1, r4, r5, r6, r7; bool z, n; } call_petNaviTryGiveElementFolder_8120D10_result;
@@ -2045,7 +2044,7 @@ static u32 runArrivedSelection(u32 menu) {
     }
 
     /* Only proceed when the mask check reports the item is not masked. */
-    if (!call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(0x80).z) {
+    if (!call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(0x80)) {
         return menu;
     }
 
@@ -5634,12 +5633,11 @@ static inline call_battleObjectAffineEnqueue_8128B4C_result call_battleObjectAff
     return (call_battleObjectAffineEnqueue_8128B4C_result){ R5 };
 }
 
-typedef struct { u32 r5; } call_sub_8128B98_result;
-/* register form: generated wrapper: battleObject_runCellTextScriptOnChange_8128B98 has no typed C interface yet */
-static inline call_sub_8128B98_result call_sub_8128B98(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_runCellTextScriptOnChange_8128B98);
-    return (call_sub_8128B98_result){ R5 };
+void run_cell_text_script(u32 battle_object, u32 toolkit);
+/* generated wrapper: battleObject_runCellTextScriptOnChange_8128B98 calls its typed function run_cell_text_script directly (C values, no guest registers) */
+static inline u32 call_sub_8128B98(u32 battle_object) {
+    run_cell_text_script(battle_object, A_eToolkit);
+    return battle_object;
 }
 
 /* sceneStep_81287DC: when the screen fade is not active, set the byte at +2 to 4.
@@ -5651,7 +5649,7 @@ static u32 scene_step_refresh(u32 obj) {
         ST8(obj + 2, 4);
 
     obj = call_battleObjectAffineEnqueue_8128B4C(obj).r5;
-    obj = call_sub_8128B98(obj).r5;
+    obj = call_sub_8128B98(obj);
 
     /* Copy the halfword at +0x24 to +0x26 and the halfword at +0x20 to +0x22. */
     ST16(obj + 0x26, LD16(obj + 0x24));
@@ -6427,7 +6425,7 @@ static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
 
 /* Run the text script for the battle object's current cell on the chatbox.
  * Does nothing while the object is inactive or when its cell state is unchanged. */
-static void run_cell_text_script(u32 battle_object, u32 toolkit) {
+void run_cell_text_script(u32 battle_object, u32 toolkit) {
     if (LD16(battle_object + 0x1E) == 0)
         return;
     if (LD8(battle_object + 0xD) == LD8(battle_object + 0xE)
@@ -8502,12 +8500,11 @@ Next chatbox_waitFadeThenAdvance_812968C(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py).
  * chatbox_mask_eFlags2009F38 and SetScreenFade have no typed C interface yet,
  * so their register-form wrappers stay. */
-typedef struct { u32 flagBits, flagAux; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 scriptResult, scriptAux, context, object, auxA, auxB; bool carry, overflow; } call_sub_812B3FC_result_sub_81296A0;
@@ -8544,13 +8541,13 @@ static inline call_SetScreenFade_result_sub_81296A0 call_SetScreenFade_sub_81296
  * back as its own result. chatbox_addr is the guest address of the chatbox,
  * passed on to the sub-update; chatbox is the same object for field access. */
 static u32 update_chatbox_mode(u32 context, u32 chatbox_addr, Chatbox *chatbox) {
-    if (!call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_A).z) {
+    if (!call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_A)) {
         chatbox->SubState = CHATBOX_FLAG_MODE_A;
         return call_sub_812B3FC_sub_81296A0(context, chatbox_addr).context;
     }
-    if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_B).z)
+    if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_B))
         return context;
-    if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_EXTRA).z)
+    if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_EXTRA))
         return context;
     chatbox->CurrLine = CHATBOX_FLAG_MODE_B;
     call_SetScreenFade_sub_81296A0(SCREEN_FADE_ARG_A, SCREEN_FADE_ARG_B);

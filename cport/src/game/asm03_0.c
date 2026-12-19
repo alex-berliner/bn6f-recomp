@@ -3784,13 +3784,10 @@ static inline call_SetScreenFade_result_sub_802774C call_SetScreenFade_sub_80277
     return (call_SetScreenFade_result_sub_802774C){ R3, R5 };
 }
 
-typedef struct { u32 shake_scratch; } call_sub_80302B6_result;
-/* register form: generated wrapper: cameraSetShake has no typed C interface yet */
-static inline call_sub_80302B6_result call_sub_80302B6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(cameraSetShake);
-    return (call_sub_80302B6_result){ R2 };
+u32 camera_set_shake(u32 shake_index, u32 shake_frames);
+/* generated wrapper: cameraSetShake calls its typed function camera_set_shake directly (C values, no guest registers) */
+static inline u32 call_sub_80302B6(u32 shake_index, u32 shake_frames) {
+    return camera_set_shake(shake_index, shake_frames);
 }
 
 typedef struct { u32 sound_out_a, sound_chain, sound_out_b, sound_out_c, sound_out_d, sound_out_e, sound_out_f, sound_out_g; bool c, v; } call_PlaySoundEffect_result_sub_802774C;
@@ -3820,7 +3817,7 @@ static u32 start_screen_fade_transition(BattleState *state) {
 
     call_SetScreenFade_sub_802774C(TRANSITION_FADE_ID, FADE_SPEED);
 
-    u32 chain = call_sub_80302B6(CAMERA_SHAKE_PATTERN, CAMERA_SHAKE_FRAMES).shake_scratch;
+    u32 chain = call_sub_80302B6(CAMERA_SHAKE_PATTERN, CAMERA_SHAKE_FRAMES);
     chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_START, chain).sound_chain;
     chain = call_PlaySoundEffect_sub_802774C(SOUND_MENU_SELECT, chain).sound_chain;
     chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_END, chain).sound_chain;
@@ -9396,7 +9393,7 @@ Next custMenu_countUsedChipQueueEntries_8029328(void) {
 
 /* ── battle_queueEmotionRequestSetPending_8029344 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_battle_getNaviStatWithBonusSaturated_result;
+typedef struct { u32 navi_stat, aux; } call_battle_getNaviStatWithBonusSaturated_result;
 /* register form: generated wrapper: battle_getNaviStatWithBonusSaturated has no typed C interface yet */
 static inline call_battle_getNaviStatWithBonusSaturated_result call_battle_getNaviStatWithBonusSaturated(u32 r0) {
     R0 = r0;
@@ -9404,7 +9401,7 @@ static inline call_battle_getNaviStatWithBonusSaturated_result call_battle_getNa
     return (call_battle_getNaviStatWithBonusSaturated_result){ R0, R4 };
 }
 
-typedef struct { u32 r0, r1, r3, r5, r6; } call_battle_getActorEmotion_802A564_result;
+typedef struct { u32 emotion_id, emotion_param, spare_a, actor, spare_b; } call_battle_getActorEmotion_802A564_result;
 /* register form: generated wrapper: battle_getActorEmotion_802A564 has no typed C interface yet */
 static inline call_battle_getActorEmotion_802A564_result call_battle_getActorEmotion_802A564(u32 r5) {
     R5 = r5;
@@ -9418,38 +9415,46 @@ static inline void call_storeRequestBytes_8015952(u32 value0, u32 value1, u32 va
     store_request_bytes(value0, value1, value2);
 }
 
+/* Request codes sent to the request store. These are IDs with no existing name. */
+enum {
+    REQUEST_CODE_EMOTION_ONE = 0x18,   /* ID: request when the emotion id is 1 */
+    REQUEST_CODE_NO_PARAM = 0x0C,      /* ID: request when the emotion parameter is 0 */
+    REQUEST_CODE_PARAM_BASE = 0x12,    /* ID: base code for the other parameters */
+    EMOTION_PARAM_OFFSET = 6           /* subtracted from the parameter before adding the base */
+};
+
 /* Entry and exit register values for battle_queueEmotionRequestSetPending_8029344. The original's pop restores
- * r0-r4 and r6 to their entry values, and r5 keeps the actor value that the
+ * the registers it saves to their entry values, and the actor keeps the value the
  * emotion lookup leaves in it. */
 typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6;
+    u32 saved_a, saved_b, saved_c, saved_d, saved_e, actor, saved_g;
 } Sub8029344Regs;
 
 /* Look up the navi stat and the actor's emotion, pick a request code from the
- * emotion (0x18 for emotion 1, 0x0C when the emotion's second value is 0,
- * otherwise 0x12 + (value - 6)), store the request with the navi stat, and
- * set the request-pending byte. The registers the original restores are
- * passed in and returned unchanged. */
-static Sub8029344Regs request_emotion_store(u32 in_r0, u32 in_r1, u32 in_r2,
-                                            u32 in_r3, u32 in_r4, u32 in_r5,
-                                            u32 in_r6) {
-    u32 navi_stat = call_battle_getNaviStatWithBonusSaturated(0).r0;
+ * emotion (REQUEST_CODE_EMOTION_ONE for emotion id 1, REQUEST_CODE_NO_PARAM when
+ * the emotion parameter is 0, otherwise the base plus (parameter - offset)),
+ * store the request with the navi stat, and set the request-pending byte.
+ * The saved values are passed in and returned unchanged. */
+static Sub8029344Regs request_emotion_store(u32 saved_a, u32 saved_b, u32 saved_c,
+                                            u32 saved_d, u32 saved_e, u32 actor,
+                                            u32 saved_g) {
+    u32 navi_stat = call_battle_getNaviStatWithBonusSaturated(0).navi_stat;
     call_battle_getActorEmotion_802A564_result emotion =
-        call_battle_getActorEmotion_802A564(in_r5);
+        call_battle_getActorEmotion_802A564(actor);
 
     u32 request_code;
-    if (emotion.r0 == 1) {
-        request_code = 0x18;
-    } else if (emotion.r1 == 0) {
-        request_code = 0x0C;
+    if (emotion.emotion_id == 1) {
+        request_code = REQUEST_CODE_EMOTION_ONE;
+    } else if (emotion.emotion_param == 0) {
+        request_code = REQUEST_CODE_NO_PARAM;
     } else {
-        request_code = 0x12 + (emotion.r1 - 6);
+        request_code = REQUEST_CODE_PARAM_BASE + (emotion.emotion_param - EMOTION_PARAM_OFFSET);
     }
 
     call_storeRequestBytes_8015952(request_code, 0, navi_stat);
     byte_20349B0 = 1;
 
-    Sub8029344Regs out = { in_r0, in_r1, in_r2, in_r3, in_r4, emotion.r5, in_r6 };
+    Sub8029344Regs out = { saved_a, saved_b, saved_c, saved_d, saved_e, emotion.actor, saved_g };
     return out;
 }
 
@@ -9457,8 +9462,8 @@ static Sub8029344Regs request_emotion_store(u32 in_r0, u32 in_r1, u32 in_r2,
  * restored to its entry value, as the original's pop does. */
 Next battle_queueEmotionRequestSetPending_8029344(void) {
     Sub8029344Regs out = request_emotion_store(R0, R1, R2, R3, R4, R5, R6);
-    R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3;
-    R4 = out.r4, R5 = out.r5, R6 = out.r6;
+    R0 = out.saved_a, R1 = out.saved_b, R2 = out.saved_c, R3 = out.saved_d;
+    R4 = out.saved_e, R5 = out.actor, R6 = out.saved_g;
     RETURN_TO_CALLER();
 }
 

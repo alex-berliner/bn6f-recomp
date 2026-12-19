@@ -4545,11 +4545,10 @@ Next tilemap_writeTileBlock4x3_802B51C(void) {
 
 /* ── submenu_cancelEntryOnB ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_subtractLookupValue has no typed C interface yet */
-static inline void call_battle_subtractLookupValue_submenu_cancelEntryOnB(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_subtractLookupValue);
+void subtract_lookup_value(u32 slot, u32 object);
+/* generated wrapper: battle_subtractLookupValue calls its typed function subtract_lookup_value directly (C values, no guest registers) */
+static inline void call_battle_subtractLookupValue_submenu_cancelEntryOnB(u32 slot, u32 object) {
+    subtract_lookup_value(slot, object);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderChipSelectNames_result_submenu_cancelEntryOnB;
@@ -4632,7 +4631,7 @@ Next submenu_cancelEntryOnB(void) {
 /* Subtract a table amount from the object's value byte (wraps at 8 bits).
  * `slot` picks a halfword ID in unk_2031000; that ID picks an 8-byte record
  * in byte_802B5FC, whose halfword at +4 is the amount. */
-static void subtract_lookup_value(u32 slot, u32 object) {
+void subtract_lookup_value(u32 slot, u32 object) {
     u32 record_id = unk_2031000[slot];
     u32 amount = LD16(A_byte_802B5FC + record_id * 8 + 4);
     u32 value = LD8(object + OBJECT_VALUE_OFFSET);
@@ -5611,19 +5610,18 @@ Next battle_initChipSelect_802BD60(void) {
 
 /* ── sub_802BDB4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_battle_checkTimerWindowSubstate_802C97E_result;
-/* register form: generated wrapper: battle_checkTimerWindowSubstate_802C97E has no typed C interface yet */
-static inline call_battle_checkTimerWindowSubstate_802C97E_result call_battle_checkTimerWindowSubstate_802C97E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_checkTimerWindowSubstate_802C97E);
-    return (call_battle_checkTimerWindowSubstate_802C97E_result){ R5 };
+void check_timer_window(u32 battle_state);
+/* generated wrapper: battle_checkTimerWindowSubstate_802C97E calls its typed function check_timer_window directly (C values, no guest registers) */
+static inline u32 call_battle_checkTimerWindowSubstate_802C97E(u32 battle_state) {
+    check_timer_window(battle_state);
+    return battle_state;
 }
 
 /* Ends the timer-window step: the substate check runs first, then the
  * state word at the returned address is set to 4. Returns that address
  * (the original leaves r5 as the callee returned it). */
 static u32 finish_timer_window_step(u32 window_ptr) {
-    u32 target = call_battle_checkTimerWindowSubstate_802C97E(window_ptr).r5;
+    u32 target = call_battle_checkTimerWindowSubstate_802C97E(window_ptr);
     ST32(target, 4);
     return target;
 }
@@ -7169,7 +7167,7 @@ Next chipFolder_ClearTilemapArea_802C59C(void) {
 
 /* ── textWindow_openDialog_802C5B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0;
+typedef struct { u32 textGfxBase, glyphChunkPtr, glyphChunkSize, textTileCursor, textTileEnd, textRendererState, textPaletteIndex, textRowCount; } call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0;
 /* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
 static inline call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0 call_renderTextGfx_8045F8C_textWindow_openDialog_802C5B0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -7184,66 +7182,66 @@ static inline call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0 ca
     return (call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2; } call_blitTileBlockToRowBuffer_802C4B6_result_textWindow_openDialog_802C5B0;
-/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
-static inline call_blitTileBlockToRowBuffer_802C4B6_result_textWindow_openDialog_802C5B0 call_blitTileBlockToRowBuffer_802C4B6_textWindow_openDialog_802C5B0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    return (call_blitTileBlockToRowBuffer_802C4B6_result_textWindow_openDialog_802C5B0){ R2 };
+u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+/* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
+static inline u32 call_blitTileBlockToRowBuffer_802C4B6_textWindow_openDialog_802C5B0(u32 column, u32 row, u32 src, u32 width, u32 height) {
+    return copy_tile_block_rows(column, row, src, width, height);
 }
 
-/* Results of textWindow_openDialog: r2 from the blit call; r4..r7 are the entry
- * values the original restores with its pop; r8..r12 come from the text render call. */
+/* Dialog text layout: where the glyph chunk is drawn and the block copied into the row buffer. */
+enum {
+    DIALOG_TEXT_GLYPH_CHUNK = 5,    /* glyph chunk index of the dialog text */
+    DIALOG_TEXT_VRAM = 0x600BA80,   /* VRAM address the dialog text tiles are drawn to */
+    DIALOG_TEXT_WIDTH = 0xA,        /* dialog text width */
+    DIALOG_TEXT_HEIGHT = 8,         /* dialog text height */
+    DIALOG_BLIT_X = 2,              /* block x offset in the row buffer */
+    DIALOG_BLIT_Y = 0xC,            /* block y offset in the row buffer */
+    DIALOG_BLIT_WIDTH = 0xA,        /* block width in halfwords */
+    DIALOG_BLIT_HEIGHT = 2,         /* block height in halfwords */
+};
+
+/* Values the dialog open hands back to the adapter. The caller's registers are restored there. */
 typedef struct {
-    u32 r2;
-    u32 r4, r5, r6, r7;
-    u32 r8, r9, r10, r11, r12;
-} TextWindowOpenRegs;
+    u32 rowBufferCursor;
+    u32 textTileCursor, textTileEnd, textRendererState, textPaletteIndex, textRowCount;
+} DialogOpenResult;
 
 /* Open the dialog window: record the window id in the toolkit's window state,
- * then render the dialog text and draw its tile block into the row buffer.
- * savedR4..savedR7 are the caller's values, which the original restores on return. */
-static TextWindowOpenRegs textWindow_openDialog(u32 windowId, u32 toolkit_addr,
-                                                u32 savedR4, u32 savedR5,
-                                                u32 savedR6, u32 savedR7) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    S200A220 *windowState = toolkit->Unk200a220_Ptr;
+ * then render the dialog text and draw its tile block into the row buffer. */
+static DialogOpenResult textWindow_openDialog(u32 windowId) {
+    S200A220 *windowState = eToolkit.Unk200a220_Ptr;
     windowState->Unk_08 = windowId;
 
     call_renderTextGfx_8045F8C_result_textWindow_openDialog_802C5B0 render =
-        call_renderTextGfx_8045F8C_textWindow_openDialog_802C5B0(A_TextScript8736D74, 5, A_unk_2035320, 0x600BA80,
-                                   0xA, 1, A_dword_86B7AE0, 8);
-    call_blitTileBlockToRowBuffer_802C4B6_result_textWindow_openDialog_802C5B0 blit =
-        call_blitTileBlockToRowBuffer_802C4B6_textWindow_openDialog_802C5B0(2, 0xC, A_byte_802C6C4, 0xA, 2);
+        call_renderTextGfx_8045F8C_textWindow_openDialog_802C5B0(
+            A_TextScript8736D74, DIALOG_TEXT_GLYPH_CHUNK, A_unk_2035320, DIALOG_TEXT_VRAM,
+            DIALOG_TEXT_WIDTH, 1, A_dword_86B7AE0, DIALOG_TEXT_HEIGHT);
+    u32 blit =
+        call_blitTileBlockToRowBuffer_802C4B6_textWindow_openDialog_802C5B0(
+            DIALOG_BLIT_X, DIALOG_BLIT_Y, A_byte_802C6C4, DIALOG_BLIT_WIDTH, DIALOG_BLIT_HEIGHT);
 
-    TextWindowOpenRegs out;
-    out.r2  = blit.r2;
-    out.r4  = savedR4;
-    out.r5  = savedR5;
-    out.r6  = savedR6;
-    out.r7  = savedR7;
-    out.r8  = render.r8;
-    out.r9  = render.r9;
-    out.r10 = render.r10;
-    out.r11 = render.r11;
-    out.r12 = render.r12;
+    DialogOpenResult out;
+    out.rowBufferCursor = blit;
+    out.textTileCursor = render.textTileCursor;
+    out.textTileEnd = render.textTileEnd;
+    out.textRendererState = render.textRendererState;
+    out.textPaletteIndex = render.textPaletteIndex;
+    out.textRowCount = render.textRowCount;
     return out;
 }
 
-/* sub_802C5B0(r0 = window id, r10 = toolkit) */
+/* sub_802C5B0: opens the dialog window for the window id it is given */
 Next textWindow_openDialog_802C5B0(void) {
     /* register form: the callees must run on the original's stack frame, which sits
      * 0x88 bytes below the entry SP (saved r4-r7/lr, the 0x70 buffer, the pushed r6),
      * so their stack traffic lands at the same addresses. */
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     SP -= 0x88;
-    TextWindowOpenRegs out = textWindow_openDialog(R0, R10, R4, R5, R6, R7);
+    DialogOpenResult out = textWindow_openDialog(R0);
     SP += 0x88;
-    R2 = out.r2, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7,
-    R8 = out.r8, R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12;
+    R2 = out.rowBufferCursor, R8 = out.textTileCursor, R9 = out.textTileEnd,
+    R10 = out.textRendererState, R11 = out.textPaletteIndex, R12 = out.textRowCount;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
 }
 
@@ -7897,7 +7895,7 @@ enum {
 /* If a specific boss is on the opposing side, compare the battle time with that
  * boss's two time records and store which window it falls in. The "beaten" flag
  * is set when the time is under either record. */
-static void check_timer_window(u32 battle_state) {
+void check_timer_window(u32 battle_state) {
     u32 window = TIMER_WINDOW_NONE;
     u32 state_byte = call_battle_getStateByte0d_800A7E2();
     u32 boss = call_battle_findSpecificBossOnOpposingSide_802CA1E(state_byte);

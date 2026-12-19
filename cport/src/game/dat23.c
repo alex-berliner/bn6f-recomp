@@ -98,11 +98,10 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-typedef struct { u32 r0, r4, r5; } call_battle_getEnemyIndexFromMapGroup_8142080_result;
-/* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
-static inline call_battle_getEnemyIndexFromMapGroup_8142080_result call_battle_getEnemyIndexFromMapGroup_8142080(void) {
-    GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
-    return (call_battle_getEnemyIndexFromMapGroup_8142080_result){ R0, R4, R5 };
+u32 find_enemy_index_for_map_group(void);
+/* generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 calls its typed function find_enemy_index_for_map_group directly (C values, no guest registers) */
+static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080(void) {
+    return find_enemy_index_for_map_group();
 }
 
 typedef struct { u32 r5; } call_req_setFourParams_result;
@@ -151,7 +150,7 @@ static u32 start_bbs_encounter(u32 object, u32 target) {
     call_reqBBS_setFlag_e17b0f7_8140A00();
 
     /* Look up the four battle parameters for this map group's enemy */
-    u32 enemyIndex = call_battle_getEnemyIndexFromMapGroup_8142080().r0;
+    u32 enemyIndex = call_battle_getEnemyIndexFromMapGroup_8142080();
     u32 entry = A_bbsEncounterParamsTable_8089F10 + enemyIndex * ENCOUNTER_PARAMS_ENTRY_SIZE;
     u32 param0 = LD32(entry);
     u32 param1 = LD32(entry + 4);

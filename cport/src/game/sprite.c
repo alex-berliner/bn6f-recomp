@@ -76,12 +76,10 @@ Next sprite_chatbox_80026D6(void) {
 
 /* ── sprite_load ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_lookupValueForIdInTableAt_200DCA0_8002986_result;
-/* register form: generated wrapper: lookupValueForIdInTableAt_200DCA0_8002986 has no typed C interface yet */
-static inline call_lookupValueForIdInTableAt_200DCA0_8002986_result call_lookupValueForIdInTableAt_200DCA0_8002986(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(lookupValueForIdInTableAt_200DCA0_8002986);
-    return (call_lookupValueForIdInTableAt_200DCA0_8002986_result){ R0, R5 };
+u32 lookup_value_for_id(u32 id);
+/* generated wrapper: lookupValueForIdInTableAt_200DCA0_8002986 calls its typed function lookup_value_for_id directly (C values, no guest registers) */
+static inline u32 call_lookupValueForIdInTableAt_200DCA0_8002986(u32 id) {
+    return lookup_value_for_id(id);
 }
 
 void init_sprite_fields(u32 resource_base, u32 sprite);
@@ -103,7 +101,7 @@ static u32 load_object_sprite(u32 flags2, u32 category, u32 index, u32 object) {
     u32 sprite = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
 
     /* Use the sprite listed for this id in the table at 0x200DCA0, if there is one */
-    u32 spriteData = call_lookupValueForIdInTableAt_200DCA0_8002986((category << 8) | index).r0;
+    u32 spriteData = call_lookupValueForIdInTableAt_200DCA0_8002986((category << 8) | index);
     if (spriteData == 0) {
         u32 categoryList = LD32(A_SpritePointersList + category);
         spriteData = LD32(categoryList + index * 4);
@@ -159,11 +157,10 @@ Next sprite_initialize(void) {
 
 /* ── spriteLoadMugshot_800275A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_initialize has no typed C interface yet */
-static inline void call_sprite_initialize_spriteLoadMugshot_800275A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_initialize);
+void init_sprite_fields(u32 resource_base, u32 sprite_addr);
+/* generated wrapper: sprite_initialize calls its typed function init_sprite_fields directly (C values, no guest registers) */
+static inline void call_sprite_initialize_spriteLoadMugshot_800275A(u32 resource_base, u32 sprite_addr) {
+    init_sprite_fields(resource_base, sprite_addr);
 }
 
 /* Load a mugshot sprite: look up the sprite data for mugshot index r0 in
@@ -439,7 +436,7 @@ Next uncompSprite_8002906(void) {
 #define ID_TABLE_ID_OFFSET 4
 #define ID_TABLE_VALUE_OFFSET 0x1C
 
-static u32 lookup_value_for_id(u32 id) {
+u32 lookup_value_for_id(u32 id) {
     for (u32 i = 0; i < ID_TABLE_COUNT; i++) {
         u16 entry_id = LD16(ID_TABLE_BASE + ID_TABLE_ID_OFFSET + i * 2);
         if (id == entry_id)

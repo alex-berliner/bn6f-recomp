@@ -3762,12 +3762,11 @@ Next setupGuiObjectSprite_811B20C(void) {
 
 /* ── sprite_objectUpdateAnimation_811B284 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 sprite; } call_sprite_submenuUpdateAnimAndPos_811B298_result;
-/* register form: generated wrapper: sprite_submenuUpdateAnimAndPos_811B298 has no typed C interface yet */
-static inline call_sprite_submenuUpdateAnimAndPos_811B298_result call_sprite_submenuUpdateAnimAndPos_811B298(u32 sprite) {
-    R5 = sprite;
-    GUEST_CALL(sprite_submenuUpdateAnimAndPos_811B298);
-    return (call_sprite_submenuUpdateAnimAndPos_811B298_result){ R5 };
+u32 sprite_update_animation(u32 sprite_ptr);
+/* generated wrapper: sprite_submenuUpdateAnimAndPos_811B298 calls its typed function sprite_update_animation directly (C values, no guest registers) */
+static inline u32 call_sprite_submenuUpdateAnimAndPos_811B298(u32 sprite_ptr) {
+    sprite_update_animation(sprite_ptr);
+    return sprite_ptr;
 }
 
 typedef struct {
@@ -3792,7 +3791,7 @@ typedef struct {
 
 /* Animate the sprite, then run its per-frame update. */
 static ObjectAnimationResult sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(u32 sprite) {
-    u32 animatedSprite = call_sprite_submenuUpdateAnimAndPos_811B298(sprite).sprite;
+    u32 animatedSprite = call_sprite_submenuUpdateAnimAndPos_811B298(sprite);
     call_sprite_update_result_sprite_objectUpdateAnimation_811B284 update =
         call_sprite_update_sprite_objectUpdateAnimation_811B284(animatedSprite);
     return (ObjectAnimationResult){ update.sprite, update.result2, update.result3 };
@@ -3839,7 +3838,7 @@ static void call_set_coordinates(u32 x, u32 y) {
  *   offset 4  – sprite type (index into per-type data/coordinate tables)
  *   offset 0xC – current animation index
  * Returns the coordinate-table base for this type (left in R2 for the caller). */
-static u32 sprite_update_animation(u32 sprite_ptr) {
+u32 sprite_update_animation(u32 sprite_ptr) {
     u8 type = LD8(sprite_ptr + 4);
     u32 data_ptr = off_811B2E4[type];
 

@@ -497,12 +497,11 @@ Next reqBBS_draw_813E224(void) {
 
 /* ── reqBBS_draw_813E2AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_draw_813E2AC;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_draw_813E2AC call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E2AC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_draw_813E2AC){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E2AC(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_draw_813E2AC;
@@ -573,7 +572,7 @@ static void reqbbs_draw_step(u32 gui_addr) {
     }
 
     /* Chatbox flag 8 not set: idle screen. */
-    if (call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E2AC(8).z) {
+    if (call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E2AC(8)) {
         call_reqBBS_813E534_reqBBS_draw_813E2AC(gui_addr);
         call_reqBBS_813ED40();
         return;
@@ -863,12 +862,11 @@ Next reqBBS_draw_813E450(void) {
 
 /* ── reqBBS_draw_813E4AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_draw_813E4AC;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_draw_813E4AC call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E4AC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_draw_813E4AC){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E4AC(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r2, r5; } call_chatbox_8040818_result_reqBBS_draw_813E4AC;
@@ -911,7 +909,7 @@ static void reqBBS_draw_step_reqBBS_draw_813E4AC(u32 req) {
     }
 
     /* Run the chatbox step only when the mask check does not set Z. */
-    if (!call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E4AC(8).z) {
+    if (!call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E4AC(8)) {
         req = call_chatbox_8040818_reqBBS_draw_813E4AC().r5;
         ST8(req, 0x24);
         G(S200F3A0, eToolkit.Unk200f3a0_Ptr)->Unk_09 = 0x1F;
@@ -2716,12 +2714,11 @@ Next reqBBS_813F5EC(void) {
 
 /* ── reqBBS_813F65C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813F65C;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813F65C call_chatbox_mask_eFlags2009F38_reqBBS_813F65C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813F65C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_813F65C(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_813F65C;
@@ -2809,7 +2806,7 @@ static void reqbbs_step(u32 req, u32 toolkit_addr) {
     }
 
     /* Chat box is free: handle the pending request. */
-    if (!call_chatbox_mask_eFlags2009F38_reqBBS_813F65C(8).z) {
+    if (!call_chatbox_mask_eFlags2009F38_reqBBS_813F65C(8)) {
         u32 index = request_entry_index(req);
         u32 flagId = LD8(A_reqBBS_eRequestEntriesIDs + index)
                    + LD32(LD32(req + 0x28) + 0xC);
@@ -3120,12 +3117,11 @@ Next reqBBS_813F80C(void) {
 
 /* ── reqBBS_813F868 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r2, r5; } call_chatbox_8040818_result;
@@ -3174,8 +3170,8 @@ static void reqBBS_813F868_typed(u32 r5_host, u32 toolkit_ptr_addr) {
     /* chatbox_mask_eFlags2009F38: returns nz that the original tests as r0 != 8. When the
      * chatbox is allowed, run its transition: mark r5 with 0x24, set the music byte to 0x1F,
      * store 5 at r5+8, and call SetScreenFade(0x10, 8). */
-    call_chatbox_mask_eFlags2009F38_result mask_r = call_chatbox_mask_eFlags2009F38(8);
-    if (!mask_r.z) {
+    bool mask_r = call_chatbox_mask_eFlags2009F38(8);
+    if (!mask_r) {
         (void)call_chatbox_8040818();
         ST8(r5_host + 0, 0x24);
         u32 unk200f3a0 = toolkit_ptr->Unk200f3a0_Ptr;
@@ -3654,12 +3650,11 @@ Next reqBBS_813FAB0(void) {
 
 /* ── reqBBS_813FB24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813FB24;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813FB24 call_chatbox_mask_eFlags2009F38_reqBBS_813FB24(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813FB24){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_813FB24(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_reqBBS_813FB24;
@@ -3804,7 +3799,7 @@ static void finish_step_after_close(u32 state_ptr) {
 static void reqBBS_chatboxStep(u32 state_ptr) {
     advance_reveal_timer();
 
-    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FB24(8).z) {
+    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FB24(8)) {
         finish_step_mask_or_open(state_ptr);
         return;
     }
@@ -3828,12 +3823,11 @@ Next reqBBS_813FB24(void) {
 
 /* ── reqBBS_813FBC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813FBC0;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813FBC0 call_chatbox_mask_eFlags2009F38_reqBBS_813FBC0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813FBC0){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_813FBC0(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r5; } call_chatbox_8040818_result_reqBBS_813FBC0;
@@ -3910,7 +3904,7 @@ static void advance_chatbox_progress(void) {
 static void chatbox_request_step(u32 r5) {
     advance_chatbox_progress();
 
-    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FBC0(CHATBOX_MASK_FLAG).z) {
+    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FBC0(CHATBOX_MASK_FLAG)) {
         /* Flag is set: nothing to open, finish the request without the chatbox. */
         r5 = call_reqBBS_813F8F0_reqBBS_813FBC0(r5).r5;
         call_reqBBS_8140588_reqBBS_813FBC0();
@@ -4026,12 +4020,11 @@ static inline call_chatbox_runScript_result_reqBBS_813FC8C call_chatbox_runScrip
     return (call_chatbox_runScript_result_reqBBS_813FC8C){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813FC8C;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813FC8C call_chatbox_mask_eFlags2009F38_reqBBS_813FC8C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813FC8C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_813FC8C(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r5; } call_chatbox_8040818_result_reqBBS_813FC8C;
@@ -4120,9 +4113,9 @@ static void reqBBS_step(u32 state, u32 toolkit_addr) {
     }
 
     /* No reply: open the menu only when the mask check says it is ready. */
-    call_chatbox_mask_eFlags2009F38_result_reqBBS_813FC8C menu_ready =
+    bool menu_ready =
         call_chatbox_mask_eFlags2009F38_reqBBS_813FC8C(8);
-    if (menu_ready.z) {
+    if (menu_ready) {
         reqBBS_refresh_idle(state);
         return;
     }
@@ -4148,12 +4141,11 @@ Next reqBBS_813FC8C(void) {
 
 /* ── reqBBS_813FD14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813FD14;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813FD14 call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813FD14){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r5; } call_chatbox_8040818_result_reqBBS_813FD14;
@@ -4209,7 +4201,7 @@ static void req_bbs_step(u32 entry, u32 toolkit_addr) {
         gui->Unk_09 = 0x1B;
     }
 
-    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(8).z) {
+    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(8)) {
         /* Mask clear: nothing to send, just run the request pump. */
         call_reqBBS_813F8F0_reqBBS_813FD14(entry);
         return;
@@ -4728,12 +4720,10 @@ Next reqBBS_renderRankStars(void) {
 
 /* ── reqBBS_81402CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_reqBBS_81408C8_result_reqBBS_81402CC;
-/* register form: generated wrapper: reqBBS_81408C8 has no typed C interface yet */
-static inline call_reqBBS_81408C8_result_reqBBS_81402CC call_reqBBS_81408C8_reqBBS_81402CC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_81408C8);
-    return (call_reqBBS_81408C8_result_reqBBS_81402CC){ R0, R5 };
+u32 reqBBS_selected_entry_id(u32 board_state);
+/* generated wrapper: reqBBS_81408C8 calls its typed function reqBBS_selected_entry_id directly (C values, no guest registers) */
+static inline u32 call_reqBBS_81408C8_reqBBS_81402CC(u32 board_state) {
+    return reqBBS_selected_entry_id(board_state);
 }
 
 typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_reqBBS_81402CC;
@@ -4753,10 +4743,10 @@ static inline call_CopyBackgroundTiles_result_reqBBS_81402CC call_CopyBackground
  * tile block at a time. The row count comes from a lookup table indexed by the
  * value reqBBS_81408C8 returns in r0 (stored as count - 1). */
 static void load_bbs_tile_rows(u32 selector) {
-    call_reqBBS_81408C8_result_reqBBS_81402CC lookup = call_reqBBS_81408C8_reqBBS_81402CC(selector);
+    u32 lookup = call_reqBBS_81408C8_reqBBS_81402CC(selector);
 
     /* The table stores count - 1, and the original adds 1, so the count is 1..256. */
-    u32 rowCount = (u32)byte_813F380[lookup.r0] + 1;
+    u32 rowCount = (u32)byte_813F380[lookup] + 1;
 
     /* Rows fill from the bottom of the block upward. */
     for (u32 row = 0; row < rowCount; row++) {
@@ -6034,7 +6024,7 @@ static inline u32 call_reqBBS_81408C8(u32 board_state) {
 
 /* Store the e-Request ID of the selected BBS entry at eReqBBSGui+0xF.
  * Returns board_state unchanged, since the original leaves the input argument in place. */
-static u32 store_req_bbs_gui_byte(u32 board_state) {
+u32 store_req_bbs_gui_byte(u32 board_state) {
     u32 entry_id = call_reqBBS_81408C8(board_state);
 
     eReqBBSGui.Unk_0F = entry_id;
@@ -6113,10 +6103,10 @@ static inline call_reqBBS_81408A0_result call_reqBBS_81408A0(u32 r0) {
     return (call_reqBBS_81408A0_result){ R5 };
 }
 
-/* register form: generated wrapper: reqBBS_81408DC has no typed C interface yet */
-static inline void call_reqBBS_81408DC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_81408DC);
+u32 store_req_bbs_gui_byte(u32 board_state);
+/* generated wrapper: reqBBS_81408DC calls its typed function store_req_bbs_gui_byte directly (C values, no guest registers) */
+static inline void call_reqBBS_81408DC(u32 board_state) {
+    store_req_bbs_gui_byte(board_state);
 }
 
 /* BBS request handler: gates on chatbox/EFLAGS mask bits, tests event flags

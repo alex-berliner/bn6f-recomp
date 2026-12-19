@@ -1737,14 +1737,10 @@ Next battleObject_computeMoveTargetPanel_80E16CC(void) {
 
 /* ── battle_aiIterateOverBattleObjectsByRow_80E1704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r6, r7; } call_battle_pickClosestPanelObject_80E1730_result;
-/* register form: generated wrapper: battle_pickClosestPanelObject_80E1730 has no typed C interface yet */
-static inline call_battle_pickClosestPanelObject_80E1730_result call_battle_pickClosestPanelObject_80E1730(u32 r0, u32 r3, u32 r6) {
-    R0 = r0;
-    R3 = r3;
-    R6 = r6;
-    GUEST_CALL(battle_pickClosestPanelObject_80E1730);
-    return (call_battle_pickClosestPanelObject_80E1730_result){ R0, R4, R6, R7 };
+u32 pick_closest_panel_object(u32 objA, u32 objB_addr, u32 ref_addr);
+/* generated wrapper: battle_pickClosestPanelObject_80E1730 calls its typed function pick_closest_panel_object directly (C values, no guest registers) */
+static inline u32 call_battle_pickClosestPanelObject_80E1730(u32 objA, u32 objB_addr, u32 ref_addr) {
+    return pick_closest_panel_object(objA, objB_addr, ref_addr);
 }
 
 /* Find the battle object in a row whose PanelX is closest to the row center.
@@ -1769,7 +1765,7 @@ u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 r6, u32 list_ptr) {
             if (best == 0)
                 best = (uintptr_t)obj;
             else
-                best = call_battle_pickClosestPanelObject_80E1730(best, (uintptr_t)obj, r6).r0;
+                best = call_battle_pickClosestPanelObject_80E1730(best, (uintptr_t)obj, r6);
         }
 
         cur += 4;   /* next pointer in the list */
@@ -1802,7 +1798,7 @@ static inline u32 call_sub_80E175C(u32 object_a, u32 object_b, u32 reference_add
  * r0 = candidate A, r3 = candidate B, r6 = reference object.
  * Returns the chosen object in r0; r4/r6/r7 end exactly as they started.
  */
-static u32 pick_closest_panel_object(u32 objA, u32 objB_addr, u32 ref_addr) {
+u32 pick_closest_panel_object(u32 objA, u32 objB_addr, u32 ref_addr) {
     BattleObject *objB = G(BattleObject, objB_addr);
     BattleObject *ref = G(BattleObject, ref_addr);
     u32 refY = ref->PanelY;
@@ -3163,10 +3159,10 @@ Next t4_0x15_80E1D88(void) {
 
 /* ── spawn_panelObjectRowOffset ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_spawn_panelObjectRowOffset(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_spawn_panelObjectRowOffset(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_spawn_panelObjectRowOffset;
@@ -31079,10 +31075,9 @@ typedef struct {
 } AttackStepResult_ai_attackStepOntoPanel;
 
 /* Store the hit element, then finish with r0 = 0x10 (MOVS sets N=0, Z=0). */
-static AttackStepResult_ai_attackStepOntoPanel finish_hit_element(u32 attackVars_addr, CmpOperands_ai_attackStepOntoPanel carryOverflow) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static AttackStepResult_ai_attackStepOntoPanel finish_hit_element(AIAttackVars *attackVars, CmpOperands_ai_attackStepOntoPanel carryOverflow) {
     AttackStepResult_ai_attackStepOntoPanel res;
-    ST16(attackVars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
+    ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
     res.r0 = 0x10;
     res.carryOverflow = carryOverflow;
     res.movResult = 0x10;
@@ -31091,11 +31086,9 @@ static AttackStepResult_ai_attackStepOntoPanel finish_hit_element(u32 attackVars
     return res;
 }
 
-static AttackStepResult_ai_attackStepOntoPanel ai_attack_step_onto_panel(u32 object_addr, u32 attackVars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static AttackStepResult_ai_attackStepOntoPanel ai_attack_step_onto_panel(BattleObject *object, AIAttackVars *attackVars) {
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackStepOntoPanel stats =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_attackStepOntoPanel(0x2C, object_addr);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_attackStepOntoPanel(0x2C, (u32)(uintptr_t)object);
     s32 alliance = (s32)stats.r0;
 
     /* Alliances 11..24 skip the panel step. The flags are from CMP alliance, #0x18. */
@@ -31103,11 +31096,11 @@ static AttackStepResult_ai_attackStepOntoPanel ai_attack_step_onto_panel(u32 obj
         CmpOperands_ai_attackStepOntoPanel allianceCmp;
         allianceCmp.a = (u32)alliance;
         allianceCmp.b = 0x18;
-        return finish_hit_element(attackVars_addr, allianceCmp);
+        return finish_hit_element(attackVars, allianceCmp);
     }
 
     /* Frame parameters. r1 = 0x80 is set for the TST. */
-    call_sprite_getFrameParameters_result_ai_attackStepOntoPanel frame = call_sprite_getFrameParameters_ai_attackStepOntoPanel(object_addr);
+    call_sprite_getFrameParameters_result_ai_attackStepOntoPanel frame = call_sprite_getFrameParameters_ai_attackStepOntoPanel((u32)(uintptr_t)object);
     if ((frame.r0 & 0x80) == 0) {
         /* No panel step: the TST result is 0 (Z=1), and r1 stays 0x80. */
         AttackStepResult_ai_attackStepOntoPanel res;
@@ -31120,15 +31113,15 @@ static AttackStepResult_ai_attackStepOntoPanel ai_attack_step_onto_panel(u32 obj
     }
 
     /* The object and attack vars can change during the arm refresh. */
-    u32 current = object_addr;
-    u32 currentAttackVars = attackVars_addr;
+    u32 current = (u32)(uintptr_t)object;
+    u32 currentAttackVars = (u32)(uintptr_t)attackVars;
 
     /* AI param 1: turn the object around and refresh its sprite and arm. */
-    if (LD32(attackVars_addr + oAIAttackVars_AiAttackParam) == 1) {
+    if (LD32((u32)(uintptr_t)attackVars + oAIAttackVars_AiAttackParam) == 1) {
         u8 facing = object->DirectionFlip;
         object->DirectionFlip = (u8)(facing ^ 1);
         u32 refreshed =
-            call_battleObject_refreshSpriteAndArm_800F2C6(object_addr);
+            call_battleObject_refreshSpriteAndArm_800F2C6((u32)(uintptr_t)object);
         call_battleRefreshTrackedObjectArmPos_801DBD4_result arm =
             call_battleRefreshTrackedObjectArmPos_801DBD4(refreshed);
         current = arm.r5;
@@ -31144,12 +31137,12 @@ static AttackStepResult_ai_attackStepOntoPanel ai_attack_step_onto_panel(u32 obj
     call_object_updateCollisionPanels_ai_attackStepOntoPanel(current);
     call_object_setCoordinatesFromPanels_result_ai_attackStepOntoPanel coords =
         call_object_setCoordinatesFromPanels_ai_attackStepOntoPanel(current);
-    return finish_hit_element(currentAttackVars, cmp_operands_for_cv_ai_attackStepOntoPanel(coords.c, coords.v));
+    return finish_hit_element(G(AIAttackVars, currentAttackVars), cmp_operands_for_cv_ai_attackStepOntoPanel(coords.c, coords.v));
 }
 
 /* ai_attackStepOntoPanel: r5 = battle object, r7 = AI attack vars. */
 Next ai_attackStepOntoPanel(void) {
-    AttackStepResult_ai_attackStepOntoPanel res = ai_attack_step_onto_panel(R5, R7);
+    AttackStepResult_ai_attackStepOntoPanel res = ai_attack_step_onto_panel(G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = res.r0;
     /* r1 is 0x80 only on the no-panel-step path; otherwise keep the callee's value. */
     R1 = (R1 & res.keepR1Mask) | (res.r1Value & ~res.keepR1Mask);

@@ -1072,12 +1072,11 @@ Next ow_bugfragTraderExchange(void) {
 
 /* ── ow_bugfragTraderSlideInTick_809A104 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A104;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_809A104 call_chatbox_mask_eFlags2009F38_sub_809A104(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_809A104){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_809A104(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A104;
@@ -1100,7 +1099,7 @@ static inline call_ow_bugfragTraderDrawScreen_result_sub_809A104 call_ow_bugfrag
 static u32 update_bugfrag_trader_screen(u32 work) {
     u32 pos_addr = work + TRADER_SCREEN_POS_OFFSET;
 
-    if (!call_chatbox_mask_eFlags2009F38_sub_809A104(8).z || call_chatbox_mask_eFlags2009F38_sub_809A104(0x80).z) {
+    if (!call_chatbox_mask_eFlags2009F38_sub_809A104(8) || call_chatbox_mask_eFlags2009F38_sub_809A104(0x80)) {
         u32 pos = LD32(pos_addr) + TRADER_SCREEN_POS_STEP;
         ST32(pos_addr, pos);
 
@@ -1363,12 +1362,11 @@ static inline call_battle_updateEStructSprites_80465F8_result_sub_809A1FC call_b
     return (call_battle_updateEStructSprites_80465F8_result_sub_809A1FC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A1FC;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_809A1FC call_chatbox_mask_eFlags2009F38_sub_809A1FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_809A1FC){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_809A1FC(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A1FC;
@@ -1417,7 +1415,7 @@ static u32 update_bugfrag_trader_screen_sub_809A1FC(u32 trader) {
     call_entity_runAllUpdateHandlers_80465BC_sub_809A1FC();
     call_battle_updateEStructSprites_80465F8_sub_809A1FC();
 
-    if (call_chatbox_mask_eFlags2009F38_sub_809A1FC(8).z) {
+    if (call_chatbox_mask_eFlags2009F38_sub_809A1FC(8)) {
         /* Flag clear: just redraw, leaving the state byte as it is. */
         call_ow_bugfragTraderDrawScreen_sub_809A1FC(LD32(trader + TRADER_SCREEN_ARG_sub_809A1FC), trader);
         return 1;
@@ -1814,12 +1812,11 @@ static inline call_battle_updateEStructSprites_80465F8_result_sub_809A9CC call_b
     return (call_battle_updateEStructSprites_80465F8_result_sub_809A9CC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A9CC;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_809A9CC call_chatbox_mask_eFlags2009F38_sub_809A9CC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_809A9CC){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_809A9CC(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* Per-frame step of a sliding sprite group. The byte at state+4 counts down by 0x10
@@ -1836,7 +1833,7 @@ static u32 update_sliding_sprites(u32 state) {
     call_entity_runAllUpdateHandlers_80465BC_sub_809A9CC();
     call_battle_updateEStructSprites_80465F8_sub_809A9CC();
 
-    if (call_chatbox_mask_eFlags2009F38_sub_809A9CC(0x80).z)
+    if (call_chatbox_mask_eFlags2009F38_sub_809A9CC(0x80))
         return 0;
     return 1;
 }
@@ -2538,12 +2535,11 @@ static inline call_battle_updateEStructSprites_80465F8_result_sprite_updateSlide
     return (call_battle_updateEStructSprites_80465F8_result_sprite_updateSlideInCutscene){ R1, R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sprite_updateSlideInCutscene;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sprite_updateSlideInCutscene call_chatbox_mask_eFlags2009F38_sprite_updateSlideInCutscene(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sprite_updateSlideInCutscene){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sprite_updateSlideInCutscene(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct {
@@ -2579,7 +2575,7 @@ static SlideInCutsceneResult update_slide_in_cutscene(u32 sprite, u32 r4, u32 r6
     call_battle_updateEStructSprites_80465F8_sprite_updateSlideInCutscene();
 
     /* Gate is 0 while the chatbox mask flag is set (Z), otherwise 1 */
-    out.gateFlag = call_chatbox_mask_eFlags2009F38_sprite_updateSlideInCutscene(0x80).z ? 0 : 1;
+    out.gateFlag = call_chatbox_mask_eFlags2009F38_sprite_updateSlideInCutscene(0x80) ? 0 : 1;
 
     out.r4 = r4;
     out.r5 = sprite;

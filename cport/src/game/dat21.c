@@ -1127,11 +1127,10 @@ Next struct_copy_8084120(void) {
 
 /* ── sub_8084180 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_80841B0 has no typed C interface yet */
-static inline u32 call_sub_80841B0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80841B0);
-    return R0;
+u8 lookup_object_table_byte(u32 object);
+/* generated wrapper: sub_80841B0 calls its typed function lookup_object_table_byte directly (C values, no guest registers) */
+static inline u32 call_sub_80841B0(u32 object) {
+    return lookup_object_table_byte(object);
 }
 
 typedef struct { u32 r0, r2, r6, r7; } call_reqBBS_81409D0_result;
@@ -1188,7 +1187,7 @@ Next sub_8084180(void) {
 
 /* Return the table entry for this object. The table is byte_80841D8 when the
  * current map number is 0, byte_80841DE when it is 1, and byte_80841E7 otherwise. */
-static u8 lookup_object_table_byte(u32 object) {
+u8 lookup_object_table_byte(u32 object) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u8 map_number = game_state->MapNumber;
     u32 table;

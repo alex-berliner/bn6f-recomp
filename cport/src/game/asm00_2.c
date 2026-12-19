@@ -1721,11 +1721,10 @@ Next battle_findPanelInAllianceDir(void) {
 
 /* ── playerObject_checkDirectionButtons_800FA54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_playerObject_checkDirectionButtons_800FA54(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_playerObject_checkDirectionButtons_800FA54(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 /* Joypad bits held in the AI data, and the direction codes this returns. */
@@ -3820,6 +3819,16 @@ Next GetAIDataUnk0x48Flag(void) {
 }
 
 /* ── battle_getCrossNaviTableByte_8010332 ── */
+/* Named values for the battle mode, the fallbacks, the NaviStats selectors and the table layout. */
+#define CROSS_NAVI_ROW_BYTES 11
+enum {
+    BATTLE_MODE_SPECIAL = 9,
+    CROSS_NAVI_BYTE_SPECIAL_MODE = 1,
+    CROSS_NAVI_BYTE_NO_NAVI = 4,
+    NAVI_STAT_ROW_KEY = 0x29,      /* NaviStats selector for the row key */
+    NAVI_STAT_COLUMN_KEY = 0x2B,   /* NaviStats selector for the column key */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleMode has no typed C interface yet */
 static inline u32 call_GetBattleMode(void) {
@@ -3827,7 +3836,7 @@ static inline u32 call_GetBattleMode(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getCrossNaviTableByte_8010332;
+typedef struct { u32 navi_byte, alliance; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getCrossNaviTableByte_8010332;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getCrossNaviTableByte_8010332 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getCrossNaviTableByte_8010332(u32 r1, u32 r5) {
     R1 = r1;
@@ -3836,24 +3845,24 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getCrossNaviTableByte_8010332){ R0, R6 };
 }
 
-/* Battle-mode 9 returns 1. Otherwise look up a byte in the cross-Navi table
- * using two alliance lookups on the battle object. If the first lookup is 0,
- * return 4. The original leaves r6 to the callee and restores r4, so nothing
- * extra is needed for either. */
+/* Battle mode special returns CROSS_NAVI_BYTE_SPECIAL_MODE.
+ * Otherwise the byte comes from the cross-Navi table, indexed by two alliance
+ * lookups on the battle object. A row key of 0 means no navi, which
+ * returns CROSS_NAVI_BYTE_NO_NAVI. */
 u32 cross_navi_table_byte(u32 object) {
-    if (call_GetBattleMode() == 9)
-        return 1;
+    if (call_GetBattleMode() == BATTLE_MODE_SPECIAL)
+        return CROSS_NAVI_BYTE_SPECIAL_MODE;
 
-    u32 first = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getCrossNaviTableByte_8010332(0x29, object).r0;
-    if (first == 0)
-        return 4;
+    u32 row = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getCrossNaviTableByte_8010332(NAVI_STAT_ROW_KEY, object).navi_byte;
+    if (row == 0)
+        return CROSS_NAVI_BYTE_NO_NAVI;
 
-    /* Table row is 11 bytes per first lookup, column is the second lookup. */
-    u32 second = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getCrossNaviTableByte_8010332(0x2B, object).r0;
-    return LD8(A_crossNaviByteTable_8020FE0 + 11 * first + second);
+    /* Table row is 11 bytes per row key, column is the column key lookup. */
+    u32 column = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getCrossNaviTableByte_8010332(NAVI_STAT_COLUMN_KEY, object).navi_byte;
+    return crossNaviByteTable_8020FE0[CROSS_NAVI_ROW_BYTES * row + column];
 }
 
-/* battle_getCrossNaviTableByte_8010332: r5 = battle object -> r0 = table byte */
+/* battle_getCrossNaviTableByte_8010332: battle object -> table byte */
 Next battle_getCrossNaviTableByte_8010332(void) {
     R0 = cross_navi_table_byte(R5);
     RETURN_TO_CALLER();

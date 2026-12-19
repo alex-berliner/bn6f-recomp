@@ -4754,59 +4754,64 @@ Next battle_isPaused(void) {
 
 /* ── battle_checkFlowAdvanceFlags_800A046 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046;
+typedef struct { u32 BattleOver; u32 AuxValue; } call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046 call_battle_isBattleOver_battle_checkFlowAdvanceFlags_800A046(void) {
     GUEST_CALL(battle_isBattleOver);
     return (call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046){ R0, R3 };
 }
 
-typedef struct { u32 r0; } call_battle_isTimeStop_result_battle_checkFlowAdvanceFlags_800A046;
+typedef struct { u32 TimeStopped; } call_battle_isTimeStop_result_battle_checkFlowAdvanceFlags_800A046;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_battle_checkFlowAdvanceFlags_800A046 call_battle_isTimeStop_battle_checkFlowAdvanceFlags_800A046(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result_battle_checkFlowAdvanceFlags_800A046){ R0 };
 }
 
-/* battle_checkFlowAdvanceFlags_800A046: returns 0xFF if the battle is over or time is stopped.
- * Otherwise returns 0 if flag 0x8 is set in the halfword at 0x2036824, 1 if it is set in
- * the halfword at 0x203682C, and 0xFF if neither is set.
- * The original leaves r2 unchanged on the early-exit paths, so the caller's r2 is passed in. */
+/* Ready flag in the battle work halfwords: bit 3. */
+enum { FLOW_READY_FLAG = 8 };
+
+/* Result value when the gate is closed (battle over, time stopped, or neither ready flag set). */
+enum { FLOW_GATE_CLOSED = 0xFF };
+
+/* battle_checkFlowAdvanceFlags_800A046: returns FLOW_GATE_CLOSED if the battle is over or time is stopped.
+ * Otherwise returns 0 if the ready flag is set in the halfword at 0x2036824, 1 if it is set in
+ * the halfword at 0x203682C, and FLOW_GATE_CLOSED if neither is set.
+ * On the early-exit paths the flag bit keeps the caller's value. */
 typedef struct {
-    u32 r0;
-    u32 r2;
-    u32 r3;
+    u32 Value;     /* the flow advance result */
+    u32 FlagBit;   /* flag bit reported to the caller */
+    u32 WorkAddr;  /* battle work address left behind by the callee */
 } FlowAdvanceResult;
 
-static FlowAdvanceResult check_flow_advance_flags(u32 r2_entry) {
-    u32 flag_mask = 8;
+static FlowAdvanceResult check_flow_advance_flags(u32 caller_value) {
     call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046 over = call_battle_isBattleOver_battle_checkFlowAdvanceFlags_800A046();
-    /* Early exits keep the r2 and r3 values the callees left behind. */
-    FlowAdvanceResult res = { 0xFF, r2_entry, over.r3 };
+    /* Early exits keep the values the callees left behind. */
+    FlowAdvanceResult res = { FLOW_GATE_CLOSED, caller_value, over.AuxValue };
 
-    if (over.r0 != 0)            /* battle is over */
+    if (over.BattleOver != 0)    /* battle is over */
         return res;
-    if (call_battle_isTimeStop_battle_checkFlowAdvanceFlags_800A046().r0 != 0)   /* time is stopped */
+    if (call_battle_isTimeStop_battle_checkFlowAdvanceFlags_800A046().TimeStopped != 0)   /* time is stopped */
         return res;
 
-    res.r3 = A_dword_2036820;
-    res.r2 = flag_mask;
+    res.WorkAddr = A_dword_2036820;
+    res.FlagBit = FLOW_READY_FLAG;
 
-    if (dword_2036824.unk_00_u16 & flag_mask) {
-        res.r0 = 0;
+    if (dword_2036824.unk_00_u16 & FLOW_READY_FLAG) {
+        res.Value = 0;
         return res;
     }
-    if (dword_203682C.unk_00_u16 & flag_mask)
-        res.r0 = 1;
+    if (dword_203682C.unk_00_u16 & FLOW_READY_FLAG)
+        res.Value = 1;
     return res;
 }
 
 /* battle_checkFlowAdvanceFlags_800A046: thin adapter over check_flow_advance_flags. */
 Next battle_checkFlowAdvanceFlags_800A046(void) {
     FlowAdvanceResult res = check_flow_advance_flags(R2);
-    R0 = res.r0;
-    R2 = res.r2;
-    R3 = res.r3;
+    R0 = res.Value;
+    R2 = res.FlagBit;
+    R3 = res.WorkAddr;
     RETURN_TO_CALLER();
 }
 

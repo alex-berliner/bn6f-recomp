@@ -180,13 +180,12 @@ static inline call_sub_803BA74_result_sub_803A7B8 call_sub_803BA74_sub_803A7B8(u
     return (call_sub_803BA74_result_sub_803A7B8){ R2, R3, R5 };
 }
 
-typedef struct { u32 r1, r5; } call_sub_803BAE2_result;
-/* register form: generated wrapper: sub_803BAE2 has no typed C interface yet */
-static inline call_sub_803BAE2_result call_sub_803BAE2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_803BAE2);
-    return (call_sub_803BAE2_result){ R1, R5 };
+u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr);
+typedef struct { u32 result; u32 obj_addr; } call_sub_803BAE2_result;
+/* generated wrapper: sub_803BAE2 calls its typed function sub_803BAE2_logic directly (C values, no guest registers) */
+static inline call_sub_803BAE2_result call_sub_803BAE2(u32 table_index, u32 obj_addr) {
+    u32 result = sub_803BAE2_logic(table_index, obj_addr);
+    return (call_sub_803BAE2_result){ result, obj_addr };
 }
 
 typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_sub_803B522_result_sub_803A7B8;
@@ -237,9 +236,9 @@ static void battle_setup_sequence(u32 r5) {
     r5 = s74.r5;
 
     sAe2 = call_sub_803BAE2(0, r5);
-    r5 = sAe2.r5;
+    r5 = sAe2.obj_addr;
 
-    call_sub_803B522_sub_803A7B8(0xA, sAe2.r1, s74.r2, s74.r3);
+    call_sub_803B522_sub_803A7B8(0xA, sAe2.result, s74.r2, s74.r3);
 
     s674a = call_sub_803B674_sub_803A7B8(0x26);
     r5 = s674a.r5;
@@ -489,7 +488,7 @@ Next battlerFinishAction_803A84E(void) {
 /* ── sub_803A85C ── */
 /* Reset a battle object: enable it, clear its pending state byte, and set its anim step to 4.
  * Returns 4, which is also the value the original leaves in r0 (nonzero, so nz is set from it). */
-static u32 reset_battle_object(u32 battle_object_addr) {
+u32 reset_battle_object(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     ST8(battle_object_addr + oBattleObject_Unk_1e_Unk_1f, 1);     /* enable flag */
     battle_object->ContactPanelOffsetX = 0; /* pending state byte: cleared */
@@ -815,12 +814,10 @@ static inline call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4 call_sub_803BF
     return (call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4){ R5 };
 }
 
-typedef struct { u32 reset_result; bool z, n; } call_sub_803A85C_result;
-/* register form: generated wrapper: sub_803A85C has no typed C interface yet */
-static inline call_sub_803A85C_result call_sub_803A85C(u32 battle_object_addr) {
-    R5 = battle_object_addr;
-    GUEST_CALL(sub_803A85C);
-    return (call_sub_803A85C_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 reset_battle_object(u32 battle_object_addr);
+/* generated wrapper: sub_803A85C calls its typed function reset_battle_object directly (C values, no guest registers) */
+static inline void call_sub_803A85C(u32 battle_object_addr) {
+    reset_battle_object(battle_object_addr);
 }
 
 typedef struct { u32 result, scratch_a, scratch_b, scratch_c, toolkit_unused; bool z, n, c, v; } call_markBattleObjCurDone_803ABDC_result;
@@ -4380,11 +4377,11 @@ Next startScreen_DecrementPressStartPauseAnimationTimer(void) {
 
 /* ── startScreen_AnimatePressStart_803E978 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_startScreen_TstZero_result;
-/* register form: generated wrapper: startScreen_TstZero has no typed C interface yet */
-static inline call_startScreen_TstZero_result call_startScreen_TstZero(void) {
-    GUEST_CALL(startScreen_TstZero);
-    return (call_startScreen_TstZero_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 start_screen_zero_value(void);
+/* generated wrapper: startScreen_TstZero calls its typed function start_screen_zero_value directly (C values, no guest registers) */
+static inline bool call_startScreen_TstZero(void) {
+    u32 result = start_screen_zero_value();
+    return result == 0;
 }
 
 typedef struct { u32 r0, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_startScreen_runJumpTable_813DA94_result;
@@ -4497,7 +4494,7 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 static u32 animate_press_start(void) {
     const u32 control = A_eStartScreenAnimationControl200B1A0;
 
-    if (!call_startScreen_TstZero().z)
+    if (!call_startScreen_TstZero())
         return 1;
 
     call_startScreen_runJumpTable_813DA94_result jump = call_startScreen_runJumpTable_813DA94();

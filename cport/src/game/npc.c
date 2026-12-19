@@ -2996,7 +2996,7 @@ Next npc_clearAllBusyFlags_809F68C(void) {
 #define NPC_BYTE_19 0x19
 
 /* Clear the NPC's byte at +0x19. Returns 0, which is also what callers see in the N/Z flags. */
-static u32 clear_npc_byte_19(u32 npc) {
+u32 clear_npc_byte_19(u32 npc) {
     ST8(npc + NPC_BYTE_19, 0);
     return 0;
 }

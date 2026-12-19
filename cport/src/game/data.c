@@ -17,12 +17,10 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_806B828 call_ReadOWPlayer
     return (call_ReadOWPlayerObjectCoords_result_sub_806B828){ R0, R1, R2, R3 };
 }
 
-typedef struct { u32 r0; bool z, n; } call_sub_809F904_result;
-/* register form: generated wrapper: sub_809F904 has no typed C interface yet */
-static inline call_sub_809F904_result call_sub_809F904(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_809F904);
-    return (call_sub_809F904_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 clear_npc_byte_19(u32 npc);
+/* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
+static inline void call_sub_809F904(u32 npc) {
+    clear_npc_byte_19(npc);
 }
 
 /* World coordinate fields of the overworld object */

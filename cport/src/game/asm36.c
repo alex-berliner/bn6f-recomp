@@ -1682,12 +1682,11 @@ static inline call_object_resolveTableEntryWrapper_8134548_result_submenu_handle
     return (call_object_resolveTableEntryWrapper_8134548_result_submenu_handleSelectAFromList_8133434){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_handleSelectAFromList_8133434;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_submenu_handleSelectAFromList_8133434 call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_submenu_handleSelectAFromList_8133434){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result_submenu_handleSelectAFromList_8133434;
@@ -1729,14 +1728,14 @@ static u32 submenu_handleSelectAFromList(u32 menu) {
     menu = resolved.r5;
 
     /* Flag 0x80 clear: just close the list. */
-    if (call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(0x80).z) {
+    if (call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(0x80)) {
         ST8(menu + 2, 4);
         ST8(menu + 3, LD8(menu + 0xD));
         return menu;
     }
 
     /* Flag 0x20 clear: nothing to do. */
-    if (call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(0x20).z)
+    if (call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(0x20))
         return menu;
 
     /* Chatbox has a state: play the select sound and close the list. r2 is the value
@@ -2039,12 +2038,11 @@ Next battle_dispatchModeHandler_8133540(void) {
 
 /* ── submenu_handleConfirmOrExitInput ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_handleConfirmOrExitInput;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_submenu_handleConfirmOrExitInput call_chatbox_mask_eFlags2009F38_submenu_handleConfirmOrExitInput(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_submenu_handleConfirmOrExitInput){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_submenu_handleConfirmOrExitInput(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; bool c, v; } call_menu_adjustCursorOrValue_811F7F8_result_submenu_handleConfirmOrExitInput;
@@ -2105,7 +2103,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submen
 static void submenu_confirm_or_exit(u32 r5, u32 r10_addr) {
     Toolkit *r10 = G(Toolkit, r10_addr);
     /* bne after chatbox_mask: Z clear means flag present -> return */
-    if (!call_chatbox_mask_eFlags2009F38_submenu_handleConfirmOrExitInput(0x80).z)
+    if (!call_chatbox_mask_eFlags2009F38_submenu_handleConfirmOrExitInput(0x80))
         return;
 
     /* Read the low-sensitivity held-button mask from the toolkit's joypad struct */
@@ -2407,12 +2405,11 @@ Next sub_8133648(void) {
 
 /* ── submenu_chatboxInputHandler ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_chatboxInputHandler;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_submenu_chatboxInputHandler call_chatbox_mask_eFlags2009F38_submenu_chatboxInputHandler(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_submenu_chatboxInputHandler){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_submenu_chatboxInputHandler(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; bool c, v; } call_menu_adjustCursorOrValue_811F7F8_result_submenu_chatboxInputHandler;
@@ -2472,7 +2469,7 @@ static inline call_submenu_isOpen_81355D8_result_submenu_chatboxInputHandler cal
  * object, which the callees may have updated. */
 static u32 submenu_chatbox_input(u32 obj) {
     /* Chatbox is busy (flag 0x80 set): do nothing. */
-    if (!call_chatbox_mask_eFlags2009F38_submenu_chatboxInputHandler(0x80).z)
+    if (!call_chatbox_mask_eFlags2009F38_submenu_chatboxInputHandler(0x80))
         return obj;
 
     /* Read the held d-pad/buttons and move the cursor. Stop if it reports a change. */
@@ -2535,21 +2532,20 @@ Next submenu_chatboxInputHandler(void) {
 
 /* ── submenu_checkFlagAndAdvanceState_813375C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_checkFlagAndAdvanceState_813375C;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_submenu_checkFlagAndAdvanceState_813375C call_chatbox_mask_eFlags2009F38_submenu_checkFlagAndAdvanceState_813375C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_submenu_checkFlagAndAdvanceState_813375C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_submenu_checkFlagAndAdvanceState_813375C(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* Sets the state byte if chatbox flag 0x80 is clear. The state is at stateBase + 2,
  * and the value copied to stateBase + 3 comes from stateBase + 0xD. */
 static void checkFlagAndAdvanceState(u32 stateBase) {
-    call_chatbox_mask_eFlags2009F38_result_submenu_checkFlagAndAdvanceState_813375C flag = call_chatbox_mask_eFlags2009F38_submenu_checkFlagAndAdvanceState_813375C(0x80);
+    bool flag = call_chatbox_mask_eFlags2009F38_submenu_checkFlagAndAdvanceState_813375C(0x80);
 
     /* bne: Z clear means the flag is not set, so leave the state alone. */
-    if (!flag.z)
+    if (!flag)
         return;
 
     ST8(stateBase + 2, 4);
@@ -14006,12 +14002,11 @@ static inline call_navicust_countBeastOutUses_result_sub_8137170 call_navicust_c
     return (call_navicust_countBeastOutUses_result_sub_8137170){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8137170;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_8137170 call_chatbox_mask_eFlags2009F38_sub_8137170(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_8137170){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_8137170(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_sub_8137170;
@@ -14056,8 +14051,8 @@ static NaviCustRegs navicust_beast_out_dialog(u32 r2, u32 r4, u32 r5, u32 r6, u3
         return regs;
 
     /* Gate 3: chatbox mask 0x80 must be clear (Z set when clear). */
-    call_chatbox_mask_eFlags2009F38_result_sub_8137170 mask = call_chatbox_mask_eFlags2009F38_sub_8137170(0x80);
-    if (!mask.z)
+    bool mask = call_chatbox_mask_eFlags2009F38_sub_8137170(0x80);
+    if (!mask)
         return regs;
 
     /* Show the dialog, then clear the byte at r5 to 0x3C. */
@@ -14455,12 +14450,11 @@ static inline call_navicust_countBeastOutUses_result_sub_81372F4 call_navicust_c
     return (call_navicust_countBeastOutUses_result_sub_81372F4){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81372F4;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_81372F4 call_chatbox_mask_eFlags2009F38_sub_81372F4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_81372F4){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_81372F4(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* register form: generated wrapper: clearBeastSpState has no typed C interface yet */
@@ -14497,8 +14491,8 @@ static void update_beast_out_state(u32 object) {
     if (beast.z)                                  /* no beast-out uses */
         return;
 
-    call_chatbox_mask_eFlags2009F38_result_sub_81372F4 chatbox = call_chatbox_mask_eFlags2009F38_sub_81372F4(0x80);
-    if (!chatbox.z)                               /* chatbox mask flag is set */
+    bool chatbox = call_chatbox_mask_eFlags2009F38_sub_81372F4(0x80);
+    if (!chatbox)                               /* chatbox mask flag is set */
         return;
 
     call_clearBeastSpState_sub_81372F4(beast.r5);

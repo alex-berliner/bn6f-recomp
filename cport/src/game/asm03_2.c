@@ -1770,12 +1770,11 @@ static inline call_copyData_804747C_result call_copyData_804747C(void) {
     return (call_copyData_804747C_result){ R5 };
 }
 
-typedef struct { u32 r5; } call_text_decompressMessageAssets_80471F8_result;
-/* register form: generated wrapper: text_decompressMessageAssets_80471F8 has no typed C interface yet */
-static inline call_text_decompressMessageAssets_80471F8_result call_text_decompressMessageAssets_80471F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(text_decompressMessageAssets_80471F8);
-    return (call_text_decompressMessageAssets_80471F8_result){ R5 };
+void text_decompress_message_assets(u32 object);
+/* generated wrapper: text_decompressMessageAssets_80471F8 calls its typed function text_decompress_message_assets directly (C values, no guest registers) */
+static inline u32 call_text_decompressMessageAssets_80471F8(u32 object) {
+    text_decompress_message_assets(object);
+    return object;
 }
 
 typedef struct { u32 r0, r5; } call_sub_8047B88_result_shop_initScreen_8046D4C;
@@ -1910,7 +1909,7 @@ static void init_shop_screen(u32 shop) {
 
     call_packShopChipLists_8048DF8(LD8(shop + 4), A_byte_2019A00, A_byte_201AE00);
     shop = call_copyData_804747C().r5;
-    shop = call_text_decompressMessageAssets_80471F8(shop).r5;
+    shop = call_text_decompressMessageAssets_80471F8(shop);
 
     {
         call_sub_8047B88_result_shop_initScreen_8046D4C sub = call_sub_8047B88_shop_initScreen_8046D4C(0, shop);
@@ -3008,7 +3007,7 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
 /* Unpacks the three LZ77-compressed message text assets into their RAM buffers.
  * The first source is found by following the pointer chain at object+0x1C, then +4.
  * The caller's r5 (the object) is preserved. */
-static void text_decompress_message_assets(u32 object) {
+void text_decompress_message_assets(u32 object) {
     u32 asset_table = LD32(object + 0x1C);
     u32 first_source = LD32(asset_table + 4);
 
@@ -8644,12 +8643,10 @@ static inline call_IsButtonPressed_result_submenu_confirmSelection call_IsButton
     return (call_IsButtonPressed_result_submenu_confirmSelection){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: pet_latchCoordinatePair_804AB4C has no typed C interface yet */
-static inline void call_sub_804AB4C_submenu_confirmSelection(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(pet_latchCoordinatePair_804AB4C);
+void latch_coordinate_pair(u32 selector, u32 object, u32 dest_offset);
+/* generated wrapper: pet_latchCoordinatePair_804AB4C calls its typed function latch_coordinate_pair directly (C values, no guest registers) */
+static inline void call_sub_804AB4C_submenu_confirmSelection(u32 selector, u32 dest_offset, u32 object) {
+    latch_coordinate_pair(selector, object, dest_offset);
 }
 
 typedef struct { u32 r2, r5, r6, r7, r10; } call_submenu_stageEntry_result_submenu_confirmSelection;

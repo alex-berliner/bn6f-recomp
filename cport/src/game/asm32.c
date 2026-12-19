@@ -1836,10 +1836,10 @@ static inline call_spawn_panelEffectForSide_result call_spawn_panelEffectForSide
     return (call_spawn_panelEffectForSide_result){ R5, R7 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_sub_810E5B0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_sub_810E5B0(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r3, r4, r6; } call_object_updateCollisionPanels_result_sub_810E5B0;
@@ -2222,10 +2222,10 @@ static inline call_spawn_panelEffectForSide_result_sub_810E6F6 call_spawn_panelE
     return (call_spawn_panelEffectForSide_result_sub_810E6F6){ R5, R7 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_sub_810E6F6(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_sub_810E6F6(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r3, r4, r6; } call_object_updateCollisionPanels_result_sub_810E6F6;
@@ -17854,10 +17854,10 @@ static inline call_ai_pickRandomPanelFromTableB_8114AA4_result call_ai_pickRando
     return (call_ai_pickRandomPanelFromTableB_8114AA4_result){ R0, R1, R4, R5 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_snakearmAI_81149E0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_snakearmAI_81149E0(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r0, r1, r4, r5; } call_snakearm_pickAdjacentPanel_result;
@@ -20418,11 +20418,10 @@ static inline void call_object_transitionToState4(u32 r0) {
     GUEST_CALL(object_transitionToState4);
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_sub_81158DC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_sub_81158DC(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 /* Frames added to the attack duration for objects with the extended-duration flag. */
@@ -23286,12 +23285,10 @@ Next sprite_dispatchVariantUpdate_8116B9C(void) {
 
 /* ── sprite_fallingObjectStepDown_8116BC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
-static inline void call_sprite_addCoordinates_sprite_fallingObjectStepDown_8116BC0(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_addCoordinates);
+u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj_addr);
+/* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_addCoordinates_sprite_fallingObjectStepDown_8116BC0(u32 dx, u32 dy, u32 obj_addr) {
+    sprite_add_coordinates(dx, dy, obj_addr);
 }
 
 typedef struct { u32 r0, r1; } call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0;
@@ -24287,13 +24284,11 @@ static inline void call_sprite_setPaletteUnlessFieldsEqual_81170AC_sprite_randVi
     set_palette_unless_fields_equal(sprite);
 }
 
-typedef struct { u32 r5; } call_sub_81170C0_result;
-/* register form: generated wrapper: sprite_setRandomMask_81170C0 has no typed C interface yet */
-static inline call_sub_81170C0_result call_sub_81170C0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setRandomMask_81170C0);
-    return (call_sub_81170C0_result){ R5 };
+void draw_sprite_random_mask(u32 first_seed, u32 object);
+/* generated wrapper: sprite_setRandomMask_81170C0 calls its typed function draw_sprite_random_mask directly (C values, no guest registers) */
+static inline u32 call_sub_81170C0(u32 first_seed, u32 object) {
+    draw_sprite_random_mask(first_seed, object);
+    return object;
 }
 
 typedef struct { u32 r0, r1, r3; } call_sprite_getCoordinates_result;
@@ -24316,7 +24311,7 @@ static u32 update_sprite_visibility(u32 sprite) {
     call_sprite_setPaletteUnlessFieldsEqual_81170AC_sprite_randVisibilityUpdate(sprite);
 
     field = LD16(sprite + 0xE);
-    sprite = call_sub_81170C0(field, sprite).r5;
+    sprite = call_sub_81170C0(field, sprite);
 
     u8 submenu = sSubmenu.idx_00;
     if (submenu == 0x18 || submenu == 8) {
@@ -25467,13 +25462,10 @@ Next object_isLinkedObjectActive_811788C(void) {
 
 /* ── sprite_playAnimationFrameSfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_battleObject_findSlotByAlliance_803D148_result;
-/* register form: generated wrapper: battleObject_findSlotByAlliance_803D148 has no typed C interface yet */
-static inline call_battleObject_findSlotByAlliance_803D148_result call_battleObject_findSlotByAlliance_803D148(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_findSlotByAlliance_803D148);
-    return (call_battleObject_findSlotByAlliance_803D148_result){ R0, R2 };
+u32 find_battle_object_by_alliance(u32 table, u32 alliance);
+/* generated wrapper: battleObject_findSlotByAlliance_803D148 calls its typed function find_battle_object_by_alliance directly (C values, no guest registers) */
+static inline u32 call_battleObject_findSlotByAlliance_803D148(u32 table, u32 alliance) {
+    return find_battle_object_by_alliance(table, alliance);
 }
 
 static u32 play_animation_frame_sfx(u32 sprite) {
@@ -25486,7 +25478,7 @@ static u32 play_animation_frame_sfx(u32 sprite) {
 
     u32 soundId = LD16(frame + 2) + 0x90;
     u32 soundParam = LD16(frame + 4);
-    return call_battleObject_findSlotByAlliance_803D148(soundId, soundParam).r0;
+    return call_battleObject_findSlotByAlliance_803D148(soundId, soundParam);
 }
 
 Next sprite_playAnimationFrameSfx(void) {
@@ -26040,13 +26032,10 @@ static inline call_battleObject_getByIndex_813B780_result_sub_8117AB4 call_battl
     return (call_battleObject_getByIndex_813B780_result_sub_8117AB4){ R0, R2 };
 }
 
-typedef struct { u32 r6; } call_palette_appendColourByIndex_8117B4A_result;
-/* register form: generated wrapper: palette_appendColourByIndex_8117B4A has no typed C interface yet */
-static inline call_palette_appendColourByIndex_8117B4A_result call_palette_appendColourByIndex_8117B4A(u32 r0, u32 r6) {
-    R0 = r0;
-    R6 = r6;
-    GUEST_CALL(palette_appendColourByIndex_8117B4A);
-    return (call_palette_appendColourByIndex_8117B4A_result){ R6 };
+u32 append_table_entry(u32 id, u32 cursor);
+/* generated wrapper: palette_appendColourByIndex_8117B4A calls its typed function append_table_entry directly (C values, no guest registers) */
+static inline u32 call_palette_appendColourByIndex_8117B4A(u32 id, u32 cursor) {
+    return append_table_entry(id, cursor);
 }
 
 typedef struct { u32 r3; } call_ZeroFillByEightWords_result;
@@ -26090,7 +26079,7 @@ static void update_battle_object_graphics(u32 state) {
     u32 entry = call_battleObject_getByIndex_813B780_sub_8117AB4(LD16(state + 2)).r0;
     for (u32 i = 0; i < 4; ++i, entry += 0x10) {
         u8 colourIndex = LD8(entry + 3);
-        palette = call_palette_appendColourByIndex_8117B4A(colourIndex, palette).r6;
+        palette = call_palette_appendColourByIndex_8117B4A(colourIndex, palette);
     }
 
     /* Draw all four entries into the cleared graphics buffer. */
@@ -26134,13 +26123,10 @@ static inline call_npc_checkKeyItemTrampoline_803D138_result call_npc_checkKeyIt
 
 /* The digit copy stays a generated wrapper (its typed function is not declared in this part).
  * It leaves the advanced destination position in R6; the caller returns it. */
-typedef struct { u32 Aux2; u32 DestBufferEnd; u32 Aux7; } call_copyTwoDigitNumberTiles_8117B94_result;
-/* register form: generated wrapper: copyTwoDigitNumberTiles_8117B94 has no typed C interface yet */
-static inline call_copyTwoDigitNumberTiles_8117B94_result call_copyTwoDigitNumberTiles_8117B94(u32 number, u32 destBuffer) {
-    R0 = number;
-    R6 = destBuffer;
-    GUEST_CALL(copyTwoDigitNumberTiles_8117B94);
-    return (call_copyTwoDigitNumberTiles_8117B94_result){ R2, R6, R7 };
+u32 copy_two_digit_tiles(u32 number, u32 dest);
+/* generated wrapper: copyTwoDigitNumberTiles_8117B94 calls its typed function copy_two_digit_tiles directly (C values, no guest registers) */
+static inline u32 call_copyTwoDigitNumberTiles_8117B94(u32 number, u32 dest) {
+    return copy_two_digit_tiles(number, dest);
 }
 
 /* Offset from the caller's item index to the key item id that gets looked up */
@@ -26157,9 +26143,9 @@ static u32 draw_key_item_count(u32 itemIndex, u32 enabled, u32 trampolineArg, u3
 
     call_npc_checkKeyItemTrampoline_803D138_result item =
         call_npc_checkKeyItemTrampoline_803D138(itemIndex + KEY_ITEM_ID_BASE, enabled, trampolineArg);
-    call_copyTwoDigitNumberTiles_8117B94_result copied =
+    u32 copied =
         call_copyTwoDigitNumberTiles_8117B94(item.KeyItemCount, item.DestBuffer);
-    return copied.DestBufferEnd;
+    return copied;
 }
 
 /* sub_8117B38(r0 = item index, r1 = enabled flag, r2, r6 = destination buffer) -> r6 */
@@ -26171,7 +26157,7 @@ Next sub_8117B38(void) {
 /* ── palette_appendColourByIndex_8117B4A ── */
 /* Append the byte_8117B78 halfword entry for `id` to the output list at `cursor`.
  * Id 0 appends nothing. Returns the cursor for the next entry. */
-static u32 append_table_entry(u32 id, u32 cursor) {
+u32 append_table_entry(u32 id, u32 cursor) {
     if (id != 0) {
         ST16(cursor, byte_8117B78[id]);
         cursor += 2;
@@ -27338,10 +27324,10 @@ Next battle_beastSpStepHalfwayToTarget_811800C(void) {
 
 /* ── submenu_entryDelayTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8118104 has no typed C interface yet */
-static inline void call_sub_8118104_submenu_entryDelayTick(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8118104);
+void update_submenu_entry_state(u32 entry);
+/* generated wrapper: sub_8118104 calls its typed function update_submenu_entry_state directly (C values, no guest registers) */
+static inline void call_sub_8118104_submenu_entryDelayTick(u32 entry) {
+    update_submenu_entry_state(entry);
 }
 
 typedef struct { u32 r5, r10, r11; } call_submenu_renderEntryText_result_submenu_entryDelayTick;
@@ -29890,11 +29876,10 @@ Next sprite_applyAnimRequest(void) {
 
 /* ── submenu_easeLinkedRecordToSlot_8118AB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: table_getNextLinkedRecord_8118B98 has no typed C interface yet */
-static inline u32 call_table_getNextLinkedRecord_8118B98(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(table_getNextLinkedRecord_8118B98);
-    return R0;
+u32 next_record(u32 record);
+/* generated wrapper: table_getNextLinkedRecord_8118B98 calls its typed function next_record directly (C values, no guest registers) */
+static inline u32 call_table_getNextLinkedRecord_8118B98(u32 record) {
+    return next_record(record);
 }
 
 u32 step_halfway_to_target(u32 current, u32 target);
@@ -29946,11 +29931,10 @@ Next submenu_easeLinkedRecordToSlot_8118AB0(void) {
 
 /* ── sub_8118B48 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: table_getNextLinkedRecord_8118B98 has no typed C interface yet */
-static inline u32 call_table_getNextLinkedRecord_8118B98_sub_8118B48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(table_getNextLinkedRecord_8118B98);
-    return R0;
+u32 next_record(u32 record);
+/* generated wrapper: table_getNextLinkedRecord_8118B98 calls its typed function next_record directly (C values, no guest registers) */
+static inline u32 call_table_getNextLinkedRecord_8118B98_sub_8118B48(u32 record) {
+    return next_record(record);
 }
 
 u32 step_halfway_to_target(u32 current, u32 target);
@@ -29992,7 +29976,7 @@ Next sub_8118B48(void) {
  * 16 bytes) to the following entry, so the returned pointer is the base
  * plus that stride. This is the usual "follow the link" helper used when
  * walking chains of these small records. */
-static u32 next_record(u32 record) {
+u32 next_record(u32 record) {
     u32 stride = (LD8(record + 2) >> 4) << 4;   /* high nibble * 16 */
     return record + stride;
 }
@@ -30291,11 +30275,10 @@ Next t3_refreshTextScriptOnChange(void) {
 
 /* ── submenu_setSpriteXYFromCursorCell_8118CF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8118D54 has no typed C interface yet */
-static inline u32 call_sub_8118D54(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8118D54);
-    return R0;
+u32 object_record_by_high_nibble(u32 object);
+/* generated wrapper: sub_8118D54 calls its typed function object_record_by_high_nibble directly (C values, no guest registers) */
+static inline u32 call_sub_8118D54(u32 object) {
+    return object_record_by_high_nibble(object);
 }
 
 static void set_sprite_xy_from_cursor_cell(u32 submenu, u32 cursor) {
@@ -30332,7 +30315,7 @@ Next submenu_setSpriteXYFromCursorCell_8118CF4(void) {
 /* ── sub_8118D54 ── */
 /* Address of the 16-byte-aligned record inside the object at `object`: the high
  * nibble of the byte at +2 selects which 0x10-byte step past the object's start. */
-static u32 object_record_by_high_nibble(u32 object) {
+u32 object_record_by_high_nibble(u32 object) {
     u32 offset = LD8(object + 2) & 0xF0;
     return object + offset;
 }

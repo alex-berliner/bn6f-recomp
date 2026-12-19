@@ -159,12 +159,10 @@ Next flags_clearFlagWordBit_802FE6A(void) {
 
 /* ── sprite_setAffineTransform_802FE7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_battle_aiDivMod_802FF10_result;
-/* register form: generated wrapper: battle_aiDivMod_802FF10 has no typed C interface yet */
-static inline call_battle_aiDivMod_802FF10_result call_battle_aiDivMod_802FF10(u32 r3) {
-    R3 = r3;
-    GUEST_CALL(battle_aiDivMod_802FF10);
-    return (call_battle_aiDivMod_802FF10_result){ R2, R3 };
+u32 battle_aiDivMod_quotient(u32 divisor);
+/* generated wrapper: battle_aiDivMod_802FF10 calls its typed function battle_aiDivMod_quotient directly (C values, no guest registers) */
+static inline u32 call_battle_aiDivMod_802FF10(u32 divisor) {
+    return battle_aiDivMod_quotient(divisor);
 }
 
 /* Table entries are 12 bytes. Entry `index` gets the cos/sin values for the
@@ -205,16 +203,16 @@ static AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y) 
     ST8(entry_a + 8, tag);
 
     /* First pair: rotation values scaled by scale_x. */
-    call_battle_aiDivMod_802FF10_result dx = call_battle_aiDivMod_802FF10(scale_x);
-    ST8(entry_a + 9, dx.r3);
+    u32 dx = call_battle_aiDivMod_802FF10(scale_x);
+    ST8(entry_a + 9, dx);
     ST16(entry_b + 0, scaled_sample(A_math_cosTable, 0, scale_x, false) >> 4);
     ST16(entry_a + 0, scaled_sample(A_math_cosTable, table_index, scale_x, false) >> 4);
     ST16(entry_b + 2, scaled_sample(A_math_sinTable, 0, scale_x, false) >> 4);
     ST16(entry_a + 2, scaled_sample(A_math_sinTable, table_index, scale_x, false) >> 4);
 
     /* Second pair: scale_y, with the negated sine. */
-    call_battle_aiDivMod_802FF10_result dy = call_battle_aiDivMod_802FF10(scale_y);
-    ST8(entry_a + 10, dy.r3);
+    u32 dy = call_battle_aiDivMod_802FF10(scale_y);
+    ST8(entry_a + 10, dy);
     ST16(entry_b + 6, scaled_sample(A_math_cosTable, 0, scale_y, false) >> 4);
     ST16(entry_a + 6, scaled_sample(A_math_cosTable, table_index, scale_y, false) >> 4);
     ST16(entry_b + 4, scaled_sample(A_math_sinTable, 0, scale_y, true) >> 4);
@@ -256,7 +254,7 @@ Next sprite_setAffineTransform_802FE7A(void) {
 /* Fixed dividend the AI divides by the divisor. */
 enum { AI_DIVMOD_DIVIDEND = 0x100 };
 
-static u32 battle_aiDivMod_quotient(u32 divisor) {
+u32 battle_aiDivMod_quotient(u32 divisor) {
     u32 remainder = AI_DIVMOD_DIVIDEND;
     u32 quotient = 0;
 

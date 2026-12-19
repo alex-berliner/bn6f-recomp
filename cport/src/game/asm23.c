@@ -1174,12 +1174,11 @@ Next battle_tickChipLockoutLockoutAndAttack_8089B2E(void) {
 
 /* ── owPlayer_handleBeastSpawnTransition_8089B54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 masked_flags; bool z, n; } call_chatbox_mask_eFlags2009F38_result_owPlayer_handleBeastSpawnTransition_8089B54;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_owPlayer_handleBeastSpawnTransition_8089B54 call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_owPlayer_handleBeastSpawnTransition_8089B54){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_owPlayer_handleBeastSpawnTransition_8089B54;
@@ -1232,7 +1231,7 @@ static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C
  * the former is handed to the lockout check, the latter is written here. */
 static u32 owPlayer_handleBeastSpawnTransition(u32 lockout_address, u8 *player_state) {
     /* Hold the spawn while the flag is set. */
-    if (!call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(EVENT_FLAG_BEAST_SPAWN_HOLD).z)
+    if (!call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(EVENT_FLAG_BEAST_SPAWN_HOLD))
         return 1;
 
     /* Hold the spawn while the chip lockout is active. */

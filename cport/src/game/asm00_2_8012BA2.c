@@ -163,7 +163,7 @@ Next battle_orChipCrossNaviFlag_8012C4A(void) {
 
 /* ── battle_getNaviTypeFamilyConstant_8012C7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviTypeFamilyConstant_8012C7C;
+typedef struct { u32 stat_byte; u32 aux_result; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviTypeFamilyConstant_8012C7C;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviTypeFamilyConstant_8012C7C call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getNaviTypeFamilyConstant_8012C7C(u32 r1, u32 r5) {
     R1 = r1;
@@ -172,17 +172,31 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviTypeFamilyConstant_8012C7C){ R0, R6 };
 }
 
-/* Family constant for a Navi's alliance-type stat byte (offset 0x2C of the battle object).
- * alliance 2 or 0xE gives 0x4000, 3 or 0xF gives 0x28, and anything else gives 0.
- * The 0 result is also returned when first_arg is zero. */
-static u32 navi_family_constant(u32 first_arg, u32 battle_object) {
-    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getNaviTypeFamilyConstant_8012C7C(0x2C, battle_object).r0;
+/* Offset of the navi-type byte in the battle object's alliance stats. */
+enum { NAVI_TYPE_STAT_OFFSET = 0x2C };
+/* Family constants returned for the two navi-type families. */
+enum { FAMILY_CONSTANT_LARGE = 0x4000, FAMILY_CONSTANT_SMALL = 0x28 };
+/* Navi-type IDs that belong to each family (two IDs per family). */
+enum {
+    LARGE_FAMILY_TYPE_FIRST = 2,
+    LARGE_FAMILY_TYPE_SECOND = 0xE,
+    SMALL_FAMILY_TYPE_FIRST = 3,
+    SMALL_FAMILY_TYPE_SECOND = 0xF,
+};
 
-    if (alliance == 2 || alliance == 0xE)
-        return first_arg != 0 ? 0x4000 : 0;
+/* Family constant for a Navi's alliance-type stat byte (offset NAVI_TYPE_STAT_OFFSET of the battle object).
+ * Navi types in the large family give FAMILY_CONSTANT_LARGE, types in the small family give
+ * FAMILY_CONSTANT_SMALL, anything else gives 0. The 0 result is also returned when family_requested is zero. */
+static u32 navi_family_constant(u32 family_requested, u32 battle_object) {
+    u32 navi_type = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getNaviTypeFamilyConstant_8012C7C(NAVI_TYPE_STAT_OFFSET, battle_object).stat_byte;
 
-    if (alliance == 3 || alliance == 0xF)
-        return first_arg != 0 ? 0x28 : 0;
+    /* large family: navi type ids 2 and 0xE */
+    if (navi_type == LARGE_FAMILY_TYPE_FIRST || navi_type == LARGE_FAMILY_TYPE_SECOND)
+        return family_requested != 0 ? FAMILY_CONSTANT_LARGE : 0;
+
+    /* small family: navi type ids 3 and 0xF */
+    if (navi_type == SMALL_FAMILY_TYPE_FIRST || navi_type == SMALL_FAMILY_TYPE_SECOND)
+        return family_requested != 0 ? FAMILY_CONSTANT_SMALL : 0;
 
     return 0;
 }

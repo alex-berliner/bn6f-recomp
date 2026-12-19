@@ -7728,14 +7728,10 @@ static inline call_bg_drawTileRegion2x14_8126484_result_submenu_redrawFolderScre
     return (call_bg_drawTileRegion2x14_8126484_result_submenu_redrawFolderScreen){ R7 };
 }
 
-typedef struct { u32 r7; } call_packSelectionSlots_8126494_result_submenu_redrawFolderScreen;
-/* register form: generated wrapper: packSelectionSlots_8126494 has no typed C interface yet */
-static inline call_packSelectionSlots_8126494_result_submenu_redrawFolderScreen call_packSelectionSlots_8126494_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(packSelectionSlots_8126494);
-    return (call_packSelectionSlots_8126494_result_submenu_redrawFolderScreen){ R7 };
+void fill_chip_slots(u32 chipIndex, u32 baseAddr, u32 slotAddr);
+/* generated wrapper: packSelectionSlots_8126494 calls its typed function fill_chip_slots directly (C values, no guest registers) */
+static inline void call_packSelectionSlots_8126494_submenu_redrawFolderScreen(u32 chipIndex, u32 baseAddr, u32 slotAddr) {
+    fill_chip_slots(chipIndex, baseAddr, slotAddr);
 }
 
 typedef struct { u32 r3; } call_bg_copyTilePatchBlock2_81264E4_result_submenu_redrawFolderScreen;

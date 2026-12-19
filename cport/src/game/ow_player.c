@@ -1239,11 +1239,10 @@ Next ow_player_processAction_809D75E(void) {
 
 /* ── owPlayer_triggerNpcChat ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_IsCutsceneScriptNonNull_result_owPlayer_triggerNpcChat;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result_owPlayer_triggerNpcChat call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result_owPlayer_triggerNpcChat){ R0 };
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline u32 call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat(void) {
+    return cutscene_script_position();
 }
 
 /* Start an NPC chat from the overworld player. Does nothing while a cutscene
@@ -1252,7 +1251,7 @@ static inline call_IsCutsceneScriptNonNull_result_owPlayer_triggerNpcChat call_I
  * triggered and moves the player to action sub-state 4. */
 static void trigger_npc_chat(u32 player_addr) {
     OWPlayerObject *player = G(OWPlayerObject, player_addr);
-    if (call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat().r0 != 0)
+    if (call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat() != 0)
         return;
 
     player->AnimationSelect = player->FacingDirection;
