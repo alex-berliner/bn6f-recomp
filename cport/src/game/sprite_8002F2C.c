@@ -275,27 +275,24 @@ Next sprite_setSubEntryPaletteBank_800304A(void) {
 }
 
 /* ── sprite_setSubRecordFieldA_8003060 ── */
-/* Result of sprite_setSubRecordFieldA: the target address and the block base
- * it was derived from (the add's operands, needed for the carry/overflow flags). */
-typedef struct {
-    u32 target;
-    u32 base;
-} SubRecordAddr;
+/* The high nibble of the header's sprite offset byte locates the object's
+ * sprite block, in 16-byte steps from the start of the object. */
+enum { SPRITE_OFFSET_MASK = 0xF0 };
 
-/* Byte at record+2 selects a 16-byte sub-record block by its high nibble.
- * Stores value at field A (record+0xA) of that block. */
-static SubRecordAddr set_sub_record_field_a(u32 record, u8 value) {
-    u32 base = LD8(record + 2) & 0xF0;   /* (x >> 4) << 4 clears the low nibble */
-    u32 target = base + record;          /* ADDS: the block's address */
-    ST8(target + 0xA, value);
-    return (SubRecordAddr){ target, base };
+/* Stores value in the first of the extra bytes of the object's sprite block.
+ * Returns the block's offset from the start of the object. */
+static u32 set_sub_record_field_a(ObjectHeader *obj, u8 value) {
+    u32 spriteOffset = obj->SpriteOffset & SPRITE_OFFSET_MASK;
+    ObjectSprite *sprite = (ObjectSprite *)((u8 *)obj + spriteOffset);
+    *(u8 *)&sprite->SpriteExtraBytes = value;   /* only the first byte is written */
+    return spriteOffset;
 }
 
-/* sprite_setSubRecordFieldA_8003060(r0 = value, r5 = record) -> r3, C/V from the add */
+/* sprite_setSubRecordFieldA_8003060(r0 = value, r5 = object) -> r3 = sprite block address, C/V from the add */
 Next sprite_setSubRecordFieldA_8003060(void) {
-    SubRecordAddr addr = set_sub_record_field_a(R5, (u8)R0);
-    R3 = addr.target;
-    SET_FLAGS_ADD(addr.base, R5);
+    u32 spriteOffset = set_sub_record_field_a(G(ObjectHeader, R5), (u8)R0);
+    R3 = spriteOffset + R5;
+    SET_FLAGS_ADD(spriteOffset, R5);
     RETURN_TO_CALLER();
 }
 

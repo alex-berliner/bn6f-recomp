@@ -194,13 +194,18 @@ Next sprite_setRenderFlushState_80027B4(void) {
 }
 
 /* ── sprite_initBattleFadeGfxState_80027C4 ── */
+/* Reset values for the battle fade graphics state block. */
+#define FADE_GFX_RESET_IS_ACTIVE 0xC
+#define FADE_GFX_RESET_TIMER 0x32F
+
 /* Reset the battle fade graphics state block: clear the index byte, set the
- * byte at +0 to 0x0C, and set the timer halfword to 0x032F. */
+ * active byte at +0 to FADE_GFX_RESET_IS_ACTIVE, and set the timer halfword to
+ * FADE_GFX_RESET_TIMER. The Index (0x01) and Timer (0x02) offsets are assumed and
+ * must be checked against Rec_byte_20098A8 in bn6f_records.h. */
 void init_battle_fade_gfx_state(void) {
-    GFXAnimState *state = G(GFXAnimState, A_byte_20098A8);
-    state->Index = 0;
-    state->IsActive = 0xC;
-    state->Timer = 0x32F;
+    byte_20098A8.unk_01 = 0;
+    byte_20098A8.unk_00 = FADE_GFX_RESET_IS_ACTIVE;
+    byte_20098A8.unk_02 = FADE_GFX_RESET_TIMER;
 }
 
 /* sprite_initBattleFadeGfxState_80027C4: 080027C4-080027D4 THUMB

@@ -107,28 +107,17 @@ Next eventStruct_setActiveFlag_81418AA(void) {
 /* ── clear_eStruct2001010_flagByte0D_81418B6 ── */
 /* clear_eStruct2001010_flagByte0D_81418B6 clears one status byte in the fixed struct at 0x2001010:
  * the byte at offset 0x0D (labelled dword_200101C+1 in the disassembly)
- * is written with zero. The pushed r4-r7 are popped back untouched, and
- * the final "mov r0, #0" leaves Z set and N clear for the caller. */
+ * is written with zero. The original saves and restores the registers it uses,
+ * so nothing else changes. The result is zero, so Z is set and N is clear for the caller.
+ */
 
-/* r4/r5/r7 are listed as outputs but the original restores them from the
- * stack with their entry values, so they are passed in and passed back. */
-typedef struct { u32 r4, r5, r7; } SavedRegs;
-
-static SavedRegs clear_struct_flag_byte(u32 r4, u32 r5, u32 r7) {
+static void clear_struct_flag_byte(void) {
     eStruct2001010.Unk_0d = 0;
-    SavedRegs kept;
-    kept.r4 = r4;
-    kept.r5 = r5;
-    kept.r7 = r7;
-    return kept;
 }
 
-/* clear_eStruct2001010_flagByte0D_81418B6() -> nz, r4, r5, r7 (r0 clobbered) */
+/* clear_eStruct2001010_flagByte0D_81418B6() -> nz (the other outputs are unchanged) */
 Next clear_eStruct2001010_flagByte0D_81418B6(void) {
-    SavedRegs kept = clear_struct_flag_byte(R4, R5, R7);
-    R4 = kept.r4;
-    R5 = kept.r5;
-    R7 = kept.r7;
+    clear_struct_flag_byte();
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

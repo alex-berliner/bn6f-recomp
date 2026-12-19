@@ -873,32 +873,30 @@ static inline call_aiAttack_dispatchAttackHandler_8109804_result call_aiAttack_d
 /* Prepares the AI's panel target and attack parameters, then runs the attack setup chain.
  * target_x/target_y: target panel (r0, r1). ai_data: AI data block (r4).
  * attacker: r5. context: r6, passed through to aiAttack_dispatchAttackHandler_8109804. attack_vars: AI attack vars block (r7). */
-static void prepare_panel_attack(u32 target_x, u32 target_y, u32 ai_data_addr,
-                                 u32 attacker, u32 context, u32 attack_vars_addr) {
-    AIData *ai_data = G(AIData, ai_data_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void prepare_panel_attack(u32 target_x, u32 target_y, AIData *ai_data,
+                                 u32 attacker, u32 context, AIAttackVars *attack_vars) {
     u32 version = ai_data->Version_16;
     u32 scratch = LD32(A_byte_810DC34 + (version << 2));
 
     attack_vars->TargetPanelX = target_x;
     attack_vars->TargetPanelY = target_y;
     attack_vars->AiDifficultyTier = 1;
-    ST32(attack_vars_addr + oAIAttackVars_ScratchVar, scratch);
+    ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, scratch);
 
     {
         call_GetAllianceDependentPanelParamArgs_result_aiAttack_setTargetPanelAndAttack_810DC00 panel =
             call_GetAllianceDependentPanelParamArgs_aiAttack_setTargetPanelAndAttack_810DC00(A_byte_810DBF0, attacker);
-        ST32(attack_vars_addr + oAIAttackVars_AiAttackParam, panel.r2);
+        ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_AiAttackParam, panel.r2);
         attack_vars->PanelParamFlags2 = panel.r3;
     }
 
     call_object_setAttack0_aiAttack_setTargetPanelAndAttack_810DC00(0xA, attacker);
-    call_aiAttack_dispatchAttackHandler_8109804(attacker, context, attack_vars_addr);
+    call_aiAttack_dispatchAttackHandler_8109804(attacker, context, (u32)(uintptr_t)attack_vars);
 }
 
 /* aiAttack_setTargetPanelAndAttack_810DC00: r0 r1 r4 r5 r6 r7 -> (outputs left by the final callee) */
 Next aiAttack_setTargetPanelAndAttack_810DC00(void) {
-    prepare_panel_attack(R0, R1, R4, R5, R6, R7);
+    prepare_panel_attack(R0, R1, G(AIData, R4), R5, R6, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -9735,8 +9733,7 @@ static inline call_ai_dispatchAttackStep_81107A0_result call_ai_dispatchAttackSt
 
 /* Direction code for the attack step (0..3). Horizontal offset is checked first,
  * scaled by the object's facing; if the columns match, the vertical offset decides. */
-static u32 attack_direction(u32 battleObj_addr, u32 targetX, u32 targetY, u32 facing) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+static u32 attack_direction(BattleObject *battleObj, u32 targetX, u32 targetY, u32 facing) {
     u32 panelX = battleObj->PanelX;
     if (panelX != targetX) {
         s32 dx = (s32)(targetX - panelX);
@@ -9750,41 +9747,38 @@ static u32 attack_direction(u32 battleObj_addr, u32 targetX, u32 targetY, u32 fa
     return dy > 0 ? 1 : 0;
 }
 
-static void setup_attack_target_and_dispatch(u32 targetX, u32 targetY, u32 aiData_addr,
-                                             u32 battleObj_addr, u32 dispatchParam,
-                                             u32 attackVars_addr) {
-    AIData *aiData = G(AIData, aiData_addr);
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void setup_attack_target_and_dispatch(u32 targetX, u32 targetY, AIData *aiData,
+                                             BattleObject *battleObj, u32 dispatchParam,
+                                             AIAttackVars *attackVars) {
     attackVars->TargetPanelX = targetX;
     attackVars->TargetPanelY = targetY;
     attackVars->AiDifficultyTier = 1;
 
     /* Per-AI-version tables */
     u32 versionIndex = aiData->Version_16;
-    ST32(attackVars_addr + oAIAttackVars_ScratchVar,
+    ST32((u32)(uintptr_t)attackVars + oAIAttackVars_ScratchVar,
          LD32(A_byte_8110DF4 + (versionIndex << 2)));
     attackVars->AttackDuration = LD8(A_byte_8110E38 + versionIndex);
 
-    ST32(attackVars_addr + oAIAttackVars_AiAttackParam, 0);
+    ST32((u32)(uintptr_t)attackVars + oAIAttackVars_AiAttackParam, 0);
     attackVars->PanelParamFlags2 = AI_PANEL_PARAM_FLAGS2_DEFAULT;
     /* Address of the target object field at +0x74 */
-    attackVars->TargetObjectPtr = battleObj_addr + 0x74;
+    attackVars->TargetObjectPtr = (u32)(uintptr_t)battleObj + 0x74;
 
-    u32 facing = call_object_getFrontDirection_aiAttack_aimAtTargetPanel_8111030(battleObj_addr).r0;
-    u32 direction = attack_direction(battleObj_addr, targetX, targetY, facing);
-    ST32(battleObj_addr + (oBattleObject_ExtraVars + 8), direction);
+    u32 facing = call_object_getFrontDirection_aiAttack_aimAtTargetPanel_8111030((u32)(uintptr_t)battleObj).r0;
+    u32 direction = attack_direction(battleObj, targetX, targetY, facing);
+    ST32((u32)(uintptr_t)battleObj + (oBattleObject_ExtraVars + 8), direction);
 
-    call_object_setAttack0_aiAttack_aimAtTargetPanel_8111030(0xC, battleObj_addr);
+    call_object_setAttack0_aiAttack_aimAtTargetPanel_8111030(0xC, (u32)(uintptr_t)battleObj);
     /* The dispatcher takes only r5, r6, r7 as inputs; its outputs
      * (r1, r3, r5, r6, r8-r12) are left in place for the caller. */
-    call_ai_dispatchAttackStep_81107A0(battleObj_addr, dispatchParam, attackVars_addr);
+    call_ai_dispatchAttackStep_81107A0((u32)(uintptr_t)battleObj, dispatchParam, (u32)(uintptr_t)attackVars);
 }
 
 /* aiAttack_aimAtTargetPanel_8111030(r0 = target X, r1 = target Y, r4 = AI data, r5 = object,
  *             r6 = dispatch param, r7 = attack vars) */
 Next aiAttack_aimAtTargetPanel_8111030(void) {
-    setup_attack_target_and_dispatch(R0, R1, R4, R5, R6, R7);
+    setup_attack_target_and_dispatch(R0, R1, G(AIData, R4), G(BattleObject, R5), R6, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -23126,11 +23120,8 @@ static inline call_object_setAttack0_result_aiAttack_selectPanelScriptAndStart_8
  * matches the alliance's hit mask, else script 4, stores it in the AI state,
  * sets the attack step timer to 0xF0, then fires attack 9 via object_setAttack0.
  * Returns the chosen script id (left in r3). r1 comes from object_setAttack0. */
-static u32 start_attack_at_panel(u32 object_addr, u32 aiState_addr, u32 attackVars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIState *aiState = G(AIState, aiState_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    u32 frontDir = call_object_getFrontDirection_aiAttack_selectPanelScriptAndStart_8115A2C(object_addr).r0;
+static u32 start_attack_at_panel(BattleObject *object, AIState *aiState, AIAttackVars *attackVars) {
+    u32 frontDir = call_object_getFrontDirection_aiAttack_selectPanelScriptAndStart_8115A2C((u32)(uintptr_t)object).r0;
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
     u32 panelParams = call_object_getPanelParameters_aiAttack_selectPanelScriptAndStart_8115A2C(frontDir + panelX, panelY).r0;
@@ -23143,15 +23134,15 @@ static u32 start_attack_at_panel(u32 object_addr, u32 aiState_addr, u32 attackVa
     u32 scriptId = ((panelParams & mask) != 0) ? 8 : 4;
 
     aiState->ScriptId = scriptId;
-    ST32(attackVars_addr + oAIAttackVars_StepTimer, 0xF0);
+    ST32((u32)(uintptr_t)attackVars + oAIAttackVars_StepTimer, 0xF0);
 
-    call_object_setAttack0_aiAttack_selectPanelScriptAndStart_8115A2C(9, object_addr);
+    call_object_setAttack0_aiAttack_selectPanelScriptAndStart_8115A2C(9, (u32)(uintptr_t)object);
     return scriptId;
 }
 
 /* aiAttack_selectPanelScriptAndStart_8115A2C: r5 = object, r6 = AI state, r7 = attack vars. Returns r3 = script id. */
 Next aiAttack_selectPanelScriptAndStart_8115A2C(void) {
-    R3 = start_attack_at_panel(R5, R6, R7);
+    R3 = start_attack_at_panel(G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

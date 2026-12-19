@@ -2959,8 +2959,8 @@ Next ClearOWPlayerLayerIndexOverride(void) {
 /* Store the facing direction (low byte of the value) into the overworld player object.
  * Returns the player object pointer. */
 static u32 set_ow_player_facing_direction(u8 facing) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
-    OWPlayerObject *player_object = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    GameState *game_state = eToolkit.GameStatePtr;
+    OWPlayerObject *player_object = game_state->OverworldPlayerObjectPtr;
     player_object->FacingDirection = facing;
     return (uintptr_t)player_object;
 }
@@ -3316,15 +3316,15 @@ Next ow_applyBeastOutForm(void) {
 }
 
 /* ── owMapObject_isHoveringElevator_0809E3A2 ── */
-/* Reads the hovering-elevator byte (byte_2000AA8 = eStruct2000aa0 + 8).
- * Non-zero means the player map object is hovering over an elevator. */
+/* Reads the hovering-elevator flag byte at offset 0x08 of eStruct2000aa0.
+ * Non-zero means the player map object is hovering over an elevator.
+ * The header still lists this byte as pad_08[0]; the name comes from the symbol summary. */
 static u8 read_elevator_hover_flag(void) {
-    return LD8(A_eStruct2000aa0 + 8);
+    return eStruct2000aa0.pad_08[0];
 }
 
-/* owMapObject_isHoveringElevator_0809E3A2(lr) -> nz
- * Sets Z when the hover flag is zero, so callers branch on the flag being clear or set.
- * r0 and r3 are clobbered, so r0 holds the flag byte on return. */
+/* Returns the hover flag as the result and sets the Z/N flags from it.
+ * Callers branch on the flag being clear or set. */
 Next owMapObject_isHoveringElevator_0809E3A2(void) {
     u8 hovering = read_elevator_hover_flag();
     R0 = hovering;

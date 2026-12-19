@@ -122,9 +122,11 @@ Next npc_doHopMovement_809e8cc(void) {
 }
 
 /* ── npc_initHopMovement_809e8fc ── */
-/* Start an NPC's hop: set the hop speed deltas, lock interaction, and set the movement flag to 4. */
-static void npc_init_hop_movement(u32 npc_addr) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+/* Movement flag value that puts an NPC into the hop state. */
+#define NPC_MOVEMENT_FLAG_HOP 4
+
+/* Start an NPC's hop: set the hop speed deltas, lock interaction, and set the movement flag to hop. */
+static void npc_init_hop_movement(OverworldNPCObject *npc) {
     u32 speed = npc->MovementSpeed;
     npc->HopDeltaCompounded = speed << 12;
 
@@ -133,12 +135,12 @@ static void npc_init_hop_movement(u32 npc_addr) {
     npc->HopDelta = hop_delta << 12;
 
     npc->InteractionLocked = 1;
-    npc->MovementFlag_0a = 4;
+    npc->MovementFlag_0a = NPC_MOVEMENT_FLAG_HOP;
 }
 
 /* npc_initHopMovement_809e8fc(r5 = NPC object) */
 Next npc_initHopMovement_809e8fc(void) {
-    npc_init_hop_movement(R5);
+    npc_init_hop_movement(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 

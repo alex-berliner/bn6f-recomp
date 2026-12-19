@@ -2470,7 +2470,7 @@ Next IsCutsceneScriptNonNull(void) {
  * The argument is unused: it only keeps the signature that other files call. */
 u32 cutscene_isAtOriginalScriptPos(u32 unused) {
     (void)unused;
-    CutsceneState *cutsceneState = G(CutsceneState, eToolkit.CutsceneStatePtr);
+    CutsceneState *cutsceneState = eToolkit.CutsceneStatePtr;
     u32 originalScriptPos = cutsceneState->originalCutsceneScriptPos_40;
 
     if (originalScriptPos == A_CutsceneScriptLMessage_80991F4)

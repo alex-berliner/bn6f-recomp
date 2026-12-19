@@ -6769,24 +6769,19 @@ typedef struct {
     u32 second;
 } PanelParamArgs;
 
-/* Load word 0 or 1 of an 8-byte, two-word record. */
-static u32 load_record_word(u32 record, u32 word_index) {
-    return LD32(record + word_index * 4);
-}
-
-/* Read the object's alliance record from a table of 8-byte (two-word) records. */
-static PanelParamArgs get_alliance_panel_params(u32 table, BattleObject *object) {
-    u32 record = table + (object->Alliance << 3);
+/* Look up the object's alliance row in a table of panel parameter pairs. */
+static PanelParamArgs get_alliance_panel_params(const PanelParamArgs *table, BattleObject *object) {
+    const PanelParamArgs *row = &table[object->Alliance];
     PanelParamArgs args;
 
-    args.first = load_record_word(record, 0);
-    args.second = load_record_word(record, 1);
+    args.first = row->first;
+    args.second = row->second;
     return args;
 }
 
 /* GetAllianceDependentPanelParamArgs2(table, battle object) -> first and second panel parameter words */
 Next GetAllianceDependentPanelParamArgs2(void) {
-    PanelParamArgs args = get_alliance_panel_params(R3, G(BattleObject, R5));
+    PanelParamArgs args = get_alliance_panel_params(G(PanelParamArgs, R3), G(BattleObject, R5));
     R2 = args.first;
     R3 = args.second;
     RETURN_TO_CALLER();

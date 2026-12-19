@@ -7553,8 +7553,7 @@ typedef struct {
 /* Store the attack parameters in the AI attack vars (at AI data + 0xA0), clear the
  * target, then set up the attack and run its state machine. */
 static SavedRegs init_attack_vars_and_start(u32 attackBoost2, u32 duration, u32 difficultyTier,
-                                            u32 battleObject_addr, u32 r6, u32 savedR4, u32 savedR7) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+                                            BattleObject *battleObject, u32 r6, u32 savedR4, u32 savedR7) {
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     AIAttackVars *attackVars = G(AIAttackVars, (u32)(uintptr_t)aiData + 0xA0);
 
@@ -7563,8 +7562,8 @@ static SavedRegs init_attack_vars_and_start(u32 attackBoost2, u32 duration, u32 
     attackVars->AiDifficultyTier = (u8)difficultyTier;
     attackVars->TargetObjectPtr = 0;
 
-    call_object_setAttack4(0x10, battleObject_addr);
-    call_aiAttack_stepStateMachine_80EB04C((u32)(uintptr_t)aiData, battleObject_addr, r6, (u32)(uintptr_t)attackVars);
+    call_object_setAttack4(0x10, (u32)(uintptr_t)battleObject);
+    call_aiAttack_stepStateMachine_80EB04C((u32)(uintptr_t)aiData, (u32)(uintptr_t)battleObject, r6, (u32)(uintptr_t)attackVars);
 
     return (SavedRegs){savedR4, savedR7};
 }
@@ -7572,7 +7571,7 @@ static SavedRegs init_attack_vars_and_start(u32 attackBoost2, u32 duration, u32 
 /* aiAttack_initVarsAndStart_80116AE: r0 = boost2, r1 = duration, r2 = difficulty tier,
  * r5 = battle object, r6 = passed through. Restores r4 and r7. */
 Next aiAttack_initVarsAndStart_80116AE(void) {
-    SavedRegs saved = init_attack_vars_and_start(R0, R1, R2, R5, R6, R4, R7);
+    SavedRegs saved = init_attack_vars_and_start(R0, R1, R2, G(BattleObject, R5), R6, R4, R7);
     R4 = saved.r4;
     R7 = saved.r7;
     RETURN_TO_CALLER();

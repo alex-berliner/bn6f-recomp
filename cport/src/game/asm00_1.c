@@ -2607,48 +2607,44 @@ Next gameMode_switchToMode2_80046F8(void) {
 /* ---------------------------------------------------------------------------
  * npc_clearOverworldNpcStateWord_8004702 — reset one state word of every overworld NPC object.
  *
- * The original walks the 16 fixed slots of the overworld NPC object table
- * (0xD8 bytes per slot) and clears the u32 at slot + 0xC4 (reached in the
- * assembly as base + 0xA0, then storing at +0x24). This looks like the
- * "active object" / behavior pointer word being invalidated before the
- * overworld map is (re)loaded.
- *
- * Register contract: the caller sees the loop's leftover registers:
- *   r0 = 0x10 (loop counter after the final CMP r0, #0x10)
- *   r1 = base + 15*0xD8 + 0xA0  (address used by the last store)
- *   r2 = 0
- *   r3 = base + 16*0xD8         (one past the last slot)
- * and the flags from that final CMP (16 - 16 == 0: Z=1, C=1, V=0, N=0).
+ * Walks the fixed slots of the overworld NPC object table and clears the
+ * active/behavior word (slot + 0xC4) of each one, before the overworld map
+ * is (re)loaded. The per-slot base used for the store is slot + 0xA0.
  * ------------------------------------------------------------------------- */
 
-/* Result of the typed worker: the values the original leaves in r0..r3. */
+enum {
+    NPC_SLOT_COUNT        = 16,
+    NPC_SLOT_WORDS        = 0xD8 / 4,      /* one overworld NPC object: 54 u32 words */
+    NPC_SLOT_BASE_WORD    = 0xA0 / 4,      /* word index of the per-slot base (slot + 0xA0) */
+    NPC_ACTIVE_WORD_DELTA = 0x24 / 4,      /* active word lies this many words past that base */
+};
+
+/* Values the typed worker hands back to the adapter. */
 typedef struct {
-    u32 count;        /* r0: iterations performed (always 16) */
-    u32 lastWordAddr; /* r1: address of the last cleared word */
-    u32 zero;         /* r2: the constant stored (always 0) */
-    u32 tableEnd;     /* r3: pointer just past the last slot */
+    u32 count;            /* number of slots visited */
+    u32 lastSlotBaseAddr; /* address of the last slot's base (slot + 0xA0) */
+    u32 storedValue;      /* value written into each active word */
+    u32 tableEnd;         /* address just past the last slot */
 } NpcResetResult;
 
-/* Clear the active/behavior word (offset 0xC4) of all 16 overworld NPC slots.
- * A_eOverworldNPCObjects is the table base (== eOverworldNPCObjects in
- * the disassembly's literal pool). */
+/* Clear the active/behavior word of all NPC_SLOT_COUNT overworld NPC slots. */
 static NpcResetResult clear_overworld_npc_active_words(void)
 {
-    u32 base = A_eOverworldNPCObjects;
-    u32 lastWordAddr = 0;
+    u32 tableBase = A_eOverworldNPCObjects;
+    u32 lastSlotBaseWord = 0;
 
-    for (u32 slot = 0; slot < 16; slot++) {
-        u32 entry = base + slot * 0xD8;
+    for (u32 slot = 0; slot < NPC_SLOT_COUNT; slot++) {
+        u32 slotFirstWord = slot * NPC_SLOT_WORDS;
 
-        lastWordAddr = entry + 0xA0;
-        ST32(lastWordAddr + 0x24, 0);   /* entry + 0xC4: clear active word */
+        lastSlotBaseWord = slotFirstWord + NPC_SLOT_BASE_WORD;
+        eOverworldNPCObjects[lastSlotBaseWord + NPC_ACTIVE_WORD_DELTA] = 0;  /* clear active word */
     }
 
     NpcResetResult result;
-    result.count        = 16;
-    result.lastWordAddr = lastWordAddr;
-    result.zero         = 0;
-    result.tableEnd     = base + 16 * 0xD8;
+    result.count            = NPC_SLOT_COUNT;
+    result.lastSlotBaseAddr = tableBase + lastSlotBaseWord * sizeof(u32);
+    result.storedValue      = 0;
+    result.tableEnd         = tableBase + NPC_SLOT_COUNT * NPC_SLOT_WORDS * sizeof(u32);
     return result;
 }
 
@@ -2658,12 +2654,12 @@ Next npc_clearOverworldNpcStateWord_8004702(void)
     NpcResetResult result = clear_overworld_npc_active_words();
 
     R0 = result.count;
-    R1 = result.lastWordAddr;
-    R2 = result.zero;
+    R1 = result.lastSlotBaseAddr;
+    R2 = result.storedValue;
     R3 = result.tableEnd;
 
-    /* Final CMP r0, #0x10 of the loop: compares the finished count to 16. */
-    SET_FLAGS_CMP(R0, 0x10);
+    /* The loop's final compare of the count against the slot count sets the flags. */
+    SET_FLAGS_CMP(R0, NPC_SLOT_COUNT);
     RETURN_TO_CALLER();
 }
 
