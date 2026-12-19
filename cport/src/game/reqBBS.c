@@ -6178,33 +6178,31 @@ Next reqBBS_81408F0(void) {
 /* ── reqBBS_8140974 ── */
 /* reqBBS_8140974: read a state byte out of the BBS request board GUI object.
  *
- * The original loads the pointer to the eReqBBSGui instance and returns the byte
- * stored 0x0F bytes into it (its layout constant 0xF lives in dword_8140980).
- * r5 is listed as an output, but the routine only restores it from its own save
- * slot, so it comes back exactly as it came in; the typed function threads it
- * through unchanged, as the register contract requires.
+ * Returns the byte stored at offset 0x0F of the eReqBBSGui instance. The other
+ * input value is restored from the routine's own save slot, so it comes back
+ * exactly as it came in.
  */
 
-/* One result of the read: the byte value (r0) and the untouched r5 passthrough. */
+/* The state byte read from the BBS request GUI, and the passed-through value. */
 typedef struct {
-    u32 r0;
-    u32 r5;
+    u32 state;
+    u32 preserved;
 } ReqBBSStateResult;
 
-/* Fetch the state byte from the BBS request GUI at fixed offset 0x0F. */
-static ReqBBSStateResult reqBBS_read_state(u32 r5) {
-    ReqBBSStateResult out;
+/* Fetch the state byte from the BBS request GUI at offset 0x0F. */
+static ReqBBSStateResult reqBBS_read_state(u32 preserved) {
+    ReqBBSStateResult result;
 
-    out.r0 = eReqBBSGui.Unk_0F;   /* ldr r1, =0xf; ldrb r0, [r0, r1] */
-    out.r5 = r5;                         /* preserved verbatim by the original */
-    return out;
+    result.state = eReqBBSGui.Unk_0F;   /* state byte at offset 0x0F */
+    result.preserved = preserved;       /* passed through unchanged */
+    return result;
 }
 
-/* reqBBS_8140974() -> r0 = state byte, r5 unchanged */
+/* reqBBS_8140974(): returns the state byte; the other input value is unchanged. */
 Next reqBBS_8140974(void) {
-    ReqBBSStateResult out = reqBBS_read_state(R5);
-    R0 = out.r0;
-    R5 = out.r5;
+    ReqBBSStateResult result = reqBBS_read_state(R5);
+    R0 = result.state;
+    R5 = result.preserved;
     RETURN_TO_CALLER();
 }
 

@@ -2132,14 +2132,18 @@ Next ow_worldMapTick(void) {
 }
 
 /* ── sub_80342DC ── */
-/* Stores 4 into the byte at addr. */
-static void store_byte_four(u32 addr) {
-    ST8(addr, 4);
+/* Jack-in state machine values. The name follows the symbol database's proposed
+ * "set step phase 4"; what that phase does is not confirmed. */
+enum { JACK_IN_STEP_PHASE_4 = 4 };
+
+/* Moves the jack-in sequence on by setting its step phase byte. */
+static void set_jack_in_step_phase(u8 *step_phase) {
+    *step_phase = JACK_IN_STEP_PHASE_4;
 }
 
-/* sub_80342DC(r5 = addr). Clobbers r0 (the original leaves it as 4). */
+/* sub_80342DC(r5 = step phase byte). r0 and the NZ flags are free to clobber. */
 Next sub_80342DC(void) {
-    store_byte_four(R5);
+    set_jack_in_step_phase(G(u8, R5));
     RETURN_TO_CALLER();
 }
 

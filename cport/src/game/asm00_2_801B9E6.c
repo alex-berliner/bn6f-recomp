@@ -7544,12 +7544,13 @@ Next battle_initSceneStart_801E5F8(void) {
 }
 
 /* ── battle_clearHudFlag ── */
-/* Offset of the HUD flag byte within eStruct2035280 (byte_203529E). */
-#define HUD_FLAG_OFFSET 0x1E
+/* The HUD flag byte is at 0x1E of eStruct2035280, which is inside pad_18
+ * (pad_18 starts at 0x18), so it is index 6 of that array. */
+#define HUD_FLAG_INDEX (0x1E - 0x18)
 
 /* Clear the battle HUD flag. */
 void clear_battle_hud_flag(void) {
-    ST8(A_eStruct2035280 + HUD_FLAG_OFFSET, 0);
+    eStruct2035280.pad_18[HUD_FLAG_INDEX] = 0;
 }
 
 /* battle_clearHudFlag() */

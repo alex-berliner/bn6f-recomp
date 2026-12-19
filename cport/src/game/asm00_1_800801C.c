@@ -8728,11 +8728,11 @@ Next battle_doBothTrackedIdsMatch_800B46C(void) {
 }
 
 /* ── eStruct200A008_setBattleResult ── */
-/* Stores the battle result byte at eOWPlayerObjectEnd + 1.
- * Returns the address of eOWPlayerObjectEnd, which the original leaves in r1. */
+/* Stores the battle result byte in the byte after the overworld player object's end.
+ * Returns the address of eOWPlayerObjectEnd, which the adapter passes back as the output. */
 static u32 set_battle_result(u32 result) {
     u32 object_end = A_eOWPlayerObjectEnd;
-    ST8(object_end + 0x1, result);
+    eOWPlayerObjectEnd.unk_01 = result;
     return object_end;
 }
 

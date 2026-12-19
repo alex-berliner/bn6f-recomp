@@ -1115,28 +1115,25 @@ Next resetGameStateToOpening_8005F84(void) {
 }
 
 /* ── screenFade_80062C8 ── */
-/* eScreenFade holds the fade state bytes. Byte +1 is returned in r0 and byte +3 in r1. */
-#define SCREEN_FADE_BYTE_R0_OFFSET 0x1
-#define SCREEN_FADE_BYTE_R1_OFFSET 0x3
-
+/* eScreenFade holds the fade state bytes: byte +1 is the fade mode, byte +3 is the active flag. */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 fade_mode;
+    u32 active_flag;
 } ScreenFadeBytes;
 
-/* Reads the two fade state bytes (zero-extended, as ldrb does). */
+/* Reads the two fade state bytes (zero-extended). */
 static ScreenFadeBytes read_screen_fade_bytes(void) {
     ScreenFadeBytes bytes;
-    bytes.r0 = LD8(A_eScreenFade + SCREEN_FADE_BYTE_R0_OFFSET);
-    bytes.r1 = eScreenFade.ActiveFlag;
+    bytes.fade_mode = eScreenFade.pad_00[1];  /* byte +1: fade mode, not yet a named member */
+    bytes.active_flag = eScreenFade.ActiveFlag;
     return bytes;
 }
 
-/* screenFade_80062C8: returns r0 = eScreenFade[+1], r1 = eScreenFade[+3]. */
+/* screenFade_80062C8: returns the fade mode in r0 and the active flag in r1. */
 Next screenFade_80062C8(void) {
     ScreenFadeBytes bytes = read_screen_fade_bytes();
-    R0 = bytes.r0;
-    R1 = bytes.r1;
+    R0 = bytes.fade_mode;
+    R1 = bytes.active_flag;
     RETURN_TO_CALLER();
 }
 

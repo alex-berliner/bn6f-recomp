@@ -1853,11 +1853,15 @@ Next battle_spawnType2LinkedChild(void) {
 }
 
 /* ── battleObject_setPhaseToEight_80B87A6 ── */
-/* Reset the phase field of the battle object pointed to by `object` to 8.
- * Returns the stored value. */
+/* Phase ID that battleObject_setPhaseToEight_80B87A6 writes into the phase field.
+ * The phase's game meaning is not named yet, so the name only says where it is used. */
+static const u32 SET_PHASE_TO_EIGHT_PHASE_ID = 8;
+
+/* Reset the phase field of the battle object pointed to by `object` to
+ * SET_PHASE_TO_EIGHT_PHASE_ID. Returns the stored phase. */
 static u32 set_field_to_8(BattleObject *object) {
-    object->CurStateActionPhaseAndPhaseInitialized = 8;
-    return 8;
+    object->CurStateActionPhaseAndPhaseInitialized = SET_PHASE_TO_EIGHT_PHASE_ID;
+    return SET_PHASE_TO_EIGHT_PHASE_ID;
 }
 
 /* battleObject_setPhaseToEight_80B87A6(r0 = object) -> r1 = 8, nz from the stored value */

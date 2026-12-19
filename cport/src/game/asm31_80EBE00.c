@@ -21761,8 +21761,7 @@ static void call_attack_script_handler(u32 handler, u32 scriptId, u32 aiState, u
 }
 
 /* Runs the attack script step for the battle object's current script id. */
-static void dispatch_attack_script_step(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static void dispatch_attack_script_step(BattleObject *battleObject) {
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     AIState *aiState = G(AIState, (u32)(uintptr_t)aiData + 0x80);
     u32 scriptId = aiState->ScriptId;
@@ -21773,7 +21772,7 @@ static void dispatch_attack_script_step(u32 battleObject_addr) {
 
 /* ai_dispatchAttackScriptStep_80F2B48(r5 = battle object) */
 Next ai_dispatchAttackScriptStep_80F2B48(void) {
-    dispatch_attack_script_step(R5);
+    dispatch_attack_script_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -34715,23 +34714,21 @@ static inline call_object_setAttack0_result_ai_initBossAttack2PanelTarget call_o
 
 /* ai_initBossAttack2PanelTarget (080F5AA0): set up the boss's panel-target attack.
  * aiVars is the AI attack vars block (r7), bossObj is the boss battle object (r5). */
-static void init_boss_attack2_panel_target(u32 aiVars_addr, u32 bossObj_addr) {
-    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
-    BattleObject *bossObj = G(BattleObject, bossObj_addr);
+static void init_boss_attack2_panel_target(AIAttackVars *aiVars, BattleObject *bossObj) {
     /* Store the AI difficulty tier, then mark the attack as initialized (3). */
-    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_initBossAttack2PanelTarget(bossObj_addr).r0;
+    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_initBossAttack2PanelTarget((u32)(uintptr_t)bossObj).r0;
     aiVars->AiDifficultyTier = difficultyTier;
     aiVars->InitFlag = 3;
 
     /* Load damage pair for boss attack 2. */
-    call_ai_loadBossAttackDamagePair_ai_initBossAttack2PanelTarget(2, bossObj_addr);
+    call_ai_loadBossAttackDamagePair_ai_initBossAttack2PanelTarget(2, (u32)(uintptr_t)bossObj);
 
     /* Panel-choose and scratch callbacks (Thumb addresses, hence the +1). */
     aiVars->PanelChooseCallback = A_sub_80F61B6 + 1;
-    ST32(aiVars_addr + oAIAttackVars_ScratchVar, A_object_checkPanelOppositeFacing + 1);
+    ST32((u32)(uintptr_t)aiVars + oAIAttackVars_ScratchVar, A_object_checkPanelOppositeFacing + 1);
 
     /* Attack parameter points at the boss object's field at offset 0x60. */
-    ST32(aiVars_addr + oAIAttackVars_AiAttackParam, bossObj_addr + 0x60);
+    ST32((u32)(uintptr_t)aiVars + oAIAttackVars_AiAttackParam, (u32)(uintptr_t)bossObj + 0x60);
 
     /* Target the player on the opposing side of the boss's alliance. */
     u32 opposingAlliance = bossObj->Alliance ^ 1;
@@ -34739,11 +34736,11 @@ static void init_boss_attack2_panel_target(u32 aiVars_addr, u32 bossObj_addr) {
     aiVars->TargetObjectPtr = targetObj;
 
     /* Final step: object_setAttack0(0xB). Its results and flags are left in the guest registers. */
-    call_object_setAttack0_ai_initBossAttack2PanelTarget(0xB, bossObj_addr);
+    call_object_setAttack0_ai_initBossAttack2PanelTarget(0xB, (u32)(uintptr_t)bossObj);
 }
 
 Next ai_initBossAttack2PanelTarget(void) {
-    init_boss_attack2_panel_target(R7, R5);
+    init_boss_attack2_panel_target(G(AIAttackVars, R7), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -50921,8 +50918,7 @@ typedef struct {
     u32 r5;
 } AttackCycleResult_ai_attackCycleTick;
 
-static AttackCycleResult_ai_attackCycleTick ai_attack_cycle(u32 ai_state_addr, u32 r3, u32 r5, u32 r7) {
-    AIState *ai_state = G(AIState, ai_state_addr);
+static AttackCycleResult_ai_attackCycleTick ai_attack_cycle(AIState *ai_state, u32 r3, u32 r5, u32 r7) {
     AttackCycleResult_ai_attackCycleTick out;
     u8 turn = ai_state->TurnCounter;
 
@@ -50974,7 +50970,7 @@ static AttackCycleResult_ai_attackCycleTick ai_attack_cycle(u32 ai_state_addr, u
 
 /* ai_attackCycleTick(r3, r5, r6 = AI state, r7) -> r1 r3 r5 */
 Next ai_attackCycleTick(void) {
-    AttackCycleResult_ai_attackCycleTick result = ai_attack_cycle(R6, R3, R5, R7);
+    AttackCycleResult_ai_attackCycleTick result = ai_attack_cycle(G(AIState, R6), R3, R5, R7);
     R1 = result.r1;
     R3 = result.r3;
     R5 = result.r5;
@@ -51426,8 +51422,7 @@ static inline call_object_setAttack0_result_ai_initPanelAttackTurn call_object_s
 /* ai_initPanelAttackTurn: sets up the AI attack state for a panel attack turn.
  * attackVars is the AI attack-vars block (r7), object the battle object (r5).
  * r1 and r3 are left behind by the callees, as in the original. */
-static void init_panel_attack_turn(u32 attackVars_addr, u32 object) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void init_panel_attack_turn(AIAttackVars *attackVars, u32 object) {
     u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_initPanelAttackTurn(object).r0;
     attackVars->AiDifficultyTier = difficultyTier;
 
@@ -51443,13 +51438,13 @@ static void init_panel_attack_turn(u32 attackVars_addr, u32 object) {
 
     attackVars->PanelChooseCallback = A_object_checkIndexedPanelState + 1;
 
-    ST32(attackVars_addr + oAIAttackVars_ScratchVar, 0x60 + object);
+    ST32((u32)(uintptr_t)attackVars + oAIAttackVars_ScratchVar, 0x60 + object);
 
     call_object_setAttack0_ai_initPanelAttackTurn(0xB, object);
 }
 
 Next ai_initPanelAttackTurn(void) {
-    init_panel_attack_turn(R7, R5);
+    init_panel_attack_turn(G(AIAttackVars, R7), R5);
     RETURN_TO_CALLER();
 }
 
@@ -54800,8 +54795,7 @@ static inline call_object_setAttack4_result_ai_beginPanelChooseAttack call_objec
 /* Start a panel-choosing attack: pick a random panel (avoiding a column) as the
  * choose callback, set how long the choosing lasts, and switch to attack 9.
  * r1 is left as object_setAttack4 leaves it. */
-static void begin_panel_choose_attack(u32 object, u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void begin_panel_choose_attack(u32 object, AIAttackVars *attack_vars) {
     enum { PANEL_CHOOSE_ATTACK = 9 };
 
     attack_vars->PanelChooseCallback = A_object_pickRandomPanelAvoidingColumn + 1;   /* +1: Thumb code pointer */
@@ -54811,7 +54805,7 @@ static void begin_panel_choose_attack(u32 object, u32 attack_vars_addr) {
 
 /* ai_beginPanelChooseAttack(r5 = battle object, r7 = AI attack vars) -> r1 */
 Next ai_beginPanelChooseAttack(void) {
-    begin_panel_choose_attack(R5, R7);
+    begin_panel_choose_attack(R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -67885,26 +67879,24 @@ static inline call_object_setAttack0_result_ai_circusManAttackInit call_object_s
  * Writes the difficulty tier, attack timing and target pointer into the
  * AI attack vars at `attack_vars`. Returns the object pointer as the
  * original leaves r5 (battle_findPlayer's r5 result). */
-static u32 init_circus_man_attack(u32 object_addr, u32 attack_vars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
-    u32 difficulty_tier = call_battle_getAiDifficultyTier_800FE36_ai_circusManAttackInit(object_addr).r0;
+static u32 init_circus_man_attack(BattleObject *object, AIAttackVars *attack_vars) {
+    u32 difficulty_tier = call_battle_getAiDifficultyTier_800FE36_ai_circusManAttackInit((u32)(uintptr_t)object).r0;
     attack_vars->AiDifficultyTier = difficulty_tier;
     attack_vars->InitFlag = 0;
     /* Thumb address of the panel-choose callback */
     attack_vars->PanelChooseCallback = A_ai_circusManPickRandomColumnPanel_80FF614 + 1;
 
-    call_ai_circusManLoadAttackParams(0, object_addr);
-    attack_vars->AttackDuration = call_ai_circusManPickAttackOffset(object_addr);
+    call_ai_circusManLoadAttackParams(0, (u32)(uintptr_t)object);
+    attack_vars->AttackDuration = call_ai_circusManPickAttackOffset((u32)(uintptr_t)object);
 
     call_ai_getCircusManAttackParams_result attack_params =
-        call_ai_getCircusManAttackParams(object_addr);
+        call_ai_getCircusManAttackParams((u32)(uintptr_t)object);
     attack_vars->AttackBoost2 = attack_params.r0;
     attack_vars->TimerOrCycles = attack_params.r1;
 
     /* Pointers to two fields inside the battle object */
-    ST32(attack_vars_addr + oAIAttackVars_ScratchVar, object_addr + 0x74);
-    ST32(attack_vars_addr + oAIAttackVars_AiAttackParam, object_addr + 0x78);
+    ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, (u32)(uintptr_t)object + 0x74);
+    ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_AiAttackParam, (u32)(uintptr_t)object + 0x78);
 
     /* Target the opposing side: flip the alliance bit */
     u32 alliance = object->Alliance;
@@ -67918,7 +67910,7 @@ static u32 init_circus_man_attack(u32 object_addr, u32 attack_vars_addr) {
 
 Next ai_circusManAttackInit(void) {
     /* r1 and r3 are left by the callees' wrappers, as in the original */
-    R5 = init_circus_man_attack(R5, R7);
+    R5 = init_circus_man_attack(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -68077,34 +68069,32 @@ static inline call_object_setAttack0_result_ai_circusmanInitAttackState call_obj
  * Preserves r5 (the battle object) and r7 (the AI vars). */
 #define AI_ATTACK_PARAM_OFFSET 0x7C   /* attack param block sits at object + 0x7C */
 
-static void init_attack_state(u32 battleObj_addr, u32 attackVars_addr) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void init_attack_state(BattleObject *battleObj, AIAttackVars *attackVars) {
     u32 target;
     u32 alliance;
     call_ai_circusmanGetAttackParams_result timing;
 
     /* Difficulty tier and a cleared init flag */
-    attackVars->AiDifficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_circusmanInitAttackState(battleObj_addr).r0;
+    attackVars->AiDifficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_circusmanInitAttackState((u32)(uintptr_t)battleObj).r0;
     attackVars->InitFlag = 0;
 
     /* Load attack parameters for attack set 2 */
-    call_ai_circusManLoadAttackParams_ai_circusmanInitAttackState(2, battleObj_addr);
+    call_ai_circusManLoadAttackParams_ai_circusmanInitAttackState(2, (u32)(uintptr_t)battleObj);
 
     /* Attack duration, boost and interval */
-    attackVars->AttackDuration = call_ai_circusmanCalcAttackParam(battleObj_addr);
-    attackVars->AttackBoost2 = call_sub_80FEAA8(battleObj_addr);
-    ST32(attackVars_addr + oAIAttackVars_ScratchVar,
-         call_ai_getAttackInterval(battleObj_addr));
+    attackVars->AttackDuration = call_ai_circusmanCalcAttackParam((u32)(uintptr_t)battleObj);
+    attackVars->AttackBoost2 = call_sub_80FEAA8((u32)(uintptr_t)battleObj);
+    ST32((u32)(uintptr_t)attackVars + oAIAttackVars_ScratchVar,
+         call_ai_getAttackInterval((u32)(uintptr_t)battleObj));
 
     /* Timer/cycle count and sub-step index */
-    timing = call_ai_circusmanGetAttackParams(battleObj_addr);
+    timing = call_ai_circusmanGetAttackParams((u32)(uintptr_t)battleObj);
     attackVars->TimerOrCycles = timing.r0;
     attackVars->SubStepIndex = timing.r1;
 
     /* Pointer to this object's attack param block */
-    ST32(attackVars_addr + oAIAttackVars_AiAttackParam,
-         battleObj_addr + AI_ATTACK_PARAM_OFFSET);
+    ST32((u32)(uintptr_t)attackVars + oAIAttackVars_AiAttackParam,
+         (u32)(uintptr_t)battleObj + AI_ATTACK_PARAM_OFFSET);
 
     /* Target is the first player on the opposing side (alliance flipped) */
     alliance = battleObj->Alliance ^ 1;
@@ -68112,11 +68102,11 @@ static void init_attack_state(u32 battleObj_addr, u32 attackVars_addr) {
     attackVars->TargetObjectPtr = target;
 
     /* Reset the attack with state 0xC */
-    call_object_setAttack0_ai_circusmanInitAttackState(0xC, battleObj_addr);
+    call_object_setAttack0_ai_circusmanInitAttackState(0xC, (u32)(uintptr_t)battleObj);
 }
 
 Next ai_circusmanInitAttackState(void) {
-    init_attack_state(R5, R7);
+    init_attack_state(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -72990,8 +72980,7 @@ static void call_ai_script(u32 handler, u32 script_id, u32 ai_state, u32 ai_vars
 }
 
 /* Run the AI script that the battle object's AI state currently selects. */
-static void ai_dispatch_script(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void ai_dispatch_script(BattleObject *object) {
     AIData *ai_data = G(AIData, object->AIDataPtr);
     AIState *ai_state = G(AIState, (u32)(uintptr_t)ai_data + AI_DATA_STATE_OFFSET);
     u32 ai_vars = (u32)(uintptr_t)ai_data + AI_DATA_VARS_OFFSET;
@@ -73005,7 +72994,7 @@ static void ai_dispatch_script(u32 object_addr) {
 
 /* ai_dispatchScript(r5 = battle object); the script's own results are left in the registers. */
 Next ai_dispatchScript(void) {
-    ai_dispatch_script(R5);
+    ai_dispatch_script(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -73588,15 +73577,14 @@ static inline call_object_setAttack0_result_ai_attack10SetupPanelChoose call_obj
 /* Record the object's panel-choose pointer in its attack variables, then switch
  * the object to attack 0xA. The result registers and flags are those left by
  * object_setAttack0. */
-static void setup_panel_choose(u32 object, u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void setup_panel_choose(u32 object, AIAttackVars *attack_vars) {
     attack_vars->PanelChooseCallback = object + PANEL_CHOOSE_DATA_OFFSET;
     call_object_setAttack0_ai_attack10SetupPanelChoose(ATTACK_PANEL_CHOOSE, object);
 }
 
 /* ai_attack10SetupPanelChoose(r5 = battle object, r7 = AI attack vars) */
 Next ai_attack10SetupPanelChoose(void) {
-    setup_panel_choose(R5, R7);
+    setup_panel_choose(R5, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -73650,8 +73638,7 @@ typedef struct {
 /* Initialise the boss attack variables for slot 4: store the AI difficulty tier,
  * set the init flag, load the versioned attack pair, then read the attack duration,
  * attack boost, and finally set attack 0F. Returns the registers left by object_setAttack0. */
-static AiInitAttackResult ai_init_attack_vars_slot4(u32 owner, u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static AiInitAttackResult ai_init_attack_vars_slot4(u32 owner, AIAttackVars *attack_vars) {
     call_object_setAttack0_result_ai_bossInitAttackVarsSlot4_8100580 attack;
 
     attack_vars->AiDifficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttackVarsSlot4_8100580(owner).r0;
@@ -73670,7 +73657,7 @@ static AiInitAttackResult ai_init_attack_vars_slot4(u32 owner, u32 attack_vars_a
  * which is the object_setAttack0 call inside the typed function, so no SET_FLAGS_* is needed here.
  * r3 and r4/r6 are left by the callees, as in the original. */
 Next ai_bossInitAttackVarsSlot4_8100580(void) {
-    AiInitAttackResult result = ai_init_attack_vars_slot4(R5, R7);
+    AiInitAttackResult result = ai_init_attack_vars_slot4(R5, G(AIAttackVars, R7));
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;
@@ -73739,30 +73726,28 @@ static inline call_object_setAttack0_result_ai_bossInitTargetedAttack_81005A6 ca
  * stores the attack duration, boost and timer, then points the attack at the
  * opposing side's player object and starts attack 0x0B on the battle object.
  * attackVars: the AI attack-vars block (r7). battleObject: the boss object (r5). */
-static void init_targeted_attack_state(u32 attackVars_addr, u32 battleObject_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_bossInitTargetedAttack_81005A6(battleObject_addr).r0;
+static void init_targeted_attack_state(AIAttackVars *attackVars, BattleObject *battleObject) {
+    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_bossInitTargetedAttack_81005A6((u32)(uintptr_t)battleObject).r0;
     attackVars->AiDifficultyTier = difficultyTier;
     attackVars->InitFlag = 1;
 
-    call_battle_aiLoadVersionedAttackPair_ai_bossInitTargetedAttack_81005A6(0, battleObject_addr);
+    call_battle_aiLoadVersionedAttackPair_ai_bossInitTargetedAttack_81005A6(0, (u32)(uintptr_t)battleObject);
 
-    attackVars->AttackDuration = call_sub_8100420(battleObject_addr);
-    attackVars->AttackBoost2 = call_sub_8100444(battleObject_addr);
-    attackVars->TimerOrCycles = call_sub_810040C(battleObject_addr);
+    attackVars->AttackDuration = call_sub_8100420((u32)(uintptr_t)battleObject);
+    attackVars->AttackBoost2 = call_sub_8100444((u32)(uintptr_t)battleObject);
+    attackVars->TimerOrCycles = call_sub_810040C((u32)(uintptr_t)battleObject);
 
     /* Target the player on the opposing side: the alliance flag is inverted (XOR 1). */
     u32 oppositeAlliance = (u32)(battleObject->Alliance ^ 1);
     attackVars->TargetObjectPtr = call_battle_findPlayer_ai_bossInitTargetedAttack_81005A6(oppositeAlliance).r0;
 
     /* Start attack 0x0B. Its R0-R2 and flags are left as the callee set them. */
-    call_object_setAttack0_ai_bossInitTargetedAttack_81005A6(0x0B, battleObject_addr);
+    call_object_setAttack0_ai_bossInitTargetedAttack_81005A6(0x0B, (u32)(uintptr_t)battleObject);
 }
 
 /* ai_bossInitTargetedAttack_81005A6 (r5 = battle object, r7 = AI attack vars) */
 Next ai_bossInitTargetedAttack_81005A6(void) {
-    init_targeted_attack_state(R7, R5);
+    init_targeted_attack_state(G(AIAttackVars, R7), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -73827,9 +73812,7 @@ typedef struct {
     u32 r0, r1, r2;
 } BossAttack0Regs;
 
-static BossAttack0Regs boss_init_attack0(u32 bossObj_addr, u32 attackVars_addr) {
-    BattleObject *bossObj = G(BattleObject, bossObj_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static BossAttack0Regs boss_init_attack0(BattleObject *bossObj, AIAttackVars *attackVars) {
     BossAttack0Regs out;
     u32 difficultyTier;
     u32 enemyAlliance;
@@ -73837,14 +73820,14 @@ static BossAttack0Regs boss_init_attack0(u32 bossObj_addr, u32 attackVars_addr) 
     call_object_setAttack0_result_ai_bossInitAttack0 attack;
 
     /* Store the AI difficulty tier and mark the attack vars as initialized (2). */
-    difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttack0(bossObj_addr).r0;
+    difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttack0((u32)(uintptr_t)bossObj).r0;
     attackVars->AiDifficultyTier = (u8)difficultyTier;
     attackVars->InitFlag = 2;
 
     /* Load attack pair variant 1, then read this attack's duration and boost. */
-    call_battle_aiLoadVersionedAttackPair_ai_bossInitAttack0(1, bossObj_addr);
-    attackVars->AttackDuration = (u16)call_ai_readAttackDurationByFlag_8100480(bossObj_addr);
-    attackVars->AttackBoost2 = (u8)call_sub_810046C(bossObj_addr);
+    call_battle_aiLoadVersionedAttackPair_ai_bossInitAttack0(1, (u32)(uintptr_t)bossObj);
+    attackVars->AttackDuration = (u16)call_ai_readAttackDurationByFlag_8100480((u32)(uintptr_t)bossObj);
+    attackVars->AttackBoost2 = (u8)call_sub_810046C((u32)(uintptr_t)bossObj);
 
     /* Panel-choose callback is aiAttack_pickPanelNearTarget_8100F8A, with the Thumb bit set. */
     attackVars->PanelChooseCallback = A_aiAttack_pickPanelNearTarget_8100F8A + 1;
@@ -73865,7 +73848,7 @@ static BossAttack0Regs boss_init_attack0(u32 bossObj_addr, u32 attackVars_addr) 
 
 /* ai_bossInitAttack0: thin adapter for the original entry point. */
 Next ai_bossInitAttack0(void) {
-    BossAttack0Regs res = boss_init_attack0(R5, R7);
+    BossAttack0Regs res = boss_init_attack0(G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -73925,24 +73908,22 @@ static inline call_object_setAttack0_result_ai_bossAttackInit call_object_setAtt
 /* ai_bossAttackInit: sets up a boss's attack state in its attack-vars block.
  * r5 = BattleObject of the boss, r7 = its oAIAttackVars block.
  * Results and flags come from the final object_setAttack0 call, as in the original. */
-static void init_boss_attack(u32 bossObject_addr, u32 attackVars_addr) {
-    BattleObject *bossObject = G(BattleObject, bossObject_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void init_boss_attack(BattleObject *bossObject, AIAttackVars *attackVars) {
     /* Difficulty tier decides how the attack runs. */
-    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_bossAttackInit(bossObject_addr).r0;
+    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_bossAttackInit((u32)(uintptr_t)bossObject).r0;
     attackVars->AiDifficultyTier = difficultyTier;
 
     /* Mark the attack state as initialised (3). */
     attackVars->InitFlag = 3;
 
     /* Load the attack pair for state 3. Its outputs are not used here. */
-    call_battle_aiLoadVersionedAttackPair(3, bossObject_addr);
+    call_battle_aiLoadVersionedAttackPair(3, (u32)(uintptr_t)bossObject);
 
     /* Attack duration and the second boost value. */
-    u32 attackDuration = call_ai_getBossAttackDelay(bossObject_addr);
+    u32 attackDuration = call_ai_getBossAttackDelay((u32)(uintptr_t)bossObject);
     attackVars->AttackDuration = attackDuration;
 
-    u32 attackBoost2 = call_ai_readBossAttackTierValue_81004EC(bossObject_addr);
+    u32 attackBoost2 = call_ai_readBossAttackTierValue_81004EC((u32)(uintptr_t)bossObject);
     attackVars->AttackBoost2 = attackBoost2;
 
     /* Target the opposing side: look up the player with the alliance flipped. */
@@ -73951,12 +73932,12 @@ static void init_boss_attack(u32 bossObject_addr, u32 attackVars_addr) {
     attackVars->TargetObjectPtr = targetObject;
 
     /* Final step: start attack 0xE. Its results and flags are what the adapter returns. */
-    call_object_setAttack0_ai_bossAttackInit(0xE, bossObject_addr);
+    call_object_setAttack0_ai_bossAttackInit(0xE, (u32)(uintptr_t)bossObject);
 }
 
 /* sub_0810064C: r5 = boss BattleObject, r7 = attack vars -> r0..r3, r5, flags from object_setAttack0 */
 Next ai_bossAttackInit(void) {
-    init_boss_attack(R5, R7);
+    init_boss_attack(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -77510,8 +77491,7 @@ static inline call_object_setAttack4_result_ai_colonelQueueRandomPanelAttack cal
  * Points the AI attack's panel chooser at object_pickRandomFilteredPanel, stores
  * the duration from sub_8101484, then starts attack 9. The results and flags of
  * object_setAttack4 are left as that call leaves them. */
-static void queue_random_panel_attack(u32 attackVars_addr, u32 targetArg) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void queue_random_panel_attack(AIAttackVars *attackVars, u32 targetArg) {
     attackVars->PanelChooseCallback = A_object_pickRandomFilteredPanel + 1;
 
     u32 duration = call_sub_8101484(targetArg);
@@ -77522,7 +77502,7 @@ static void queue_random_panel_attack(u32 attackVars_addr, u32 targetArg) {
 
 /* ai_colonelQueueRandomPanelAttack(r5 = target arg, r7 = attack vars, lr = return) */
 Next ai_colonelQueueRandomPanelAttack(void) {
-    queue_random_panel_attack(R7, R5);
+    queue_random_panel_attack(G(AIAttackVars, R7), R5);
     RETURN_TO_CALLER();
 }
 
@@ -77580,16 +77560,14 @@ static inline call_object_setAttack0_result_ai_colonelInitPanelAttack call_objec
  * boost, look up the difficulty tier, reset the init flag, load the attack
  * parameters, start the timers, and point the target at the opposing player.
  * The callees leave their results in the guest registers the adapter reports. */
-static void init_colonel_panel_attack(u32 attackVars_addr, u32 battleObj_addr, u32 attackBoost2) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+static void init_colonel_panel_attack(AIAttackVars *attackVars, BattleObject *battleObj, u32 attackBoost2) {
     attackVars->AttackBoost2 = attackBoost2;
-    attackVars->AiDifficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_colonelInitPanelAttack(battleObj_addr).r0;
+    attackVars->AiDifficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_colonelInitPanelAttack((u32)(uintptr_t)battleObj).r0;
     attackVars->InitFlag = 0;
 
-    call_ai_loadColonelAttackParams_ai_colonelInitPanelAttack(0, battleObj_addr);
-    attackVars->AttackDuration = call_sub_8101498(battleObj_addr);
-    attackVars->TimerOrCycles = call_ai_colonelPanelAttackSetTimers(battleObj_addr);
+    call_ai_loadColonelAttackParams_ai_colonelInitPanelAttack(0, (u32)(uintptr_t)battleObj);
+    attackVars->AttackDuration = call_sub_8101498((u32)(uintptr_t)battleObj);
+    attackVars->TimerOrCycles = call_ai_colonelPanelAttackSetTimers((u32)(uintptr_t)battleObj);
 
     attackVars->PanelChooseCallback = A_ai_pickRandomPanelScanningColumns + 1;
 
@@ -77598,14 +77576,14 @@ static void init_colonel_panel_attack(u32 attackVars_addr, u32 battleObj_addr, u
     u32 opposingAlliance = alliance ^ 1;
     attackVars->TargetObjectPtr = call_battle_findPlayer_ai_colonelInitPanelAttack(opposingAlliance).r0;
 
-    call_object_setAttack0_ai_colonelInitPanelAttack(0xA, battleObj_addr);
+    call_object_setAttack0_ai_colonelInitPanelAttack(0xA, (u32)(uintptr_t)battleObj);
 }
 
 /* ai_colonelInitPanelAttack: 0810161A-08101652 THUMB
  * inputs: r0 (attack boost), r5 (battle object), r7 (AI attack vars)
  * outputs: r2 r3 r5 r6 (left by the callees) */
 Next ai_colonelInitPanelAttack(void) {
-    init_colonel_panel_attack(R7, R5, R0);
+    init_colonel_panel_attack(G(AIAttackVars, R7), G(BattleObject, R5), R0);
     RETURN_TO_CALLER();
 }
 
@@ -77860,18 +77838,16 @@ static inline call_object_setAttack0_result_ai_initColonelAttack call_object_set
  * init flag, set the panel-choose callback, and target the opposing player.
  * Then start attack 0xC on the colonel object. The last call sets the flags
  * and r0-r2 that the caller sees. */
-static void init_colonel_attack(u32 battle_obj_addr, u32 ai_vars_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
-    AIAttackVars *ai_vars = G(AIAttackVars, ai_vars_addr);
+static void init_colonel_attack(BattleObject *battle_obj, AIAttackVars *ai_vars) {
     u32 alliance;
 
-    ai_vars->AiDifficultyTier = (u8)call_battle_getAiDifficultyTier_800FE36_ai_initColonelAttack(battle_obj_addr).r0;
+    ai_vars->AiDifficultyTier = (u8)call_battle_getAiDifficultyTier_800FE36_ai_initColonelAttack((u32)(uintptr_t)battle_obj).r0;
     ai_vars->InitFlag = 0;
 
-    call_ai_loadColonelAttackParams_ai_initColonelAttack(3, battle_obj_addr);
+    call_ai_loadColonelAttackParams_ai_initColonelAttack(3, (u32)(uintptr_t)battle_obj);
 
-    ai_vars->AttackDuration = (u16)call_sub_8101524(battle_obj_addr);
-    ai_vars->AttackBoost2 = (u8)call_ai_readColonelAttackTierByte_8101538(battle_obj_addr);
+    ai_vars->AttackDuration = (u16)call_sub_8101524((u32)(uintptr_t)battle_obj);
+    ai_vars->AttackBoost2 = (u8)call_ai_readColonelAttackTierByte_8101538((u32)(uintptr_t)battle_obj);
 
     /* The literal pool holds sub_81038FE+1 (the Thumb callback address). */
     ai_vars->PanelChooseCallback = A_sub_81038FE + 1;
@@ -77880,12 +77856,12 @@ static void init_colonel_attack(u32 battle_obj_addr, u32 ai_vars_addr) {
     alliance = battle_obj->Alliance ^ 1;
     ai_vars->TargetObjectPtr = call_battle_findPlayer_ai_initColonelAttack(alliance).r0;
 
-    call_object_setAttack0_ai_initColonelAttack(0xC, battle_obj_addr);
+    call_object_setAttack0_ai_initColonelAttack(0xC, (u32)(uintptr_t)battle_obj);
 }
 
 /* Thin adapter: r5 = battle object, r7 = AI attack vars. */
 Next ai_initColonelAttack(void) {
-    init_colonel_attack(R5, R7);
+    init_colonel_attack(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -82518,9 +82494,7 @@ static AttackResult_sub_81054D8 attack_result_sub_81054D8(u32 r1, u32 r3, u32 r5
  *                does not write r3, so on that path r3 stays this value.
  *                ASSUMPTION: verify against the original on that path.
  */
-static AttackResult_sub_81054D8 ai_choose_attack_sub_81054D8(u32 battle_obj_addr, u32 ai_state_addr, u32 arg7, u32 entry_r3) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
-    AIState *ai_state = G(AIState, ai_state_addr);
+static AttackResult_sub_81054D8 ai_choose_attack_sub_81054D8(BattleObject *battle_obj, AIState *ai_state, u32 arg7, u32 entry_r3) {
     u32 counter;
     u32 roll;
     u32 max_half;
@@ -82531,7 +82505,7 @@ static AttackResult_sub_81054D8 ai_choose_attack_sub_81054D8(u32 battle_obj_addr
     counter = ai_state->TurnCounter;
     if (counter < 2) {
         ai_state->TurnCounter = counter + 1;
-        return attack_result_sub_81054D8(call_sub_8105770(battle_obj_addr, arg7).r1, entry_r3, battle_obj_addr);
+        return attack_result_sub_81054D8(call_sub_8105770((u32)(uintptr_t)battle_obj, arg7).r1, entry_r3, (u32)(uintptr_t)battle_obj);
     }
     ai_state->TurnCounter = 0;
 
@@ -82542,11 +82516,11 @@ static AttackResult_sub_81054D8 ai_choose_attack_sub_81054D8(u32 battle_obj_addr
         roll = call_GetPositiveSignedRNG_sub_81054D8().r0 & 0xF;
         if (roll < 6) {
             call_aiAttack_initVarsAndTargetPlayer_81057F4_result init =
-                call_aiAttack_initVarsAndTargetPlayer_81057F4(battle_obj_addr, arg7);
+                call_aiAttack_initVarsAndTargetPlayer_81057F4((u32)(uintptr_t)battle_obj, arg7);
             return attack_result_sub_81054D8(init.r1, init.r3, init.r5);
         }
         call_aiAttack_startPanelScanAttack_81057C0_result scan =
-            call_aiAttack_startPanelScanAttack_81057C0(battle_obj_addr, arg7);
+            call_aiAttack_startPanelScanAttack_81057C0((u32)(uintptr_t)battle_obj, arg7);
         return attack_result_sub_81054D8(scan.r1, scan.r3, scan.r5);
     }
     ai_state->AttackCounter = 0;
@@ -82556,7 +82530,7 @@ static AttackResult_sub_81054D8 ai_choose_attack_sub_81054D8(u32 battle_obj_addr
     if (counter < 2) {
         ai_state->StepCounter = counter + 1;
         call_battle_falzarInitAttack0A_result falzar =
-            call_battle_falzarInitAttack0A(battle_obj_addr, arg7);
+            call_battle_falzarInitAttack0A((u32)(uintptr_t)battle_obj, arg7);
         return attack_result_sub_81054D8(falzar.r1, falzar.r3, falzar.r5);
     }
     ai_state->StepCounter = 0;
@@ -82570,17 +82544,17 @@ static AttackResult_sub_81054D8 ai_choose_attack_sub_81054D8(u32 battle_obj_addr
         ai_state->AggressionFlag = aggression ^ 1;
         if (aggression != 0) {
             call_battle_aiStartAttack_result start =
-                call_battle_aiStartAttack(battle_obj_addr, arg7);
+                call_battle_aiStartAttack((u32)(uintptr_t)battle_obj, arg7);
             return attack_result_sub_81054D8(start.r1, start.r3, start.r5);
         }
     }
     call_aiAttack_startTimingAttack_8105828_result timing =
-        call_aiAttack_startTimingAttack_8105828(battle_obj_addr, arg7);
+        call_aiAttack_startTimingAttack_8105828((u32)(uintptr_t)battle_obj, arg7);
     return attack_result_sub_81054D8(timing.r1, timing.r3, timing.r5);
 }
 
 Next ai_falzar_advanceTurnAndStartAttack_81054D8(void) {
-    AttackResult_sub_81054D8 result = ai_choose_attack_sub_81054D8(R5, R6, R7, R3);
+    AttackResult_sub_81054D8 result = ai_choose_attack_sub_81054D8(G(BattleObject, R5), G(AIState, R6), R7, R3);
     R1 = result.r1;
     R3 = result.r3;
     R5 = result.r5;
@@ -88445,28 +88419,26 @@ static inline call_object_setAttack0_result_ai_initAttack call_object_setAttack0
 /* ai_initAttack: set up the AI attack state for battle object `object`.
  * Writes the results into the attack-vars block at `attack_vars` (the original's r7).
  * Leaves the registers of the last callee (object_setAttack0) as they are, like the original. */
-static void ai_init_attack(u32 object_addr, u32 attack_vars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void ai_init_attack(BattleObject *object, AIAttackVars *attack_vars) {
     /* Difficulty tier, then clear the init flag */
-    u32 tier = call_battle_getAiDifficultyTier_800FE36_ai_initAttack(object_addr).r0;
+    u32 tier = call_battle_getAiDifficultyTier_800FE36_ai_initAttack((u32)(uintptr_t)object).r0;
     attack_vars->AiDifficultyTier = tier;
     attack_vars->InitFlag = 0;
 
     /* Setup call with argument 3; its result is not used here */
-    call_sub_8106CEA_ai_initAttack(3, object_addr);
+    call_sub_8106CEA_ai_initAttack(3, (u32)(uintptr_t)object);
 
     /* Packed damage for version 4, and the panel-choose callback (Thumb address) */
-    u32 packed_damage = call_aiAttack_getPackedDamageForVersion_8106D18(4, object_addr);
-    ST32(attack_vars_addr + oAIAttackVars_ScratchVar, packed_damage);
+    u32 packed_damage = call_aiAttack_getPackedDamageForVersion_8106D18(4, (u32)(uintptr_t)object);
+    ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, packed_damage);
     attack_vars->PanelChooseCallback = A_object_getRearPanelIfFlagsMatch + 1;
 
     /* Attack duration (halfword) */
-    u32 duration = call_ai_getAttackDuration(object_addr);
+    u32 duration = call_ai_getAttackDuration((u32)(uintptr_t)object);
     attack_vars->AttackDuration = duration;
 
     /* Boost and timer/cycle values come back as r0 and r1 */
-    call_sub_8106B58_result boost = call_sub_8106B58(object_addr);
+    call_sub_8106B58_result boost = call_sub_8106B58((u32)(uintptr_t)object);
     attack_vars->AttackBoost2 = boost.r0;
     attack_vars->TimerOrCycles = boost.r1;
 
@@ -88476,11 +88448,11 @@ static void ai_init_attack(u32 object_addr, u32 attack_vars_addr) {
     attack_vars->TargetObjectPtr = target;
 
     /* Attack setup with ID 0xD; flags and r0-r2 come from this callee */
-    call_object_setAttack0_ai_initAttack(0xD, object_addr);
+    call_object_setAttack0_ai_initAttack(0xD, (u32)(uintptr_t)object);
 }
 
 Next ai_initAttack(void) {
-    ai_init_attack(R5, R7);
+    ai_init_attack(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -101264,8 +101236,7 @@ static void run_beast_out_script(u32 scriptOffset, u32 handler) {
 /* Run the current step of the Beast Out AI script.
  * The script id is a byte offset into the handler table:
  *   0 -> ai_quaker_startAttackWithRandomTimer_810C1F4, 4 -> ai_initBeastOutAttack. */
-static void dispatch_beast_out_script(u32 aiState_addr) {
-    AIState *aiState = G(AIState, aiState_addr);
+static void dispatch_beast_out_script(AIState *aiState) {
     u32 scriptOffset = aiState->ScriptId;
     u32 handler = LD32(A_off_810C1EC + scriptOffset);
 
@@ -101274,7 +101245,7 @@ static void dispatch_beast_out_script(u32 aiState_addr) {
 
 /* ai_dispatchBeastOutScript(r6 = AI state); the other registers pass through to the handler */
 Next ai_dispatchBeastOutScript(void) {
-    dispatch_beast_out_script(R6);
+    dispatch_beast_out_script(G(AIState, R6));
     RETURN_TO_CALLER();
 }
 

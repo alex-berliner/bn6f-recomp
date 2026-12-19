@@ -20892,19 +20892,18 @@ Next spawn_battleObjectAttached(void) {
 }
 
 /* ── battle_clearObjectTimer24_80CBAF2 ── */
-/* Zero the 16-bit counter at offset 0x24 of a battle object. bn6f names that
+/* Zero the 16-bit timer at offset 0x24 of a battle object. bn6f names that
  * field oBattleObject_HP, but this routine uses it as the object's timer, so
  * the write goes to the same field under its bn6f name. Returns the incoming
  * value unchanged, since this routine does not modify it. */
-static u32 clear_object_counter_24(u32 battle_object_addr, u32 preserved_value) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 clear_object_counter_24(BattleObject *battle_object, u32 preserved_value) {
     battle_object->HP = 0;
     return preserved_value;
 }
 
 /* battle_clearObjectTimer24_80CBAF2(object address) -> preserved value (unchanged incoming value) */
 Next battle_clearObjectTimer24_80CBAF2(void) {
-    R5 = clear_object_counter_24(R0, R5);
+    R5 = clear_object_counter_24(G(BattleObject, R0), R5);
     RETURN_TO_CALLER();
 }
 

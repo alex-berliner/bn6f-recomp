@@ -1762,8 +1762,12 @@ Next chatbox_clearWorkBuffers_8040DDC(void) {
 /* ── chatbox_E5_nop ── */
 /* chatbox_E5_nop: 08040E90-08040E98 THUMB, bn6f chatbox.s:2529
  * Script opcode E5 is a no-op that only advances the script cursor past its
- * operand byte. Returns the opcode's operand length (2) and the advanced cursor.
+ * operand byte. Returns the opcode's operand length and the advanced cursor.
  * Flags are clobbered, so none are set. */
+enum {
+    CHATBOX_NOP_OPERAND_LENGTH = 2  /* bytes the no-op opcode consumes after itself */
+};
+
 typedef struct {
     u32 operand_length;
     u32 script_cursor;
@@ -1772,7 +1776,7 @@ typedef struct {
 static ChatboxNopResult chatbox_E5_nop_body(u32 script_cursor) {
     ChatboxNopResult result;
     result.script_cursor = script_cursor + 1;  /* skip the operand byte */
-    result.operand_length = 2;
+    result.operand_length = CHATBOX_NOP_OPERAND_LENGTH;
     return result;
 }
 
