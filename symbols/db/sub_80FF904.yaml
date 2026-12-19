@@ -3,8 +3,8 @@ address: '0x080FF904'
 kind: function
 previous_names: []
 status: probable
-summary: 'JudgeMan AI step: guards (cmp 2, cmp 5) then two GetPositiveSignedRNG & 0xF rolls; the first gates an
-  attack branch (< 0xE).'
+summary: 'Proposed name: ai_judgeMan_pickNextAttack_80FF904. JudgeMan AI step: guards (cmp 2, cmp 5) then
+  two GetPositiveSignedRNG & 0xF rolls; the first gates an attack branch (< 0xE).'
 details: 'Body: bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe / blt at body lines 17-20; a second
   roll at lines 27-29.'
 evidence:
@@ -13,6 +13,29 @@ evidence:
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80FF904:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: the two rolls above
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: sub_80FF8E4 looks up the current AI script step and calls this function for script 0, so it
+    is the JudgeMan step routine.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF904|ai_judgeMan_pickNextAttack_80FF904'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: The function keeps a turn counter and an attack counter. When the attack counter reaches 5 it
+    flips the aggression flag and resets. Otherwise it rolls GetPositiveSignedRNG & 0xF to choose between
+    attack branches, and each branch stores difficulty tier, attack parameters and the target found by
+    battle_findPlayer before calling object_setAttack0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: The difficulty lookup and parameter loading calls match the pattern of other enemy attack pickers
+    in this project.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

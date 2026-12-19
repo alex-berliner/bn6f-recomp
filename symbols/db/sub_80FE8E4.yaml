@@ -3,8 +3,9 @@ address: '0x080FE8E4'
 kind: function
 previous_names: []
 status: probable
-summary: 'CircusMan AI step: two GetPositiveSignedRNG & 0xF rolls; the first gates an early branch (< 0xE, i.e.
-  almost always taken), the second a further branch (< 1?).'
+summary: 'Proposed name: aiCircusMan_advanceAttackSequence_80FE8E4. CircusMan AI step: two GetPositiveSignedRNG
+  & 0xF rolls; the first gates an early branch (< 0xE, i.e. almost always taken), the second a further
+  branch (< 1?).'
 details: 'Body: cmp r0,#5 guard, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe / bge, then a second
   GetPositiveSignedRNG & mask at body lines 27-29.'
 evidence:
@@ -13,6 +14,22 @@ evidence:
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80FE8E4:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: the two rolls above (body lines 6-9 and 27-29)
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller sub_80FE8C4 dispatches to this routine as the per-character AI step for the CircusMan
+    script state, and the existing summary also calls it a CircusMan AI step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE8E4|aiCircusMan_advanceAttackSequence_80FE8E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: 'It rolls GetPositiveSignedRNG & 0xF to increment the AttackCounter or StepCounter, toggles
+    bit 0 of ExtraVars words at offsets 0x10, 0xC and 8, and then calls one of three setup routines: ai_circusmanInitAttackState
+    when the attack counter reaches 5, sub_80FEB64 when a step is pending, or ai_circusManAttackInit otherwise.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

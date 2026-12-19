@@ -3,7 +3,8 @@ address: '0x080F7690'
 kind: function
 previous_names: []
 status: probable
-summary: 'SpoutMan AI step: GetPositiveSignedRNG & 0xF < 0xC gates the attack (a second roll follows).'
+summary: 'Proposed name: aiSpoutMan_chooseTurnAction_80F7690. SpoutMan AI step: GetPositiveSignedRNG &
+  0xF < 0xC gates the attack (a second roll follows).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -11,6 +12,28 @@ evidence:
   reproduce: awk 'index($0,"sub_80F7690:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: 'loc_80F76A4: bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xc; second roll at body line
     22'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller sub_80F7670 is a jump-table dispatcher that runs the matching SpoutMan AI step, so
+    this function is one of those steps and decides the turn's action.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7690|aiSpoutMan_chooseTurnAction_80F7690'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: The function increments TurnCounter on RNG rolls below 0xC and resets it at 4. It then either
+    calls ai_initSpoutManAttack and sets AttackCounter to 1, or calls battle_checkAlliancePanelPair and
+    sub_80F78C4 to continue the attack and clear AttackCounter.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: A second RNG roll chooses between ai_spoutmanInitAttack (roll below 8) and sub_80F7856 (roll
+    8 or higher), which the neighbouring names describe as starting attack variants.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

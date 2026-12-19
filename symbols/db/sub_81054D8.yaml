@@ -3,7 +3,8 @@ address: '0x081054D8'
 kind: function
 previous_names: []
 status: probable
-summary: 'Falzar AI step: state byte at AIState+5, then GetPositiveSignedRNG & 0xF < 6 gates the attack.'
+summary: 'Proposed name: ai_falzar_advanceTurnAndStartAttack_81054D8. Falzar AI step: state byte at AIState+5,
+  then GetPositiveSignedRNG & 0xF < 6 gates the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -18,6 +19,28 @@ evidence:
     Falzar fights and the 6000-frame first try (8 custom screens, HP 999 -> 659) do not.'
   reproduce: 'python3 -c "import json,glob; print([p for p in glob.glob(''build/intervene/exec-maps-spare/*.json'') if str(0x08105524) in json.load(open(p))[''first'']])"'
   result: '[''build/intervene/exec-maps-spare/scn_hp_r11_falzar.json'']'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: sub_81054B8 dispatches to this function by script state for the Falzar AI, so it is the Falzar
+    step handler.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81054D8|ai_falzar_advanceTurnAndStartAttack_81054D8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: It increments TurnCounter, AttackCounter and StepCounter with resets at 2. It compares MaxHP
+    divided by 2 with the current HP and flips AggressionFlag when HP is at or below that level.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: After the counters, it either calls battle_aiStartAttack, or rolls a random value against 6
+    to choose between aiAttack_initVarsAndTargetPlayer_81057F4 and aiAttack_startPanelScanAttack_81057C0,
+    or calls battle_falzarInitAttack0A. Each path ends in a different attack starter.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

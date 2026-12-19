@@ -3,8 +3,8 @@ address: '0x080FBA24'
 kind: function
 previous_names: []
 status: probable
-summary: 'ProtoMan AI step: guard, then GetPositiveSignedRNG & 0xF < 0xC gates the attack (a second roll follows
-  later in the body).'
+summary: 'Proposed name: ai_protoManChooseNextAttack_80FBA24. ProtoMan AI step: guard, then GetPositiveSignedRNG
+  & 0xF < 0xC gates the attack (a second roll follows later in the body).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -12,6 +12,33 @@ evidence:
   reproduce: awk 'index($0,"sub_80FBA24:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bge loc_80FBA5A, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xc; second roll at body
     line 39
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: battle_aiDispatchScriptHandler calls this as the per-frame AI script handler for the boss, so
+    it is a decision step run each turn.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBA24|ai_protoManChooseNextAttack_80FBA24'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Every branch ends in one of the ProtoMan attack starters (ai_startPanelChooseAttack, ai_initProtoManAttack0A,
+    ai_protoManInitAttack, ai_startProtoAttack3), so the function selects which attack to start.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: It counts TurnCounter up to 4, then AttackCounter up to 2, then StepCounter, and uses GetPositiveSignedRNG
+    & 0xF compared with 0xC to decide whether to advance the step counter.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: At the end it compares half of MaxHP with HP and, if HP is at or below half, writes script id
+    8 and resets the turn counter and sub state.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

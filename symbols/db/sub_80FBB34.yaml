@@ -3,7 +3,8 @@ address: '0x080FBB34'
 kind: function
 previous_names: []
 status: probable
-summary: 'ProtoMan AI step: GetPositiveSignedRNG & 0xF < 0xC gates the branch (a second roll follows).'
+summary: 'Proposed name: ai_protoManChooseAggressiveAttack_80FBB34. ProtoMan AI step: GetPositiveSignedRNG
+  & 0xF < 0xC gates the branch (a second roll follows).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -11,6 +12,33 @@ evidence:
   reproduce: awk 'index($0,"sub_80FBB34:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bge loc_80FBB78, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xc; second roll at body
     line 55
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: battle_aiDispatchScriptHandler dispatches this per frame as a boss AI script handler, the same
+    role as sub_80FBA24.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBB34|ai_protoManChooseAggressiveAttack_80FBB34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: It ends by calling the same ProtoMan attack starters as sub_80FBA24, plus ai_initProtoManPanelAttack,
+    which is an extra attack path only this variant reaches.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: When TurnCounter is below 3 it advances the aggression flag and makes an RNG roll; once the
+    flag reaches 4 it resets it and calls ai_initProtoManPanelAttack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: The HP check compares half of MaxHP with HP and, when HP is at or below half, sets script id
+    0x10 instead of 8.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

@@ -3,7 +3,8 @@ address: '0x080F9000'
 kind: function
 previous_names: []
 status: probable
-summary: 'TenguMan AI step: GetPositiveSignedRNG & 0xF < 0xE gates the branch (a second roll follows).'
+summary: 'Proposed name: ai_tenguChooseTurnAction_80F9000. TenguMan AI step: GetPositiveSignedRNG & 0xF
+  < 0xE gates the branch (a second roll follows).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -11,6 +12,27 @@ evidence:
   reproduce: awk 'index($0,"sub_80F9000:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bge loc_80F9052, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe; second roll at body
     line 55
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller ai_tenguRunScriptStateStep_80F8FE0 reads the script state and calls the matching
+    TenguMan state handler, so this function is the turn chooser behind that state.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9000|ai_tenguChooseTurnAction_80F9000'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: It compares MaxHP/2 with HP to select thresholds (5 or 3 for turns, 7 or 4 for attacks). It
+    then branches to ai_tenguStartPanelAttack, ai_tenguInitAttack, sub_80F91A2, or ai_tenguSetupAttackAndTarget_80F91F6.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: It uses the StepCounter and an RNG roll below 0xE to advance counters, and it resets the TurnCounter
+    and AttackCounter when the limits are reached.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

@@ -3,8 +3,8 @@ address: '0x080FDE04'
 kind: function
 previous_names: []
 status: probable
-summary: 'DiveMan AI step: guards on the state byte (cmp 2, cmp 3), then rolls GetPositiveSignedRNG & 0xF < 6 to
-  attack.'
+summary: 'Proposed name: aiDiveMan_advanceTurnAndPickAttack_80FDE04. DiveMan AI step: guards on the state
+  byte (cmp 2, cmp 3), then rolls GetPositiveSignedRNG & 0xF < 6 to attack.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -12,6 +12,28 @@ evidence:
   reproduce: awk 'index($0,"sub_80FDE04:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: cmp r0,#2 / cmp r0,#3 guards, then bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#6 / blt
     at the cited lines
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller sub_80FDDE4 dispatches to this routine as the per-character AI step for the DiveMan
+    script state, and the existing summary also names it a DiveMan step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDE04|aiDiveMan_advanceTurnAndPickAttack_80FDE04'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: When the turn counter is below 2 it installs a panel-choose callback, targets the opposing player
+    with battle_findPlayer and starts attack 9. Otherwise it resets the turn counter, rolls GetPositiveSignedRNG
+    & 0xF against 6 to pick attack 0xC or 0xA, or starts attack 0xB once the attack counter reaches 3.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: Each branch fills the AIAttackVars fields (difficulty tier, duration, boost) through the difficulty
+    helper routines before calling object_setAttack0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related: []

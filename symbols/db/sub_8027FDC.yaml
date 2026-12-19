@@ -2,8 +2,8 @@ name: sub_8027FDC
 address: '0x08027FDC'
 kind: function
 status: hypothesis
-summary: Per-frame update for the chip-select screen's "currently selected/active" chip pointer (state[3]), using
-  a small id-indexed lookup table.
+summary: 'Proposed name: battle_replaceSpecialChipSlotWithRegular_8027FDC. Per-frame update for the chip-select
+  screen''s "currently selected/active" chip pointer (state[3]), using a small id-indexed lookup table.'
 interface: 'void sub_8027FDC(void);
 
   // inputs:  r6 = chip id (0..0xB), r7 -> state struct (u8[?])
@@ -73,6 +73,21 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-114623 (spare)
   reproduce: ./wf intervene --function sub_8027FDC --intervention return:0 --route story7 --frames 120
   result: 'return:0: display_io@1185 x1248, sound_io@1185 x208'
+- method: assembly-reading
+  date: '2026-12-18'
+  detail: Only active chip entries with ID 0xA or 0xB trigger a search for a regular chip slot. The result
+    is stored in selection byte 3, with 0xFF used when the result matches the search slot.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-18'
+  detail: battle_initActiveChipEntries calls this during chip selection initialization. battle_findFirstRegularChipSlot
+    supplies the replacement slot.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027FDC|battle_replaceSpecialChipSlotWithRegular_8027FDC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c
