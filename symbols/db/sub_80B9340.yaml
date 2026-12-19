@@ -2,9 +2,9 @@ name: sub_80B9340
 address: '0x080B9340'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_playWaitAnimThenAdvance_80B9340. Starts wait animation 3 and sound
-  0x94 on the first frame with a 3-frame timer, then counts the timer down and moves the object to action
-  4 when it runs out.'
+summary: 'Proposed name: battleObject_playWaitAnimThenAdvance_80B9340. Starts wait animation 3 and sound 0x94 on
+  the first frame with a 3-frame timer, then counts the timer down and moves the object to action 4 when it runs
+  out.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -32,24 +32,23 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When CurPhase is 0, the assembly sets CurPhase to 4, CurAnim to 3, calls PlaySoundEffect with
-    0x94, ORs the visible bit into Flags and stores 3 in TimerAndTimer2. This matches the first-frame
-    branch of the C.
+  detail: When CurPhase is 0, the assembly sets CurPhase to 4, CurAnim to 3, calls PlaySoundEffect with 0x94, ORs
+    the visible bit into Flags and stores 3 in TimerAndTimer2. This matches the first-frame branch of the C.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9340' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On later frames the assembly decrements Timer and returns while it stays above zero. Once it
-    reaches zero, it sets CurAction to 4 and clears CurPhaseAndPhaseInitialized, so the object moves to
-    the next action as the summary says.
+  detail: On later frames the assembly decrements Timer and returns while it stays above zero. Once it reaches zero,
+    it sets CurAction to 4 and clears CurPhaseAndPhaseInitialized, so the object moves to the next action as the
+    summary says.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The sound is passed in r2 in the C, but the assembly only sets r0 explicitly. This is a small
-    detail and does not change the meaning.
+  detail: The sound is passed in r2 in the C, but the assembly only sets r0 explicitly. This is a small detail and
+    does not change the meaning.
   refs:
   - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
@@ -66,3 +65,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

@@ -1,0 +1,68 @@
+name: aiAttack_dispatchStepByHitElement_8113840
+address: '0x08113840'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8113840. Reads the attack''s HitElement byte
+  and calls the step handler at that index in the jump table off_8113854, then restores r6 and r7.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a 10-entry table of Thumb
+    handler pointers, and calls the selected entry with a blx-style call, so it is a plain jump dispatcher.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_setVelocityTowardTargetPanel is listed as a caller and sets up the move toward a target
+    panel, which fits a per-step attack dispatcher that runs while the object travels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113840|aiAttack_dispatchStepByHitElement_8113840'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Every callee in the table is an AI attack step (set hit element, windup tick, sweep tick, hit
+    target, flight to panel, step update, attack sequence, move and start attack, exit after delay), which
+    matches the dispatch role.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads HitElement with ldrb from r7, loads the table entry with ldr r1, [r1,r0],
+    and calls it with mov lr, pc / bx r1. The index is the raw byte, not scaled by 4.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113840' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table entries are step handlers such as ai_windupTimerTick, ai_sweepTimerTick, ai_attackHitTarget
+    and battle_aiAttackStepUpdate, which supports a dispatch-by-element step name.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C divides element by sizeof(*off_8113854), which is element / 4. That contradicts
+    the assembly and the C's own comment. The C is wrong on this detail, but the dispatch meaning still
+    holds.
+  refs:
+  - cport/src/game/asm32.c
+open_questions:
+- The exact game-level meaning of each table index is not shown, and the caller's full role is only summarized.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_8113840 -> aiAttack_dispatchStepByHitElement_8113840
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8113840

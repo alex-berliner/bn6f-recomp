@@ -2,8 +2,8 @@ name: reqBBS_static_813EC6C
 address: '0x0813EC6C'
 kind: function
 status: probable
-summary: Moves the BBS screen into state 0x18, writes the toolkit's screen-state bytes, plays the select
-  sound, queues the header text, and clears the header's cursor and scroll fields.
+summary: Moves the BBS screen into state 0x18, writes the toolkit's screen-state bytes, plays the select sound,
+  queues the header text, and clears the header's cursor and scroll fields.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -21,34 +21,33 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly starts with a store of 0x18 to the byte at r5, which matches the claim that the
-    menu moves into state 0x18.
+  detail: The assembly starts with a store of 0x18 to the byte at r5, which matches the claim that the menu moves
+    into state 0x18.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_static_813EC6C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Six bytes are written through the toolkit pointer at offsets 9, 0xa, 3, 2, 7 and 6, which matches
-    the claim that it sets up the toolkit object.
+  detail: Six bytes are written through the toolkit pointer at offsets 9, 0xa, 3, 2, 7 and 6, which matches the
+    claim that it sets up the toolkit object.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: PlaySoundEffect is called with SOUND_SELECT_67, and that callee is confirmed, so the select
-    sound is supported.
+  detail: PlaySoundEffect is called with SOUND_SELECT_67, and that callee is confirmed, so the select sound is supported.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: reqBBS_drawHeaderText is called with r5 after the sub_3005EBA hop, which matches the header
-    redraw. The callee is only probable.
+  detail: reqBBS_drawHeaderText is called with r5 after the sub_3005EBA hop, which matches the header redraw. The
+    callee is only probable.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The header pointer at the end has offsets 0, 4 and 6 cleared. The existing summary leaves this
-    out, so it is worth adding.
+  detail: The header pointer at the end has offsets 0, 4 and 6 cleared. The existing summary leaves this out, so
+    it is worth adding.
   refs:
   - cport/src/game/reqBBS.c
 open_questions:
@@ -64,3 +63,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

@@ -447,7 +447,7 @@ static inline void call_sub_80842D8(u32 object) {
 
 typedef struct { u32 r2, r4, r7; } call_sub_8084180_result;
 void pick_bbs_choice(u32 state);
-/* register form: generated wrapper: sub_8084180 runs its typed function pick_bbs_choice directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: ow_pickNonRepeatingRandomChoice_8084180 runs its typed function pick_bbs_choice directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8084180_result call_sub_8084180(u32 r5) {
     R5 = r5;
     pick_bbs_choice(R5);
@@ -461,12 +461,12 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
 }
 
 typedef struct { u32 r2, r3, r4, r5, r8, r9, r10, r11, r12; } call_sub_8083F80_result;
-/* register form: generated wrapper: sub_8083F80 has no typed C interface yet */
+/* register form: generated wrapper: chatbox_tickRunnerSetupAndCallback_8083F80 has no typed C interface yet */
 static inline call_sub_8083F80_result call_sub_8083F80(u32 r0, u32 r5, u32 r7) {
     R0 = r0;
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_8083F80);
+    GUEST_CALL(chatbox_tickRunnerSetupAndCallback_8083F80);
     return (call_sub_8083F80_result){ R2, R3, R4, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -777,7 +777,7 @@ Next cutscene_resetScenarioStateAndFlags_8083F34(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8083F80 ── */
+/* ── chatbox_tickRunnerSetupAndCallback_8083F80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 scratchA, scratchB, scratchC, scratchD; } call_Initialize_eStruct200a6a0_result;
 /* register form: generated wrapper: Initialize_eStruct200a6a0 has no typed C interface yet */
@@ -821,8 +821,8 @@ static u32 update_chatbox_runner(s32 counter, u8 *state, u32 callbackArg) {
     return callbackArg;
 }
 
-/* sub_8083F80(r0 = counter, r5 = state object, r7 = passed to the callback) -> r7 */
-Next sub_8083F80(void) {
+/* chatbox_tickRunnerSetupAndCallback_8083F80(r0 = counter, r5 = state object, r7 = passed to the callback) -> r7 */
+Next chatbox_tickRunnerSetupAndCallback_8083F80(void) {
     u32 savedR4 = R4, savedR6 = R6;  /* the calls load these; the caller keeps them */
     R7 = update_chatbox_runner((s32)R0, G(u8, R5), R7);
     R4 = savedR4;
@@ -1125,7 +1125,7 @@ Next struct_copy_8084120(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8084180 ── */
+/* ── ow_pickNonRepeatingRandomChoice_8084180 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 lookup_object_table_byte(u32 object);
 /* generated wrapper: sub_80841B0 calls its typed function lookup_object_table_byte directly (C values, no guest registers) */
@@ -1175,8 +1175,8 @@ void pick_bbs_choice(u32 state) {
         ST8(state + 5, 1);
 }
 
-/* sub_8084180(r5 = state); r2 and r7 are left as the callees set them */
-Next sub_8084180(void) {
+/* ow_pickNonRepeatingRandomChoice_8084180(r5 = state); r2 and r7 are left as the callees set them */
+Next ow_pickNonRepeatingRandomChoice_8084180(void) {
     pick_bbs_choice(R5);
     RETURN_TO_CALLER();
 }

@@ -2304,7 +2304,7 @@ Next sub_811E600(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811E61C ── */
+/* ── battleObject_dispatchSpriteInitByMode_811E61C ── */
 /* Table of sprite-init handlers, indexed by byte offset (not scaled) from the table base. */
 #define SPRITE_HANDLER_TABLE A_off_811E630
 
@@ -2328,9 +2328,9 @@ static void run_object_handler(u32 object) {
     call_handler_entry(target, index, object);
 }
 
-/* sub_811E61C: r5 = object -> returns after running its handler.
+/* battleObject_dispatchSpriteInitByMode_811E61C: r5 = object -> returns after running its handler.
  * Only the handler's own outputs (r2 r3 r5 r11) remain; r10 stays A_eToolkit. */
-Next sub_811E61C(void) {
+Next battleObject_dispatchSpriteInitByMode_811E61C(void) {
     run_object_handler(R5);
     RETURN_TO_CALLER();
 }

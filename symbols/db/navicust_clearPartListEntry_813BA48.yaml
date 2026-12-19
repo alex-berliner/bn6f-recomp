@@ -1,0 +1,66 @@
+name: navicust_clearPartListEntry_813BA48
+address: '0x0813BA48'
+kind: function
+status: probable
+summary: 'Proposed name: navicust_clearPartListEntry_813BA48. Clears one 8-byte entry of the toolkit''s
+  part table: zeroes the halfword at +0 and the bytes at +3 to +6, leaving +1 and +2 alone.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function scales its index argument by 8, adds it to the oToolkit_Unk2004190_Ptr base, then
+    writes zero to a halfword at +0 and to bytes at +3 through +6. This is a per-entry clear of a fixed-size
+    record.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: navicust_loadSelectedPartInfo rebuilds the parts list after reading a part cell, and submenu_updateScroll
+    rebuilds the chip/item list while refreshing the scroll window. Both are list-rebuild paths that would
+    need to clear stale entries first.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BA48|navicust_clearPartListEntry_813BA48'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads the table pointer from the toolkit, multiplies the slot index by 8, adds
+    it to the table, then stores zero with strh at offset 0 and strb at offsets 3, 4, 5 and 6. The C matches
+    these offsets exactly.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BA48' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller navicust_loadSelectedPartInfo (probable) rebuilds the parts list right after looking
+    up a part, which fits clearing an entry before a rebuild.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller submenu_updateScroll (confirmed) rebuilds a chip and item list, so this routine may
+    also serve submenu lists. The name still fits the part list entries that the navicust callers use.
+  refs:
+  - cport/src/game/asm37_0.c
+open_questions:
+- The exact meaning of each field in the 8-byte record is not known, and the index source inside the callers
+  is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_813BA48 -> navicust_clearPartListEntry_813BA48
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_813BA48

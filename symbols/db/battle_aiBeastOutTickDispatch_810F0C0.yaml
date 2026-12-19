@@ -1,0 +1,63 @@
+name: battle_aiBeastOutTickDispatch_810F0C0
+address: '0x0810F0C0'
+kind: function
+status: probable
+summary: 'Proposed name: battle_aiBeastOutTickDispatch_810F0C0. Dispatches the AI state''s current script
+  id through a handler table and runs the Beast-Out AI tick for the only entry, battle_aiBeastOutTick_810F0D8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads oAIState_ScriptId, indexes a pointer table with it, and calls the entry through mov lr,
+    pc / bx r1. The only table entry is battle_aiBeastOutTick_810F0D8, so this is a thin script-id dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller aiAttack_pickRandomStepOffset_810EF40 is an AI step routine that hands control to
+    this dispatcher. The callee's description is a Beast-Out tick that advances the turn counter and queues
+    attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F0C0|battle_aiBeastOutTickDispatch_810F0C0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads ScriptId from the AI state in r6, uses it as a byte offset into the table
+    at off_810F0D4, and calls the handler address with mov lr, pc and bx r1.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F0C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table holds one word, battle_aiBeastOutTick_810F0D8+1, so the only handler is the Beast-Out
+    tick. The C comment says the same.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller aiAttack_pickRandomStepOffset_810EF40 is a probable AI step, which fits a dispatcher
+    that runs the current AI script each frame.
+  refs:
+  - cport/src/game/asm32.c
+open_questions:
+- Why the table has only one entry, and whether other script ids were intended to reach other handlers.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_810F0C0 -> battle_aiBeastOutTickDispatch_810F0C0
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_810F0C0

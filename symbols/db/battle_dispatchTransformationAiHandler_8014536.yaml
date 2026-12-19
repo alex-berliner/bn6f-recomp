@@ -1,0 +1,87 @@
+name: battle_dispatchTransformationAiHandler_8014536
+address: '0x08014536'
+kind: function
+status: probable
+summary: 'Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat byte 0x2C (the
+  transformation stat) for the battle object''s side, then jumps to the matching AI handler from a 25-entry
+  jump table.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 07c94114; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8014536(' -- cport/src/game
+  result: 07c94114
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller, battle_beginTurnOpenSetup, is turn start setup code. The handlers in the table
+    include status and flag setters such as battle_clearObjectStatusUnlessPhase1, SetObjectAirshoeFlag
+    and SetObjectSuperArmorFlag.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014536|battle_dispatchTransformationAiHandler_8014536'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads stat byte 0x2C, shifts it by 2, and calls the handler stored at JumpTable8014550
+    through a register call. The jump table note says it is indexed by the NaviStats Transformation value.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11090; null deterministic):
+    return:0: display_io@11097 x360, sound_io@11097 x60; return:1: display_io@11097 x360, sound_io@11097
+    x60; skip: display_io@11092 x552, sound_io@11092 x92. Screenshots: no screenshots Verdict hypothesis:
+    Only display_io and sound_io register anchors differ, with no screen change, so the packet says nothing
+    about the navi-stat AI dispatch.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_8014536 --intervention skip --route scn_battles1_virus --frames
+    120
+  result: 'skip: display_io@11092 x552, sound_io@11092 x92'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly sets r1 to 0x2C and calls the confirmed stat getter, then scales the result by
+    4, loads the handler address from JumpTable8014550, and calls it with bx r0. This is a plain indexed
+    dispatch.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014536' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The jump table has 25 word entries, matching the stated count. Its entries include airshoe and
+    super armor setters, which fits a per-form AI dispatch. The Transformation label comes from a probable
+    symbol note, so it is supported but not confirmed.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/asm00_2_8012BA2.c
+open_questions:
+- The note on JumpTable8014550 says the index is Transformation, but this context does not confirm that
+  stat byte 0x2C holds that value. The local variable name in the decompiled code calls it alliance, which
+  conflicts with this.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_8014536 -> battle_dispatchTransformationAiHandler_8014536
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8014536

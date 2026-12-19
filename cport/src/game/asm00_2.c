@@ -6518,7 +6518,7 @@ Next dispatchMode_8011268(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8011312 ── */
+/* ── battle_spawnObj56Param105_8011312 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 result, value1, value2, value3, value4, value5, value6, value7; bool z, n, c, v; } call_sub_8011344_result;
 /* register form: generated wrapper: battle_spawnObj56StoreRelatedObject2 has no typed C interface yet */
@@ -6544,9 +6544,9 @@ static void tail_call_sub_8011344(u32 arg_first, u32 arg_second, u32 arg_third, 
     call_sub_8011344(OBJ56_SPAWN_PARAM, arg_first, arg_second, arg_third, arg_fourth);
 }
 
-/* sub_8011312: trampoline to the object-56 spawn with the spawn parameter above.
+/* battle_spawnObj56Param105_8011312: trampoline to the object-56 spawn with the spawn parameter above.
  * All outputs (result registers, flags and the return address) come from the spawn. */
-Next sub_8011312(void)
+Next battle_spawnObj56Param105_8011312(void)
 {
     tail_call_sub_8011344(R1, R2, R3, R5);
     RETURN_TO_CALLER();

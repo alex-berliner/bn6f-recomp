@@ -3361,7 +3361,7 @@ Next battle_petNaviDisplayGetEntryAddr_81278D8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8127990 ── */
+/* ── pet_markSubmenuPendingOnReturn_8127990 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4; } call_pet_prepareMenuOnReturn_811F6C0_result;
 /* register form: generated wrapper: pet_prepareMenuOnReturn_811F6C0 has no typed C interface yet */
@@ -3378,8 +3378,8 @@ void flag_submenu_after_pet_prepare(void) {
         ST8(A_sSubmenu + 0xD, 1);
 }
 
-/* sub_8127990(r10) -> r2 (r2 is left as the callee set it) */
-Next sub_8127990(void) {
+/* pet_markSubmenuPendingOnReturn_8127990(r10) -> r2 (r2 is left as the callee set it) */
+Next pet_markSubmenuPendingOnReturn_8127990(void) {
     flag_submenu_after_pet_prepare();
     RETURN_TO_CALLER();
 }
@@ -4023,9 +4023,9 @@ static inline call_battleObject_animateAndQueueOam_result call_battleObject_anim
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_812848C_result;
-/* register form: generated wrapper: sub_812848C has no typed C interface yet */
+/* register form: generated wrapper: email_drawSortMenuTiles_812848C has no typed C interface yet */
 static inline call_sub_812848C_result call_sub_812848C(void) {
-    GUEST_CALL(sub_812848C);
+    GUEST_CALL(email_drawSortMenuTiles_812848C);
     return (call_sub_812848C_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -5243,7 +5243,7 @@ Next battle_buildArenaObjectList_81283A0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812848C ── */
+/* ── email_drawSortMenuTiles_812848C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
     u32 first_result, second_result, third_result, fourth_result;
@@ -5281,7 +5281,7 @@ static void draw_tile_block_2028590(void) {
                                          SORT_MENU_BLOCK_HEIGHT);
 }
 
-Next sub_812848C(void) {
+Next email_drawSortMenuTiles_812848C(void) {
     /* r4 and r5 carry the block size into the copy; the caller's values are kept.
      * The other outputs and the flags are left as CopyBackgroundTiles set them. */
     u32 saved_r4 = R4;
@@ -5292,7 +5292,7 @@ Next sub_812848C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81284A4 ── */
+/* ── gameState_resetModeSevenPhaseFour_81284A4 ── */
 /* Writes two state bytes at 0x2000FE0 (7) and 0x2000FE1 (4).
  * Only memory is written; no registers are returned. */
 static void store_state_byte_pair(void) {
@@ -5300,8 +5300,8 @@ static void store_state_byte_pair(void) {
     ST8(A_byte_2000FE1, 4);
 }
 
-/* sub_81284A4(lr) -> no outputs (r0/r1 are clobbered, so their final values don't matter) */
-Next sub_81284A4(void) {
+/* gameState_resetModeSevenPhaseFour_81284A4(lr) -> no outputs (r0/r1 are clobbered, so their final values don't matter) */
+Next gameState_resetModeSevenPhaseFour_81284A4(void) {
     store_state_byte_pair();
     RETURN_TO_CALLER();
 }
@@ -7261,7 +7261,7 @@ Next sub_81290A4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8129104 ── */
+/* ── eventScene_fill3x3TileGrid_8129104 ── */
 /* Grid layout inside the object: 3 rows of 3 halfword cells.
  * Row stride is 0x1E bytes; the first cell is at object + 0x16 + 0x1C2.
  * The original pops r5 back from the stack on return, so R5 is left unchanged
@@ -7284,8 +7284,8 @@ static void fill_object_grid(u32 object, u16 value) {
     }
 }
 
-/* sub_8129104(r0 = object, r1 = value). Leaves r0 and r4-r7 unchanged. */
-Next sub_8129104(void) {
+/* eventScene_fill3x3TileGrid_8129104(r0 = object, r1 = value). Leaves r0 and r4-r7 unchanged. */
+Next eventScene_fill3x3TileGrid_8129104(void) {
     fill_object_grid(R0, (u16)R1);
     RETURN_TO_CALLER();
 }
@@ -8273,7 +8273,7 @@ static inline call_eStruct200BC30_getJumpOffset00_result_menu_runScreens3Step_81
 }
 
 u32 load_status_byte(void);
-/* generated wrapper: sub_8049D42 calls its typed function load_status_byte directly (C values, no guest registers) */
+/* generated wrapper: chatbox_readStateFlagByte_8049D42 calls its typed function load_status_byte directly (C values, no guest registers) */
 static inline bool call_sub_8049D42(void) {
     u32 result = load_status_byte();
     return result == 0;
@@ -10360,7 +10360,7 @@ Next battleObject_stepChipAnimAndReset_8129D58(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8129EE4 ── */
+/* ── menu_screens3TickSpritesAndFade_8129EE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_drawIfFlagSet_812B504_result_sub_8129EE4;
 /* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
@@ -10416,8 +10416,8 @@ static u32 update_scene_until_fade_done(u32 state) {
     return 0;
 }
 
-/* sub_8129EE4(r5 = state object) */
-Next sub_8129EE4(void) {
+/* menu_screens3TickSpritesAndFade_8129EE4(r5 = state object) */
+Next menu_screens3TickSpritesAndFade_8129EE4(void) {
     R0 = update_scene_until_fade_done(R5);
     SET_FLAGS_NZ(0);    /* Z is set on both paths; C and V stay from the fade check */
     RETURN_TO_CALLER();

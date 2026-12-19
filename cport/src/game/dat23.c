@@ -181,19 +181,19 @@ static inline call_battle_getShiftedEnemyTableByte_81420B0_result call_battle_ge
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5; } call_sub_8089F70_result;
-/* register form: generated wrapper: sub_8089F70 has no typed C interface yet */
+/* register form: generated wrapper: cutscene_spinPlayerAroundCenterStep_8089F70 has no typed C interface yet */
 static inline call_sub_8089F70_result call_sub_8089F70(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_8089F70);
+    GUEST_CALL(cutscene_spinPlayerAroundCenterStep_8089F70);
     return (call_sub_8089F70_result){ R0, R2, R3, R4, R5 };
 }
 
-/* Run one step of the sequence: call sub_8089F70, count the step, and once its
+/* Run one step of the sequence: call cutscene_spinPlayerAroundCenterStep_8089F70, count the step, and once its
  * result reaches the value from the shifted enemy table, move the state on to 2.
  * Returns the new step count. */
 static u32 step_until_enemy_table_value(void) {
-    /* The table lookup also hands back the r5/r7 context that sub_8089F70 works on. */
+    /* The table lookup also hands back the r5/r7 context that cutscene_spinPlayerAroundCenterStep_8089F70 works on. */
     call_battle_getShiftedEnemyTableByte_81420B0_result lookup =
         call_battle_getShiftedEnemyTableByte_81420B0();
     u32 target = lookup.r0;
@@ -210,7 +210,7 @@ static u32 step_until_enemy_table_value(void) {
     return step_count;
 }
 
-/* cutscene_stepPlayerSpinUntilTarget_8089F40() -> r0 = 1, r1 = step count; r2 and r3 are as sub_8089F70 leaves them */
+/* cutscene_stepPlayerSpinUntilTarget_8089F40() -> r0 = 1, r1 = step count; r2 and r3 are as cutscene_spinPlayerAroundCenterStep_8089F70 leaves them */
 Next cutscene_stepPlayerSpinUntilTarget_8089F40(void) {
     R1 = step_until_enemy_table_value();
     R0 = 1;
@@ -249,7 +249,7 @@ Next cutscene_setWarpTriggerFromEntry_8089F5E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8089F70 ── */
+/* ── cutscene_spinPlayerAroundCenterStep_8089F70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_ReadOWPlayerObjectCoords_result_sub_8089F70;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -323,8 +323,8 @@ static u32 spin_player_around_center(u32 spin, u32 center) {
     return z;
 }
 
-/* sub_8089F70(r5 = spin state, r7 = center point) -> r0 = new player Z */
-Next sub_8089F70(void) {
+/* cutscene_spinPlayerAroundCenterStep_8089F70(r5 = spin state, r7 = center point) -> r0 = new player Z */
+Next cutscene_spinPlayerAroundCenterStep_8089F70(void) {
     R0 = spin_player_around_center(R5, R7);
     RETURN_TO_CALLER();
 }

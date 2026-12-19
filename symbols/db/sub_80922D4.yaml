@@ -2,8 +2,8 @@ name: sub_80922D4
 address: '0x080922D4'
 kind: function
 status: probable
-summary: 'Proposed name: pet_recordCurNaviToWork_80922D4. Stores the navi currently selected on the PET
-  into byte 4 of the caller''s work area and returns 0 with the Z flag set.'
+summary: 'Proposed name: pet_recordCurNaviToWork_80922D4. Stores the navi currently selected on the PET into byte
+  4 of the caller''s work area and returns 0 with the Z flag set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -35,16 +35,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat25.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The assembly calls GetCurPETNavi, then does strb r0, [r5, #4], and finally sets r0 to 0, which
-    matches the C record_cur_pet_navi.'
+  detail: 'The assembly calls GetCurPETNavi, then does strb r0, [r5, #4], and finally sets r0 to 0, which matches
+    the C record_cur_pet_navi.'
   refs:
   - cport/src/game/dat25.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80922D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: GetCurPETNavi is confirmed to return the navi on the PET, so the stored value is the current
-    PET navi.
+  detail: GetCurPETNavi is confirmed to return the navi on the PET, so the stored value is the current PET navi.
   refs:
   - cport/src/game/dat25.c
 open_questions:
@@ -60,3 +59,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

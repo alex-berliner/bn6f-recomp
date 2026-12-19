@@ -1,0 +1,181 @@
+name: gameState_resetModeSevenPhaseFour_81284A4
+address: '0x081284A4'
+kind: function
+status: probable
+summary: 'Proposed name: gameState_resetModeSevenPhaseFour_81284A4. Writes the byte pair 7 and 4 into
+  the work area at 0x2000FE0 and 0x2000FE1; the values'' meaning is not established by this context.'
+interface: void sub_81284A4(void)
+details: 'Loads the fixed pointer to byte_2000FE0 (an IWRAM work area) and stores two bytes:
+
+  byte_2000FE0 = 7 and byte_2000FE1 = 4. The two bytes look like a (mode, submode) or
+
+  (screen, phase) pair consumed by whatever main loop polls this area; nothing else is
+
+  read or written and no flags are set. Because the caller contract shows only lr being
+
+  used and r0/r1/nz clobbered, this is a plain parameterless state-setter. Without
+
+  cross-references to what reads 0x2000FE0/0x2000FE1, the meaning of the values 7 and 4
+
+  is unknown, so this is a guess at the function''s role rather than a verified one.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-08'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
+    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_81284A4
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_81284A4
+
+    ./wf verify --function sub_81284A4 --snapshots build-snapshots'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-220911-verify-6)'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_81284A4
+
+    ./wf verify --function sub_81284A4 --snapshots build-snapshots'
+  result: 24 compared, 0 differed, 0 out of domain (verify run convert-20261008-220911-verify-6)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_81284A4
+
+    ./wf verify --function sub_81284A4 --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261008-220911-verify-6)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: battle, battles1, battlesweep, fuzz, menus2, story1, story2, story3, wander.'
+  reproduce: grep -l '^081284a4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller is initNewGameData_8004DF0, which resets game state to a fresh-save baseline,
+    so this likely sets a default starting mode.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81284A4|gameState_resetModeSevenPhaseFour_81284A4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes the constant 7 to byte_2000FE0 and 4 to byte_2000FE1 with no reads, flags, or branches.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus2 (first executed at game frame 783; null deterministic): return:0: display_io@784
+    x1056, sound_io@784 x176; return:1: display_io@784 x1056, sound_io@784 x176; skip: display_io@784
+    x1188, sound_io@784 x198. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io
+    differ (skip: x1188 and x198 from frame 784; return:0 and return:1: x1056 and x176), with no screen
+    change. That fits a mode write but does not single out the (7, 4) state pair. Only register anchors
+    differ and the screen does not change, so the runs show the function matters but say nothing about
+    its meaning (orchestrator review: register-only effects keep a hypothesis).'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-114623 (spare)
+  reproduce: ./wf intervene --function sub_81284A4 --intervention skip --route menus2 --frames 120
+  result: 'skip: display_io@784 x1188, sound_io@784 x198'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads byte_2000FE0 into r0, stores 7 at offset 0, then stores 4 at offset 1, and
+    returns with mov pc, lr. Nothing else is read or written.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81284A4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C version store_state_byte_pair does the same two stores and nothing more, so the code matches
+    the stated behaviour.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller shown is initNewGameData_8004DF0, a new-save reset routine. That fits a state
+    reset, but the context does not show what reads these bytes, so the specific mode 7 and sub-state
+    4 meaning is only a hypothesis.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_farm_1.c
+  where: recomp dedad43
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 93f7a6ff
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm33_81263D0.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_81284A4 -> gameState_resetModeSevenPhaseFour_81284A4
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm33_81263D0.c
+coverage:
+- battle
+- battles1
+- battlesweep
+- fuzz
+- menus2
+- story1
+- story2
+- story3
+- wander
+open_questions:
+- what reads byte_2000FE0/byte_2000FE1 and how the pair (7, 4) is interpreted
+- which caller(s) invoke this and in what game context (menu, cutscene, battle setup)
+sources:
+- tools/wf run convert-20261008-220911
+- tools/runtime_judge.py (intervene-pilot-20261215-114623; judged by Claude Haiku from the screenshots)
+signature:
+  c: void sub_81284A4(void)
+  params: []
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:41a57c537c53c854
+  range: 0x081284A4-0x081284B4
+  contract: lr -> -; clobbers nz r0 r1
+  callees: {}
+  headers: a48cac8406cc
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261008-220911
+  body: c9a57b6eb41b0818
+  installed: dedad43
+  stamped: '2026-10-12'
+previous_names:
+- sub_81284A4

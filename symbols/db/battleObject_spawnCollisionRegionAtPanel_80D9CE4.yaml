@@ -1,0 +1,76 @@
+name: battleObject_spawnCollisionRegionAtPanel_80D9CE4
+address: '0x080D9CE4'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnCollisionRegionAtPanel_80D9CE4. Spawns a collision region at
+  the battle object''s panel, using its panel X and Y, its element, a collision setup word picked by alliance
+  XOR Param2, and the hit type and damage passed in by the caller.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine reads PanelX, PanelY, Element, Alliance and Param1/Param2 from the battle object
+    (r5), chooses a template from a table, and passes panel X, Y and element to object_spawnCollisionRegion.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from battle_objectCountdownAndDestroy, a lifetime state handler that releases the
+    object's panel on expiry, which fits a helper that places a hit region on the panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9CE4|battleObject_spawnCollisionRegionAtPanel_80D9CE4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly reads PanelX, PanelY and Element from the object and passes them in r0, r1 and
+    r2 to object_spawnCollisionRegion, as the C does.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9CE4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly computes Alliance XOR Param2, shifts it left by 2 and loads a word from the table
+    at byte_80D9D24, which matches the C's collision_setup lookup. The entry's wording about alliance
+    is supported by this.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The hit word is built as (r0 << 8) with bit 0 set unless r0 is in 0x10..0x15, matching the C.
+    Damage is replaced by 0x140000 when Param1 is 3 or more, also matching.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C comment says the facing comes from alliance and Param2. The assembly only uses that XOR
+    to choose a table word, so 'facing' is not shown. The summary avoids that claim, so it stands.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: battle_objectCountdownAndDestroy calls this as part of its expiry path, which fits a spawn on
+    the object's panel, but the caller's own code is not shown here.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact meaning of the template table and the flag bits in r7 and r6 is not clear from this listing.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80D9CE4 -> battleObject_spawnCollisionRegionAtPanel_80D9CE4
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D9CE4

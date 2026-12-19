@@ -1,0 +1,147 @@
+name: shop_alwaysZeroStub_8047CB0
+address: '0x08047CB0'
+kind: function
+status: probable
+summary: 'Proposed name: shop_alwaysZeroStub_8047CB0. Stub that always returns 0 in r0 to its caller,
+  with no other effect.'
+interface: int stub_alwaysFalse(void) // r0 = 0 out; Z set, N clear out
+details: Pushes lr, sets r0 to 0, then pops pc to return. It touches no memory or game state; its only
+  effect is the zero result in r0 and the NZ flags produced by `mov r0,
+evidence:
+- method: readable-c
+  date: '2026-10-08'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
+    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_8047CB0
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8047CB0
+
+    ./wf verify --function sub_8047CB0 --snapshots build-snapshots'
+  result: 'captured calls: 35 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-220911-verify-6)'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8047CB0
+
+    ./wf verify --function sub_8047CB0 --snapshots build-snapshots'
+  result: 24 compared, 0 differed, 0 out of domain (verify run convert-20261008-220911-verify-6)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8047CB0
+
+    ./wf verify --function sub_8047CB0 --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261008-220911-verify-6)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: battles1, story2.'
+  reproduce: grep -l '^08047cb0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Pushes lr, sets r0 to 0, and pops pc. It has no memory access and no side effects other than
+    the zero result and the NZ flags.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Shares its only caller, shop_buildFilteredList_8047B88, with sub_8047CA8. The two are near-identical
+    stubs, which suggests both are disabled hooks in the same filter routine.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CB0|shop_alwaysZeroStub_8047CB0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly is push {lr}, mov r0, #0, pop {pc}. It only sets r0 to 0 and returns, and touches
+    no memory or game state.'
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CB0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C wrapper sets the result to 0 and returns, which matches the assembly.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Its only known caller is shop_buildFilteredList_8047B88. That caller's code is not in the context,
+    so the claim that callers branch on the flags is unverified.
+  refs:
+  - cport/src/game/asm03_2.c
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_farm_1.c
+  where: recomp dedad43
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 93f7a6ff
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm03_2.c by tools/layout.py (the
+    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_8047CB0 -> shop_alwaysZeroStub_8047CB0
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_2.c
+coverage:
+- battles1
+- story2
+open_questions:
+- Which callers invoke this and what decision they gate on it
+- Whether it is a placeholder for a removed feature or an intentionally constant-false check
+sources:
+- tools/wf run convert-20261008-220911
+signature:
+  c: bool sub_8047CB0(void)
+  params: []
+  ret:
+    reg: flag:z
+    type: bool
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result flag:z'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  - 'result: contract: callers test flag:z'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:4836f3900a86ee8c
+  range: 0x08047CB0-0x08047CB6
+  contract: lr -> nz; clobbers r0
+  callees: {}
+  headers: 2c89a6cdd159
+  lifter: 20e11122b33e
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261008-220911
+  body: 6b5718f7cec713f9
+  installed: dedad43
+  stamped: '2026-10-10'
+previous_names:
+- sub_8047CB0

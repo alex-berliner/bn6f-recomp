@@ -1,0 +1,67 @@
+name: battleObject_initCollisionAndStatusSlot_80F9088
+address: '0x080F9088'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initCollisionAndStatusSlot_80F9088. Initializes a battle object''s
+  collision and status state: clears flag 0x40, claims a status list slot, sets up collision data and
+  region, then copies the damage counter disabler''s low halfword into SelfDamage and its low byte into
+  StaminaDamageCounterDisabler.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battleObject_runTableDrivenAiTick_80F2354 is the Navi battle object main dispatch,
+    and this routine is a one-time setup step inside it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9088|battleObject_initCollisionAndStatusSlot_80F9088'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears a flag bit, claims a status slot for the object, updates collision data with fixed
+    parameters, sets collision region 1, and writes the damage disabler into the collision record's self
+    damage and stamina fields.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls object_clearFlag with 0x40, battle_statusListClaimSlot_801DC7C, object_updateCollisionData
+    and object_setCollisionRegion in that order, matching the C wrappers and the summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9088' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The strh stores the low halfword of the disabler into the SelfDamage field and the strb stores
+    its low byte into StaminaDamageCounterDisabler, which matches the C copy. The high half (lsr r1, #16)
+    is kept in r1 as the C says.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller, battleObject_runTableDrivenAiTick_80F2354, is the Navi battle object AI dispatch,
+    which fits running per-object setup from the AI tick. The callees are all confirmed or probable and
+    match their names.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- It is not clear whether this runs only at object spawn or on every AI tick.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80F9088 -> battleObject_initCollisionAndStatusSlot_80F9088
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F9088

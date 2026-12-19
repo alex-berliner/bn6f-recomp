@@ -1,0 +1,70 @@
+name: ai_findFirstPanelTowardEnemy_80F61B6
+address: '0x080F61B6'
+kind: function
+status: probable
+summary: 'Proposed name: ai_findFirstPanelTowardEnemy_80F61B6. Finds the first panel on the enemy side
+  of the attacker along one row that passes a panel filter, or returns 0 if none is found.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the object's alliance byte and chooses filter type 1 for the player side
+    or 6 for the enemy side. It then gets the enemy direction and calls object_getFirstPanelInDirectionFiltered
+    on row 2 from the given start column and step values.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It returns the column found by the walk, or 0 when the walk leaves the board first, which matches
+    a first-match search.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_initBossAttack2PanelTarget is described as targeting the opposing player during boss attack
+    setup, which fits choosing a target panel toward the enemy.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F61B6|ai_findFirstPanelTowardEnemy_80F61B6'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly sets the filter to 1 when Alliance is 0 (player side) and to 6 otherwise. The C
+    names these PANEL_FILTER_PLAYER_ALLIANCE and PANEL_FILTER_ENEMY_ALLIANCE, and the code matches those
+    values.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F61B6' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: object_getEnemyDirection returns the facing step for the attacker (player side +1, enemy side
+    -1). The result is passed as the step argument, so the search runs toward the enemy.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'object_getFirstPanelInDirectionFiltered walks one row from the start column in steps of 2,
+    with the filter and the row and column inputs. Its described return is the first passing column, or
+    0 if the walk leaves the board. The tst r0 and mov r0, #0 pair in the assembly matches that return
+    value.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The exact meaning of filter types 1 and 6 and of the row argument is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80F61B6 -> ai_findFirstPanelTowardEnemy_80F61B6
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F61B6

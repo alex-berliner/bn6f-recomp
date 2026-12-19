@@ -1,0 +1,221 @@
+name: clearMemberFlags_8134FB0
+address: '0x08134FB0'
+kind: function
+status: probable
+summary: 'Proposed name: clearMemberFlags_8134FB0. Clears the mask paired with a given member id from
+  the status word at obj+0x4C. Then, if the status word no longer has both 0x60 bits set, it calls battleObject_resetSlotFieldsAndFlags_8134FE0.'
+interface: void clearMemberFlags_8134FB0(u32 memberId /* r0 */, void *obj /* r5 */);
+details: 'Walks a two-entry dispatch table at off_8135018 (slot offsets into the
+
+  object pointed to by r5) and a parallel mask table at byte_8135030. For
+
+  each slot whose stored word equals the incoming memberId, the
+
+  corresponding mask word is cleared from the status word at obj+0x4C
+
+  (BIC, not AND-NOT, so the mask is used raw as a clear mask).
+
+  After the loop, if obj+0x4C no longer has both 0x60 bits set,
+
+  sub_8134FE0 is called to refresh the object''s derived state. The 0x60
+
+  mask is the "fully-joined / not-needs-update" sentinel for the
+
+  two tracked members.
+
+  Quirks: the mask load clobbers r0 (the memberId), so the per-iteration
+
+  compare uses the original id only for the first hit; later slots compare
+
+  the slot''s stored word against the mask that was just loaded. This is
+
+  harmless in practice because the slot words are distinct member ids and
+
+  no mask will equal a real id. r4-r7 are pushed/popped, so r7''s loop
+
+  scratch is discarded; r2 is the only output register that survives and
+
+  holds the last table entry (or whatever sub_8134FE0 leaves).
+
+
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).'
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
+    sub_8134FB0
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8134FB0
+
+    ./wf verify --function sub_8134FB0 --snapshots build-snapshots'
+  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    177 out of domain (verify run convert-20261012-115919-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8134FB0
+
+    ./wf verify --function sub_8134FB0 --snapshots build-snapshots'
+  result: 47 compared, 0 differed, 49 out of domain (verify run convert-20261012-115919-verify-2)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8134FB0
+
+    ./wf verify --function sub_8134FB0 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-115919-verify-2)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battles1, battles2, menus3, story4, story6, story8, story9.'
+  reproduce: grep -l '^08134fb0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loops over two table entries. When the key matches the word at obj+offset, it clears the
+    mask from the status word at obj+0x4C using BIC. After the loop it tests the 0x60 bits and calls sub_8134FE0
+    if they are not both set.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from the folder UI functions sub_8134ADC and folder_moveChipEntry, which fits a
+    flag update during a folder edit or move.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134FB0|clearMemberFlags_8134FB0' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 2313; null deterministic): return:0:
+    display_io@2314 x1056, sound_io@2314 x176; return:1: display_io@2314 x1056, sound_io@2314 x176; skip:
+    display_io@2314 x1272, sound_io@2314 x212. Screenshots: no screenshots Verdict hypothesis: Only display_io
+    and sound_io registers differ, and the screen does not change, so nothing visible ties to clearing
+    member flags.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8134FB0 --intervention skip --route menus3 --frames 120
+  result: 'skip: display_io@2314 x1272, sound_io@2314 x212'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The loop runs over two slots. When the stored word at obj plus the slot offset equals the key,
+    the matching mask from byte_8135030 is cleared from +0x4C using bic, which matches the C status and
+    ~key form.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134FB0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: After the loop, the assembly compares status and 0x60 with 0x60 and returns early on equality.
+    Otherwise it calls the reset routine, which matches the summary's condition.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C comment notes that the mask replaces the key for the next slot. This happens only on a
+    match, and the assembly reloads r0 only in that branch, so the C is faithful.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee battleObject_resetSlotFieldsAndFlags_8134FE0 is only probable and its name suggests
+    a reset rather than a refresh. The summary's wording of the re-update is vague but not contradicted.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Both callers are folder routines (folder_moveChipEntry is confirmed), which fits a member-id
+    clear used during chip moves between folder slots.
+  refs:
+  - cport/src/game/asm36.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm36.c
+  where: recomp 85ea23c
+  tool: tools/wf convert (hyper/glm-5.3-flash+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_8134FB0 -> clearMemberFlags_8134FB0
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm36.c
+coverage:
+- battles1
+- battles2
+- menus3
+- story4
+- story6
+- story8
+- story9
+open_questions:
+- What kind of object is at r5 and which game system owns it (battle party member, link partner, etc.)?
+- What is the meaning of status bits 0x40 and 0x20 (i.e. why is the 0x60 mask used as the "settled" sentinel)?
+- What does sub_8134FE0 do, and why is it only invoked when at least one of those bits is missing?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261012-115919
+- recomp 85ea23c
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
+signature:
+  c: void sub_8134FB0(u8 r0, SubMenu *r5)
+  params:
+  - reg: r0
+    type: u8
+    name: r0
+  - reg: r5
+    type: SubMenu *
+    name: r5
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r2
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r0 r5; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
+  - 'r0: captures: 4 calls, int 0x13, 0x16, 0x17'
+  - 'r5: captures: 4 calls, struct sSubmenu'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:f3354a7dbba792d6
+  range: 0x08134FB0-0x08134FE0
+  contract: r0 r5 lr -> r2 r5 r6 r7; clobbers nz c v r0 r1 lr
+  callees:
+    sub_8134FE0: c v r1 r2 r4 lr
+  headers: ee48ad5b98dc
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: hyper/glm-5.3-flash+old
+  run: convert-20261012-115919
+  body: f8ac444cad585b43
+  installed: 85ea23c
+  stamped: '2026-10-12'
+previous_names:
+- sub_8134FB0

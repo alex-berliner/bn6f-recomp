@@ -1,0 +1,74 @@
+name: ow_groundmanMinigameGetFacingGridCell_8143DEA
+address: '0x08143DEA'
+kind: function
+status: probable
+summary: 'Proposed name: ow_groundmanMinigameGetFacingGridCell_8143DEA. Returns the GroundMan minigame
+  grid cell next to the player that the player is facing. For a cardinal facing it steps one tile straight
+  ahead. For a diagonal facing it steps to the two neighbouring directions and returns the one whose map
+  position is nearer the player object, with ties going to the second candidate.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Gets the player's grid cell and facing direction. For one class of facing values it steps one
+    cell in that direction and returns it. Otherwise it steps to two neighbouring cells, measures the
+    distance from the player to each with hypot, and returns the nearer one.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from ow_groundmanStartCutscene, which handles GroundMan minigame cutscenes that use the
+    player's position on the grid.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143DEA|ow_groundmanMinigameGetFacingGridCell_8143DEA'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The code gets the player's grid index and facing direction. When the low bit of the facing is
+    set (cardinal), it steps one tile in that direction and returns the result directly.
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143DEA' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: For a diagonal facing, it steps once in direction minus 1 and once in direction plus 1, both
+    masked to 3 bits. The first result is kept in r6 and the second in r7.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: It reads the player object position, converts each candidate cell to map coordinates, and computes
+    the distance with calc_hypotFixed12. The second distance is compared with the first using ble. If
+    the second is not greater, the second cell is returned; otherwise the first is returned. So the closer
+    cell wins, and ties go to the second candidate.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C follows the same structure and states the same selection rule, so the meaning
+    matches the assembly.
+  refs:
+  - cport/src/game/asm37_1.c
+open_questions:
+- How the caller uses the returned cell, and what the odd and even facing values mean, are not stated
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_8143DEA -> ow_groundmanMinigameGetFacingGridCell_8143DEA
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8143DEA

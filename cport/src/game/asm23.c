@@ -602,11 +602,11 @@ static inline call_battle_tickChipLockout_8089CB4_result call_battle_tickChipLoc
 }
 
 typedef struct { u32 scratch, cursor_arg_a, cursor_arg_b, battle_work, toolkit; } call_sub_8142BB6_result;
-/* register form: generated wrapper: sub_8142BB6 has no typed C interface yet */
+/* register form: generated wrapper: battle_tickSoulWeaponCursorSlots_8142BB6 has no typed C interface yet */
 static inline call_sub_8142BB6_result call_sub_8142BB6(u32 r2, u32 r3) {
     R2 = r2;
     R3 = r3;
-    GUEST_CALL(sub_8142BB6);
+    GUEST_CALL(battle_tickSoulWeaponCursorSlots_8142BB6);
     return (call_sub_8142BB6_result){ R1, R2, R3, R5, R10 };
 }
 

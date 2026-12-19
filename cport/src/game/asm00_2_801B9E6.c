@@ -6616,7 +6616,7 @@ Next battle_loadModeGfx_801E10E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E138 ── */
+/* ── engineFlags_clearBit9Request_801E138 ── */
 /* Clear bit 9 (0x200) of the engine flag word at 0x20352C4, then return to the caller.
  *
  * Caveat: flags_clearBits_20352C4_801BEC2 has no typed C interface, so the guest call
@@ -6645,8 +6645,8 @@ static ClearFlagBitsResult clear_bit9_flag(void) {
     return clear_engine_flag_bits(CLEAR_FLAG_BIT_MASK);
 }
 
-/* sub_801E138 (engineFlags_clearBit9Request_801E138): clears bit 9 of the flags word, then returns. */
-Next sub_801E138(void) {
+/* engineFlags_clearBit9Request_801E138 (engineFlags_clearBit9Request_801E138): clears bit 9 of the flags word, then returns. */
+Next engineFlags_clearBit9Request_801E138(void) {
     ClearFlagBitsResult cleared = clear_bit9_flag();
     R0 = cleared.ReturnValue;
     R1 = cleared.FlagWord;
@@ -8074,7 +8074,7 @@ Next battle_queueScoreAndTiles_801E838(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E8CC ── */
+/* ── chip_renderEntryAndDecrementCounter_801E8CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_chip_renderListEntry_result;
 /* register form: generated wrapper: chip_renderListEntry has no typed C interface yet */
@@ -8088,7 +8088,7 @@ static inline call_chip_renderListEntry_result call_chip_renderListEntry(u32 r1,
     return (call_chip_renderListEntry_result){ R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* sub_801E8CC: 0801E8CC-0801E8EA THUMB, bn6f asm00_2.s:33831
+/* chip_renderEntryAndDecrementCounter_801E8CC: 0801E8CC-0801E8EA THUMB, bn6f asm00_2.s:33831
  *
  * Calls chip_renderListEntry with r4 = 0, then, if the entry code (the r0 value
  * passed in) is 0x50 and the object's byte at +0xC is nonzero, lowers the byte
@@ -8106,8 +8106,8 @@ static void adjust_object_after_render(u32 entry_code, u32 r1, u32 r2, u32 r3, u
     ST8(obj + 2, LD8(obj + 2) - 0x10);
 }
 
-/* sub_801E8CC(r0 = entry code, r1, r2, r3, r5 = object) */
-Next sub_801E8CC(void) {
+/* chip_renderEntryAndDecrementCounter_801E8CC(r0 = entry code, r1, r2, r3, r5 = object) */
+Next chip_renderEntryAndDecrementCounter_801E8CC(void) {
     u32 caller_r4 = R4;
     adjust_object_after_render(R0, R1, R2, R3, R5);
     R4 = caller_r4; /* register form: the callee wrapper leaves guest r4 at 0; the original's pop {r4} restores the caller's value, which only a guest-register write can do */

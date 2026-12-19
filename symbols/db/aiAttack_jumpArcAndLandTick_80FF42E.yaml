@@ -1,0 +1,69 @@
+name: aiAttack_jumpArcAndLandTick_80FF42E
+address: '0x080FF42E'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_jumpArcAndLandTick_80FF42E. Runs a jump. On the first frame it marks
+  the attack active, sets the current animation to 0x12, gives the object an upward Z velocity of 0xC0000,
+  and loads a 10-frame step timer. Each later frame it adds the Z velocity to Z and counts the timer down.
+  When the timer runs out it sets the hit element to 0x20 if the attack step index is nonzero, otherwise
+  to 0x1C.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_80FF248, so it is one step of the attack dispatch sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF42E|aiAttack_jumpArcAndLandTick_80FF42E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it sets CurAnim to 0x12, loads a fixed upward ZVelocity, and sets StepTimer
+    to 10, which matches the start of a jump.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later calls add ZVelocity to Z each frame and count down StepTimer, then set HitElement to 0x20
+    or 0x1C depending on AttackStepIndex, which matches a landing branch.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The first-frame branch (AttackElement equal to zero) stores 4 into AttackElement, 0x12 into
+    CurAnim, 0xC0000 into ZVelocity, and 10 into StepTimer, then returns.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF42E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Later frames add ZVelocity to Z, decrement StepTimer, and return while the timer is positive.
+    When it reaches zero, the branch on AttackStepIndex chooses hit element 0x20 or 0x1C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C names animation 0x12 as CUR_ANIM_PANEL_MOVE, which is a plausible jump animation but is
+    not confirmed by the context. The caller sub_80FF248 dispatches on the hit element, consistent with
+    the landing step selection.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The meaning of animation 0x12 and the 0xC0000 velocity constant are not documented in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80FF42E -> aiAttack_jumpArcAndLandTick_80FF42E
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80FF42E

@@ -2,8 +2,8 @@ name: t3_0x83_80D58B4
 address: '0x080D58B4'
 kind: function
 status: probable
-summary: 'Per-frame update for battle object type 0x83: calls the handler picked from a table by CurState
-  (battle_initSprite, object_frameUpdate or object_genericDestroy), then steps the sprite with object_updateSpritePaused.'
+summary: 'Per-frame update for battle object type 0x83: calls the handler picked from a table by CurState (battle_initSprite,
+  object_frameUpdate or object_genericDestroy), then steps the sprite with object_updateSpritePaused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -21,17 +21,16 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads a byte from the object at oBattleObject_CurState, uses it to index the table
-    at off_80D58CC, and calls the handler through bx r1. It then calls object_updateSpritePaused with
-    bl.
+  detail: The assembly loads a byte from the object at oBattleObject_CurState, uses it to index the table at off_80D58CC,
+    and calls the handler through bx r1. It then calls object_updateSpritePaused with bl.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x83_80D58B4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table holds battle_initSprite, object_frameUpdate and object_genericDestroy, which match
-    the init, frame update and destroy roles in the existing summary and the callee descriptions.
+  detail: The table holds battle_initSprite, object_frameUpdate and object_genericDestroy, which match the init,
+    frame update and destroy roles in the existing summary and the callee descriptions.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -48,3 +47,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

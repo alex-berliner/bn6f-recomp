@@ -2,9 +2,9 @@ name: sub_80BEC68
 address: '0x080BEC68'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_dispatchTwoPhaseHandler_80BEC68. Looks up the handler for the battle
-  object''s current phase in a two entry table and calls it. Phase 0 maps to battleObject_turnAroundPhaseTick_80BEC84
-  and phase 4 maps to battleObject_waitThenStartFollowupAction_80BECC6.'
+summary: 'Proposed name: battleObject_dispatchTwoPhaseHandler_80BEC68. Looks up the handler for the battle object''s
+  current phase in a two entry table and calls it. Phase 0 maps to battleObject_turnAroundPhaseTick_80BEC84 and
+  phase 4 maps to battleObject_waitThenStartFollowupAction_80BECC6.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -31,8 +31,8 @@ evidence:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads CurPhase as a byte from oBattleObject_CurPhase, then loads the table entry
-    with ldr r1, [r1, r0], which uses the phase as a byte offset into off_80BEC7C.
+  detail: The assembly loads CurPhase as a byte from oBattleObject_CurPhase, then loads the table entry with ldr
+    r1, [r1, r0], which uses the phase as a byte offset into off_80BEC7C.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEC68' bn6f | grep -v '// symdb:'
@@ -44,14 +44,14 @@ evidence:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table off_80BEC7C has two Thumb code addresses, one for each of the two phase handlers.
-    The C's division by sizeof(*off_80BEC7C) matches the 4 byte entry size.
+  detail: The table off_80BEC7C has two Thumb code addresses, one for each of the two phase handlers. The C's division
+    by sizeof(*off_80BEC7C) matches the 4 byte entry size.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller battle_actionHandlerByCurAction is probable and is described as dispatching through
-    oBattleObject_CurPhase, which agrees with this dispatcher.
+  detail: The caller battle_actionHandlerByCurAction is probable and is described as dispatching through oBattleObject_CurPhase,
+    which agrees with this dispatcher.
   refs:
   - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
@@ -69,3 +69,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

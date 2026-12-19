@@ -2,9 +2,9 @@ name: sub_80BADB4
 address: '0x080BADB4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_runTimedAnimPhase_80BADB4. Timed phase of a battle object''s action that
-  runs for 20 frames. It sets the animation to 8 when 5 frames remain, then moves the object to action
-  0x18 when the timer runs out.'
+summary: 'Proposed name: battle_runTimedAnimPhase_80BADB4. Timed phase of a battle object''s action that runs for
+  20 frames. It sets the animation to 8 when 5 frames remain, then moves the object to action 0x18 when the timer
+  runs out.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -37,16 +37,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On the first frame the assembly sets PhaseInitialized to 4 and Timer to 0x14 (20), then returns,
-    as the C does.
+  detail: On the first frame the assembly sets PhaseInitialized to 4 and Timer to 0x14 (20), then returns, as the
+    C does.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BADB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Each later frame decrements Timer and compares it with 5. When it equals 5 the code jumps to
-    loc_80BADDE, which stores 8 to CurAnim and returns.
+  detail: Each later frame decrements Timer and compares it with 5. When it equals 5 the code jumps to loc_80BADDE,
+    which stores 8 to CurAnim and returns.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -69,3 +69,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

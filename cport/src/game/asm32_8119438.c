@@ -504,7 +504,7 @@ Next sprite_setupScaledSprite_8119730(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811974C ── */
+/* ── submenu_clearBusyFlagAndSetMode_811974C ── */
 /* Clears bit 1 of the status byte at the object's base, then sets the byte at +9 to 0x0C. */
 static void clear_status_bit1_and_set_byte9(u32 object) {
     u8 status = LD8(object);
@@ -512,8 +512,8 @@ static void clear_status_bit1_and_set_byte9(u32 object) {
     ST8(object + 9, 0x0C);
 }
 
-/* sub_811974C(r5 = object) -> nothing; r0/r1 are clobbered and unused by callers. */
-Next sub_811974C(void) {
+/* submenu_clearBusyFlagAndSetMode_811974C(r5 = object) -> nothing; r0/r1 are clobbered and unused by callers. */
+Next submenu_clearBusyFlagAndSetMode_811974C(void) {
     clear_status_bit1_and_set_byte9(R5);
     RETURN_TO_CALLER();
 }

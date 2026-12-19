@@ -2,8 +2,8 @@ name: bassChipObject_80C3ACA
 address: '0x080C3ACA'
 kind: function
 status: probable
-summary: 'Bass chip attack phase: every 8 frames it runs two attack steps per volley and counts down the
-  volley counter Timer2. When Timer2 reaches zero, it sets the object to phase 8 with a 12 frame timer.'
+summary: 'Bass chip attack phase: every 8 frames it runs two attack steps per volley and counts down the volley
+  counter Timer2. When Timer2 reaches zero, it sets the object to phase 8 with a 12 frame timer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -27,36 +27,34 @@ evidence:
 - method: caller-analysis
   date: '2026-12-19'
   detail: On the first frame of a volley, the assembly sets PhaseInitialized to 1, calls bassChipObject_80C3B54
-    twice, and decrements the Timer2 halfword. If Timer2 reaches zero, it sets Timer to 12, sets CurPhase
-    to 8, and returns. Otherwise it sets Timer to 8 and falls through to the countdown. The C follows
-    the same paths.
+    twice, and decrements the Timer2 halfword. If Timer2 reaches zero, it sets Timer to 12, sets CurPhase to 8,
+    and returns. Otherwise it sets Timer to 8 and falls through to the countdown. The C follows the same paths.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_80C3ACA' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_80C3ACA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The countdown decrements Timer each frame. When it reaches zero, PhaseInitialized is cleared,
-    which allows the next volley. This is the short wait between rounds.
+  detail: The countdown decrements Timer each frame. When it reaches zero, PhaseInitialized is cleared, which allows
+    the next volley. This is the short wait between rounds.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The phase change to 8 matches the summary's move to phase 8 when the rounds run out. The 8 frame
-    wait matches the short timer between rounds.
+  detail: The phase change to 8 matches the summary's move to phase 8 when the rounds run out. The 8 frame wait
+    matches the short timer between rounds.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The callee bassChipObject_80C3B54 is described as choosing a target panel and spawning an attack
-    summon. That fits the spawn helper called twice per volley, though its status is only probable.
+  detail: The callee bassChipObject_80C3B54 is described as choosing a target panel and spawning an attack summon.
+    That fits the spawn helper called twice per volley, though its status is only probable.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller battle_bassChipObjectPhaseDispatch dispatches on CurPhase, which fits the change
-    to phase 8 being the handoff to the next phase.
+  detail: The caller battle_bassChipObjectPhaseDispatch dispatches on CurPhase, which fits the change to phase 8
+    being the handoff to the next phase.
   refs:
   - cport/src/game/asm31.c
 open_questions:
@@ -73,3 +71,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

@@ -2273,7 +2273,7 @@ Next initStateBlock_803C352(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C3E0 ── */
+/* ── submenu_readResultFlagByte_803C3E0 ── */
 /* Read the flag byte at the end of the word at 0x2006770 (offset +2).
  * Callers test the returned value for zero. */
 static u32 read_status_byte(void) {
@@ -2281,8 +2281,8 @@ static u32 read_status_byte(void) {
     return byte_2006772;
 }
 
-/* sub_803C3E0(-> r0 = status byte, N/Z set from it) */
-Next sub_803C3E0(void) {
+/* submenu_readResultFlagByte_803C3E0(-> r0 = status byte, N/Z set from it) */
+Next submenu_readResultFlagByte_803C3E0(void) {
     R0 = read_status_byte();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

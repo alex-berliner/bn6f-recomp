@@ -1,0 +1,66 @@
+name: ai_clearCollisionAndRunAi_810FD70
+address: '0x0810FD70'
+kind: function
+status: probable
+summary: 'Proposed name: ai_clearCollisionAndRunAi_810FD70. Clears the object''s collision region when
+  its collision flags have bit 26 or bit 27 set (mask 0xC000000), then runs the object''s AI update through
+  battleObject_initAndRunAI_8016B02.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the collision flags and, if any bit in mask 0xC000000 is set, calls object_clearCollisionRegion
+    before tail-calling battleObject_initAndRunAI_8016B02.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_computeDiveDuration refers to this function, which fits a dive attack that clears its collision
+    before running its AI.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FD70|ai_clearCollisionAndRunAi_810FD70'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C reads the object's CollisionDataPtr, then FlagsFromCollision, and calls object_clearCollisionRegion
+    only when hitFlags & 0xC000000 is nonzero. It then always calls battleObject_initAndRunAI_8016B02
+    with the same registers.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FD70' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly matches: it loads FlagsFromCollision, tests it against 0xc000000 with tst, branches
+    around the bl object_clearCollisionRegion when the result is zero, and then falls through to bl battleObject_initAndRunAI_8016B02
+    before the pop.'
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee battleObject_initAndRunAI_8016B02 is described as the per-frame AI dispatcher, which
+    fits the run-AI half of the name. object_clearCollisionRegion is confirmed as clearing the collision
+    region byte.
+  refs:
+  - cport/src/game/asm32.c
+open_questions:
+- The exact meaning of the 0xC000000 collision bits is not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_810FD70 -> ai_clearCollisionAndRunAi_810FD70
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_810FD70

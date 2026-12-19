@@ -52,9 +52,9 @@ Next ow_player_dispatchStateHandler_8092E78(void) {
 /* ── sub_8092EC4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5, r7; } call_sub_8143DEA_result;
-/* register form: generated wrapper: sub_8143DEA has no typed C interface yet */
+/* register form: generated wrapper: ow_groundmanMinigameGetFacingGridCell_8143DEA has no typed C interface yet */
 static inline call_sub_8143DEA_result call_sub_8143DEA(void) {
-    GUEST_CALL(sub_8143DEA);
+    GUEST_CALL(ow_groundmanMinigameGetFacingGridCell_8143DEA);
     return (call_sub_8143DEA_result){ R0, R5, R7 };
 }
 
@@ -132,7 +132,7 @@ static u32 groundman_minigame_act_on_player_panel(void) {
         FIXED_ANIM_BASE = 8
     };
 
-    /* sub_8143DEA supplies a value and the word it is to be stored in */
+    /* ow_groundmanMinigameGetFacingGridCell_8143DEA supplies a value and the word it is to be stored in */
     call_sub_8143DEA_result setup = call_sub_8143DEA();
     ST32(setup.r7, setup.r0);
 

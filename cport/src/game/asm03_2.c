@@ -4341,7 +4341,7 @@ static inline call_GetCurPETNavi_result_sub_8047B88 call_GetCurPETNavi_sub_8047B
 static bool shop_item_filter(u8 item_type, u16 item_num) {
     R0 = item_type;
     R1 = item_num;
-    GUEST_CALL(sub_8047CB0);
+    GUEST_CALL(shop_alwaysZeroStub_8047CB0);
     return ZERO_FLAG();
 }
 
@@ -4349,7 +4349,7 @@ static bool shop_item_filter(u8 item_type, u16 item_num) {
  * passes r0=item_num through a register the wrapper does not set. */
 static bool pet_navi_filter(u16 item_num) {
     R0 = item_num;
-    GUEST_CALL(sub_8047CA8);
+    GUEST_CALL(shop_alwaysFalseCheck_8047CA8);
     return ZERO_FLAG();
 }
 
@@ -4421,7 +4421,7 @@ static struct ShopBuildResult build_regular_shop_list(u32 mode_data, u32 toolkit
     return (struct ShopBuildResult){ count };
 }
 
-/* PET-navi path: scan byte_201AE00, filter via sub_8047CA8, copy survivors,
+/* PET-navi path: scan byte_201AE00, filter via shop_alwaysFalseCheck_8047CA8, copy survivors,
  * decrement stock for the requested target item. */
 static struct ShopBuildResult build_pet_navi_list(u32 mode_data, u32 target) {
     u32 item_count = LD32(mode_data + oModeData_ItemCount);
@@ -4502,27 +4502,27 @@ Next stub_doNothingReturnZero_8047CA0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8047CA8 ── */
+/* ── shop_alwaysFalseCheck_8047CA8 ── */
 /* A stubbed-out check: it always reports "no" (zero, so callers see the Z flag set). */
 static u32 stub_check_always_false(void) {
     return 0;
 }
 
-/* sub_8047CA8() -> Z set, N clear; every register callers use is left unchanged */
-Next sub_8047CA8(void) {
+/* shop_alwaysFalseCheck_8047CA8() -> Z set, N clear; every register callers use is left unchanged */
+Next shop_alwaysFalseCheck_8047CA8(void) {
     R0 = stub_check_always_false();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8047CB0 ── */
+/* ── shop_alwaysZeroStub_8047CB0 ── */
 /* Stub that always yields 0. The original sets r0 = 0 and returns straight to the caller. */
 static u32 stub_returns_zero(void) {
     return 0;
 }
 
-/* sub_8047CB0(lr = return address) -> r0 = 0, N/Z set from r0 */
-Next sub_8047CB0(void) {
+/* shop_alwaysZeroStub_8047CB0(lr = return address) -> r0 = 0, N/Z set from r0 */
+Next shop_alwaysZeroStub_8047CB0(void) {
     R0 = stub_returns_zero();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -5402,7 +5402,7 @@ static inline call_sub_8049CBC_result_sub_804900C call_sub_8049CBC_sub_804900C(u
 
 typedef struct { bool z, n; } call_sub_8049D42_result_sub_804900C;
 u32 load_status_byte(void);
-/* register form: generated wrapper: sub_8049D42 runs its typed function load_status_byte directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: chatbox_readStateFlagByte_8049D42 runs its typed function load_status_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8049D42_result_sub_804900C call_sub_8049D42_sub_804900C(void) {
     R0 = load_status_byte();
     SET_FLAGS_NZ(R0);
@@ -5427,7 +5427,7 @@ static void refresh_chatbox(void) {
     box = call_sub_803BEC0_sub_804900C().r5;
     box = call_sub_8049CBC_sub_804900C(box).r5;
 
-    /* State 8 if sub_8049D42 left Z clear and the u16 at box+0x22 is zero,
+    /* State 8 if chatbox_readStateFlagByte_8049D42 left Z clear and the u16 at box+0x22 is zero,
      * otherwise state 0xC. */
     u8 state = 0xC;
     if (!call_sub_8049D42_sub_804900C().z && LD16(box + 0x22) == 0)
@@ -6093,7 +6093,7 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
 
 typedef struct { bool z, n; } call_sub_8049D42_result;
 u32 load_status_byte(void);
-/* register form: generated wrapper: sub_8049D42 runs its typed function load_status_byte directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: chatbox_readStateFlagByte_8049D42 runs its typed function load_status_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8049D42_result call_sub_8049D42(void) {
     R0 = load_status_byte();
     SET_FLAGS_NZ(R0);
@@ -6203,7 +6203,7 @@ static void chatbox_closeFadeHandler(u32 chatbox, u32 r8_in, u32 r9_in, u32 r11_
         return;
     }
 
-    /* Closed flag is 0 when sub_8049D42 sets Z, otherwise 1 */
+    /* Closed flag is 0 when chatbox_readStateFlagByte_8049D42 sets Z, otherwise 1 */
     u8 closed_flag = call_sub_8049D42().z ? 0 : 1;
     ST8(chatbox + 4, closed_flag);
 
@@ -6440,14 +6440,14 @@ Next sub_8049D3A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8049D42 ── */
+/* ── chatbox_readStateFlagByte_8049D42 ── */
 /* Reads the chatbox state flag byte (offset 2 of the word at 0x2001800). */
 u32 load_status_byte(void) {
     return byte_2001802; /* State flag byte */
 }
 
-/* sub_8049D42() -> state flag byte; the N/Z flags are set from it (tst) */
-Next sub_8049D42(void) {
+/* chatbox_readStateFlagByte_8049D42() -> state flag byte; the N/Z flags are set from it (tst) */
+Next chatbox_readStateFlagByte_8049D42(void) {
     R0 = load_status_byte();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -10980,7 +10980,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_battle_setupBackgroun
 }
 
 u32 sub_804C844_impl(u32 obj);
-/* generated wrapper: sub_804C844 calls its typed function sub_804C844_impl directly (C values, no guest registers) */
+/* generated wrapper: battle_initBackgroundCountdown_804C844 calls its typed function sub_804C844_impl directly (C values, no guest registers) */
 static inline u32 call_sub_804C844(u32 obj) {
     return sub_804C844_impl(obj);
 }
@@ -11201,7 +11201,7 @@ Next object_periodicSoundTimerTick_804C818(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804C844 ── */
+/* ── battle_initBackgroundCountdown_804C844 ── */
 /* Sets the field at [r5+0x14] to 0x10; r5 passes through unchanged.
  * (The data words following the routine are tables used by other code.) */
 u32 sub_804C844_impl(u32 obj) {
@@ -11209,7 +11209,7 @@ u32 sub_804C844_impl(u32 obj) {
     return obj;
 }
 
-Next sub_804C844(void) {
+Next battle_initBackgroundCountdown_804C844(void) {
     R5 = sub_804C844_impl(R5);
     RETURN_TO_CALLER();
 }
@@ -11833,7 +11833,7 @@ Next sub_804CD3C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804CE3C ── */
+/* ── battle_stepBgBlendCounters_804CE3C ── */
 /* Reload value of the object's step timer, in calls. */
 #define STEP_PERIOD 2
 /* The rising counter stops once it reaches this value. */
@@ -11862,8 +11862,8 @@ static void step_unk2009740_counters(u32 object, u32 toolkit_addr) {
         ST8(counters + 2, falling - 1);
 }
 
-/* sub_804CE3C(r5 = object, r10 = toolkit) */
-Next sub_804CE3C(void) {
+/* battle_stepBgBlendCounters_804CE3C(r5 = object, r10 = toolkit) */
+Next battle_stepBgBlendCounters_804CE3C(void) {
     step_unk2009740_counters(R5, R10);
     RETURN_TO_CALLER();
 }

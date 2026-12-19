@@ -1643,7 +1643,7 @@ Next scenario_initScreenFromPendingRequest_809A8E4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A950 ── */
+/* ── battle_setupSceneOnEventF5_809A950 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_809A950;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -1705,8 +1705,8 @@ static u32 setup_scene_on_event_f5(u32 object) {
     return 0;
 }
 
-/* sub_809A950(r5 = object) -> r0, with NZ set from it */
-Next sub_809A950(void) {
+/* battle_setupSceneOnEventF5_809A950(r5 = object) -> r0, with NZ set from it */
+Next battle_setupSceneOnEventF5_809A950(void) {
     R0 = setup_scene_on_event_f5(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

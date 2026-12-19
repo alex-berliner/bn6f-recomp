@@ -713,7 +713,7 @@ Next init_resetGameState(void) {
 /* ── subsystem_launchMail ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void flag_submenu_after_pet_prepare(void);
-/* generated wrapper: sub_8127990 calls its typed function flag_submenu_after_pet_prepare directly (C values, no guest registers) */
+/* generated wrapper: pet_markSubmenuPendingOnReturn_8127990 calls its typed function flag_submenu_after_pet_prepare directly (C values, no guest registers) */
 static inline void call_sub_8127990(u32 r0) {
     flag_submenu_after_pet_prepare();
 }
@@ -759,7 +759,7 @@ static void launch_mail(u32 redraw_request) {
     call_SetScreenFade(MAIL_OPEN_FADE_ID, MAIL_OPEN_FADE_SPEED);
 }
 
-/* subsystem_launchMail: r0 = argument for sub_8127990, r10 = toolkit pointer.
+/* subsystem_launchMail: r0 = argument for pet_markSubmenuPendingOnReturn_8127990, r10 = toolkit pointer.
  * Outputs: none computed here; r2/r3 are left by the callees, r4/r5 are preserved, r0 = 0. */
 Next subsystem_launchMail(void) {
     launch_mail(R0);

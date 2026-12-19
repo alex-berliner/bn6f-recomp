@@ -8,8 +8,8 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_810C448 ── */
-/* sub_810C448: dispatch to the handler for this attack's hit element.
+/* ── aiAttack_dispatchHitElementHandler_810C448 ── */
+/* aiAttack_dispatchHitElementHandler_810C448: dispatch to the handler for this attack's hit element.
  * Looks up a code address in attackHitElementTablePtr_810C458's table by the
  * attack's HitElement byte (the original uses it as a byte offset, unscaled),
  * calls that handler with r0 = hit element and r7 = attack vars, then returns
@@ -35,8 +35,8 @@ static u32 dispatch_hit_element(u32 attackVars_addr, u32 returnAddress) {
     return returnAddress;
 }
 
-/* sub_810C448(r5, r6, r7 = attack vars, r10 = toolkit, lr = return address) */
-Next sub_810C448(void) {
+/* aiAttack_dispatchHitElementHandler_810C448(r5, r6, r7 = attack vars, r10 = toolkit, lr = return address) */
+Next aiAttack_dispatchHitElementHandler_810C448(void) {
     LR = dispatch_hit_element(R7, LR);
     RETURN_TO_CALLER();
 }
@@ -177,7 +177,7 @@ Next sub_810C720(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810C72E ── */
+/* ── aiAttack_dispatchScriptInitHandler_810C72E ── */
 /* Start the attack script for an object. Its AI state's script id picks an
  * init handler from the table at A_off_810C748. The handler is called with
  * the object, AI data and AI state in r5, r4 and r6. */
@@ -212,9 +212,9 @@ static void run_attack_script_init(u32 object_addr) {
     call_attack_init_handler(handler, script_id, object_addr, (u32)(uintptr_t)ai_data, (u32)(uintptr_t)ai_state);
 }
 
-/* sub_810C72E: dispatch to the attack script init handler for object r5.
+/* aiAttack_dispatchScriptInitHandler_810C72E: dispatch to the attack script init handler for object r5.
  * Nothing is returned; r1, r3, r5, r8-r12 are left by the handler. */
-Next sub_810C72E(void) {
+Next aiAttack_dispatchScriptInitHandler_810C72E(void) {
     run_attack_script_init(R5);
     RETURN_TO_CALLER();
 }
@@ -392,7 +392,7 @@ static void call_state_handler(u32 handler, u32 script_id, u32 ai_data) {
 }
 
 /* Run the handler for the object's current AI script:
- * object_initType41State or sub_810D168. The script ID is a byte offset into the table. */
+ * object_initType41State or aiScript_emptyStateHandler_810D168. The script ID is a byte offset into the table. */
 static void run_ai_script_state(BattleObject *object) {
     u32 ai_data = object->AIDataPtr;
     u32 script_id = LD8(ai_data + AI_STATE_OFFSET + oAIState_ScriptId);
@@ -444,18 +444,18 @@ Next object_initType41State(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810D168 ── */
+/* ── aiScript_emptyStateHandler_810D168 ── */
 /* Empty hook: does nothing in the original game (just returns to its caller). */
 static void sub_810D168_stub(void) {
 }
 
-/* sub_810D168() */
-Next sub_810D168(void) {
+/* aiScript_emptyStateHandler_810D168() */
+Next aiScript_emptyStateHandler_810D168(void) {
     sub_810D168_stub();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810D258 ── */
+/* ── aiAttack_dispatchHitElementHandler_810D258 ── */
 /* Calls the attack handler at code address `handler` with r0 = hit element and
  * r1 = handler address, as the original sets them. The handler may clobber r6 and
  * lr, so both are restored afterwards: r6 for the caller, lr for the return. */
@@ -478,9 +478,9 @@ static void run_attack_hit_handler(AIAttackVars *attack_vars) {
     call_attack_handler_sub_810D258(handler, hit_element);
 }
 
-/* sub_810D258(r7 = attack vars): runs the handler for the attack's hit element.
+/* aiAttack_dispatchHitElementHandler_810D258(r7 = attack vars): runs the handler for the attack's hit element.
  * The handler's results stay in the registers; r6 and lr are kept for the return. */
-Next sub_810D258(void) {
+Next aiAttack_dispatchHitElementHandler_810D258(void) {
     run_attack_hit_handler(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }

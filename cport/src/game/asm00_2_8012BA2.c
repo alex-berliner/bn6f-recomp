@@ -4783,7 +4783,7 @@ static void init_ai_data(void) {
 
 /* register form: no generated wrapper covers these callees; no explicit arguments */
 static void finish_turn_open_setup(void) {
-    GUEST_CALL(sub_8014536);
+    GUEST_CALL(battle_dispatchTransformationAiHandler_8014536);
     GUEST_CALL(battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C);
     GUEST_CALL(battle_applySelfDamageFromBattleEffect_80142C2);
 }
@@ -4837,7 +4837,7 @@ Next battle_beginTurnOpenProcess_80144C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8014536 ── */
+/* ── battle_dispatchTransformationAiHandler_8014536 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 stat_value, scratch; bool overflow; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8014536;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
@@ -4872,7 +4872,7 @@ static void run_object_ai_handler(u32 battle_object) {
  * and the handler may overwrite r6. The original saves and restores lr and r6 with
  * push {r6,lr} / pop {r6,pc}, so the adapter saves them on entry and restores them
  * before returning. */
-Next sub_8014536(void) {
+Next battle_dispatchTransformationAiHandler_8014536(void) {
     u32 caller_lr = LR;
     u32 entry_r6 = R6;
     run_object_ai_handler(R5);

@@ -1,0 +1,61 @@
+name: ai_protoManReadDifficultyParamA_80FBD40
+address: '0x080FBD40'
+kind: function
+status: probable
+summary: 'Proposed name: ai_protoManReadDifficultyParamA_80FBD40. Returns one byte from a second fixed
+  4-byte table (0x0C, 0x0A, 0x08, 0x06) for the tier index passed in R5. It is a generic tier-table read.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function is a four-instruction wrapper. It loads the address of a fixed data word (dword_80FBD50,
+    value 0x6080A0C) and tail-calls sub_800FE28 with it.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_initProtoManPanelAttack calls it while it rolls difficulty-scaled attack parameters for a
+    ProtoMan attack. sub_800FE28 is the difficulty tier table lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBD40|ai_protoManReadDifficultyParamA_80FBD40'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C calls sub_800FE28 with the table pointer A_dword_80FBD50 and the incoming index, then
+    returns the first result byte. The assembly matches this exactly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBD40' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table word 0x06080A0C gives bytes 0x0C, 0x0A, 0x08, 0x06, a different table from sub_80FBD18.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller ai_initProtoManPanelAttack rolls attack parameters, which fits a difficulty-scaled
+    read, though the parameter's meaning is not shown here.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- Which attack parameter this table entry controls is not shown. The name is a placeholder for that parameter.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80FBD40 -> ai_protoManReadDifficultyParamA_80FBD40
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80FBD40

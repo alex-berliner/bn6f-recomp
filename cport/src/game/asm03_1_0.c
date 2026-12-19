@@ -4585,7 +4585,7 @@ Next navi_updateRealWorldMapFlag_80355EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8035640 ── */
+/* ── object_loadGfxAnimsIfEventFlagSet_8035640 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlag_result;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
@@ -4624,8 +4624,8 @@ static void load_gfx_anims_for_object(u32 object) {
         call_LoadGFXAnims(A_off_8035688);
 }
 
-/* sub_8035640(r10 = object) -> nothing; callees' results are left in registers by their wrappers */
-Next sub_8035640(void) {
+/* object_loadGfxAnimsIfEventFlagSet_8035640(r10 = object) -> nothing; callees' results are left in registers by their wrappers */
+Next object_loadGfxAnimsIfEventFlagSet_8035640(void) {
     load_gfx_anims_for_object(R10);
     RETURN_TO_CALLER();
 }

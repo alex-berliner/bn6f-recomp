@@ -2,9 +2,9 @@ name: sub_80BF428
 address: '0x080BF428'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_tickHalfSecondWait_80BF428. Counts down a 30-frame wait on a battle
-  object. The first call arms the timer and sets the phase-initialized value. When the timer runs out,
-  the object switches to action 0xC and its phase is reset to 0.'
+summary: 'Proposed name: battleObject_tickHalfSecondWait_80BF428. Counts down a 30-frame wait on a battle object.
+  The first call arms the timer and sets the phase-initialized value. When the timer runs out, the object switches
+  to action 0xC and its phase is reset to 0.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -32,29 +32,29 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: If PhaseInitialized is zero, the assembly stores 0x1E (30) to Timer and writes a nonzero value
-    to PhaseInitialized. This is the arming step on first call.
+  detail: If PhaseInitialized is zero, the assembly stores 0x1E (30) to Timer and writes a nonzero value to PhaseInitialized.
+    This is the arming step on first call.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF428' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Each call loads Timer, subtracts 1, stores it back, and returns early while the result is greater
-    than zero.
+  detail: Each call loads Timer, subtracts 1, stores it back, and returns early while the result is greater than
+    zero.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When the timer reaches zero, it stores 0xC to CurAction and 0 to CurPhaseAndPhaseInitialized.
-    The typed C does the same, using CUR_ACTION_WAIT_TIMER and a zero phase.
+  detail: When the timer reaches zero, it stores 0xC to CurAction and 0 to CurPhaseAndPhaseInitialized. The typed
+    C does the same, using CUR_ACTION_WAIT_TIMER and a zero phase.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The name fits because 30 frames at 60 frames per second is half a second, and the C constant
-    BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT names the same value. The C also names the armed phase value
-    BATTLE_OBJECT_PHASE_DESPAWN, which does not obviously match a wait, so that label may be wrong.
+  detail: The name fits because 30 frames at 60 frames per second is half a second, and the C constant BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT
+    names the same value. The C also names the armed phase value BATTLE_OBJECT_PHASE_DESPAWN, which does not obviously
+    match a wait, so that label may be wrong.
   refs:
   - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
@@ -72,3 +72,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

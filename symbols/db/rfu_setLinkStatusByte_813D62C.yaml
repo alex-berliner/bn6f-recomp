@@ -1,0 +1,163 @@
+name: rfu_setLinkStatusByte_813D62C
+address: '0x0813D62C'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_setLinkStatusByte_813D62C. Stores the low byte of r0 at 0x200BC55 (IWRAM
+  struct at 0x200BC50, offset 5) and leaves the struct base 0x200BC50 in r1 on return.'
+interface: 'u32 setByte200BC55(u8 value); /* in: r0 = value to store, lr = return address; out: r1 = struct
+  base 0x200BC50 */'
+details: Trivial one-byte setter. It pushes lr, loads the fixed address eS200BC50 (=0x200BC50 in IWRAM),
+  stores the low byte of r0 at base+5 (byte_200BC55), and pops pc, leaving the base address in r1 for
+  the caller. No flags or other registers are touched, and the stored byte's meaning is not evident from
+  this function alone; the r1 return value suggests callers immediately chain further accesses to the
+  same struct.
+evidence:
+- method: readable-c
+  date: '2026-10-08'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
+    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_813D62C
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_813D62C
+
+    ./wf verify --function sub_813D62C --snapshots build-snapshots'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-220911-verify-6)'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_813D62C
+
+    ./wf verify --function sub_813D62C --snapshots build-snapshots'
+  result: 24 compared, 0 differed, 0 out of domain (verify run convert-20261008-220911-verify-6)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_813D62C
+
+    ./wf verify --function sub_813D62C --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261008-220911-verify-6)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story1, story2, story3, wander.'
+  reproduce: grep -l '^0813d62c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_tryInitLink writes 0 to byte 0x200BC55 through this function after a failed link initialization,
+    so the byte is part of the RFU link state.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D62C|rfu_setLinkStatusByte_813D62C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the fixed struct base, stores the low byte of r0 at offset 5, and returns
+    the base in r1. It does nothing else.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads r1 with eS200BC50, does strb r0 to [r1,#0x5], and pops pc. r1 is not restored,
+    so it still holds the base address on return. The readable C comment saying r1 is left unused is wrong
+    on this point.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D62C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: rfu_tryInitLink writes 0 through this function after a failed link init, which fits a link status
+    byte being reset. sub_813DADC stores a link status code, which supports the link status role. Both
+    neighbours are inferred, so the role is only probable.
+  refs:
+  - cport/src/game/asm37_0.c
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_farm_1.c
+  where: recomp dedad43
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 93f7a6ff
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm37_0.c by tools/layout.py (the
+    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_813D62C -> rfu_setLinkStatusByte_813D62C
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm37_0.c
+coverage:
+- battle
+- battles1
+- battlesweep
+- chips
+- fuzz
+- menus2
+- story1
+- story2
+- story3
+- wander
+open_questions:
+- Purpose of byte_200BC55 (field at offset 5 of the struct at 0x200BC50) is unknown without callers or
+  other accessors of the same struct.
+- Why the base address is returned in r1 (convenience for chained writes, or an ABI artifact) is unclear.
+sources:
+- tools/wf run convert-20261008-220911
+signature:
+  c: void sub_813D62C(u8 value)
+  params:
+  - reg: r0
+    type: u8
+    name: value
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r0; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
+  - 'r0: captures: 2 calls, int 0x0, 0x2'
+  - 'model minimax/MiniMax-M3: Only r0 is consumed; the destination is a fixed RAM struct (S200BC50).'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:56821481521b879d
+  range: 0x0813D62C-0x0813D638
+  contract: r0 lr -> -; clobbers r1
+  callees: {}
+  headers: a32124b260e7
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261008-220911
+  body: 841cdc8ef466066a
+  installed: dedad43
+  edited:
+  - c9d49a2
+  stamped: '2026-10-12'
+previous_names:
+- sub_813D62C

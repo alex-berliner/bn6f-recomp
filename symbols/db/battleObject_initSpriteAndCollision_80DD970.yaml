@@ -1,0 +1,79 @@
+name: battleObject_initSpriteAndCollision_80DD970
+address: '0x080DD970'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80DD970. Places a battle object on its panel,
+  shifts it by its facing direction, loads its sprite and animation, and sets up its collision data. If
+  no collision slot is free it frees the object. Otherwise it sets the timer from Param2 and moves the
+  state to update.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets pixel position from panel coordinates, offsets X by the facing direction, loads a sprite,
+    picks an animation from a table indexed by Param1, and sets a timer from Param2.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It allocates collision data and, when that fails, frees the object. On success it configures
+    collision and sets the state to update, which is the setup path of a state machine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is referenced from t3_0xc3_80DD940, the per-frame state handler for the same object type,
+    which runs the routine chosen by the state byte.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD970|battleObject_initSpriteAndCollision_80DD970'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls object_setCoordinatesFromPanels first, then sets Z16 from a table indexed
+    by Param1, then adds a facing-scaled step of 8 to X using object_getFrontDirection. This matches placing
+    the object on its panel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD970' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls sprite_load, sprite_noShadow, sets flag bit 2, takes an animation index from
+    a table indexed by Param1, and calls sprite_setAnimation, sprite_loadAnimationData, sprite_setPalette
+    and sprite_setFlip. This matches loading the sprite and animation.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls object_createCollisionData and branches. On failure it calls object_freeMemory.
+    On success it calls object_setupCollisionData and object_presentCollisionData, sets the timer from
+    Param2, and stores the update state. The summary leaves out these details, but they do not contradict
+    it.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C is only a wrapper around init_object_80DD970, whose body is not shown. The judgement
+    rests on the assembly and on the confirmed callees.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact game role of this object type and the meaning of the table values at dword_80DD9FC and dword_80DDA04
+  are not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80DD970 -> battleObject_initSpriteAndCollision_80DD970
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DD970

@@ -1779,7 +1779,7 @@ Next ai_idleWaitIntervalThenSwitchScript4_810E1BC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810E1F0 ── */
+/* ── aiAttack_setupAttackVarsAndTarget_810E1F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810E1F0;
 /* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
@@ -1874,7 +1874,7 @@ static u32 ai_setup_attack(u32 aiData_addr, u32 battleObj_addr, u32 aiState_addr
     return r3Out;
 }
 
-Next sub_810E1F0(void) {
+Next aiAttack_setupAttackVarsAndTarget_810E1F0(void) {
     R3 = ai_setup_attack(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -3199,7 +3199,7 @@ Next battleObject_resetForRegenStart_810E928(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810E97A ── */
+/* ── battleObject_tickSpawnAnimPhase_810E97A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r5, r6, r10; bool c, v; } call_PlaySoundEffect_result_sub_810E97A;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
@@ -3218,7 +3218,7 @@ static inline call_sprite_getFrameParameters_result_sub_810E97A call_sprite_getF
     return (call_sprite_getFrameParameters_result_sub_810E97A){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Battle-object animation step (sub_810E97A).
+/* Battle-object animation step (battleObject_tickSpawnAnimPhase_810E97A).
  * First entry: mark the object initialized, play the start sound, switch to animation 3,
  * and set the extra-vars byte to 8.
  * Later entries: wait for sprite frame flag 0x80, then switch to animation 4 and load
@@ -3271,8 +3271,8 @@ static anim_step_result battle_object_anim_step(u32 obj, u32 aiData_addr, u32 so
     return (anim_step_result){ .r1 = versionIndex, .r3 = frame.r3, .r5 = obj };
 }
 
-/* sub_810E97A(r2 = sound arg, r4 = AI data, r5 = battle object) -> r1, r3, r5 */
-Next sub_810E97A(void) {
+/* battleObject_tickSpawnAnimPhase_810E97A(r2 = sound arg, r4 = AI data, r5 = battle object) -> r1, r3, r5 */
+Next battleObject_tickSpawnAnimPhase_810E97A(void) {
     anim_step_result res = battle_object_anim_step(R5, R4, R2);
     R1 = res.r1;
     R3 = res.r3;
@@ -4427,7 +4427,7 @@ Next battleObject_markCrackedOrElementHit_810F090(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810F0C0 ── */
+/* ── battle_aiBeastOutTickDispatch_810F0C0 ── */
 /* register form: the original keeps r4, r6 and its return address on the guest
  * stack across a call through a table address. The handler may overwrite all
  * three, and it must run at the same stack depth as in the original, so the
@@ -4459,8 +4459,8 @@ static void run_ai_script_sub_810F0C0(u32 ai_state_addr) {
     call_ai_script_handler_sub_810F0C0(script_id, handler);
 }
 
-/* sub_810F0C0(r6 = AI state); the output registers are whatever the handler leaves */
-Next sub_810F0C0(void) {
+/* battle_aiBeastOutTickDispatch_810F0C0(r6 = AI state); the output registers are whatever the handler leaves */
+Next battle_aiBeastOutTickDispatch_810F0C0(void) {
     run_ai_script_sub_810F0C0(R6);
     RETURN_TO_CALLER();
 }
@@ -6314,7 +6314,7 @@ Next ai_spawnAttackEffect(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810FC68 ── */
+/* ── ai_syncDivePanelTypeFromTable_810FC68 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 is_solid, panel_params; bool c, v; } call_object_isPanelSolid_result;
 /* register form: generated wrapper: object_isPanelSolid has no typed C interface yet */
@@ -6348,7 +6348,7 @@ static inline call_object_setPanelType_result_sub_810FC68 call_object_setPanelTy
 /* Operand of a CMP that leaves C clear and V set, with the other operand 1 or 0. */
 #define CMP_OPERAND_ALL_ONES 0xFFFFFFFFu
 
-/* sub_810FC68: moves a panel under the diving object (panel column, panel row,
+/* ai_syncDivePanelTypeFromTable_810FC68: moves a panel under the diving object (panel column, panel row,
  * AI data, argument) and returns the result word, with flags C and V.
  * It moves the panel only if the position is on the grid and the panel is solid,
  * and the AI version's table gives a panel type other than PANEL_TYPE_NO_CHANGE. */
@@ -6404,7 +6404,7 @@ static PanelUpdate update_panel(u32 x, u32 y, u32 current_result, AIData *ai_dat
 }
 
 /* Thin adapter: the entry result word is read only so early exits can return it unchanged. */
-Next sub_810FC68(void) {
+Next ai_syncDivePanelTypeFromTable_810FC68(void) {
     PanelUpdate res = update_panel(R0, R1, R3, G(AIData, R4), R7);
     R3 = res.result;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
@@ -6459,7 +6459,7 @@ Next ai_computeDiveDuration(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810FD70 ── */
+/* ── ai_clearCollisionAndRunAi_810FD70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
 static inline void call_object_clearCollisionRegion_sub_810FD70(u32 r5) {
@@ -6495,8 +6495,8 @@ static void clear_region_on_hit_and_run_ai(u32 r4, u32 object_addr, u32 r7, u32 
     call_battleObject_initAndRunAI_8016B02_sub_810FD70(r4, object_addr, r7, r8);
 }
 
-/* sub_810FD70(r5 = battle object; r4, r7, r8 passed on to the AI runner) */
-Next sub_810FD70(void) {
+/* ai_clearCollisionAndRunAi_810FD70(r5 = battle object; r4, r7, r8 passed on to the AI runner) */
+Next ai_clearCollisionAndRunAi_810FD70(void) {
     clear_region_on_hit_and_run_ai(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
@@ -10619,7 +10619,7 @@ Next ai_sweepPanelHighlightStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811128C ── */
+/* ── ai_sweepAttackFireAndRecover_811128C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r5, r7; } call_sub_81112DC_result;
 /* register form: generated wrapper: sub_81112DC has no typed C interface yet */
@@ -10702,8 +10702,8 @@ static u32 attack_step_update(u32 param_r4, u32 obj, u32 ai) {
     return cleared.r1;
 }
 
-/* sub_811128C: thin adapter. r10 is the toolkit and is not passed. */
-Next sub_811128C(void) {
+/* ai_sweepAttackFireAndRecover_811128C: thin adapter. r10 is the toolkit and is not passed. */
+Next ai_sweepAttackFireAndRecover_811128C(void) {
     R1 = attack_step_update(R4, R5, R7);
     RETURN_TO_CALLER();
 }
@@ -17370,7 +17370,7 @@ Next ai_pickTurnAttack(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8113840 ── */
+/* ── aiAttack_dispatchStepByHitElement_8113840 ── */
 /* Call a handler through its code address, with r0 = element and r1 = handler.
  * The handler's own register results (r1, r3, r5, r8-r12) are left in place. */
 static u32 call_hit_element_handler_sub_8113840(u32 element, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
@@ -17389,9 +17389,9 @@ static void run_hit_element_handler(u32 attack_vars_addr) {
     call_hit_element_handler_sub_8113840(element, handler);
 }
 
-/* sub_8113840(r7 = attack vars). The handler may change r6 and r7, but the original
+/* aiAttack_dispatchStepByHitElement_8113840(r7 = attack vars). The handler may change r6 and r7, but the original
  * pops them back from the stack, so they are restored here before returning. */
-Next sub_8113840(void) {
+Next aiAttack_dispatchStepByHitElement_8113840(void) {
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
     run_hit_element_handler(R7);
@@ -18015,11 +18015,11 @@ Next battle_aiAttackStepUpdate(void) {
 /* ── object_aiAttackSequence ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r7; } call_sub_8113BEC_result;
-/* register form: generated wrapper: sub_8113BEC has no typed C interface yet */
+/* register form: generated wrapper: aiAttack_spawnFrontPanelCollisionRegion_8113BEC has no typed C interface yet */
 static inline call_sub_8113BEC_result call_sub_8113BEC(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_8113BEC);
+    GUEST_CALL(aiAttack_spawnFrontPanelCollisionRegion_8113BEC);
     return (call_sub_8113BEC_result){ R5, R7 };
 }
 
@@ -18518,7 +18518,7 @@ Next sub_8113BAC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8113BEC ── */
+/* ── aiAttack_spawnFrontPanelCollisionRegion_8113BEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_8113BEC;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
@@ -18567,7 +18567,7 @@ static void spawn_front_collision_region(u32 object_addr, u32 attack_addr) {
                                      packed_damage, COLLISION_REGION_KIND);
 }
 
-Next sub_8113BEC(void) {
+Next aiAttack_spawnFrontPanelCollisionRegion_8113BEC(void) {
     /* The original pushes and pops r4, r6 and r7, so they must come back unchanged. */
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
@@ -24731,7 +24731,7 @@ Next ai_dispatchSubStateTick_8115E6C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8115E94 ── */
+/* ── battleObject_waitTimerThenStateFour_8115E94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
 static inline void call_object_clearCollisionRegion_sub_8115E94(u32 r5) {
@@ -24766,7 +24766,7 @@ static u32 update_collision_wait(u32 object_addr, u32 soundArg) {
     return sound.r1;
 }
 
-Next sub_8115E94(void) {
+Next battleObject_waitTimerThenStateFour_8115E94(void) {
     R1 = update_collision_wait(R5, R2);
     RETURN_TO_CALLER();
 }
@@ -25082,10 +25082,10 @@ static inline call_ai_pickPanelNearClosestEnemy_result call_ai_pickPanelNearClos
 }
 
 typedef struct { u32 r0, r1, r5; } call_sub_811606A_result;
-/* register form: generated wrapper: sub_811606A has no typed C interface yet */
+/* register form: generated wrapper: battle_pickFilteredPanelNearEnemy_811606A has no typed C interface yet */
 static inline call_sub_811606A_result call_sub_811606A(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_811606A);
+    GUEST_CALL(battle_pickFilteredPanelNearEnemy_811606A);
     return (call_sub_811606A_result){ R0, R1, R5 };
 }
 
@@ -25260,7 +25260,7 @@ Next ai_pickPanelNearClosestEnemy(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811606A ── */
+/* ── battle_pickFilteredPanelNearEnemy_811606A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5, r6, r7; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_811606A;
 /* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
@@ -25311,7 +25311,7 @@ static void check_panels_near_closest_enemy(u32 object_addr) {
     call_panelFlagCheck_8015D80_sub_811606A(panelX, panelY, params.r2, params.r3, pattern, target.r5);
 }
 
-Next sub_811606A(void) {
+Next battle_pickFilteredPanelNearEnemy_811606A(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     check_panels_near_closest_enemy(R5);
     R4 = savedR4;
@@ -33258,7 +33258,7 @@ Next battleObject_beastSpStartLinkedRecordEase_81189C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81189D4 ── */
+/* ── battleObject_beastSpEaseToSlot_81189D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_submenu_easeLinkedRecordToSlot_8118AB0_result_sub_81189D4;
 /* register form: generated wrapper: submenu_easeLinkedRecordToSlot_8118AB0 has no typed C interface yet */
@@ -33279,8 +33279,8 @@ static void start_linked_record_ease_sub_81189D4(u32 record, u32 context) {
     call_submenu_easeLinkedRecordToSlot_8118AB0_sub_81189D4(record, context);
 }
 
-/* sub_81189D4(r5 = record, r6 = context); r5 is left unchanged */
-Next sub_81189D4(void) {
+/* battleObject_beastSpEaseToSlot_81189D4(r5 = record, r6 = context); r5 is left unchanged */
+Next battleObject_beastSpEaseToSlot_81189D4(void) {
     start_linked_record_ease_sub_81189D4(R5, R6);
     RETURN_TO_CALLER();
 }

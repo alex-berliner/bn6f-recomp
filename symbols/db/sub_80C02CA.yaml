@@ -2,9 +2,8 @@ name: sub_80C02CA
 address: '0x080C02CA'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_switchToAction4_80C02CA. Sets the object''s action byte to 4 and
-  its phase byte to 0 when the object is non-null. It returns 0 on that path, and leaves r1 unchanged
-  when the object is null.'
+summary: 'Proposed name: battleObject_switchToAction4_80C02CA. Sets the object''s action byte to 4 and its phase
+  byte to 0 when the object is non-null. It returns 0 on that path, and leaves r1 unchanged when the object is null.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -31,22 +30,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On a non-null object the assembly stores 4 at [r0,#9] and 0 at [r0,#0xa], which are the action
-    and phase bytes. The C names these CurAction and CurPhase.
+  detail: On a non-null object the assembly stores 4 at [r0,#9] and 0 at [r0,#0xa], which are the action and phase
+    bytes. The C names these CurAction and CurPhase.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C02CA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'On the non-null path r1 ends as 0 because mov r1, #0 runs last, matching the C return value.
-    On the null path the branch skips the writes and r1 keeps value_if_null.'
+  detail: 'On the non-null path r1 ends as 0 because mov r1, #0 runs last, matching the C return value. On the null
+    path the branch skips the writes and r1 keeps value_if_null.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller aiAttack_elementStepWaitForFrame_80F2290 is described as switching to a new step
-    on its first pass, which is consistent with this reset.
+  detail: The caller aiAttack_elementStepWaitForFrame_80F2290 is described as switching to a new step on its first
+    pass, which is consistent with this reset.
   refs:
   - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
@@ -63,3 +62,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

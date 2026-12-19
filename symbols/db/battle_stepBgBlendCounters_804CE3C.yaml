@@ -1,0 +1,81 @@
+name: battle_stepBgBlendCounters_804CE3C
+address: '0x0804CE3C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_stepBgBlendCounters_804CE3C. Counts down the step timer at object+0x15.
+  When it reaches zero, it resets the timer to 2. It then raises the counter at Unk2009740 +3 toward 0x10,
+  and if it raised it, it lowers the counter at +2 toward 0.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_804CE3C(' -- cport/src/game
+  result: ccf17f17d
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, battle_renderBgLayer3TilesAndHandleEvent_804CDD4, sets up BG layer 3 and copies
+    tile data, so this timed counter step likely belongs to the same background drawing code.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CE3C|battle_stepBgBlendCounters_804CE3C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine decrements the object byte at +0x15, reloads it with 2 when it reaches zero, then
+    raises the Unk2009740 byte at +3 up to 0x10 and lowers the byte at +2 toward 0, which is a timed ramp.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly matches the C. It decrements the byte at object+0x15, stores it back, and returns
+    if it is not zero. Otherwise it stores 2 back to +0x15.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CE3C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The rising counter at Unk2009740 +3 is compared with 0x10 using bge. If it is at or above the
+    cap, the routine returns before touching +2, which matches the C early return.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Otherwise +3 is incremented and +2 is decremented only when it is not zero, which matches the
+    C falling counter logic.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller battle_renderBgLayer3TilesAndHandleEvent_804CDD4 is probable and is listed as calling
+    this routine, so the step is driven from the BG layer 3 setup path.
+  refs:
+  - cport/src/game/asm03_2.c
+readable_c: cport/src/game/asm03_2.c
+open_questions:
+- What the two counters control on screen, such as a blend or fade level, is not shown in this context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_804CE3C -> battle_stepBgBlendCounters_804CE3C
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_804CE3C

@@ -2,8 +2,8 @@ name: bassChipObject_decrementUnkPanelCounts_80C3CD0
 address: '0x080C3CD0'
 kind: function
 status: probable
-summary: Counts down each of the 18 per-panel byte counters in the Bass chip object's extra vars by one,
-  walking from the last entry to the first and leaving any counter that is already zero unchanged.
+summary: Counts down each of the 18 per-panel byte counters in the Bass chip object's extra vars by one, walking
+  from the last entry to the first and leaving any counter that is already zero unchanged.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,25 +19,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads each byte from extraVars and subtracts 1. If the result is negative (the
-    byte was 0), it skips the store, so zero counters stay at zero. Otherwise it stores the decremented
-    value.
+  detail: The assembly loads each byte from extraVars and subtracts 1. If the result is negative (the byte was 0),
+    it skips the store, so zero counters stay at zero. Otherwise it stores the decremented value.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_decrementUnkPanelCounts_80C3CD0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_decrementUnkPanelCounts_80C3CD0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The loop index starts at BASS_CHIP_EV_UNK_PANEL_COUNTS_LAST_ENTRY and runs down to 0 (bpl),
-    so all entries are visited once, matching the C loop.
+  detail: The loop index starts at BASS_CHIP_EV_UNK_PANEL_COUNTS_LAST_ENTRY and runs down to 0 (bpl), so all entries
+    are visited once, matching the C loop.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller bassChipObject_80C3ACA is a timed phase routine for the same chip object. The neighbour
-    description does not mention panel counters, so the link between the caller and this countdown is
-    only inferred from the call.
+  detail: The caller bassChipObject_80C3ACA is a timed phase routine for the same chip object. The neighbour description
+    does not mention panel counters, so the link between the caller and this countdown is only inferred from the
+    call.
   refs:
   - cport/src/game/asm31.c
 open_questions:
@@ -54,3 +53,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py

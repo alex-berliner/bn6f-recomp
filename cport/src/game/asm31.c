@@ -8850,7 +8850,7 @@ Next battle_updateDashForwardPhase(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80B9E40 ── */
+/* ── battleObject_flyForwardTick_80B9E40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_sprite_hasShadow_result_sub_80B9E40;
 /* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
@@ -9045,8 +9045,8 @@ static SlideResult_sub_80B9E40 update_slide(u32 obj_addr) {
     return move_slide(obj_addr);
 }
 
-/* sub_80B9E40(r5 = battle object) */
-Next sub_80B9E40(void) {
+/* battleObject_flyForwardTick_80B9E40(r5 = battle object) */
+Next battleObject_flyForwardTick_80B9E40(void) {
     SlideResult_sub_80B9E40 result = update_slide(R5);
     R0 = result.r0;
     SET_FLAGS_CMP(result.flag_lhs, result.flag_rhs);
@@ -16432,7 +16432,7 @@ Next battleObject_runPhaseAndDrawMarkers_80BB4CE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80BB4F8 ── */
+/* ── battleObject_stepValueTowardTarget_80BB4F8 ── */
 /* Final register and flag values of one step. C and V are those of
  * flag_a + flag_b; N and Z are those of nz_value. */
 typedef struct {
@@ -16487,8 +16487,8 @@ static StepResult step_toward_target(u32 obj_addr, u32 step) {
     return result;
 }
 
-/* sub_80BB4F8(r5 = battle object, r6 = step) -> r0, r1, flags */
-Next sub_80BB4F8(void) {
+/* battleObject_stepValueTowardTarget_80BB4F8(r5 = battle object, r6 = step) -> r0, r1, flags */
+Next battleObject_stepValueTowardTarget_80BB4F8(void) {
     StepResult result = step_toward_target(R5, R6);
     R0 = result.r0;
     R1 = result.r1;
@@ -17488,7 +17488,7 @@ static inline call_object_isValidPanel_result_battle_sweepLinePanels call_object
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_sub_80E7942_result;
-/* register form: generated wrapper: sub_80E7942 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnSweepPanelObject_80E7942 has no typed C interface yet */
 static inline call_sub_80E7942_result call_sub_80E7942(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
@@ -17496,7 +17496,7 @@ static inline call_sub_80E7942_result call_sub_80E7942(u32 r0, u32 r1, u32 r2, u
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_80E7942);
+    GUEST_CALL(battle_spawnSweepPanelObject_80E7942);
     return (call_sub_80E7942_result){ R1, R2, R3, R5, R6, R7 };
 }
 
@@ -17506,7 +17506,7 @@ typedef struct {
     u32 r1, r2, r3, r4;
 } SweepResult;
 
-/* Walk up to five columns ahead of the object, calling sub_80E7942 on each panel until
+/* Walk up to five columns ahead of the object, calling battle_spawnSweepPanelObject_80E7942 on each panel until
  * one is off the field. ExtraVars+4 picks the pattern: a (column step, row step) byte
  * pair, with both offsets growing with the distance. */
 static SweepResult sweep_line_panels(u32 object_addr, u32 saved_r4) {
@@ -18292,7 +18292,7 @@ Next battleObject_countdownThenDestroy_80BBA8E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80BBAC6 ── */
+/* ── battleObject_spawnChildHitbox_80BBAC6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType1_result_sub_80BBAC6;
 /* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
@@ -18308,7 +18308,7 @@ static inline call_object_spawnType1_result_sub_80BBAC6 call_object_spawnType1_s
 
 #define SPAWNED_OBJECT_INDEX_sub_80BBAC6 0x16
 
-/* What sub_80BBAC6 leaves in r0-r3 and r5 */
+/* What battleObject_spawnChildHitbox_80BBAC6 leaves in r0-r3 and r5 */
 typedef struct {
     u32 object;      /* r0: the new battle object, 0 if none could be spawned */
     u32 r1;          /* 1 after a successful spawn, else still panelX */
@@ -18353,9 +18353,9 @@ static SpawnChildResult_sub_80BBAC6 spawn_child_object_sub_80BBAC6(u32 panelX, u
     return result;
 }
 
-/* sub_80BBAC6(r0 = panel X, r1 = panel Y, r2 = element, r3 = z, r4 = params,
+/* battleObject_spawnChildHitbox_80BBAC6(r0 = panel X, r1 = panel Y, r2 = element, r3 = z, r4 = params,
  *             r5 = parent object, r6 = damage, r7 = collision data) -> r0 = new object */
-Next sub_80BBAC6(void) {
+Next battleObject_spawnChildHitbox_80BBAC6(void) {
     SpawnChildResult_sub_80BBAC6 result = spawn_child_object_sub_80BBAC6(R0, R1, R2, R3, R4, R5);
     R0 = result.object;
     R1 = result.r1;
@@ -22723,7 +22723,7 @@ static inline call_object_getFrontDirection_result_battle_phaseAttackPanelInFron
 }
 
 typedef struct { u32 r2, r3, r5; } call_sub_80DAB9C_result;
-/* register form: generated wrapper: sub_80DAB9C has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnAttackChildObject_80DAB9C has no typed C interface yet */
 static inline call_sub_80DAB9C_result call_sub_80DAB9C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -22733,7 +22733,7 @@ static inline call_sub_80DAB9C_result call_sub_80DAB9C(u32 r0, u32 r1, u32 r2, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80DAB9C);
+    GUEST_CALL(battleObject_spawnAttackChildObject_80DAB9C);
     return (call_sub_80DAB9C_result){ R2, R3, R5 };
 }
 
@@ -34315,7 +34315,7 @@ Next battle_objectDispatchAction(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80BF800 ── */
+/* ── battleObject_dispatchCurPhaseFrame_80BF800 ── */
 /* Run a phase handler through its code address. The handler is entered with the
  * phase offset in r0 and its own address in r1, as the original leaves them. */
 static void call_phase_handler_sub_80BF800(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
@@ -34334,8 +34334,8 @@ static void run_object_phase_sub_80BF800(BattleObject *object) {
     call_phase_handler_sub_80BF800(phase, handler);
 }
 
-/* sub_80BF800(r5 = battle object) */
-Next sub_80BF800(void) {
+/* battleObject_dispatchCurPhaseFrame_80BF800(r5 = battle object) */
+Next battleObject_dispatchCurPhaseFrame_80BF800(void) {
     run_object_phase_sub_80BF800(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

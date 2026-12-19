@@ -8064,7 +8064,7 @@ Next chatbox_getWindowLayout_8028904(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8028938 ── */
+/* ── customMenu_getPairCoordParams_8028938 ── */
 /* Fixed constants of the custom menu's coordinate-pair parameter set.
  * Their game meaning is not known yet; they are named by role only. */
 enum {
@@ -8090,8 +8090,8 @@ static Params8028938 get_params_8028938(void) {
     return params;
 }
 
-/* sub_8028938() -> r0 = 0x38, r1 = 0x80, r6 = byte_8028948 */
-Next sub_8028938(void) {
+/* customMenu_getPairCoordParams_8028938() -> r0 = 0x38, r1 = 0x80, r6 = byte_8028948 */
+Next customMenu_getPairCoordParams_8028938(void) {
     Params8028938 params = get_params_8028938();
     R0 = params.value0;
     R1 = params.value1;

@@ -1,0 +1,62 @@
+name: ai_readBossInitTierByte_810046C
+address: '0x0810046C'
+kind: function
+status: probable
+summary: 'Proposed name: ai_readBossInitTierByte_810046C. Takes a tier index in R5 and returns one tier
+  byte from the fixed 4-byte table at dword_810047C (value 0x0A0C0E10) by calling sub_800FE28.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_bossInitAttack0 sets the difficulty tier when it initializes a boss attack step, and this
+    function is one of its callees, so the lookup serves that tier setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810046C|ai_readBossInitTierByte_810046C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a fixed table address (dword_810047C, value 0x0A0C0E10) and passes it to
+    sub_800FE28, which reads one byte from the table by index.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads the address of dword_810047C into R0, does not change R5, and calls sub_800FE28.
+    The function is a thin wrapper that passes the tier index through unchanged.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810046C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The C matches this: read_boss_init_tier_byte(R5) passes the fixed table address and the tier
+    index to the same callee and returns the tier_byte result from R0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller ai_bossInitAttack0 sets the difficulty tier during boss attack setup, which matches
+    reading a tier byte at setup time.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The exact meaning of the 0x0A0C0E10 table values is not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0df82e08
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_810046C -> ai_readBossInitTierByte_810046C
+  where: bn6f bf6a4c7b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_810046C

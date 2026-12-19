@@ -1105,7 +1105,7 @@ Next e_scenarioEffectStateCountersAnySet(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81421B2 ── */
+/* ── battleObject_beastOutTickCountdown_81421B2 ── */
 /* Decrement the 8-bit effect counter at eScenarioEffectState2000780[slot + 0x10]
  * if it is nonzero. Returns the new value as r0 (0 when the counter was already
  * zero) and as r2 (count - 1, which wraps to 0xFFFFFFFF when the count was zero). */
@@ -1131,8 +1131,8 @@ static CounterStep decrement_effect_counter(u32 slot) {
     return step;
 }
 
-/* sub_81421B2(r0 = slot, lr = return address) -> r0, r2; r5 is untouched */
-Next sub_81421B2(void) {
+/* battleObject_beastOutTickCountdown_81421B2(r0 = slot, lr = return address) -> r0, r2; r5 is untouched */
+Next battleObject_beastOutTickCountdown_81421B2(void) {
     CounterStep step = decrement_effect_counter(R0);
     R0 = step.r0;
     R2 = step.r2;
@@ -2648,7 +2648,7 @@ Next battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8142BB6 ── */
+/* ── battle_tickSoulWeaponCursorSlots_8142BB6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r4, r5, r6; bool z, n; } call_sub_81421E8_result_sub_8142BB6;
 /* register form: generated wrapper: scenarioEffect_isEntryRegistered_81421E8 has no typed C interface yet */
@@ -2737,8 +2737,8 @@ static void trigger_slot_effects(void) {
     }
 }
 
-/* sub_8142BB6(): r1-r3 are left as the last callee (or the caller) had them */
-Next sub_8142BB6(void) {
+/* battle_tickSoulWeaponCursorSlots_8142BB6(): r1-r3 are left as the last callee (or the caller) had them */
+Next battle_tickSoulWeaponCursorSlots_8142BB6(void) {
     trigger_slot_effects();
     RETURN_TO_CALLER();
 }
@@ -4259,7 +4259,7 @@ static inline bool call_ow_checkCoordInteractionAllowed_80357AE_ow_groundmanStar
 }
 
 u32 pick_tile_toward_object(void);
-/* generated wrapper: sub_8143DEA calls its typed function pick_tile_toward_object directly (C values, no guest registers) */
+/* generated wrapper: ow_groundmanMinigameGetFacingGridCell_8143DEA calls its typed function pick_tile_toward_object directly (C values, no guest registers) */
 static inline u32 call_sub_8143DEA(void) {
     return pick_tile_toward_object();
 }
@@ -5090,7 +5090,7 @@ Next ConvertGroundmanMinigameGridCoordsToMapCoords(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8143DEA ── */
+/* ── ow_groundmanMinigameGetFacingGridCell_8143DEA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 playerTile, scratchA, scratchB, scratchC; } call_groundmanMinigameGetPlayerGridIndex_result_sub_8143DEA;
 /* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
@@ -5139,7 +5139,7 @@ static inline call_calc_hypotFixed12_result_sub_8143DEA call_calc_hypotFixed12_s
     return (call_calc_hypotFixed12_result_sub_8143DEA){ R0, R2, R3 };
 }
 
-/* sub_8143DEA: pick the tile next to the player's grid cell that lies closest to the
+/* ow_groundmanMinigameGetFacingGridCell_8143DEA: pick the tile next to the player's grid cell that lies closest to the
  * player object. Returns the chosen packed tile index.
  *
  *   inputs:  the toolkit (implicit)
@@ -5184,7 +5184,7 @@ u32 pick_tile_toward_object(void) {
     return leftTile;
 }
 
-Next sub_8143DEA(void) {
+Next ow_groundmanMinigameGetFacingGridCell_8143DEA(void) {
     R0 = pick_tile_toward_object();
     RETURN_TO_CALLER();
 }

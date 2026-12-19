@@ -3079,13 +3079,13 @@ static void call_encryption_apply_pack(u32 gs) {
     GUEST_CALL(encryption_applyPackList_800B110);
 }
 
-/* register form: calls sub_803C3E0 outside this file, which has no typed C interface yet.
+/* register form: calls submenu_readResultFlagByte_803C3E0 outside this file, which has no typed C interface yet.
  * Returns R0; caller branches on Z (beq). */
-/* register form: relies on sub_803C3E0 leaving r0: its Z is r0 == 0 (ldrb r0; tst r0, r0), so testing r0
+/* register form: relies on submenu_readResultFlagByte_803C3E0 leaving r0: its Z is r0 == 0 (ldrb r0; tst r0, r0), so testing r0
  * is the original's beq */
 static u32 call_sub_803C3E0(u32 gs) {
     R5 = gs;
-    GUEST_CALL(sub_803C3E0);
+    GUEST_CALL(submenu_readResultFlagByte_803C3E0);
     return R0;
 }
 
@@ -3213,8 +3213,8 @@ static void call_reset_key_items(void) { GUEST_CALL(keyItems_ResetInventoryAndGr
 /* register form: calls resetPaletteScratch_802F2C8 outside this file, which has no typed C interface yet */
 static void call_sub_802F2C8(void) { GUEST_CALL(resetPaletteScratch_802F2C8); }
 
-/* register form: calls sub_81284A4 outside this file, which has no typed C interface yet */
-static void call_sub_81284A4(void) { GUEST_CALL(sub_81284A4); }
+/* register form: calls gameState_resetModeSevenPhaseFour_81284A4 outside this file, which has no typed C interface yet */
+static void call_sub_81284A4(void) { GUEST_CALL(gameState_resetModeSevenPhaseFour_81284A4); }
 
 /* register form: calls owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2 outside this file, which has no typed C interface yet */
 static void call_owplayer_init(void) { GUEST_CALL(owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2); }

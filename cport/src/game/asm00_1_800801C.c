@@ -1001,7 +1001,7 @@ Next npc_checkRecordFlagFinish(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008928 ── */
+/* ── battle_clearResultStateBlock_8008928 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_sub_8008928;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
@@ -1019,8 +1019,8 @@ static void clear_block_203CA70(void) {
     call_ZeroFillByWord_sub_8008928(A_dword_203CA70, CLEARED_BLOCK_SIZE);
 }
 
-/* sub_8008928() -> r2, r3, C, V exactly as ZeroFillByWord leaves them */
-Next sub_8008928(void) {
+/* battle_clearResultStateBlock_8008928() -> r2, r3, C, V exactly as ZeroFillByWord leaves them */
+Next battle_clearResultStateBlock_8008928(void) {
     clear_block_203CA70();
     RETURN_TO_CALLER();
 }

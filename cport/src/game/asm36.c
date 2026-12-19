@@ -127,7 +127,7 @@ Next menu_lookupStateTableByte_81322C8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81322D8 ── */
+/* ── menu_lookupSubIndexTableByte_81322D8 ── */
 /* Table lookup: the entry selected by the object's sub-index byte, plus the table address.
  * The original leaves the table address in the second output, so both are returned. */
 typedef struct {
@@ -146,8 +146,8 @@ static TableLookupResult lookup_table_byte_sub_81322D8(u32 object_addr) {
     return result;
 }
 
-/* sub_81322D8(object) -> entry = table entry, table_address = table address */
-Next sub_81322D8(void) {
+/* menu_lookupSubIndexTableByte_81322D8(object) -> entry = table entry, table_address = table address */
+Next menu_lookupSubIndexTableByte_81322D8(void) {
     TableLookupResult result = lookup_table_byte_sub_81322D8(R5);
     R0 = result.entry;
     R1 = result.table_address;
@@ -6383,7 +6383,7 @@ static inline void call_sub_8134F88_sub_8134ADC(u32 id, u32 obj) {
 
 typedef struct { u32 r2, r5, r6, r7; } call_sub_8134FB0_result_sub_8134ADC;
 u32 update_status_bits(u32 key, u32 obj);
-/* register form: generated wrapper: sub_8134FB0 runs its typed function update_status_bits directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: clearMemberFlags_8134FB0 runs its typed function update_status_bits directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8134FB0_result_sub_8134ADC call_sub_8134FB0_sub_8134ADC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
@@ -6633,7 +6633,7 @@ static inline void call_sub_8134F88(u32 id, u32 obj) {
 
 typedef struct { u32 r2, r5, r6, r7; } call_sub_8134FB0_result;
 u32 update_status_bits(u32 key, u32 obj);
-/* register form: generated wrapper: sub_8134FB0 runs its typed function update_status_bits directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: clearMemberFlags_8134FB0 runs its typed function update_status_bits directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8134FB0_result call_sub_8134FB0(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
@@ -7094,7 +7094,7 @@ Next battleObject_releaseIfIdMatches_8134F88(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8134FB0 ── */
+/* ── clearMemberFlags_8134FB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8134FE0_result_sub_8134FB0;
 /* register form: generated wrapper: battleObject_resetSlotFieldsAndFlags_8134FE0 has no typed C interface yet */
@@ -7130,9 +7130,9 @@ u32 update_status_bits(u32 key, u32 obj) {
     return call_sub_8134FE0_sub_8134FB0(obj).r2;
 }
 
-/* sub_8134FB0(r0 = key, r5 = object) -> r2.
+/* clearMemberFlags_8134FB0(r0 = key, r5 = object) -> r2.
  * r4-r7 are restored by the original's pop, so they are left untouched. */
-Next sub_8134FB0(void) {
+Next clearMemberFlags_8134FB0(void) {
     R2 = update_status_bits(R0, R5);
     RETURN_TO_CALLER();
 }
@@ -9101,7 +9101,7 @@ static inline void call_sub_813B9C4(u32 id) {
 }
 
 void clear_toolkit_slot(u32 toolkit, u32 slot_index);
-/* generated wrapper: sub_813BA48 calls its typed function clear_toolkit_slot directly (C values, no guest registers) */
+/* generated wrapper: navicust_clearPartListEntry_813BA48 calls its typed function clear_toolkit_slot directly (C values, no guest registers) */
 static inline void call_sub_813BA48(u32 slot_index) {
     clear_toolkit_slot(A_eToolkit, slot_index);
 }
@@ -9131,7 +9131,7 @@ static inline call_navicust_drawBoardTilemap_result call_navicust_drawBoardTilem
 }
 
 u32 find_slot_index(u32 id);
-/* generated wrapper: sub_8135DF8 calls its typed function find_slot_index directly (C values, no guest registers) */
+/* generated wrapper: navicust_findSlotIndexByKey_8135DF8 calls its typed function find_slot_index directly (C values, no guest registers) */
 static inline u32 call_sub_8135DF8(u32 id) {
     return find_slot_index(id);
 }
@@ -9675,8 +9675,8 @@ Next submenu_rebuildKeyItemList(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8135DF8 ── */
-/* sub_8135DF8: 08135DF8-08135E18 THUMB, bn6f asm36.s:12529
+/* ── navicust_findSlotIndexByKey_8135DF8 ── */
+/* navicust_findSlotIndexByKey_8135DF8: 08135DF8-08135E18 THUMB, bn6f asm36.s:12529
  * Looks up the caller's id (r0) in the 4-byte-stride table at word_201DA80.
  * Compares the 16-bit key at each entry against id + 0x90 and returns the
  * index of the first match (0..0xBC), or 0 if no entry matches.
@@ -9703,7 +9703,7 @@ u32 find_slot_index(u32 id) {
     return 0;
 }
 
-Next sub_8135DF8(void) {
+Next navicust_findSlotIndexByKey_8135DF8(void) {
     R0 = find_slot_index(R0);
     RETURN_TO_CALLER();
 }
@@ -11522,7 +11522,7 @@ static inline void call_navicust_clearPartIdFromGrid_813B9C4(u32 id) {
 }
 
 void clear_toolkit_slot(u32 toolkit, u32 slot_index);
-/* generated wrapper: sub_813BA48 calls its typed function clear_toolkit_slot directly (C values, no guest registers) */
+/* generated wrapper: navicust_clearPartListEntry_813BA48 calls its typed function clear_toolkit_slot directly (C values, no guest registers) */
 static inline void call_sub_813BA48_navicust_loadSelectedPartInfo(u32 slot_index) {
     clear_toolkit_slot(A_eToolkit, slot_index);
 }
@@ -11552,7 +11552,7 @@ static inline call_submenu_rebuildKeyItemList_result_navicust_loadSelectedPartIn
 }
 
 u32 find_slot_index(u32 id);
-/* generated wrapper: sub_8135DF8 calls its typed function find_slot_index directly (C values, no guest registers) */
+/* generated wrapper: navicust_findSlotIndexByKey_8135DF8 calls its typed function find_slot_index directly (C values, no guest registers) */
 static inline u32 call_sub_8135DF8_navicust_loadSelectedPartInfo(u32 id) {
     return find_slot_index(id);
 }
@@ -16494,7 +16494,7 @@ Next game_startBgScrollYFromScript_81384E0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81384FC ── */
+/* ── bgEffect_loadScriptParamStep_81384FC ── */
 /* Call loc_81385F0 with the script position in r3 and the object in r5.
  * (register form: no generated wrapper covers this call) */
 static void call_loc_81385F0_helper(u32 script, u32 obj) {
@@ -16517,8 +16517,8 @@ static u32 start_script_command(u32 script, u32 obj) {
     return 1;
 }
 
-/* sub_81384FC(r3 = script position, r5 = object) -> r0 */
-Next sub_81384FC(void) {
+/* bgEffect_loadScriptParamStep_81384FC(r3 = script position, r5 = object) -> r0 */
+Next bgEffect_loadScriptParamStep_81384FC(void) {
     R0 = start_script_command(R3, R5);
     RETURN_TO_CALLER();
 }
@@ -16793,7 +16793,7 @@ Next sub_8138598(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81385AC ── */
+/* ── battle_scriptCmdSetStateByteField_81385AC ── */
 /* Offsets within the r5 object that this script command updates. */
 enum {
     SCRIPT_STATE_ARG    = 0x09, /* u8: the command's one-byte argument */
@@ -16811,8 +16811,8 @@ static u32 store_script_byte_arg(u32 script, u32 state) {
     return 0;
 }
 
-/* sub_81385AC(r3 = script cursor, r5 = script state) -> r0 */
-Next sub_81385AC(void) {
+/* battle_scriptCmdSetStateByteField_81385AC(r3 = script cursor, r5 = script state) -> r0 */
+Next battle_scriptCmdSetStateByteField_81385AC(void) {
     R0 = store_script_byte_arg(R3, R5);
     RETURN_TO_CALLER();
 }

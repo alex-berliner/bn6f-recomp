@@ -365,8 +365,8 @@ Next req_queueAddEntry(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813BA48 ── */
-/* sub_813BA48: clear one 8-byte entry of the toolkit slot table.
+/* ── navicust_clearPartListEntry_813BA48 ── */
+/* navicust_clearPartListEntry_813BA48: clear one 8-byte entry of the toolkit slot table.
  * Entry layout: u16 at +0 and four u8s at +3..+6 are zeroed; +1 and +2 are left alone.
  *   inputs:  r0 = slot index, r10 = toolkit base
  *   outputs: none
@@ -386,7 +386,7 @@ void clear_toolkit_slot(u32 toolkit_addr, u32 slot_index) {
     ST8(slot + 6, 0);
 }
 
-Next sub_813BA48(void) {
+Next navicust_clearPartListEntry_813BA48(void) {
     clear_toolkit_slot(R10, R0);
     RETURN_TO_CALLER();
 }
@@ -4193,7 +4193,7 @@ Next clearSelectedPETNaviStats(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813CDA0 ── */
+/* ── pet_setCurNaviStatFlagOn_813CDA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_sub_813CDA0;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
@@ -4215,8 +4215,8 @@ static void set_navi_stats_byte_26(void) {
     call_SetCurPETNaviStatsByte_sub_813CDA0(NAVI_STATS_INDEX_sub_813CDA0, NAVI_STATS_BYTE_26, 1);
 }
 
-/* sub_813CDA0() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
-Next sub_813CDA0(void) {
+/* pet_setCurNaviStatFlagOn_813CDA0() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
+Next pet_setCurNaviStatFlagOn_813CDA0(void) {
     set_navi_stats_byte_26();
     RETURN_TO_CALLER();
 }
@@ -4750,15 +4750,15 @@ Next test0x200bc50_0x5_813D60C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813D62C ── */
+/* ── rfu_setLinkStatusByte_813D62C ── */
 /* Store the low byte of value at eS200BC50 + 5 (byte_200BC55).
  * The original is a plain strb of r0; nothing else is read or written. */
 static void store_byte_200BC55(u8 value) {
     ST8(A_eS200BC50 + 5, value);
 }
 
-/* sub_813D62C(r0 = value) -> nothing; r1 is clobbered and left unused. */
-Next sub_813D62C(void) {
+/* rfu_setLinkStatusByte_813D62C(r0 = value) -> nothing; r1 is clobbered and left unused. */
+Next rfu_setLinkStatusByte_813D62C(void) {
     store_byte_200BC55((u8)R0);
     RETURN_TO_CALLER();
 }
@@ -4860,15 +4860,15 @@ static inline call_rfu_initLinkSession_result call_rfu_initLinkSession(void) {
     return (call_rfu_initLinkSession_result){ R0, R2, R3, R4, R5, R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_813D62C has no typed C interface yet */
+/* register form: generated wrapper: rfu_setLinkStatusByte_813D62C has no typed C interface yet */
 static inline void call_sub_813D62C(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_813D62C);
+    GUEST_CALL(rfu_setLinkStatusByte_813D62C);
 }
 
 /* rfu_tryInitLink: 0813DAC0-0813DADC THUMB, bn6f asm37_0.s:4869.
  * Start the RFU and open a link session. If the session came up, add 4 to the
- * byte at link_state+2, then close with a zero argument to sub_813D62C. */
+ * byte at link_state+2, then close with a zero argument to rfu_setLinkStatusByte_813D62C. */
 static void try_init_link(u32 link_state) {
     call_crt0_start_800027C();
 
