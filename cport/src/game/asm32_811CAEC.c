@@ -3746,31 +3746,39 @@ Next queueGFXTransfersFromTable_811EC68(void) {
 
 /* ── ho_811ED1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
+typedef struct {
+    /* callee leftovers at exit; the caller ignores them */
+    u32 scan_index_a, scan_index_b, entity_ptr, entity_type, handler_arg, entity_index,
+        entity_count, entity_end, toolkit_ptr, handler_result, frame_scratch;
+} call_entity_runAllUpdateHandlers_80465BC_result;
 /* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
 static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
     GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
     return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
+typedef struct {
+    /* callee leftovers at exit; the caller ignores them */
+    u32 sprite_scan_a, sprite_scan_b, estruct_ptr, flags_byte, tile_arg, record_index,
+        record_count, record_end, toolkit_ptr, sprite_result, sprite_scratch;
+} call_battle_updateEStructSprites_80465F8_result;
 /* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
 static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
     GUEST_CALL(battle_updateEStructSprites_80465F8);
     return (call_battle_updateEStructSprites_80465F8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r7; } call_sub_811F508_result;
+typedef struct { u32 anim_result; } call_sub_811F508_result;
 /* register form: generated wrapper: battleObject_drawAndAdvanceAnimRow_811F508 has no typed C interface yet */
-static inline call_sub_811F508_result call_sub_811F508(u32 r5) {
-    R5 = r5;
+static inline call_sub_811F508_result call_sub_811F508(u32 menu_data) {
+    R5 = menu_data;
     GUEST_CALL(battleObject_drawAndAdvanceAnimRow_811F508);
     return (call_sub_811F508_result){ R7 };
 }
 
 /* ho_811ED1C: 0811ED1C-0811ED58 THUMB, bn6f asm32.s:35529.
  * Runs the current PET menu state's handler, then the per-frame entity
- * update, sprite update and battleObject_drawAndAdvanceAnimRow_811F508. Returns battleObject_drawAndAdvanceAnimRow_811F508's r7. */
+ * update, sprite update and battleObject_drawAndAdvanceAnimRow_811F508. Returns battleObject_drawAndAdvanceAnimRow_811F508's result. */
 
 /* Jump-table lookup: the state byte is used as a byte offset into the table,
  * as the original's `ldr r0, [r0, r1]` does. */
@@ -3785,21 +3793,21 @@ static void run_pet_state_handler(u32 handler, u32 state, u32 menu_data) {
     GUEST_CALL_ADDR(handler);
 }
 
-static u32 pet_menu_frame(void) {
+u32 pet_menu_frame(void) {
     u32 menu_data = A_ePETMenuData;
-    u32 state = LD8(menu_data);
+    u32 state = ePETMenuData[0];
 
     run_pet_state_handler(pet_state_handler(state), state, menu_data);
     call_entity_runAllUpdateHandlers_80465BC();
     call_battle_updateEStructSprites_80465F8();
-    return call_sub_811F508(menu_data).r7;
+    return call_sub_811F508(menu_data).anim_result;
 }
 
-/* Thin adapter. The original's pop {r5,pc} restores the entry value of r5. */
+/* Thin adapter. The original's pop restores the entry value of the saved register. */
 Next ho_811ED1C(void) {
-    u32 entry_r5 = R5;
+    u32 entry_value = R5;
     R7 = pet_menu_frame();
-    R5 = entry_r5;
+    R5 = entry_value;
     RETURN_TO_CALLER();
 }
 

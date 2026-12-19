@@ -20101,8 +20101,7 @@ typedef struct {
     u32 r7;
 } LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88;
 
-static LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 spawn_linked_guard_object(u32 r1, u32 r2, u32 r3, u32 r4, u32 owner_addr) {
-    BattleObject *owner = G(BattleObject, owner_addr);
+static LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 spawn_linked_guard_object(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *owner) {
     call_object_spawnType4_result_ai_spawnLinkedGuardObject_80E7A88 res =
         call_object_spawnType4_ai_spawnLinkedGuardObject_80E7A88(GUARD_OBJECT_SPAWN_TYPE, r1, r2, r3, r4);
     u32 spawned = res.r5;
@@ -20112,7 +20111,7 @@ static LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 spawn_linked_guard_ob
 
     if (spawned != 0) {
         /* Link the new object back to its owner and copy the owner's flags. */
-        G(BattleObject, spawned)->RelatedObject1Ptr = owner_addr;
+        G(BattleObject, spawned)->RelatedObject1Ptr = (u32)(uintptr_t)owner;
         out_r1 = owner->AllianceAndDirectionFlip;
         G(BattleObject, spawned)->AllianceAndDirectionFlip = out_r1;
     }
@@ -20121,14 +20120,14 @@ static LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 spawn_linked_guard_ob
     result.r0 = spawned;
     result.r1 = out_r1;
     result.r3 = out_r3;
-    result.r5 = owner_addr;
+    result.r5 = (u32)(uintptr_t)owner;
     result.r7 = out_r7;
     return result;
 }
 
 /* ai_spawnLinkedGuardObject_80E7A88(r1..r4 = spawn args, r5 = owner) -> r0 r1 r3 r5 r7 */
 Next ai_spawnLinkedGuardObject_80E7A88(void) {
-    LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 res = spawn_linked_guard_object(R1, R2, R3, R4, R5);
+    LinkedSpawnResult_ai_spawnLinkedGuardObject_80E7A88 res = spawn_linked_guard_object(R1, R2, R3, R4, G(BattleObject, R5));
     R0 = res.r0;
     R1 = res.r1;
     R3 = res.r3;
@@ -29282,7 +29281,7 @@ Next spawnBattleIllusion(void) {
 
 /* ── aiAttack_stepStateMachine_80EB04C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r6, r7; } call_playerObject_checkDirectionButtons_800FA54_result;
+typedef struct { u32 direction, leftover_a, leftover_b, leftover_c; } call_playerObject_checkDirectionButtons_800FA54_result;
 /* register form: generated wrapper: playerObject_checkDirectionButtons_800FA54 has no typed C interface yet */
 static inline call_playerObject_checkDirectionButtons_800FA54_result call_playerObject_checkDirectionButtons_800FA54(u32 r5) {
     R5 = r5;
@@ -29290,16 +29289,16 @@ static inline call_playerObject_checkDirectionButtons_800FA54_result call_player
     return (call_playerObject_checkDirectionButtons_800FA54_result){ R0, R2, R6, R7 };
 }
 
-/* Result registers of the step, plus the value that decides the final N/Z flags. */
+/* What the step leaves for its caller, plus the value that decides the final N/Z flags. */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 status;       /* the latch word if already set, else the held direction or 1 once latched */
+    u32 detail;       /* the step handler's leftover value, or the stored direction after a compare */
     u32 flag_value;
 } AttackStepResult_aiAttack_stepStateMachine_80EB04C;
 
 /* Run the current step handler through its code address.
- * Returns what the handler leaves in r1, which is this function's r1 if no compare follows. */
-static u32 run_attack_step(u32 step_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+ * Returns the handler's second result value, which this function passes on if no compare follows. */
+u32 run_attack_step(u32 step_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = step_offset;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
@@ -29312,35 +29311,38 @@ static void set_compare_flags(u32 a, u32 b) {
     SET_FLAGS_CMP(a, b);
 }
 
-/* Run one step of the attack, then set ScratchVar once the player's direction input
- * differs from the one stored in AttackBoost2. */
+/* Run one step of the attack, then latch the "direction changed" flag once the player's
+ * held direction differs from the one stored in AttackBoost2. */
 static AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(u32 object, AIAttackVars *attack_vars) {
     AttackStepResult_aiAttack_stepStateMachine_80EB04C result;
 
     /* The state byte is a byte offset into the table of step handlers. */
     u32 step_offset = attack_vars->HitElement;
     u32 handler = off_80EB074[step_offset / sizeof(*off_80EB074)];
-    u32 handler_r1 = run_attack_step(step_offset, handler);
+    u32 handler_leftover = run_attack_step(step_offset, handler);
 
-    u32 direction_changed = LD32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar);
-    if (direction_changed != 0) {
-        result.r0 = direction_changed;
-        result.r1 = handler_r1;
-        result.flag_value = direction_changed;
+    /* The latch is accessed as a whole word, starting at ScratchVar. */
+    u32 *direction_latch = (u32 *)&attack_vars->ScratchVar;
+
+    u32 latched = *direction_latch;
+    if (latched != 0) {
+        result.status = latched;
+        result.detail = handler_leftover;
+        result.flag_value = latched;
         return result;
     }
 
-    u32 direction = call_playerObject_checkDirectionButtons_800FA54(object).r0;
+    u32 held_direction = call_playerObject_checkDirectionButtons_800FA54(object).direction;
     u32 stored_direction = attack_vars->AttackBoost2;
-    set_compare_flags(direction, stored_direction);
-    result.r1 = stored_direction;
+    set_compare_flags(held_direction, stored_direction);
+    result.detail = stored_direction;
 
-    if (direction == stored_direction) {
-        result.r0 = direction;
+    if (held_direction == stored_direction) {
+        result.status = held_direction;
         result.flag_value = 0;
     } else {
-        ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, 1);
-        result.r0 = 1;
+        *direction_latch = 1;
+        result.status = 1;
         result.flag_value = 1;
     }
     return result;
@@ -29349,8 +29351,8 @@ static AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_mach
 /* aiAttack_stepStateMachine_80EB04C(r5 = battle object, r7 = AI attack vars) -> r0, r1, flags */
 Next aiAttack_stepStateMachine_80EB04C(void) {
     AttackStepResult_aiAttack_stepStateMachine_80EB04C result = step_attack_state_machine(R5, G(AIAttackVars, R7));
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.status;
+    R1 = result.detail;
     SET_FLAGS_NZ(result.flag_value);
     RETURN_TO_CALLER();
 }

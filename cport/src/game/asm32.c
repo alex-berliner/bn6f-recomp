@@ -679,15 +679,22 @@ Next battleObject_spawnOwnedObjectOnce_810DCCE(void) {
 
 /* ── ai_finishAttackByElement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_ai_tryEnterAttackFinishState_result;
+/* The wrapper also hands back the object, AI state and attack vars as struct pointers. */
+typedef struct {
+    u32 anim, scratchA, scratchB, objectAddr, aiStateAddr, attackVarsAddr;
+    BattleObject *object;
+    AIState *aiState;
+    AIAttackVars *attackVars;
+} call_ai_tryEnterAttackFinishState_result;
 /* register form: generated wrapper: ai_tryEnterAttackFinishState has no typed C interface yet */
 static inline call_ai_tryEnterAttackFinishState_result call_ai_tryEnterAttackFinishState(u32 r5) {
     R5 = r5;
     GUEST_CALL(ai_tryEnterAttackFinishState);
-    return (call_ai_tryEnterAttackFinishState_result){ R0, R1, R4, R5, R6, R7 };
+    return (call_ai_tryEnterAttackFinishState_result){ R0, R1, R4, R5, R6, R7,
+        G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7) };
 }
 
-typedef struct { u32 r6; } call_ai_attackResetState_result_ai_finishAttackByElement;
+typedef struct { u32 aiState; } call_ai_attackResetState_result_ai_finishAttackByElement;
 /* register form: generated wrapper: ai_attackResetState has no typed C interface yet */
 static inline call_ai_attackResetState_result_ai_finishAttackByElement call_ai_attackResetState_ai_finishAttackByElement(u32 r5, u32 r7) {
     R5 = r5;
@@ -696,7 +703,7 @@ static inline call_ai_attackResetState_result_ai_finishAttackByElement call_ai_a
     return (call_ai_attackResetState_result_ai_finishAttackByElement){ R6 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_ai_freeBattleObjectExtraSlots_result_ai_finishAttackByElement;
+typedef struct { u32 scratch, object, aiState, attackVars; } call_ai_freeBattleObjectExtraSlots_result_ai_finishAttackByElement;
 /* register form: generated wrapper: ai_freeBattleObjectExtraSlots has no typed C interface yet */
 static inline call_ai_freeBattleObjectExtraSlots_result_ai_finishAttackByElement call_ai_freeBattleObjectExtraSlots_ai_finishAttackByElement(u32 r5) {
     R5 = r5;
@@ -704,7 +711,7 @@ static inline call_ai_freeBattleObjectExtraSlots_result_ai_finishAttackByElement
     return (call_ai_freeBattleObjectExtraSlots_result_ai_finishAttackByElement){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_801171C_result_ai_finishAttackByElement;
+typedef struct { u32 scratchA, scratchB, scratchC, scratchD, aiState, attackVars; bool z, n, c, v; } call_object_exitAttackState_801171C_result_ai_finishAttackByElement;
 /* register form: generated wrapper: object_exitAttackState_801171C has no typed C interface yet */
 static inline call_object_exitAttackState_801171C_result_ai_finishAttackByElement call_object_exitAttackState_801171C_ai_finishAttackByElement(u32 r5, u32 r6, u32 r7) {
     R5 = r5;
@@ -716,35 +723,39 @@ static inline call_object_exitAttackState_801171C_result_ai_finishAttackByElemen
 
 /* Calls the hit-element handler through the table at A_off_810DE30.
  * The table is indexed by the raw HitElement byte (no scaling), as the
- * original `ldr r1, [r1, r0]` does. */
+ * original load does. */
 static void dispatch_hit_handler(u32 hitElement, u32 handlerAddr) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(handlerAddr);
 }
 
-/* Ends the current attack. If the attack state was entered, set the object's
- * animation and script, reset the attack, and exit it. Otherwise hand control
- * to the handler for this attack's hit element. */
-static void finish_attack_by_element(u32 battleObject, u32 aiState, u32 attackVars) {
-    call_ai_tryEnterAttackFinishState_result enter =
+enum {
+    FINISH_STATE_INVALID_ANIM = 0xFF /* the finish state was not entered */
+};
+
+/* Ends the current attack. If the attack-finish state was entered, set the
+ * object's animation and script, reset the attack, and exit it. Otherwise hand
+ * control to the handler for this attack's hit element. */
+static void finish_attack_by_element(u32 battleObject) {
+    call_ai_tryEnterAttackFinishState_result finishState =
         call_ai_tryEnterAttackFinishState(battleObject);
 
-    if (enter.r0 != 0xFF) {
-        ST8(enter.r5 + oBattleObject_CurAnim, enter.r0);
-        ST8(enter.r6 + oAIState_ScriptId, AI_SCRIPT_ATTACK);
-        call_ai_attackResetState_ai_finishAttackByElement(enter.r5, enter.r7);
+    if (finishState.anim != FINISH_STATE_INVALID_ANIM) {
+        finishState.object->CurAnim = finishState.anim;
+        finishState.aiState->ScriptId = AI_SCRIPT_ATTACK;
+        call_ai_attackResetState_ai_finishAttackByElement(finishState.objectAddr, finishState.attackVarsAddr);
         call_ai_freeBattleObjectExtraSlots_result_ai_finishAttackByElement freed =
-            call_ai_freeBattleObjectExtraSlots_ai_finishAttackByElement(enter.r5);
-        call_object_exitAttackState_801171C_ai_finishAttackByElement(freed.r5, freed.r6, freed.r7);
+            call_ai_freeBattleObjectExtraSlots_ai_finishAttackByElement(finishState.objectAddr);
+        call_object_exitAttackState_801171C_ai_finishAttackByElement(freed.object, freed.aiState, freed.attackVars);
         return;
     }
 
-    u32 hitElement = LD8(enter.r7 + oAIAttackVars_HitElement);
+    u32 hitElement = finishState.attackVars->HitElement;
     u32 handlerAddr = off_810DE30[hitElement / sizeof(*off_810DE30)];
     dispatch_hit_handler(hitElement, handlerAddr);
 }
 
 Next ai_finishAttackByElement(void) {
-    finish_attack_by_element(R5, R6, R7);
+    finish_attack_by_element(R5);
     RETURN_TO_CALLER();
 }
 
@@ -16146,7 +16157,7 @@ Next aiAttack_spawnFrontPanelEffect_8113C18(void) {
 
 /* ── ai_spawnEffectAtObjectPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_ai_spawnEffectAtObjectPanel;
+typedef struct { u32 screenX, screenY; } call_object_getCoordinatesForPanels_result_ai_spawnEffectAtObjectPanel;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
 static inline call_object_getCoordinatesForPanels_result_ai_spawnEffectAtObjectPanel call_object_getCoordinatesForPanels_ai_spawnEffectAtObjectPanel(u32 r0, u32 r1) {
     R0 = r0;
@@ -16155,7 +16166,7 @@ static inline call_object_getCoordinatesForPanels_result_ai_spawnEffectAtObjectP
     return (call_object_getCoordinatesForPanels_result_ai_spawnEffectAtObjectPanel){ R0, R1 };
 }
 
-typedef struct { u32 r0, r3, r5; } call_spawn_t1_0x0_EffectObject_result_ai_spawnEffectAtObjectPanel;
+typedef struct { u32 spawnedObject, spareResult, owner; } call_spawn_t1_0x0_EffectObject_result_ai_spawnEffectAtObjectPanel;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result_ai_spawnEffectAtObjectPanel call_spawn_t1_0x0_EffectObject_ai_spawnEffectAtObjectPanel(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -16173,22 +16184,22 @@ static inline void call_sub_80E060E(u32 object_addr, u32 parent) {
 }
 
 /* Effect flags for the spawn call: 0x55 in the low byte, then
- * (alliance ^ direction flip) in bits 8-15, and (version + 0x10) in bits 16-23. */
+ * (alliance ^ direction flip) in bits 8-15, and (version + bias) in bits 16-23. */
 #define EFFECT_SPAWN_BASE_FLAGS 0x55
+#define EFFECT_FLAG_VERSION_BIAS 0x10
 
-/* Registers the caller relies on, all returned as they were on entry. */
+/* The values the caller expects back, returned unchanged. */
 typedef struct {
-    u32 r4, r5, r7;
+    AIData *aiData;
+    BattleObject *object;
+    u32 callerSavedValue;
 } ai_spawn_regs;
 
-/* Spawns an effect at the object's current panel, then calls sub_80E060E
- * if the spawn returned non-zero. */
-static ai_spawn_regs spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(u32 aiData_addr, u32 object_addr, u32 savedR7) {
-    AIData *aiData = G(AIData, aiData_addr);
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 versionBits = (u32)((u32)aiData->Version_16 + 0x10) << 16;
-    u32 sideBits = (u32)(object->Alliance ^
-                         object->DirectionFlip) << 8;
+/* Spawns an effect at the object's current panel, then calls the
+ * follow-up that links the effect to its owner if the spawn succeeded. */
+static ai_spawn_regs spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(AIData *aiData, BattleObject *object, u32 callerSavedValue) {
+    u32 versionBits = (u32)(aiData->Version_16 + EFFECT_FLAG_VERSION_BIAS) << 16;
+    u32 sideBits = (u32)(object->Alliance ^ object->DirectionFlip) << 8;
     u32 effectFlags = EFFECT_SPAWN_BASE_FLAGS | sideBits | versionBits;
 
     /* Convert the object's panel position to screen coordinates. */
@@ -16196,25 +16207,25 @@ static ai_spawn_regs spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(u3
         call_object_getCoordinatesForPanels_ai_spawnEffectAtObjectPanel(object->PanelX,
                                             object->PanelY);
 
-    /* Spawn the effect with no extra parameter (r3 = 0). */
+    /* Spawn the effect with no extra parameter (zero). */
     call_spawn_t1_0x0_EffectObject_result_ai_spawnEffectAtObjectPanel spawned =
-        call_spawn_t1_0x0_EffectObject_ai_spawnEffectAtObjectPanel(coords.r0, coords.r1, 0, effectFlags);
+        call_spawn_t1_0x0_EffectObject_ai_spawnEffectAtObjectPanel(coords.screenX, coords.screenY, 0, effectFlags);
 
     /* A non-zero spawn result means the effect was created; run the follow-up. */
-    if (spawned.r0 != 0)
-        call_sub_80E060E(spawned.r0, spawned.r5);
+    if (spawned.spawnedObject != 0)
+        call_sub_80E060E(spawned.spawnedObject, spawned.owner);
 
-    ai_spawn_regs regs = { aiData_addr, object_addr, savedR7 };
+    ai_spawn_regs regs = { aiData, object, callerSavedValue };
     return regs;
 }
 
-/* ai_spawnEffectAtObjectPanel: r4 = AI data, r5 = battle object.
- * Returns r4, r5 and r7 unchanged. */
+/* ai_spawnEffectAtObjectPanel: takes the AI data and the battle object,
+ * and returns the same three values unchanged. */
 Next ai_spawnEffectAtObjectPanel(void) {
-    ai_spawn_regs out = spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(R4, R5, R7);
-    R4 = out.r4;
-    R5 = out.r5;
-    R7 = out.r7;
+    ai_spawn_regs out = spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(G(AIData, R4), G(BattleObject, R5), R7);
+    R4 = (u32)out.aiData;
+    R5 = (u32)out.object;
+    R7 = out.callerSavedValue;
     RETURN_TO_CALLER();
 }
 
@@ -18239,8 +18250,14 @@ Next sub_8114AF0(void) {
 }
 
 /* ── snakearmAI_panelTest_8114BB4 ── */
+/* Back edge of the arena for each alliance: column 1 for alliance 0, and each further alliance is 5 columns on. */
+enum {
+    BACK_COLUMN_BASE = 1,
+    BACK_COLUMN_STEP = 5,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4;
+typedef struct { u32 paramWord, argsPtr; } call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4 call_GetAllianceDependentPanelParamArgs_snakearmAI_panelTest_8114BB4(u32 r3, u32 r5) {
     R3 = r3;
@@ -18249,7 +18266,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTes
     return (call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1; } call_panelFlagCheck_8015D80_result_snakearmAI_panelTest_8114BB4;
+typedef struct { u32 pickedX, pickedY; } call_panelFlagCheck_8015D80_result_snakearmAI_panelTest_8114BB4;
 /* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
 static inline call_panelFlagCheck_8015D80_result_snakearmAI_panelTest_8114BB4 call_panelFlagCheck_8015D80_snakearmAI_panelTest_8114BB4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -18265,22 +18282,22 @@ static inline call_panelFlagCheck_8015D80_result_snakearmAI_panelTest_8114BB4 ca
 static call_panelFlagCheck_8015D80_result_snakearmAI_panelTest_8114BB4 snakearm_test_panels(
     u32 panelX, u32 panelY, u32 alliance, u32 battleObject) {
     /* Check two panels away at the back edge, otherwise one panel away. */
-    u32 backColumn = 1 + 5 * alliance;
+    u32 backColumn = BACK_COLUMN_BASE + BACK_COLUMN_STEP * alliance;
     u32 offsets = panelX == backColumn ? A_byte_8114BD4 : A_byte_8114BE4;
 
     call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4 params =
         call_GetAllianceDependentPanelParamArgs_snakearmAI_panelTest_8114BB4(A_byte_8114C70, battleObject);
 
     return call_panelFlagCheck_8015D80_snakearmAI_panelTest_8114BB4(
-        panelX, panelY, params.r2, params.r3, offsets, battleObject);
+        panelX, panelY, params.paramWord, params.argsPtr, offsets, battleObject);
 }
 
 Next snakearmAI_panelTest_8114BB4(void) {
     u32 savedR4 = R4;
     call_panelFlagCheck_8015D80_result_snakearmAI_panelTest_8114BB4 result =
         snakearm_test_panels(R0, R1, R2, R5);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.pickedX;
+    R1 = result.pickedY;
     R4 = savedR4;
     RETURN_TO_CALLER();
 }
@@ -23304,12 +23321,10 @@ Next sprite_dispatchVariantUpdate_8116B9C(void) {
 /* ── sprite_fallingObjectStepDown_8116BC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj_addr);
-/* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
-static inline void call_sprite_addCoordinates_sprite_fallingObjectStepDown_8116BC0(u32 dx, u32 dy, u32 obj_addr) {
-    sprite_add_coordinates(dx, dy, obj_addr);
-}
 
-typedef struct { u32 r0, r1; } call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0;
+/* Position read back from sprite_getCoordinates. The wrapper below is register
+ * form because sprite_getCoordinates has no typed C interface yet. */
+typedef struct { u32 x, y; } call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0;
 /* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
 static inline call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0 call_sprite_getCoordinates_sprite_fallingObjectStepDown_8116BC0(u32 r5) {
     R5 = r5;
@@ -23317,7 +23332,8 @@ static inline call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_811
     return (call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0){ R0, R1 };
 }
 
-typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_sprite_fallingObjectStepDown_8116BC0;
+/* Result of sprite_setCoordinates. Its fields are not used by this function. */
+typedef struct { u32 result; bool carry, overflow; } call_sprite_setCoordinates_result_sprite_fallingObjectStepDown_8116BC0;
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline call_sprite_setCoordinates_result_sprite_fallingObjectStepDown_8116BC0 call_sprite_setCoordinates_sprite_fallingObjectStepDown_8116BC0(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -23327,33 +23343,37 @@ static inline call_sprite_setCoordinates_result_sprite_fallingObjectStepDown_811
     return (call_sprite_setCoordinates_result_sprite_fallingObjectStepDown_8116BC0){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Falling object: each step it moves 8 units down. Once its Y reaches the
+/* Falling object: each step it moves FALL_STEP_UNITS down. Once its Y reaches the
  * landing row for its fall index (a halfword table at byte_8116BEC), it snaps
  * onto that row and moves to the landed state. */
-#define FALL_INDEX_OFFSET 4   /* byte: index into the landing-row table */
-#define FALL_STATE_OFFSET 9   /* byte: object state */
-#define FALL_STATE_LANDED 4
+#define FALL_STEP_UNITS 8     /* distance moved down per step */
+#define FALL_STATE_LANDED 4   /* phase value: object has landed */
 
-static void sprite_fallingObjectStepDown(u32 sprite) {
-    call_sprite_addCoordinates_sprite_fallingObjectStepDown_8116BC0(0, 8, sprite);
+/* Returns the object's address, which is the value the object register holds after the step. */
+static u32 sprite_fallingObjectStepDown(BattleObject *obj) {
+    u32 obj_addr = (u32)obj;
 
-    call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0 pos = call_sprite_getCoordinates_sprite_fallingObjectStepDown_8116BC0(sprite);
+    sprite_add_coordinates(0, FALL_STEP_UNITS, obj_addr);
+
+    call_sprite_getCoordinates_result_sprite_fallingObjectStepDown_8116BC0 pos =
+        call_sprite_getCoordinates_sprite_fallingObjectStepDown_8116BC0(obj_addr);
 
     /* Landing row for this fall index (halfword table, signed compare). */
-    u32 index = LD8(sprite + FALL_INDEX_OFFSET);
-    s32 landing_y = (s32)byte_8116BEC[index].unk_00;
+    u32 fall_index = obj->Param1;
+    s32 landing_y = (s32)byte_8116BEC[fall_index].unk_00;
 
-    /* Not down far enough yet: keep falling. */
-    if (landing_y > (s32)pos.r1)
-        return;
+    /* Reached the landing row: snap onto it and mark the object landed.
+     * Otherwise the object is not down far enough yet and keeps falling. */
+    if (landing_y <= (s32)pos.y) {
+        call_sprite_setCoordinates_sprite_fallingObjectStepDown_8116BC0(pos.x, (u32)landing_y, obj_addr);
+        obj->CurAction = FALL_STATE_LANDED;
+    }
 
-    /* Reached the landing row: snap onto it and mark the object landed. */
-    call_sprite_setCoordinates_sprite_fallingObjectStepDown_8116BC0(pos.r0, (u32)landing_y, sprite);
-    ST8(sprite + FALL_STATE_OFFSET, FALL_STATE_LANDED);
+    return obj_addr;
 }
 
 Next sprite_fallingObjectStepDown_8116BC0(void) {
-    sprite_fallingObjectStepDown(R5);
+    R5 = sprite_fallingObjectStepDown(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
