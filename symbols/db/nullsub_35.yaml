@@ -1,0 +1,25 @@
+name: nullsub_35
+address: '0x080019B0'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_35 sits at 0x080019B0 in bn6f/asm/asm00_0.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm00_0.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_35::?' bn6f/asm/asm00_0.s
+  result: 'definition and lines around it: thumb_func_end CallBGScrollCallback1 /  / thumb_func_start
+    nullsub_35 / nullsub_35: / mov pc, lr / thumb_func_end nullsub_35'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 6 reference lines name it, from battle_setupBackgroundAssets, CallBGScrollCallback1, do_nothing_nullsub_35.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_35' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm21.s'
+open_questions:
+- What nullsub_35 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

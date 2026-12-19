@@ -1,0 +1,25 @@
+name: sub_80E8B64
+address: '0x080E8B64'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_80E8B64 sits at 0x080E8B64 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80E8B64::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end sub_80E8B44 /  / thumb_local_start / sub_80E8B64:
+    / push {lr} / mov r0, #0x10'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 6 reference lines name it, from sub_80E8B44, call_phase_handler_sub_80E8B44, start_timed_phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8B64' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E8B64 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

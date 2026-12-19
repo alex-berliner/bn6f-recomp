@@ -1,0 +1,25 @@
+name: sub_80D6BB0
+address: '0x080D6BB0'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_80D6BB0 sits at 0x080D6BB0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80D6BB0::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end battle_spawnFlaggedType3Object /  / thumb_local_start
+    / sub_80D6BB0: / push {r4,r6,r7,lr} / mov r7, #0x64'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 1 reference lines name it, from .
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6BB0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D6BB0 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

@@ -1,0 +1,25 @@
+name: sub_804CD3C
+address: '0x0804CD3C'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_804CD3C sits at 0x0804CD3C in bn6f/asm/asm03_2.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_2.s
+  reproduce: grep -n -B3 -A6 -E '^sub_804CD3C::?' bn6f/asm/asm03_2.s
+  result: 'definition and lines around it: // the ROM). Clears RenderInfo flag 0x800, sets Re / // Unk2009740[0]
+    = 8, then jumps to the pop in bat / thumb_local_start / sub_804CD3C: / push {r4-r7,lr} / mov r4, r10'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 8 reference lines name it, from t4_loadScreenBackgroundTiles, hide_bg3_and_set_state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CD3C' bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/maps/MrWeatherComp/data.s, bn6f/maps/PavilionComp/data.s'
+open_questions:
+- What sub_804CD3C does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

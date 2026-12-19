@@ -1,0 +1,25 @@
+name: nullsub_31
+address: '0x080691F8'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_31 sits at 0x080691F8 in bn6f/maps/JudgeTreeComp/loader.s, at the start of a routine.
+    It is a branch or entry label of that routine.
+  refs:
+  - bn6f/maps/JudgeTreeComp/loader.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_31::?' bn6f/maps/JudgeTreeComp/loader.s
+  result: 'definition and lines around it: .word nullsub_33+1 /  / thumb_local_start / nullsub_31: / mov
+    pc, lr / thumb_func_end nullsub_31'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 5 reference lines name it, from JudgeTreeComp_UnkFunction_80691d4, nullsub_31_body.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_31' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/JudgeTreeComp/loader.s'
+open_questions:
+- What nullsub_31 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

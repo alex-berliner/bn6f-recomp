@@ -1,0 +1,25 @@
+name: sub_3005B00
+address: '0x03005B00'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_3005B00 sits at 0x03005B00 in bn6f/asm/asm38.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm38.s
+  reproduce: grep -n -B3 -A6 -E '^sub_3005B00::?' bn6f/asm/asm38.s
+  result: 'definition and lines around it:  / arm_func_start sub_3005B00 / sub_3005B00: / mov r3, #0x4000000
+    / add r3, r3, #0x200 / ldr r2, [r3]'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 3 reference lines name it, from .
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005B00' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/start.s'
+open_questions:
+- What sub_3005B00 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

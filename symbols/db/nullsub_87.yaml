@@ -1,0 +1,25 @@
+name: nullsub_87
+address: '0x0807CFFA'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_87 sits at 0x0807CFFA in bn6f/maps/Undernet/loader.s, at the start of a routine. It
+    is a branch or entry label of that routine.
+  refs:
+  - bn6f/maps/Undernet/loader.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_87::?' bn6f/maps/Undernet/loader.s
+  result: 'definition and lines around it: thumb_func_end nullsub_86 /  / thumb_local_start / nullsub_87:
+    / mov pc, lr / thumb_func_end nullsub_87'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from Undernet_UnkFunction_807cfcc.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_87' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/Undernet/loader.s'
+open_questions:
+- What nullsub_87 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

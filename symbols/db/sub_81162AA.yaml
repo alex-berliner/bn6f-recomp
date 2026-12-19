@@ -1,0 +1,25 @@
+name: sub_81162AA
+address: '0x081162AA'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_81162AA sits at 0x081162AA in bn6f/asm/asm32.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm32.s
+  reproduce: grep -n -B3 -A6 -E '^sub_81162AA::?' bn6f/asm/asm32.s
+  result: 'definition and lines around it: thumb_func_end ai_initRandomPanelState /  / thumb_func_start
+    sub_81162AA / sub_81162AA: / push {r4-r7,lr} / pop {r4-r7,pc}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 5 reference lines name it, from battle_8108F74, battle_setSweepSectorTowardEnemy, empty_routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81162AA' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+open_questions:
+- What sub_81162AA does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

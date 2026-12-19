@@ -1,0 +1,25 @@
+name: nullsub_27
+address: '0x0806FF74'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_27 sits at 0x0806FF74 in bn6f/maps/Comps2/loader.s, at the start of a routine. It is
+    a branch or entry label of that routine.
+  refs:
+  - bn6f/maps/Comps2/loader.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_27::?' bn6f/maps/Comps2/loader.s
+  result: 'definition and lines around it: thumb_func_end Comps2_UnkFunction_806ff08 /  / thumb_local_start
+    / nullsub_27: / mov pc, lr / thumb_func_end nullsub_27'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 17 reference lines name it, from Comps2_UnkFunction_806ff08, do_nothing_nullsub_27.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_27' bn6f | grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/maps/Comps2/loader.s'
+open_questions:
+- What nullsub_27 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

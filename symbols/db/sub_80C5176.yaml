@@ -1,0 +1,26 @@
+name: sub_80C5176
+address: '0x080C5176'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_80C5176 sits at 0x080C5176 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80C5176::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end object_panelSlideStep /  / thumb_local_start
+    / sub_80C5176: / push {lr} / push {r0-r2,r5}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 7 reference lines name it, from ai_stepMultishotAttack, object_panelSlideStep, spawn_child_object_sub_80C5176,
+    call_object_getFrontDirection_ai_stepMultishotAttack, call_sub_80C5176.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5176' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80C5176 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

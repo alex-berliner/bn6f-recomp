@@ -1,0 +1,25 @@
+name: sub_803DDC0
+address: '0x0803DDC0'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_803DDC0 sits at 0x0803DDC0 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_1_1.s
+  reproduce: grep -n -B3 -A6 -E '^sub_803DDC0::?' bn6f/asm/asm03_1_1.s
+  result: 'definition and lines around it: thumb_func_end initLinkState /  / thumb_local_start / sub_803DDC0:
+    / push {r7,lr} / ldr r7, off_803DDD0 // =eLinkState'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 1 reference lines name it, from .
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DDC0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- What sub_803DDC0 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

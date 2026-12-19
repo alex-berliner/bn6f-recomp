@@ -1,0 +1,25 @@
+name: sub_81032D0
+address: '0x081032D0'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_81032D0 sits at 0x081032D0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_81032D0::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end ai_attackWindup /  / thumb_local_start / sub_81032D0:
+    / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 5 reference lines name it, from sub_8103176, ai_attackWindup, wait_then_exit_attack_sub_81032D0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81032D0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_81032D0 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

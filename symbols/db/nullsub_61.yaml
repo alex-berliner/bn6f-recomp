@@ -1,0 +1,25 @@
+name: nullsub_61
+address: '0x080309FC'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_61 sits at 0x080309FC in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_0.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_61::?' bn6f/asm/asm03_0.s
+  result: 'definition and lines around it: thumb_func_end copyTilemapLayerRowsToWindow_803089 /  / thumb_local_start
+    / nullsub_61: / mov pc, lr / thumb_func_end nullsub_61'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 10 reference lines name it, from copyTilemapLayerRowsToWindow_8030892.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_61' bn6f | grep -v '// symdb:'
+  result: '11 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- What nullsub_61 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

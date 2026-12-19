@@ -1,0 +1,25 @@
+name: sub_8042FC2
+address: '0x08042FC2'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_8042FC2 sits at 0x08042FC2 in bn6f/asm/chatbox.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/chatbox.s
+  reproduce: grep -n -B3 -A6 -E '^sub_8042FC2::?' bn6f/asm/chatbox.s
+  result: 'definition and lines around it: thumb_func_end sub_8042F88 /  / thumb_local_start / sub_8042FC2:
+    / push {lr} / ldr r0, dword_8042FD0 // =0x67625e6f'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 1 reference lines name it, from .
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8042FC2' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+open_questions:
+- What sub_8042FC2 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

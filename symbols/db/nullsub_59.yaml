@@ -1,0 +1,25 @@
+name: nullsub_59
+address: '0x08028E30'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_59 sits at 0x08028E30 in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_0.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_59::?' bn6f/asm/asm03_0.s
+  result: 'definition and lines around it: thumb_func_end ow_tryJackIn /  / thumb_local_start / nullsub_59:
+    / mov pc, lr / thumb_func_end nullsub_59'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 3 reference lines name it, from custMenuSomeHandler_8028B74.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_59' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- What nullsub_59 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

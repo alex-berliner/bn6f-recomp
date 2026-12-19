@@ -1,0 +1,25 @@
+name: sub_803C34E
+address: '0x0803C34E'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_803C34E sits at 0x0803C34E in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_1_1.s
+  reproduce: grep -n -B3 -A6 -E '^sub_803C34E::?' bn6f/asm/asm03_1_1.s
+  result: 'definition and lines around it: thumb_func_end rfu_checkLinkCancelPressed_803C330 /  / thumb_func_start
+    sub_803C34E / sub_803C34E: / push {r4-r7,lr} / pop {r4-r7,pc}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 5 reference lines name it, from t4_dispatchWaitStep, sub_80496B4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C34E' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+open_questions:
+- What sub_803C34E does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

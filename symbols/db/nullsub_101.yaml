@@ -1,0 +1,25 @@
+name: nullsub_101
+address: '0x080C980C'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_101 sits at 0x080C980C in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_101::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end battle_spawnLinkedObjectType2B_80C9 /  / thumb_func_start
+    nullsub_101 / nullsub_101: / mov pc, lr / thumb_func_end nullsub_101'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from scene_perFrame_paletteGroupRecordInit_8003E98.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_101' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What nullsub_101 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

@@ -1,0 +1,25 @@
+name: sub_813D6DC
+address: '0x0813D6DC'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_813D6DC sits at 0x0813D6DC in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm37_0.s
+  reproduce: grep -n -B3 -A6 -E '^sub_813D6DC::?' bn6f/asm/asm37_0.s
+  result: 'definition and lines around it: .word sub_813D714+1 / .word 0x0 / thumb_local_start / sub_813D6DC:
+    / push {r4,lr} / mov r0, #0'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from sub_813D66C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D6DC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- What sub_813D6DC does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

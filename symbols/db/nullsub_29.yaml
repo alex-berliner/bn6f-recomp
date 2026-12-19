@@ -1,0 +1,25 @@
+name: nullsub_29
+address: '0x0806653C'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_29 sits at 0x0806653C in bn6f/maps/RobotControlComp/loader.s, at the start of a routine.
+    It is a branch or entry label of that routine.
+  refs:
+  - bn6f/maps/RobotControlComp/loader.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_29::?' bn6f/maps/RobotControlComp/loader.s
+  result: 'definition and lines around it: thumb_func_end RobotControlComp_UnkFunction_806651 /  / thumb_local_start
+    / nullsub_29: / mov pc, lr / thumb_func_end nullsub_29'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 5 reference lines name it, from RobotControlComp_UnkFunction_806651c, do_nothing.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_29' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/RobotControlComp/loader.s'
+open_questions:
+- What nullsub_29 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

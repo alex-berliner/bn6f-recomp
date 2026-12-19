@@ -1,0 +1,25 @@
+name: sub_803A252
+address: '0x0803A252'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_803A252 sits at 0x0803A252 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_1_1.s
+  reproduce: grep -n -B3 -A6 -E '^sub_803A252::?' bn6f/asm/asm03_1_1.s
+  result: 'definition and lines around it: thumb_func_end submenu_setRowStyleFlag /  / thumb_local_start
+    / sub_803A252: / mov r0, #1 / strb r0, [r5,#0x18]'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from sub_8039D66.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A252' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- What sub_803A252 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

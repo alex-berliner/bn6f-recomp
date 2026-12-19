@@ -1,0 +1,25 @@
+name: nullsub_60
+address: '0x0803037A'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_60 sits at 0x0803037A in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_0.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_60::?' bn6f/asm/asm03_0.s
+  result: 'definition and lines around it: thumb_func_end camera_syncBgScroll /  / thumb_local_start /
+    nullsub_60: / mov pc, lr / thumb_func_end nullsub_60'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 5 reference lines name it, from camera_callModeHandler, render_ClearScrollOffsets_8030336, do_nothing_nullsub_60.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_60' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- What nullsub_60 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

@@ -1,0 +1,25 @@
+name: sub_812EFD4
+address: '0x0812EFD4'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_812EFD4 sits at 0x0812EFD4 in bn6f/asm/asm35.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm35.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812EFD4::?' bn6f/asm/asm35.s
+  result: 'definition and lines around it: thumb_func_end t3_fillTextWindowTilemap /  / thumb_func_start
+    sub_812EFD4 / sub_812EFD4: / push {r4-r7,lr} / // <endpool> <endfile>'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 4 reference lines name it, from loc_812DCEE, loc_812E8F4, loc_812EFF8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EFD4' bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm35.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
+open_questions:
+- What sub_812EFD4 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

@@ -1,0 +1,25 @@
+name: sub_8144CF8
+address: '0x08144CF8'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_8144CF8 sits at 0x08144CF8 in bn6f/asm/libs.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/libs.s
+  reproduce: grep -n -B3 -A6 -E '^sub_8144CF8::?' bn6f/asm/libs.s
+  result: 'definition and lines around it: thumb_func_end sub_8144CEC /  / thumb_local_start / sub_8144CF8:
+    / ldr r1, off_8144D00 // =byte_200F454 / strb r0, [r1]'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 1 reference lines name it, from .
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144CF8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What sub_8144CF8 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

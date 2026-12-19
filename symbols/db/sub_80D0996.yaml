@@ -1,0 +1,27 @@
+name: sub_80D0996
+address: '0x080D0996'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_80D0996 sits at 0x080D0996 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80D0996::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end object_flyOffFieldStep /  / thumb_local_start
+    / sub_80D0996: / push {lr} / push {r0-r2,r5}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 12 reference lines name it, from battleObject_spawnOnMatchingPanels_80BA238, ai_attackFrontAndVertical,
+    call_object_checkPanelParameters_sub_80BA238, call_sub_80D0996, object_flyOffFieldStep, call_object_spawnType3_sub_80D0996,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0996' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D0996 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

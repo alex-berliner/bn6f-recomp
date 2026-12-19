@@ -1,0 +1,25 @@
+name: nullsub_1
+address: '0x0814DB30'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_1 sits at 0x0814DB30 in bn6f/asm/libs.s, at the start of a routine. It is a branch or
+    entry label of that routine.
+  refs:
+  - bn6f/asm/libs.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_1::?' bn6f/asm/libs.s
+  result: 'definition and lines around it: thumb_func_end divsi3_814DA9C /  / thumb_local_start / nullsub_1:
+    / mov pc, lr / .byte 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 3 reference lines name it, from divsi3_814DA9C, __umodsi3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_1' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What nullsub_1 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

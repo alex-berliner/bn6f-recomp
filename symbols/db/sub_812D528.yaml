@@ -1,0 +1,25 @@
+name: sub_812D528
+address: '0x0812D528'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_812D528 sits at 0x0812D528 in bn6f/asm/asm34.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm34.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812D528::?' bn6f/asm/asm34.s
+  result: 'definition and lines around it: thumb_func_end submenu_drawScreenElement /  / thumb_func_start
+    sub_812D528 / sub_812D528: / push {r4-r7,lr} / mov r2, #0xc6'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 4 reference lines name it, from loc_812C846, loc_812CB0A, sub_812D298.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D528' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+open_questions:
+- What sub_812D528 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

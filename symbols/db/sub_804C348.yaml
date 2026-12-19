@@ -1,0 +1,25 @@
+name: sub_804C348
+address: '0x0804C348'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_804C348 sits at 0x0804C348 in bn6f/asm/asm03_2.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_2.s
+  reproduce: grep -n -B3 -A6 -E '^sub_804C348::?' bn6f/asm/asm03_2.s
+  result: 'definition and lines around it: thumb_func_end sub_804C328 /  / thumb_local_start / sub_804C348:
+    / push {r4-r7,lr} / ldr r0, off_804C3A0 // =byte_86A10D0'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from sub_804C30C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C348' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+open_questions:
+- What sub_804C348 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

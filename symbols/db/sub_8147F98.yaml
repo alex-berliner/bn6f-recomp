@@ -1,0 +1,27 @@
+name: sub_8147F98
+address: '0x08147F98'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_8147F98 sits at 0x08147F98 in bn6f/asm/libs.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/libs.s
+  reproduce: grep -n -B3 -A6 -E '^sub_8147F98::?' bn6f/asm/libs.s
+  result: 'definition and lines around it: thumb_func_end sub_8147F50 /  / thumb_func_start sub_8147F98
+    / sub_8147F98: / push {r4-r6,lr} / sub sp, sp, #4'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 7 reference lines name it, from rfu_pollLinkStepAndStoreValue_803A524, rfu_stepLinkStateAndCheckDone_804964C,
+    startCompanionInit, e_setupE5rbSceneAfterFade.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147F98' bn6f | grep -v '// symdb:'
+  result: '9 lines in 5 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s,
+    and 1 more'
+open_questions:
+- What sub_8147F98 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

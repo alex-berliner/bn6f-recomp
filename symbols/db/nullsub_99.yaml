@@ -1,0 +1,25 @@
+name: nullsub_99
+address: '0x080E08E0'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_99 sits at 0x080E08E0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_99::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end object_spawnRelatedChildEffect_80E0 /  / thumb_func_start
+    nullsub_99 / nullsub_99: / mov pc, lr / .balign 4, 0x00'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from sub_80042A6.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_99' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What nullsub_99 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

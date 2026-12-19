@@ -1,0 +1,25 @@
+name: sub_802E252
+address: '0x0802E252'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_802E252 sits at 0x0802E252 in bn6f/asm/asm03_0.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_0.s
+  reproduce: grep -n -B3 -A6 -E '^sub_802E252::?' bn6f/asm/asm03_0.s
+  result: 'definition and lines around it: thumb_func_end loadIndexedPaletteToBuffer_802E240 /  / thumb_local_start
+    / sub_802E252: / lsl r0, r0, #2 / ldr r1, off_802E25C // =off_802E260'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 1 reference lines name it, from .
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E252' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- What sub_802E252 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

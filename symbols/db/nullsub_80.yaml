@@ -1,0 +1,25 @@
+name: nullsub_80
+address: '0x0807948A'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_80 sits at 0x0807948A in bn6f/maps/Underground/loader.s, at the start of a routine.
+    It is a branch or entry label of that routine.
+  refs:
+  - bn6f/maps/Underground/loader.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_80::?' bn6f/maps/Underground/loader.s
+  result: 'definition and lines around it: thumb_func_end nullsub_79 /  / thumb_local_start / nullsub_80:
+    / mov pc, lr / thumb_func_end nullsub_80'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 5 reference lines name it, from Underground_UnkFunction_8079468, nullsub_79, do_nothing_nullsub_80.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_80' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/Underground/loader.s'
+open_questions:
+- What nullsub_80 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

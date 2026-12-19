@@ -1,0 +1,25 @@
+name: sub_8001154
+address: '0x08001154'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_8001154 sits at 0x08001154 in bn6f/asm/asm00_0.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm00_0.s
+  reproduce: grep -n -B3 -A6 -E '^sub_8001154::?' bn6f/asm/asm00_0.s
+  result: 'definition and lines around it: thumb_func_end sub_800110A /  / thumb_func_start sub_8001154
+    / sub_8001154: / push {r4-r7,lr} / pop {r4-r7,pc}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from chatbox_8043A5C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001154' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/chatbox.s'
+open_questions:
+- What sub_8001154 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

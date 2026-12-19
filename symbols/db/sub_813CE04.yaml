@@ -1,0 +1,25 @@
+name: sub_813CE04
+address: '0x0813CE04'
+kind: function
+status: hypothesis
+summary: Routine entry at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_813CE04 sits at 0x0813CE04 in bn6f/asm/asm37_0.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm37_0.s
+  reproduce: grep -n -B3 -A6 -E '^sub_813CE04::?' bn6f/asm/asm37_0.s
+  result: 'definition and lines around it: thumb_func_end sub_813CDF4 /  / thumb_local_start / sub_813CE04:
+    / push {lr} / pop {pc}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from pet_processPETNaviStatSlots_813CBCC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE04' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- What sub_813CE04 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)

@@ -1,0 +1,27 @@
+name: nullsub_38
+address: '0x03005CD8'
+kind: function
+status: hypothesis
+summary: An empty routine (nullsub) the disassembly names by number; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: nullsub_38 sits at 0x03005CD8 in bn6f/asm/asm38.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm38.s
+  reproduce: grep -n -B3 -A6 -E '^nullsub_38::?' bn6f/asm/asm38.s
+  result: 'definition and lines around it: .word nullsub_38+1 / .word nullsub_38+1 / thumb_func_start
+    nullsub_38 / nullsub_38: / bx lr / thumb_func_end nullsub_38'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 105 reference lines name it, from SetDummyBGScrollCallbacks, battle_setupBackgroundAssets, AquariumComp_LoadBGAnim,
+    Comps1_LoadBGAnim, Comps2_LoadBGAnim, GraveyardImmortalArea_LoadBGAnim, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_38' bn6f | grep -v '// symdb:'
+  result: '107 lines in 16 files: bn6f/asm/asm00_0.s, bn6f/asm/asm21.s, bn6f/asm/asm38.s, bn6f/maps/AquariumComp/loader.s,
+    and 12 more'
+open_questions:
+- What nullsub_38 does; its entry would settle this label.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
