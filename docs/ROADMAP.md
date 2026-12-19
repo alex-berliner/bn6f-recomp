@@ -30,8 +30,8 @@ divided by 3 (`north_star.pct()`): a level 2 function counts 2/3, an idiomatic o
 
 The loop's idiomatic step checks only 1. A part can pass that step and still sit at level 2.
 
-Numbers now: `python3 tools/north_star.py` (2026-12-18 16:50: lifted only 4,790, register form 202, typed 8,160,
-idiomatic 539).
+Numbers now: `python3 tools/north_star.py` (2026-12-18 22:40: lifted only 4,773, register form 202, typed 8,158,
+idiomatic 558; at 16:50 idiomatic was 539).
 
 ## The stages
 
@@ -74,33 +74,38 @@ Each pass rewrites what it can prove, with no model:
 - **Work:** `claude_convert.py --idiomatic`, with the places to fix listed in the prompt.
 - **Exit:** `rewritten()` is true.
 
-### Stage 4. Contracts, callee first (mostly mechanical, partly not built)
+### Stage 4. Contracts, callee first (4a and 4b running, 4c partly built, 4d not built)
 
 A part reaches level 3 only when every callee has a C-shaped interface. The work goes bottom-up: fix the callee,
 then its callers change mechanically. Order: the callees that unblock the most callers first
 (`north_star.unlock_counts()`).
 
-What blocks the 2,314 parts where `rewritten()` is true and `idiomatic()` is false (2026-12-18 16:50):
+What blocks the 2,408 parts where `rewritten()` is true and `idiomatic()` is false (2026-12-18 22:40; at 16:50
+it was 2,314: stage 2 keeps finishing bodies, so this group grows until stage 4 catches up):
 
 | Parts | Blocker |
 |---|---|
-| 2,238 | An untyped callee and guest-register use (usually the same `call_` wrapper) |
+| 2,328 | An untyped callee and guest-register use (usually the same `call_` wrapper) |
 | 30 | Guest-register use only (a `register form:` helper, R10) |
-| 26 | An untyped callee only |
-| 20 | A cast only |
+| 27 | An untyped callee only |
+| 23 | A cast only |
 
-Of the parts blocked by callees, 608 call through a code address (a jump table), and 1,368 are blocked by one
-callee alone. There are 1,016 distinct blocking callees, and 856 of them already have a typed part.
+Of the parts blocked by callees, 637 call through a code address (a jump table), and 1,416 are blocked by one
+callee alone. There are 1,081 distinct blocking callees, and 908 of them already have a typed part.
 
 The kinds of contract work:
 
-- **4a. Thin adapter (built: `unwrap.py`).** The callee's adapter is only `R0 = typed(R0, R1)`. The caller's
-  wrapper becomes a direct call. `unwrap.py stats` finds 0 such wrappers left: the easy ones are done.
+- **4a. Thin adapter (built: `unwrap.py`, every batch).** The callee's adapter is only `R0 = typed(R0, R1)`. The
+  caller's wrapper becomes a direct call. Before 4b, `unwrap.py stats` found 0 such wrappers left.
 - **4b. Over-wide wrapper results (built 2026-12-18: `unwrap.py` result narrowing).** A generated wrapper returns every register the callee might
   leave: `{ r0, r1, r2, r3, r6, r7, z, n, c, v }` for `object_exitAttackState`, whose typed function returns
   nothing. Narrow each wrapper to the outputs its callers read, checked against `farm.py`'s captures; then
   `unwrap.py` can take it. No model. Now: the struct keeps only the fields the part reads, each a C value, and a
   register the entry's original leaves unchanged no longer blocks (docs/PROCESS.md, "Unchanged registers").
+  First run, batch 272 (c285700c2): 124 of 125 parts installed, 200 wrappers gone, 18 parts reached level 3,
+  suite 123 of 123 on the first run; the gate took out 1 (a callee that reaches a handler through
+  `GUEST_CALL_ADDR`, which unwrap's guest-register check does not see yet). 580 parts were left for later
+  batches at 125 a batch (`python3 tools/unwrap.py stats`).
 - **4c. Extra register outputs (partly built 2026-12-18: `tools/contract_outputs.py`).** The callee's adapter leaves a second output, for example
   `sub_800FE28` sets `R1 = table` (109 callers are blocked by it). If no caller reads it, drop it. If some do,
   the typed function returns a struct and those callers use the field. Mostly mechanical. contract_outputs.py
@@ -135,5 +140,12 @@ and counted; no model call is spent on them.
   - Sonnet only for near misses.
   - Stages 4b, 4c and 4d to be built.
 - 2026-12-18: 4b built and 4c's analysis built (`unwrap.py`, `tools/contract_outputs.py`). Blocked wrapper rows
-  3,078 to 1,996 on a snapshot; 710 parts would change, 18 of them become idiomatic. Live at the loop's next
-  `--unwrap` step. Check: `python3 tools/unwrap.py stats`.
+  3,078 to 1,996 on a snapshot; 710 parts would change, 18 of them become idiomatic. Check:
+  `python3 tools/unwrap.py stats`.
+- 2026-12-18 19:45: the loop restarted to load the new `unwrap.py` (the loop process imports it once, at start;
+  batch 271 still found 0 parts). Batch 272 was the first run with it (see 4b).
+- Open: unwrap's guest-register check should follow `GUEST_CALL_ADDR` handlers (the gate catches these now);
+  4c's drop of unread outputs needs farm.py's test to leave them free; 4d not started.
+- Next, in order: the stage 3 exported-signature skip (approved with "do recommendation", 2026-12-18, not built
+  yet); let `--unwrap` finish the 580 parts (about 5 batches); then 4d on the jump tables that block the most
+  parts (637 parts call through a code address), which needs approval.
