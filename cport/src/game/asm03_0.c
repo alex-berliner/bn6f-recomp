@@ -876,6 +876,343 @@ Next battle_checkAnyAdjacentTile(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initCustomScreen_8026840 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_battle_initCustomScreen_8026840 call_ZeroFillByWord_battle_initCustomScreen_8026840(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_battle_initCustomScreen_8026840){ R2, R3 };
+}
+
+void flag_field_change_if_pending(u32 battleState_addr);
+/* generated wrapper: battle_setUnk20349A5Flag_802A210 calls its typed function flag_field_change_if_pending directly (C values, no guest registers) */
+static inline void call_battle_setUnk20349A5Flag_802A210(u32 battleState_addr) {
+    flag_field_change_if_pending(battleState_addr);
+}
+
+void clear_cust_gauge(void);
+/* generated wrapper: ClearCustGauge calls its typed function clear_cust_gauge directly (C values, no guest registers) */
+static inline void call_ClearCustGauge_battle_initCustomScreen_8026840(void) {
+    clear_cust_gauge();
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_battle_initCustomScreen_8026840 call_dispatch_801DACC_battle_initCustomScreen_8026840(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_battle_initCustomScreen_8026840){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_flags_clearBits_eStruct2035280_801BED6_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result_battle_initCustomScreen_8026840 call_flags_clearBits_eStruct2035280_801BED6_battle_initCustomScreen_8026840(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result_battle_initCustomScreen_8026840){ R2 };
+}
+
+typedef struct { u32 r0, r1, r6; bool v; } call_GetBattleNaviStatsByte_result;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result){ R0, R1, R6, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r4; } call_sub_8029F70_result;
+/* register form: generated wrapper: sub_8029F70 has no typed C interface yet */
+static inline call_sub_8029F70_result call_sub_8029F70(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8029F70);
+    return (call_sub_8029F70_result){ R0, R4 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_battle_getActorEmotion_802A564_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: battle_getActorEmotion_802A564 has no typed C interface yet */
+static inline call_battle_getActorEmotion_802A564_result_battle_initCustomScreen_8026840 call_battle_getActorEmotion_802A564_battle_initCustomScreen_8026840(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getActorEmotion_802A564);
+    return (call_battle_getActorEmotion_802A564_result_battle_initCustomScreen_8026840){ R0, R1, R2, R3, R4, R5, R6 };
+}
+
+u32 count_unmasked_event_flags(void);
+/* generated wrapper: countUnmaskedEventFlags_8029EC8 calls its typed function count_unmasked_event_flags directly (C values, no guest registers) */
+static inline u32 call_countUnmaskedEventFlags_8029EC8(void) {
+    return count_unmasked_event_flags();
+}
+
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline void call_CopyByEightWords_battle_initCustomScreen_8026840(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+}
+
+typedef struct { u32 r2, r4, r6; } call_tilemap_stampTileIndexRect_8027CCC_result;
+/* register form: generated wrapper: tilemap_stampTileIndexRect_8027CCC has no typed C interface yet */
+static inline call_tilemap_stampTileIndexRect_8027CCC_result call_tilemap_stampTileIndexRect_8027CCC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(tilemap_stampTileIndexRect_8027CCC);
+    return (call_tilemap_stampTileIndexRect_8027CCC_result){ R2, R4, R6 };
+}
+
+typedef struct { u32 r0, r4, r5, r6; } call_battle_buildSelectableNaviList_8029EF8_result;
+/* register form: generated wrapper: battle_buildSelectableNaviList_8029EF8 has no typed C interface yet */
+static inline call_battle_buildSelectableNaviList_8029EF8_result call_battle_buildSelectableNaviList_8029EF8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_buildSelectableNaviList_8029EF8);
+    return (call_battle_buildSelectableNaviList_8029EF8_result){ R0, R4, R5, R6 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_gfx_flushDataListAndContinue_802811C_result;
+/* register form: generated wrapper: gfx_flushDataListAndContinue_802811C has no typed C interface yet */
+static inline call_gfx_flushDataListAndContinue_802811C_result call_gfx_flushDataListAndContinue_802811C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(gfx_flushDataListAndContinue_802811C);
+    return (call_gfx_flushDataListAndContinue_802811C_result){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_initCustomScreen_8026840(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r4, r5, r6; } call_tickBeastOutCounter_802A49C_result;
+/* register form: generated wrapper: tickBeastOutCounter_802A49C has no typed C interface yet */
+static inline call_tickBeastOutCounter_802A49C_result call_tickBeastOutCounter_802A49C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(tickBeastOutCounter_802A49C);
+    return (call_tickBeastOutCounter_802A49C_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_battle_updateBeastOutCounter_802A40C_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: battle_updateBeastOutCounter_802A40C has no typed C interface yet */
+static inline call_battle_updateBeastOutCounter_802A40C_result_battle_initCustomScreen_8026840 call_battle_updateBeastOutCounter_802A40C_battle_initCustomScreen_8026840(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_updateBeastOutCounter_802A40C);
+    return (call_battle_updateBeastOutCounter_802A40C_result_battle_initCustomScreen_8026840){ R4, R5, R6 };
+}
+
+typedef struct { u32 r4, r6; } call_battle_compactFolderChipList_802945A_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: battle_compactFolderChipList_802945A has no typed C interface yet */
+static inline call_battle_compactFolderChipList_802945A_result_battle_initCustomScreen_8026840 call_battle_compactFolderChipList_802945A_battle_initCustomScreen_8026840(void) {
+    GUEST_CALL(battle_compactFolderChipList_802945A);
+    return (call_battle_compactFolderChipList_802945A_result_battle_initCustomScreen_8026840){ R4, R6 };
+}
+
+/* register form: generated wrapper: expireBattleFlag_802A646 has no typed C interface yet */
+static inline void call_expireBattleFlag_802A646(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(expireBattleFlag_802A646);
+}
+
+typedef struct { u32 r0, r2, r3, r4; } call_battle_countFolderChips_8027D58_result;
+/* register form: generated wrapper: battle_countFolderChips_8027D58 has no typed C interface yet */
+static inline call_battle_countFolderChips_8027D58_result call_battle_countFolderChips_8027D58(void) {
+    GUEST_CALL(battle_countFolderChips_8027D58);
+    return (call_battle_countFolderChips_8027D58_result){ R0, R2, R3, R4 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_battle_initChipSelectTurn_8027E2C_result;
+/* register form: generated wrapper: battle_initChipSelectTurn_8027E2C has no typed C interface yet */
+static inline call_battle_initChipSelectTurn_8027E2C_result call_battle_initChipSelectTurn_8027E2C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_initChipSelectTurn_8027E2C);
+    return (call_battle_initChipSelectTurn_8027E2C_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_customScreenReloadFromChipEntries_8028250_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: battle_customScreenReloadFromChipEntries_8028250 has no typed C interface yet */
+static inline call_battle_customScreenReloadFromChipEntries_8028250_result_battle_initCustomScreen_8026840 call_battle_customScreenReloadFromChipEntries_8028250_battle_initCustomScreen_8026840(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_customScreenReloadFromChipEntries_8028250);
+    return (call_battle_customScreenReloadFromChipEntries_8028250_result_battle_initCustomScreen_8026840){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_CopyObjTilesToVramSlot_80281D4_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: sprite_CopyObjTilesToVramSlot_80281D4 has no typed C interface yet */
+static inline call_sprite_CopyObjTilesToVramSlot_80281D4_result_battle_initCustomScreen_8026840 call_sprite_CopyObjTilesToVramSlot_80281D4_battle_initCustomScreen_8026840(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_CopyObjTilesToVramSlot_80281D4);
+    return (call_sprite_CopyObjTilesToVramSlot_80281D4_result_battle_initCustomScreen_8026840){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6; } call_customScreen_redrawChipSlot_8029CD4_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: customScreen_redrawChipSlot_8029CD4 has no typed C interface yet */
+static inline call_customScreen_redrawChipSlot_8029CD4_result_battle_initCustomScreen_8026840 call_customScreen_redrawChipSlot_8029CD4_battle_initCustomScreen_8026840(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(customScreen_redrawChipSlot_8029CD4);
+    return (call_customScreen_redrawChipSlot_8029CD4_result_battle_initCustomScreen_8026840){ R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_initCustomScreen_8026840;
+/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
+static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_initCustomScreen_8026840 call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_initCustomScreen_8026840(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
+    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_initCustomScreen_8026840){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void update_player_object_slot(void);
+/* generated wrapper: sub_8015940 calls its typed function update_player_object_slot directly (C values, no guest registers) */
+static inline void call_sub_8015940(void) {
+    update_player_object_slot();
+}
+
+typedef struct { u32 r2; } call_battle_ClearPendingEventFlag_802A0EC_result;
+/* register form: generated wrapper: battle_ClearPendingEventFlag_802A0EC has no typed C interface yet */
+static inline call_battle_ClearPendingEventFlag_802A0EC_result call_battle_ClearPendingEventFlag_802A0EC_battle_initCustomScreen_8026840(void) {
+    GUEST_CALL(battle_ClearPendingEventFlag_802A0EC);
+    return (call_battle_ClearPendingEventFlag_802A0EC_result){ R2 };
+}
+
+static void init_custom_screen(u32 actor) {
+    const u32 screen = A_eS20364C0;
+    u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+
+    /* Reset shared battle data on the first turn. */
+    if (LD8(battle + oBattleState_BattlePhase) == 0) {
+        call_ZeroFillByWord_battle_initCustomScreen_8026840(A_dword_20349A0, 0x14);
+        call_battle_setUnk20349A5Flag_802A210(actor);
+    }
+
+    call_ClearCustGauge_battle_initCustomScreen_8026840();
+    call_dispatch_801DACC_battle_initCustomScreen_8026840(0x30172);
+    call_dispatch_801DACC_battle_initCustomScreen_8026840(0x400);
+    call_flags_clearBits_eStruct2035280_801BED6_battle_initCustomScreen_8026840(0x20130);
+
+    /* Choose the layout with Navi selection when available. */
+    battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u32 side = LD8(battle + oBattleState_PlayerSide);
+    u32 navi = call_GetBattleNaviStatsByte(side, 0x29).r0;
+    u32 tilemap = A_byte_86E625C;
+
+    if (navi == 0) {
+        u32 canSelect = call_sub_8029F70(screen).r0;
+        if (canSelect != 0) {
+            u32 emotion = call_battle_getActorEmotion_802A564_battle_initCustomScreen_8026840(screen).r0;
+            if (emotion != 5) {
+                u32 available = call_countUnmaskedEventFlags_8029EC8();
+                if (available != 0)
+                    tilemap = A_battleCustomScreenTilemap_86E64B4;
+            }
+        }
+    }
+
+    call_CopyByEightWords_battle_initCustomScreen_8026840(tilemap, A_unk_2035000, 0x258);
+
+    /* Continue the tile sequence across rectangles and palette changes. */
+    u32 rect = A_byte_8027B2C;
+    u32 tile = 0x9B;
+    u32 height;
+    do {
+        tile = (tile & 0xFFF) | (LD8(rect + 4) << 12);
+        u32 x = LD8(rect);
+        u32 y = LD8(rect + 1);
+        u32 width = LD8(rect + 2);
+        height = LD8(rect + 3);
+        u32 layer = LD8(rect + 5);
+
+        tile = call_tilemap_stampTileIndexRect_8027CCC(
+            x, y, tile, width, height, layer).r2;
+        rect += 6;
+    } while (LD8(rect) != 0xFF);
+
+    /* Initialize the Custom Screen for the player's current Navi. */
+    call_ZeroFillByWord_battle_initCustomScreen_8026840(screen, 0x70);
+    battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    side = LD8(battle + oBattleState_PlayerSide);
+    navi = call_GetBattleNaviStatsByte(side, 0x29).r0;
+
+    ST8(screen + 0x10, navi);
+    ST8(screen + 0x11, navi);
+    ST8(screen + 0x15, navi);
+    ST16(screen + 0x3A, 0);
+    ST16(screen + 0x38, 0);
+    ST8(screen + 0x04, 1);
+    ST8(screen + 0x0C, 0xFF);
+
+    u32 canSelect = call_sub_8029F70(screen).r0;
+    if (canSelect != 0) {
+        u32 emotion = call_battle_getActorEmotion_802A564_battle_initCustomScreen_8026840(screen).r0;
+        if (emotion != 5) {
+            u32 naviCount = call_battle_buildSelectableNaviList_8029EF8(screen).r0;
+            ST8(screen + 0x18, naviCount);
+        }
+    }
+
+    call_gfx_flushDataListAndContinue_802811C(screen);
+    ST8(screen + 0x09, 0x1A);
+    ST16(screen + 0x20, 0xFFFF);
+
+    /* Advance the battle phase and apply the mode-specific selection. */
+    battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u32 phase = LD8(battle + oBattleState_BattlePhase);
+    ST8(battle + oBattleState_BattlePhase, phase + 1);
+
+    u32 mode = call_GetBattleMode_battle_initCustomScreen_8026840();
+    if (phase == 0) {
+        ST8(screen + 0x0C, LD8(A_byte_80269BC + mode));
+    } else if (mode == 5) {
+        call_battle_getActorEmotion_802A564_result_battle_initCustomScreen_8026840 emotion =
+            call_battle_getActorEmotion_802A564_battle_initCustomScreen_8026840(screen);
+        if (emotion.r3 == 0)
+            ST8(screen + 0x0C, 5);
+    }
+
+    /* Update turn counters and prepare the remaining folder chips. */
+    call_tickBeastOutCounter_802A49C(screen);
+    call_battle_updateBeastOutCounter_802A40C_battle_initCustomScreen_8026840(screen);
+    call_battle_compactFolderChipList_802945A_battle_initCustomScreen_8026840();
+    call_expireBattleFlag_802A646(screen);
+
+    u32 chipCount = call_battle_countFolderChips_8027D58().r0;
+    ST8(screen + 0x05, chipCount);
+    call_battle_initChipSelectTurn_8027E2C(screen);
+    call_battle_customScreenReloadFromChipEntries_8028250_battle_initCustomScreen_8026840(1);
+
+    /* Reset all five chip slots before starting the picker effect. */
+    call_customScreen_redrawChipSlot_8029CD4_result_battle_initCustomScreen_8026840 redraw;
+    for (s32 slot = 4; slot >= 0; --slot) {
+        call_sprite_CopyObjTilesToVramSlot_80281D4_battle_initCustomScreen_8026840(0x1FF, slot);
+        redraw = call_customScreen_redrawChipSlot_8029CD4_battle_initCustomScreen_8026840(slot, 0, 1);
+    }
+
+    call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_initCustomScreen_8026840(
+        redraw.r2, redraw.r3, height, screen, rect);
+    call_sub_8015940();
+    call_battle_ClearPendingEventFlag_802A0EC_battle_initCustomScreen_8026840();
+}
+
+Next battle_initCustomScreen_8026840(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    init_custom_screen(saved5);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
 /* ── camera_isObjectInFrontOfCamera_80269D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 objectByte; u32 auxResult; bool carry; bool overflow; } call_battle_GetObjectByteAt14_800A9E2_result;
@@ -5241,6 +5578,153 @@ Next battle_customGauge_EndTurn_8027D78(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initChipSelectTurn_8027E2C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_battle_initChipSelectTurn_8027E2C;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_battle_initChipSelectTurn_8027E2C call_getLocOfActiveChips_8027E1C_battle_initChipSelectTurn_8027E2C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_battle_initChipSelectTurn_8027E2C){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3; bool v; } call_ZeroFillByWord_result_battle_initChipSelectTurn_8027E2C;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_battle_initChipSelectTurn_8027E2C call_ZeroFillByWord_battle_initChipSelectTurn_8027E2C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_battle_initChipSelectTurn_8027E2C){ R1, R2, R3, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6; } call_battle_updateBeastOutCounter_802A40C_result;
+/* register form: generated wrapper: battle_updateBeastOutCounter_802A40C has no typed C interface yet */
+static inline call_battle_updateBeastOutCounter_802A40C_result call_battle_updateBeastOutCounter_802A40C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_updateBeastOutCounter_802A40C);
+    return (call_battle_updateBeastOutCounter_802A40C_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r4, r5; } call_resetBattleRecordSlots_8027E90_result;
+/* register form: generated wrapper: resetBattleRecordSlots_8027E90 has no typed C interface yet */
+static inline call_resetBattleRecordSlots_8027E90_result call_resetBattleRecordSlots_8027E90(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(resetBattleRecordSlots_8027E90);
+    return (call_resetBattleRecordSlots_8027E90_result){ R4, R5 };
+}
+
+void build_folder_entry_records(u32 records, u32 source, u32 limit);
+/* generated wrapper: battle_BuildFolderEntryRecords_8027EE8 calls its typed function build_folder_entry_records directly (C values, no guest registers) */
+static inline void call_battle_BuildFolderEntryRecords_8027EE8(u32 records, u32 source, u32 limit) {
+    build_folder_entry_records(records, source, limit);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_battle_getPlayerEmotionPriorityThunk_8015B5C_result;
+/* register form: generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C has no typed C interface yet */
+static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result call_battle_getPlayerEmotionPriorityThunk_8015B5C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getPlayerEmotionPriorityThunk_8015B5C);
+    return (call_battle_getPlayerEmotionPriorityThunk_8015B5C_result){ R1, R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result){ R1, R2, R3, R4, R5, R6 };
+}
+
+u32 init_beast_out_chip_entry(u32 entry, u32 slot, u32 battle_obj, u32 kind);
+/* generated wrapper: battle_initBeastOutChipEntry calls its typed function init_beast_out_chip_entry directly (C values, no guest registers) */
+static inline void call_battle_initBeastOutChipEntry(u32 slot, u32 entry, u32 battle_obj, u32 kind) {
+    init_beast_out_chip_entry(entry, slot, battle_obj, kind);
+}
+
+typedef struct { u32 r4; } call_battle_spawnMirrorFacingHelper_80280E0_result;
+/* register form: generated wrapper: battle_spawnMirrorFacingHelper_80280E0 has no typed C interface yet */
+static inline call_battle_spawnMirrorFacingHelper_80280E0_result call_battle_spawnMirrorFacingHelper_80280E0(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnMirrorFacingHelper_80280E0);
+    return (call_battle_spawnMirrorFacingHelper_80280E0_result){ R4 };
+}
+
+typedef struct { u32 r4; } call_selectChipTableEntryIntoActiveSlot9_80280A2_result;
+/* register form: generated wrapper: selectChipTableEntryIntoActiveSlot9_80280A2 has no typed C interface yet */
+static inline call_selectChipTableEntryIntoActiveSlot9_80280A2_result call_selectChipTableEntryIntoActiveSlot9_80280A2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(selectChipTableEntryIntoActiveSlot9_80280A2);
+    return (call_selectChipTableEntryIntoActiveSlot9_80280A2_result){ R4 };
+}
+
+typedef struct { u32 r4; } call_battle_initActiveChipEntries_result;
+/* register form: generated wrapper: battle_initActiveChipEntries has no typed C interface yet */
+static inline call_battle_initActiveChipEntries_result call_battle_initActiveChipEntries(void) {
+    GUEST_CALL(battle_initActiveChipEntries);
+    return (call_battle_initActiveChipEntries_result){ R4 };
+}
+
+u32 find_first_free_entry(u32 table, u32 owner);
+/* generated wrapper: table_findFirstOccupiedEntry_8028050 calls its typed function find_first_free_entry directly (C values, no guest registers) */
+static inline void call_table_findFirstOccupiedEntry_8028050(u32 table, u32 owner) {
+    find_first_free_entry(table, owner);
+}
+
+typedef struct { u32 r5; } call_folder_findFirstChipWithFlag_802806C_result;
+/* register form: generated wrapper: folder_findFirstChipWithFlag_802806C has no typed C interface yet */
+static inline call_folder_findFirstChipWithFlag_802806C_result call_folder_findFirstChipWithFlag_802806C(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(folder_findFirstChipWithFlag_802806C);
+    return (call_folder_findFirstChipWithFlag_802806C_result){ R5 };
+}
+
+static void init_chip_select_turn(u32 chipSelect) {
+    u32 activeChips = call_getLocOfActiveChips_8027E1C_battle_initChipSelectTurn_8027E2C(0).r0;
+    call_ZeroFillByWord_battle_initChipSelectTurn_8027E2C(activeChips, 0x90);
+
+    call_battle_updateBeastOutCounter_802A40C(chipSelect);
+    call_resetBattleRecordSlots_8027E90(activeChips, chipSelect);
+
+    /* Carry the Beast Out state into this turn's chip selection. */
+    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    if (LD8(battleState + oBattleState_BeastOutFlag) != 0)
+        ST8(activeChips + 4, 1);
+
+    call_battle_BuildFolderEntryRecords_8027EE8(
+        activeChips, chipSelect, LD8(chipSelect + 6));
+
+    /* Determine which transformation to show on the Beast Out entry. */
+    battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u8 playerSide = LD8(battleState + oBattleState_PlayerSide);
+    u32 transformation;
+    if (LD8(chipSelect + 0x10) == 0 && LD8(chipSelect + 0x15) != 0)
+        transformation = call_battle_getPlayerEmotionPriorityThunk_8015B5C(playerSide).r1;
+    else
+        transformation = call_callPossiblyGetBattleEmotion_8015B54(playerSide).r1;
+
+    call_battle_initBeastOutChipEntry(
+        transformation, activeChips, chipSelect, transformation);
+    call_battle_spawnMirrorFacingHelper_80280E0(activeChips, chipSelect);
+
+    /* Populate the active slots and find the initial chip selections. */
+    call_selectChipTableEntryIntoActiveSlot9_80280A2(chipSelect);
+    call_battle_initActiveChipEntries();
+    call_table_findFirstOccupiedEntry_8028050(activeChips, chipSelect);
+    call_folder_findFirstChipWithFlag_802806C(activeChips, chipSelect);
+}
+
+Next battle_initChipSelectTurn_8027E2C(void) {
+    u32 saved4 = R4, saved6 = R6, saved7 = R7;
+    init_chip_select_turn(R5);
+    R4 = saved4;
+    R6 = saved6;
+    R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
 /* ── resetBattleRecordSlots_8027E90 ── */
 /* Battle mode flag used to select the panel-status branch. */
 enum {
@@ -5321,7 +5805,7 @@ Next resetBattleRecordSlots_8027E90(void) {
  * count stored at source+5. Each record gets a zeroed flag byte at offset 0 and
  * a pointer to eBattleFolder (advancing by 2 per record) at offset 8. Does
  * nothing if the count or limit is zero. */
-static void build_folder_entry_records(u32 records, u32 source, u32 limit) {
+void build_folder_entry_records(u32 records, u32 source, u32 limit) {
     u32 count = LD8(source + 5);
 
     if (count == 0 || limit == 0)
@@ -5347,6 +5831,40 @@ static void build_folder_entry_records(u32 records, u32 source, u32 limit) {
  * r4 is returned unchanged (the original restores it from the stack). */
 Next battle_BuildFolderEntryRecords_8027EE8(void) {
     build_folder_entry_records(R4, R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initBeastOutChipEntry ── */
+/* Beast-out chip list entry: fields are at entry + 0x60 (r1 in the original).
+ * Writes the entry's fields only when the battle object's state byte is 0
+ * and the kind is 0x0A or 0x16. Otherwise only the common tail is written,
+ * to the caller's slot pointer. Always returns entry unchanged. */
+#define BEAST_OUT_ENTRY_OFFSET 0x60
+#define BEAST_OUT_KIND_A       0x0A
+#define BEAST_OUT_KIND_B       0x16
+
+u32 init_beast_out_chip_entry(u32 entry, u32 slot, u32 battle_obj, u32 kind) {
+    u32 base = slot;
+
+    if (LD8(battle_obj + 0x10) != 0)
+        return entry;
+
+    if (kind == BEAST_OUT_KIND_A || kind == BEAST_OUT_KIND_B) {
+        base = entry + BEAST_OUT_ENTRY_OFFSET;
+        ST8(base, 8);
+        ST8(base + 0x0C, 9);
+        ST8(base + 4, 1 - LD32(battle_obj + 0x30));
+        ST8(base + 7, 1);
+    }
+
+    ST8(base + 3, 0x0B);
+    ST8(base + 0x0E, 7);
+    return entry;
+}
+
+/* battle_initBeastOutChipEntry(r1 = slot, r4 = entry, r5 = battle object, r7 = kind) -> r4 */
+Next battle_initBeastOutChipEntry(void) {
+    R4 = init_beast_out_chip_entry(R4, R1, R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -5597,7 +6115,7 @@ static bool entry_is_skipped(u8 mark) {
 /* Finds the first entry of the table that is not skipped and stores its index
  * in the owner's slot byte. Returns the table pointer unchanged (the original
  * restores r4 from the stack on return). */
-static u32 find_first_free_entry(u32 table, u32 owner) {
+u32 find_first_free_entry(u32 table, u32 owner) {
     u32 entry = table;
     u32 index = 0;
 

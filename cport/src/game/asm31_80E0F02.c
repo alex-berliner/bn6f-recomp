@@ -1579,6 +1579,25 @@ Next battle_flagAiTarget_80E1654(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_clearAIDataUnknown_80E1662 ── */
+/* Clears two fields of the AI target object of a battle object.
+ * Returns the target object pointer (the original leaves it in r1). */
+static u32 clear_ai_target_fields(u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    u32 target = LD32(ai_data + oAIData_TargetObjectPtr);
+    ST32(target + 0x64, 0);
+    ST8(target + 0x10, 0);
+    return target;
+}
+
+/* battleObject_clearAIDataUnknown_80E1662(r5 = battle object) -> r0 = 0, r1 = target object */
+Next battleObject_clearAIDataUnknown_80E1662(void) {
+    R1 = clear_ai_target_fields(R5);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_ai_findEnemyTargets_80E1670 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 enemy_count; u32 list_base; u32 aux_a; u32 aux_b; } call_object_getEnemyByNameRange_result_battle_ai_findEnemyTargets_80E1670;
@@ -27714,6 +27733,31 @@ static void update_timed_self_destruct(u32 obj_addr) {
 /* object_updateTimedSelfDestruct(r5 = battle object) */
 Next object_updateTimedSelfDestruct(void) {
     update_timed_self_destruct(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_freeClearingExternalByte ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_object_freeClearingExternalByte;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_object_freeClearingExternalByte call_object_freeMemory_object_freeClearingExternalByte(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_object_freeClearingExternalByte){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the byte outside the object that ExtraVars+4 points to, then free the object.
+ * (The original also compares Param1 with 0, but never uses the result.) */
+static void free_object_clearing_external_byte(u32 object) {
+    u32 external_byte = LD32(object + (oBattleObject_ExtraVars + 4));
+
+    ST8(external_byte, 0);
+    call_object_freeMemory_object_freeClearingExternalByte(object);
+}
+
+/* object_freeClearingExternalByte(r5 = battle object) */
+Next object_freeClearingExternalByte(void) {
+    free_object_clearing_external_byte(R5);
     RETURN_TO_CALLER();
 }
 

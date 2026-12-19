@@ -821,7 +821,7 @@ enum {
 /* Count the flags in the table that are set but not masked in dword_20349A0.
  * Bit (entry + MASK_FIRST_BIT) of the mask word hides table entry 'entry'.
  * Returns the number of unmasked, set flags. */
-static u32 count_unmasked_event_flags(void) {
+u32 count_unmasked_event_flags(void) {
     u32 count = 0;
     for (u32 entry = 0; entry < EVENT_FLAG_TABLE_COUNT; entry++) {
         u32 event_flag = byte_8029F4C[entry];
@@ -1350,7 +1350,7 @@ Next battle_getNaviStatWithBonusSaturated(void) {
 /* ── battle_setUnk20349A5Flag_802A210 ── */
 /* Sets the byte at 0x20349A5 to 0xFF when the battle state has a pending field change.
  * The original leaves r0 and r3 as scratch values, so nothing is returned. */
-static void flag_field_change_if_pending(u32 battleState_addr) {
+void flag_field_change_if_pending(u32 battleState_addr) {
     BattleState *battleState = G(BattleState, battleState_addr);
     if (battleState->PendingFieldChange == 0)
         return;
@@ -9629,6 +9629,41 @@ Next battle_pickRandomTargetPanel(void) {
     R1 = target.y;
     R4 = savedR4;
     R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── playerAI_dispatchPickStateStep_802D4C6 ── */
+/* Calls one pick-state handler through its code address, as the original's
+ * `mov lr, pc; bx r1` does. The handler gets r0 = state byte, r1 = its address,
+ * r6/r7 = the two AI data pointers, and the other registers as the caller left them. */
+static void invoke_pick_handler(u32 handler, u32 state, u32 state_ptr, u32 ai_ptr) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    R6 = state_ptr;
+    R7 = ai_ptr;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Reads the AI state byte and calls the matching pick-state handler.
+ * The state byte is used as a byte offset into the handler table, not as an index. */
+static void dispatch_pick_state_step(u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    u32 state_ptr = ai_data + 0xF0;   /* the original subtracts 0xF, then adds 0xFF */
+    u32 ai_ptr = ai_data + 0xA0;
+    u32 state = LD8(state_ptr);
+    u32 handler = LD32(A_off_802D4E4 + state);
+    invoke_pick_handler(handler, state, state_ptr, ai_ptr);
+}
+
+/* Adapter: the original pops r4, r6, r7 and lr from the stack after the handler returns,
+ * so restore them to their entry values before returning. */
+Next playerAI_dispatchPickStateStep_802D4C6(void) {
+    u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7, return_lr = LR;
+    dispatch_pick_state_step(R5);
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    LR = return_lr;
     RETURN_TO_CALLER();
 }
 

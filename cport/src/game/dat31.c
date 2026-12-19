@@ -178,6 +178,82 @@ Next sub_810C720(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_810C72E ── */
+/* Start the attack script for an object. Its AI state's script id picks an
+ * init handler from the table at A_off_810C748. The handler is called with
+ * the object, AI data and AI state in r5, r4 and r6. */
+static void call_attack_init_handler(u32 handler, u32 script_id, u32 object,
+                                     u32 ai_data, u32 ai_state) {
+    /* register form: the original calls the handler through a code address
+     * (mov lr, pc; bx r1) and restores r4, r6 and lr from the stack after it.
+     * The caller's values are kept in locals and written back after the call. */
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_lr = LR;
+    R0 = script_id;
+    R1 = handler;
+    R4 = ai_data;
+    R5 = object;
+    R6 = ai_state;
+    GUEST_CALL_ADDR(handler);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    LR = saved_lr;
+}
+
+static void run_attack_script_init(u32 object) {
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    u32 ai_state = ai_data + 0x80;
+    u32 script_id = LD8(ai_state + oAIState_ScriptId);
+    /* The literal pool word at aiAttackScriptInitTablePtr_810C744 is the
+     * address of the table itself. */
+    u32 table = A_off_810C748;
+    u32 handler = LD32(table + script_id);
+    call_attack_init_handler(handler, script_id, object, ai_data, ai_state);
+}
+
+/* sub_810C72E: dispatch to the attack script init handler for object r5.
+ * Nothing is returned; r1, r3, r5, r8-r12 are left by the handler. */
+Next sub_810C72E(void) {
+    run_attack_script_init(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_initSniperAttack ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_object_initSniperAttack;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_object_initSniperAttack call_object_setAttack0_object_initSniperAttack(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_object_initSniperAttack){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Attack number handed to object_setAttack0 and the AI script step used by a Sniper attack. */
+#define SNIPER_ATTACK_NUMBER 9
+#define SNIPER_ATTACK_SCRIPT_ID 4
+
+/* Start a Sniper style attack: load the first step timer for this enemy version,
+ * set up the object's attack and switch the AI to the sniper attack script. */
+static void init_sniper_attack(u32 ai_data, u32 object, u32 ai_state, u32 attack_vars) {
+    u8 version = LD8(ai_data + oAIData_Version_16);
+
+    /* One step timer per version: 120, 100, 80, 60, 60, 60 */
+    ST16(attack_vars + oAIAttackVars_StepTimer, LD8(A_byte_810C770 + version));
+
+    call_object_setAttack0_object_initSniperAttack(SNIPER_ATTACK_NUMBER, object);
+
+    ST8(ai_state + oAIState_ScriptId, SNIPER_ATTACK_SCRIPT_ID);
+}
+
+/* object_initSniperAttack(r4 = AI data, r5 = object, r6 = AI state, r7 = attack vars)
+ * -> r1 as left by object_setAttack0 */
+Next object_initSniperAttack(void) {
+    init_sniper_attack(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── aiAttack_runCurrentStepHandler_810C9B8 ── */
 /* Step handlers of this AI attack, indexed by the byte offset stored in
  * the attack vars (sub_810C9F4, ai_stepTargetPanelChoose, ..., object_releasePanelAndEffect,

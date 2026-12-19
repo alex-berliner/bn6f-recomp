@@ -9497,7 +9497,7 @@ static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result call_battle
 
 /* Mark the two battle player slots as empty, then store the player object
  * returned by battle_preUpdateAndGetPlayerObject_80103EC. */
-static void update_player_object_slot(void) {
+void update_player_object_slot(void) {
     enum { PLAYER_SLOT_EMPTY = 0xFF };
 
     byte_203CED0.unk_00 = PLAYER_SLOT_EMPTY;
