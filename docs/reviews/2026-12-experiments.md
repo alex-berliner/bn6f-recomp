@@ -14,6 +14,9 @@ function that becomes typed adds about 0.0024%.
 | 2026-12-19 | Harness: a captured call's store below 0x02000000 is dropped as the GBA does (difftest, cpu.h) | 6adcc1865 | 171 of 230 never-compared functions now compared; 163 have a stored attempt that passes the re-check; batch 288 installs 152 | about +0.37% (152 functions, level 0 to 2) | 0 model tokens; one Claude subagent (about 0.21M) | kept (pending batch 288's suite) |
 | 2026-12-19 | Re-check the stored attempts of 171 functions whose test differed, on the fixed harness | none | 141 passed, but 140 of them had been taken out by the route suite earlier; those 140 were put back as they were, 1 kept (object_setAttack1) | about +0.002 | 0 model tokens | dropped (a re-check must skip results the suite took out) |
 | 2026-12-19 | Fact-only hypothesis entries for the 277 functions with no symbols/db entry (199 sub_, 78 nullsub_) | 8c0716095, 6529a2102 | 277 entries, `python3 tools/symdb.py check`: 0 problems | +0.18 (symbols +0.35) | 0 model tokens | kept |
+| 2026-12-19 | Install refusals for name clashes renamed mechanically (`declash`), captures for 188 functions that had none | c18fb393d, 4213c957c | `--new` pool 0 -> 187 (`python3 tools/claude_convert.py pick --max-bytes 400 \| wc -l`); batch 293 installed 23 of the 32 refused | pool for later batches; loop `--new` raised 40 -> 100 | 0 model tokens; one Claude subagent (0.28M) | kept |
+| 2026-12-19 | Haiku naming pass (`promote-functions`) on the 277 new entries | 0f9809f5e | 30 of 277 promoted | +0.019 | 0.48M (0.04 per M) | kept |
+| 2026-12-19 | Same pass on the 818 hypothesis functions whose C is now typed (120 pilot, then 698) | loop names commit, latest commit | 34 of 120 and 196 of 698 promoted | +0.15 | 3.3M (0.045 per M) | kept |
 
 ## Next levers, ranked by expected gain per token
 
