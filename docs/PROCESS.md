@@ -1006,7 +1006,10 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
 - **Batch** (2026-12-08; `tools/claude_batch.py`, called as `python3 tools/claude_convert.py batch`): one batch end
   to end, so a batch is one command and not a set of scratch scripts. Steps: wait while `tools/claude_usage.sh` shows the
   5-hour or weekly meter at 80% or more (the weekly one ends the run); pick and convert; install by name (retype
-  names and new names in separate calls; a wrapper-name clash is renamed or the function dropped); `tools/gate.py
+  names and new names in separate calls; a wrapper-name clash is renamed or the function dropped; since 2026-12-19 any
+  C name the layout cites, defined twice in one file or a neighbour's name a part would see, is renamed
+  `NAME_FUNCTION` in the batch's part, which must pass `claude_convert.check` again, by `claude_convert.declash`: the
+  32 passed conversions refused for that all lay out, `install` prints each `renamed in F: X -> X_F`); `tools/gate.py
   --all` and take out what its preserves and lint checks fail; stage `cport/src/game` and rsync it to the spare; there
   `rm -rf cport/build && ./build.sh`, then `tools/verify/suite.sh -j 14 --tag TAG` (one suite at a time, a fresh tag
   every run); on failing routes halve the batch's functions that those routes run until a culprit is found, take it

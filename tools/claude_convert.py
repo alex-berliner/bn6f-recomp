@@ -849,6 +849,52 @@ def kept_apart(bodies: list[tuple[str, str]], seen: set[str] | None = None) -> l
     return out
 
 
+def _not_renameable(owner: str, body: str, name: str, b: layout.Bn6f) -> str:
+    """Why NAME cannot be renamed in OWNER's BODY ('' if it can): the function itself, a member name (a struct's
+    field, `.NAME` or `->NAME`), a guest call's target or any other bn6f symbol."""
+    if name == owner or re.search(rf"\bNext\s+{re.escape(name)}\s*\(", body):
+        return "a Next function"
+    if re.search(rf"(?:\.|->)\s*{re.escape(name)}\b", body):
+        return "a member name"
+    if re.search(rf"\bGUEST_CALL\w*\s*\(\s*{re.escape(name)}\b", body) or b.address(name) is not None:
+        return "a bn6f symbol"
+    return ""
+
+
+def declash(bodies: list[tuple[str, str]], conflicts: list[layout.Conflict],
+            done: set[tuple[str, str]]) -> tuple[list[tuple[str, str]], dict[str, str], bool]:
+    """Settle the layout's name conflicts that involve a batch part by renaming the C name in that part
+    (NAME -> NAME_FUNCTION): the part that uses a neighbour's name, else the batch's definer. Two parts defining
+    one helper, or a local variable named as a neighbour's static (32 passed conversions were refused for these,
+    2026-12-19). The renamed code must pass the test again (check). DONE holds the (part, name) pairs tried, so a
+    rename that does not settle a conflict is not tried twice. Returns (the bodies, those that failed their test
+    after a rename with the reason, whether any body changed)."""
+    batch = dict(bodies)
+    b = layout.bn6f()
+    failed: dict[str, str] = {}
+    changed = False
+    for c in conflicts:
+        if not c.name:
+            continue
+        users = [o for o in c.blame if o not in c.definers and o in batch]
+        definers = [o for o in c.blame if o in c.definers and o in batch]   # the later definition first
+        target = (users or definers or [""])[0]
+        if not target or target in failed or (target, c.name) in done:
+            continue
+        done.add((target, c.name))
+        if _not_renameable(target, batch[target], c.name, b):
+            continue                     # left to install's drop
+        new = re.sub(rf"\b{re.escape(c.name)}\b", f"{c.name}_{target}", batch[target])
+        ok, report = check(target, new)
+        if not ok:
+            failed[target] = f"{c.name} renamed for a clash fails the test: {report[:200]}"
+            continue
+        print(f"renamed in {target}: {c.name} -> {c.name}_{target} ({c.text[:200]})")
+        batch[target] = new
+        changed = True
+    return [(n, batch[n]) for n, _ in bodies if n not in failed], failed, changed
+
+
 def install(names: list[str]) -> list[str]:
     """Install the passed functions among NAMES (default: every passed one that is not installed): assemble the
     inbox file, lay it out (tools/layout.py), mark the results. A function whose part cannot land is left out
@@ -872,6 +918,7 @@ def install(names: list[str]) -> list[str]:
         existing.setdefault(home, set()).update(defined_names(b))   # and against the batch's earlier bodies
         renamed.append((n, b))
     bodies = renamed
+    declashed: set[tuple[str, str]] = set()
     while bodies:
         parts = [f"/* ── {n} ── */\n{b}"
                  for n, b in kept_apart(bodies)]
@@ -884,6 +931,11 @@ def install(names: list[str]) -> list[str]:
             (GAME / INBOX).write_text(text)
             layout.write_game(plan, str(GAME))
             break
+        # a C name the layout cites (defined twice, or a neighbour's definition seen): renamed in the batch's part
+        bodies, failed, changed = declash(bodies, plan.conflicts, declashed)
+        dropped.update(failed)
+        if changed or failed:
+            continue
         blamed = {b for c in plan.conflicts for b in c.blame[:1]} & {n for n, _ in bodies}
         if not blamed:   # a clash the conflicts do not blame: drop the batch names the messages cite
             text_ = " ".join(plan.problems)
