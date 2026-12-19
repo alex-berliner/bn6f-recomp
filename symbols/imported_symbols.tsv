@@ -13218,7 +13218,7 @@
 0x08143294	thumb	t3_tickCrows
 0x081432D8	thumb	getCybercrowCrowsState3
 0x081432FA	thumb	ow_cybercrowSetCrowRecordState
-0x08143314	thumb	sub_8143314
+0x08143314	thumb	ow_cybercrowTrySpawnAroundPlayer_8143314
 0x0814339C	thumb	e_initMinigameEffectSlot2
 0x081433C2	thumb	sub_81433C2
 0x081433CA	thumb	e_getFlagTotal
