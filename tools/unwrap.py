@@ -133,6 +133,9 @@ def callees(game: Path, pointer_args: bool = False) -> dict[str, Callee]:
             count[f.name] = count.get(f.name, 0) + 1
     typed = {f.name: f for f in fns if f.kind == "typed" and count[f.name] == 1}
     by_name = {f.name: f for f in fns if f.kind != "file" and count[f.name] == 1}
+    # a name defined in several files (a static helper or call_ wrapper each part generates for itself) resolves
+    # in the caller's own file (2026-12-19, batch 279: sub_8117AB4)
+    by_name.update({(f.file, f.name): f for f in fns if f.kind != "file"})
     texts: dict[str, str] = {}
     out: dict[str, Callee] = {}
     for f in fns:
@@ -167,6 +170,19 @@ def callees(game: Path, pointer_args: bool = False) -> dict[str, Callee]:
     return out
 
 
+def resolve(by_name: dict, f, c: str):
+    """The function C called from F: the one in F's own file, else the only one of that name in the tree. A
+    name defined in several files was skipped before (batch 279, 2026-12-19: draw_key_item_count runs
+    call_npc_checkKeyItemTrampoline_803D138, a register-form wrapper that three files define, and reads the R6 it
+    leaves; touches_guest() did not see it, the unwrapped call of sub_8117B38 dropped `R6 = dest`, and sub_8117AB4
+    failed beastsp_r2d and scn_w4m_ncs)."""
+    return by_name.get((getattr(f, "file", None), c)) or by_name.get(c)
+
+
+def key(f) -> tuple:
+    return (getattr(f, "file", None), f.name)
+
+
 def uses_guest(t, by_name: dict) -> bool:
     """Whether the typed function T, or a function it calls (transitively, any function of the tree with a unique
     name), reads or writes guest registers or flags. Its own body alone is not enough: render_text_entry is
@@ -175,19 +191,19 @@ def uses_guest(t, by_name: dict) -> bool:
     routes failed)."""
     if GUEST_STATE.search(t.text) or any(t.hits.get(c) for c in ("regs", "sp", "lr", "flags", "cpu")):
         return True
-    seen, todo = {t.name}, []
+    seen, todo = {key(t)}, []
     def visit(f) -> None:
         code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.text, flags=re.S)
         for c in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", code)):
-            g = by_name.get(c)
-            if g is not None and g.name not in seen and g.kind not in ("adapter", "next"):
+            g = resolve(by_name, f, c)
+            if g is not None and key(g) not in seen and g.kind not in ("adapter", "next"):
                 todo.append(g)
     visit(t)
     while todo:
         f = todo.pop()
-        if f.name in seen:
+        if key(f) in seen:
             continue
-        seen.add(f.name)
+        seen.add(key(f))
         if leaks_guest(f.text):
             return True
         visit(f)
@@ -207,16 +223,16 @@ def touches_guest(t, by_name: dict) -> bool:
     seen, todo = set(), [t]
     while todo:
         f = todo.pop()
-        if f.name in seen:
+        if key(f) in seen:
             continue
-        seen.add(f.name)
+        seen.add(key(f))
         code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.text, flags=re.S)
         body = code[code.find("{") + 1:]
         if GUEST_WRITE.search(body):
             return True
         for c in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", body)):
-            g = by_name.get(c)
-            if g is not None and g.name not in seen and g.kind not in ("adapter", "next"):
+            g = resolve(by_name, f, c)
+            if g is not None and key(g) not in seen and g.kind not in ("adapter", "next"):
                 todo.append(g)
     return False
 

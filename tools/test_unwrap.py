@@ -161,6 +161,21 @@ def test_touches_guest_follows_calls():
     assert unwrap.touches_guest(t, by) and not unwrap.touches_guest(clean, by)
 
 
+def test_touches_guest_follows_a_name_defined_in_several_files():
+    # batch 279 (sub_8117AB4): draw_key_item_count runs call_npc_checkKeyItemTrampoline_803D138, which three files
+    # define; the name resolves in the caller's own file
+    class F:
+        def __init__(self, name, text, file, kind="typed"):
+            self.name, self.text, self.file, self.kind = name, text, file, kind
+    mine = F("call_Y", "static inline void call_Y(u32 r6) {\n    R6 = r6;\n    GUEST_CALL(Y);\n}", "a.c", "wrapper")
+    other = F("call_Y", "static inline void call_Y(u32 v) {\n    y_typed(v);\n}", "b.c", "wrapper")
+    t = F("t", "u32 t(u32 a) {\n    call_Y(a);\n    return a;\n}", "a.c")
+    by = {(f.file, f.name): f for f in (mine, other, t)}      # call_Y is not unique: no plain-name entry
+    assert unwrap.touches_guest(t, by)
+    t_b = F("t", t.text, "b.c")
+    assert not unwrap.touches_guest(t_b, {**by, ("b.c", "t"): t_b})
+
+
 def test_statement_calls_after_a_comment_become_void():
     text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    /* note */\n    call_X(1, obj);\n",
                 adapter="    f(R5);\n    R0 = 0;\n    SET_FLAGS_NZ(R0);\n", result="u32 r0, r5; bool z;")
