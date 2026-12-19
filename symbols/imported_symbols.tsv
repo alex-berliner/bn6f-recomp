@@ -9310,7 +9310,7 @@
 0x080F7514	thumb	object_deleteIfNotNull
 0x080F7520	thumb	battle_spawnBlockerIfPanelAheadSolid
 0x080F7670	thumb	sub_80F7670
-0x080F7690	thumb	sub_80F7690
+0x080F7690	thumb	aiSpoutMan_chooseTurnAction_80F7690
 0x080F76F4	thumb	ai_abortAttack
 0x080F7732	thumb	sub_80F7732
 0x080F7744	thumb	getFlaggedSubId
@@ -9403,7 +9403,7 @@
 0x080F8E90	thumb	object_trySetState2
 0x080F8EAA	thumb	battle_highlightFrontPanel
 0x080F8FE0	thumb	ai_tenguRunScriptStateStep_80F8FE0
-0x080F9000	thumb	sub_80F9000
+0x080F9000	thumb	ai_tenguChooseTurnAction_80F9000
 0x080F9088	thumb	sub_80F9088
 0x080F90BA	thumb	ai_tenguPickAnimationIndex_80F90BA
 0x080F9104	thumb	sub_80F9104
@@ -9412,7 +9412,7 @@
 0x080F9140	thumb	sub_80F9140
 0x080F9154	thumb	ai_tenguStartPanelAttack
 0x080F9168	thumb	ai_tenguInitAttack
-0x080F91A2	thumb	sub_80F91A2
+0x080F91A2	thumb	ai_tenguRollAttackVariant_80F91A2
 0x080F91F6	thumb	ai_tenguSetupAttackAndTarget_80F91F6
 0x080F9222	thumb	ai_tenguLoadAttackDamage
 0x080F92D0	thumb	aiAttack_runCurrentStepHandler_80F92D0
@@ -9551,9 +9551,9 @@
 0x080FB886	thumb	sub_80FB886
 0x080FB9DC	thumb	battle_aiDispatchScriptHandler
 0x080FBA0C	thumb	battle_aiSetScriptByDifficulty
-0x080FBA24	thumb	sub_80FBA24
+0x080FBA24	thumb	ai_protoManChooseNextAttack_80FBA24
 0x080FBA9A	thumb	sub_80FBA9A
-0x080FBB34	thumb	sub_80FBB34
+0x080FBB34	thumb	ai_protoManChooseAggressiveAttack_80FBB34
 0x080FBBCA	thumb	sub_80FBBCA
 0x080FBC8A	thumb	battleObject_dispatchPhaseClearExtraVar_80FBC8A
 0x080FBCA2	thumb	battle_finishAttack
@@ -9682,7 +9682,7 @@
 0x080FDC2A	thumb	ai_attackVolley
 0x080FDCA4	thumb	object_highlightFrontPanelRow_80FDCA4
 0x080FDDE4	thumb	sub_80FDDE4
-0x080FDE04	thumb	sub_80FDE04
+0x080FDE04	thumb	aiDiveMan_advanceTurnAndPickAttack_80FDE04
 0x080FDEC4	thumb	battleObject_attackOpponentAndCachePanel_80FDEC4
 0x080FDEFC	thumb	battleObject_syncPanelCacheTick_80FDEFC
 0x080FDF38	thumb	battleObject_clearObjectAndAiFlags_80FDF38
@@ -9719,7 +9719,7 @@
 0x080FE6C8	thumb	ai_diveManWaveAttackSpawn
 0x080FE72C	thumb	battle_highlightTargetColumns
 0x080FE8C4	thumb	sub_80FE8C4
-0x080FE8E4	thumb	sub_80FE8E4
+0x080FE8E4	thumb	aiCircusMan_advanceAttackSequence_80FE8E4
 0x080FE950	thumb	battleObject_endRelatedAnimsThenContinue_80FE950
 0x080FE958	thumb	sub_80FE958
 0x080FE98A	thumb	sub_80FE98A
@@ -9733,7 +9733,7 @@
 0x080FEAD8	thumb	ai_circusmanGetAttackParams
 0x080FEAFC	thumb	sub_80FEAFC
 0x080FEB20	thumb	ai_circusManAttackInit
-0x080FEB64	thumb	sub_80FEB64
+0x080FEB64	thumb	aiCircusMan_setupStepAttackVars_80FEB64
 0x080FEB9E	thumb	ai_circusmanInitAttackState
 0x080FEBE4	thumb	ai_circusManLoadAttackParams
 0x080FEC90	thumb	ai_attackRunCurrentHitStep_80FEC90
@@ -9774,7 +9774,7 @@
 0x080FF7A4	thumb	aiAttackForwardToType5E_80FF7A4
 0x080FF7B0	thumb	ai_runAttackFromVars
 0x080FF8E4	thumb	sub_80FF8E4
-0x080FF904	thumb	sub_80FF904
+0x080FF904	thumb	ai_judgeMan_pickNextAttack_80FF904
 0x080FFA1A	thumb	stub_noop_80FFA1A
 0x080FFA22	thumb	object_initCollisionSelfDamage
 0x080FFA54	thumb	sub_80FFA54
@@ -10132,7 +10132,7 @@
 0x0810530C	thumb	aiAttack_setAdvanceVelocityAndTimer_810530C
 0x08105354	thumb	ai_dashAttackSpawnPanelEffect
 0x081054B8	thumb	sub_81054B8
-0x081054D8	thumb	sub_81054D8
+0x081054D8	thumb	ai_falzar_advanceTurnAndStartAttack_81054D8
 0x08105554	thumb	battle_initBigEnemyHpAndHidePanels
 0x081055D4	thumb	sub_81055D4
 0x08105618	thumb	battleObject_actionFlinchAnim20
@@ -10554,7 +10554,7 @@
 0x0810C0E4	thumb	beastsp_executeAttackStep_810C0E4
 0x0810C14A	thumb	battle_spawnCollisionRegionAtObjectPanel_810C14A
 0x0810C1D8	thumb	ai_dispatchBeastOutScript
-0x0810C1F4	thumb	sub_810C1F4
+0x0810C1F4	thumb	ai_quaker_startAttackWithRandomTimer_810C1F4
 0x0810C212	thumb	ai_initBeastOutAttack
 0x0810C282	thumb	battleObject_tryBeastOutChipAttack_810C282
 0x0810C2B2	thumb	battle_pickRandomPanelNearRow_810C2B2
