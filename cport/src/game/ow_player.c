@@ -2902,13 +2902,13 @@ Next owPlayer_clearInteractionLocked_809e23c(void) {
 }
 
 /* ── owPlayer_enableWallCollision_809e248 ── */
-/* Mark the overworld player as wall-collidable and return the player object pointer.
+/* Re-enable wall collision on the overworld player and return the player object.
  * The toolkit is read from its fixed address. The parameter is unused: it remains only because
  * other files call this function with this signature. Removing it requires updating those callers
  * at the same time. */
 u32 enable_player_wall_collision(u32 unused) {
-    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
-    OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    GameState *gameState = eToolkit.GameStatePtr;
+    OWPlayerObject *playerObject = gameState->OverworldPlayerObjectPtr;
     playerObject->wallCollision_0c = TRUE;
     return (uintptr_t)playerObject;
 }
@@ -2944,8 +2944,8 @@ Next owPlayer_disableWallCollision_809e254(void) {
 /* Clear the overworld player's layer-index override so it renders with its
  * default layer again. Returns the overworld player object pointer. */
 static u32 clear_ow_player_layer_index_override(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    GameState *game_state = eToolkit.GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     player->LayerIndexOverride = 0;
     return (uintptr_t)player;
 }

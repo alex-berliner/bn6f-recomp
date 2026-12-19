@@ -9918,6 +9918,161 @@ Next spawn_initBattleObjectSprite(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80E403E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
+static inline u32 call_sprite_getColorShader_sub_80E403E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_getColorShader);
+    return R0;
+}
+
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline void call_sprite_setColorShader_sub_80E403E(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setColorShader);
+}
+
+typedef struct { u32 r1; } call_sprite_getFinalPalette_result_sub_80E403E;
+/* register form: generated wrapper: sprite_getFinalPalette has no typed C interface yet */
+static inline call_sprite_getFinalPalette_result_sub_80E403E call_sprite_getFinalPalette_sub_80E403E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_getFinalPalette);
+    return (call_sprite_getFinalPalette_result_sub_80E403E){ R1 };
+}
+
+typedef struct { u32 r0, r2; } call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_sub_80E403E;
+/* register form: generated wrapper: obj_getSpriteFlag10AndRenderInfoHigh_8002F3E has no typed C interface yet */
+static inline call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_sub_80E403E call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_sub_80E403E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(obj_getSpriteFlag10AndRenderInfoHigh_8002F3E);
+    return (call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_sub_80E403E){ R0, R2 };
+}
+
+typedef struct { u32 r0, r2; } call_sprite_getMosaicScalingParameters_result_sub_80E403E;
+/* register form: generated wrapper: sprite_getMosaicScalingParameters has no typed C interface yet */
+static inline call_sprite_getMosaicScalingParameters_result_sub_80E403E call_sprite_getMosaicScalingParameters_sub_80E403E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_getMosaicScalingParameters);
+    return (call_sprite_getMosaicScalingParameters_result_sub_80E403E){ R0, R2 };
+}
+
+typedef struct { u32 r2, r7; bool c, v; } call_sprite_setAlpha_result_sub_80E403E;
+/* register form: generated wrapper: sprite_setAlpha has no typed C interface yet */
+static inline call_sprite_setAlpha_result_sub_80E403E call_sprite_setAlpha_sub_80E403E(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_setAlpha);
+    return (call_sprite_setAlpha_result_sub_80E403E){ R2, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_sub_80E403E;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_sub_80E403E call_battle_isBattleOver_sub_80E403E(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_sub_80E403E){ R0, R1, R3 };
+}
+
+/* sprite_setFinalPalette and loc_8002F02 have no generated wrapper, so they are
+ * called directly by name. Each helper sets the arguments the callee reads. */
+static void guest_sprite_setFinalPalette(u32 palette) { /* register form: calls sprite_setFinalPalette, which has no typed C interface yet (noted by the tool) */
+    R1 = palette;
+    GUEST_CALL(sprite_setFinalPalette);
+}
+
+static void guest_loc_8002F02(u32 r0_value, u32 r2_value) { /* register form: calls loc_8002F02, which has no typed C interface yet (noted by the tool) */
+    R0 = r0_value;
+    R2 = r2_value;
+    GUEST_CALL(loc_8002F02);
+}
+
+/* The object's related sprite object (re-read each time, as the original does). */
+static u32 related_object_sub_80E403E(u32 obj) {
+    return LD32(obj + oBattleObject_RelatedObject1Ptr);
+}
+
+/* Copy 12 bytes at +0x34 from the related object into this object. */
+static void copy_related_block(u32 obj) {
+    u32 src = related_object_sub_80E403E(obj) + 0x34;
+    u32 dst = obj + 0x34;
+    /* Load all three words before storing, as ldmia/stmia does. */
+    u32 w0 = LD32(src);
+    u32 w1 = LD32(src + 4);
+    u32 w2 = LD32(src + 8);
+    ST32(dst, w0);
+    ST32(dst + 4, w1);
+    ST32(dst + 8, w2);
+}
+
+/* Mirror the related object's header flags onto this object. */
+static void mirror_header_flags(u32 obj) {
+    ST8(obj + oObjectHeader_Flags, LD8(related_object_sub_80E403E(obj) + oObjectHeader_Flags));
+}
+
+/* Refresh the related sprite's shader, palette, mosaic and alpha on this object's sprite. */
+static void refresh_sprite_from_related(u32 obj) {
+    u32 shader = call_sprite_getColorShader_sub_80E403E(related_object_sub_80E403E(obj));
+    call_sprite_setColorShader_sub_80E403E(shader, obj);
+
+    guest_sprite_setFinalPalette(call_sprite_getFinalPalette_sub_80E403E(related_object_sub_80E403E(obj)).r1);
+
+    call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_sub_80E403E flags =
+        call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_sub_80E403E(related_object_sub_80E403E(obj));
+    guest_loc_8002F02(flags.r0, flags.r2);
+
+    call_sprite_getMosaicScalingParameters_result_sub_80E403E mosaic =
+        call_sprite_getMosaicScalingParameters_sub_80E403E(related_object_sub_80E403E(obj));
+    call_sprite_setAlpha_sub_80E403E(mosaic.r0, mosaic.r2, obj);
+}
+
+/* True when the related object's action equals the entry in the table
+ * selected by this object's Param1. */
+static bool related_action_matches(u32 obj) {
+    u32 related_action = LD8(related_object_sub_80E403E(obj) + oBattleObject_CurAction);
+    u32 param1 = LD8(obj + oBattleObject_Param1);
+    u32 expected = LD8(A_byte_80E40C0 + param1);
+    return related_action == expected;
+}
+
+/* Clear the extra-vars word if present, then move the object to the destroy state. */
+static void destroy_object(u32 obj) {
+    u32 extra = LD32(obj + oBattleObject_ExtraVars);
+    if (extra != 0)
+        ST32(extra, 0);
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+}
+
+/* Per-frame sync with the related sprite object. Ends the object when the battle
+ * is over or the action no longer matches; action 1 resets it to idle. */
+static void sync_with_related_sprite(u32 obj) {
+    copy_related_block(obj);
+    mirror_header_flags(obj);
+    refresh_sprite_from_related(obj);
+
+    bool battle_over = call_battle_isBattleOver_sub_80E403E().r0 != 0;
+    if (!battle_over && related_action_matches(obj)) {
+        u32 cur_action = LD8(obj + oBattleObject_CurAction);
+        if (cur_action == 1) {
+            /* Action 1: switch to animation 7 and return to idle. */
+            ST8(obj + oBattleObject_CurAnim, 7);
+            ST8(obj + oBattleObject_CurAnimCopy, 0xFF);
+            ST8(obj + oBattleObject_CurAction, 0);
+            return;
+        }
+        if (cur_action != 2)
+            return;
+    }
+    /* Battle over, action mismatch, or action 2: end this object. */
+    destroy_object(obj);
+}
+
+Next sub_80E403E(void) {
+    sync_with_related_sprite(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_spawnLinkedChildAtOwnerPos_80E40C2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_object_spawnType4_result_battleObject_spawnLinkedChildAtOwnerPos_80E40C2;

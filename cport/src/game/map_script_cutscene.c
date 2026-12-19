@@ -2127,16 +2127,16 @@ Next ReadMapScriptByte(void) {
 }
 
 /* ── ReadMapScriptSignedByte ── */
-/* ReadMapScriptSignedByte (0x0803609C): reads the byte at base + offset and
- * returns it sign-extended to 32 bits. Makes no other changes to state. */
-static s32 read_map_script_signed_byte_ReadMapScriptSignedByte(u32 base, u32 offset) {
-    s8 value = (s8)LD8(base + offset);
-    return value;
+/* ReadMapScriptSignedByte (0x0803609C): reads one signed byte operand of the
+ * current map script command and returns it sign-extended to 32 bits. Makes no
+ * other changes to state. */
+static s32 read_map_script_signed_byte_ReadMapScriptSignedByte(const s8 *script_pos, u32 operand_offset) {
+    return script_pos[operand_offset];
 }
 
-/* ReadMapScriptSignedByte(r6 = offset, r7 = base) -> r4. r7 is returned unchanged. */
+/* ReadMapScriptSignedByte(r6 = offset, r7 = script position) -> r4. r7 is returned unchanged. */
 Next ReadMapScriptSignedByte(void) {
-    R4 = (u32)read_map_script_signed_byte_ReadMapScriptSignedByte(R7, R6);
+    R4 = (u32)read_map_script_signed_byte_ReadMapScriptSignedByte(G(s8, R7), R6);
     RETURN_TO_CALLER();
 }
 

@@ -3509,14 +3509,15 @@ Next SetPETMenuDataFlag(void) {
 }
 
 /* ── ClearPETMenuDataFlag ── */
+/* The flags byte sits past the 4 entries that the ePETMenuData declaration covers,
+ * so it is indexed from the start of the PET menu data block. */
+enum { PET_MENU_FLAGS_INDEX = A_eFlags200DF25 - A_ePETMenuData };
+
 /* ClearPETMenuDataFlag: clear the bits in `clear_mask` from the PET menu flags byte.
  * Returns the ePETMenuData base address (the original leaves it in r2). */
-static u32 clear_pet_menu_data_flag(u32 clear_mask) {
-    u32 pet_menu_data = A_ePETMenuData;
-    u32 flags_addr = pet_menu_data + (A_eFlags200DF25 - 0x200DF20);
-    u32 flags = LD8(flags_addr);
-    ST8(flags_addr, flags & ~clear_mask);
-    return pet_menu_data;
+u32 clear_pet_menu_data_flag(u32 clear_mask) {
+    ePETMenuData[PET_MENU_FLAGS_INDEX] &= ~clear_mask;
+    return A_ePETMenuData;
 }
 
 /* ClearPETMenuDataFlag(r0 = clear mask) -> r2 = ePETMenuData */

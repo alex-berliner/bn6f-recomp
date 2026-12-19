@@ -4308,6 +4308,18 @@ Next object_queueOamEntryFromBase(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_battleStatePtr ── */
+/* The battle state lives at a fixed address; hand callers a pointer to it. */
+static u32 battle_state_ptr_get_battleStatePtr(void) {
+    return A_eS20364C0;
+}
+
+/* get_battleStatePtr() -> r0 = address of the battle state */
+Next get_battleStatePtr(void) {
+    R0 = battle_state_ptr_get_battleStatePtr();
+    RETURN_TO_CALLER();
+}
+
 /* ── getEventFlagList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ByteFill has no typed C interface yet */

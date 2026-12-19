@@ -189,19 +189,21 @@ Next sprite_getUnk0x2c(void) {
 }
 
 /* ── object_writeSubstructField30_8002FEC ── */
-/* Store value at the 0x30 field of the object's substructure. The substructure
- * starts at the object base plus the high nibble of byte +2, with the low
- * nibble cleared, so it sits on a 16-byte boundary. */
-static void object_write_substruct_field30(u32 value, u32 object) {
-    u32 substruct_offset = (u32)(LD8(object + 2) & 0xF0);
-    u32 substruct = object + substruct_offset;
-    ST32(substruct + 0x30, value);
+/* The high nibble of the object header's sprite offset byte is the byte offset
+ * from the object to its sprite data, which is on a 16-byte boundary. */
+#define SPRITE_OFFSET_MASK_object_writeSubstructField30_8002FEC 0xF0
+
+/* Set the SpriteFlags4Ptr field of the object's sprite data. */
+static void object_write_substruct_field30(u32 sprite_flags4, ObjectHeader *object) {
+    u32 sprite_offset = object->SpriteOffset & SPRITE_OFFSET_MASK_object_writeSubstructField30_8002FEC;
+    ObjectSprite *sprite = (ObjectSprite *)((u8 *)object + sprite_offset);
+    sprite->SpriteFlags4Ptr = sprite_flags4;
 }
 
 /* object_writeSubstructField30_8002FEC(r0 = value, r5 = object base); no results.
  * Flags and r3 are clobbered, but callers don't rely on them. */
 Next object_writeSubstructField30_8002FEC(void) {
-    object_write_substruct_field30(R0, R5);
+    object_write_substruct_field30(R0, G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 

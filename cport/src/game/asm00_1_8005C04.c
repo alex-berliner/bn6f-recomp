@@ -896,7 +896,7 @@ typedef struct {
 
 static WarpEntry get_current_warp_entry(void) {
     WarpEntry entry;
-    Warp2011bb0 *warpState = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warpState = eToolkit.Warp2011bb0_Ptr;
 
     entry.warpData = warpState->WarpDataPtr;
     entry.warpIndex = warpState->WarpIndex - 1;
