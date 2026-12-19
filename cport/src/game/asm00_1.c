@@ -6880,19 +6880,18 @@ static inline call_IsScreenFadeActive_result_gamestate_openPetMenuOnStartPress_8
     return (call_IsScreenFadeActive_result_gamestate_openPetMenuOnStartPress_8005AF4){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; bool z, n; } call_IsCutsceneScriptNonNull_result;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_IsCutsceneScriptNonNull(void) {
+    u32 result = cutscene_script_position();
+    return result == 0;
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result;
@@ -6973,9 +6972,9 @@ static void open_pet_menu_on_start(u32 toolkit_addr) {
 
     if (call_IsScreenFadeActive_gamestate_openPetMenuOnStartPress_8005AF4().z)                         /* screen fade running */
         return;
-    if (!call_IsCutsceneScriptNonNull().z)                   /* cutscene running */
+    if (!call_IsCutsceneScriptNonNull())                   /* cutscene running */
         return;
-    if (!call_chatbox_mask_eFlags2009F38(0x80).z)            /* chatbox blocking input */
+    if (!call_chatbox_mask_eFlags2009F38(0x80))            /* chatbox blocking input */
         return;
     if (call_IsButtonPressed(JOYPAD_START).z)                /* Start not pressed */
         return;

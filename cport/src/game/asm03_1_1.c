@@ -716,13 +716,11 @@ Next battleObj_dispatchSubstate_803AA40(void) {
 
 /* ── jackInPetMenuSelectState_803AAA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; bool z, n; } call_sub_803C248_result;
-/* register form: generated wrapper: sub_803C248 has no typed C interface yet */
-static inline call_sub_803C248_result call_sub_803C248(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_803C248);
-    return (call_sub_803C248_result){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 scan_list_terminator(u32 base, u32 offset);
+/* generated wrapper: sub_803C248 calls its typed function scan_list_terminator directly (C values, no guest registers) */
+static inline bool call_sub_803C248(u32 offset, u32 base) {
+    u32 result = scan_list_terminator(base, offset);
+    return result == 0;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
@@ -744,15 +742,11 @@ static inline call_sub_803BB2C_result call_sub_803BB2C(u32 r0, u32 r4, u32 r5) {
     return (call_sub_803BB2C_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5; } call_sub_803C0F6_result;
-/* register form: generated wrapper: sub_803C0F6 has no typed C interface yet */
-static inline call_sub_803C0F6_result call_sub_803C0F6(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sub_803C0F6);
-    return (call_sub_803C0F6_result){ R5 };
+void copy_and_blank_trailing(u32 base, u32 src_offset, u32 dest_offset, u32 byte_count);
+/* generated wrapper: sub_803C0F6 calls its typed function copy_and_blank_trailing directly (C values, no guest registers) */
+static inline u32 call_sub_803C0F6(u32 src_offset, u32 dest_offset, u32 byte_count, u32 base) {
+    copy_and_blank_trailing(base, src_offset, dest_offset, byte_count);
+    return base;
 }
 
 /* jackInPetMenuSelectState_803AAA0: pet menu "jack in" selection.
@@ -762,12 +756,12 @@ static inline call_sub_803C0F6_result call_sub_803C0F6(u32 r0, u32 r1, u32 r2, u
  * can't-jack-in sound, run chatbox_dispatchNetworkScript_803BB2C(0x14), and set the sub-state to 0x1C.
  * The entry r2 is passed to PlaySoundEffect unchanged. r10 is never modified. */
 static void jack_in_pet_menu_select(u32 entry_r2, u32 menu) {
-    if (call_sub_803C248(0x30, menu).z) {
+    if (call_sub_803C248(0x30, menu)) {
         /* Jack-in allowed */
         call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_MENU_SELECT, entry_r2);
         call_sub_803BB2C_result step = call_sub_803BB2C(0x16, snd.r4, snd.r5);
-        call_sub_803C0F6_result follow = call_sub_803C0F6(0x30, 0x70, 0x20, step.r5);
-        ST8(follow.r5 + 1, 0x18);
+        u32 follow = call_sub_803C0F6(0x30, 0x70, 0x20, step.r5);
+        ST8(follow + 1, 0x18);
     } else {
         /* Jack-in blocked */
         call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_CANT_JACK_IN, entry_r2);
@@ -1004,13 +998,11 @@ Next chipSelect_dispatchState_803AD20(void) {
 
 /* ── handleMenuAction90_803AD80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; bool z, n; } call_sub_803C248_result_handleMenuAction90_803AD80;
-/* register form: generated wrapper: sub_803C248 has no typed C interface yet */
-static inline call_sub_803C248_result_handleMenuAction90_803AD80 call_sub_803C248_handleMenuAction90_803AD80(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_803C248);
-    return (call_sub_803C248_result_handleMenuAction90_803AD80){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 scan_list_terminator(u32 base, u32 offset);
+/* generated wrapper: sub_803C248 calls its typed function scan_list_terminator directly (C values, no guest registers) */
+static inline bool call_sub_803C248_handleMenuAction90_803AD80(u32 offset, u32 base) {
+    u32 result = scan_list_terminator(base, offset);
+    return result == 0;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_handleMenuAction90_803AD80;
@@ -1032,24 +1024,20 @@ static inline call_sub_803BB2C_result_handleMenuAction90_803AD80 call_sub_803BB2
     return (call_sub_803BB2C_result_handleMenuAction90_803AD80){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5; } call_sub_803C0F6_result_handleMenuAction90_803AD80;
-/* register form: generated wrapper: sub_803C0F6 has no typed C interface yet */
-static inline call_sub_803C0F6_result_handleMenuAction90_803AD80 call_sub_803C0F6_handleMenuAction90_803AD80(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sub_803C0F6);
-    return (call_sub_803C0F6_result_handleMenuAction90_803AD80){ R5 };
+void copy_and_blank_trailing(u32 base, u32 src_offset, u32 dest_offset, u32 byte_count);
+/* generated wrapper: sub_803C0F6 calls its typed function copy_and_blank_trailing directly (C values, no guest registers) */
+static inline u32 call_sub_803C0F6_handleMenuAction90_803AD80(u32 src_offset, u32 dest_offset, u32 byte_count, u32 base) {
+    copy_and_blank_trailing(base, src_offset, dest_offset, byte_count);
+    return base;
 }
 
 /* Menu action 0x90 (jack in). If the check passes, play the select sound, run the
  * follow-up step, and set the menu state to 0x34. Otherwise play the refusal sound,
  * run the follow-up step, and set the menu state to 0x38. */
 static void handle_menu_action_90(u32 sound_arg_r2, u32 menu_r5) {
-    call_sub_803C248_result_handleMenuAction90_803AD80 check = call_sub_803C248_handleMenuAction90_803AD80(0x90, menu_r5);
+    bool check = call_sub_803C248_handleMenuAction90_803AD80(0x90, menu_r5);
 
-    if (!check.z) {
+    if (!check) {
         /* Jack-in refused: play the error sound and mark the menu entry */
         call_PlaySoundEffect_result_handleMenuAction90_803AD80 snd = call_PlaySoundEffect_handleMenuAction90_803AD80(SOUND_CANT_JACK_IN, sound_arg_r2);
         call_sub_803BB2C_result_handleMenuAction90_803AD80 bb = call_sub_803BB2C_handleMenuAction90_803AD80(0x15, snd.r4, snd.r5);
@@ -1060,8 +1048,8 @@ static void handle_menu_action_90(u32 sound_arg_r2, u32 menu_r5) {
     /* Jack-in accepted: play the select sound and mark the menu entry */
     call_PlaySoundEffect_result_handleMenuAction90_803AD80 snd = call_PlaySoundEffect_handleMenuAction90_803AD80(SOUND_MENU_SELECT, sound_arg_r2);
     call_sub_803BB2C_result_handleMenuAction90_803AD80 bb = call_sub_803BB2C_handleMenuAction90_803AD80(0x17, snd.r4, snd.r5);
-    call_sub_803C0F6_result_handleMenuAction90_803AD80 pos = call_sub_803C0F6_handleMenuAction90_803AD80(0x90, 0xD0, 0x20, bb.r5);
-    ST8(pos.r5 + 1, 0x34);
+    u32 pos = call_sub_803C0F6_handleMenuAction90_803AD80(0x90, 0xD0, 0x20, bb.r5);
+    ST8(pos + 1, 0x34);
 }
 
 /* handleMenuAction90_803AD80: inputs r2 r5, no register results.
@@ -2135,7 +2123,7 @@ static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
  * the copied text at base+dest_offset. It finds the first end marker, then walks
  * backwards in steps of two. Each 0x00 or blank byte pair is overwritten with blanks,
  * and the walk stops at the first byte that is neither a marker, 0x00, nor blank. */
-static void copy_and_blank_trailing(u32 base, u32 src_offset, u32 dest_offset, u32 byte_count)
+void copy_and_blank_trailing(u32 base, u32 src_offset, u32 dest_offset, u32 byte_count)
 {
     call_CopyBytes(base + src_offset, base + dest_offset, byte_count);
 
@@ -2206,7 +2194,7 @@ Next list_countEntriesToEndMarker_803C132(void) {
 /* ── sub_803C248 ── */
 /* Scans 2-byte-stride entries starting at base + offset. Bytes 0xE5 and 0x00
  * are skipped. The scan ends on 0xE6 (returns 1) or on any other byte (returns 0). */
-static u32 scan_list_terminator(u32 base, u32 offset) {
+u32 scan_list_terminator(u32 base, u32 offset) {
     u32 entry_addr = base + offset;
     for (;;) {
         u8 entry = LD8(entry_addr);

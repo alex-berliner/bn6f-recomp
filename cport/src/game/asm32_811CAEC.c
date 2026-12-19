@@ -163,18 +163,16 @@ Next battleObject_runFloatingAnim_811CAEC(void) {
 
 /* ── timerCountdown_step_811CBA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
-static inline u32 call_battleObject_getUnk_0cPtr_811CC68_timerCountdown_step_811CBA0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-    return R0;
+u32 battleObject_getUnk0cPtr(u32 battleObject);
+/* generated wrapper: battleObject_getUnk_0cPtr_811CC68 calls its typed function battleObject_getUnk0cPtr directly (C values, no guest registers) */
+static inline u32 call_battleObject_getUnk_0cPtr_811CC68_timerCountdown_step_811CBA0(u32 battleObject) {
+    return battleObject_getUnk0cPtr(battleObject);
 }
 
-/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
-static inline void call_counter_addU32_r5Plus0C_811CC60_timerCountdown_step_811CBA0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+void add_to_counter_at_0C(u32 amount, u32 object);
+/* generated wrapper: counter_addU32_r5Plus0C_811CC60 calls its typed function add_to_counter_at_0C directly (C values, no guest registers) */
+static inline void call_counter_addU32_r5Plus0C_811CC60_timerCountdown_step_811CBA0(u32 amount, u32 object) {
+    add_to_counter_at_0C(amount, object);
 }
 
 /* Per-object countdown timer. Byte +9 is the "running" flag and word +0x10 is the
@@ -216,11 +214,10 @@ Next timerCountdown_step_811CBA0(void) {
 
 /* ── battle_matchTrackedSpriteAndShrink_811CBD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
-static inline u32 call_battleObject_getUnk_0cPtr_811CC68_battle_matchTrackedSpriteAndShrink_811CBD0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-    return R0;
+u32 battleObject_getUnk0cPtr(u32 battleObject);
+/* generated wrapper: battleObject_getUnk_0cPtr_811CC68 calls its typed function battleObject_getUnk0cPtr directly (C values, no guest registers) */
+static inline u32 call_battleObject_getUnk_0cPtr_811CC68_battle_matchTrackedSpriteAndShrink_811CBD0(u32 battleObject) {
+    return battleObject_getUnk0cPtr(battleObject);
 }
 
 typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setCoordinates_result;
@@ -244,11 +241,10 @@ static inline call_sprite_setScaleParameters_result call_sprite_setScaleParamete
     return (call_sprite_setScaleParameters_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
-static inline void call_counter_addU32_r5Plus0C_811CC60_battle_matchTrackedSpriteAndShrink_811CBD0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+void add_to_counter_at_0C(u32 amount, u32 object);
+/* generated wrapper: counter_addU32_r5Plus0C_811CC60 calls its typed function add_to_counter_at_0C directly (C values, no guest registers) */
+static inline void call_counter_addU32_r5Plus0C_811CC60_battle_matchTrackedSpriteAndShrink_811CBD0(u32 amount, u32 object) {
+    add_to_counter_at_0C(amount, object);
 }
 
 /* Snap this object to the tracked battle object's position, copy its two

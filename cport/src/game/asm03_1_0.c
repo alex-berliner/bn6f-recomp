@@ -1114,11 +1114,10 @@ static inline call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8 call_
     return (call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 script_position; } call_IsCutsceneScriptNonNull_result;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result){ R0 };
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline u32 call_IsCutsceneScriptNonNull(void) {
+    return cutscene_script_position();
 }
 
 /* register form: generated wrapper: getCurrentMapBgm_811F290 has no typed C interface yet */
@@ -1200,7 +1199,7 @@ static bool should_draw_map_name(u32 *script_position) {
     /* TestEventFlag: Z clear when the flag is set */
     if (!call_TestEventFlagFromImmediate_RenderMapName_8033EE8(MAP_NAME_FLAG_BYTE, MAP_NAME_FLAG_MASK).z)
         return true;
-    *script_position = call_IsCutsceneScriptNonNull().script_position;
+    *script_position = call_IsCutsceneScriptNonNull();
     /* Signed compare, as the original's bgt: skip drawing only when value > 1 */
     return (s32)*script_position <= 1;
 }
@@ -2566,11 +2565,11 @@ Next map_8034B4C(void) {
 
 /* ── cutscene_8034BB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result_cutscene_8034BB8;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result_cutscene_8034BB8 call_IsCutsceneScriptNonNull_cutscene_8034BB8(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result_cutscene_8034BB8){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_IsCutsceneScriptNonNull_cutscene_8034BB8(void) {
+    u32 result = cutscene_script_position();
+    return result == 0;
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11; } call_RunContinuousMapScript_result;
@@ -2593,13 +2592,11 @@ static inline call_overworldCoordInteractionUpdate_809C968_result call_overworld
     return (call_overworldCoordInteractionUpdate_809C968_result){ R2, R10 };
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_playerAdvanceForwardCheck_8034C6E_result;
 u32 can_player_advance_forward(void);
-/* register form: generated wrapper: playerAdvanceForwardCheck_8034C6E runs its typed function can_player_advance_forward directly (the adapter's statements, no GUEST_CALL) */
-static inline call_playerAdvanceForwardCheck_8034C6E_result call_playerAdvanceForwardCheck_8034C6E(void) {
-    R0 = can_player_advance_forward();
-    SET_FLAGS_NZ(R0);
-    return (call_playerAdvanceForwardCheck_8034C6E_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+/* generated wrapper: playerAdvanceForwardCheck_8034C6E calls its typed function can_player_advance_forward directly (C values, no guest registers) */
+static inline bool call_playerAdvanceForwardCheck_8034C6E(void) {
+    u32 result = can_player_advance_forward();
+    return result == 0;
 }
 
 typedef struct { u32 r2; } call_HandleCoordinateInteractionCutscene_result;
@@ -2639,12 +2636,10 @@ static inline call_cutscene_tryJackInOrJackOut_8034CB6_result call_cutscene_tryJ
     return (call_cutscene_tryJackInOrJackOut_8034CB6_result){ R2, R8, R9, R10, R11 };
 }
 
-typedef struct { u32 r2; } call_cutscene_tryStartLMessageCutscene_8034D7C_result;
 u32 try_start_l_message_cutscene(u32 toolkit);
-/* register form: generated wrapper: cutscene_tryStartLMessageCutscene_8034D7C runs its typed function try_start_l_message_cutscene directly (the adapter's statements, no GUEST_CALL) */
-static inline call_cutscene_tryStartLMessageCutscene_8034D7C_result call_cutscene_tryStartLMessageCutscene_8034D7C(void) {
-    R2 = try_start_l_message_cutscene(R10);
-    return (call_cutscene_tryStartLMessageCutscene_8034D7C_result){ R2 };
+/* generated wrapper: cutscene_tryStartLMessageCutscene_8034D7C calls its typed function try_start_l_message_cutscene directly (C values, no guest registers) */
+static inline u32 call_cutscene_tryStartLMessageCutscene_8034D7C(void) {
+    return try_start_l_message_cutscene(A_eToolkit);
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11; } call_ghostNaviCheck_8035274_result;
@@ -2716,7 +2711,7 @@ static void cutscene_frame(u32 ctx8, u32 ctx9, u32 ctx11) {
     u32 last_r2 = ctx8;
 
     /* No script active: check for triggers. */
-    if (call_IsCutsceneScriptNonNull_cutscene_8034BB8().z) {
+    if (call_IsCutsceneScriptNonNull_cutscene_8034BB8()) {
         call_RunContinuousMapScript_result map =
             call_RunContinuousMapScript(last_r2, ctx8, ctx9, ctx11);
         last_r2 = map.r2;
@@ -2727,7 +2722,7 @@ static void cutscene_frame(u32 ctx8, u32 ctx9, u32 ctx11) {
         last_r2 = call_overworldCoordInteractionUpdate_809C968().r2;
 
         /* Skip the trigger chain while the player is advancing forward. */
-        if (!call_playerAdvanceForwardCheck_8034C6E().z) {
+        if (!call_playerAdvanceForwardCheck_8034C6E()) {
             last_r2 = call_HandleCoordinateInteractionCutscene().r2;
 
             call_maybeStartEntranceCutscene_8034F68_result entrance =
@@ -2747,7 +2742,7 @@ static void cutscene_frame(u32 ctx8, u32 ctx9, u32 ctx11) {
             ctx9 = jack_in_out.r9;
             ctx11 = jack_in_out.r11;
 
-            last_r2 = call_cutscene_tryStartLMessageCutscene_8034D7C().r2;
+            last_r2 = call_cutscene_tryStartLMessageCutscene_8034D7C();
 
             call_ghostNaviCheck_8035274_result ghost = call_ghostNaviCheck_8035274();
             last_r2 = ghost.r2;
@@ -2766,7 +2761,7 @@ static void cutscene_frame(u32 ctx8, u32 ctx9, u32 ctx11) {
         call_RunSecondaryContinuousMapScript(last_r2, ctx8, ctx9, ctx11);
 
     /* If a cutscene is now active, run it and clear its one-shot flags. */
-    if (!call_IsCutsceneScriptNonNull_cutscene_8034BB8().z) {
+    if (!call_IsCutsceneScriptNonNull_cutscene_8034BB8()) {
         call_RunCutscene(secondary.r1, secondary.r2, secondary.r3,
                          secondary.r9, secondary.r11);
         call_ClearEventFlagFromImmediate_cutscene_8034BB8(0x07, 0x42);   /* EVENT_742 */
@@ -4818,7 +4813,7 @@ static bool value_in_blocked_list(u8 value) {
 
 /* Returns 1 if the current coordinate interaction may proceed, else 0.
  * Values 0x30..0x33 also need sub_809CA40 to match and key item 0x2C to be held. */
-static u32 coord_interaction_allowed(u32 toolkit_addr) {
+u32 coord_interaction_allowed(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u8 value = G(GameState, toolkit->GameStatePtr)->CoordInteractionValue;
 

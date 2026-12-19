@@ -2853,7 +2853,7 @@ static u32 battle_navi_stats_hword(u32 r5_arg, u32 offset) {
 /* Counts how many Navi-bonus stat fields are active on the allied BattleObject (R5).
  * Field 0x31 counts only when equal to 1; the rest count when non-zero.
  * Output: r0 = the count. */
-static u32 count_active_navi_bonuses(u32 r5_in) {
+u32 count_active_navi_bonuses(u32 r5_in) {
     u32 count = 0;
 
     if (battle_navi_stats_byte(r5_in, 0x31) == 1) count++;
@@ -4378,7 +4378,7 @@ Next battle_stepObjectForward(void) {
 /* ── battle_aiAddTotalDamageTaken_8010548 ── */
 /* Add damage taken this turn to the AI's running total, capped at 0xFFFF.
  * The stored value is 16 bits, and the total is clamped before the store. */
-static void add_total_damage_taken(u32 battleObject_addr, u32 damage) {
+void add_total_damage_taken(u32 battleObject_addr, u32 damage) {
     BattleObject *battleObject = G(BattleObject, battleObject_addr);
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     u32 total = aiData->TotalDamageTaken + damage;

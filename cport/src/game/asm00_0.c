@@ -1489,11 +1489,10 @@ Next ShuffleByteList_PrimaryRNG(void) {
 
 /* ── ShuffleHwordList_SecondaryRNG ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value, scratch; } call_GetPositiveSignedRNGSecondary_result;
-/* register form: generated wrapper: GetPositiveSignedRNGSecondary has no typed C interface yet */
-static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRNGSecondary(void) {
-    GUEST_CALL(GetPositiveSignedRNGSecondary);
-    return (call_GetPositiveSignedRNGSecondary_result){ R0, R7 };
+u32 advance_secondary_rng(void);
+/* generated wrapper: GetPositiveSignedRNGSecondary calls its typed function advance_secondary_rng directly (C values, no guest registers) */
+static inline u32 call_GetPositiveSignedRNGSecondary(void) {
+    return advance_secondary_rng();
 }
 
 /* Secondary-RNG draw reduced to a list index in [0, divisor).
@@ -1501,7 +1500,7 @@ static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRN
  * remainder is non-negative and needs no BIOS call. The divisor must be
  * nonzero; the BIOS behaviour for a zero divisor is not reproduced. */
 static s32 random_list_index(u32 divisor) {
-    u32 draw = call_GetPositiveSignedRNGSecondary().value;
+    u32 draw = call_GetPositiveSignedRNGSecondary();
     return (s32)draw % (s32)divisor;
 }
 
@@ -2816,7 +2815,7 @@ Next GetRNGSecondary(void) {
 #define SECONDARY_RNG_FEEDBACK 0x873CA9E5u
 #define SECONDARY_RNG_POSITIVE_MASK 0x7FFFFFFFu
 
-static u32 advance_secondary_rng(void) {
+u32 advance_secondary_rng(void) {
     u32 seed = eSecondaryRngSeed;       /* Secondary RNG seed */
     u32 rotated = (seed << 1) + (seed >> 31);   /* rotate left by 1 */
     u32 next_seed = (rotated + 1) ^ SECONDARY_RNG_FEEDBACK;

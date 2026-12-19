@@ -2602,12 +2602,11 @@ static inline call_shopBuyMenu_updateFrame_8047134_result call_shopBuyMenu_updat
     return (call_shopBuyMenu_updateFrame_8047134_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_shopBuyMenu_confirmPurchase;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_shopBuyMenu_confirmPurchase call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_shopBuyMenu_confirmPurchase){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r1, r2; bool z, n; } call_checkScrambledCounter_8047366_result;
@@ -2663,10 +2662,10 @@ static inline call_shop_buildFilteredList_8047B88_result call_shop_buildFiltered
     return (call_shop_buildFilteredList_8047B88_result){ R0, R5 };
 }
 
-/* register form: generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 has no typed C interface yet */
-static inline void call_menu_clampListScrollAfterCountChange_8047CB6_shopBuyMenu_confirmPurchase(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_clampListScrollAfterCountChange_8047CB6);
+void clamp_list_scroll_after_count_change(u32 list);
+/* generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 calls its typed function clamp_list_scroll_after_count_change directly (C values, no guest registers) */
+static inline void call_menu_clampListScrollAfterCountChange_8047CB6_shopBuyMenu_confirmPurchase(u32 list) {
+    clamp_list_scroll_after_count_change(list);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_shopBuyMenu_confirmPurchase;
@@ -2712,7 +2711,7 @@ static void confirm_shop_purchase(u32 menu) {
     call_shopBuyMenu_updateFrame_8047134(menu);
 
     /* wait until the chatbox flag is set */
-    if (call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(8).z)
+    if (call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(8))
         return;
 
     /* stop if the scrambled counter fails its check */
@@ -8759,13 +8758,10 @@ static inline call_PlaySoundEffect_result_submenu_stageEntry call_PlaySoundEffec
     return (call_PlaySoundEffect_result_submenu_stageEntry){ R1, R2, R3, R5, R10 };
 }
 
-typedef struct { u32 r0, r5, r7; } call_submenu_incrementMatchingEntryHits_804AD60_result;
-/* register form: generated wrapper: submenu_incrementMatchingEntryHits_804AD60 has no typed C interface yet */
-static inline call_submenu_incrementMatchingEntryHits_804AD60_result call_submenu_incrementMatchingEntryHits_804AD60(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_incrementMatchingEntryHits_804AD60);
-    return (call_submenu_incrementMatchingEntryHits_804AD60_result){ R0, R5, R7 };
+u32 count_matching_entries(u32 id, u32 owner);
+/* generated wrapper: submenu_incrementMatchingEntryHits_804AD60 calls its typed function count_matching_entries directly (C values, no guest registers) */
+static inline u32 call_submenu_incrementMatchingEntryHits_804AD60(u32 id, u32 owner) {
+    return count_matching_entries(id, owner);
 }
 
 typedef struct { u32 r2, r3; } call_CopyByEightWords_result_submenu_stageEntry;
@@ -8819,10 +8815,10 @@ static inline call_submenu_copyListWithTerminator_804ADE0_result call_submenu_co
     return (call_submenu_copyListWithTerminator_804ADE0_result){ R2, R5 };
 }
 
-/* register form: generated wrapper: submenu_clampListScrollWindow_804ADB0 has no typed C interface yet */
-static inline void call_submenu_clampListScrollWindow_804ADB0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_clampListScrollWindow_804ADB0);
+void clamp_list_scroll(u32 list);
+/* generated wrapper: submenu_clampListScrollWindow_804ADB0 calls its typed function clamp_list_scroll directly (C values, no guest registers) */
+static inline void call_submenu_clampListScrollWindow_804ADB0(u32 list) {
+    clamp_list_scroll(list);
 }
 
 void run_chip_trader_script(u32 scriptIdx);
@@ -8864,7 +8860,7 @@ static void return_staged_entry(u32 menu, u32 entry, u32 index) {
         return;
     }
 
-    if (call_submenu_incrementMatchingEntryHits_804AD60(LD16(entry + ENTRY_CHECK_ID), menu).r0 == 0) {
+    if (call_submenu_incrementMatchingEntryHits_804AD60(LD16(entry + ENTRY_CHECK_ID), menu) == 0) {
         u32 count = LD16(menu + MENU_LIST_COUNT);
         u32 dest = A_unk_202A3E0 + ENTRY_SIZE_submenu_stageEntry * count;
 
@@ -9063,7 +9059,7 @@ enum {
 };
 
 /* Bump the counter of every listed entry matching `id`. Returns 1 if any matched, else 0. */
-static u32 count_matching_entries(u32 id, u32 owner) {
+u32 count_matching_entries(u32 id, u32 owner) {
     u32 found = 0;
     u32 count = LD16(owner + oOwner_EntryCount);
 
@@ -9106,7 +9102,7 @@ Next submenu_incrementMatchingEntryHits_804AD60(void) {
 /* If the visible window runs past the end of the list, scroll it back so that
  * it ends on the last entry, and move the cursor down by the same amount so it
  * stays on the same entry. Lists shorter than the window are left alone. */
-static void clamp_list_scroll(u32 list) {
+void clamp_list_scroll(u32 list) {
     u32 count = LD16(list + LIST_ENTRY_COUNT);
     if (count < LIST_VISIBLE_ROWS)
         return;
@@ -10362,19 +10358,19 @@ static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result call_c
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 scriptPos; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
+u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit_addr);
+typedef struct { u32 scriptPos; bool z; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
+/* generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 calls its typed function cutscene_checkOriginalCutsceneScriptPos directly (C values, no guest registers) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+    u32 result = cutscene_checkOriginalCutsceneScriptPos(A_eToolkit);
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){ result, result == 0 };
 }
 
-typedef struct { u32 flagBits, flagAux; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C call_chatbox_mask_eFlags2009F38_chatbox_stepIfGatesOpen_804C11C(u32 eventMask) {
-    R0 = eventMask;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_chatbox_stepIfGatesOpen_804C11C(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 navi; } call_sub_804C144_result;
@@ -10385,12 +10381,10 @@ static inline call_sub_804C144_result call_sub_804C144(u32 naviArg) {
     return (call_sub_804C144_result){ R5 };
 }
 
-typedef struct { u32 copyResult; } call_chatbox_copyNaviSpriteState_804C298_result;
-/* register form: generated wrapper: chatbox_copyNaviSpriteState_804C298 has no typed C interface yet */
-static inline call_chatbox_copyNaviSpriteState_804C298_result call_chatbox_copyNaviSpriteState_804C298(u32 naviArg) {
-    R5 = naviArg;
-    GUEST_CALL(chatbox_copyNaviSpriteState_804C298);
-    return (call_chatbox_copyNaviSpriteState_804C298_result){ R2 };
+u32 copy_navi_sprite_state(u32 navi, u32 toolkit_addr);
+/* generated wrapper: chatbox_copyNaviSpriteState_804C298 calls its typed function copy_navi_sprite_state directly (C values, no guest registers) */
+static inline u32 call_chatbox_copyNaviSpriteState_804C298(u32 navi) {
+    return copy_navi_sprite_state(navi, A_eToolkit);
 }
 
 /* Gate flags for the chatbox step. */
@@ -10422,17 +10416,17 @@ static ChatboxGateResult chatbox_stepIfGatesOpen(u32 naviArg) {
         return (ChatboxGateResult){ cutsceneB.scriptPos, naviArg };
 
     /* The mask call does not change the value from cutsceneB, so that value still stands. */
-    call_chatbox_mask_eFlags2009F38_result_chatbox_stepIfGatesOpen_804C11C eventMask =
+    bool eventMask =
         call_chatbox_mask_eFlags2009F38_chatbox_stepIfGatesOpen_804C11C(CHATBOX_MASK_EVENT);
-    if (!eventMask.z)
+    if (!eventMask)
         return (ChatboxGateResult){ cutsceneB.scriptPos, naviArg };
 
     /* The copy uses the navi state that battle_runScreenFlashEffect_804C144 returns,
      * and it leaves that state unchanged. */
     naviArg = call_sub_804C144(naviArg).navi;
-    call_chatbox_copyNaviSpriteState_804C298_result copied =
+    u32 copied =
         call_chatbox_copyNaviSpriteState_804C298(naviArg);
-    return (ChatboxGateResult){ copied.copyResult, naviArg };
+    return (ChatboxGateResult){ copied, naviArg };
 }
 
 Next chatbox_stepIfGatesOpen_804C11C(void) {
@@ -10687,7 +10681,7 @@ Next battle_flashTickFrames(void) {
  * chatbox sprite-state block, using the render info and the unk2009740
  * pointer reached through the toolkit. Returns the unk2009740 pointer,
  * which the original leaves in r2. */
-static u32 copy_navi_sprite_state(u32 navi, u32 toolkit_addr) {
+u32 copy_navi_sprite_state(u32 navi, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 dst;
     RenderInfo *renderInfo;
@@ -11541,11 +11535,10 @@ Next battleObject_dispatchBeastOutAction_804CBA4(void) {
 
 /* ── clear_renderBlendEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fill_base, fill_end, fill_result, fill_extra; bool z, n, c, v; } call_zeroFill_e2009740_result;
-/* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
-static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
-    GUEST_CALL(zeroFill_e2009740);
-    return (call_zeroFill_e2009740_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 zero_fill_toolkit_buffer(u32 toolkit_addr);
+/* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly (C values, no guest registers) */
+static inline u32 call_zeroFill_e2009740(void) {
+    return zero_fill_toolkit_buffer(A_eToolkit);
 }
 
 /* LCDControl bit of the render effect flag that this function clears. */
@@ -11564,7 +11557,7 @@ static u32 clear_blend_effect(void) {
     renderInfo->DisplayControlBits = BLEND_RESET_DISPLAY_BITS;
     /* The fill is reached through its generated wrapper: the typed prototype
      * zero_fill_toolkit_buffer is not declared in the headers yet. */
-    return call_zeroFill_e2009740().fill_result;
+    return call_zeroFill_e2009740();
 }
 
 /* clear_renderBlendEffect: the caller's result is the fill's result in R2. */

@@ -14,9 +14,22 @@
  *
  * The NPC's oOverworldNPCObject_MovementFlag_0a byte selects one of six handlers
  * (init/update × hop/leap/diagonal leap) through a jump table; the raw byte is used
- * directly as a word offset, so the stored values are 0, 4, 8, 12, 16, 20.
+ * directly as a byte offset, so the stored values are 0, 4, 8, 12, 16, 20.
  * Afterwards the NPC's secondary script callback always runs.
  */
+
+#define HANDLER_ENTRY_BYTES 4    /* each jump table entry is one u32 */
+
+/* The six movement handlers as indexes into jt_809E8E0. The movement flag byte is
+ * the entry's byte offset: index * HANDLER_ENTRY_BYTES. */
+enum {
+    MOVEMENT_HOP_INIT,
+    MOVEMENT_HOP_UPDATE,
+    MOVEMENT_LEAP_INIT,
+    MOVEMENT_LEAP_UPDATE,
+    MOVEMENT_DIAGONAL_LEAP_INIT,
+    MOVEMENT_DIAGONAL_LEAP_UPDATE,
+};
 
 /* register form: calls npc_initHopMovement_809e8fc outside this file, which has no typed C interface yet */
 static void call_npc_initHopMovement(u32 flag, u32 handler) {
@@ -69,23 +82,34 @@ static void run_secondary_script_maybe_npc_doHopMovement_809e8cc(void) {
 /* Run the movement handler selected by the NPC's movement flag, then its secondary
  * script. Returns nothing: no caller of npc_doHopMovement_809e8cc reads its r0 or
  * flags (its contract), which stay as npc_runSecondaryScriptMaybe_809ebf8 left them. */
-static void npc_doHopMovement(u32 npcObj_addr) {
-    OverworldNPCObject *npcObj = G(OverworldNPCObject, npcObj_addr);
-    u32 flag = npcObj->MovementFlag_0a;
+static void npc_doHopMovement(OverworldNPCObject *npc) {
+    u32 movement_flag = npc->MovementFlag_0a;
 
-    /* The original indexes the jump table with the raw byte and jumps to the entry;
-     * the six valid entries are the hop/leap handlers below. Any other byte would send
-     * the original jumping into unrelated ROM, which cannot happen in practice. */
-    u32 handler = LD32(A_jt_809E8E0 + flag);
-
-    switch (flag) {
-    case 0:  call_npc_initHopMovement(flag, handler); break;              /* hop: init  */
-    case 4:  call_npc_updateHopMovement(flag, handler); break;            /* hop: update  */
-    case 8:  call_npc_initLeapMovement(flag, handler); break;             /* leap: init  */
-    case 12: call_npc_updateLeapMovement(flag, handler); break;           /* leap: update  */
-    case 16: call_npc_initDiagonalLeapMovement(flag, handler); break;     /* diagonal leap: init  */
-    case 20: call_npc_updateDiagonalLeapMovement(flag, handler); break;   /* diagonal leap: update  */
-    default: break;
+    /* Only the six byte offsets below select a handler. The original reads the table
+     * entry before the switch for every value; for any other value that read is unused,
+     * and jumping through it would only reach unrelated ROM, which cannot happen in
+     * practice, so nothing is called. */
+    switch (movement_flag) {
+    case MOVEMENT_HOP_INIT * HANDLER_ENTRY_BYTES:
+        call_npc_initHopMovement(movement_flag, jt_809E8E0[MOVEMENT_HOP_INIT]);
+        break;
+    case MOVEMENT_HOP_UPDATE * HANDLER_ENTRY_BYTES:
+        call_npc_updateHopMovement(movement_flag, jt_809E8E0[MOVEMENT_HOP_UPDATE]);
+        break;
+    case MOVEMENT_LEAP_INIT * HANDLER_ENTRY_BYTES:
+        call_npc_initLeapMovement(movement_flag, jt_809E8E0[MOVEMENT_LEAP_INIT]);
+        break;
+    case MOVEMENT_LEAP_UPDATE * HANDLER_ENTRY_BYTES:
+        call_npc_updateLeapMovement(movement_flag, jt_809E8E0[MOVEMENT_LEAP_UPDATE]);
+        break;
+    case MOVEMENT_DIAGONAL_LEAP_INIT * HANDLER_ENTRY_BYTES:
+        call_npc_initDiagonalLeapMovement(movement_flag, jt_809E8E0[MOVEMENT_DIAGONAL_LEAP_INIT]);
+        break;
+    case MOVEMENT_DIAGONAL_LEAP_UPDATE * HANDLER_ENTRY_BYTES:
+        call_npc_updateDiagonalLeapMovement(movement_flag, jt_809E8E0[MOVEMENT_DIAGONAL_LEAP_UPDATE]);
+        break;
+    default:
+        break;
     }
 
     run_secondary_script_maybe_npc_doHopMovement_809e8cc();
@@ -93,7 +117,7 @@ static void npc_doHopMovement(u32 npcObj_addr) {
 
 /* npc_doHopMovement_809e8cc(r5 = overworld NPC object) -> nothing callers read */
 Next npc_doHopMovement_809e8cc(void) {
-    npc_doHopMovement(R5);
+    npc_doHopMovement(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 

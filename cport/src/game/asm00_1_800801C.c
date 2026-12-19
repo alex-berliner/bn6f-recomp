@@ -4971,7 +4971,7 @@ Next battle_DecrementAllianceCounterSlot4_800A104(void) {
  * Returns the slot count scanned (8), which the original leaves in r2. */
 #define BATTLE_ACTOR_SLOTS 8
 
-static u32 remove_actor_from_battle(u32 battle_object_addr, u32 toolkit_addr) {
+u32 remove_actor_from_battle(u32 battle_object_addr, u32 toolkit_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
@@ -5380,20 +5380,16 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     return (call_GetCurPETNavi_result){ R0, R3 };
 }
 
-typedef struct { u32 r0, r3, r4; } call_battle_getNaviStatsByte_800A540_result;
-/* register form: generated wrapper: battle_getNaviStatsByte_800A540 has no typed C interface yet */
-static inline call_battle_getNaviStatsByte_800A540_result call_battle_getNaviStatsByte_800A540(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_getNaviStatsByte_800A540);
-    return (call_battle_getNaviStatsByte_800A540_result){ R0, R3, R4 };
+u32 battle_getNaviStatsByte(u32 naviSlot, u32 statIndex);
+/* generated wrapper: battle_getNaviStatsByte_800A540 calls its typed function battle_getNaviStatsByte directly (C values, no guest registers) */
+static inline u32 call_battle_getNaviStatsByte_800A540(u32 naviSlot, u32 statIndex) {
+    return battle_getNaviStatsByte(naviSlot, statIndex);
 }
 
-typedef struct { u32 r0, r4, r6; } call_pet_getCurNaviChainedLookup_800A4E0_result;
-/* register form: generated wrapper: pet_getCurNaviChainedLookup_800A4E0 has no typed C interface yet */
-static inline call_pet_getCurNaviChainedLookup_800A4E0_result call_pet_getCurNaviChainedLookup_800A4E0(void) {
-    GUEST_CALL(pet_getCurNaviChainedLookup_800A4E0);
-    return (call_pet_getCurNaviChainedLookup_800A4E0_result){ R0, R4, R6 };
+u32 get_cur_navi_chained_stat(void);
+/* generated wrapper: pet_getCurNaviChainedLookup_800A4E0 calls its typed function get_cur_navi_chained_stat directly (C values, no guest registers) */
+static inline u32 call_pet_getCurNaviChainedLookup_800A4E0(void) {
+    return get_cur_navi_chained_stat();
 }
 
 typedef struct { u32 r0, r1, r4, r6; } call_pet_getCurNaviStatusPair_800A506_result;
@@ -5449,14 +5445,14 @@ static void populate_battle_folder(u32 toolkit_addr) {
     base = src;
     if (src == toolkit->S_Chip_2002178_Ptr) {
         u32 navi = call_GetCurPETNavi().r0;
-        u32 naviStat = call_battle_getNaviStatsByte_800A540(navi, NAVI_STAT_ARG).r0;
+        u32 naviStat = call_battle_getNaviStatsByte_800A540(navi, NAVI_STAT_ARG);
         base = src + FOLDER_BYTES * naviStat;
         naviBonus = true;
     }
 
     /* Effect bit 0x80: a chained PET and a status-pair PET get their own slots. */
     if (effects & 0x80) {
-        u32 chain = call_pet_getCurNaviChainedLookup_800A4E0().r0;
+        u32 chain = call_pet_getCurNaviChainedLookup_800A4E0();
         if (chain != NO_SLOT) {
             chainSlot = chain * 2;
             G(BattleState, toolkit->BattleStatePtr)->BeastOutFlag = 1;
@@ -5549,7 +5545,7 @@ static u32 battle_getNaviStatsByte_pet_getCurNaviChainedLookup_800A4E0(u32 naviS
 /* Chained stats lookup for the navi currently set in the PET:
  * stat[0x2E + stat[0x2D]].
  * Returns 0xFF instead when the battle mode is 1. */
-static u32 get_cur_navi_chained_stat(void) {
+u32 get_cur_navi_chained_stat(void) {
     if (call_GetBattleMode_pet_getCurNaviChainedLookup_800A4E0() == BATTLE_MODE_NO_NAVI_LOOKUP)
         return NAVI_LOOKUP_NONE;
 
@@ -5672,7 +5668,7 @@ static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32
  * PET's navi stats for the given slot. Returns the stat byte.
  * The second result of the PET read is left as the callee set it, so only the
  * stat byte is returned. */
-static u32 battle_getNaviStatsByte(u32 naviSlot, u32 statIndex) {
+u32 battle_getNaviStatsByte(u32 naviSlot, u32 statIndex) {
     u32 battleEffects = call_GetBattleEffects_battle_getNaviStatsByte_800A540();
 
     if (battleEffects & BATTLE_EFFECT_BIT_200000)

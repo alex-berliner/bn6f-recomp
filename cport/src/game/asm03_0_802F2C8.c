@@ -1200,13 +1200,10 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
     return (call_QueueEightWordAlignedGFXTransfer_result){ R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result_LoadBGAnimData;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result_LoadBGAnimData call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result_LoadBGAnimData){ R3 };
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyByEightWords_result_LoadBGAnimData;
@@ -3119,7 +3116,7 @@ static inline u32 call_sub_80311B6_sub_80312D0(u32 r0, u32 r5) {
     return R0;
 }
 
-typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_sub_8030E14_result_sub_80312D0;
+typedef struct { u32 hit_x, hit_y, scratch_a, scratch_b, scratch_c, scratch_d, scratch_e; } call_sub_8030E14_result_sub_80312D0;
 /* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
 static inline call_sub_8030E14_result_sub_80312D0 call_sub_8030E14_sub_80312D0(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -3132,7 +3129,7 @@ static inline call_sub_8030E14_result_sub_80312D0 call_sub_8030E14_sub_80312D0(u
     return (call_sub_8030E14_result_sub_80312D0){ R0, R1, R4, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_sub_80312D0;
+typedef struct { u32 camera_pos, scratch_a, scratch_b; bool carry, overflow; } call_camera_moveByDelta_80310B0_result_sub_80312D0;
 /* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
 static inline call_camera_moveByDelta_80310B0_result_sub_80312D0 call_camera_moveByDelta_80310B0_sub_80312D0(u32 r0, u32 r1) {
     R0 = r0;
@@ -3147,45 +3144,49 @@ static u32 halve_camera_offset(u32 offset) {
     return 0u - ((0u - offset) >> 1);
 }
 
-/* Results of sub_80312D0: the registers it leaves behind. */
+/* Fixed probe distance below the target (the original's 32-pixel y offset),
+ * and the low two state bits that the nudge sets. */
+enum {
+    PROBE_OFFSET_PIXELS = 0x20,
+    NUDGE_STATE_BITS = 0x3,
+};
+
+/* Values produced by the nudge: the moved camera position and the updated state word. */
 typedef struct {
-    u32 r0, r1, r2, r3, r5, r12;
-} CameraNudgeRegs;
+    u32 moved_pos;
+    u32 state_word;
+} CameraNudgeResult;
 
-/* Look up the camera target, measure it against a fixed 32-pixel offset,
- * halve the offset, and nudge the camera by that amount. Saved r0/r1/r2/r5
- * are returned unchanged, and r12 gets its low two bits set. */
-static CameraNudgeRegs camera_nudge(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
-    CameraNudgeRegs out;
+/* Look up the camera target, measure it against a fixed probe offset,
+ * halve the offset, and nudge the camera by that amount. */
+static CameraNudgeResult camera_nudge(u32 lookup_key, u32 scroll_object, u32 state_word) {
+    u32 target = call_sub_80311B6_sub_80312D0(lookup_key, scroll_object);
 
-    u32 target = call_sub_80311B6_sub_80312D0(r0, r5);
+    /* Fixed probe: no x offset, y offset PROBE_OFFSET_PIXELS, zero x/y start, step mode 1 */
+    call_sub_8030E14_result_sub_80312D0 probe = call_sub_8030E14_sub_80312D0(
+        target, 0, PROBE_OFFSET_PIXELS, 0, 0u - PROBE_OFFSET_PIXELS, 1);
 
-    /* Fixed probe: no x offset, y offset 0x20, zero x/y start, step mode 1 */
-    call_sub_8030E14_result_sub_80312D0 probe = call_sub_8030E14_sub_80312D0(target, 0, 0x20, 0, 0u - 0x20u, 1);
-
-    u32 dx = halve_camera_offset(probe.r0);
-    u32 dy = halve_camera_offset(probe.r1);
+    u32 dx = halve_camera_offset(probe.hit_x);
+    u32 dy = halve_camera_offset(probe.hit_y);
 
     call_camera_moveByDelta_80310B0_result_sub_80312D0 moved = call_camera_moveByDelta_80310B0_sub_80312D0(dx, dy);
 
-    out.r0 = r0;
-    out.r1 = r1;
-    out.r2 = r2;
-    out.r3 = moved.r3;
-    out.r5 = r5;
-    out.r12 = r12 | 3u;
+    CameraNudgeResult out;
+    out.moved_pos = moved.camera_pos;
+    out.state_word = state_word | NUDGE_STATE_BITS;
     return out;
 }
 
 /* sub_80312D0: thin adapter. */
 Next sub_80312D0(void) {
-    /* register form: the wrappers overwrite LR with their own return addresses,
-     * so the caller's return address is saved here and restored before returning */
+    /* register form: the wrappers overwrite LR and the argument registers, so the
+     * caller's return address and the preserved registers are saved here and restored before returning */
     u32 return_addr = LR;
+    u32 kept_arg0 = R0, kept_arg1 = R1, kept_arg2 = R2, kept_arg5 = R5;
 
-    CameraNudgeRegs out = camera_nudge(R0, R1, R2, R5, R12);
-    R0 = out.r0, R1 = out.r1, R2 = out.r2;
-    R3 = out.r3, R5 = out.r5, R12 = out.r12;
+    CameraNudgeResult out = camera_nudge(R0, R5, R12);
+    R0 = kept_arg0, R1 = kept_arg1, R2 = kept_arg2, R5 = kept_arg5;
+    R3 = out.moved_pos, R12 = out.state_word;
     LR = return_addr;
     RETURN_TO_CALLER();
 }

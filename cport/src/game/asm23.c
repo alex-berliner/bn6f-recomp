@@ -82,18 +82,16 @@ static inline void call_ai_setAIDataUnk18_8089CB0_owPlayer_beastOutFacingStep(u3
     GUEST_CALL(ai_setAIDataUnk18_8089CB0);
 }
 
-typedef struct { u32 r0, r5; } call_selectSoulWeaponCursorDir_result;
-/* register form: generated wrapper: selectSoulWeaponCursorDir has no typed C interface yet */
-static inline call_selectSoulWeaponCursorDir_result call_selectSoulWeaponCursorDir(void) {
-    GUEST_CALL(selectSoulWeaponCursorDir);
-    return (call_selectSoulWeaponCursorDir_result){ R0, R5 };
+u32 select_soul_weapon_cursor_dir(void);
+/* generated wrapper: selectSoulWeaponCursorDir calls its typed function select_soul_weapon_cursor_dir directly (C values, no guest registers) */
+static inline u32 call_selectSoulWeaponCursorDir(void) {
+    return select_soul_weapon_cursor_dir();
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_ow_getPlayerTileMapIndex_8142990_result;
-/* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 has no typed C interface yet */
-static inline call_ow_getPlayerTileMapIndex_8142990_result call_ow_getPlayerTileMapIndex_8142990(void) {
-    GUEST_CALL(ow_getPlayerTileMapIndex_8142990);
-    return (call_ow_getPlayerTileMapIndex_8142990_result){ R0, R4, R5, R6, R7 };
+u32 get_player_coords_and_process(void);
+/* generated wrapper: ow_getPlayerTileMapIndex_8142990 calls its typed function get_player_coords_and_process directly (C values, no guest registers) */
+static inline u32 call_ow_getPlayerTileMapIndex_8142990(void) {
+    return get_player_coords_and_process();
 }
 
 typedef struct { u32 r0, r5; } call_getSoulWeaponCursorDir8_result;
@@ -147,8 +145,8 @@ static void beast_out_fixed_facing(u32 state_ptr) {
  * beast animation and camera script, then mark the beast state.
  * The callees preserve r4-r7, so state_ptr stays valid for the whole path. */
 static void beast_out_cursor_facing(u32 state_ptr) {
-    u32 cursor_dir = call_selectSoulWeaponCursorDir().r0;
-    u32 tile_index = call_ow_getPlayerTileMapIndex_8142990().r0;
+    u32 cursor_dir = call_selectSoulWeaponCursorDir();
+    u32 tile_index = call_ow_getPlayerTileMapIndex_8142990();
     u32 facing_dir = call_getSoulWeaponCursorDir8(tile_index, cursor_dir).r0;
     call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(facing_dir);
     u32 facing = call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep();

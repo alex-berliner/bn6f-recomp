@@ -70,7 +70,7 @@ Next spawnChargeShotChargeObject_80E0F02(void) {
  * the best match among the structs with a field at 0x64; correct the name if the
  * caller shows a different owner.
  * Returns 0, the value the original leaves in r1. */
-static u32 clear_object_field_64(u32 obj_addr) {
+u32 clear_object_field_64(u32 obj_addr) {
     BattleState *obj = G(BattleState, obj_addr);
     const u32 zero = 0;
     obj->SpriteRenderFrameCounter = zero;
@@ -795,12 +795,10 @@ static inline call_SetAIDataUnk0x48Flag_result_battle_objectCleanup call_SetAIDa
     return (call_SetAIDataUnk0x48Flag_result_battle_objectCleanup){ R1, R3 };
 }
 
-typedef struct { u32 r1; } call_battle_clearSubordinateObjectField0C_result;
-/* register form: generated wrapper: battle_clearSubordinateObjectField0C has no typed C interface yet */
-static inline call_battle_clearSubordinateObjectField0C_result call_battle_clearSubordinateObjectField0C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearSubordinateObjectField0C);
-    return (call_battle_clearSubordinateObjectField0C_result){ R1 };
+u32 clear_subordinate_field_0c(u32 object_addr);
+/* generated wrapper: battle_clearSubordinateObjectField0C calls its typed function clear_subordinate_field_0c directly (C values, no guest registers) */
+static inline u32 call_battle_clearSubordinateObjectField0C(u32 object_addr) {
+    return clear_subordinate_field_0c(object_addr);
 }
 
 typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result_battle_objectCleanup;
@@ -819,12 +817,10 @@ static inline call_dispatch_801DACC_result_battle_objectCleanup call_dispatch_80
     return (call_dispatch_801DACC_result_battle_objectCleanup){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; } call_sub_80E0F22_result;
-/* register form: generated wrapper: clearField64_80E0F22 has no typed C interface yet */
-static inline call_sub_80E0F22_result call_sub_80E0F22(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(clearField64_80E0F22);
-    return (call_sub_80E0F22_result){ R1 };
+u32 clear_object_field_64(u32 obj_addr);
+/* generated wrapper: clearField64_80E0F22 calls its typed function clear_object_field_64 directly (C values, no guest registers) */
+static inline u32 call_sub_80E0F22(u32 obj_addr) {
+    return clear_object_field_64(obj_addr);
 }
 
 typedef struct { u32 r1; } call_battle_aIScriptClearCurrent_result;
@@ -901,7 +897,7 @@ static CleanupResult cleanup_battle_object(u32 object_addr, u32 skipMask, u32 ca
         result.r2 = object->AIDataPtr;
         result.r1 = LD32(result.r2 + oAIData_SubordinateObjectPtr);
         if (result.r1 != 0)
-            result.r1 = call_battle_clearSubordinateObjectField0C(result.r1).r1;
+            result.r1 = call_battle_clearSubordinateObjectField0C(result.r1);
     }
 
     if (!(skipMask & CLEANUP_SKIP_LAST_HIT_OBJECT)) {
@@ -939,7 +935,7 @@ static CleanupResult cleanup_battle_object(u32 object_addr, u32 skipMask, u32 ca
         u32 aiData = object->AIDataPtr;
         u32 subordinate = G(AIData, aiData)->SubordinateAIObjectPtr;
         if (subordinate != 0)
-            result.r1 = call_sub_80E0F22(subordinate).r1;
+            result.r1 = call_sub_80E0F22(subordinate);
     }
 
     if (!(skipMask & CLEANUP_SKIP_AI_SCRIPT)) {
@@ -13327,12 +13323,10 @@ Next sub_80E566C(void) {
 
 /* ── battle_holdPanelTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_object_updateRelatedObject2Sprite_result;
-/* register form: generated wrapper: object_updateRelatedObject2Sprite has no typed C interface yet */
-static inline call_object_updateRelatedObject2Sprite_result call_object_updateRelatedObject2Sprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateRelatedObject2Sprite);
-    return (call_object_updateRelatedObject2Sprite_result){ R5 };
+u32 update_related_object2_sprite(u32 obj_addr);
+/* generated wrapper: object_updateRelatedObject2Sprite calls its typed function update_related_object2_sprite directly (C values, no guest registers) */
+static inline u32 call_object_updateRelatedObject2Sprite(u32 obj_addr) {
+    return update_related_object2_sprite(obj_addr);
 }
 
 void set_coordinates_from_panels(u32 battleObject);
@@ -13341,12 +13335,10 @@ static inline void call_object_setCoordinatesFromPanels_battle_holdPanelTarget(u
     set_coordinates_from_panels(battleObject);
 }
 
-typedef struct { u32 r5; } call_object_timefreezeEnd_result;
-/* register form: generated wrapper: object_timefreezeEnd has no typed C interface yet */
-static inline call_object_timefreezeEnd_result call_object_timefreezeEnd(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_timefreezeEnd);
-    return (call_object_timefreezeEnd_result){ R5 };
+u32 end_time_freeze(u32 obj_addr);
+/* generated wrapper: object_timefreezeEnd calls its typed function end_time_freeze directly (C values, no guest registers) */
+static inline u32 call_object_timefreezeEnd(u32 obj_addr) {
+    return end_time_freeze(obj_addr);
 }
 
 /* battle_holdPanelTarget: hold the panel target for its timer, then end the freeze.
@@ -13358,7 +13350,7 @@ static u32 hold_panel_target(u32 object) {
         G(BattleObject, object)->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
     }
 
-    object = call_object_updateRelatedObject2Sprite(object).r5;
+    object = call_object_updateRelatedObject2Sprite(object);
 
     /* Copy the target panel coordinates onto the related object, then place its sprite. */
     u8 panelX = G(BattleObject, object)->Param1;
@@ -13373,7 +13365,7 @@ static u32 hold_panel_target(u32 object) {
     G(BattleObject, object)->Timer = (u16)remaining;
     if (remaining > 0)
         return object;
-    return call_object_timefreezeEnd(object).r5;
+    return call_object_timefreezeEnd(object);
 }
 
 /* battle_holdPanelTarget: 080E569C-080E56D0 THUMB */
@@ -13466,7 +13458,7 @@ static inline call_object_updateSpriteTimestop_result_object_updateRelatedObject
 /* Update the sprite (timestop-aware) of the object linked two steps away:
  * obj -> RelatedObject1 -> RelatedObject2, if that second link is set.
  * Returns obj, which the caller keeps as its current object. */
-static u32 update_related_object2_sprite(u32 obj_addr) {
+u32 update_related_object2_sprite(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     BattleObject *related = G(BattleObject, obj->RelatedObject1Ptr);
     BattleObject *target = G(BattleObject, related->RelatedObject2Ptr);

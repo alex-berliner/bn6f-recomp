@@ -7954,39 +7954,38 @@ static inline u32 call_battle_getStateByte0d_800A7E2_battle_updateSlotBestRecord
     return battle_player_side(A_eToolkit);
 }
 
-typedef struct { u32 r0, r4, r5; } call_battle_findSpecificBossOnOpposingSide_802CA1E_result_battle_updateSlotBestRecords_802C9B8;
-/* register form: generated wrapper: battle_findSpecificBossOnOpposingSide_802CA1E has no typed C interface yet */
-static inline call_battle_findSpecificBossOnOpposingSide_802CA1E_result_battle_updateSlotBestRecords_802C9B8 call_battle_findSpecificBossOnOpposingSide_802CA1E_battle_updateSlotBestRecords_802C9B8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findSpecificBossOnOpposingSide_802CA1E);
-    return (call_battle_findSpecificBossOnOpposingSide_802CA1E_result_battle_updateSlotBestRecords_802C9B8){ R0, R4, R5 };
+u32 find_boss_on_opposing_side(u32 side, u32 toolkit_addr);
+/* generated wrapper: battle_findSpecificBossOnOpposingSide_802CA1E calls its typed function find_boss_on_opposing_side directly (C values, no guest registers) */
+static inline u32 call_battle_findSpecificBossOnOpposingSide_802CA1E_battle_updateSlotBestRecords_802C9B8(u32 side) {
+    return find_boss_on_opposing_side(side, A_eToolkit);
 }
 
+/* returned by the boss lookup when the opposing side has no matching boss */
+enum { NO_BOSS_SLOT = 0xFF };
+
 /* battle_updateSlotBestRecords_802C9B8: 0802C9B8-0802C9EA THUMB, bn6f asm03_0.s:14281
- * Looks up the boss slot on the opposing side for the current battle state. If a slot is
- * found, updates the halfword best-time records for that slot (indexed by slot * 2).
- * The current record is replaced when the new time is smaller. If it is not, the stored
- * best time is replaced only when the new time is smaller still. */
+ * Looks up the boss slot on the opposing side of the player. If a boss is found, updates
+ * the halfword best-time records for its slot.
+ * A new time below the current record replaces both the current record and the best time.
+ * Otherwise only the best time is replaced, and only if the new time is below it. */
 void update_slot_best_records(void) {
-    /* Time and state are read before the boss lookup, as the original keeps the time in r4. */
+    /* The time and the side are read before the boss lookup. */
     u32 time = call_battle_getStateUnk40_800A704_battle_updateSlotBestRecords_802C9B8();
-    u32 stateByte0d = call_battle_getStateByte0d_800A7E2_battle_updateSlotBestRecords_802C9B8();
-    u32 slot = call_battle_findSpecificBossOnOpposingSide_802CA1E_battle_updateSlotBestRecords_802C9B8(stateByte0d).r0;
-    if (slot == 0xFF)
+    u32 playerSide = call_battle_getStateByte0d_800A7E2_battle_updateSlotBestRecords_802C9B8();
+    u32 bossSlot = call_battle_findSpecificBossOnOpposingSide_802CA1E_battle_updateSlotBestRecords_802C9B8(playerSide);
+    if (bossSlot == NO_BOSS_SLOT)
         return;
 
-    u32 offset = slot + slot;   /* byte offset of this slot's halfword */
-
-    u32 currentRecord = unk_20018C0[offset / sizeof(*unk_20018C0)];
+    u32 currentRecord = unk_20018C0[bossSlot];
     if ((s32)time < (s32)currentRecord) {
-        unk_20018C0[offset / sizeof(*unk_20018C0)] = time;
-        battleBestTimes[offset / sizeof(*battleBestTimes)] = time;
+        unk_20018C0[bossSlot] = time;
+        battleBestTimes[bossSlot] = time;
         return;
     }
 
-    u32 bestTime = battleBestTimes[offset / sizeof(*battleBestTimes)];
+    u32 bestTime = battleBestTimes[bossSlot];
     if ((s32)time < (s32)bestTime)
-        battleBestTimes[offset / sizeof(*battleBestTimes)] = time;
+        battleBestTimes[bossSlot] = time;
 }
 
 /* Thin adapter: no register arguments, no register results, the function ends the routine. */
@@ -8103,7 +8102,7 @@ static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAII
 /* Enemy-slot lookup for the battle opponents. Returns the boss's AI index minus 1,
  * or 0xFF if none of the opposing side's slots holds a matching boss.
  * side: r0 (0 or 1, the side whose opponents are searched), toolkit: r10 (battle toolkit pointer) */
-static u32 find_boss_on_opposing_side(u32 side, u32 toolkit_addr) {
+u32 find_boss_on_opposing_side(u32 side, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 opposing_side = side ^ 1;
     u32 slot = toolkit->BattleStatePtr + opposing_side * 8 + 0x4C;

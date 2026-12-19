@@ -1036,7 +1036,7 @@ static void clear_opposing_freeze_entry(u32 obj) {
 
 /* Ends the time freeze for battle object obj. Returns obj (the original's r5),
  * or the value returned by object_freeMemory when that path is taken. */
-static u32 end_time_freeze(u32 obj_addr) {
+u32 end_time_freeze(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     if (obj->PhaseInitialized != 0)
         return call_object_freeMemory(obj_addr).r5;
@@ -5429,8 +5429,7 @@ static bool panel_check_alliance(u32 x, u32 y, u32 panel_y) {
  * The raw offset from the contact handler is kept only when the target
  * panel (object position + offset) belongs to the object's alliance;
  * otherwise the result is (0, 0, 0). */
-static ContactOffset get_contact_offset(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static ContactOffset get_contact_offset(BattleObject *obj) {
     u8 type = obj->ContactState;
     ContactOffset raw = dispatch_contact_handler(type);
 
@@ -5446,7 +5445,7 @@ static ContactOffset get_contact_offset(u32 obj_addr) {
 
 /* battle_objectResolveContactOffset_800E468(r5 = battle object ptr) -> r0,r1,r2 = contact offset; c,v,r3 from panel check callee */
 Next battle_objectResolveContactOffset_800E468(void) {
-    ContactOffset result = get_contact_offset(R5);
+    ContactOffset result = get_contact_offset(G(BattleObject, R5));
     R0 = result.x;
     R1 = result.y;
     R2 = result.extra;
@@ -5765,11 +5764,10 @@ Next battle_objectCheckPanelByAlliance_800E5AC(void) {
 
 /* ── object_canMove ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_object_canMove(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_object_canMove(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 /* Object status flags that stop an object from moving. */
@@ -5791,11 +5789,10 @@ Next object_canMove(void) {
 
 /* ── object_isFlagMask1040Clear ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_object_isFlagMask1040Clear(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_object_isFlagMask1040Clear(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 #define FLAG_MASK_1040 0x1040
@@ -6006,11 +6003,10 @@ Next e_isValueInRangeInclusive(void) {
 
 /* ── object_tickStatusEffectTimers_800E730 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
-static inline u32 call_object_getFlag2(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag2);
-    return R0;
+u32 get_object_flags2(u32 object_addr);
+/* generated wrapper: object_getFlag2 calls its typed function get_object_flags2 directly (C values, no guest registers) */
+static inline u32 call_object_getFlag2(u32 object_addr) {
+    return get_object_flags2(object_addr);
 }
 
 typedef struct { u32 r1; bool z, n; } call_battle_isPaused_result_object_tickStatusEffectTimers_800E730;
@@ -6036,11 +6032,10 @@ static inline void call_object_clearFlag2(u32 r0, u32 r5) {
     GUEST_CALL(object_clearFlag2);
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_object_tickStatusEffectTimers_800E730(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_object_tickStatusEffectTimers_800E730(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { u32 r1, r2; } call_object_setFlag1_result;

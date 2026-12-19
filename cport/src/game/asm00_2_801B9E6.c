@@ -110,20 +110,16 @@ Next RunAIAttack(void) {
 
 /* ── applyDamageToPlayer_801ba12 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; } call_battle_aiAddTotalDamageTaken_8010548_result;
-/* register form: generated wrapper: battle_aiAddTotalDamageTaken_8010548 has no typed C interface yet */
-static inline call_battle_aiAddTotalDamageTaken_8010548_result call_battle_aiAddTotalDamageTaken_8010548(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_aiAddTotalDamageTaken_8010548);
-    return (call_battle_aiAddTotalDamageTaken_8010548_result){ R4 };
+void add_total_damage_taken(u32 battleObject_addr, u32 damage);
+/* generated wrapper: battle_aiAddTotalDamageTaken_8010548 calls its typed function add_total_damage_taken directly (C values, no guest registers) */
+static inline void call_battle_aiAddTotalDamageTaken_8010548(u32 damage, u32 battleObject_addr) {
+    add_total_damage_taken(battleObject_addr, damage);
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_applyDamageToPlayer_801ba12(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_applyDamageToPlayer_801ba12(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { u32 r1, r4; bool c, v; } call_object_subtractHP_result;
@@ -326,12 +322,10 @@ static inline u32 call_object_getFlag2_battle_object_postAction4CheckClearFlags_
     return get_object_flags2(object);
 }
 
-typedef struct { u32 leftover_value; } call_battle_object_clearFlagsAndCollisionCounter_801A284_result;
-/* register form: generated wrapper: battle_object_clearFlagsAndCollisionCounter_801A284 has no typed C interface yet */
-static inline call_battle_object_clearFlagsAndCollisionCounter_801A284_result call_battle_object_clearFlagsAndCollisionCounter_801A284(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_object_clearFlagsAndCollisionCounter_801A284);
-    return (call_battle_object_clearFlagsAndCollisionCounter_801A284_result){ R3 };
+u32 clear_flags_and_reset_status_timer(u32 battleObject_addr);
+/* generated wrapper: battle_object_clearFlagsAndCollisionCounter_801A284 calls its typed function clear_flags_and_reset_status_timer directly (C values, no guest registers) */
+static inline u32 call_battle_object_clearFlagsAndCollisionCounter_801A284(u32 battleObject_addr) {
+    return clear_flags_and_reset_status_timer(battleObject_addr);
 }
 
 enum {
@@ -367,7 +361,7 @@ static u32 battle_object_postAction4CheckClearFlags(BattleObject *obj, u32 objec
     if (!(call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(object_ref) & OBJECT_FLAG2_CLEAR_READY))
         return POST_ACTION4_NOT_CLEARED;
 
-    *leftover_value = call_battle_object_clearFlagsAndCollisionCounter_801A284(object_ref).leftover_value;
+    *leftover_value = call_battle_object_clearFlagsAndCollisionCounter_801A284(object_ref);
     return POST_ACTION4_CLEARED;
 }
 
@@ -3980,19 +3974,16 @@ static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result call_battle
     return (call_battle_preUpdateAndGetPlayerObject_80103EC_result){ R0, R2, R4, R6 };
 }
 
-typedef struct { u32 r0, r4, r6; } call_countActiveNaviBonuses_800FE52_result;
-/* register form: generated wrapper: countActiveNaviBonuses_800FE52 has no typed C interface yet */
-static inline call_countActiveNaviBonuses_800FE52_result call_countActiveNaviBonuses_800FE52(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(countActiveNaviBonuses_800FE52);
-    return (call_countActiveNaviBonuses_800FE52_result){ R0, R4, R6 };
+u32 count_active_navi_bonuses(u32 r5_in);
+/* generated wrapper: countActiveNaviBonuses_800FE52 calls its typed function count_active_navi_bonuses directly (C values, no guest registers) */
+static inline u32 call_countActiveNaviBonuses_800FE52(u32 r5_in) {
+    return count_active_navi_bonuses(r5_in);
 }
 
-typedef struct { u32 r0, r7; } call_GetPositiveSignedRNGSecondary_result;
-/* register form: generated wrapper: GetPositiveSignedRNGSecondary has no typed C interface yet */
-static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRNGSecondary(void) {
-    GUEST_CALL(GetPositiveSignedRNGSecondary);
-    return (call_GetPositiveSignedRNGSecondary_result){ R0, R7 };
+u32 advance_secondary_rng(void);
+/* generated wrapper: GetPositiveSignedRNGSecondary calls its typed function advance_secondary_rng directly (C values, no guest registers) */
+static inline u32 call_GetPositiveSignedRNGSecondary(void) {
+    return advance_secondary_rng();
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_ai_tickPwrAtkPresses_801CC94;
@@ -4024,15 +4015,15 @@ static u32 tick_pwr_atk_presses(u32 obj) {
             if (LD8(obj + 0x15) != 0) {
                 startPressing = (LD8(obj + 0x17) == 0xFF)
                     && call_countActiveNaviBonuses_800FE52(
-                           call_battle_preUpdateAndGetPlayerObject_80103EC().r0).r0 != 0;
+                           call_battle_preUpdateAndGetPlayerObject_80103EC().r0) != 0;
             } else if (LD8(obj + 0x1E) != 0) {
                 startPressing = true;
             } else {
                 startPressing = call_countActiveNaviBonuses_800FE52(
-                                    call_battle_preUpdateAndGetPlayerObject_80103EC().r0).r0 != 0;
+                                    call_battle_preUpdateAndGetPlayerObject_80103EC().r0) != 0;
             }
             if (startPressing) {
-                u32 rng = call_GetPositiveSignedRNGSecondary().r0;
+                u32 rng = call_GetPositiveSignedRNGSecondary();
                 ST8(obj + 0x1D, (rng & 1) + 1);
                 ST8(obj + 0x0F, PWRATK_PRESS_FRAMES);
             }

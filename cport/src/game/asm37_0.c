@@ -99,7 +99,7 @@ static u32 run_ai_handler(u32 handler, u32 action, u32 data_offset, u32 source, 
 /* Run one of the four AI data handlers on an object's data. The object's event flag selects
  * which of its two data pointers (+0x8 or +0xC) is used. Returns the handler's final buffer
  * pointer (it starts at unk_2009F00). */
-static u32 run_object_ai_action(u32 object_index, u32 action) {
+u32 run_object_ai_action(u32 object_index, u32 action) {
     u32 entry = call_battleObject_getByIndex_813B780_battleObject_runAIDispatchTable_813B7A0(object_index).r0;
 
     u32 data_offset = 8;
@@ -987,7 +987,7 @@ Next battle_naviCustScanEntriesAndCountRanks_813BC98(void) {
 /* ── getWorkAreaPtr_2006CF8_813BD0C ── */
 /* Returns the guest address of the work area at 0x02006CF8 (the original loads it
  * from a literal pool entry and returns it in r7). */
-static u32 work_area_ptr_2006CF8(void) {
+u32 work_area_ptr_2006CF8(void) {
     return A_unk_2006CF8;
 }
 
@@ -1000,7 +1000,7 @@ Next getWorkAreaPtr_2006CF8_813BD0C(void) {
 /* ── battle_loadNavicustProgramTable_813BD10 ── */
 /* Returns the address of the Navicust program table buffer in EWRAM.
  * battle_loadNavicustProgramTable_813BD10 only supplies this pointer in r7; it does not read or write the table. */
-static u32 navicust_program_table_address(void) {
+u32 navicust_program_table_address(void) {
     return A_unk_2006C88;
 }
 
@@ -1012,7 +1012,7 @@ Next battle_loadNavicustProgramTable_813BD10(void) {
 
 /* ── getWorkAreaPtr_2006CC0_813BD14 ── */
 /* Returns the address of the work area at 0x02006CC0 (the original loads it as a constant). */
-static u32 work_area_address(void) {
+u32 work_area_address(void) {
     return A_unk_2006CC0;
 }
 
@@ -1488,18 +1488,16 @@ static inline call_battleObject_getByIndex_813B780_result_navicust_drawBoardTile
     return (call_battleObject_getByIndex_813B780_result_navicust_drawBoardTilemap){ R0, R2 };
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7; } call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result;
-/* register form: generated wrapper: battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 has no typed C interface yet */
-static inline call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
-    GUEST_CALL(battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8);
-    return (call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result){ R1, R4, R5, R6, R7 };
+u32 beast_out_ap_power_table_entry(void);
+/* generated wrapper: battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 calls its typed function beast_out_ap_power_table_entry directly (C values, no guest registers) */
+static inline u32 call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
+    return beast_out_ap_power_table_entry();
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7; } call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result;
-/* register form: generated wrapper: submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 has no typed C interface yet */
-static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
-    GUEST_CALL(submenu_getBeastOutGateAnimScriptTablePtr_813C4C8);
-    return (call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result){ R1, R4, R5, R6, R7 };
+u32 beast_out_gate_anim_script_table(void);
+/* generated wrapper: submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 calls its typed function beast_out_gate_anim_script_table directly (C values, no guest registers) */
+static inline u32 call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
+    return beast_out_gate_anim_script_table();
 }
 
 /* Board tilemap constants. */
@@ -1542,7 +1540,7 @@ u32 draw_board_tilemap(u32 arg, u32 toolkit_addr) {
         u32 offset = slot << 1;
 
         /* Only the flag table (r1) is used from this call. */
-        u32 flag_table = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8().r1;
+        u32 flag_table = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8();
         bool active = LD8(flag_table + index) != 0;
         u32 tile = LD16(tile_table + offset);
 
@@ -1558,7 +1556,7 @@ u32 draw_board_tilemap(u32 arg, u32 toolkit_addr) {
         }
 
         /* Only the gate table (r1) is used from this call. */
-        u32 gate_table = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8().r1;
+        u32 gate_table = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8();
         u32 gate = LD8(gate_table + index);
         dest = A_unk_30019E0 + (gate << 1);
 
@@ -1942,7 +1940,7 @@ static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
 /* Looks up the Beast Out AP/power entry for the key item's check result.
  * The key-item check returns a small index; each index selects a word in the
  * table of pointers to the three attack-data blocks. */
-static u32 beast_out_ap_power_table_entry(void) {
+u32 beast_out_ap_power_table_entry(void) {
     u32 key_item_owned = call_CheckKeyItem(KEY_ITEM_BEAST_OUT_PICK).owned_flag;
     u32 table_offset = key_item_owned << 2;     /* one 32-bit pointer per index */
     /* ROM table of Beast Out attack-data pointers */
@@ -1969,7 +1967,7 @@ static inline call_CheckKeyItem_result_submenu_getBeastOutGateAnimScriptTablePtr
  * Returns the pointer to the selected table. */
 #define KEY_ITEM_BEAST_OUT_GATE 0x71
 
-static u32 beast_out_gate_anim_script_table(void) {
+u32 beast_out_gate_anim_script_table(void) {
     u32 variant = call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(KEY_ITEM_BEAST_OUT_GATE).owned_flag;
     return off_813C4DC[variant];
 }
@@ -2106,7 +2104,7 @@ Next battleItems_countByType_813C584(void) {
 enum { AFFINITY_TABLE_COLUMNS = 7 };
 
 /* Affinity table: 8 rows of 7 bytes, one row per attack type, one byte per column. */
-static u8 attack_type_affinity(u32 row, u32 column) {
+u8 attack_type_affinity(u32 row, u32 column) {
     u32 index = row * AFFINITY_TABLE_COLUMNS + column;
     return byte_813C640[index];
 }
@@ -2144,11 +2142,10 @@ static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
     return (call_ZeroFillByByte_result){ R1, R2 };
 }
 
-typedef struct { u32 r7; } call_getWorkAreaPtr_2006CF8_813BD0C_result;
-/* register form: generated wrapper: getWorkAreaPtr_2006CF8_813BD0C has no typed C interface yet */
-static inline call_getWorkAreaPtr_2006CF8_813BD0C_result call_getWorkAreaPtr_2006CF8_813BD0C(void) {
-    GUEST_CALL(getWorkAreaPtr_2006CF8_813BD0C);
-    return (call_getWorkAreaPtr_2006CF8_813BD0C_result){ R7 };
+u32 work_area_ptr_2006CF8(void);
+/* generated wrapper: getWorkAreaPtr_2006CF8_813BD0C calls its typed function work_area_ptr_2006CF8 directly (C values, no guest registers) */
+static inline u32 call_getWorkAreaPtr_2006CF8_813BD0C(void) {
+    return work_area_ptr_2006CF8();
 }
 
 typedef struct { u32 r0, r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result;
@@ -2167,18 +2164,16 @@ static inline call_battleObject_getByIndex_813B780_result call_battleObject_getB
     return (call_battleObject_getByIndex_813B780_result){ R0, R2 };
 }
 
-typedef struct { u32 r7; } call_battle_loadNavicustProgramTable_813BD10_result;
-/* register form: generated wrapper: battle_loadNavicustProgramTable_813BD10 has no typed C interface yet */
-static inline call_battle_loadNavicustProgramTable_813BD10_result call_battle_loadNavicustProgramTable_813BD10(void) {
-    GUEST_CALL(battle_loadNavicustProgramTable_813BD10);
-    return (call_battle_loadNavicustProgramTable_813BD10_result){ R7 };
+u32 navicust_program_table_address(void);
+/* generated wrapper: battle_loadNavicustProgramTable_813BD10 calls its typed function navicust_program_table_address directly (C values, no guest registers) */
+static inline u32 call_battle_loadNavicustProgramTable_813BD10(void) {
+    return navicust_program_table_address();
 }
 
-typedef struct { u32 r7; } call_getWorkAreaPtr_2006CC0_813BD14_result;
-/* register form: generated wrapper: getWorkAreaPtr_2006CC0_813BD14 has no typed C interface yet */
-static inline call_getWorkAreaPtr_2006CC0_813BD14_result call_getWorkAreaPtr_2006CC0_813BD14(void) {
-    GUEST_CALL(getWorkAreaPtr_2006CC0_813BD14);
-    return (call_getWorkAreaPtr_2006CC0_813BD14_result){ R7 };
+u32 work_area_address(void);
+/* generated wrapper: getWorkAreaPtr_2006CC0_813BD14 calls its typed function work_area_address directly (C values, no guest registers) */
+static inline u32 call_getWorkAreaPtr_2006CC0_813BD14(void) {
+    return work_area_address();
 }
 
 void set_stat42_to_stat3e_plus_counter(u32 toolkit);
@@ -2269,9 +2264,9 @@ static void apply_list_pass(u32 base) {
 
 static void apply_navicust_programs(void) {
     call_ZeroFillByByte(ACTIVE_KIND_TABLE, ACTIVE_KIND_SLOTS);
-    apply_first_pass(call_getWorkAreaPtr_2006CF8_813BD0C().r7);
-    apply_list_pass(call_battle_loadNavicustProgramTable_813BD10().r7);
-    apply_list_pass(call_getWorkAreaPtr_2006CC0_813BD14().r7);
+    apply_first_pass(call_getWorkAreaPtr_2006CF8_813BD0C());
+    apply_list_pass(call_battle_loadNavicustProgramTable_813BD10());
+    apply_list_pass(call_getWorkAreaPtr_2006CC0_813BD14());
     call_petnavi_setStat42ToStat3EPlusCounter_803CED4();
     call_battle_clearIncompatibleChipSlot_813CEA0();
 }

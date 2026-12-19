@@ -4065,18 +4065,16 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_checkAngerTrigger_80142DC){ R0, R6 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_checkAngerTrigger_80142DC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battleObject_checkAngerTrigger_80142DC(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
-/* register form: generated wrapper: battleObject_aiGetUnk4cPtr_801442C has no typed C interface yet */
-static inline u32 call_battleObject_aiGetUnk4cPtr_801442C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_aiGetUnk4cPtr_801442C);
-    return R0;
+u32 get_ai_script_counter(u32 battleObject_addr);
+/* generated wrapper: battleObject_aiGetUnk4cPtr_801442C calls its typed function get_ai_script_counter directly (C values, no guest registers) */
+static inline u32 call_battleObject_aiGetUnk4cPtr_801442C(u32 battleObject_addr) {
+    return get_ai_script_counter(battleObject_addr);
 }
 
 typedef struct { u32 r2; } call_object_setFlag2_result;
@@ -4156,18 +4154,16 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result_battle_updatePlay
     return (call_callPossiblyGetBattleEmotion_8015B54_result_battle_updatePlayerAngerState_8014326){ R0, R2, R3, R4, R5, R6 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_updatePlayerAngerState_8014326(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battle_updatePlayerAngerState_8014326(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
-/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
-static inline u32 call_object_getFlag2_battle_updatePlayerAngerState_8014326(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag2);
-    return R0;
+u32 get_object_flags2(u32 object_addr);
+/* generated wrapper: object_getFlag2 calls its typed function get_object_flags2 directly (C values, no guest registers) */
+static inline u32 call_object_getFlag2_battle_updatePlayerAngerState_8014326(u32 object_addr) {
+    return get_object_flags2(object_addr);
 }
 
 typedef struct { u32 r2; } call_object_clearFlag2_result;
@@ -4476,7 +4472,7 @@ Next battle_clearAIDataField4c_8014424(void) {
 
 /* ── battleObject_aiGetUnk4cPtr_801442C ── */
 /* Get the battle object's current AI script counter. */
-static u32 get_ai_script_counter(u32 battleObject_addr) {
+u32 get_ai_script_counter(u32 battleObject_addr) {
     BattleObject *battleObject = G(BattleObject, battleObject_addr);
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     return aiData->AIScriptCounter;

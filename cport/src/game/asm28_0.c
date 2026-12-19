@@ -913,12 +913,11 @@ Next submenu_chipTraderRunResultScript(void) {
 
 /* ── ow_bugfragTraderExchange ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_ow_bugfragTraderExchange;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_ow_bugfragTraderExchange call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_ow_bugfragTraderExchange){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_ow_bugfragTraderExchange;
@@ -928,11 +927,10 @@ static inline call_chatbox_GetState_8045F4C_result_ow_bugfragTraderExchange call
     return (call_chatbox_GetState_8045F4C_result_ow_bugfragTraderExchange){ R0 };
 }
 
-typedef struct { u32 r5; } call_submenu_clearTraderState_result;
-/* register form: generated wrapper: submenu_clearTraderState has no typed C interface yet */
-static inline call_submenu_clearTraderState_result call_submenu_clearTraderState(void) {
-    GUEST_CALL(submenu_clearTraderState);
-    return (call_submenu_clearTraderState_result){ R5 };
+void clear_trader_state(u32 toolkit_addr);
+/* generated wrapper: submenu_clearTraderState calls its typed function clear_trader_state directly (C values, no guest registers) */
+static inline void call_submenu_clearTraderState(void) {
+    clear_trader_state(A_eToolkit);
 }
 
 typedef struct { u32 r0, r1, r4, r5, r6, r7, r8, r9; } call_chipTraderRollReward_result;
@@ -1049,8 +1047,8 @@ static u32 perform_bugfrag_trade(u32 toolkit, u32 r11, u32 r12) {
 /* Per-frame step of the BugFrag trader's exchange while its dialogue runs.
  * Returns true only while chatbox flag 0x80 is set and flag 8 is not. */
 static bool bugfrag_trader_exchange(u32 trader, u32 toolkit, u32 r11, u32 r12) {
-    if (!call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(0x80).z) {
-        if (call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(8).z) {
+    if (!call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(0x80)) {
+        if (call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(8)) {
             call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74), trader);
             return true;
         }
@@ -2105,12 +2103,11 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
     return (call_chatbox_runScript_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_lotteryStep_809AB20;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battle_lotteryStep_809AB20 call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battle_lotteryStep_809AB20){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
@@ -2161,12 +2158,10 @@ static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5, u32 r7,
     return (call_GiveItem_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r5; } call_get_valueFromIdPairTable_result;
-/* register form: generated wrapper: get_valueFromIdPairTable has no typed C interface yet */
-static inline call_get_valueFromIdPairTable_result call_get_valueFromIdPairTable(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(get_valueFromIdPairTable);
-    return (call_get_valueFromIdPairTable_result){ R0, R5 };
+u32 lookup_id_pair(u32 id);
+/* generated wrapper: get_valueFromIdPairTable calls its typed function lookup_id_pair directly (C values, no guest registers) */
+static inline u32 call_get_valueFromIdPairTable(u32 id) {
+    return lookup_id_pair(id);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveNaviCustPrograms_result;
@@ -2246,7 +2241,7 @@ static LotteryResult lottery_step(u32 lottery, u32 toolkit_addr, u32 sound_r2,
     }
 
     /* Wait until the chatbox reports that the code has been entered. */
-    if (call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(8).z) {
+    if (call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(8)) {
         LotteryResult still_waiting = { 1, leftover_r1 };
         return still_waiting;
     }
@@ -2279,7 +2274,7 @@ static LotteryResult lottery_step(u32 lottery, u32 toolkit_addr, u32 sound_r2,
 
     if (prize_type == PRIZE_KEY_ITEM) {
         call_GiveItem(prize_id, 1, code.r5, code.r7, r9, r11, r12);
-        message = call_get_valueFromIdPairTable(prize_id).r0;
+        message = call_get_valueFromIdPairTable(prize_id);
     } else if (prize_type == PRIZE_ITEM) {
         if (call_GiveItem(prize_id, 1, code.r5, code.r7, r9, r11, r12).r0 == 0) {
             message = 0x11;
@@ -2321,7 +2316,7 @@ Next battle_lotteryStep_809AB20(void) {
 /* ── get_valueFromIdPairTable ── */
 /* Scan the (key, value) byte pairs at byte_809AC68 for the first key equal to id.
  * The list ends at a 0xFF key. Returns the paired value, or 0x1A if not found. */
-static u32 lookup_id_pair(u32 id) {
+u32 lookup_id_pair(u32 id) {
     u32 entry = A_byte_809AC68;
     for (;;) {
         u32 key = LD8(entry);

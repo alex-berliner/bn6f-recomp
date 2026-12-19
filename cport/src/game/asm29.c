@@ -4670,10 +4670,10 @@ Next battleObject_initBeastSpEnemy_80A6EBC(void) {
 
 /* ── battleObject_stepBeastOut_80A6F78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_setObjectChargeParamsFromTable_80A6FDC has no typed C interface yet */
-static inline void call_battle_setObjectChargeParamsFromTable_80A6FDC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_setObjectChargeParamsFromTable_80A6FDC);
+void set_charge_params_from_table(u32 obj_addr);
+/* generated wrapper: battle_setObjectChargeParamsFromTable_80A6FDC calls its typed function set_charge_params_from_table directly (C values, no guest registers) */
+static inline void call_battle_setObjectChargeParamsFromTable_80A6FDC(u32 obj_addr) {
+    set_charge_params_from_table(obj_addr);
 }
 
 typedef struct { u32 r5; } call_battleObject_updateBeastOutSprite_80A704C_result;
@@ -4684,11 +4684,10 @@ static inline call_battleObject_updateBeastOutSprite_80A704C_result call_battleO
     return (call_battleObject_updateBeastOutSprite_80A704C_result){ R5 };
 }
 
-/* register form: generated wrapper: battleObject_pickBeastSpFace_80A708C has no typed C interface yet */
-static inline u32 call_battleObject_pickBeastSpFace_80A708C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_pickBeastSpFace_80A708C);
-    return R0;
+u32 pick_beast_sp_face(u32 obj);
+/* generated wrapper: battleObject_pickBeastSpFace_80A708C calls its typed function pick_beast_sp_face directly (C values, no guest registers) */
+static inline u32 call_battleObject_pickBeastSpFace_80A708C(u32 obj) {
+    return pick_beast_sp_face(obj);
 }
 
 /* Beast-out movement step. Each axis (x at +0x0C, y at +0x10) moves toward its
@@ -4764,7 +4763,7 @@ static u16 read_charge_param(u32 entry, enum charge_param which) {
 /* Loads the charge parameters for the object's current kind, variant and step
  * into the object. If the step points at the list terminator, the step is
  * reset to 0 and the lookup is repeated. */
-static void set_charge_params_from_table(u32 obj_addr) {
+void set_charge_params_from_table(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     for (;;) {
         u32 kindTable = LD32(A_off_80A7010 + (obj->Param2 << 2));
@@ -4862,7 +4861,7 @@ static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r
 /* Picks the face word for a beast-SP object from the angle between two
  * coordinate pairs. Angle 0x20 or 0xA0 selects table entry 1, anything else
  * selects entry 0. The chosen word is stored at obj+0x30 and returned. */
-static u32 pick_beast_sp_face(u32 obj) {
+u32 pick_beast_sp_face(u32 obj) {
     u32 dx = LD32(obj + 0x24) - LD32(obj + 0x0C);
     u32 dy = LD32(obj + 0x28) - LD32(obj + 0x10);
     u32 angle = call_calcAngle_800117C(dx, dy).r0;
@@ -5230,11 +5229,9 @@ static inline call_sub_8003694_result call_sub_8003694(u32 r0) {
 }
 
 u32 battleObject_panelsMatch(u32 obj);
-/* register form: generated wrapper: battleObject_checkPanelMatch_80A743C runs its typed function battleObject_panelsMatch directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_battleObject_checkPanelMatch_80A743C(u32 r5) {
-    R5 = r5;
-    R0 = battleObject_panelsMatch(R5);
-    return R0;
+/* generated wrapper: battleObject_checkPanelMatch_80A743C calls its typed function battleObject_panelsMatch directly (C values, no guest registers) */
+static inline u32 call_battleObject_checkPanelMatch_80A743C(u32 obj) {
+    return battleObject_panelsMatch(obj);
 }
 
 typedef struct { u32 r5; } call_ow_facePlayerSetAnim_result;
@@ -5263,11 +5260,9 @@ static inline call_ow_setAnimFromDirTable_result call_ow_setAnimFromDirTable(u32
 }
 
 u32 select_ai_ptr_from_table(u32 battle_obj);
-/* register form: generated wrapper: battle_ai_selectAIPtrFromTable_80A7590 runs its typed function select_ai_ptr_from_table directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_battle_ai_selectAIPtrFromTable_80A7590(u32 r5) {
-    R5 = r5;
-    R0 = select_ai_ptr_from_table(R5);
-    return R0;
+/* generated wrapper: battle_ai_selectAIPtrFromTable_80A7590 calls its typed function select_ai_ptr_from_table directly (C values, no guest registers) */
+static inline u32 call_battle_ai_selectAIPtrFromTable_80A7590(u32 battle_obj) {
+    return select_ai_ptr_from_table(battle_obj);
 }
 
 /* battleObject_beastStepUpdate_80A73A0 (080A73A0-080A743C): per-frame update of a beast
@@ -7140,19 +7135,16 @@ static inline call_battle_getAIDataVersionFields_81418E4_result call_battle_getA
     return (call_battle_getAIDataVersionFields_81418E4_result){ R1, R2, R5, R7 };
 }
 
-typedef struct { u32 r0, r4, r5; } call_battle_getEnemyIndexFromMapGroup_8142080_result;
-/* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
-static inline call_battle_getEnemyIndexFromMapGroup_8142080_result call_battle_getEnemyIndexFromMapGroup_8142080(void) {
-    GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
-    return (call_battle_getEnemyIndexFromMapGroup_8142080_result){ R0, R4, R5 };
+u32 find_enemy_index_for_map_group(void);
+/* generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 calls its typed function find_enemy_index_for_map_group directly (C values, no guest registers) */
+static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080(void) {
+    return find_enemy_index_for_map_group();
 }
 
-typedef struct { u32 r0, r4, r5; } call_getSetFlagCount_result;
-/* register form: generated wrapper: getSetFlagCount has no typed C interface yet */
-static inline call_getSetFlagCount_result call_getSetFlagCount(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getSetFlagCount);
-    return (call_getSetFlagCount_result){ R0, R4, R5 };
+u32 count_set_event_flags(u32 table_index);
+/* generated wrapper: getSetFlagCount calls its typed function count_set_event_flags directly (C values, no guest registers) */
+static inline u32 call_getSetFlagCount(u32 table_index) {
+    return count_set_event_flags(table_index);
 }
 
 typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result;
@@ -7246,22 +7238,22 @@ static void check_beast_sp_trigger(u32 toolkit_addr)
      *    r4 flow (mov r4, r2 before the call, preserved by getSetFlagCount). */
     u32 field_count = ai_ver.r2;
 
-    call_battle_getEnemyIndexFromMapGroup_8142080_result enemy_idx
+    u32 enemy_idx
         = call_battle_getEnemyIndexFromMapGroup_8142080();
 
     /*    getSetFlagCount receives the enemy-index call's returned r0 (an index
      *    into the flag-group table byte_8142120), not a constant. */
-    call_getSetFlagCount_result set_cnt = call_getSetFlagCount(enemy_idx.r0);
-    if (set_cnt.r0 != field_count)
+    u32 set_cnt = call_getSetFlagCount(enemy_idx);
+    if (set_cnt != field_count)
         return;
 
     /* 9. Set the cutscene event flag (0x1731) via the immediate helper. */
     call_SetEventFlagFromImmediate(0x17, 0x31);
 
     /* 10. Launch the Beast-area cutscene. */
-    call_battle_getEnemyIndexFromMapGroup_8142080_result final_grp
+    u32 final_grp
         = call_battle_getEnemyIndexFromMapGroup_8142080();
-    call_StartCutscene(A_beastSpTriggerCutscene_8089DD8, final_grp.r0);
+    call_StartCutscene(A_beastSpTriggerCutscene_8089DD8, final_grp);
 }
 
 /* battle_checkBeastSpTrigger_80A7BC0(r5 = trigger, r10 = toolkit, lr)
@@ -7273,19 +7265,18 @@ Next battle_checkBeastSpTrigger_80A7BC0(void) {
 
 /* ── battle_isInputAllowedOrBattleBusy_80A7C58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 masked_flags; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_isInputAllowedOrBattleBusy_80A7C58;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battle_isInputAllowedOrBattleBusy_80A7C58 call_chatbox_mask_eFlags2009F38_battle_isInputAllowedOrBattleBusy_80A7C58(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battle_isInputAllowedOrBattleBusy_80A7C58){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battle_isInputAllowedOrBattleBusy_80A7C58(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
-typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_IsCutsceneScriptNonNull(void) {
+    u32 result = cutscene_script_position();
+    return result == 0;
 }
 
 typedef struct { u32 busy_value; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result_battle_isInputAllowedOrBattleBusy_80A7C58;
@@ -7317,10 +7308,10 @@ enum {
  * Returns 1 as soon as any check says the game is busy, else 0. */
 static u32 battle_input_blocked(void) {
     /* The chatbox input lock flag is up. */
-    if (!call_chatbox_mask_eFlags2009F38_battle_isInputAllowedOrBattleBusy_80A7C58(CHATBOX_INPUT_LOCK_FLAG).z)
+    if (!call_chatbox_mask_eFlags2009F38_battle_isInputAllowedOrBattleBusy_80A7C58(CHATBOX_INPUT_LOCK_FLAG))
         return 1;
     /* A cutscene script is running. */
-    if (!call_IsCutsceneScriptNonNull().z)
+    if (!call_IsCutsceneScriptNonNull())
         return 1;
     /* The player is busy or a cutscene is active. */
     if (!call_owPlayer_isBusyOrCutsceneActive_809E462_battle_isInputAllowedOrBattleBusy_80A7C58().z)
@@ -7517,19 +7508,18 @@ Next owMapObject_updateBeastSpEncounter_80A7CEA(void) {
 
 /* ── owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE call_chatbox_mask_eFlags2009F38_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
-typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE call_IsCutsceneScriptNonNull_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_IsCutsceneScriptNonNull_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(void) {
+    u32 result = cutscene_script_position();
+    return result == 0;
 }
 
 typedef struct { bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
@@ -7562,11 +7552,10 @@ static inline void call_StartCutscene_owMapObject_checkBoundsAndStartBeastSpEnco
     GUEST_CALL(StartCutscene);
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_getShiftedEnemyTableByte_81420B0_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
-/* register form: generated wrapper: battle_getShiftedEnemyTableByte_81420B0 has no typed C interface yet */
-static inline call_battle_getShiftedEnemyTableByte_81420B0_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE call_battle_getShiftedEnemyTableByte_81420B0_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(void) {
-    GUEST_CALL(battle_getShiftedEnemyTableByte_81420B0);
-    return (call_battle_getShiftedEnemyTableByte_81420B0_result_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE){ R0, R4, R5, R6, R7 };
+u32 get_shifted_enemy_table_byte(void);
+/* generated wrapper: battle_getShiftedEnemyTableByte_81420B0 calls its typed function get_shifted_enemy_table_byte directly (C values, no guest registers) */
+static inline u32 call_battle_getShiftedEnemyTableByte_81420B0_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(void) {
+    return get_shifted_enemy_table_byte();
 }
 
 static u32 check_bounds_and_start_beast_sp_encounter(u32 mapObject) {
@@ -7591,8 +7580,8 @@ static u32 check_bounds_and_start_beast_sp_encounter(u32 mapObject) {
         return mapObject;
 
     /* Wait until the player is free to start the encounter. */
-    if (!call_chatbox_mask_eFlags2009F38_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(0x80).z ||
-        !call_IsCutsceneScriptNonNull_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE().z ||
+    if (!call_chatbox_mask_eFlags2009F38_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(0x80) ||
+        !call_IsCutsceneScriptNonNull_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE() ||
         !call_owPlayer_isBusyOrCutsceneActive_809E462_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE().z ||
         call_IsScreenFadeActive().z)
         return mapObject;
@@ -7603,7 +7592,7 @@ static u32 check_bounds_and_start_beast_sp_encounter(u32 mapObject) {
     u32 playerZ = player->Z;
     if (LD32(mapObject + 0x14) == playerZ) {
         call_StartCutscene_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(A_owBeastSpEncounterCutscene_8089E44, mapObject);
-    } else if (call_battle_getShiftedEnemyTableByte_81420B0_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE().r0 == playerZ) {
+    } else if (call_battle_getShiftedEnemyTableByte_81420B0_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE() == playerZ) {
         call_StartCutscene_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(A_owBeastSpEncounterCutsceneTwo_8089FD8, mapObject);
     }
 
@@ -8758,11 +8747,11 @@ static inline call_TestEventFlagFromImmediate_result_npc_updateGuarded call_Test
     return (call_TestEventFlagFromImmediate_result_npc_updateGuarded){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result_npc_updateGuarded;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result_npc_updateGuarded call_IsCutsceneScriptNonNull_npc_updateGuarded(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result_npc_updateGuarded){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 cutscene_script_position(void);
+/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
+static inline bool call_IsCutsceneScriptNonNull_npc_updateGuarded(void) {
+    u32 result = cutscene_script_position();
+    return result == 0;
 }
 
 typedef struct { u32 r1; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result_npc_updateGuarded;
@@ -8772,12 +8761,11 @@ static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result_npc_updateGuar
     return (call_owPlayer_isBusyOrCutsceneActive_809E462_result_npc_updateGuarded){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_npc_updateGuarded;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_npc_updateGuarded call_chatbox_mask_eFlags2009F38_npc_updateGuarded(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_npc_updateGuarded){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_npc_updateGuarded(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { bool z, n; } call_TestPETMenuDataFlag_result;
@@ -8788,12 +8776,11 @@ static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 r0) {
     return (call_TestPETMenuDataFlag_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { bool z, n; } call_obj_decrementFixedCounterBy4_80A856C_result;
-/* register form: generated wrapper: obj_decrementFixedCounterBy4_80A856C has no typed C interface yet */
-static inline call_obj_decrementFixedCounterBy4_80A856C_result call_obj_decrementFixedCounterBy4_80A856C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(obj_decrementFixedCounterBy4_80A856C);
-    return (call_obj_decrementFixedCounterBy4_80A856C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 sub_80A856C_decrement(u32 obj);
+/* generated wrapper: obj_decrementFixedCounterBy4_80A856C calls its typed function sub_80A856C_decrement directly (C values, no guest registers) */
+static inline bool call_obj_decrementFixedCounterBy4_80A856C(u32 obj) {
+    u32 result = sub_80A856C_decrement(obj);
+    return result == 0;
 }
 
 typedef struct { u32 r5, r6; } call_npc_stepTowardTargetPos_result;
@@ -8841,11 +8828,11 @@ typedef struct {
 
 /* True when no cutscene, player action, chat box, or PET menu blocks the NPC. */
 static bool npc_gates_open(void) {
-    if (!call_IsCutsceneScriptNonNull_npc_updateGuarded().z)
+    if (!call_IsCutsceneScriptNonNull_npc_updateGuarded())
         return false;
     if (!call_owPlayer_isBusyOrCutsceneActive_809E462_npc_updateGuarded().z)
         return false;
-    if (!call_chatbox_mask_eFlags2009F38_npc_updateGuarded(0x80).z)
+    if (!call_chatbox_mask_eFlags2009F38_npc_updateGuarded(0x80))
         return false;
     if (!call_TestEventFlagFromImmediate_npc_updateGuarded(0x09, 0xD4).z)   /* movflag EVENT_9D4 */
         return false;
@@ -8860,7 +8847,7 @@ static bool npc_counter_allows_step(u32 r5) {
     u8 counter = LD8(r5 + 9);
     if (counter != 0)
         return true;
-    if (!call_obj_decrementFixedCounterBy4_80A856C(r5).z)
+    if (!call_obj_decrementFixedCounterBy4_80A856C(r5))
         return false;
     ST8(r5 + 9, counter + 1);
     return true;
@@ -9147,7 +9134,7 @@ Next sprite_setAnimFromArgs(void) {
 /* Decrement the 32-bit counter at [r5+0x14] by 4<<16, store the raw result back,
  * and return the value clamped at 0 so N/Z reflect the clamped counter
  * (r0 itself is a clobber; only the flags are observed by callers). */
-static u32 sub_80A856C_decrement(u32 obj) {
+u32 sub_80A856C_decrement(u32 obj) {
     u32 counter_addr = obj + 0x14;
     s32 counter = LD32(counter_addr);
 
@@ -9512,18 +9499,16 @@ Next battle_beastSP_updateOrInit_80A86A0(void) {
 
 /* ── beastSP_initOrUpdate_80A86B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; } call_battleObject_scenarioEffectStateAddr_81421D8_result;
-/* register form: generated wrapper: battleObject_scenarioEffectStateAddr_81421D8 has no typed C interface yet */
-static inline call_battleObject_scenarioEffectStateAddr_81421D8_result call_battleObject_scenarioEffectStateAddr_81421D8(void) {
-    GUEST_CALL(battleObject_scenarioEffectStateAddr_81421D8);
-    return (call_battleObject_scenarioEffectStateAddr_81421D8_result){ R0, R4, R5 };
+u32 scenario_effect_state_addr(void);
+/* generated wrapper: battleObject_scenarioEffectStateAddr_81421D8 calls its typed function scenario_effect_state_addr directly (C values, no guest registers) */
+static inline u32 call_battleObject_scenarioEffectStateAddr_81421D8(void) {
+    return scenario_effect_state_addr();
 }
 
-typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result;
-/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 has no typed C interface yet */
-static inline call_battle_getScenarioEffectStateField_81421D0_result call_battle_getScenarioEffectStateField_81421D0(void) {
-    GUEST_CALL(battle_getScenarioEffectStateField_81421D0);
-    return (call_battle_getScenarioEffectStateField_81421D0_result){ R0, R4, R5, R6 };
+u32 read_scenario_effect_state_byte(void);
+/* generated wrapper: battle_getScenarioEffectStateField_81421D0 calls its typed function read_scenario_effect_state_byte directly (C values, no guest registers) */
+static inline u32 call_battle_getScenarioEffectStateField_81421D0(void) {
+    return read_scenario_effect_state_byte();
 }
 
 typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_battle_checkScenarioEffectActive_8142190_result;
@@ -9596,12 +9581,12 @@ static inline void call_sprite_setPalette_beastSP_initOrUpdate_80A86B4(u32 r0, u
 static void beastSP_initOrUpdate(u32 beast, u32 soundParam) {
     u32 phase = 1;
 
-    u32 stateBase = call_battleObject_scenarioEffectStateAddr_81421D8().r0;
+    u32 stateBase = call_battleObject_scenarioEffectStateAddr_81421D8();
     u32 slotOffset = LD8(beast + 4) << 2;
     u32 stateValue = LD32(stateBase + slotOffset);
 
     if (stateValue != 0) {
-        u32 effectField = call_battle_getScenarioEffectStateField_81421D0().r0;
+        u32 effectField = call_battle_getScenarioEffectStateField_81421D0();
         if (!call_battle_checkScenarioEffectActive_8142190(effectField).z) {
             phase = 3;
             /* First activation only: beast state 0 and flag not yet set */
@@ -11762,10 +11747,10 @@ Next owMapObject_weatherTornado_active_80A8F08(void) {
 
 /* ── owMapObject_weatherTornado_moveOrPause_80A8F48 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: owMapObject_weatherTornado_step_80A9038 has no typed C interface yet */
-static inline void call_owMapObject_weatherTornado_step_80A9038_owMapObject_weatherTornado_moveOrPause_80A8F48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_weatherTornado_step_80A9038);
+void step_tornado_position(u32 obj);
+/* generated wrapper: owMapObject_weatherTornado_step_80A9038 calls its typed function step_tornado_position directly (C values, no guest registers) */
+static inline void call_owMapObject_weatherTornado_step_80A9038_owMapObject_weatherTornado_moveOrPause_80A8F48(u32 obj) {
+    step_tornado_position(obj);
 }
 
 typedef struct { u32 r5, r6, r8, r9, r10, r11, r12; bool z, n; } call_owMapObject_weatherTornado_isBlocked_80A90CC_result_owMapObject_weatherTornado_moveOrPause_80A8F48;
@@ -11792,12 +11777,11 @@ static inline void call_owMapObject_weatherTornado_pickDirection_80A9004(u32 r5,
     GUEST_CALL(owMapObject_weatherTornado_pickDirection_80A9004);
 }
 
-typedef struct { bool z, n; } call_owMapObject_weatherTornado_isPauseDue_80A9150_result;
-/* register form: generated wrapper: owMapObject_weatherTornado_isPauseDue_80A9150 has no typed C interface yet */
-static inline call_owMapObject_weatherTornado_isPauseDue_80A9150_result call_owMapObject_weatherTornado_isPauseDue_80A9150(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_weatherTornado_isPauseDue_80A9150);
-    return (call_owMapObject_weatherTornado_isPauseDue_80A9150_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 tornado_pause_due(u32 obj);
+/* generated wrapper: owMapObject_weatherTornado_isPauseDue_80A9150 calls its typed function tornado_pause_due directly (C values, no guest registers) */
+static inline bool call_owMapObject_weatherTornado_isPauseDue_80A9150(u32 obj) {
+    u32 result = tornado_pause_due(obj);
+    return result == 0;
 }
 
 /* Field offsets within the weather-tornado map object */
@@ -11852,9 +11836,9 @@ void tornado_move_or_pause(u32 r5, u32 r6, u32 r10) {
     /* Timer expired – pick a fresh direction and decide whether to pause. */
     ST8(r5 + TORNADO_MOVE_TIMER, LD8(r5 + TORNADO_MOVE_INIT));
     call_owMapObject_weatherTornado_pickDirection_80A9004(r5, r6);
-    call_owMapObject_weatherTornado_isPauseDue_80A9150_result pause =
+    bool pause =
         call_owMapObject_weatherTornado_isPauseDue_80A9150(r5);
-    if (pause.z)
+    if (pause)
         return;                           /* keep moving immediately */
 
     /* Start the inter-move pause: enter phase 1, load countdown, tick once. */
@@ -12089,7 +12073,7 @@ Next owMapObject_weatherTornado_pickDirection_80A9004(void) {
  *   4=up-left(diag)  5=right  6=up-right(diag,else)  7=down
  * Modes 0–1,3–5,7 use the primary step size; 2 and default
  * use the alternate diagonal step size at +0x30. */
-static void step_tornado_position(u32 obj) {
+void step_tornado_position(u32 obj) {
     u32 step     = LD32(obj + oTornado_Step);
     u8  mode     = LD8(obj + oTornado_Mode);
     u32 x        = LD32(obj + oTornado_PosX);
@@ -12323,7 +12307,7 @@ Next owMapObject_weatherTornado_repickDirection_80A90E4(void) {
  * threshold stored at +7, the timer is reset to 0 and the caller is told to
  * pause. Returns 1 when the pause fires, 0 otherwise; flags reflect the result
  * (the original's `tst r0, r0`). */
-static u32 tornado_pause_due(u32 obj) {
+u32 tornado_pause_due(u32 obj) {
     u8 timer = LD8(obj + 0x28);
     u8 threshold = LD8(obj + 7);
 
@@ -14687,7 +14671,7 @@ Next ow_initSpriteObject(void) {
 
 /* ── ow_spriteObjectUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result;
+typedef struct { u32 status, detail, passed_on, leftover; bool z, n, c, v; } call_sprite_update_result;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result call_sprite_update(u32 r5) {
     R5 = r5;
@@ -14697,21 +14681,21 @@ static inline call_sprite_update_result call_sprite_update(u32 r5) {
 
 /* ow_spriteObjectUpdate — per-frame update for one overworld sprite object.
  *
- * r5 points at the object; the byte at object+9 selects which state handler
- * to run, looked up in the jump table at off_80A9DA4 (object_timerStateTick,
- * beastsp_updateMotion, object_tick8SetState, e_decelRiseUpdate, cutscene_setStateActive_80A9EB6). After the state
- * handler returns, sprite_update advances the object's animation frame.
+ * The object's current action byte selects which state handler to run, looked
+ * up in the jump table at off_80A9DA4 (object_timerStateTick,
+ * beastsp_updateMotion, object_tick8SetState, e_decelRiseUpdate,
+ * cutscene_setStateActive_80A9EB6). After the state handler returns,
+ * sprite_update advances the object's animation frame.
  *
- * The state handlers run on the live guest registers: whatever they leave in
- * r8-r12 is part of this routine's contract. r8 itself is saved and restored
- * around the dispatch (the original's push {r4}/pop {r4}/mov r8,r4 pair).
+ * The state handlers run on the live guest state: whatever they leave in the
+ * high registers is part of this routine's contract.
  */
 
 /* register form: the handler is reached through a jump table and its r8-r12
  * side effects must pass straight through to this routine's callers, so the
  * dispatch has to run on the live guest register file rather than through a
  * typed wrapper. */
-static u32 run_object_state_handler(u32 handler, u32 state, u32 r2, u32 r5) {
+u32 run_object_state_handler(u32 handler, u32 state, u32 r2, u32 r5) {
     u32 saved_r8 = R8;      /* the original preserves r8 across the dispatch */
     R0 = handler;           /* handlers are entered with r0 = handler address */
     R1 = state;             /* r1 = the state byte that selected the handler */
@@ -14722,18 +14706,19 @@ static u32 run_object_state_handler(u32 handler, u32 state, u32 r2, u32 r5) {
     return R0;
 }
 
-static call_sprite_update_result sprite_object_update(u32 r2, u32 r5) {
-    u32 state = LD8(r5 + 9);
-    u32 handler = off_80A9DA4[state / sizeof(*off_80A9DA4)];   /* jump table indexed by the state byte */
+/* Run the object's current state handler, then advance its sprite animation. */
+static call_sprite_update_result sprite_object_update(OverworldNPCObject *object, u32 object_addr, u32 handler_arg) {
+    u32 action = object->CurAction;
+    u32 handler = off_80A9DA4[action / sizeof(*off_80A9DA4)];   /* the action byte is a byte offset into the jump table */
 
-    run_object_state_handler(handler, state, r2, r5);
-    return call_sprite_update(r5);
+    run_object_state_handler(handler, action, handler_arg, object_addr);
+    return call_sprite_update(object_addr);
 }
 
 Next ow_spriteObjectUpdate(void) {
-    call_sprite_update_result res = sprite_object_update(R2, R5);
-    R2 = res.r2;
-    R3 = res.r3;
+    call_sprite_update_result res = sprite_object_update(G(OverworldNPCObject, R5), R5, R2);
+    R2 = res.passed_on;
+    R3 = res.leftover;
     RETURN_TO_CALLER();
 }
 
