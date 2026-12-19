@@ -6130,8 +6130,7 @@ static u32 queue_oam_keeping_row(u32 attr01, u32 attr2, u32 layer, u32 position,
  * original leaves in r1. If the sprite is queued, *leftover_r1 is not written, so r1 stays
  * as the queueing routine left it. */
 static u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
-                                    u32 extra_attr, u32 toolkit_addr, u32 *leftover_r1) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                    u32 extra_attr, Toolkit *toolkit, u32 *leftover_r1) {
     u32 palette = packed >> 16;
     u32 layer = (packed & 0xFFFF) >> 8;
     u32 position = packed & 0xFF;
@@ -6170,7 +6169,7 @@ static u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
 /* battleObject_queueOamFromTableRow_811FAF4(r0 = coords, r1 = packed attributes, r2 = row,
  * r3 = tile table, r4 = extra attributes) -> r0 = next row */
 Next battleObject_queueOamFromTableRow_811FAF4(void) {
-    R0 = queue_oam_from_table_row(R0, R1, R2, R3, R4, R10, &R1);
+    R0 = queue_oam_from_table_row(R0, R1, R2, R3, R4, G(Toolkit, R10), &R1);
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }

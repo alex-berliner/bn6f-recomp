@@ -742,9 +742,9 @@ Next SetCameraXYZ(void) {
 /* ── camera_initShakeEffect_80302a8 ── */
 /* Start a camera shake: the camera is reached through the toolkit.
  * Stores the shake magnitude and duration into the camera struct.
- * Returns the camera pointer. */
+ * Returns the camera's address. */
 static u32 camera_initShakeEffect(u16 magnitude, u16 duration) {
-    Camera *camera = G(Camera, eToolkit.CameraPtr);
+    Camera *camera = eToolkit.CameraPtr;
     camera->ShakeMagnitude = magnitude;
     camera->ShakeDuration = duration;
     return (uintptr_t)camera;

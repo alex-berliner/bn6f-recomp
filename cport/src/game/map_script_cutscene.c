@@ -3294,19 +3294,18 @@ Next CutsceneCameraCmd_write_camera_field_03_14(void) {
 
 /* ── ReadCutsceneCameraScriptHalfword ── */
 /* Read a little-endian halfword from a cutscene camera script.
- * The script is at `script_base`, and `offset` is the byte position in it.
- * Returns the 16-bit value (low byte first) as a u32. */
-static u32 read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(u32 script_base, u32 offset) {
-    u32 addr = script_base + offset;
-    u32 low_byte = LD8(addr);
-    u32 high_byte = LD8(addr + 1);
+ * `bytes` points at the current position in the script; it need not be
+ * halfword-aligned, so the two bytes are read separately (low byte first). */
+static u32 read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(const u8 *bytes) {
+    u32 low_byte = bytes[0];
+    u32 high_byte = bytes[1];
     return (high_byte << 8) | low_byte;
 }
 
 /* ReadCutsceneCameraScriptHalfword(r0 = offset, r1 = script base) -> r0
  * r1, r2 and r3 are preserved; the flags are clobbered and not returned. */
 Next ReadCutsceneCameraScriptHalfword(void) {
-    R0 = read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(R1, R0);
+    R0 = read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(G(u8, R1 + R0));
     RETURN_TO_CALLER();
 }
 

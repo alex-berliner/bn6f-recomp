@@ -2189,7 +2189,7 @@ static void update_hp_meters(void) {
         } else if (displayedHP != actualHP) {
             /* Select the increasing or decreasing HP routine. */
             u32 offset = displayedHP < actualHP ? 0 : 4;
-            u32 adjustment = LD32(A_off_801C33C + offset);
+            u32 adjustment = off_801C33C[offset / sizeof(*off_801C33C)];
             displayedHP = call_hp_adjustment(adjustment, displayedHP,
                                               actualHP, meter, remaining);
             ST32(meter + 0x10, HP_METER_RESET);
@@ -5100,8 +5100,7 @@ typedef struct {
     u32 r4;   /* entry r4, restored by the original's pop */
 } ArmRegisterResult;
 
-static ArmRegisterResult register_custom_arm(u32 battleObject_addr, u32 entryR4) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static ArmRegisterResult register_custom_arm(BattleObject *battleObject, u32 entryR4) {
     ArmRegisterResult result;
     u32 invert;
     u32 index;
@@ -5115,7 +5114,7 @@ static ArmRegisterResult register_custom_arm(u32 battleObject_addr, u32 entryR4)
     for (index = 0; index < ARM_SLOT_COUNT; index++) {
         slot = A_dword_20352E0 + index * ARM_SLOT_SIZE;
         if (LD8(slot + ARM_SLOT_ACTIVE) != 0 &&
-            LD32(slot + ARM_SLOT_OBJECT) == battleObject_addr) {
+            LD32(slot + ARM_SLOT_OBJECT) == (u32)(uintptr_t)battleObject) {
             result.r3 = ARM_SLOT_COUNT - index;
             return result;
         }
@@ -5132,7 +5131,7 @@ static ArmRegisterResult register_custom_arm(u32 battleObject_addr, u32 entryR4)
                 battleObject->DirectionFlip);
             ST8(slot + ARM_SLOT_POS, arm.r0);
             ST8(slot + ARM_SLOT_OFFSET, 0u - arm.r1 - 8u);
-            ST32(slot + ARM_SLOT_OBJECT, battleObject_addr);
+            ST32(slot + ARM_SLOT_OBJECT, (u32)(uintptr_t)battleObject);
             ST8(slot + ARM_SLOT_ACTIVE, 1);
             result.r3 = arm.r3;
             return result;
@@ -5145,7 +5144,7 @@ static ArmRegisterResult register_custom_arm(u32 battleObject_addr, u32 entryR4)
 }
 
 Next battleObject_registerCustomArm_801DB84(void) {
-    ArmRegisterResult out = register_custom_arm(R5, R4);
+    ArmRegisterResult out = register_custom_arm(G(BattleObject, R5), R4);
     R3 = out.r3;
     R4 = out.r4;
     RETURN_TO_CALLER();

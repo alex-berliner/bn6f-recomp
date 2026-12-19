@@ -314,8 +314,7 @@ static void call_state_handler(u32 handler, u32 script_id, u32 ai_data) {
 
 /* Run the handler for the object's current AI script:
  * object_initType41State or sub_810D168. The script ID is a byte offset into the table. */
-static void run_ai_script_state(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void run_ai_script_state(BattleObject *object) {
     u32 ai_data = object->AIDataPtr;
     u32 script_id = LD8(ai_data + AI_STATE_OFFSET + oAIState_ScriptId);
     u32 handler = LD32(A_aiScriptStateHandlerTable_810D148 + script_id);
@@ -325,7 +324,7 @@ static void run_ai_script_state(u32 object_addr) {
 
 /* battleObject_runAiScriptStateHandler_810D130(r5 = battle object); r3, r5 and r10 pass through to the handler */
 Next battleObject_runAiScriptStateHandler_810D130(void) {
-    run_ai_script_state(R5);
+    run_ai_script_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -2014,22 +2014,23 @@ Next battle_refreshSpawnSlot_8123D98(void) {
 }
 
 /* ── battle_isObjectSlotFlag20Set_8123E08 ── */
-/* battle_isObjectSlotFlag20Set_8123E08: returns 1 if bit 0x20 of the byte at
- * unk_20018EC[object->slot] is set, else 0. The slot index is stored
- * at the object's +0xC field (named DirectionAngle in the struct). */
-static u32 object_slot_flag_set(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 slot = object->DirectionAngle; /* slot index stored at +0xC */
+/* Status flag in the per-slot status byte (unk_20018EC) that marks the slot as flagged. */
+#define SLOT_STATUS_FLAG_20 0x20
+
+/* Returns 1 if the status flag is set for the object's slot, else 0.
+ * The slot index is stored in the object's DirectionAngle field. */
+static u32 object_slot_flag_set(BattleObject *object) {
+    u32 slot = object->DirectionAngle;
     u8 slot_flags = unk_20018EC[slot];
 
-    if (slot_flags & 0x20)
+    if (slot_flags & SLOT_STATUS_FLAG_20)
         return 1;
     return 0;
 }
 
-/* battle_isObjectSlotFlag20Set_8123E08(r5 = object) -> r0 = r2 = 0 or 1 */
+/* battle_isObjectSlotFlag20Set_8123E08(object) -> result in both the return and the second output */
 Next battle_isObjectSlotFlag20Set_8123E08(void) {
-    u32 flag = object_slot_flag_set(R5);
+    u32 flag = object_slot_flag_set(G(BattleObject, R5));
     R0 = flag;
     R2 = flag;
     RETURN_TO_CALLER();

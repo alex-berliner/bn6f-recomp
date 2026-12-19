@@ -2133,20 +2133,27 @@ Next ow_computeCircleWindowSpan_8006B3A(void) {
 }
 
 /* ── win_buildDiagonalEdgeTable ── */
+/* high half of the first window word: the vertical bounds */
+#define EDGE_VERTICAL_BOUNDS 0xFFFF0000
+/* second window word of every entry: the other window's bounds */
+#define OTHER_WINDOW_BOUNDS 0xFFFFFF00
+/* subtracting this moves the left and right bounds one pixel left */
+#define BOTH_BOUNDS_ONE_PIXEL 0x101
+
 /* Fill a window edge table backwards from its end, two words at a time, so that the
  * window edge forms a diagonal: each step the left/right bounds both drop by one pixel.
  * `size` is the table size in bytes and `edge` the left bound of the last entry.
  * Returns the final (negative) byte offset, from which the exit flags follow. */
-static s32 build_diagonal_edge_table(u32 table, u32 size, u32 edge) {
-    u32 bounds = (edge << 8) | (edge + 1) | 0xFFFF0000;  /* left << 8 | right */
-    u32 offset = size - 4;
+static s32 build_diagonal_edge_table(u32 *table, u32 size, u32 edge) {
+    u32 bounds = (edge << 8) | (edge + 1) | EDGE_VERTICAL_BOUNDS;  /* left << 8 | right */
+    u32 offset = size - sizeof(u32);  /* in bytes; the sign ends the loop */
 
     do {
-        ST32(table + offset, bounds);
-        offset -= 4;
-        ST32(table + offset, 0xFFFFFF00);
-        bounds -= 0x101;                                  /* move both bounds left */
-        offset -= 4;
+        table[(s32)offset >> 2] = bounds;
+        offset -= sizeof(u32);
+        table[(s32)offset >> 2] = OTHER_WINDOW_BOUNDS;
+        bounds -= BOTH_BOUNDS_ONE_PIXEL;
+        offset -= sizeof(u32);
     } while ((s32)offset >= 0);
 
     return (s32)offset;
@@ -2154,7 +2161,7 @@ static s32 build_diagonal_edge_table(u32 table, u32 size, u32 edge) {
 
 /* win_buildDiagonalEdgeTable(r0 = table, r1 = size in bytes, r2 = edge) -> v */
 Next win_buildDiagonalEdgeTable(void) {
-    s32 end = build_diagonal_edge_table(R0, R1, R2);
+    s32 end = build_diagonal_edge_table(G(u32, R0), R1, R2);
     SET_FLAGS_CMP((u32)end + 4, 4);   /* the loop's last `sub r1, #4` */
     RETURN_TO_CALLER();
 }

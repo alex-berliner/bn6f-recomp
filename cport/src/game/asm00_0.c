@@ -678,22 +678,22 @@ Next ZeroFillByEightWords(void) {
 
 /* ── CopyBytes ── */
 /* Copy `count` bytes from src to dst, walking from the last byte down to the first,
- * as the original loop does. Returns the last byte copied (the one at src[0]).
- * With count == 0 the original wraps around and copies 2^32 times, and so does this loop. */
-static u8 copy_bytes_backward(u32 src, u32 dst, u32 count) {
+ * so dst may overlap src from above. Returns the last byte copied (the one at src[0]).
+ * A count of 0 is not guarded: the index wraps around, as in the original loop. */
+static u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count) {
     u8 last = 0;
     u32 index = count;
     do {
         index--;
-        last = LD8(src + index);
-        ST8(dst + index, last);
+        last = src[index];
+        dst[index] = last;
     } while (index != 0);
     return last;
 }
 
 /* CopyBytes(r0 = src, r1 = dst, r2 = count) -> r2 = 0, r3 = last byte copied */
 Next CopyBytes(void) {
-    R3 = copy_bytes_backward(R0, R1, R2);
+    R3 = copy_bytes_backward(G(u8, R0), G(u8, R1), R2);
     R2 = 0;
     /* The final SUBS r2, #1 goes 1 -> 0: Z=1, N=0, C=1 (no borrow), V=0, which is CMP 1, 1. */
     SET_FLAGS_CMP(1, 1);
@@ -2004,8 +2004,9 @@ typedef struct {
 /* Reads the equipped navi from the game state, which the toolkit points to. */
 static CurPETNaviInfo read_cur_pet_navi(void) {
     CurPETNaviInfo info;
-    info.game_state = (uintptr_t)eToolkit.GameStatePtr;
-    info.navi = LD8(info.game_state + oGameState_CurPETNavi);
+    GameState *state = eToolkit.GameStatePtr;
+    info.navi = state->CurPETNavi;
+    info.game_state = (uintptr_t)state;
     return info;
 }
 

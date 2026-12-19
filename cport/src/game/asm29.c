@@ -4426,19 +4426,18 @@ Next sprite_setAnimPtrFromId(void) {
 }
 
 /* ── addToWordAt_80A6E70 ── */
-/* Read the 32-bit word at [r5 + r6], add r0 to it, and store the sum back.
- * Returns the old value (the original leaves it in r1); the C and V flags
- * come from the ADDS. */
-static u32 add_to_word(u32 base, u32 offset, u32 addend) {
-    u32 old = LD32(base + offset);
-    ST32(base + offset, old + addend);
+/* Add an amount to a word-sized value in place.
+ * Returns the value it held before the addition. */
+static u32 add_to_word(u32 *word, u32 addend) {
+    u32 old = *word;
+    *word = old + addend;
     return old;
 }
 
 /* addToWordAt_80A6E70(r0 = addend, r5 = base, r6 = offset) -> r1 = old value, flags C/V */
 Next addToWordAt_80A6E70(void) {
     u32 addend = R0;
-    u32 old = add_to_word(R5, R6, addend);
+    u32 old = add_to_word(G(u32, R5 + R6), addend);
     R1 = old;
     SET_FLAGS_ADD(addend, old);
     RETURN_TO_CALLER();

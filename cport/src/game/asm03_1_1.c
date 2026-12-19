@@ -4617,8 +4617,8 @@ Next net_isLinkConnected_803EA2C(void) {
 }
 
 /* ── eStruct200BC30_getJumpOffset00 ── */
-/* eStruct200BC30_getJumpOffset00: reads the byte at eStruct200BC30 (the jump-offset table base).
- * Returns the byte and the table address; the original leaves both in r0 and r1. */
+/* eStruct200BC30_getJumpOffset00: reads the first byte of the jump-offset record at eStruct200BC30.
+ * Returns the byte and the record's address; the original leaves both in r0 and r1. */
 typedef struct {
     u32 offset_byte;
     u32 table_base;
@@ -4627,7 +4627,7 @@ typedef struct {
 static JumpOffsetResult read_jump_offset00(void) {
     JumpOffsetResult result;
     result.table_base = A_eStruct200BC30;
-    result.offset_byte = LD8(result.table_base);
+    result.offset_byte = eStruct200BC30.unk_00;
     return result;
 }
 

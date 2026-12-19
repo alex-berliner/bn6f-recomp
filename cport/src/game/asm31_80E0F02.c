@@ -4159,18 +4159,17 @@ static inline call_object_removePanelReserve_result_sub_80E2528 call_object_remo
 /* Reserve the related object's panel and spawn a linked type 30 object on it (first call only).
  * Once the byte at Param2 is zero, drop the reservation and move the object to action 0xC.
  * Returns Param2 if the object is still waiting, otherwise 0. */
-static u32 hold_panel_until_released(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 hold_panel_until_released(BattleObject *object) {
     if (object->PhaseInitialized == 0) {
         u32 target = object->RelatedObject1Ptr;
         call_object_reservePanel_result_sub_80E2528 reserved = call_object_reservePanel_sub_80E2528(
-            G(BattleObject, target)->PanelX, G(BattleObject, target)->PanelY, object_addr);
+            G(BattleObject, target)->PanelX, G(BattleObject, target)->PanelY, (u32)(uintptr_t)object);
 
         /* Param2 is the "still holding the panel" flag; the spawned object gets its address. */
-        u32 holdFlagAddr = object_addr + oBattleObject_Param2;
+        u32 holdFlagAddr = (u32)(uintptr_t)object + oBattleObject_Param2;
         ST8(holdFlagAddr, 1);
         call_battle_spawnType30Linked(reserved.r1, reserved.r2, holdFlagAddr,
-                                      object->Param1, object_addr);
+                                      object->Param1, (u32)(uintptr_t)object);
 
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
@@ -4181,7 +4180,7 @@ static u32 hold_panel_until_released(u32 object_addr) {
 
     u32 target = object->RelatedObject1Ptr;
     call_object_removePanelReserve_sub_80E2528(
-        G(BattleObject, target)->PanelX, G(BattleObject, target)->PanelY, object_addr);
+        G(BattleObject, target)->PanelX, G(BattleObject, target)->PanelY, (u32)(uintptr_t)object);
 
     object->CurAction = CUR_ACTION_WAIT_TIMER;
     object->CurPhaseAndPhaseInitialized = 0;
@@ -4192,7 +4191,7 @@ static u32 hold_panel_until_released(u32 object_addr) {
  * r1-r3, r6, r7, C and V are whatever the callees left; r4 is preserved. */
 Next battleObject_reserveAndReleasePanel_80E2528(void) {
     u32 savedR4 = R4;
-    R0 = hold_panel_until_released(R5);
+    R0 = hold_panel_until_released(G(BattleObject, R5));
     R4 = savedR4;   /* the spawn call takes Param1 in r4 */
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -7962,8 +7961,7 @@ static void call_objectPhaseHandler(u32 handler, u32 object, u32 action) { /* re
 /* Syncs the object's "flag2" bit from its related object, then either runs the
  * current action's phase handler or marks the object for destruction when its
  * related object is no longer in the matching action. */
-static void run_object_flag_state_machine(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void run_object_flag_state_machine(BattleObject *object) {
     u8 param1 = object->Param1;
     BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
 
@@ -7992,12 +7990,12 @@ static void run_object_flag_state_machine(u32 object_addr) {
         u32 handlerTable = A_off_80E38B4;
         u8 curAction = object->CurAction;
         u32 handler = LD32(handlerTable + curAction);
-        call_objectPhaseHandler(handler, object_addr, curAction);
+        call_objectPhaseHandler(handler, (u32)(uintptr_t)object, curAction);
     }
 }
 
 Next battleObject_runObjectFlagStateMachine_80E386A(void) {
-    run_object_flag_state_machine(R5);
+    run_object_flag_state_machine(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8431,18 +8429,16 @@ static void invoke_action_handler(u32 handler, u32 curAction) {
 
 /* The action may run if the object has Param3 == 1, or if its related object
  * is in action 0xB. */
-static bool beast_action_gate_open(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static bool beast_action_gate_open(BattleObject *obj) {
     if (obj->Param3 == 1)
         return true;
     BattleObject *relatedObj = G(BattleObject, obj->RelatedObject1Ptr);
     return relatedObj->CurAction == CUR_ACTION_FOLLOW_OWNER;
 }
 
-static void runBeastSpActionHandler(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void runBeastSpActionHandler(BattleObject *obj) {
     /* Destroy the object if the battle is over or the gate is closed. */
-    if (call_battle_isBattleOver_battleObject_runBeastSpActionHandler_80E3A32().r0 != 0 || !beast_action_gate_open(obj_addr)) {
+    if (call_battle_isBattleOver_battleObject_runBeastSpActionHandler_80E3A32().r0 != 0 || !beast_action_gate_open(obj)) {
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         return;
     }
@@ -8458,7 +8454,7 @@ static void runBeastSpActionHandler(u32 obj_addr) {
 }
 
 Next battleObject_runBeastSpActionHandler_80E3A32(void) {
-    runBeastSpActionHandler(R5);
+    runBeastSpActionHandler(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -20927,8 +20923,7 @@ static inline call_battleObject_spawnChildOnPanel_80BCCDC_result call_battleObje
  * on the object's panel and mark the phase initialized. Then, if Param2 is zero,
  * move the object to action 0xC and clear its phase.
  * Returns Param2, which the original leaves in r0. */
-static u32 battle_object_run_init_phase_or_advance(u32 battleObject_addr, u32 r4Value) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static u32 battle_object_run_init_phase_or_advance(BattleObject *battleObject, u32 r4Value) {
     if (battleObject->PhaseInitialized == 0) {
         u32 panelX = battleObject->PanelX;
         u32 panelY = battleObject->PanelY;
@@ -20940,7 +20935,7 @@ static u32 battle_object_run_init_phase_or_advance(u32 battleObject_addr, u32 r4
         /* The child's r7 argument is this object's address plus 5. */
         call_battleObject_spawnChildOnPanel_80BCCDC(
             panelX, panelY, element, z16Save,
-            r4Value, (u32)(uintptr_t)relatedObject, damageDisabler + z16Save, battleObject_addr + 5);
+            r4Value, (u32)(uintptr_t)relatedObject, damageDisabler + z16Save, (u32)(uintptr_t)battleObject + 5);
 
         battleObject->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
@@ -20960,7 +20955,7 @@ Next battleObject_runInitPhaseOrAdvance(void) {
      * and the original pops them back before returning. */
     u32 battleObject = R5, entryR6 = R6, entryR7 = R7;
 
-    R0 = battle_object_run_init_phase_or_advance(battleObject, R4);
+    R0 = battle_object_run_init_phase_or_advance(G(BattleObject, battleObject), R4);
 
     R5 = battleObject;
     R6 = entryR6;

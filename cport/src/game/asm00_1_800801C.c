@@ -3257,10 +3257,10 @@ Next battleObject_mergeHitPointPairs_8009704(void) {
 }
 
 /* ── battleObject_mergeHitPoints_8009720 ── */
-/* Second and first results of the HP merge, plus the two addends of its last flag-setting operation. */
+/* Results of the HP merge, plus the two addends of its last flag-setting operation. */
 typedef struct {
-    u32 total;     /* total HP, written to both objects */
-    u32 added;     /* second object's HP, left in the added output */
+    u32 total;     /* pooled HP word, written to both objects */
+    u32 added;     /* second object's HP word */
     u32 flagLhs;
     u32 flagRhs;
 } PooledHP;
@@ -3268,22 +3268,26 @@ typedef struct {
 /* Merge the HP of two battle objects: sum their HP words and give both the total.
  * Does nothing if either object is missing; the incoming totals are then returned unchanged. */
 static PooledHP pool_object_hp(BattleObject *first, BattleObject *second, u32 totalIn, u32 addedIn) {
-    /* 0xFFFFFFFF + 1 gives the same flags as the original's "cmp <null>, #0" */
-    PooledHP result = { totalIn, addedIn, 0xFFFFFFFF, 1 };
+    /* -1 + 1 gives the same flags as the original's compare of a null pointer with zero */
+    PooledHP result = { totalIn, addedIn, -1, 1 };
 
-    if ((u32)(uintptr_t)first == 0 || (u32)(uintptr_t)second == 0)
+    if (first == NULL || second == NULL)
         return result;
 
-    u32 firstHP = LD32((u32)(uintptr_t)first + oBattleObject_HP);
-    u32 secondHP = LD32((u32)(uintptr_t)second + oBattleObject_HP);
+    /* The original accesses a whole word starting at HP, so the halfword following it is summed too. */
+    u32 *firstHPWord = (u32 *)&first->HP;
+    u32 *secondHPWord = (u32 *)&second->HP;
+
+    u32 firstHP = *firstHPWord;
+    u32 secondHP = *secondHPWord;
 
     result.total = firstHP + secondHP;
     result.added = secondHP;
     result.flagLhs = firstHP;
     result.flagRhs = secondHP;
 
-    ST32((u32)(uintptr_t)first + oBattleObject_HP, result.total);
-    ST32((u32)(uintptr_t)second + oBattleObject_HP, result.total);
+    *firstHPWord = result.total;
+    *secondHPWord = result.total;
     return result;
 }
 

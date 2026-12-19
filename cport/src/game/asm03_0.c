@@ -907,14 +907,23 @@ Next camera_isObjectInFrontOfCamera_80269D0(void) {
 }
 
 /* ── camera_shouldApplyBgScrollToBothLayerPairs_80269E2 ── */
-/* eS20364C0 RAM pointer: the chip-select jump table. */
-#define eS20364C0_PTR A_eS20364C0
+/* Jump offsets the chip-select check accepts as the first byte. */
+static const u8 CHIP_SELECT_FIRST_BYTE_ALLOWED[] = {
+    0x00, 0x08,
+};
 
-/* Reads one byte of the chip-select jump table. No struct is known for this table,
- * so the byte index is passed in rather than written as a bare offset. */
-static u8 read_chip_select_byte(u32 table_index) {
-    return LD8(eS20364C0_PTR + table_index);
-}
+/* Jump offsets the chip-select check accepts as the second byte. */
+static const u8 CHIP_SELECT_SECOND_BYTE_ALLOWED[] = {
+    0x00, 0x08, 0x04, 0x0C, 0x2C, 0x30,
+    0x34, 0x10, 0x14, 0x18, 0x1C, 0x20,
+};
+
+/* Value the rejected path compares the second byte against. It is itself in the
+ * allowed list, so a rejected second byte can never equal it, and the not-equal
+ * flags are left set. */
+enum {
+    CHIP_SELECT_REJECT_COMPARE = 0x20,
+};
 
 /* Result of the chip-select check. allowed is 1 or 0. cmp_lhs and cmp_rhs are the
  * operands of the last compare, which sets the flags the caller sees. */
@@ -924,25 +933,32 @@ typedef struct {
     u8 cmp_rhs;
 } ChipSelectCheck;
 
-/* Byte 0 of the chip-select table is allowed when it is 0 or 8. */
-static bool is_allowed_first_byte(u8 value) {
-    return value == 0 || value == 8;
+/* True when value appears in the first count entries of table. */
+static bool table_contains(const u8 *table, u32 count, u8 value) {
+    for (u32 i = 0; i < count; i++) {
+        if (table[i] == value)
+            return true;
+    }
+    return false;
 }
 
-/* Byte 1 of the chip-select table is allowed when it is one of the listed jump offsets. */
+/* Byte 0 of the chip-select table is allowed when it is in the first-byte list. */
+static bool is_allowed_first_byte(u8 value) {
+    return table_contains(CHIP_SELECT_FIRST_BYTE_ALLOWED,
+                          sizeof(CHIP_SELECT_FIRST_BYTE_ALLOWED) / sizeof(CHIP_SELECT_FIRST_BYTE_ALLOWED[0]),
+                          value);
+}
+
+/* Byte 1 of the chip-select table is allowed when it is in the second-byte list. */
 static bool is_allowed_second_byte(u8 value) {
-    switch (value) {
-    case 0x00: case 0x08: case 0x04: case 0x0C: case 0x2C: case 0x30:
-    case 0x34: case 0x10: case 0x14: case 0x18: case 0x1C: case 0x20:
-        return true;
-    default:
-        return false;
-    }
+    return table_contains(CHIP_SELECT_SECOND_BYTE_ALLOWED,
+                          sizeof(CHIP_SELECT_SECOND_BYTE_ALLOWED) / sizeof(CHIP_SELECT_SECOND_BYTE_ALLOWED[0]),
+                          value);
 }
 
 static ChipSelectCheck check_chip_select_offsets(void) {
-    u8 first_byte = read_chip_select_byte(0);
-    u8 second_byte = read_chip_select_byte(1);
+    u8 first_byte = eS20364C0.JumpOffset00;
+    u8 second_byte = eS20364C0.JumpOffset01;
     ChipSelectCheck check;
 
     if (is_allowed_first_byte(first_byte)) {
@@ -954,11 +970,11 @@ static ChipSelectCheck check_chip_select_offsets(void) {
         check.cmp_lhs = second_byte;
         check.cmp_rhs = second_byte;
     } else {
-        /* Not allowed: the last compare is the second byte against 0x20, which differs,
-         * so the not-equal flags stay set. */
+        /* Not allowed: the last compare is the second byte against the reject value,
+         * which differs, so the not-equal flags stay set. */
         check.allowed = 0;
         check.cmp_lhs = second_byte;
-        check.cmp_rhs = 0x20;
+        check.cmp_rhs = CHIP_SELECT_REJECT_COMPARE;
     }
     return check;
 }
@@ -5517,7 +5533,7 @@ static void update_regular_chip_slot(u32 slot, u32 selection) {
             slot++;
     }
 
-    u8 offset = LD8(A_byte_8028028 + slot);
+    u8 offset = byte_8028028[slot];
     u32 regularSlot = call_battle_findFirstRegularChipSlot_sub_8027FDC(searchTable + offset);
 
     /* Clear the selection if the search returns the same slot. */
@@ -6753,8 +6769,7 @@ static void active_kind_8_or_9(u32 rec, u8 kind) {
  * raw id is resolved to a real chip id and then activated.  Kinds 6/7 also
  * fetch the raw id but hand it over unresolved.  Every other known kind has
  * its own handler and receives the record itself; unknown kinds run nothing. */
-static void run_active_chip(u32 object_addr) {
-    S20364C0 *object = G(S20364C0, object_addr);
+static void run_active_chip(S20364C0 *object) {
     u8 kind;
     u32 rec = locate_active_chips(object->ChipSelectCursorPos, &kind);
 
@@ -6793,7 +6808,7 @@ static void run_active_chip(u32 object_addr) {
 /* battleObject_runCustomScreenChipPickerEffect_8028476(r5 = battle object).  All outputs (r1-r12, lr) are whatever the
  * guest handlers left in the register file; the port computes none itself. */
 Next battleObject_runCustomScreenChipPickerEffect_8028476(void) {
-    run_active_chip(R5);
+    run_active_chip(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 

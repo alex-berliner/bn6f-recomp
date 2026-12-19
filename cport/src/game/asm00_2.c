@@ -3134,6 +3134,8 @@ Next GetAIData_Unk_44_Flag(void) {
 /* getBattleHandAddr_8010018: 08010018-08010022 THUMB, bn6f asm00_2.s:2937
  * Each battle hand entry is 0x50 bytes; the table starts at byte_20349C0.
  * Returns the address of entry `slot` and the table base. */
+enum { BATTLE_HAND_ENTRY_SIZE = 0x50 };   /* bytes per battle hand entry */
+
 struct BattleHandAddr {
     u32 entry_address;   /* address of the battle hand entry */
     u32 table_base;      /* start of the battle hand table */
@@ -3142,7 +3144,7 @@ struct BattleHandAddr {
 static struct BattleHandAddr get_battle_hand_addr(u32 slot) {
     struct BattleHandAddr result;
     u32 table_base = A_byte_20349C0;
-    result.entry_address = slot * 0x50 + table_base;   /* 0x50-byte battle hand entries */
+    result.entry_address = slot * BATTLE_HAND_ENTRY_SIZE + table_base;
     result.table_base = table_base;
     return result;
 }

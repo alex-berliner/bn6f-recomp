@@ -5733,40 +5733,29 @@ Next reqBBS_81406FC(void) {
 
 /* ── reqBBS_getRequestBBSRank ── */
 /* Request BBS rank: reads the current save's request rank byte straight out of
- * the request-BBS GUI work area (eReqBBSGui + 0xE).
+ * the request-BBS GUI work area.
  *
- * The original also happens to leave r1 holding the 0xE offset it loaded, and
- * returns with r4-r7 restored, so those are passed through unchanged. */
-#define REQ_BBS_RANK_OFFSET 0xE /* dword_81407A4 */
-
+ * The original also leaves behind the rank field's offset within that work area
+ * (it loaded it to do the read), so that is returned as a second result. */
 struct ReqBBSRankResult {
-    u32 rank;   /* r0: the rank byte */
-    u32 offset; /* r1: left as 0xE by the original's literal load */
-    u32 r4, r5, r6, r7;
+    u32 rank;            /* the rank byte */
+    u32 rankFieldOffset; /* where the rank byte sits in the GUI work area */
 };
 
-static struct ReqBBSRankResult reqBBS_read_rank(u32 r4, u32 r5, u32 r6, u32 r7)
+static struct ReqBBSRankResult reqBBS_read_rank(void)
 {
     struct ReqBBSRankResult res;
 
     res.rank = eReqBBSGui.TotalPointsIdx;
-    res.offset = REQ_BBS_RANK_OFFSET;
-    res.r4 = r4;
-    res.r5 = r5;
-    res.r6 = r6;
-    res.r7 = r7;
+    res.rankFieldOffset = offsetof(__typeof__(eReqBBSGui), TotalPointsIdx);
     return res;
 }
 
 Next reqBBS_getRequestBBSRank(void)
 {
-    struct ReqBBSRankResult res = reqBBS_read_rank(R4, R5, R6, R7);
+    struct ReqBBSRankResult res = reqBBS_read_rank();
     R0 = res.rank;
-    R1 = res.offset;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    R1 = res.rankFieldOffset;
     RETURN_TO_CALLER();
 }
 

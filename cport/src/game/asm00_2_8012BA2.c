@@ -2150,17 +2150,23 @@ typedef struct {
     u32 value;         /* the byte read from the entry */
     u32 entry;         /* address of the NaviStats entry */
     u32 table;         /* NaviStats table pointer (first operand of the flag-setting add) */
-    u32 entry_offset;  /* index * oNaviStats_Size (second operand of the flag-setting add) */
+    u32 entry_offset;  /* index * size of one entry (second operand of the flag-setting add) */
 } NaviStatsByteResult;
 
 static NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset) {
     NaviStatsByteResult res;
 
     /* The index lookup runs first and may change memory, so the table pointer is read after it. */
-    res.entry_offset = call_GetNaviStatsIndexGivenCurPETNavi(pet_navi) * sizeof(NaviStats);
-    res.table = (uintptr_t)eToolkit.NaviStatsPtr;
-    res.entry = res.table + res.entry_offset;
-    res.value = LD8(res.entry + byte_offset);
+    u32 stats_index = call_GetNaviStatsIndexGivenCurPETNavi(pet_navi);
+    NaviStats *stats_table = eToolkit.NaviStatsPtr;
+    NaviStats *stats = &stats_table[stats_index];
+    /* The caller picks the field by its byte position, so view the entry as bytes. */
+    const u8 *stats_bytes = (const u8 *)stats;
+
+    res.entry_offset = stats_index * sizeof(NaviStats);
+    res.table = (uintptr_t)stats_table;
+    res.entry = (uintptr_t)stats;
+    res.value = stats_bytes[byte_offset];
     return res;
 }
 
@@ -2414,16 +2420,15 @@ static inline call_SpawnCounterPinkRingMaybe_80C4C12_result call_SpawnCounterPin
 /* If the player's battle object is alive, is a player-type actor with a low AI index,
  * its emotion state is 2, and its AI script offset is 0, spawn the counter pink ring.
  * Returns the object pointer (r5): the spawned result, or obj unchanged if nothing spawns. */
-static u32 player_counter_spawn_pink_ring_if_ready(u32 r4, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 player_counter_spawn_pink_ring_if_ready(u32 r4, BattleObject *obj) {
     AIData *aiData = G(AIData, obj->AIDataPtr);
 
     if (obj->HP == 0)
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
     if (aiData->ActorType != ACTOR_TYPE_PLAYER)
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
     if (aiData->AIIndex > 0xB)
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
 
     call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_playerCounterSpawnPinkRingIfReady_80139C4 emotion =
         call_callPossiblyGetBattleEmotion_8015B54_battleObject_playerCounterSpawnPinkRingIfReady_80139C4(obj->Alliance);
@@ -2441,7 +2446,7 @@ static u32 player_counter_spawn_pink_ring_if_ready(u32 r4, u32 obj_addr) {
 /* r4 = unused by callers' state, r5 = battle object -> r5; r7 is saved/restored like the original's push/pop */
 Next battleObject_playerCounterSpawnPinkRingIfReady_80139C4(void) {
     u32 savedR7 = R7;
-    R5 = player_counter_spawn_pink_ring_if_ready(R4, R5);
+    R5 = player_counter_spawn_pink_ring_if_ready(R4, G(BattleObject, R5));
     R7 = savedR7;
     RETURN_TO_CALLER();
 }

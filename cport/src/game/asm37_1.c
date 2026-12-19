@@ -891,22 +891,21 @@ Next beast_clearSpawnCoords(void) {
 
 /* ── battle_getEnemyIndexFromMapGroup_8142080 ── */
 /* battle_getEnemyIndexFromMapGroup_8142080
- * Finds the current map group in the zero-terminated u16 table at
- * A_byte_81420A8. Returns the entry's index (byte offset / 2), or 0xFF if the
- * map group is not in the table. Reads the game state through the toolkit
- * pointer; the original's push/pop of the saved registers is unnecessary here. */
+ * Looks up the current map in the zero-terminated u16 table byte_81420A8 and
+ * returns the matching entry's index, or MAP_NOT_IN_TABLE if there is none. */
 u32 find_enemy_index_for_map_group(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
-    u16 map_group = LD16((uintptr_t)game_state + oGameState_MapGroup);
-    u32 offset = 0;
+    enum { MAP_NOT_IN_TABLE = 0xFF };
 
-    for (;;) {
-        u16 entry = LD16(A_byte_81420A8 + offset);
-        if (entry == 0)                 /* end of table: not an enemy map group */
-            return 0xFF;
-        if (entry == map_group)
-            return offset >> 1;         /* index = offset / 2 */
-        offset += 2;
+    GameState *game_state = eToolkit.GameStatePtr;
+    /* a halfword read starting at MapGroup, so it also covers the byte after it */
+    u16 map_id = *(const u16 *)&game_state->MapGroup;
+
+    for (u32 index = 0;; index++) {
+        u16 entry = byte_81420A8[index];
+        if (entry == 0)                 /* end of table: the map is not listed */
+            return MAP_NOT_IN_TABLE;
+        if (entry == map_id)
+            return index;
     }
 }
 
