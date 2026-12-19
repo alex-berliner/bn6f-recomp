@@ -426,6 +426,19 @@ def guest_writer(callee: Callee | None) -> bool:
     return STRICT_WRITERS and (callee is None or callee.writes)
 
 
+RAW_GUEST_CALL = re.compile(r"\bGUEST_CALL_ADDR\b|\bGUEST_CALL\(|\bswi_call\b")
+
+
+def raw_guest_call(text: str) -> bool:
+    """Whether the part TEXT makes a guest call that is not inside a generated wrapper: a code-address call
+    (GUEST_CALL_ADDR), a hand-written register-form helper or a BIOS call. Such a call has no contract a wrapper's
+    sets cover, so it may read any register an earlier wrapper or adapter left. Batch 274 (2026-12-19):
+    battle_aiDispatchByAIDataBLeftAbility_80A78B8 discards call_battle_getAIDataPtr_8142068's r6 result, but the
+    handler it then runs through GUEST_CALL_ADDR reads r6; the unwrapped call no longer set R6 (beastsp_r1 failed)."""
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", WRAPPER.sub("", text), flags=re.S)
+    return RAW_GUEST_CALL.search(code) is not None
+
+
 def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | None = None, others: str = "") -> str:
     """The replacement text of the wrapper match M (a generated one, or one unwrapped into the register form) as a
     register-free direct call; raises Limit with the reason when it cannot be one. When the callers read fields of
@@ -439,6 +452,8 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | N
     callee = cs.get(m["callee"])
     if callee is not None and callee.guest:
         raise Limit(f"{callee.typed} itself uses guest registers")
+    if raw_guest_call(text):
+        raise Limit("the part makes a guest call outside a generated wrapper (it may read what this wrapper leaves)")
     for line in body:
         if (sm := SET.fullmatch(line)) and sm[2] in pnames and (re.fullmatch(r"r\d+", sm[2]) or not guest_writer(callee)):
             env[int(sm[1])] = sm[2]                              # `R5 = r5;`, or a renamed parameter `R5 = obj;`

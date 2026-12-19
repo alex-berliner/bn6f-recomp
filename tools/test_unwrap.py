@@ -95,8 +95,8 @@ def test_code_address_call_keeps_the_limit():
     callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R5);"], file="b.c", static=False,
                            prototype="void x_typed(u32 n)", writes=False)
     text = part("u32 r5", "    R5 = r5;\n", "    call_X(obj);\n    GUEST_CALL_ADDR(obj);\n")
-    unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
-    assert limits and "R5 is an output of E" in limits[0]
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert out == text and limits and "guest call outside a generated wrapper" in limits[0]
 
 
 def test_renamed_parameter_is_the_generated_shape():
@@ -221,3 +221,18 @@ def test_renamed_parameter_needs_a_callee_that_leaves_guest_state():
     text = part("u32 object_addr", "    R5 = object_addr;\n", "    call_X(obj);\n", adapter="    f(R5);\n    R5 = 0;\n")
     out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
     assert out == text and limits and "not the generated shape" in limits[0]
+
+
+def test_a_raw_guest_call_in_the_part_keeps_its_wrappers():
+    # batch 274 (battle_aiDispatchByAIDataBLeftAbility_80A78B8): the part discards a wrapper's register result,
+    # then runs a handler through GUEST_CALL_ADDR that reads it; the wrapper stays while such a call is left
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(R5);"], file="b.c", static=False,
+                           prototype="void x_typed(u32 n)", writes=False)
+    text = part("u32 object_addr", "    R5 = object_addr;\n", "    call_X(obj);\n")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits == [] and out != text                      # no raw guest call: unwrapped
+    for raw_call in ("GUEST_CALL_ADDR(obj);", "helper_with_guest_call();\n    GUEST_CALL(Y);", "swi_call(8);"):
+        raw = text.replace("    call_X(obj);\n", f"    call_X(obj);\n    {raw_call}\n")
+        out = unwrap.rewrite_part(raw, "a.c", {"X": callee}, None, limits := [])
+        assert out == raw and len(limits) == 1 and "guest call outside a generated wrapper" in limits[0]
+    assert unwrap.raw_guest_call("/* GUEST_CALL_ADDR(h) in a comment */\n") is False
