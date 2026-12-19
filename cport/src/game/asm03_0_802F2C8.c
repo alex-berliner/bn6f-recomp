@@ -659,30 +659,28 @@ static inline u32 call_camera_shouldApplyBgScrollToBothLayerPairs_80269E2(void) 
 /* Scroll the BG layers by how far the camera moved since the last frame.
  * The BG1 pair always follows the camera. The BG2/BG3 pair follows only
  * when the camera helper says it should. */
-static void camera_applyScrollToBgLayers(u32 camera_addr, u32 toolkit_addr) {
-    Camera *camera = G(Camera, camera_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u16 deltaX = (u16)((u32)camera->ScrollX - (u32)camera->SavedScrollX);
-    u16 deltaY = (u16)((u32)camera->CameraYInt - (u32)camera->SavedCameraYInt);
+static void camera_applyScrollToBgLayers(Camera *camera) {
+    u16 deltaX = camera->ScrollX - camera->SavedScrollX;
+    u16 deltaY = camera->CameraYInt - camera->SavedCameraYInt;
 
     /* BG1 pair always follows the camera. */
-    RenderInfo *renderInfo = toolkit->RenderInfoPtr;
-    renderInfo->BG1ScrollXAlt = (u16)((u32)renderInfo->BG1ScrollXAlt + deltaX);
-    renderInfo->BGScrollY2 = (u16)((u32)renderInfo->BGScrollY2 + deltaY);
+    RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
+    renderInfo->BG1ScrollXAlt += deltaX;
+    renderInfo->BGScrollY2 += deltaY;
 
     /* BG2/BG3 pair follows only when the helper returns zero. */
     if (call_camera_shouldApplyBgScrollToBothLayerPairs_80269E2() != 0)
         return;
 
-    renderInfo = toolkit->RenderInfoPtr;
-    renderInfo->BG2ScrollX = (u16)((u32)renderInfo->BG2ScrollX + deltaX);
-    renderInfo->BG3ScrollY = (u16)((u32)renderInfo->BG3ScrollY + deltaY);
+    renderInfo = eToolkit.RenderInfoPtr;
+    renderInfo->BG2ScrollX += deltaX;
+    renderInfo->BG3ScrollY += deltaY;
 }
 
-/* camera_applyScrollToBgLayers_8030158: r5 = camera, r10 = toolkit.
- * r5 is unchanged on return, so the adapter does not write it. */
+/* camera_applyScrollToBgLayers_8030158: the camera object is the first argument,
+ * the toolkit is the global eToolkit. The camera argument is unchanged on return. */
 Next camera_applyScrollToBgLayers_8030158(void) {
-    camera_applyScrollToBgLayers(R5, R10);
+    camera_applyScrollToBgLayers(G(Camera, R5));
     RETURN_TO_CALLER();
 }
 

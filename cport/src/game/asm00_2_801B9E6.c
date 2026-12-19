@@ -4053,7 +4053,7 @@ Next battle_ai_tickPwrAtkPresses_801CC94(void) {
 
 /* ── palette_QueueObjectPalettePair_801CDEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC;
+typedef struct { u32 QueueResult, Scratch4, Scratch5, Scratch6, Scratch7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC;
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
 static inline call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -4064,21 +4064,31 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectP
     return (call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Queue the two palette-update entries for an object, unless its byte at +0x0F is 5 or 6.
- * The palette slot comes from the byte at +0x12, shifted into bits 16..23. */
-static void queue_object_palette_pair(u32 object) {
-    u8 state = LD8(object + 0x0F);
-    if (state == 6 || state == 5)
+/* Object contact states whose palette transfers are skipped. */
+static const u8 PALETTE_SKIP_CONTACT_STATE_A = 5;
+static const u8 PALETTE_SKIP_CONTACT_STATE_B = 6;
+
+/* Packed attribute words and attribute2 values for the two palette transfers. */
+static const u32 PALETTE_PAIR_ATTR01_A = 0x80004012;
+static const u32 PALETTE_PAIR_ATTR01_B = 0x40200012;
+static const u32 PALETTE_PAIR_ATTR2_A = 0xCBB4;
+static const u32 PALETTE_PAIR_ATTR2_B = 0xCBBC;
+
+/* Queue the two palette-update entries for an object, unless its contact state is 5 or 6.
+ * The palette slot comes from the object's panel X, shifted into bits 16..23. */
+static void queue_object_palette_pair(BattleObject *object) {
+    u8 contactState = object->ContactState;
+    if (contactState == PALETTE_SKIP_CONTACT_STATE_B || contactState == PALETTE_SKIP_CONTACT_STATE_A)
         return;
 
-    u32 paletteSlot = (u32)LD8(object + 0x12) << 16;
-    call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(0x80004012 + paletteSlot, 0xCBB4, 0, 0);
-    call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(0x40200012 + paletteSlot, 0xCBBC, 0, 0);
+    u32 paletteSlot = (u32)object->PanelX << 16;
+    call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(PALETTE_PAIR_ATTR01_A + paletteSlot, PALETTE_PAIR_ATTR2_A, 0, 0);
+    call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(PALETTE_PAIR_ATTR01_B + paletteSlot, PALETTE_PAIR_ATTR2_B, 0, 0);
 }
 
 /* palette_QueueObjectPalettePair_801CDEC(r5 = object) -> nothing; r3..r7 are left by the last call. */
 Next palette_QueueObjectPalettePair_801CDEC(void) {
-    queue_object_palette_pair(R5);
+    queue_object_palette_pair(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

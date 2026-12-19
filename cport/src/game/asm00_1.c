@@ -6661,7 +6661,8 @@ static inline void call_SetEventFlagFromImmediate_gameState_fadeToOverworldAfter
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r1, r2, r5; } call_SetScreenFade_result_gameState_fadeToOverworldAfterEvent;
+/* SetScreenFade returns three values the caller does not use here. */
+typedef struct { u32 fade_slot_data, fade_step_data, fade_table_ptr; } call_SetScreenFade_result_gameState_fadeToOverworldAfterEvent;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_gameState_fadeToOverworldAfterEvent call_SetScreenFade_gameState_fadeToOverworldAfterEvent(u32 r0, u32 r1) {
     R0 = r0;
@@ -6670,7 +6671,8 @@ static inline call_SetScreenFade_result_gameState_fadeToOverworldAfterEvent call
     return (call_SetScreenFade_result_gameState_fadeToOverworldAfterEvent){ R1, R2, R5 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_timer_tickCountdownTable_8035738_result;
+/* timer_tickCountdownTable_8035738 returns the table registers and flags; this function ignores them. */
+typedef struct { u32 countdown_entry_a, countdown_entry_b, countdown_table_ptr, countdown_entry_c, countdown_entry_d; bool carry, overflow; } call_timer_tickCountdownTable_8035738_result;
 /* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
 static inline call_timer_tickCountdownTable_8035738_result call_timer_tickCountdownTable_8035738(void) {
     GUEST_CALL(timer_tickCountdownTable_8035738);
@@ -6680,32 +6682,40 @@ static inline call_timer_tickCountdownTable_8035738_result call_timer_tickCountd
 /* Flag IDs are encoded as word-in-the-high-byte, bit-index-in-the-low-byte;
  * SetEventFlagFromImmediate takes the two halves as separate arguments. */
 
+/* Screen fade and state timing used when leaving the map after an event. */
+enum {
+    OVERWORLD_FADE_FRAMES_DOWN = 12,        /* frames the fade takes to go down */
+    OVERWORLD_FADE_FRAMES_PER_STEP = 16,    /* frames per fade step */
+    OVERWORLD_ENTRY_COUNTDOWN_FRAMES = 160, /* state countdown before the overworld starts */
+    /* Game state ID for the overworld map subsystem. The name is descriptive, not
+     * taken from bn6f_constants.h; check for an existing name there. */
+    GAME_SUBSYSTEM_OVERWORLD_MAP = 0x10,
+};
+
 /* Fade out and return to the overworld after an event/cutscene finishes:
  * clear the cutscene event flags, start a screen fade, keep the countdown
  * table ticking, then arm the state timer and switch the game state to the
- * overworld map subsystem (state pointer in r5). */
-static void fade_to_overworld_after_event(u32 state_addr)
+ * overworld map subsystem. */
+static void fade_to_overworld_after_event(GameState *state)
 {
-    GameState *state = G(GameState, state_addr);
     /* EVENT_1703: the event/cutscene has finished */
     call_SetEventFlagFromImmediate_gameState_fadeToOverworldAfterEvent(EVENT_1703 >> 8, EVENT_1703 & 0xFF);
     /* EVENT_1738: leaving the map after the event */
     call_SetEventFlagFromImmediate_gameState_fadeToOverworldAfterEvent(EVENT_1738 >> 8, EVENT_1738 & 0xFF);
 
-    /* fade parameters: 12 frames down, 16 frames per step */
-    call_SetScreenFade_gameState_fadeToOverworldAfterEvent(0xC, 0x10);
+    call_SetScreenFade_gameState_fadeToOverworldAfterEvent(OVERWORLD_FADE_FRAMES_DOWN, OVERWORLD_FADE_FRAMES_PER_STEP);
 
     call_timer_tickCountdownTable_8035738();
 
-    state->FrameCountdown = 0xA0;
+    state->FrameCountdown = OVERWORLD_ENTRY_COUNTDOWN_FRAMES;
 
-    /* trigger overworld_owMap_renderAndTickSubsystems_800536E via cbGameState_80050EC */
-    state->SubsystemIndex = 0x10;
+    /* triggers overworld_owMap_renderAndTickSubsystems_800536E via cbGameState_80050EC */
+    state->SubsystemIndex = GAME_SUBSYSTEM_OVERWORLD_MAP;
 }
 
 /* gameState_fadeToOverworldAfterEvent(r5 = self: * GameState, r10 = flag bank) -> void */
 Next gameState_fadeToOverworldAfterEvent(void) {
-    fade_to_overworld_after_event(R5);
+    fade_to_overworld_after_event(G(GameState, R5));
     RETURN_TO_CALLER();
 }
 

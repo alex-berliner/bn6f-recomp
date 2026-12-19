@@ -9451,7 +9451,7 @@ Next sub_80BA02C(void) {
 
 /* ── battleObjectFindPanelAndWait ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_findNearestColumnInFront_result;
+typedef struct { u32 column_found, aux_1, aux_2, aux_3, aux_4, aux_5, aux_6, aux_7; bool c, v; } call_battle_findNearestColumnInFront_result;
 /* register form: generated wrapper: battle_findNearestColumnInFront has no typed C interface yet */
 static inline call_battle_findNearestColumnInFront_result call_battle_findNearestColumnInFront(u32 r5) {
     R5 = r5;
@@ -9459,9 +9459,17 @@ static inline call_battle_findNearestColumnInFront_result call_battle_findNeares
     return (call_battle_findNearestColumnInFront_result){ R0, R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* r0 as the original leaves it, plus the operands of a compare that yields the final C and V */
+/* Operand values for a compare that leaves the wanted carry and overflow flags. */
+static const u32 OPERAND_SIGN_BIT_ONLY = 0x80000000u;
+static const u32 OPERAND_MAX_POSITIVE_S32 = 0x7FFFFFFFu;
+static const u32 OPERAND_ALL_ONES = 0xFFFFFFFFu;
+
+/* Wait time, in frames, after a column has been found. */
+enum { PANEL_FOUND_WAIT_FRAMES = 10 };
+
+/* The return value as the original leaves it, plus the operands of a compare that yields the final C and V */
 typedef struct {
-    u32 r0;
+    u32 return_value;
     u32 cmp_a;
     u32 cmp_b;
 } FindPanelAndWaitResult;
@@ -9469,14 +9477,14 @@ typedef struct {
 /* Pick compare operands (a - b) that produce the given carry and overflow flags. */
 static void operands_for_carry_overflow_battleObjectFindPanelAndWait(bool carry, bool overflow, FindPanelAndWaitResult *result) {
     if (carry && overflow) {
-        result->cmp_a = 0x80000000;
+        result->cmp_a = OPERAND_SIGN_BIT_ONLY;
         result->cmp_b = 1;
     } else if (carry) {
         result->cmp_a = 0;
         result->cmp_b = 0;
     } else if (overflow) {
-        result->cmp_a = 0x7FFFFFFF;
-        result->cmp_b = 0xFFFFFFFF;
+        result->cmp_a = OPERAND_MAX_POSITIVE_S32;
+        result->cmp_b = OPERAND_ALL_ONES;
     } else {
         result->cmp_a = 0;
         result->cmp_b = 1;
@@ -9496,42 +9504,42 @@ static FindPanelAndWaitResult find_panel_and_wait(BattleObject *obj) {
         /* the search's carry and overflow survive to the return */
         operands_for_carry_overflow_battleObjectFindPanelAndWait(search.c, search.v, &result);
 
-        if (search.r0 != 0) {
-            obj->Param2 = search.r0;
+        if (search.column_found != 0) {
+            obj->Param2 = search.column_found;
             obj->CurAnim = CUR_ANIM_PANEL_WAIT;
             obj->Timer = BATTLE_OBJECT_TIMER_ACTION_WAIT;
-            result.r0 = 10;
+            result.return_value = PANEL_FOUND_WAIT_FRAMES;
         } else {
             obj->CurAction = CUR_ACTION_PLAY_ANIM_WAIT;
             obj->CurPhaseAndPhaseInitialized = 0;
-            result.r0 = 0;
+            result.return_value = 0;
         }
         return result;
     }
 
     /* waiting: count the timer down */
-    u32 timer = obj->Timer;
-    u32 remaining = timer - 1;
-    obj->Timer = remaining;
+    u32 timer_before = obj->Timer;
+    u32 timer_after = timer_before - 1;
+    obj->Timer = timer_after;
 
-    result.cmp_a = timer;
+    result.cmp_a = timer_before;
     result.cmp_b = 1;
-    result.r0 = remaining;
+    result.return_value = timer_after;
 
-    if ((s32)remaining <= 0) {
+    if ((s32)timer_after <= 0) {
         obj->CurAction = CUR_ACTION_WAIT_TIMER;
         obj->CurPhaseAndPhaseInitialized = 0;
-        result.r0 = 0;
+        result.return_value = 0;
     }
     return result;
 }
 
-/* battleObjectFindPanelAndWait(r5 = battle object) -> r0, flags */
+/* battleObjectFindPanelAndWait: battle object in R5 -> R0 and flags */
 Next battleObjectFindPanelAndWait(void) {
     FindPanelAndWaitResult result = find_panel_and_wait(G(BattleObject, R5));
-    R0 = result.r0;
+    R0 = result.return_value;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);  /* C and V */
-    SET_FLAGS_NZ(result.r0);                    /* N and Z */
+    SET_FLAGS_NZ(result.return_value);          /* N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -14559,7 +14567,7 @@ Next battle_initObjectFromRelatedObject(void) {
 
 /* ── battle_objectPhaseUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6; bool c, v; } call_battle_findPlayerByAlliance_800EB6C_result;
+typedef struct { u32 not_blinded, flipped_alliance, player_addr, player_flags, blind_flag_mask; bool c, v; } call_battle_findPlayerByAlliance_800EB6C_result;
 /* register form: generated wrapper: battle_findPlayerByAlliance_800EB6C has no typed C interface yet */
 static inline call_battle_findPlayerByAlliance_800EB6C_result call_battle_findPlayerByAlliance_800EB6C(u32 r0) {
     R0 = r0;
@@ -14579,31 +14587,31 @@ static u32 call_phase_handler_battle_objectPhaseUpdate(u32 phase, u32 handler) {
     return R0;
 }
 
-/* Per-frame phase update of a battle object: flag it (unless its alliance has
- * no player), then run the handler for its current phase. */
-static void update_object_phase_battle_objectPhaseUpdate(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 flags = object->Flags;
-    object->Flags = flags | PHASE_UPDATE_OBJECT_FLAG;
+/* Per-frame phase update of a battle object: flag it, drop the flag when the
+ * opposing side has a blinded player, then run the handler for its current phase. */
+static void update_object_phase_battle_objectPhaseUpdate(BattleObject *object) {
+    /* flag the object */
+    object->Flags |= PHASE_UPDATE_OBJECT_FLAG;
 
-    u32 alliance = object->Alliance;
-    if (call_battle_findPlayerByAlliance_800EB6C(alliance).r0 == 0) {
-        /* no player on this side: take the flag back off */
-        flags = object->Flags;
-        object->Flags = flags & ~PHASE_UPDATE_OBJECT_FLAG;
+    /* the lookup returns 0 when the opposing alliance has a blinded player */
+    if (call_battle_findPlayerByAlliance_800EB6C(object->Alliance).not_blinded == 0) {
+        object->Flags &= ~PHASE_UPDATE_OBJECT_FLAG;
     }
 
-    /* CurPhase is a byte offset into the table of handler pointers */
+    /* CurPhase is a byte offset into the table of u32 handler pointers, so it
+     * indexes the table as elements of sizeof(u32). This equals the original
+     * load only if CurPhase is always a multiple of 4; the table's 4-byte
+     * entries imply that, but the code alone does not prove it. */
     u32 phase = object->CurPhase;
-    u32 handler = LD32(A_off_80BB038 + phase);
+    u32 handler = off_80BB038[phase / sizeof(u32)];
     call_phase_handler_battle_objectPhaseUpdate(phase, handler);
 }
 
-/* battle_objectPhaseUpdate(r5 = battle object); r4 is preserved, all other
+/* battle_objectPhaseUpdate(R5 = battle object); the saved register R4 is preserved, all other
  * results are whatever the phase handler leaves behind. */
 Next battle_objectPhaseUpdate(void) {
     u32 savedR4 = R4;
-    update_object_phase_battle_objectPhaseUpdate(R5);
+    update_object_phase_battle_objectPhaseUpdate(G(BattleObject, R5));
     R4 = savedR4;
     RETURN_TO_CALLER();
 }

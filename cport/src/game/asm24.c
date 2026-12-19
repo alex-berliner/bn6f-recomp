@@ -1506,13 +1506,13 @@ static inline void call_SetEventFlag_sub_808CF50(u32 r0) {
  * (byte_808CF7C holds the "test" flag IDs, byte_808CF84 the matching "set"
  * flag IDs, both indexed by AI mode as u16 entries.) */
 static void sync_ai_mode_flags(void) {
-    u32 modeOffset = call_ai_getAIModeForMapGroup_808D084_sub_808CF50() * 2u;   /* byte offset into the u16 tables */
+    u32 aiMode = call_ai_getAIModeForMapGroup_808D084_sub_808CF50();
 
     /* TestEventFlag leaves Z set when the flag is clear, so only then set it. */
-    if (!call_TestEventFlag_sub_808CF50(byte_808CF7C[modeOffset / sizeof(*byte_808CF7C)]).z)
+    if (!call_TestEventFlag_sub_808CF50(byte_808CF7C[aiMode]).z)
         return;
 
-    call_SetEventFlag_sub_808CF50(byte_808CF84[modeOffset / sizeof(*byte_808CF84)]);
+    call_SetEventFlag_sub_808CF50(byte_808CF84[aiMode]);
 }
 
 /* ai_syncModeEventFlag_808CF50() -> r7 (r7 comes back exactly as it entered: the original's

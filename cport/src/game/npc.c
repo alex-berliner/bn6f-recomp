@@ -323,7 +323,7 @@ static void npc_enable_script19(void) {
 }
 
 /* register form: calls sprite_load outside this file, which has no typed C interface yet */
-static void call_sprite_load(u32 tileset, u32 attr, u32 anim) {
+void call_sprite_load(u32 tileset, u32 attr, u32 anim) {
     R0 = tileset; R1 = attr; R2 = anim;
     GUEST_CALL(sprite_load);
 }
@@ -343,26 +343,35 @@ static void npc_disable_script19(void) {
     GUEST_CALL(npc_disableScript0x19_809f51e);
 }
 
-/* Holds register outputs from npc_runSecondaryScriptMaybe_809ebf8 (its r0-r2 are
- * leftovers no caller of npc_waitMysteryDataTaken_809eaa0 reads) */
+/* Holds the outputs of npc_runSecondaryScriptMaybe_809ebf8: the NPC object pointer
+ * it leaves behind, and the return address. Its other leftovers are not read by
+ * any caller of npc_waitMysteryDataTaken_809eaa0. */
 typedef struct {
-    u32 r5, lr;
+    u32 npc_ptr;
+    u32 return_address;
 } ScriptResult;
 
 /* register form: calls npc_runSecondaryScriptMaybe_809ebf8 outside this file, which has no typed C interface yet */
 static ScriptResult run_secondary_script_maybe(void) {
     ScriptResult res;
     GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-    res.r5 = R5; res.lr = LR;
+    res.npc_ptr = R5;
+    res.return_address = LR;
     return res;
 }
+
+/* Replacement sprite loaded once the NPC's mystery data is taken. */
+enum {
+    REPLACEMENT_SPRITE_TILESET = 0x80,
+    REPLACEMENT_SPRITE_ATTR = 0x1C,
+    REPLACEMENT_SPRITE_ANIM = 0xA0,
+};
 
 /* Overworld NPC handler: if the MysteryData event flag is taken, disable the NPC
  * interaction, swap its sprite, free it, and toggle its script. Then always
  * run the secondary script pass. The final register/flag state comes from
  * npc_runSecondaryScriptMaybe. */
-static ScriptResult mystery_data_taken_logic(u32 npc_addr) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static ScriptResult mystery_data_taken_logic(OverworldNPCObject *npc) {
     u32 mystery_id = npc->MysteryDataId;
 
     if (event_flag_set_npc_waitMysteryDataTaken_809eaa0(mystery_id)) {
@@ -370,14 +379,14 @@ static ScriptResult mystery_data_taken_logic(u32 npc_addr) {
         npc_enable_script19();
 
         /* Mark interaction as disabled. */
-        u32 unk_flags = npc->UnkFlags_60;
-        npc->UnkFlags_60 = unk_flags | OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION;
+        npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION;
 
         /* Flag the object as active (needed for the sprite swap/free sequence). */
         npc->Flags = OBJECT_FLAG_ACTIVE;
 
-        /* Load replacement sprite (tileset 0x80, attr 0x1C, anim 0xA0). */
-        call_sprite_load(0x80, 0x1C, 0xA0);
+        /* Load the replacement sprite, then free the NPC's object slot. */
+        call_sprite_load(REPLACEMENT_SPRITE_TILESET, REPLACEMENT_SPRITE_ATTR,
+                         REPLACEMENT_SPRITE_ANIM);
         call_sprite_load_anim();
         call_free_overworld_npc();
 
@@ -393,9 +402,9 @@ static ScriptResult mystery_data_taken_logic(u32 npc_addr) {
  * enters each script command's handler with it in r7) */
 Next npc_waitMysteryDataTaken_809eaa0(void) {
     u32 saved_r4 = R4, saved_r7 = R7;   /* register form: original's push {r4,r7,lr} */
-    ScriptResult res = mystery_data_taken_logic(R5);
-    R5 = res.r5;
-    LR = res.lr;
+    ScriptResult res = mystery_data_taken_logic(G(OverworldNPCObject, R5));
+    R5 = res.npc_ptr;
+    LR = res.return_address;
     R4 = saved_r4;                      /* register form: original's pop {r4,r7,pc} */
     R7 = saved_r7;
     RETURN_TO_CALLER();

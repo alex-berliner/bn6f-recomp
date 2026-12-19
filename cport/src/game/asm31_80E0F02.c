@@ -10252,15 +10252,14 @@ static inline call_battle_scanForwardColumnTargets_result call_battle_scanForwar
  * If a target is found, start the charge phase (timers set, phase 4).
  * If not, set the current action to 0xC and reset the phase.
  * Returns the final r0 (4 on a hit, 0 on a miss); the callee leaves c and v. */
-static u32 scan_targets_and_begin_charge(u32 battleObj_addr) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+static u32 scan_targets_and_begin_charge(BattleObject *battleObj) {
     u32 scanResult = call_battle_scanForwardColumnTargets(
-        battleObj_addr + 0x60,
+        (u32)(uintptr_t)battleObj + 0x60,
         battleObj->Alliance,
         battleObj->DirectionFlip,
-        battleObj_addr).r0;
+        (u32)(uintptr_t)battleObj).r0;
 
-    ST32(battleObj_addr + (oBattleObject_ExtraVars + 0x14), scanResult);
+    ST32((u32)(uintptr_t)battleObj + (oBattleObject_ExtraVars + 0x14), scanResult);
 
     if (scanResult == 0) {
         /* Nothing in the column: switch the action and reset the phase. */
@@ -10272,14 +10271,14 @@ static u32 scan_targets_and_begin_charge(u32 battleObj_addr) {
     /* Target found: start the charge phase with its timers. */
     battleObj->Timer = BATTLE_OBJECT_TIMER_BRIEF_WAIT;
     battleObj->Timer2 = 0x1E;
-    ST32(battleObj_addr + (oBattleObject_ExtraVars + 0x18), 0);
+    ST32((u32)(uintptr_t)battleObj + (oBattleObject_ExtraVars + 0x18), 0);
     battleObj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
     return 4;
 }
 
 /* ai_scanTargetsAndBeginChargePhase: inputs r5; outputs nz r0 (c and v come from the callee). */
 Next ai_scanTargetsAndBeginChargePhase(void) {
-    R0 = scan_targets_and_begin_charge(R5);
+    R0 = scan_targets_and_begin_charge(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

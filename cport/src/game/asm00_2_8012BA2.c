@@ -6712,8 +6712,14 @@ Next battle_ai_attackVars_step3_8014E08(void) {
 }
 
 /* ── object_aiAttackVarsExitState_8014F04 ── */
+/* AI flag bits and battle flag bit cleared when an attack ends. */
+#define AI_UNK48_FLAG_ATTACK_END_A  0x80
+#define AI_UNK48_FLAG_ATTACK_END_B  0x80000
+#define AI_UNK44_FLAG_ATTACK_END    0x80008600
+#define BATTLE_FLAG_ATTACK_END      0x20
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ClearAIDataUnk0x48Flag_result;
+typedef struct { u32 new_flags; } call_ClearAIDataUnk0x48Flag_result;
 /* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
 static inline call_ClearAIDataUnk0x48Flag_result call_ClearAIDataUnk0x48Flag(u32 r0, u32 r5) {
     R0 = r0;
@@ -6728,7 +6734,7 @@ static inline void call_battle_clearFlags(u32 flags_to_clear) {
     battle_clear_flags(flags_to_clear, A_eToolkit);
 }
 
-typedef struct { u32 r3; } call_ClearAIData_Unk_44_Flag_result;
+typedef struct { u32 new_flags; } call_ClearAIData_Unk_44_Flag_result;
 /* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
 static inline call_ClearAIData_Unk_44_Flag_result call_ClearAIData_Unk_44_Flag(u32 r0, u32 r5) {
     R0 = r0;
@@ -6737,7 +6743,7 @@ static inline call_ClearAIData_Unk_44_Flag_result call_ClearAIData_Unk_44_Flag(u
     return (call_ClearAIData_Unk_44_Flag_result){ R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result;
+typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f; bool z, n, c, v; } call_object_exitAttackState_result;
 /* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
 static inline call_object_exitAttackState_result call_object_exitAttackState(u32 r5, u32 r6, u32 r7) {
     R5 = r5;
@@ -6748,10 +6754,10 @@ static inline call_object_exitAttackState_result call_object_exitAttackState(u32
 }
 
 /* Exit the AI's attack state for one object.
- *   r5  = AI data pointer (passed through to the flag-clearing helpers)
- *   r6  = battle object
- *   r7  = AI attack vars block
- *   r10 = battle context (battle_clearFlags reads it from r10 itself)
+ *   ai_data         = the AI data block (passed through to the flag-clearing helpers)
+ *   object          = the battle object
+ *   attack_vars_addr = guest address of the AI attack vars block (passed through)
+ *   attack_vars     = the same attack vars block, as a pointer
  *
  * A freshly started attack (element 0) first gets its countdown set up:
  * a step timer of 20 and attack element 4. Each call then ticks the timer
@@ -6759,8 +6765,8 @@ static inline call_object_exitAttackState_result call_object_exitAttackState(u32
  * negative (it was 0 and wrapped), the AI's queued flag bits are cleared
  * and the object is handed back to its normal state machine.
  */
-static void ai_attack_vars_exit_state(u32 ai_data, u32 object, u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static void ai_attack_vars_exit_state(u32 ai_data, u32 object, u32 attack_vars_addr,
+                                      AIAttackVars *attack_vars) {
     /* First entry with no element assigned: initialize the attack countdown. */
     if (attack_vars->AttackElement == 0) {
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
@@ -6775,15 +6781,15 @@ static void ai_attack_vars_exit_state(u32 ai_data, u32 object, u32 attack_vars_a
         return;
 
     /* Timer expired: clear this AI's pending flag bits and exit the attack. */
-    call_ClearAIDataUnk0x48Flag(0x80, ai_data);
-    call_battle_clearFlags(0x20);
-    call_ClearAIDataUnk0x48Flag(0x80000, ai_data);
-    call_ClearAIData_Unk_44_Flag(0x80008600, ai_data);
+    call_ClearAIDataUnk0x48Flag(AI_UNK48_FLAG_ATTACK_END_A, ai_data);
+    call_battle_clearFlags(BATTLE_FLAG_ATTACK_END);
+    call_ClearAIDataUnk0x48Flag(AI_UNK48_FLAG_ATTACK_END_B, ai_data);
+    call_ClearAIData_Unk_44_Flag(AI_UNK44_FLAG_ATTACK_END, ai_data);
     call_object_exitAttackState(ai_data, object, attack_vars_addr);
 }
 
 Next object_aiAttackVarsExitState_8014F04(void) {
-    ai_attack_vars_exit_state(R5, R6, R7);
+    ai_attack_vars_exit_state(R5, R6, R7, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -7821,7 +7827,7 @@ Next battle_beastFormChangeReloadStep_80152C8(void) {
 
 /* ── ai_attackStateTimeout ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ClearAIDataUnk0x48Flag_result_ai_attackStateTimeout;
+typedef struct { u32 newFlags; } call_ClearAIDataUnk0x48Flag_result_ai_attackStateTimeout;
 /* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
 static inline call_ClearAIDataUnk0x48Flag_result_ai_attackStateTimeout call_ClearAIDataUnk0x48Flag_ai_attackStateTimeout(u32 r0, u32 r5) {
     R0 = r0;
@@ -7830,15 +7836,7 @@ static inline call_ClearAIDataUnk0x48Flag_result_ai_attackStateTimeout call_Clea
     return (call_ClearAIDataUnk0x48Flag_result_ai_attackStateTimeout){ R3 };
 }
 
-typedef struct { u32 r2; } call_battle_clearFlags_result_ai_attackStateTimeout;
-/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
-static inline call_battle_clearFlags_result_ai_attackStateTimeout call_battle_clearFlags_ai_attackStateTimeout(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearFlags);
-    return (call_battle_clearFlags_result_ai_attackStateTimeout){ R2 };
-}
-
-typedef struct { u32 r3; } call_ClearAIData_Unk_44_Flag_result_ai_attackStateTimeout;
+typedef struct { u32 flagsAfter; } call_ClearAIData_Unk_44_Flag_result_ai_attackStateTimeout;
 /* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
 static inline call_ClearAIData_Unk_44_Flag_result_ai_attackStateTimeout call_ClearAIData_Unk_44_Flag_ai_attackStateTimeout(u32 r0, u32 r5) {
     R0 = r0;
@@ -7847,7 +7845,7 @@ static inline call_ClearAIData_Unk_44_Flag_result_ai_attackStateTimeout call_Cle
     return (call_ClearAIData_Unk_44_Flag_result_ai_attackStateTimeout){ R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_ai_attackStateTimeout;
+typedef struct { u32 exitStatus, exitInfo1, exitAux, exitInfo3, exitInfo6, exitInfo7; bool z, n, c, v; } call_object_exitAttackState_result_ai_attackStateTimeout;
 /* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
 static inline call_object_exitAttackState_result_ai_attackStateTimeout call_object_exitAttackState_ai_attackStateTimeout(u32 r5, u32 r6, u32 r7) {
     R5 = r5;
@@ -7857,21 +7855,37 @@ static inline call_object_exitAttackState_result_ai_attackStateTimeout call_obje
     return (call_object_exitAttackState_result_ai_attackStateTimeout){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* What the timeout step leaves behind: r0, plus operands that reproduce its condition flags
- * (a compare that yields C and V, then a value that yields N and Z). */
+/* battle_clearFlags as a typed function: clears the given bits in the battle state's flag field. */
+u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit);
+
+/* AI flag masks cleared when an attack's timer runs out. */
+#define ATTACK_END_UNK48_FLAG_A    0x80u
+#define ATTACK_END_UNK48_FLAG_B    0x80000u
+#define ATTACK_END_BATTLE_FLAG     0x20u
+#define ATTACK_END_UNK44_FLAGS     0x80008600u
+
+/* Bit patterns used to build the flags of a compare and of a signed value. */
+#define S32_MAX_VALUE              0x7FFFFFFFu
+#define ATTACK_SIGN_BIT            0x80000000u
+
+/* What the timeout step leaves behind: the first output value, the second output value
+ * (the one the exit path leaves, or the caller's value when the attack goes on),
+ * plus operands that reproduce its condition flags (a compare that yields C and V,
+ * then a value that yields N and Z). */
 typedef struct {
-    u32 r0;
+    u32 returnValue;
+    u32 auxValue;
     u32 cvLeft;
     u32 cvRight;
     u32 nzValue;
 } AttackTimeoutResult;
 
 /* Compare operands that produce each C/V combination, indexed by [carry][overflow]. */
-static const u32 sCompareLeft[2][2]  = { { 0, 0x7FFFFFFF }, { 1, 0x80000000 } };
-static const u32 sCompareRight[2][2] = { { 1, 0xFFFFFFFF }, { 0, 1 } };
+static const u32 sCompareLeft[2][2]  = { { 0, S32_MAX_VALUE }, { 1, ATTACK_SIGN_BIT } };
+static const u32 sCompareRight[2][2] = { { 1, 0xFFFFFFFFu }, { 0, 1 } };
 
 /* Wait 20 frames in an attack state, then drop the attack's AI flags and leave the state. */
-static AttackTimeoutResult run_attack_timeout(u32 obj, u32 r6, AIAttackVars *attackVars) {
+static AttackTimeoutResult run_attack_timeout(u32 battleObject, u32 exitMode, u32 passthroughValue, AIAttackVars *attackVars) {
     AttackTimeoutResult result;
 
     /* AttackElement doubles as the "timer started" marker here */
@@ -7885,32 +7899,36 @@ static AttackTimeoutResult run_attack_timeout(u32 obj, u32 r6, AIAttackVars *att
     attackVars->StepTimer = timeLeft;
 
     if ((s32)timeLeft >= 0) {
-        /* still waiting: flags are those of the decrement */
-        result.r0 = timeLeft;
+        /* still waiting: flags are those of the decrement, the second value is unchanged */
+        result.returnValue = timeLeft;
+        result.auxValue = passthroughValue;
         result.cvLeft = timer;
         result.cvRight = 1;
         result.nzValue = timeLeft;
         return result;
     }
 
-    call_ClearAIDataUnk0x48Flag_ai_attackStateTimeout(0x80, obj);
-    call_ClearAIDataUnk0x48Flag_ai_attackStateTimeout(0x80000, obj);
-    call_battle_clearFlags_ai_attackStateTimeout(0x20);
-    call_ClearAIData_Unk_44_Flag_ai_attackStateTimeout(0x80008600, obj);
+    call_ClearAIDataUnk0x48Flag_ai_attackStateTimeout(ATTACK_END_UNK48_FLAG_A, battleObject);
+    call_ClearAIDataUnk0x48Flag_ai_attackStateTimeout(ATTACK_END_UNK48_FLAG_B, battleObject);
+    /* the return value of this call is overwritten by the exit call below, so it is not kept */
+    battle_clear_flags(ATTACK_END_BATTLE_FLAG, A_eToolkit);
+    call_ClearAIData_Unk_44_Flag_ai_attackStateTimeout(ATTACK_END_UNK44_FLAGS, battleObject);
 
-    /* flags are whatever leaving the attack state produced */
-    call_object_exitAttackState_result_ai_attackStateTimeout exitState = call_object_exitAttackState_ai_attackStateTimeout(obj, r6, (uintptr_t)attackVars);
-    result.r0 = exitState.r0;
+    /* flags and the second value are whatever leaving the attack state produced */
+    call_object_exitAttackState_result_ai_attackStateTimeout exitState = call_object_exitAttackState_ai_attackStateTimeout(battleObject, exitMode, (uintptr_t)attackVars);
+    result.returnValue = exitState.exitStatus;
+    result.auxValue = exitState.exitAux;
     result.cvLeft = sCompareLeft[exitState.c][exitState.v];
     result.cvRight = sCompareRight[exitState.c][exitState.v];
-    result.nzValue = exitState.z ? 0 : (exitState.n ? 0x80000000 : 1);
+    result.nzValue = exitState.z ? 0 : (exitState.n ? ATTACK_SIGN_BIT : 1);
     return result;
 }
 
-/* ai_attackStateTimeout(r5 = battle object, r6, r7 = attack vars) -> r0, flags */
+/* ai_attackStateTimeout(battle object, exit mode, attack vars) -> return value, second value, flags */
 Next ai_attackStateTimeout(void) {
-    AttackTimeoutResult result = run_attack_timeout(R5, R6, G(AIAttackVars, R7));
-    R0 = result.r0;
+    AttackTimeoutResult result = run_attack_timeout(R5, R6, R2, G(AIAttackVars, R7));
+    R0 = result.returnValue;
+    R2 = result.auxValue;
     SET_FLAGS_CMP(result.cvLeft, result.cvRight);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();

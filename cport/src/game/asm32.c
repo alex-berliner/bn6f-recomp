@@ -4997,8 +4997,7 @@ typedef struct {
     u32 r1;
 } RushApproachColumn;
 
-static RushApproachColumn rush_approach_column(u32 object, u32 attack_vars_addr) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static RushApproachColumn rush_approach_column(u32 object, AIAttackVars *attack_vars) {
     RushApproachColumn result;
 
     /* Object flag at +0x7F set: pick a random target panel instead. */
@@ -5033,7 +5032,7 @@ static RushApproachColumn rush_approach_column(u32 object, u32 attack_vars_addr)
 
 /* ai_rushGetApproachColumn(r5 = object, r7 = attack vars) -> r0 r1 */
 Next ai_rushGetApproachColumn(void) {
-    RushApproachColumn result = rush_approach_column(R5, R7);
+    RushApproachColumn result = rush_approach_column(R5, G(AIAttackVars, R7));
     R0 = result.r0;
     R1 = result.r1;
     RETURN_TO_CALLER();
@@ -5340,7 +5339,7 @@ Next ai_spawnAttackEffect(void) {
 
 /* ── sub_810FC68 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; bool c, v; } call_object_isPanelSolid_result;
+typedef struct { u32 is_solid, panel_params; bool c, v; } call_object_isPanelSolid_result;
 /* register form: generated wrapper: object_isPanelSolid has no typed C interface yet */
 static inline call_object_isPanelSolid_result call_object_isPanelSolid(u32 r0, u32 r1) {
     R0 = r0;
@@ -5349,7 +5348,7 @@ static inline call_object_isPanelSolid_result call_object_isPanelSolid(u32 r0, u
     return (call_object_isPanelSolid_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3; bool c, v; } call_object_setPanelType_result_sub_810FC68;
+typedef struct { u32 result; bool c, v; } call_object_setPanelType_result_sub_810FC68;
 /* register form: generated wrapper: object_setPanelType has no typed C interface yet */
 static inline call_object_setPanelType_result_sub_810FC68 call_object_setPanelType_sub_810FC68(u32 r0, u32 r1, u32 r2, u32 r7) {
     R0 = r0;
@@ -5360,64 +5359,77 @@ static inline call_object_setPanelType_result_sub_810FC68 call_object_setPanelTy
     return (call_object_setPanelType_result_sub_810FC68){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_810FC68(r0 = panel x, r1 = panel y, r4 = AI data, r7 = arg) -> r3, flags C and V.
- * Moves a panel only if the coordinates are on the grid and the panel is solid,
- * and the table for the AI version gives a panel type other than 0xFF. */
+/* Limits of the panel grid: columns 1..6 and rows 1..3.
+ * PANEL_COLUMN_END and PANEL_ROW_END are the first value past the grid. */
+#define PANEL_COLUMN_END 7
+#define PANEL_ROW_END 4
+/* Panel type meaning "leave this panel alone". */
+#define PANEL_TYPE_NO_CHANGE 0xFF
+/* Operands of a CMP that leave C and V set for a signed overflow test. */
+#define CMP_OPERAND_INT_MIN 0x80000000u
+#define CMP_OPERAND_INT_MAX 0x7FFFFFFFu
+/* Operand of a CMP that leaves C clear and V set, with the other operand 1 or 0. */
+#define CMP_OPERAND_ALL_ONES 0xFFFFFFFFu
 
-/* Result: r3 for the caller, and the flags as a CMP of (cmp_a, cmp_b) so the
+/* sub_810FC68: moves a panel under the diving object (panel column, panel row,
+ * AI data, argument) and returns the result word, with flags C and V.
+ * It moves the panel only if the position is on the grid and the panel is solid,
+ * and the AI version's table gives a panel type other than PANEL_TYPE_NO_CHANGE. */
+
+/* Result word for the caller, and the flags as a CMP of (cmp_a, cmp_b) so the
  * adapter can set C and V with SET_FLAGS_CMP. */
 typedef struct {
-    u32 r3;
+    u32 result;
     u32 cmp_a;
     u32 cmp_b;
 } PanelUpdate;
 
-static PanelUpdate panel_cmp(u32 r3, u32 cmp_a, u32 cmp_b) {
+static PanelUpdate panel_cmp(u32 result, u32 cmp_a, u32 cmp_b) {
     PanelUpdate res;
-    res.r3 = r3;
+    res.result = result;
     res.cmp_a = cmp_a;
     res.cmp_b = cmp_b;
     return res;
 }
 
 /* Operands of a CMP that leave exactly this C and V (N and Z are not kept). */
-static PanelUpdate panel_cv(u32 r3, bool c, bool v) {
+static PanelUpdate panel_cv(u32 result, bool c, bool v) {
     if (v)
-        return panel_cmp(r3, c ? 0x80000000u : 0x7FFFFFFFu, c ? 1u : 0xFFFFFFFFu);
-    return panel_cmp(r3, c ? 1u : 0u, c ? 0u : 1u);
+        return panel_cmp(result, c ? CMP_OPERAND_INT_MIN : CMP_OPERAND_INT_MAX, c ? 1u : CMP_OPERAND_ALL_ONES);
+    return panel_cmp(result, c ? 1u : 0u, c ? 0u : 1u);
 }
 
-static PanelUpdate update_panel(u32 x, u32 y, u32 entry_r3, u32 ai_data_addr, u32 r7) {
-    AIData *ai_data = G(AIData, ai_data_addr);
-    /* Grid is x in 1..6, y in 1..3. Early exits keep r3 as it was on entry. */
+static PanelUpdate update_panel(u32 x, u32 y, u32 current_result, AIData *ai_data, u32 arg) {
+    /* Early exits keep the result word as it was on entry. */
     if ((s32)x <= 0)
-        return panel_cmp(entry_r3, x, 0);
-    if ((s32)x >= 7)
-        return panel_cmp(entry_r3, x, 7);
+        return panel_cmp(current_result, x, 0);
+    if ((s32)x >= PANEL_COLUMN_END)
+        return panel_cmp(current_result, x, PANEL_COLUMN_END);
     if ((s32)y <= 0)
-        return panel_cmp(entry_r3, y, 0);
-    if ((s32)y >= 4)
-        return panel_cmp(entry_r3, y, 4);
+        return panel_cmp(current_result, y, 0);
+    if ((s32)y >= PANEL_ROW_END)
+        return panel_cmp(current_result, y, PANEL_ROW_END);
 
     call_object_isPanelSolid_result solid = call_object_isPanelSolid(x, y);
-    if (solid.r0 == 0)
-        return panel_cv(solid.r3, solid.c, solid.v);
+    if (solid.is_solid == 0)
+        return panel_cv(solid.panel_params, solid.c, solid.v);
 
-    /* Panel type for this AI version; 0xFF means no change. */
+    /* Panel type for this AI version; PANEL_TYPE_NO_CHANGE means no change. */
     u32 version = ai_data->Version_16;
     u32 panel_type = byte_810FC9C[version];
-    if (panel_type == 0xFF)
-        return panel_cmp(A_byte_810FC9C, panel_type, 0xFF);
+    if (panel_type == PANEL_TYPE_NO_CHANGE)
+        /* The result word takes the table's address on this path, as the original does. */
+        return panel_cmp(A_byte_810FC9C, panel_type, PANEL_TYPE_NO_CHANGE);
 
-    call_object_setPanelType_result_sub_810FC68 set =
-        call_object_setPanelType_sub_810FC68(x, y, panel_type, r7);
-    return panel_cv(set.r3, set.c, set.v);
+    call_object_setPanelType_result_sub_810FC68 moved =
+        call_object_setPanelType_sub_810FC68(x, y, panel_type, arg);
+    return panel_cv(moved.result, moved.c, moved.v);
 }
 
-/* Thin adapter: entry r3 is read only so early exits can return it unchanged. */
+/* Thin adapter: the entry result word is read only so early exits can return it unchanged. */
 Next sub_810FC68(void) {
-    PanelUpdate res = update_panel(R0, R1, R3, R4, R7);
-    R3 = res.r3;
+    PanelUpdate res = update_panel(R0, R1, R3, G(AIData, R4), R7);
+    R3 = res.result;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     RETURN_TO_CALLER();
 }
@@ -9471,19 +9483,18 @@ typedef struct {
  * move, and store the chosen panel and a random offset in the unit. r4, r6 and r7 come
  * back unchanged, as the original restores them with its pop; r5 is the unit itself. */
 static PickMoveTargetRegs pick_move_target_from_closest_enemy(
-        u32 battleObject_addr, u32 entryR4, u32 entryR6, u32 entryR7) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+        BattleObject *battleObject, u32 entryR4, u32 entryR6, u32 entryR7) {
     PickMoveTargetRegs out;
 
     /* Reserve the panel the unit stands on while the target is chosen. */
     call_object_reservePanel_ai_pickMoveTargetFromClosestEnemy(battleObject->PanelX,
                              battleObject->PanelY,
-                             battleObject_addr);
+                             (u32)(uintptr_t)battleObject);
 
     /* Search from the opposite alliance for the closest enemy object. */
     u32 enemyAlliance = battleObject->Alliance ^ 1;
     call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_pickMoveTargetFromClosestEnemy found =
-        call_battleObject_findClosestEnemyBattleObject_80103F8_ai_pickMoveTargetFromClosestEnemy(enemyAlliance, battleObject_addr);
+        call_battleObject_findClosestEnemyBattleObject_80103F8_ai_pickMoveTargetFromClosestEnemy(enemyAlliance, (u32)(uintptr_t)battleObject);
     u32 closestEnemy = found.r0;
     u32 searched = found.r5;   /* the search leaves this object in r5; the code below uses it */
 
@@ -9510,21 +9521,21 @@ static PickMoveTargetRegs pick_move_target_from_closest_enemy(
     call_object_removePanelReserve_result_ai_pickMoveTargetFromClosestEnemy released =
         call_object_removePanelReserve_ai_pickMoveTargetFromClosestEnemy(battleObject->PanelX,
                                        battleObject->PanelY,
-                                       battleObject_addr);
+                                       (u32)(uintptr_t)battleObject);
 
     out.r0 = pick.r0;
     out.r1 = pick.r1;
     out.r2 = released.r2;
     out.r3 = released.r3;
     out.r4 = entryR4;
-    out.r5 = battleObject_addr;
+    out.r5 = (u32)(uintptr_t)battleObject;
     out.r6 = entryR6;
     out.r7 = entryR7;
     return out;
 }
 
 Next ai_pickMoveTargetFromClosestEnemy(void) {
-    PickMoveTargetRegs out = pick_move_target_from_closest_enemy(R5, R4, R6, R7);
+    PickMoveTargetRegs out = pick_move_target_from_closest_enemy(G(BattleObject, R5), R4, R6, R7);
     /* Write the results back to the guest registers. */
     R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3;
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
@@ -13389,7 +13400,10 @@ Next aiAttack_tickAnimAndExitState_8112EC4(void) {
 
 /* ── ai_checkAttackTargetPanelState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState;
+typedef struct {
+    u32 paramWord;
+    u32 argsPointer;
+} call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState call_GetAllianceDependentPanelParamArgs_ai_checkAttackTargetPanelState(u32 r3, u32 r5) {
     R3 = r3;
@@ -13398,7 +13412,12 @@ static inline call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTarge
     return (call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState){ R2, R3 };
 }
 
-typedef struct { u32 r0, r3, r4, r5; } call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState;
+typedef struct {
+    u32 passed;
+    u32 scratchA;
+    u32 scratchB;
+    u32 scratchC;
+} call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState call_object_checkPanelParameters_ai_checkAttackTargetPanelState(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -13414,27 +13433,32 @@ static inline call_object_checkPanelParameters_result_ai_checkAttackTargetPanelS
  * Sums the AI attack offset into the target panel X, looks up the panel
  * parameters for the current alliance, and if the target panel passes the
  * check, stores the new target panel X and Y in the attack vars.
- * Returns the new target X, which the original leaves in r1. */
-static u32 check_attack_target_panel(AIAttackVars *attackVars, u32 allianceReg) {
+ * Returns the new target X. */
+static u32 check_attack_target_panel(AIAttackVars *attackVars, u32 allianceIndex) {
+    /* The original reads 32 bits at AiAttackParam: that is the u16 field
+     * plus the u16 after it (Unk_36), so the high half is widened before the shift. */
     u32 targetX = attackVars->TargetPanelX
-                + LD32((uintptr_t)attackVars + oAIAttackVars_AiAttackParam);
+                + (attackVars->AiAttackParam | ((u32)attackVars->Unk_36 << 16));
     u32 targetY = attackVars->TargetPanelY;
 
-    call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState alliance =
-        call_GetAllianceDependentPanelParamArgs_ai_checkAttackTargetPanelState(A_byte_8112F24, allianceReg);
+    /* no struct: panel-effect parameter table */
+    call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState paramEntry =
+        call_GetAllianceDependentPanelParamArgs_ai_checkAttackTargetPanelState(A_byte_8112F24, allianceIndex);
 
     call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState check =
-        call_object_checkPanelParameters_ai_checkAttackTargetPanelState(targetX, targetY, alliance.r2, alliance.r3);
+        call_object_checkPanelParameters_ai_checkAttackTargetPanelState(targetX, targetY,
+                                                                        paramEntry.paramWord,
+                                                                        paramEntry.argsPointer);
 
     /* Only commit the new target panel if the check passed. */
-    if (check.r0 != 0) {
+    if (check.passed != 0) {
         attackVars->TargetPanelX = targetX;
         attackVars->TargetPanelY = targetY;
     }
     return targetX;
 }
 
-/* Entry point: r5 = alliance register, r7 = attack vars pointer -> r1 */
+/* Entry point: alliance index and attack vars pointer in, new target X out */
 Next ai_checkAttackTargetPanelState(void) {
     R1 = check_attack_target_panel(G(AIAttackVars, R7), R5);
     RETURN_TO_CALLER();
@@ -18376,15 +18400,15 @@ Next battle_collectMatchingPanels(void) {
 /* ── snakearmAI_8114CF2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_snakearmAI_8114CF2(u32 r5) {
-    R5 = r5;
+static inline u32 call_object_getFlag_snakearmAI_8114CF2(u32 object) {
+    R5 = object;
     GUEST_CALL(object_getFlag);
     return R0;
 }
 
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 result;
+    u32 extra;
 } SnakeArmAIResult;
 
 /* register form: Call the version-specific AI handler through its Thumb address. */
@@ -18405,23 +18429,25 @@ static SnakeArmAIResult call_snakearm_handler(u32 handler, u32 offset) {
     return (SnakeArmAIResult){ R0, R1 };
 }
 
-static SnakeArmAIResult snakearm_update_ai(u32 ai_addr, u32 object) {
-    AIData *ai = G(AIData, ai_addr);
+static SnakeArmAIResult snakearm_update_ai(AIData *ai, u32 object) {
     const u32 skip_mask = 0x8000;
 
     if (call_object_getFlag_snakearmAI_8114CF2(object) & skip_mask)
         return (SnakeArmAIResult){ 0, skip_mask };
 
-    /* The version selects a cycle counter or a random flip roll. */
-    u32 offset = (u32)ai->Version_16 * 4;
-    u32 handler = off_8114D14[offset / sizeof(*off_8114D14)];
+    /* The version selects a cycle counter or a random flip roll.
+     * Each handler table entry is one 32-bit address, so the byte offset
+     * is the version times the entry size. */
+    u32 table_index = ai->Version_16;
+    u32 offset = table_index * sizeof(*off_8114D14);
+    u32 handler = off_8114D14[table_index];
     return call_snakearm_handler(handler, offset);
 }
 
 Next snakearmAI_8114CF2(void) {
-    SnakeArmAIResult result = snakearm_update_ai(R4, R5);
-    R0 = result.r0;
-    R1 = result.r1;
+    SnakeArmAIResult result = snakearm_update_ai(G(AIData, R4), R5);
+    R0 = result.result;
+    R1 = result.extra;
     RETURN_TO_CALLER();
 }
 
@@ -21568,11 +21594,10 @@ static inline call_panelFlagCheck_8015D80_result_ai_pickPanelNearClosestEnemy ca
 }
 
 /* Search around the closest enemy using this object's panel search pattern. */
-static void pick_panel_near_closest_enemy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void pick_panel_near_closest_enemy(BattleObject *object) {
     u32 enemyAlliance = object->Alliance ^ 1;
     u32 enemy = call_battleObject_findClosestEnemyBattleObject_80103F8_ai_pickPanelNearClosestEnemy(
-        enemyAlliance, object_addr).r0;
+        enemyAlliance, (u32)(uintptr_t)object).r0;
 
     u32 patternIndex = object->SpriteData.PaletteIndex;
     u32 pattern = off_81160C4[patternIndex];
@@ -21580,14 +21605,14 @@ static void pick_panel_near_closest_enemy(u32 object_addr) {
     u32 enemyX = LD8(enemy + 0x12);
 
     call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelNearClosestEnemy params =
-        call_GetAllianceDependentPanelParamArgs_ai_pickPanelNearClosestEnemy(A_byte_8116190, object_addr);
+        call_GetAllianceDependentPanelParamArgs_ai_pickPanelNearClosestEnemy(A_byte_8116190, (u32)(uintptr_t)object);
     call_panelFlagCheck_8015D80_ai_pickPanelNearClosestEnemy(enemyX, enemyY, params.r2, params.r3,
-                              pattern, object_addr);
+                              pattern, (u32)(uintptr_t)object);
 }
 
 Next ai_pickPanelNearClosestEnemy(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    pick_panel_near_closest_enemy(R5);
+    pick_panel_near_closest_enemy(G(BattleObject, R5));
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -22096,12 +22121,10 @@ static inline call_ai_spawnSubObject_result call_ai_spawnSubObject(u32 r0, u32 r
     return (call_ai_spawnSubObject_result){ R3 };
 }
 
-static void pick_random_attack(u32 aiData_addr, u32 battleObject_addr) {
-    AIData *aiData = G(AIData, aiData_addr);
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static void pick_random_attack(AIData *aiData, BattleObject *battleObject) {
     u32 enemyAlliance = battleObject->Alliance ^ 1;
     u32 target = call_battleObject_findClosestEnemyBattleObject_80103F8_ai_randomAttackPick(
-        enemyAlliance, battleObject_addr).r0;
+        enemyAlliance, (u32)(uintptr_t)battleObject).r0;
     if (!target)
         return;
 
@@ -22115,11 +22138,11 @@ static void pick_random_attack(u32 aiData_addr, u32 battleObject_addr) {
     u32 variantRoll = call_GetPositiveSignedRNG_ai_randomAttackPick().r0 & 0xF;
     u8 variant = byte_8116594[variantRoll];
 
-    call_ai_spawnSubObject(attack, variant, target, aiData_addr, battleObject_addr);
+    call_ai_spawnSubObject(attack, variant, target, (u32)(uintptr_t)aiData, (u32)(uintptr_t)battleObject);
 }
 
 Next ai_randomAttackPick(void) {
-    pick_random_attack(R4, R5);
+    pick_random_attack(G(AIData, R4), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

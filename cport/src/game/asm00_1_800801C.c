@@ -4140,17 +4140,16 @@ static void call_battle_phase_handler(u32 stateIndex, u32 handler) { /* register
 
 /* Run the handler for the battle's current phase.
  * The state's index byte is a byte offset into the handler table (0, 4, 8, ...). */
-static void dispatch_battle_phase_battle_dispatchPhaseByStateIndex_8009C94(u32 battleState_addr) {
-    BattleState *battleState = G(BattleState, battleState_addr);
+static void dispatch_battle_phase_battle_dispatchPhaseByStateIndex_8009C94(BattleState *battleState) {
     u32 stateIndex = battleState->Index_01;
-    u32 handler = LD32(A_off_8009CA8 + stateIndex);
+    u32 handler = off_8009CA8[stateIndex / sizeof(u32)];
 
     call_battle_phase_handler(stateIndex, handler);
 }
 
 /* battle_dispatchPhaseByStateIndex_8009C94(r5 = battle state) */
 Next battle_dispatchPhaseByStateIndex_8009C94(void) {
-    dispatch_battle_phase_battle_dispatchPhaseByStateIndex_8009C94(R5);
+    dispatch_battle_phase_battle_dispatchPhaseByStateIndex_8009C94(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
