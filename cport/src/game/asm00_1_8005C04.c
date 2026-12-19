@@ -350,7 +350,7 @@ Next subsystem_launchShop(void) {
 
 /* ── subsystem_launchChipTrader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_8120A38_result;
+typedef struct { u32 LibraryChipsA, LibraryChipsB, Out2, LibraryChipsC, RequiredChips, Out5, Out6, Out7; } call_sub_8120A38_result;
 /* register form: generated wrapper: sub_8120A38 has no typed C interface yet */
 static inline call_sub_8120A38_result call_sub_8120A38(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
@@ -367,7 +367,7 @@ static inline void call_submenu_initSceneChipTrader(u32 trader_arg) {
     init_scene_chip_trader(trader_arg, A_eToolkit);
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_SetScreenFade_result_subsystem_launchChipTrader;
+typedef struct { u32 Out1, Out2, Out3; bool CarryOut, OverflowOut; } call_SetScreenFade_result_subsystem_launchChipTrader;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_subsystem_launchChipTrader call_SetScreenFade_subsystem_launchChipTrader(u32 r0, u32 r1) {
     R0 = r0;
@@ -386,24 +386,28 @@ enum {
     CHIP_TRADER_LAUNCHED = 0,
     CHIP_TRADER_TOO_FEW_CHIPS = 1,
     /* GameState subsystem that ticks the frame until the fade finishes */
-    SUBSYSTEM_FADE_TRANSITION = 0x24
+    SUBSYSTEM_FADE_TRANSITION = 0x24,
+    /* SetScreenFade fade id of the chip trader fade-out */
+    SCREEN_FADE_CHIP_TRADER = 0xC,
+    /* second SetScreenFade argument used with the chip trader fade-out (meaning not yet known) */
+    SCREEN_FADE_CHIP_TRADER_ARG = 0x10
 };
 
 /* Open the chip trader if the player has at least `requiredChips` chips to offer.
+ * libraryArgA..C are passed through to the chip library count.
  * Returns CHIP_TRADER_LAUNCHED, or CHIP_TRADER_TOO_FEW_CHIPS if nothing was started. */
-static u32 launch_chip_trader(u32 requiredChips, u32 r5, u32 r6, u32 r7, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    /* sub_8120A38 counts the chips in three parts (r0, r1, r3). */
-    call_sub_8120A38_result count = call_sub_8120A38(requiredChips, r5, r6, r7);
-    s32 availableChips = (s32)(count.r0 + count.r1 + count.r3);
+static u32 launch_chip_trader(u32 requiredChips, u32 libraryArgA, u32 libraryArgB, u32 libraryArgC) {
+    /* The chip count is split into three parts; their sum is the chips the player owns. */
+    call_sub_8120A38_result count = call_sub_8120A38(requiredChips, libraryArgA, libraryArgB, libraryArgC);
+    s32 availableChips = (s32)(count.LibraryChipsA + count.LibraryChipsB + count.LibraryChipsC);
 
-    if (availableChips < (s32)count.r4)
+    if (availableChips < (s32)count.RequiredChips)
         return CHIP_TRADER_TOO_FEW_CHIPS;
 
-    call_submenu_initSceneChipTrader(count.r4);
+    call_submenu_initSceneChipTrader(count.RequiredChips);
 
     /* Remember where the player stands and faces, to restore it afterwards. */
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     gameState->PlayerX = player->X;
     gameState->PlayerY = player->Y;
@@ -412,15 +416,15 @@ static u32 launch_chip_trader(u32 requiredChips, u32 r5, u32 r6, u32 r7, u32 too
 
     /* Fade out, then switch to the trader scene. */
     gameState->SubsystemIndex = SUBSYSTEM_FADE_TRANSITION;
-    call_SetScreenFade_subsystem_launchChipTrader(0xC, 0x10);
+    call_SetScreenFade_subsystem_launchChipTrader(SCREEN_FADE_CHIP_TRADER, SCREEN_FADE_CHIP_TRADER_ARG);
     return CHIP_TRADER_LAUNCHED;
 }
 
-/* subsystem_launchChipTrader(r0 = required chip count) -> flags NZ (Z set if launched) */
+/* subsystem_launchChipTrader(required chip count) -> flags NZ (Z set if launched) */
 Next subsystem_launchChipTrader(void) {
     u32 savedR4 = R4;
     u32 savedR5 = R5;
-    u32 status = launch_chip_trader(R0, R5, R6, R7, R10);
+    u32 status = launch_chip_trader(R0, R5, R6, R7);
     R4 = savedR4;
     R5 = savedR5;
     R0 = status;

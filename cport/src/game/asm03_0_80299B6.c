@@ -979,59 +979,80 @@ Next sub_8029F70(void) {
 }
 
 /* ── checkBattleEventGate_8029FB4 ── */
-/* register form: calls GetBattleMode outside this file, which has no typed C interface yet */
-static u32 get_battle_mode_sub_8029FB4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_checkBattleEventGate_8029FB4(void) {
     GUEST_CALL(GetBattleMode);
     return R0;
 }
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set_sub_8029FB4(u32 group, u32 index) {
-    R0 = group;
-    R1 = index;
+typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_checkBattleEventGate_8029FB4;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_checkBattleEventGate_8029FB4 call_TestEventFlagFromImmediate_checkBattleEventGate_8029FB4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();          /* Z clear means the event flag IS set */
+    return (call_TestEventFlagFromImmediate_result_checkBattleEventGate_8029FB4){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: calls TestBattleFlag_0x40 outside this file, which has no typed C interface yet */
-static bool battle_flag_0x40_set(void) {
+typedef struct { bool z, n; } call_TestBattleFlag_0x40_result_checkBattleEventGate_8029FB4;
+/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
+static inline call_TestBattleFlag_0x40_result_checkBattleEventGate_8029FB4 call_TestBattleFlag_0x40_checkBattleEventGate_8029FB4(void) {
     GUEST_CALL(TestBattleFlag_0x40);
-    return !ZERO_FLAG();
+    return (call_TestBattleFlag_0x40_result_checkBattleEventGate_8029FB4){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: calls GetBattleEffects outside this file, which has no typed C interface yet */
-static u32 get_battle_effects_sub_8029FB4(void) {
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_checkBattleEventGate_8029FB4(void) {
     GUEST_CALL(GetBattleEffects);
     return R0;
 }
 
+/* Battle mode 5 is the scripted battle mode. */
+#define BATTLE_MODE_SCRIPTED 5
+
+/* Event flags tested by the gate (group 1 for EVENT_163, group 0 for EVENT_E0). */
+#define EVENT_163_INDEX_checkBattleEventGate_8029FB4 0x63
+#define EVENT_E0_INDEX 0xE0
+
 #define EFFECT_BIT_0x200000 0x200000
 
+/* True when the event flag is set. The wrapper's Z flag is clear when it is set. */
+static bool is_event_flag_set(u32 flag_group, u32 flag_index) {
+    return !call_TestEventFlagFromImmediate_checkBattleEventGate_8029FB4(flag_group, flag_index).z;
+}
+
+/* True when the current battle flags have bit 0x40 set (the Z flag is clear). */
+bool battle_flag_0x40_set(void) {
+    return !call_TestBattleFlag_0x40_checkBattleEventGate_8029FB4().z;
+}
+
 /* Decide whether an overworld event gate is open during a battle.
- * Returns 1 if the battle is in mode 5 (scripted), or if all of:
- *   - the byte at battle-state+0x10 is zero (no active sub-state),
+ * Returns 1 if the battle is in scripted mode, or if all of:
+ *   - the battle-state byte at +0x10 is zero (no active sub-state),
  *   - EVENT_163 is NOT set,
  *   - battle flag 0x40 is NOT set,
  *   - no 0x200000 effect is active,
  *   - EVENT_E0 IS set.
  * Returns 0 otherwise. */
-static u32 check_event_gate(u32 battle_state_ptr) {
-    if (get_battle_mode_sub_8029FB4() == 5)
+static u32 check_event_gate(BattleState *battle_state) {
+    if (call_GetBattleMode_checkBattleEventGate_8029FB4() == BATTLE_MODE_SCRIPTED)
         return 1;
 
-    if (LD8(battle_state_ptr + 0x10) != 0)
+    /* battle-state byte at +0x10: sub-state, zero when none is active */
+    if (battle_state->LoserSide != 0)
         return 0;
 
-    if (event_flag_set_sub_8029FB4(1, 0x63))          /* EVENT_163 */
+    if (is_event_flag_set(1, EVENT_163_INDEX_checkBattleEventGate_8029FB4))
         return 0;
 
     if (battle_flag_0x40_set())
         return 0;
 
-    if (get_battle_effects_sub_8029FB4() & EFFECT_BIT_0x200000)
+    if (call_GetBattleEffects_checkBattleEventGate_8029FB4() & EFFECT_BIT_0x200000)
         return 0;
 
-    if (!event_flag_set_sub_8029FB4(0, 0xE0))         /* EVENT_E0 */
+    if (!is_event_flag_set(0, EVENT_E0_INDEX))
         return 0;
 
     return 1;
@@ -1039,7 +1060,7 @@ static u32 check_event_gate(u32 battle_state_ptr) {
 
 /* checkBattleEventGate_8029FB4(r5 = battle state pointer) -> r0 = gate open? */
 Next checkBattleEventGate_8029FB4(void) {
-    R0 = check_event_gate(R5);
+    R0 = check_event_gate(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1650,21 +1671,48 @@ Next chipSelect_selectedSlotChipHasAttr20_802A394(void) {
 }
 
 /* ── sound_playCrossTransformationJingle_802A3CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_sound_dispatchSoundRequest_8000642_result;
+/* register form: generated wrapper: sound_dispatchSoundRequest_8000642 has no typed C interface yet */
+static inline call_sound_dispatchSoundRequest_8000642_result call_sound_dispatchSoundRequest_8000642(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sound_dispatchSoundRequest_8000642);
+    return (call_sound_dispatchSoundRequest_8000642_result){ R3, R4, R5, R6, R7, R10 };
+}
+
+/* Parameter pair sent with every transformation sound request. */
+enum {
+    SOUND_REQUEST_PARAM_GENERIC_A = 0xFFFF,
+    SOUND_REQUEST_PARAM_GENERIC_B = 0x100,
+};
+
+/* Sound IDs played when the Cross/Beast transformation sequence starts. */
+enum {
+    SOUND_CROSS_TRANSFORMATION_JINGLE = 0x1F,
+    SOUND_BEAST_ROAR = 0x16,
+};
+
 /* sound_playCrossTransformationJingle_802A3CC: request the pair of sounds played when the Cross/Beast
- * transformation sequence starts (jingle 0x1F, then roar 0x16).
- * Both requests use the generic 0xFFFF/0x100 parameter pair.
- * r4-r7, r10 pass through unchanged; c/v come from the sound dispatcher. */
+ * transformation sequence starts (jingle, then roar).
+ * Both requests use the generic parameter pair. The other registers pass through unchanged;
+ * the condition flags come from the sound dispatcher. */
 static void play_transformation_sound(u32 sound_id)
 {
-    R0 = sound_id;
-    R1 = 0xFFFF;
-    R2 = 0x80 + 0x80; /* 0x100 */
-    GUEST_CALL(sound_dispatchSoundRequest_8000642);
+    call_sound_dispatchSoundRequest_8000642(sound_id,
+                                            SOUND_REQUEST_PARAM_GENERIC_A,
+                                            SOUND_REQUEST_PARAM_GENERIC_B);
+}
+
+static void play_transformation_sounds(void)
+{
+    play_transformation_sound(SOUND_CROSS_TRANSFORMATION_JINGLE);
+    play_transformation_sound(SOUND_BEAST_ROAR);
 }
 
 Next sound_playCrossTransformationJingle_802A3CC(void) {
-    play_transformation_sound(0x1F);
-    play_transformation_sound(0x16);
+    play_transformation_sounds();
     RETURN_TO_CALLER();
 }
 

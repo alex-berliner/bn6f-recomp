@@ -1060,8 +1060,7 @@ static bool is_in_seen_list(u32 id) {
  * is not in the seen list, and the affinity check on its panel returns zero in r1.
  * Collected ids are appended as bytes at `out`; returns the new end of that buffer. */
 static u32 collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg,
-                                     u32 excludedIndex, u32 out, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                     u32 excludedIndex, u32 out, Toolkit *toolkit) {
     u32 excludedId = excludedIndex + 1;
     u32 pattern = call_battleObject_runAIDispatchTable_813B7A0(object, regionArg).r0;
 
@@ -1098,7 +1097,7 @@ static u32 collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 r
 /* battleObject_collectTargetsInRegion_813BD90(r0 = object, r1 = panel x, r2 = panel y,
  * r3 = region argument, r6 = excluded index, r8 = output buffer) -> r8 = buffer end */
 Next battleObject_collectTargetsInRegion_813BD90(void) {
-    R8 = collect_targets_in_region(R0, R1, R2, R3, R6, R8, R10);
+    R8 = collect_targets_in_region(R0, R1, R2, R3, R6, R8, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

@@ -9286,7 +9286,7 @@ Next ai_sweepTargetSelect(void) {
 
 /* ── battle_pickRandomPanelFacingAdjacent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent;
+typedef struct { u32 param_word, args_ptr; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent;
 /* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
 static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelFacingAdjacent(u32 r3, u32 r5) {
     R3 = r3;
@@ -9295,7 +9295,7 @@ static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPa
     return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1; } call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelFacingAdjacent;
+typedef struct { u32 picked_x, picked_y; } call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelFacingAdjacent;
 /* register form: generated wrapper: GetRandomRelativePanelFiltered has no typed C interface yet */
 static inline call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelFacingAdjacent call_GetRandomRelativePanelFiltered_battle_pickRandomPanelFacingAdjacent(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
     R0 = r0;
@@ -9311,24 +9311,20 @@ static inline call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelF
 /* battle_pickRandomPanelFacingAdjacent: 081114EE-0811152C, bn6f asm32.s:7518
  * Steps the object's panel one tile in the direction its facing index selects
  * (from a table of signed (dx, dy) pairs), then picks a random panel relative to
- * that spot for the object's alliance. Returns the picked panel in r0/r1, leaves
- * the object pointer in r5, and restores r4/r6, which the callees overwrite. */
+ * that spot for the object's alliance. Returns the picked panel, and passes back
+ * the two caller values that the callees overwrite so the adapter can restore them. */
 
 typedef struct {
-    u32 r0;  /* picked panel X, from GetRandomRelativePanelFiltered */
-    u32 r1;  /* picked panel Y, from GetRandomRelativePanelFiltered */
-    u32 r4;  /* entry value, restored (the original pushes and pops r4) */
-    u32 r5;  /* the object pointer, returned unchanged */
-    u32 r6;  /* entry value, restored (the original pushes and pops r6) */
+    u32 picked_x;        /* picked panel X, from GetRandomRelativePanelFiltered */
+    u32 picked_y;        /* picked panel Y, from GetRandomRelativePanelFiltered */
+    u32 caller_saved_a;  /* the caller's value on entry, restored by the adapter */
+    u32 caller_saved_b;  /* the caller's value on entry, restored by the adapter */
 } PanelPick_battle_pickRandomPanelFacingAdjacent;
 
-/* entry_r4 and entry_r6 are the caller's r4/r6 on entry. The wrappers below
- * overwrite the guest r4/r6, so the adapter writes these values back. */
-static PanelPick_battle_pickRandomPanelFacingAdjacent pick_random_panel_facing_adjacent(u32 object_addr, u32 entry_r4, u32 entry_r6) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PanelPick_battle_pickRandomPanelFacingAdjacent pick_random_panel_facing_adjacent(BattleObject *object, u32 object_addr, u32 caller_saved_a, u32 caller_saved_b) {
     PanelPick_battle_pickRandomPanelFacingAdjacent pick;
 
-    /* Facing index (byte at object + 0x64) selects a (dx, dy) pair; each entry is 2 bytes. */
+    /* The facing index selects a (dx, dy) pair; each entry is 2 bytes. */
     u32 facing = object->SpriteData.AnimationIndex;
     u32 step = facing << 1;
     s32 dx = byte_8111524[step];
@@ -9338,32 +9334,33 @@ static PanelPick_battle_pickRandomPanelFacingAdjacent pick_random_panel_facing_a
     u32 panelX = (u32)object->PanelX + dx;
     u32 panelY = (u32)object->PanelY + dy;
 
-    /* Alliance-dependent parameters (the callee reads only r3 and r5). */
+    /* Alliance-dependent panel parameters for this object. */
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent params =
         call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelFacingAdjacent(A_byte_8111740, object_addr);
 
     /* Random panel near that spot for this object's alliance, with the fixed flag 1. */
     u32 alliance = object->Alliance;
     call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelFacingAdjacent found =
-        call_GetRandomRelativePanelFiltered_battle_pickRandomPanelFacingAdjacent(panelX, panelY, params.r2, params.r3, 1, alliance);
+        call_GetRandomRelativePanelFiltered_battle_pickRandomPanelFacingAdjacent(panelX, panelY, params.param_word, params.args_ptr, 1, alliance);
 
-    pick.r0 = found.r0;
-    pick.r1 = found.r1;
-    pick.r4 = entry_r4;
-    pick.r5 = object_addr;
-    pick.r6 = entry_r6;
+    pick.picked_x = found.picked_x;
+    pick.picked_y = found.picked_y;
+    pick.caller_saved_a = caller_saved_a;
+    pick.caller_saved_b = caller_saved_b;
     return pick;
 }
 
-/* Thin adapter: r5 = object pointer -> r0/r1 = picked panel, r5 unchanged,
- * r4/r6 restored to their entry values. */
+/* Thin adapter: object pointer in, picked panel out, object pointer unchanged,
+ * and the two caller values restored. */
 Next battle_pickRandomPanelFacingAdjacent(void) {
-    PanelPick_battle_pickRandomPanelFacingAdjacent pick = pick_random_panel_facing_adjacent(R5, R4, R6);
-    R0 = pick.r0;
-    R1 = pick.r1;
-    R4 = pick.r4;
-    R5 = pick.r5;
-    R6 = pick.r6;
+    u32 object_addr = R5;
+    PanelPick_battle_pickRandomPanelFacingAdjacent pick =
+        pick_random_panel_facing_adjacent(G(BattleObject, object_addr), object_addr, R4, R6);
+    R0 = pick.picked_x;
+    R1 = pick.picked_y;
+    R4 = pick.caller_saved_a;
+    R5 = object_addr;
+    R6 = pick.caller_saved_b;
     RETURN_TO_CALLER();
 }
 

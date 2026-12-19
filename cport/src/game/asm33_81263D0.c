@@ -11650,9 +11650,8 @@ static inline call_sub_811A768_result call_sub_811A768(u32 r0, u32 r1) {
 
 typedef struct { u32 r0, r1, r2, r3; } Result_812B318;
 
-static Result_812B318 process_dealloc_slots(u32 slot_count, u32 entity_base_addr, u32 r3_in)
+static Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 r3_in)
 {
-    BattleObject *entity_base = G(BattleObject, entity_base_addr);
     u32 null_count = 0;
     u32 high_count = 0;
     u32 success    = 1;   /* becomes 0 when a slot is actually freed */
@@ -11696,7 +11695,7 @@ static Result_812B318 process_dealloc_slots(u32 slot_count, u32 entity_base_addr
 
 /* battleObject_advanceChipAnimFrames_812B318(r0=slot_count, r5=entity_base) → r0,r1,r2,r3 */
 Next battleObject_advanceChipAnimFrames_812B318(void) {
-    Result_812B318 res = process_dealloc_slots(R0, R5, R3);
+    Result_812B318 res = process_dealloc_slots(R0, G(BattleObject, R5), R3);
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;

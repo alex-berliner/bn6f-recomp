@@ -4989,8 +4989,7 @@ Next battle_beastOut_checkPlayerInBoxTrigger_80A70FC(void) {
 /* Copies a battle object's power/attack fields into the temp buffer at
  * byte_2000EC0, indexed by the object's slot (Param1). Returns the last value
  * loaded from the object (CurAnim). */
-static u32 copy_pwr_atk_fields_to_temp_buffer(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 copy_pwr_atk_fields_to_temp_buffer(BattleObject *obj) {
     u32 scratch = A_byte_2000EC0;
     /* The scratch buffer has no bn6f struct, so its per-slot tables are named
      * by their base address and element size. */
@@ -5003,9 +5002,9 @@ static u32 copy_pwr_atk_fields_to_temp_buffer(u32 obj_addr) {
 
     ST8(A_byte_2000ED6, obj->Param2);
     ST8(byte_table_17 + slot, obj->Param3);
-    ST8(byte_table_26 + slot, LD32(obj_addr + oBattleObject_X));
-    ST32(word_table_2c + (slot << 2), LD32(obj_addr + oBattleObject_DirectionAngle));
-    last_loaded = LD32(obj_addr + oBattleObject_CurAnim);
+    ST8(byte_table_26 + slot, LD32((u32)(uintptr_t)obj + oBattleObject_X));
+    ST32(word_table_2c + (slot << 2), LD32((u32)(uintptr_t)obj + oBattleObject_DirectionAngle));
+    last_loaded = LD32((u32)(uintptr_t)obj + oBattleObject_CurAnim);
     ST32(word_table_44 + (slot << 2), last_loaded);
     return last_loaded;
 }
@@ -5016,7 +5015,7 @@ static u32 copy_pwr_atk_fields_to_temp_buffer(u32 obj_addr) {
  *   clobbers: nz c v r0 r1 r3
  *   preserved: r4 r5 r6 r7 */
 Next battleObject_copyPwrAtkFieldsToTempBuffer_80A7238(void) {
-    R2 = copy_pwr_atk_fields_to_temp_buffer(R5);
+    R2 = copy_pwr_atk_fields_to_temp_buffer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

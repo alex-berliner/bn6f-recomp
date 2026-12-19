@@ -918,14 +918,14 @@ Next object_updateSpriteTimestop(void) {
 
 /* ── battleObject_tickSpriteAnim_801BC24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24;
+typedef struct { u32 pausedFlag, flagsPtr; bool z, n; } call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24;
 /* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24 call_battle_isPaused_battleObject_tickSpriteAnim_801BC24(void) {
     GUEST_CALL(battle_isPaused);
     return (call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24;
+typedef struct { u32 battleFlags, timeStopMask; bool z, n; } call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24 call_battle_isTimeStop_battleObject_tickSpriteAnim_801BC24(void) {
     GUEST_CALL(battle_isTimeStop);
@@ -939,7 +939,7 @@ static inline void call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24;
+typedef struct { u32 animDataPtr, dataOffset, animSlot, scratch, objAddr; bool z, n, c, v; } call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24 call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(u32 r5) {
     R5 = r5;
@@ -947,7 +947,7 @@ static inline call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_8
     return (call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result;
+typedef struct { u32 status, spriteSlot, frameIndex, frameTimer, spriteOffset, objAddr; bool z, n, c, v; } call_sprite_update_result;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result call_sprite_update(u32 r5) {
     R5 = r5;
@@ -955,57 +955,90 @@ static inline call_sprite_update_result call_sprite_update(u32 r5) {
     return (call_sprite_update_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battleObject_tickSpriteAnim_801BC24: 0801BC24-0801BC64 THUMB, bn6f asm00_2.s:27227
- *
- * GAP, flagged for review: on several exits the original's outputs depend on the path.
- *   - The tst-based exits (flag bit 0 clear, or flag bit 3 set) leave nz from the tst,
- *     r0 as the flags byte and r1 as the tested mask.
- *   - The callee-based exits leave nz/c/v and r0..r4 as the last callee left them.
- * Expressing that needs a conditional in the adapter (to choose between SET_FLAGS_NZ
- * and leaving the callee's flags), which the adapter may not contain. The call sequence
- * and memory writes below are exact. Keep this entry in register form, or extend the
- * adapter contract to allow one selected flag/result value. */
-
 #define OBJ_FLAG_ACTIVE            0x01  /* object animates only when this bit is set */
 #define OBJ_FLAG_HIDDEN            0x08  /* hidden objects are not animated */
 #define OBJ_FLAG_IGNORES_TIME_STOP 0x10  /* skips the time-stop check */
 
-static void battle_object_tick_sprite_anim(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+/* How one tick ended. The two flag exits leave the flag test behind in the
+ * registers; the callee exits and the animation paths leave what the last
+ * callee left. */
+typedef enum {
+    ANIM_SKIP_NOT_ACTIVE,  /* object's active bit is clear */
+    ANIM_SKIP_HIDDEN,      /* object's hidden bit is set */
+    ANIM_SKIP_CALLEE,      /* paused or time-stopped: nothing else was done */
+    ANIM_CHANGED,          /* new animation loaded */
+    ANIM_ADVANCED          /* same animation: advanced one step */
+} AnimTickOutcome;
+
+typedef struct {
+    AnimTickOutcome outcome;
+    u8 flags;              /* the object's flags byte, read before the tests */
+} AnimTickResult;
+
+/* Advance a battle object's sprite animation unless the battle is paused,
+ * the object is inactive or hidden, or time is stopped for an object that
+ * does not ignore it. */
+static AnimTickResult tick_object_sprite_anim(BattleObject *obj, u32 objAddr) {
+    AnimTickResult result;
     u8 flags;
     u8 curAnim;
     u8 lastAnim;
 
+    result.outcome = ANIM_SKIP_CALLEE;
+    result.flags = 0;
+
     /* Nothing animates while the battle is paused. */
     if (!call_battle_isPaused_battleObject_tickSpriteAnim_801BC24().z)
-        return;
+        return result;
 
     flags = obj->Flags;
-    if (!(flags & OBJ_FLAG_ACTIVE) || (flags & OBJ_FLAG_HIDDEN))
-        return;
+    result.flags = flags;
+    if (!(flags & OBJ_FLAG_ACTIVE)) {
+        result.outcome = ANIM_SKIP_NOT_ACTIVE;
+        return result;
+    }
+    if (flags & OBJ_FLAG_HIDDEN) {
+        result.outcome = ANIM_SKIP_HIDDEN;
+        return result;
+    }
 
     /* Ordinary objects freeze during time stop. */
     if (!(flags & OBJ_FLAG_IGNORES_TIME_STOP)) {
         if (!call_battle_isTimeStop_battleObject_tickSpriteAnim_801BC24().z)
-            return;
+            return result;
     }
 
     curAnim = obj->CurAnim;
     lastAnim = obj->CurAnimCopy;
     if (curAnim != lastAnim) {
         /* Animation changed: load the new one and remember it as current. */
-        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(curAnim, obj_addr);
-        call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(obj_addr);
+        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(curAnim, objAddr);
+        call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(objAddr);
         obj->CurAnimCopy = obj->CurAnim;
+        result.outcome = ANIM_CHANGED;
     } else {
         /* Same animation: just advance it. */
-        call_sprite_update(obj_addr);
+        call_sprite_update(objAddr);
+        result.outcome = ANIM_ADVANCED;
     }
+    return result;
 }
 
-/* Thin adapter. The flag/register gap above applies to this entry point. */
+/* register form: the two flag exits must leave the flags byte in R0, the
+ * tested bit in R1 and the NZ flags of the test, which no single C value gives
+ * for every exit. The other exits keep what the callees left in the registers. */
 Next battleObject_tickSpriteAnim_801BC24(void) {
-    battle_object_tick_sprite_anim(R5);
+    AnimTickResult tick = tick_object_sprite_anim(G(BattleObject, R5), R5);
+
+    if (tick.outcome == ANIM_SKIP_NOT_ACTIVE) {
+        R0 = tick.flags;
+        R1 = OBJ_FLAG_ACTIVE;
+        SET_FLAGS_NZ(tick.flags & OBJ_FLAG_ACTIVE);
+    } else if (tick.outcome == ANIM_SKIP_HIDDEN) {
+        R0 = tick.flags;
+        R1 = OBJ_FLAG_HIDDEN;
+        SET_FLAGS_NZ(tick.flags & OBJ_FLAG_HIDDEN);
+    }
     RETURN_TO_CALLER();
 }
 

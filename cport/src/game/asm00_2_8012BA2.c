@@ -3704,8 +3704,18 @@ Next GetNaviStatsAddrGivenCurPETNavi(void) {
 }
 
 /* ── battle_playerHPRegenTick_8014040 ── */
+/* Battle-side constants used by the HP regeneration tick. */
+enum {
+    BATTLE_EFFECT_NO_HP_REGEN = 0x8,        /* effect bit: regeneration is blocked */
+    NAVI_STAT_REGEN_ENABLED_OFFSET = 0x36,  /* navi stat byte: regeneration enabled flag */
+    NAVI_STAT_HP_OFFSET = 0x3E,             /* navi stat halfword: HP */
+    HP_REGEN_ENABLED = 1,                   /* enabled-flag value that allows regeneration */
+    HP_REGEN_DIVISOR = 10,                  /* heal is ceil(HP / 10) */
+    HEAL_EFFECT_SPAWN_PARAM = 6,            /* spawn parameter for the heal effect */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r6; } call_battle_findPlayer_result;
+typedef struct { u32 objectAddr, aux2, aux4, aux6; } call_battle_findPlayer_result;
 /* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
 static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
     R0 = r0;
@@ -3719,7 +3729,7 @@ static inline u32 call_GetBattleEffects_battle_playerHPRegenTick_8014040(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040;
+typedef struct { u32 value, aux6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_playerHPRegenTick_8014040(u32 r1, u32 r5) {
     R1 = r1;
@@ -3728,7 +3738,7 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040){ R0, R6 };
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result;
+typedef struct { u32 value, aux6; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result;
 /* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result call_GetBattleNaviStatsHword_AllianceFromBattleObject(u32 r1, u32 r5) {
     R1 = r1;
@@ -3744,7 +3754,7 @@ static inline void call_object_addHP(u32 r0, u32 r5) {
     GUEST_CALL(object_addHP);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040;
+typedef struct { u32 aux1, spawnValue, aux3, aux4, aux5, aux6, aux7; } call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040 call_spawn_t1_0x0_EffectObject_battle_playerHPRegenTick_8014040(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -3755,7 +3765,7 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_801
     return (call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
+typedef struct { u32 aux2, aux3, aux6, aux7, aux10; bool carryOut, overflowOut; } call_PlaySoundEffect_result;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     R0 = r0;
@@ -3764,35 +3774,39 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     return (call_PlaySoundEffect_result){ R2, R3, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battle_playerHPRegenTick_8014040: the player heals a little HP each tick
- * unless effect bit 0x8 is set, or the navi's stat at 0x36 is not 1.
- * Heal amount = (HP stat + 9) / 10 (signed, as the BIOS Div does). */
-static void battle_tryPlayerHPRegen(u32 alliance) {
-    u32 object = call_battle_findPlayer(alliance).r0;
-
-    if (call_GetBattleEffects_battle_playerHPRegenTick_8014040() & 8)
+/* battle_tryPlayerHPRegen: the player heals a little HP each tick unless the
+ * no-regen effect bit is set or the navi's regen-enabled stat is not 1.
+ * Heal amount = ceil(HP stat / 10). Then the heal effect and sound play.
+ * The caller has already found the player object; playerAddr is its address
+ * for the game calls that take an address. */
+static void battle_tryPlayerHPRegen(BattleObject *player, u32 playerAddr) {
+    if (call_GetBattleEffects_battle_playerHPRegenTick_8014040() & BATTLE_EFFECT_NO_HP_REGEN)
         return;
 
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_playerHPRegenTick_8014040(0x36, object).r0 != 1)
+    u32 regenEnabled = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_playerHPRegenTick_8014040(NAVI_STAT_REGEN_ENABLED_OFFSET, playerAddr).value;
+    if (regenEnabled != HP_REGEN_ENABLED)
         return;
 
-    u32 hpStat = call_GetBattleNaviStatsHword_AllianceFromBattleObject(0x3E, object).r0;
-    s32 healAmount = (s32)(hpStat + 9) / 10;
-    call_object_addHP(healAmount, object);
+    u32 hpStat = call_GetBattleNaviStatsHword_AllianceFromBattleObject(NAVI_STAT_HP_OFFSET, playerAddr).value;
+    /* round up: (hp + divisor - 1) / divisor, signed as the BIOS Div does */
+    s32 healAmount = (s32)(hpStat + HP_REGEN_DIVISOR - 1) / HP_REGEN_DIVISOR;
+    call_object_addHP((u32)healAmount, playerAddr);
 
-    /* Three words at object+0x34 form the effect's spawn arguments. */
-    u32 effectArg1 = LD32(object + 0x34);
-    u32 effectArg2 = LD32(object + 0x38);
-    u32 effectArg3 = LD32(object + 0x3C);
-    u32 spawnedR2 = call_spawn_t1_0x0_EffectObject_battle_playerHPRegenTick_8014040(effectArg1, effectArg2, effectArg3, 6).r2;
+    /* the heal effect spawns at the player's position */
+    u32 effectX = player->X;
+    u32 effectY = player->Y;
+    u32 effectZ = player->Z;
+    u32 spawnValue = call_spawn_t1_0x0_EffectObject_battle_playerHPRegenTick_8014040(effectX, effectY, effectZ, HEAL_EFFECT_SPAWN_PARAM).spawnValue;
 
-    call_PlaySoundEffect(SOUND_UNK_8A, spawnedR2);
+    call_PlaySoundEffect(SOUND_UNK_8A, spawnValue);
 }
 
-/* battle_playerHPRegenTick_8014040(r0 = alliance). Restores r4 and r5 as the original's pop does. */
+/* battle_playerHPRegenTick_8014040(alliance): finds the player object, then runs
+ * the regen tick. Restores the saved registers as the original's pop does. */
 Next battle_playerHPRegenTick_8014040(void) {
     u32 savedR4 = R4, savedR5 = R5;
-    battle_tryPlayerHPRegen(R0);
+    u32 playerAddr = call_battle_findPlayer(R0).objectAddr;
+    battle_tryPlayerHPRegen(G(BattleObject, playerAddr), playerAddr);
     R4 = savedR4;
     R5 = savedR5;
     RETURN_TO_CALLER();
@@ -9446,12 +9460,11 @@ static inline call_ClearAIDataUnk0x48Flag_result_sub_80158FA call_ClearAIDataUnk
 #define AI_DATA_FLAGS_CLEAR   0x200800u     /* ClearAIDataUnk0x48Flag bitfield */
 
 /* Reset a battle object's AI type, AI flags and collision hit/stun timers. */
-static void reset_object_ai_and_timers(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    call_object_clearFlag_sub_80158FA(OBJ_FLAGS_CLEAR_A, obj_addr);
-    call_object_clearFlag2_sub_80158FA(OBJ_FLAG_CLEAR_B, obj_addr);
+static void reset_object_ai_and_timers(BattleObject *obj) {
+    call_object_clearFlag_sub_80158FA(OBJ_FLAGS_CLEAR_A, (u32)(uintptr_t)obj);
+    call_object_clearFlag2_sub_80158FA(OBJ_FLAG_CLEAR_B, (u32)(uintptr_t)obj);
     obj->AIType = 0;
-    call_ClearAIDataUnk0x48Flag_sub_80158FA(AI_DATA_FLAGS_CLEAR, obj_addr);
+    call_ClearAIDataUnk0x48Flag_sub_80158FA(AI_DATA_FLAGS_CLEAR, (u32)(uintptr_t)obj);
 
     /* Load the collision data pointer after the calls above, as the original does. */
     CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
@@ -9464,7 +9477,7 @@ static void reset_object_ai_and_timers(u32 obj_addr) {
 
 /* battleObject_clearStatusAndTimers_80158FA(r5 = battle object) -> no results */
 Next battleObject_clearStatusAndTimers_80158FA(void) {
-    reset_object_ai_and_timers(R5);
+    reset_object_ai_and_timers(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

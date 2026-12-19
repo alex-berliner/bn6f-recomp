@@ -2824,19 +2824,18 @@ static inline call_object_freeMemory_result_sub_80E1B0A call_object_freeMemory_s
 /* Detach the object from its ExtraVars owner slot, if this object owns it,
  * then free the object's memory. The owner slot is only cleared when it still
  * points at this object. Registers r0-r3 and r5 are left as object_freeMemory leaves them. */
-static void clear_extra_owner_and_free(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 extra_vars = LD32(object_addr + oBattleObject_ExtraVars);
+static void clear_extra_owner_and_free(BattleObject *object) {
+    u32 extra_vars = LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars);
 
-    if (LD32(extra_vars) == object_addr)
+    if (LD32(extra_vars) == (u32)(uintptr_t)object)
         ST32(extra_vars, 0);
 
-    call_object_freeMemory_sub_80E1B0A(object_addr);
+    call_object_freeMemory_sub_80E1B0A((u32)(uintptr_t)object);
 }
 
 /* battleObject_freeAndClearExtraOwner_80E1B0A: r5 = object. Frees the object. Returns to the caller. */
 Next battleObject_freeAndClearExtraOwner_80E1B0A(void) {
-    clear_extra_owner_and_free(R5);
+    clear_extra_owner_and_free(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4538,18 +4537,17 @@ static inline call_object_freeMemory_result_sub_80E268C call_object_freeMemory_s
 }
 
 /* Deactivate the object's first related object, then free the object itself. */
-static void free_with_related_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void free_with_related_object(BattleObject *object) {
     BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
 
     related->Flags = 0;
     /* The result registers and flags are the ones object_freeMemory leaves behind. */
-    call_object_freeMemory_sub_80E268C(object_addr);
+    call_object_freeMemory_sub_80E268C((u32)(uintptr_t)object);
 }
 
 /* battleObject_clearRelatedFlagsAndFree_80E268C(r5 = battle object) */
 Next battleObject_clearRelatedFlagsAndFree_80E268C(void) {
-    free_with_related_object(R5);
+    free_with_related_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -18767,7 +18765,7 @@ Next t4_0x60_80E76F8(void) {
 
 /* ── battleObject_loadSpriteAndSetAnim_80E7718 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result_battleObject_loadSpriteAndSetAnim_80E7718;
+typedef struct { u32 Sprite, Object; } call_sprite_load_result_battleObject_loadSpriteAndSetAnim_80E7718;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
 static inline call_sprite_load_result_battleObject_loadSpriteAndSetAnim_80E7718 call_sprite_load_battleObject_loadSpriteAndSetAnim_80E7718(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -18778,7 +18776,7 @@ static inline call_sprite_load_result_battleObject_loadSpriteAndSetAnim_80E7718 
     return (call_sprite_load_result_battleObject_loadSpriteAndSetAnim_80E7718){ R4, R5 };
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_loadSpriteAndSetAnim_80E7718;
+typedef struct { u32 AnimData, Sprite, Object; } call_sprite_loadAnimationData_result_battleObject_loadSpriteAndSetAnim_80E7718;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_battleObject_loadSpriteAndSetAnim_80E7718 call_sprite_loadAnimationData_battleObject_loadSpriteAndSetAnim_80E7718(u32 r5) {
     R5 = r5;
@@ -18799,7 +18797,7 @@ static inline void call_sprite_setAnimation_battleObject_loadSpriteAndSetAnim_80
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_update_result_battleObject_loadSpriteAndSetAnim_80E7718;
+typedef struct { u32 UpdateResult, Sprite, Object; } call_sprite_update_result_battleObject_loadSpriteAndSetAnim_80E7718;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_battleObject_loadSpriteAndSetAnim_80E7718 call_sprite_update_battleObject_loadSpriteAndSetAnim_80E7718(u32 r5) {
     R5 = r5;
@@ -18807,7 +18805,7 @@ static inline call_sprite_update_result_battleObject_loadSpriteAndSetAnim_80E771
     return (call_sprite_update_result_battleObject_loadSpriteAndSetAnim_80E7718){ R2, R4, R5 };
 }
 
-typedef struct { u32 r3; } call_sprite_setPalette_result_battleObject_loadSpriteAndSetAnim_80E7718;
+typedef struct { u32 PaletteSlot; } call_sprite_setPalette_result_battleObject_loadSpriteAndSetAnim_80E7718;
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
 static inline call_sprite_setPalette_result_battleObject_loadSpriteAndSetAnim_80E7718 call_sprite_setPalette_battleObject_loadSpriteAndSetAnim_80E7718(u32 r0, u32 r5) {
     R0 = r0;
@@ -18816,7 +18814,7 @@ static inline call_sprite_setPalette_result_battleObject_loadSpriteAndSetAnim_80
     return (call_sprite_setPalette_result_battleObject_loadSpriteAndSetAnim_80E7718){ R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_waitTimerThenFree_result;
+typedef struct { u32 Result, Link, Index, Flags, Object; bool z, n, c, v; } call_object_waitTimerThenFree_result;
 /* register form: generated wrapper: object_waitTimerThenFree has no typed C interface yet */
 static inline call_object_waitTimerThenFree_result call_object_waitTimerThenFree(u32 r5) {
     R5 = r5;
@@ -18842,9 +18840,9 @@ static void wait_timer_then_free_battleObject_loadSpriteAndSetAnim_80E7718(u32 o
 }
 
 /* First-frame setup of a battle object: load its sprite without a shadow, start its
- * animation and palette, move it to the update state, then run the first timer tick. */
-static void load_sprite_and_set_anim(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * animation and palette, move it to the update state, then run the first timer tick.
+ * The wrappers take the object's guest address, so it is passed alongside the struct. */
+static void load_sprite_and_set_anim(BattleObject *obj, u32 obj_addr) {
     call_sprite_load_battleObject_loadSpriteAndSetAnim_80E7718(SPRITE_LOAD_MODE, SPRITE_CATEGORY, SPRITE_INDEX, obj_addr);
     call_sprite_loadAnimationData_battleObject_loadSpriteAndSetAnim_80E7718(obj_addr);
     call_sprite_noShadow_battleObject_loadSpriteAndSetAnim_80E7718(obj_addr);
@@ -18855,8 +18853,7 @@ static void load_sprite_and_set_anim(u32 obj_addr) {
     call_sprite_loadAnimationData_battleObject_loadSpriteAndSetAnim_80E7718(obj_addr);
     call_sprite_update_battleObject_loadSpriteAndSetAnim_80E7718(obj_addr);
 
-    u32 header_flags = obj->Flags;
-    obj->Flags = header_flags | HEADER_FLAG_BIT1;
+    obj->Flags |= HEADER_FLAG_BIT1;
     call_sprite_setPalette_battleObject_loadSpriteAndSetAnim_80E7718(SPRITE_PALETTE, obj_addr);
 
     /* Also clears the action, phase and phase-initialized bytes. */
@@ -18868,7 +18865,7 @@ static void load_sprite_and_set_anim(u32 obj_addr) {
 
 /* battleObject_loadSpriteAndSetAnim_80E7718(r5 = battle object) */
 Next battleObject_loadSpriteAndSetAnim_80E7718(void) {
-    load_sprite_and_set_anim(R5);
+    load_sprite_and_set_anim(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

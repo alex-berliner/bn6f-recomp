@@ -4085,10 +4085,9 @@ static inline call_object_clearFlag2_result_battleObject_clearHitFlags_801A29A c
 
 /* Clears the object's hit flags and zeroes its hit invulnerability timer.
  * Returns the collision data pointer, which the original leaves in r3. */
-static u32 clear_hit_flags(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_clearFlag_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, object_addr);
-    call_object_clearFlag2_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, object_addr);
+static u32 clear_hit_flags(BattleObject *object) {
+    call_object_clearFlag_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, (u32)(uintptr_t)object);
+    call_object_clearFlag2_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, (u32)(uintptr_t)object);
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     collision->HitInvulTimer = 0;
     return (u32)(uintptr_t)collision;
@@ -4097,7 +4096,7 @@ static u32 clear_hit_flags(u32 object_addr) {
 /* battleObject_clearHitFlags_801A29A: inputs r5 (object), outputs r0 = 0, r3 = collision data ptr.
  * r1/r2 are left by the last call to object_clearFlag2. Flags are set from r0 = 0. */
 Next battleObject_clearHitFlags_801A29A(void) {
-    R3 = clear_hit_flags(R5);
+    R3 = clear_hit_flags(G(BattleObject, R5));
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -8361,9 +8360,8 @@ static void call_battle_action(u32 handler, u32 table, u32 offset,
 }
 
 static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
-                                   u32 object_addr, u32 arg8, u32 arg9,
+                                   BattleObject *object, u32 arg8, u32 arg9,
                                    u32 arg11, u32 arg12) {
-    BattleObject *object = G(BattleObject, object_addr);
     const u32 invulnerable = 1u << OBJECT_FLAGS_INVULNERABLE;
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     AIData *ai = G(AIData, object->AIDataPtr);
@@ -8373,11 +8371,11 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
     /* Flash white and apply pending collision damage. */
     if (damage != 0) {
         call_sprite_forceWhitePalette_result_battleObject_dispatchActionHandler_801B394 flash =
-            call_sprite_forceWhitePalette_battleObject_dispatchActionHandler_801B394(object_addr);
+            call_sprite_forceWhitePalette_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object);
         call_PlaySoundEffect_result_battleObject_dispatchActionHandler_801B394 sound =
             call_PlaySoundEffect_battleObject_dispatchActionHandler_801B394(SOUND_UNK_85, flash.r2);
         call_object_subtractHP_result_battleObject_dispatchActionHandler_801B394 hp =
-            call_object_subtractHP_battleObject_dispatchActionHandler_801B394(damage, object_addr);
+            call_object_subtractHP_battleObject_dispatchActionHandler_801B394(damage, (u32)(uintptr_t)object);
 
         arg2 = sound.r2;
         arg3 = sound.r3;
@@ -8390,40 +8388,40 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
             object->HP = 0;
             defeated = true;
         } else {
-            defeated = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 0x8000) != 0 ||
+            defeated = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object) & 0x8000) != 0 ||
                        object->HP == 0;
         }
     }
 
     if (defeated)
-        arg2 = call_object_setFlag2_battleObject_dispatchActionHandler_801B394(1, object_addr).r2;
+        arg2 = call_object_setFlag2_battleObject_dispatchActionHandler_801B394(1, (u32)(uintptr_t)object).r2;
 
-    if (!(call_object_getFlag_battleObject_dispatchActionHandler_801B394(object_addr) & invulnerable)) {
-        if (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 1) {
+    if (!(call_object_getFlag_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object) & invulnerable)) {
+        if (call_object_getFlag2_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object) & 1) {
             /* Begin the defeat action at its first phase. */
-            call_object_clearFlag2_battleObject_dispatchActionHandler_801B394(1, object_addr);
-            call_object_setFlag1_battleObject_dispatchActionHandler_801B394(invulnerable, object_addr);
+            call_object_clearFlag2_battleObject_dispatchActionHandler_801B394(1, (u32)(uintptr_t)object);
+            call_object_setFlag1_battleObject_dispatchActionHandler_801B394(invulnerable, (u32)(uintptr_t)object);
             object->CurAction = CUR_ACTION_ENTER;
             object->CurPhaseAndPhaseInitialized = 0;
         } else {
             /* Some status effects replace normal action processing. */
-            bool runHandler = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 0xC00) != 0;
+            bool runHandler = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object) & 0xC00) != 0;
             if (runHandler)
                 object->PreventAnim = 0;
 
-            if (runHandler || (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object_addr) & A_LCDControl)) {
-                call_battle_runAnimHandler_battleObject_dispatchActionHandler_801B394(arg2, arg3, arg4, object_addr,
+            if (runHandler || (call_object_getFlag_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object) & A_LCDControl)) {
+                call_battle_runAnimHandler_battleObject_dispatchActionHandler_801B394(arg2, arg3, arg4, (u32)(uintptr_t)object,
                                            (u32)(uintptr_t)collision, (u32)(uintptr_t)ai, arg8, arg9,
                                            arg11, arg12);
                 return;
             }
 
-            bool stepAnim = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 0x3000) != 0;
+            bool stepAnim = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object) & 0x3000) != 0;
             if (stepAnim)
                 object->PreventAnim = 0;
 
-            if (stepAnim || (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object_addr) & 0x30000000)) {
-                call_object_stepAnim_battleObject_dispatchActionHandler_801B394(arg2, arg3, arg4, object_addr,
+            if (stepAnim || (call_object_getFlag_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object) & 0x30000000)) {
+                call_object_stepAnim_battleObject_dispatchActionHandler_801B394(arg2, arg3, arg4, (u32)(uintptr_t)object,
                                      (u32)(uintptr_t)collision, (u32)(uintptr_t)ai, arg8, arg9,
                                      arg11, arg12);
                 return;
@@ -8431,14 +8429,14 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
 
             if (!call_battle_isTimeStop_battleObject_dispatchActionHandler_801B394().z) {
                 if (object->CurAction != 0) {
-                    call_battle_shakeRenderCoords_battleObject_dispatchActionHandler_801B394(object_addr);
+                    call_battle_shakeRenderCoords_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object);
                     return;
                 }
             } else {
                 object->PreventAnim = 0;
 
-                if (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 0x100) {
-                    call_object_clearFlag2_battleObject_dispatchActionHandler_801B394(0x100, object_addr);
+                if (call_object_getFlag2_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object) & 0x100) {
+                    call_object_clearFlag2_battleObject_dispatchActionHandler_801B394(0x100, (u32)(uintptr_t)object);
 
                     /* Save the interrupted action unless one is already pending. */
                     if (object->PendingStateAction == 0) {
@@ -8449,7 +8447,7 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
                     object->CurAction = CUR_ACTION_HIT_REACTION;
                     object->CurPhase = 0;
                     object->MoveSubState = 0;
-                } else if (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object_addr) & (1u << 20)) {
+                } else if (call_object_getFlag_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object) & (1u << 20)) {
                     object->CurAction = CUR_ACTION_HIT_REACTION;
                 } else {
                     object->MoveSubState = 0;
@@ -8458,9 +8456,9 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
         }
     }
 
-    call_sprite_zeroColorShader_battleObject_dispatchActionHandler_801B394(object_addr);
+    call_sprite_zeroColorShader_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object);
     call_hideSummonsWhenBlind_80181F6_result_battleObject_dispatchActionHandler_801B394 visibility =
-        call_hideSummonsWhenBlind_80181F6_battleObject_dispatchActionHandler_801B394(object_addr);
+        call_hideSummonsWhenBlind_80181F6_battleObject_dispatchActionHandler_801B394((u32)(uintptr_t)object);
 
     u32 offset = LD8(visibility.r5 + oBattleObject_CurAction) * 4u;
     u32 handler = LD32(table + offset);
@@ -8470,7 +8468,7 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
 Next battleObject_dispatchActionHandler_801B394(void) {
     u32 savedCollision = R6;
     u32 savedAI = R7;
-    dispatch_battle_action(R0, R2, R3, R4, R5, R8, R9, R11, R12);
+    dispatch_battle_action(R0, R2, R3, R4, G(BattleObject, R5), R8, R9, R11, R12);
     R6 = savedCollision;
     R7 = savedAI;
     RETURN_TO_CALLER();
