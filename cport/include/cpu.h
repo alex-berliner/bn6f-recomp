@@ -76,8 +76,20 @@ static inline void flat_sp(void) {
 /* An address outside the guest's 0x02000000-0x0EFFFFFF is a wild pointer. A 64-bit host has nothing mapped
  * there, so the access faults; a -m32 host has its own stack, heap and libraries somewhere in the 4 GB, which
  * a random input could read (and read differently in the original's run and the port's). Fault the same way. */
+/* g_flat_bad_addr/g_flat_bad_store: the wild access that ended the run (difftest's DIFFTEST_VERBOSE prints it). */
+__attribute__((weak)) volatile u32 g_flat_bad_addr, g_flat_bad_store;
 static inline void flat_chk(u32 a) {
-    if (a - 0x02000000u >= 0x0D000000u) __builtin_abort();
+    if (a - 0x02000000u >= 0x0D000000u) { g_flat_bad_addr = a; __builtin_abort(); }
+}
+/* g_flat_low_stores (set by the difftest for a captured call, -S): the run replays a state of the real game,
+ * so a store below 0x02000000 (a field of a null pointer: BIOS ROM or the unused area) is one the game made,
+ * and the GBA ignores it (GBATEK): it is dropped. A load there still faults (it reads open bus, which no port
+ * is held to), and so does any such store from a random input (out of domain, as before). */
+__attribute__((weak)) volatile u32 g_flat_low_stores;
+static inline int flat_st_chk(u32 a) {
+    if (a < 0x02000000u && g_flat_low_stores) return 0;
+    if (a - 0x02000000u >= 0x0D000000u) { g_flat_bad_addr = a; g_flat_bad_store = 1; __builtin_abort(); }
+    return 1;
 }
 static inline u32 flat_ld32(u32 a) {
     flat_chk(a);
@@ -110,13 +122,13 @@ static inline u32 flat_lds8(u32 a) { flat_chk(a); flat_sp(); return (u32)(s32)*(
  * but neither the original nor the port makes one on any recorded route
  * (checked 2026-10-10 by counting mGBA's cartridge-store log over all of
  * them), so in a test build it is a bug: the difftest reports it as a crash. */
-#define ST32(a, v) do { u32 fa_ = (u32)(a); flat_chk(fa_); flat_sp(); *(volatile u32 *)(uintptr_t)(fa_ & ~3u) = (u32)(v); } while (0)
-#define ST16(a, v) do { u32 fa_ = (u32)(a); flat_chk(fa_); flat_sp(); *(volatile u16 *)(uintptr_t)(fa_ & ~1u) = (u16)(v); } while (0)
+#define ST32(a, v) do { u32 fa_ = (u32)(a); if (flat_st_chk(fa_)) { flat_sp(); *(volatile u32 *)(uintptr_t)(fa_ & ~3u) = (u32)(v); } } while (0)
+#define ST16(a, v) do { u32 fa_ = (u32)(a); if (flat_st_chk(fa_)) { flat_sp(); *(volatile u16 *)(uintptr_t)(fa_ & ~1u) = (u16)(v); } } while (0)
 /* Byte stores to video memory, as the GBA does them: palette RAM and BG
  * VRAM store the byte to both halves of its halfword, OBJ VRAM (tile modes)
  * and OAM ignore them. */
 static inline void flat_st8(u32 a, u32 v) {
-    flat_chk(a);
+    if (!flat_st_chk(a)) return;
     flat_sp();
     if (a >= 0x05000000u && a < 0x08000000u) {
         if (a >= 0x06010000u)

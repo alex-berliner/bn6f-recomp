@@ -17,7 +17,9 @@
  *
  * With -S, the inputs are real machine states captured at the function's
  * entry in the original game (tools/mgba_run --snap), for functions whose
- * inputs are structured guest state that random data cannot exercise.
+ * inputs are structured guest state that random data cannot exercise. A store
+ * below 0x02000000 there (through a null pointer the game really had) is
+ * dropped, as the GBA ignores it (cpu.h g_flat_low_stores).
  *
  *   difftest -L CAND.so -R r0,r1 [-F nz,c,v] [-S DIR | -n TRIALS] NAME
  *
@@ -234,9 +236,12 @@ static void load_mem(const u8 *buf) {
 
 static void die(int sig) {
     if (getenv("DIFFTEST_VERBOSE")) {
-        char msg[64];
-        int n = snprintf(msg, sizeof msg, "[child] signal %d, guest pc-ish lr=%#x\n", sig, cpu.r[14]);
-        write(2, msg, n);
+        char msg[128];
+        int n = g_flat_bad_addr || g_flat_bad_store
+                    ? snprintf(msg, sizeof msg, "[child] signal %d, guest pc-ish lr=%#x, wild %s at %#x\n", sig, cpu.r[14],
+                               g_flat_bad_store ? "store" : "load", g_flat_bad_addr)
+                    : snprintf(msg, sizeof msg, "[child] signal %d, guest pc-ish lr=%#x\n", sig, cpu.r[14]);
+        write(2, msg, n < (int)sizeof msg ? n : (int)sizeof msg - 1);
     }
     _exit(3);
 }
@@ -528,6 +533,9 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         int fails = *pfails;
         if (getenv("DIFFTEST_ONLY") && atoi(getenv("DIFFTEST_ONLY")) != t) return;
         COV_TRIAL_BEGIN();
+        /* A captured call (label) is a state the game ran: its stores below EWRAM are dropped, as the GBA does
+         * (cpu.h g_flat_low_stores); on random inputs they stay out of domain. */
+        g_flat_low_stores = label != NULL;
         COV_LIFTED(1);
         run_child(p->lifted, &in, mem_in, ra, out_a);
         COV_LIFTED(0);
