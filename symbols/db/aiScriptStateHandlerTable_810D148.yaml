@@ -2,8 +2,8 @@ name: aiScriptStateHandlerTable_810D148
 address: '0x0810D148'
 kind: data
 status: probable
-summary: 'Proposed name: aiScriptStateHandlerTable_810D148. Table of two handlers, object_initType41State
-  and sub_810D168, that run the current AI script state of a battle object.'
+summary: 'Proposed name: aiScriptStateHandlerTable_810D148. Table of two handlers, object_initType41State and sub_810D168,
+  that run the current AI script state of a battle object.'
 evidence:
 - method: data-inspection
   date: '2026-12-18'
@@ -18,18 +18,18 @@ evidence:
     reads it with the script ID as offset.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D148|aiScriptStateHandlerTable_810D148'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from off_810D144, run_ai_script_state; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D148|aiScriptStateHandlerTable_810D148' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from off_810D144, run_ai_script_state; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The table has two entries, object_initType41State+1 and sub_810D168+1, both Thumb addresses.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^(off_810D148|aiScriptStateHandlerTable_810D148)::' bn6f/data/dat31.s
-  result: 'definition and first lines: off_810D148:: / .word object_initType41State+1 / .word sub_810D168+1
-    / thumb_func_end sub_810D130 / '
+  result: 'definition and first lines: off_810D148:: / .word object_initType41State+1 / .word sub_810D168+1 / thumb_func_end
+    sub_810D130 / '
 open_questions:
 - What sub_810D168 does is not shown in the context.
 sources:
@@ -43,5 +43,9 @@ changes:
   what: rename off_810D148 -> aiScriptStateHandlerTable_810D148
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8a6fba13
+  tool: tools/symdoc.py
 previous_names:
 - off_810D148

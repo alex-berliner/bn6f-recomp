@@ -2,39 +2,37 @@ name: ai_dispatchSubStateTick_8115E6C
 address: '0x08115E6C'
 kind: function
 status: probable
-summary: 'Proposed name: ai_dispatchSubStateTick_8115E6C. Dispatches to one of four sub-state handlers
-  chosen by the byte at r5 plus 0x60: sub_8115E94, battle_animEvent, sub_8115EDC and ai_battlesweepCycleScriptSelect.'
+summary: 'Proposed name: ai_dispatchSubStateTick_8115E6C. Dispatches to one of four sub-state handlers chosen by
+  the byte at r5 plus 0x60: sub_8115E94, battle_animEvent, sub_8115EDC and ai_battlesweepCycleScriptSelect.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a byte at offset 0x60 of the object (r5) and uses it to index a four-entry
-    pointer table, then calls the chosen handler.
+  detail: The function reads a byte at offset 0x60 of the object (r5) and uses it to index a four-entry pointer
+    table, then calls the chosen handler.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8115E4C calls this function, so it sits one level below the script-id dispatcher as a second
-    selector.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E6C|ai_dispatchSubStateTick_8115E6C'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8115E4C calls this function, so it sits one level below the script-id dispatcher as a second selector.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E6C|ai_dispatchSubStateTick_8115E6C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Two of the targets, battle_animEvent and ai_battlesweepCycleScriptSelect, are already named
-    and handle animation events and battlesweep script selection.
+  detail: Two of the targets, battle_animEvent and ai_battlesweepCycleScriptSelect, are already named and handle
+    animation events and battlesweep script selection.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads a byte from r5 plus 0x60, indexes the four-entry table at off_8115E84 with
-    it, and calls the result through bx r1. The table entries are sub_8115E94, battle_animEvent, sub_8115EDC
-    and ai_battlesweepCycleScriptSelect.
+  detail: The assembly loads a byte from r5 plus 0x60, indexes the four-entry table at off_8115E84 with it, and
+    calls the result through bx r1. The table entries are sub_8115E94, battle_animEvent, sub_8115EDC and ai_battlesweepCycleScriptSelect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E6C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The dispatch uses the same pattern as sub_8115E4C, which calls this function through its table,
-    so the two form a two-level dispatch.
+  detail: The dispatch uses the same pattern as sub_8115E4C, which calls this function through its table, so the
+    two form a two-level dispatch.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The selector is read from r5 rather than r6, which is the register sub_8115E4C uses. The context
-    does not explain this difference, so the state source is not fully settled.
+  detail: The selector is read from r5 rather than r6, which is the register sub_8115E4C uses. The context does
+    not explain this difference, so the state source is not fully settled.
 open_questions:
 - The byte at offset 0x60 is not named in the context, and two of the four targets (sub_8115E94 and sub_8115EDC)
   are still unknown.
@@ -58,5 +56,9 @@ changes:
   what: rename sub_8115E6C -> ai_dispatchSubStateTick_8115E6C
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8a6fba13
+  tool: tools/symdoc.py
 previous_names:
 - sub_8115E6C

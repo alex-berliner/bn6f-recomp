@@ -2,24 +2,22 @@ name: ai_lookupPackedTableEntryPair_80FE05C
 address: '0x080FE05C'
 kind: function
 status: probable
-summary: 'Proposed name: ai_lookupPackedTableEntryPair_80FE05C. Fetches one 8-byte versioned entry from
-  each of two tables at the given row index (byte_80FE090 and byte_80FE0B4), then returns the first result
-  in the low half and the second result''s low halfword in the high half.'
-interface: u32 sub_80FE05C(u32 index /* r0 */); /* returns packed u32 in r0; preserves r4, r6; clobbers
-  r1, r2, lr, nzcv */
+summary: 'Proposed name: ai_lookupPackedTableEntryPair_80FE05C. Fetches one 8-byte versioned entry from each of
+  two tables at the given row index (byte_80FE090 and byte_80FE0B4), then returns the first result in the low half
+  and the second result''s low halfword in the high half.'
+interface: u32 sub_80FE05C(u32 index /* r0 */); /* returns packed u32 in r0; preserves r4, r6; clobbers r1, r2,
+  lr, nzcv */
 details: 'Takes a row index in r0 and, twice, computes (index * 8 + tableBase) and calls battle_aiGetVersionedTableEntry_800FE12
-  to fetch an 8-byte row from one of three versioned bases. The first lookup uses the table at byte_80FE090
-  (three variants at byte_80FE090/byte_80FE098/byte_80FE0A0 — entries like 0x14, 0x1E, 0x0A) and the second
-  uses the table at byte_80FE0B4 (three variants that are all 0x0A). The result of the first call is preserved
-  in r6 across the second call, then packed as (secondResult << 16) | firstResult and returned in r0.
-  Because the second table is constant 0x0A in every variant, the upper 16 bits of the returned value
-  are effectively always a versioned 0x000A, while the lower 16 bits carry the versioned stat/cooldown
-  entry from the first table. Clobbers r1, r2, lr, nzcv; preserves r4 (input index) and r6 (first lookup
-  result). The nearby data off_80FE0CC/battle_pickAdjacentPanel_80FE4D0 and dword_80FE0D0 (=0xA000) are
-  not referenced by this function and likely belong to an adjacent routine.
+  to fetch an 8-byte row from one of three versioned bases. The first lookup uses the table at byte_80FE090 (three
+  variants at byte_80FE090/byte_80FE098/byte_80FE0A0 — entries like 0x14, 0x1E, 0x0A) and the second uses the table
+  at byte_80FE0B4 (three variants that are all 0x0A). The result of the first call is preserved in r6 across the
+  second call, then packed as (secondResult << 16) | firstResult and returned in r0. Because the second table is
+  constant 0x0A in every variant, the upper 16 bits of the returned value are effectively always a versioned 0x000A,
+  while the lower 16 bits carry the versioned stat/cooldown entry from the first table. Clobbers r1, r2, lr, nzcv;
+  preserves r4 (input index) and r6 (first lookup result). The nearby data off_80FE0CC/battle_pickAdjacentPanel_80FE4D0
+  and dword_80FE0D0 (=0xA000) are not referenced by this function and likely belong to an adjacent routine.
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -35,8 +33,8 @@ evidence:
   reproduce: './wf capture --function sub_80FE05C
 
     ./wf verify --function sub_80FE05C --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-121941-verify-2)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261012-121941-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -57,42 +55,39 @@ evidence:
   reproduce: grep -l '^080fe05c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls battle_aiGetVersionedTableEntry_800FE12 twice, once with an index into the
-    byte_80FE090 table and once with an index into byte_80FE0B4. It keeps the first result in r6, shifts
-    the second left by 16 and ORs the two together.
+  detail: The function calls battle_aiGetVersionedTableEntry_800FE12 twice, once with an index into the byte_80FE090
+    table and once with an index into byte_80FE0B4. It keeps the first result in r6, shifts the second left by 16
+    and ORs the two together.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battleObject_attackOpponentAndCachePanel_80FDEC4 calls this function, and the callee
-    battle_aiGetVersionedTableEntry_800FE12 reads AI parameter tables by AI version, so this is an AI
-    parameter lookup.
+  detail: The caller battleObject_attackOpponentAndCachePanel_80FDEC4 calls this function, and the callee battle_aiGetVersionedTableEntry_800FE12
+    reads AI parameter tables by AI version, so this is an AI parameter lookup.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE05C|ai_lookupPackedTableEntryPair_80FE05C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE05C|ai_lookupPackedTableEntryPair_80FE05C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The index is multiplied by 8 (mov r2, #8 then mul) and added to the table base loaded from
-    off_80FE084 (byte_80FE090). The callee battle_aiGetVersionedTableEntry_800FE12 is called, and its
-    result is saved in r6.'
+  detail: 'The index is multiplied by 8 (mov r2, #8 then mul) and added to the table base loaded from off_80FE084
+    (byte_80FE090). The callee battle_aiGetVersionedTableEntry_800FE12 is called, and its result is saved in r6.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE05C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The same index is scaled again and added to off_80FE0A8 (byte_80FE0B4). The second call''s
-    result is shifted left 16 (lsl r0, #0x10) and ORed with r6, which matches the packing described.'
+  detail: 'The same index is scaled again and added to off_80FE0A8 (byte_80FE0B4). The second call''s result is
+    shifted left 16 (lsl r0, #0x10) and ORed with r6, which matches the packing described.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C names r5 as mode, but the assembly never sets r5 and the callee is described as reading
-    the battle object's AI version. The name mode is a guess and the parameter is only passed through.
-    The labels stats and constants for the tables are also guesses. The packing itself is confirmed by
-    the assembly.
+  detail: The C names r5 as mode, but the assembly never sets r5 and the callee is described as reading the battle
+    object's AI version. The name mode is a guess and the parameter is only passed through. The labels stats and
+    constants for the tables are also guesses. The packing itself is confirmed by the assembly.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -120,18 +115,22 @@ changes:
   what: rename sub_80FE05C -> ai_lookupPackedTableEntryPair_80FE05C
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8a6fba13
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battle
 - battlesweep
 - chips
 open_questions:
-- What game field this packed u32 ultimately feeds into (likely a battle/AI timer or limit with a 0xA
-  increment step, matching 0xA000 nearby).
+- What game field this packed u32 ultimately feeds into (likely a battle/AI timer or limit with a 0xA increment
+  step, matching 0xA000 nearby).
 - Whether the three variants of byte_80FE0B4 are intentionally duplicated or a placeholder table.
 - Why the second lookup is needed at all given every variant currently reads as 0x0A.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-121941
 - recomp efe7331
@@ -155,10 +154,10 @@ signature:
   - 'r0: captures: 1 calls, int 0x2'
   - 'r5: captures: 1 calls, struct eT1BattleObject1'
   - 'result: captures at exit: r0 int 0xa0014'
-  - 'model minimax/MiniMax-M3: Both r0 and r5 are read by battle_aiGetVersionedTableEntry_800FE12; result
-    is a packed u32.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Both r0 and r5 are read by battle_aiGetVersionedTableEntry_800FE12; result is a packed
+    u32.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:1cb052b7e51da2e4

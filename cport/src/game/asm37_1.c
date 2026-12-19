@@ -3069,9 +3069,9 @@ static inline call_TestEventFlag_result_ow_crowLessonInteraction call_TestEventF
 }
 
 typedef struct { u32 unused_2, unused_4, unused_5, unused_6, unused_7; } call_sub_8143314_result;
-/* register form: generated wrapper: sub_8143314 has no typed C interface yet */
+/* register form: generated wrapper: ow_cybercrowTrySpawnAroundPlayer_8143314 has no typed C interface yet */
 static inline call_sub_8143314_result call_sub_8143314(void) {
-    GUEST_CALL(sub_8143314);
+    GUEST_CALL(ow_cybercrowTrySpawnAroundPlayer_8143314);
     return (call_sub_8143314_result){ R2, R4, R5, R6, R7 };
 }
 
@@ -3872,7 +3872,7 @@ Next ow_cybercrowSetCrowRecordState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8143314 ── */
+/* ── ow_cybercrowTrySpawnAroundPlayer_8143314 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; bool z, n, c, v; } call_crow_decrementCounter_result;
 /* register form: generated wrapper: crow_decrementCounter has no typed C interface yet */
@@ -3979,7 +3979,7 @@ static u32 try_spawn_cybercrow(void) {
     return active;
 }
 
-Next sub_8143314(void) {
+Next ow_cybercrowTrySpawnAroundPlayer_8143314(void) {
     u32 saved4 = R4, saved5 = R5, saved7 = R7, returnAddress = LR;
     R0 = try_spawn_cybercrow();
     R4 = saved4;

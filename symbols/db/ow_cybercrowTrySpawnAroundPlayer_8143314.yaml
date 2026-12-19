@@ -1,15 +1,16 @@
-name: sub_8143314
+name: ow_cybercrowTrySpawnAroundPlayer_8143314
 address: '0x08143314'
 kind: function
-previous_names: []
+previous_names:
+- sub_8143314
 status: probable
 summary: 'Proposed name: ow_cybercrowTrySpawnAroundPlayer_8143314. Spawns a crow into the first free slot
   of byte_2000D20 (max 6 active): 2 primary GetRNG calls , one raw heading stored at +4, one & 0xF0 (<<1)
   angle on a fixed radius around the player via math_cosTable / math_sinTable , then SpawnOverworldMapObject(type
   0x18).'
-details: 'Body (asm37_1.s): sub_8143470 gate, sub_814343A cooldown roll, the 8-slot scan (state 0, cap 6), the two
-  rolls, SpawnOverworldMapObject(0x18, 0, 0, 0). The doc''s "4 primary calls" is wrong — the body has exactly 2
-  (verified by grep); the timers come from sub_8143204 / sub_8143220.'
+details: 'Body (asm37_1.s): sub_8143470 gate, sub_814343A cooldown roll, the 8-slot scan (state 0, cap
+  6), the two rolls, SpawnOverworldMapObject(0x18, 0, 0, 0). The doc''s "4 primary calls" is wrong — the
+  body has exactly 2 (verified by grep); the timers come from sub_8143204 / sub_8143220.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -44,3 +45,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 513f6ab5
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8a6fba13
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_8143314 -> ow_cybercrowTrySpawnAroundPlayer_8143314
+  where: bn6f 9a276b6e
+  tool: tools/rename_symbol.py

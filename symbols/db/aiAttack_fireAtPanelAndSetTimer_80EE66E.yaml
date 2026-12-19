@@ -2,9 +2,9 @@ name: aiAttack_fireAtPanelAndSetTimer_80EE66E
 address: '0x080EE66E'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_fireAtPanelAndSetTimer_80EE66E. Fires the attack at the actor''s current
-  panel by calling the type 3 spawn helper sub_80D75D4, sets the step timer to 30 frames when the difficulty
-  tier is 0 or the boost level is 4 (otherwise 15), sets XVelocity to 3.0, and sets HitElement to 8.'
+summary: 'Proposed name: aiAttack_fireAtPanelAndSetTimer_80EE66E. Fires the attack at the actor''s current panel
+  by calling the type 3 spawn helper sub_80D75D4, sets the step timer to 30 frames when the difficulty tier is 0
+  or the boost level is 4 (otherwise 15), sets XVelocity to 3.0, and sets HitElement to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,40 +12,38 @@ evidence:
     with those values. That call looks like a panel-targeted hit or spawn.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets StepTimer to 15 or 30 depending on AiDifficultyTier and AttackBoost2, writes a fixed
-    XVelocity of 3 in 16.16 form, and sets HitElement to 8. Those writes configure a timed movement and
-    the next state.
+  detail: It sets StepTimer to 15 or 30 depending on AiDifficultyTier and AttackBoost2, writes a fixed XVelocity
+    of 3 in 16.16 form, and sets HitElement to 8. Those writes configure a timed movement and the next state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_80EE634, the element dispatcher. This routine is one of its entries,
-    so it is a single state step in that dispatch.
+  detail: The only caller is sub_80EE634, the element dispatcher. This routine is one of its entries, so it is a
+    single state step in that dispatch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE66E|aiAttack_fireAtPanelAndSetTimer_80EE66E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads the panel X and Y, the init flag, the fixed 0xFFF40000 value and the boost
-    words, then calls sub_80D75D4. That is the fire step, though the helper's meaning is still a hypothesis.
+  detail: The assembly loads the panel X and Y, the init flag, the fixed 0xFFF40000 value and the boost words, then
+    calls sub_80D75D4. That is the fire step, though the helper's meaning is still a hypothesis.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE66E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The timer choice reads AiDifficultyTier and AttackBoost2. A tier of 0, or a boost byte of 4,
-    gives 0x1E (30 frames). Otherwise it is 0xF (15 frames). The summary's 'by difficulty' is correct
-    but abbreviated.
+  detail: The timer choice reads AiDifficultyTier and AttackBoost2. A tier of 0, or a boost byte of 4, gives 0x1E
+    (30 frames). Otherwise it is 0xF (15 frames). The summary's 'by difficulty' is correct but abbreviated.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The velocity is set with mov r0, #3 and lsl 0x10 into XVelocity, which is the fixed velocity
-    of 3.0. HitElement is then written with 8, which is the move to the next element state.'
+  detail: 'The velocity is set with mov r0, #3 and lsl 0x10 into XVelocity, which is the fixed velocity of 3.0.
+    HitElement is then written with 8, which is the move to the next element state.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact game effect of sub_80D75D4 is not in the context. The velocity and timer meanings are inferred
-  from the field names.
+- The exact game effect of sub_80D75D4 is not in the context. The velocity and timer meanings are inferred from
+  the field names.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -66,5 +64,9 @@ changes:
   what: rename sub_80EE66E -> aiAttack_fireAtPanelAndSetTimer_80EE66E
   where: bn6f ef32f2a9
   tool: tools/rename_symbol.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8a6fba13
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE66E

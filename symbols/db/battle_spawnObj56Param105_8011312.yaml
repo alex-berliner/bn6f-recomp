@@ -3,16 +3,16 @@ address: '0x08011312'
 kind: function
 status: probable
 summary: 'Proposed name: battle_spawnObj56Param105_8011312. Thunk that calls battle_spawnObj56StoreRelatedObject2
-  with r0 set to 0x105 and passes r1, r2, r3 and r5 through unchanged; it returns whatever the callee
-  leaves in the registers and flags. The meaning of 0x105 is still unknown.'
-interface: void sub_8011312(u32 r1, u32 r2, u32 r3, u32 r5) — pass-through call; all r0-r7 and NZCV results
-  are whatever the callee (sub_8011344) leaves behind
+  with r0 set to 0x105 and passes r1, r2, r3 and r5 through unchanged; it returns whatever the callee leaves in
+  the registers and flags. The meaning of 0x105 is still unknown.'
+interface: void sub_8011312(u32 r1, u32 r2, u32 r3, u32 r5) — pass-through call; all r0-r7 and NZCV results are
+  whatever the callee (sub_8011344) leaves behind
 details: 'Pure thunk: pushes lr, loads the immediate 0x105 into r0, then tail-calls battle_spawnObj56StoreRelatedObject2
-  (sub_8011344) with r1, r2, r3 and r5 passed through untouched; pops pc directly so no return value is
-  set up locally. The meaning of 0x105 is unknown from this site alone — plausibly an object/entity ID,
-  a related-object kind, or a table index handed to the spawner. Whatever the callee returns in r0-r7
-  and the flags is effectively this routine''s return contract, matching the lifter''s caller analysis
-  (callers see r4-r7 as outputs because the callee sets them; r4 is genuinely preserved by this stub itself).
+  (sub_8011344) with r1, r2, r3 and r5 passed through untouched; pops pc directly so no return value is set up locally.
+  The meaning of 0x105 is unknown from this site alone — plausibly an object/entity ID, a related-object kind, or
+  a table index handed to the spawner. Whatever the callee returns in r0-r7 and the flags is effectively this routine''s
+  return contract, matching the lifter''s caller analysis (callers see r4-r7 as outputs because the callee sets
+  them; r4 is genuinely preserved by this stub itself).
 
   '
 evidence:
@@ -22,16 +22,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
-    sub_8011312
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_8011312
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8011312
 
     ./wf verify --function sub_8011312 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261020-133908-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261020-133908-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -52,38 +51,37 @@ evidence:
   reproduce: grep -l '^08011312 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Pushes lr, loads the constant 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, then
-    pops pc. It is a thin wrapper that fixes the spawn parameter.
+  detail: Pushes lr, loads the constant 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, then pops pc.
+    It is a thin wrapper that fixes the spawn parameter.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its sibling sub_801133A is the same wrapper with parameter 0x112. Both are reached from sub_8010DF6,
-    which dispatches spawn helpers by object category and subtype, so this one is one selectable spawn
-    variant.
+  detail: Its sibling sub_801133A is the same wrapper with parameter 0x112. Both are reached from sub_8010DF6, which
+    dispatches spawn helpers by object category and subtype, so this one is one selectable spawn variant.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011312|battle_spawnObj56Param105_8011312'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011312|battle_spawnObj56Param105_8011312' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The callee stores the new object pointer into the owner's RelatedObject2Ptr, so this routine
-    spawns a linked child object.
+  detail: The callee stores the new object pointer into the owner's RelatedObject2Ptr, so this routine spawns a
+    linked child object.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly pushes lr, loads 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, and
-    pops pc. It writes no other register, so r1, r2, r3 and r5 reach the callee untouched.
+  detail: The assembly pushes lr, loads 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, and pops pc.
+    It writes no other register, so r1, r2, r3 and r5 reach the callee untouched.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011312' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The callee's description says it spawns object type 0x56, so 0x105 in r0 is a parameter to that
-    spawn rather than the object type. This fits the thunk's name.
+  detail: The callee's description says it spawns object type 0x56, so 0x105 in r0 is a parameter to that spawn
+    rather than the object type. This fits the thunk's name.
   refs:
   - cport/src/game/asm00_2.c
 changes:
@@ -111,13 +109,16 @@ changes:
   what: rename sub_8011312 -> battle_spawnObj56Param105_8011312
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8a6fba13
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2.c
 coverage:
 - beastsp
 open_questions:
 - what the constant 0x105 selects in sub_8011344 (object ID vs. related-object type vs. table index)
-- which callers use this wrapper instead of calling sub_8011344 directly, and what game entity/attack
-  they spawn
+- which callers use this wrapper instead of calling sub_8011344 directly, and what game entity/attack they spawn
 sources:
 - tools/wf run convert-20261020-133908
 - recomp 54e8932
