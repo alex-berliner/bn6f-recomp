@@ -262,6 +262,8 @@ def idiomatic_candidates(source: str | None = None, prefix: str | None = None, m
         if fields := north_star.ptr_field_blockers(name):      # only G() through still-u32 pointer fields left: no point
             blocked_ptr[name] = fields
             continue
+        if not os.environ.get("IDIOM_ALL") and (north_star.untyped_callees(name) or north_star.guest_state(name)):
+            continue        # a passing rewrite would stay at level 2 (a callee blocks it): no model call (2026-12-19)
         rank[name] = {("register-named value",): 0, ("bare numeric offset in LD/ST",): 1}.get(tuple(fails), 2)
         out.append(Candidate(name, unit.hi - unit.lo, src, unit.lo))
     north_star.note_ptr_blocked(blocked_ptr, set(blocked_ptr) | {c.name for c in out})
@@ -1036,6 +1038,34 @@ def band(size: int) -> str:
     return next(label for lo, hi, label in BANDS if lo <= size <= hi)
 
 
+def retire_stale_idiomatic(name: str) -> bool:
+    """A stored idiomatic result that passed, is not installed, and whose winning attempt fails today's idiomatic
+    check (the check grew stricter after it passed) moves to result.prev-N.json, so the part is picked again. Before
+    2026-12-19 such a result held the part out of every batch (271 of them): the install refused it each time and no
+    model ever saw the part again."""
+    import ast
+    import north_star
+    d = OUT / "_idiomatic" / name
+    f = d / "result.json"
+    if not f.exists():
+        return False
+    r = json.loads(f.read_text())
+    if not r.get("passed") or r.get("installed") in (True, "True") or r.get("taken_out"):
+        return False
+    w = r.get("winner")
+    w = ast.literal_eval(w) if isinstance(w, str) else w
+    if isinstance(w, (list, tuple)) and w and w[0] == "dispatch":
+        return False
+    a = d / f"{w[0]}.attempt{w[1]}.c" if isinstance(w, (list, tuple)) and len(w) == 2 else None
+    if a is not None and a.exists() and north_star.idiomatic_text(a.read_text())[0]:
+        return False
+    k = 1
+    while (d / f"result.prev-{k}.json").exists():
+        k += 1
+    f.rename(d / f"result.prev-{k}.json")
+    return True
+
+
 def pick(args: argparse.Namespace) -> list[Candidate]:
     global IDIOMATIC
     IDIOMATIC = args.idiomatic
@@ -1046,6 +1076,9 @@ def pick(args: argparse.Namespace) -> list[Candidate]:
         found = [c for c in idiomatic_candidates(args.source, args.prefix, args.max_bytes, args.order) if not extra_entries(c.name)]
     else:
         found = [c for c in candidates(args.source, args.prefix, args.max_bytes, args.retype, args.order) if not extra_entries(c.name)]
+    if args.idiomatic and not args.redo:
+        for c in found:
+            retire_stale_idiomatic(c.name)
     if not args.redo:
         found = [c for c in found if not (r := load_result(c.name)) or not r["passed"] and args.retry_failed]
     return found[: args.limit] if args.limit else found
