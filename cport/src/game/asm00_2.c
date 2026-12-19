@@ -2944,23 +2944,22 @@ static void ai_init_from_table_row(u32 row, u32 aiData_addr) {
 
 /* Initialise the AI data block of one battle object.
  * entryR4 is the caller's r4; the original restores it from the stack, so it is returned unchanged. */
-static u32 battleObject_initAIData(u32 battleObject_addr, u32 entryR4) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static u32 battleObject_initAIData(BattleObject *battleObject, u32 entryR4) {
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     u32 tableIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-        NAVI_STAT_TABLE_SELECT, battleObject_addr).r0;
+        NAVI_STAT_TABLE_SELECT, (u32)(uintptr_t)battleObject).r0;
 
     if (tableIndex != 0)
         ai_init_from_table_row(A_battleAiDataTable_8020354 + tableIndex * AI_TABLE_ROW_SIZE, (uintptr_t)aiData);
     else
-        ai_init_from_navi_stats(battleObject_addr, (uintptr_t)aiData);
+        ai_init_from_navi_stats((u32)(uintptr_t)battleObject, (uintptr_t)aiData);
 
     return entryR4;
 }
 
 /* battleObject_initAIData_800FEEC(r5 = battle object, r4 = caller's r4) -> r4 */
 Next battleObject_initAIData_800FEEC(void) {
-    R4 = battleObject_initAIData(R5, R4);
+    R4 = battleObject_initAIData(G(BattleObject, R5), R4);
     RETURN_TO_CALLER();
 }
 

@@ -14309,7 +14309,7 @@ Next aiAttack_runHitElementStateHandler_80EF1EC(void) {
 
 /* ── aiAttack_beginWindupAnimation_80EF208 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_object_setAnimation_result_aiAttack_beginWindupAnimation_80EF208;
+typedef struct { u32 animResult; } call_object_setAnimation_result_aiAttack_beginWindupAnimation_80EF208;
 /* register form: generated wrapper: object_setAnimation has no typed C interface yet */
 static inline call_object_setAnimation_result_aiAttack_beginWindupAnimation_80EF208 call_object_setAnimation_aiAttack_beginWindupAnimation_80EF208(u32 r0, u32 r5) {
     R0 = r0;
@@ -14318,7 +14318,7 @@ static inline call_object_setAnimation_result_aiAttack_beginWindupAnimation_80EF
     return (call_object_setAnimation_result_aiAttack_beginWindupAnimation_80EF208){ R1 };
 }
 
-typedef struct { u32 r3; bool v; } call_object_setDefaultCounterTime_result_aiAttack_beginWindupAnimation_80EF208;
+typedef struct { u32 counterTime; bool overflow; } call_object_setDefaultCounterTime_result_aiAttack_beginWindupAnimation_80EF208;
 /* register form: generated wrapper: object_setDefaultCounterTime has no typed C interface yet */
 static inline call_object_setDefaultCounterTime_result_aiAttack_beginWindupAnimation_80EF208 call_object_setDefaultCounterTime_aiAttack_beginWindupAnimation_80EF208(u32 r5) {
     R5 = r5;
@@ -14326,7 +14326,7 @@ static inline call_object_setDefaultCounterTime_result_aiAttack_beginWindupAnima
     return (call_object_setDefaultCounterTime_result_aiAttack_beginWindupAnimation_80EF208){ R3, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_aiAttack_beginWindupAnimation_80EF208;
+typedef struct { u32 flagsWord, flagsExtra; } call_object_setFlag1_result_aiAttack_beginWindupAnimation_80EF208;
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
 static inline call_object_setFlag1_result_aiAttack_beginWindupAnimation_80EF208 call_object_setFlag1_aiAttack_beginWindupAnimation_80EF208(u32 r0, u32 r5) {
     R0 = r0;
@@ -14335,7 +14335,7 @@ static inline call_object_setFlag1_result_aiAttack_beginWindupAnimation_80EF208 
     return (call_object_setFlag1_result_aiAttack_beginWindupAnimation_80EF208){ R1, R2 };
 }
 
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_aiAttack_beginWindupAnimation_80EF208;
+typedef struct { u32 frameAttr, frameFlipDisable, frameTile; bool carry, overflow; } call_sprite_getFrameParameters_result_aiAttack_beginWindupAnimation_80EF208;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_aiAttack_beginWindupAnimation_80EF208 call_sprite_getFrameParameters_aiAttack_beginWindupAnimation_80EF208(u32 r5) {
     R5 = r5;
@@ -14343,30 +14343,44 @@ static inline call_sprite_getFrameParameters_result_aiAttack_beginWindupAnimatio
     return (call_sprite_getFrameParameters_result_aiAttack_beginWindupAnimation_80EF208){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Result of the windup step. The adapter writes r0 and r1, then sets C and V with
- * CMP(cmpA, cmpB), then N and Z from nzValue. The second flag write keeps C and V. */
+/* Named values for the windup step */
+static const u32 WINDUP_RESULT_VALUE = 4;            /* value the windup step returns in its first output and N/Z source */
+static const u16 WINDUP_FOLLOWUP_STEP_TIMER = 0x5F;  /* step timer set when the follow-up animation starts (frames) */
+static const u32 FRAME_FLAG_FLAGGED = 0x80;          /* sprite frame attribute bit: the frame the windup waits for */
+static const u32 ANIM_WINDUP_POSE = 0x17;            /* animation: windup pose, started on first entry */
+static const u32 ANIM_WINDUP_FOLLOWUP = 0x18;        /* animation: windup follow-up, started when the frame is reached */
+
+/* CMP operands that give the wanted C and V: C is (a >= b unsigned),
+ * V is the signed overflow of a - b. */
+static const u32 CMP_SIGNED_MIN = 0x80000000u;       /* most negative signed value: minus 1 overflows */
+static const u32 CMP_SIGNED_MAX = 0x7FFFFFFFu;       /* most positive signed value: minus -1 overflows */
+static const u32 CMP_MINUS_ONE = 0xFFFFFFFFu;        /* operand -1: subtracting it from the most positive value overflows */
+static const u32 CMP_SMALL_OPERAND = 2u;
+
+/* Result of the windup step. The adapter writes the two outputs, then sets C and V
+ * with CMP(cmpA, cmpB), then N and Z from nzValue. The second flag write keeps C and V. */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 stepValue;
+    u32 auxValue;
     u32 nzValue;
     u32 cmpA;
     u32 cmpB;
 } WindupResult_aiAttack_beginWindupAnimation_80EF208;
 
-/* Build a result with the given r0, r1 and N/Z source, plus CMP operands that give
- * C = c and V = v. CMP a, b sets C = (a >= b unsigned) and V = signed overflow of a - b.
- * The N and Z bits these operands produce are overwritten by the adapter. */
-static WindupResult_aiAttack_beginWindupAnimation_80EF208 windup_result(u32 r0, u32 r1, u32 nzValue, bool c, bool v) {
+/* Build a result with the given step and aux values, plus CMP operands that give
+ * C = carry and V = overflow. The N and Z bits these operands produce are overwritten
+ * by the adapter. */
+static WindupResult_aiAttack_beginWindupAnimation_80EF208 windup_result(u32 stepValue, u32 auxValue, u32 nzValue, bool carry, bool overflow) {
     WindupResult_aiAttack_beginWindupAnimation_80EF208 res;
-    res.r0 = r0;
-    res.r1 = r1;
+    res.stepValue = stepValue;
+    res.auxValue = auxValue;
     res.nzValue = nzValue;
-    if (c) {
-        res.cmpA = v ? 0x80000000u : 2u;
+    if (carry) {
+        res.cmpA = overflow ? CMP_SIGNED_MIN : CMP_SMALL_OPERAND;
         res.cmpB = 1u;
     } else {
-        res.cmpA = v ? 0x7FFFFFFFu : 1u;
-        res.cmpB = v ? 0xFFFFFFFFu : 2u;
+        res.cmpA = overflow ? CMP_SIGNED_MAX : 1u;
+        res.cmpB = overflow ? CMP_MINUS_ONE : CMP_SMALL_OPERAND;
     }
     return res;
 }
@@ -14376,32 +14390,34 @@ static WindupResult_aiAttack_beginWindupAnimation_80EF208 windup_result(u32 r0, 
  * follow-up animation and set the step timer and hit element. */
 static WindupResult_aiAttack_beginWindupAnimation_80EF208 windup_attack_animation(AIAttackVars *attackVars, u32 object) {
     if (attackVars->AttackElement == 0) {
-        /* The lsl before the first setFlag1 leaves C clear; V comes from the counter call. */
-        call_object_setAnimation_aiAttack_beginWindupAnimation_80EF208(0x17, object);
+        /* The shift before the first setFlag1 leaves carry clear; overflow comes from the counter call. */
+        call_object_setAnimation_aiAttack_beginWindupAnimation_80EF208(ANIM_WINDUP_POSE, object);
         call_object_setDefaultCounterTime_result_aiAttack_beginWindupAnimation_80EF208 counter = call_object_setDefaultCounterTime_aiAttack_beginWindupAnimation_80EF208(object);
         call_object_setFlag1_aiAttack_beginWindupAnimation_80EF208(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, object);
         call_object_setFlag1_result_aiAttack_beginWindupAnimation_80EF208 flags = call_object_setFlag1_aiAttack_beginWindupAnimation_80EF208(OBJECT_FLAGS_CANNOT_SLIDE, object);
         attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
-        return windup_result(4, flags.r1, 4, false, counter.v);
+        return windup_result(WINDUP_RESULT_VALUE, flags.flagsWord, WINDUP_RESULT_VALUE, false, counter.overflow);
     }
 
-    /* Wait until the sprite reports the frame whose flag bit 0x80 is set.
-     * C and V are those of the sprite call; tst and mov do not change them. */
+    /* Wait until the sprite reports the frame whose flag bit is set.
+     * Carry and overflow are those of the sprite call; the tests do not change them. */
     call_sprite_getFrameParameters_result_aiAttack_beginWindupAnimation_80EF208 frame = call_sprite_getFrameParameters_aiAttack_beginWindupAnimation_80EF208(object);
-    if ((frame.r0 & 0x80) == 0)
-        return windup_result(frame.r0, 0x80, frame.r0 & 0x80, frame.c, frame.v);
+    if ((frame.frameAttr & FRAME_FLAG_FLAGGED) == 0)
+        return windup_result(frame.frameAttr, FRAME_FLAG_FLAGGED, frame.frameAttr & FRAME_FLAG_FLAGGED, frame.carry, frame.overflow);
 
-    /* Frame reached: follow-up animation, step timer 0x5F, hit element 4 */
-    call_object_setAnimation_result_aiAttack_beginWindupAnimation_80EF208 anim = call_object_setAnimation_aiAttack_beginWindupAnimation_80EF208(0x18, object);
-    attackVars->StepTimer = 0x5F;
-    ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
-    return windup_result(4, anim.r1, 4, frame.c, frame.v);
+    /* Frame reached: follow-up animation, step timer, hit element */
+    call_object_setAnimation_result_aiAttack_beginWindupAnimation_80EF208 anim = call_object_setAnimation_aiAttack_beginWindupAnimation_80EF208(ANIM_WINDUP_FOLLOWUP, object);
+    attackVars->StepTimer = WINDUP_FOLLOWUP_STEP_TIMER;
+    /* The 16-bit hit element value covers the hit element byte and the attack element byte after it */
+    attackVars->HitElement = AI_ATTACK_STEP_START & 0xFF;
+    attackVars->AttackElement = (AI_ATTACK_STEP_START >> 8) & 0xFF;
+    return windup_result(WINDUP_RESULT_VALUE, anim.animResult, WINDUP_RESULT_VALUE, frame.carry, frame.overflow);
 }
 
 Next aiAttack_beginWindupAnimation_80EF208(void) {
     WindupResult_aiAttack_beginWindupAnimation_80EF208 res = windup_attack_animation(G(AIAttackVars, R7), R5);
-    R0 = res.r0;
-    R1 = res.r1;
+    R0 = res.stepValue;
+    R1 = res.auxValue;
     SET_FLAGS_CMP(res.cmpA, res.cmpB);  /* C and V */
     SET_FLAGS_NZ(res.nzValue);          /* N and Z; keeps C and V */
     RETURN_TO_CALLER();
@@ -28192,7 +28208,7 @@ Next aiAttack_advanceMoveAndCommitPanel_80F4384(void) {
 
 /* ── sub_80F43DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_80F43DC;
+typedef struct { u32 x, y; } call_object_getCoordinatesForPanels_result_sub_80F43DC;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
 static inline call_object_getCoordinatesForPanels_result_sub_80F43DC call_object_getCoordinatesForPanels_sub_80F43DC(u32 r0, u32 r1) {
     R0 = r0;
@@ -28201,7 +28217,7 @@ static inline call_object_getCoordinatesForPanels_result_sub_80F43DC call_object
     return (call_object_getCoordinatesForPanels_result_sub_80F43DC){ R0, R1 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool c, v; } call_battle_spawnLinkedObject31_result_sub_80F43DC;
+typedef struct { u32 object, x, y, z, parent, link, attack_vars; bool carry, overflow; } call_battle_spawnLinkedObject31_result_sub_80F43DC;
 /* register form: generated wrapper: battle_spawnLinkedObject31 has no typed C interface yet */
 static inline call_battle_spawnLinkedObject31_result_sub_80F43DC call_battle_spawnLinkedObject31_sub_80F43DC(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R1 = r1;
@@ -28220,53 +28236,55 @@ typedef struct {
 } cmp_operands_sub_80F43DC;
 
 static cmp_operands_sub_80F43DC cmp_for_carry_overflow(bool carry, bool overflow) {
+    static const u32 S32_MIN_BITS = 0x80000000u;
+    static const u32 S32_MAX_BITS = 0x7FFFFFFFu;
     cmp_operands_sub_80F43DC ops;
     if (overflow) {
-        ops.a = carry ? 0x80000000u : 0x7FFFFFFFu;
-        ops.b = carry ? 0x00000001u : 0x80000000u;
+        ops.a = carry ? S32_MIN_BITS : S32_MAX_BITS;
+        ops.b = carry ? 1 : S32_MIN_BITS;
     } else {
-        ops.a = carry ? 1u : 0u;
-        ops.b = carry ? 0u : 1u;
+        ops.a = carry ? 1 : 0;
+        ops.b = carry ? 0 : 1;
     }
     return ops;
 }
 
 typedef struct {
-    u32 r0;             /* value left in r0 */
-    u32 r4;             /* caller's r4, restored at return */
-    u32 lr;             /* return address, restored at return */
-    cmp_operands_sub_80F43DC flags; /* operands that set C and V; N and Z come from r0 */
+    u32 result;                     /* timer value or new attack step */
+    u32 preserved_value;            /* caller's value, handed back unchanged */
+    u32 return_address;             /* handed back unchanged */
+    cmp_operands_sub_80F43DC flags; /* operands that set C and V; N and Z come from the result */
 } attack_step_result_sub_80F43DC;
 
-static attack_step_result_sub_80F43DC attack_step_sub_80F43DC(u32 obj_addr, u32 vars_addr, u32 saved_r4, u32 saved_lr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
+static attack_step_result_sub_80F43DC attack_step_sub_80F43DC(BattleObject *obj, u32 object_address, AIAttackVars *vars,
+                                                              u32 preserved_value, u32 return_address) {
+    enum { PANEL_MARKER_SPAWN_KIND = 6 };
     attack_step_result_sub_80F43DC res;
-    res.r4 = saved_r4;
-    res.lr = saved_lr;
+    res.preserved_value = preserved_value;
+    res.return_address = return_address;
 
     if (vars->AttackElement == 0) {
-        /* First frame of the attack: set the animation and spawn the attack object on the panel. */
+        /* First frame of the attack: set the animation and spawn the marker object on the panel. */
         vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
         obj->CurAnim = CUR_ANIM_WAIT_TIMER;
 
         u32 panel_x = obj->PanelX;
         u32 panel_y = obj->PanelY;
-        call_object_getCoordinatesForPanels_result_sub_80F43DC panel =
+        call_object_getCoordinatesForPanels_result_sub_80F43DC screen =
             call_object_getCoordinatesForPanels_sub_80F43DC(panel_x, panel_y);
 
         u32 alliance = obj->Alliance;
-        u32 spawn_flags = 6u | (alliance << 8);
+        u32 spawn_params = PANEL_MARKER_SPAWN_KIND | (alliance << 8);
         call_battle_spawnLinkedObject31_result_sub_80F43DC spawned =
-            call_battle_spawnLinkedObject31_sub_80F43DC(panel.r0, panel.r1, 0, spawn_flags, obj_addr);
+            call_battle_spawnLinkedObject31_sub_80F43DC(screen.x, screen.y, 0, spawn_params, object_address);
 
-        /* Store through the r7 the callee leaves behind, as the original does. */
-        ST32(spawned.r7 + oAIAttackVars_PanelParamFlags2, spawned.r0);
-        ST16(spawned.r7 + oAIAttackVars_StepTimer, AI_ATTACK_STEP_TIMER_WAIT_STANDARD);
+        /* Remember the marker and start the wait. */
+        vars->PanelParamFlags2 = spawned.object;
+        vars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
 
-        res.r0 = 0x1E;
-        /* The MOV that sets 0x1E leaves C and V alone, so they are the spawn call's flags. */
-        res.flags = cmp_for_carry_overflow(spawned.c, spawned.v);
+        res.result = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
+        /* Carry and overflow are left as the spawn call set them. */
+        res.flags = cmp_for_carry_overflow(spawned.carry, spawned.overflow);
     } else {
         /* Attack already running: count the step timer down. */
         s32 timer = vars->StepTimer;
@@ -28274,15 +28292,15 @@ static attack_step_result_sub_80F43DC attack_step_sub_80F43DC(u32 obj_addr, u32 
         vars->StepTimer = remaining;
 
         if (remaining > 0) {
-            res.r0 = (u32)remaining;
+            res.result = remaining;
         } else {
-            /* Timer ran out: switch the hit element. */
-            ST16(vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
-            res.r0 = 0x10;
+            /* Timer ran out: move to the next step. One halfword write covers HitElement and AttackElement. */
+            *(u16 *)&vars->HitElement = AI_ATTACK_STEP_MOVE;
+            res.result = AI_ATTACK_STEP_MOVE;
         }
 
-        /* SUBS timer, 1 sets C = (timer >= 1) and V = 0; the later MOV or branch leaves them. */
-        res.flags.a = (u32)timer;
+        /* Flags of timer - 1: carry set if timer >= 1, no overflow. */
+        res.flags.a = timer;
         res.flags.b = 1;
     }
     return res;
@@ -28290,12 +28308,13 @@ static attack_step_result_sub_80F43DC attack_step_sub_80F43DC(u32 obj_addr, u32 
 
 /* sub_80F43DC(r5 = battle object, r7 = attack vars, r4 and lr preserved) -> r0, flags */
 Next sub_80F43DC(void) {
-    attack_step_result_sub_80F43DC res = attack_step_sub_80F43DC(R5, R7, R4, LR);
-    R0 = res.r0;
-    R4 = res.r4;
-    LR = res.lr;
+    attack_step_result_sub_80F43DC res =
+        attack_step_sub_80F43DC(G(BattleObject, R5), R5, G(AIAttackVars, R7), R4, LR);
+    R0 = res.result;
+    R4 = res.preserved_value;
+    LR = res.return_address;
     SET_FLAGS_CMP(res.flags.a, res.flags.b);
-    SET_FLAGS_NZ(res.r0);
+    SET_FLAGS_NZ(res.result);
     RETURN_TO_CALLER();
 }
 
@@ -36649,8 +36668,7 @@ typedef struct {
     u32 flag_b;
 } CollisionInitResult;
 
-static CollisionInitResult init_collision_and_status_slot(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static CollisionInitResult init_collision_and_status_slot(BattleObject *battle_object) {
     CollisionInitResult res;
     u32 counter_disabler;
     CollisionData *collision_data;
@@ -36659,10 +36677,10 @@ static CollisionInitResult init_collision_and_status_slot(u32 battle_object_addr
     u32 flag_a;
 
     /* Clear flag 0x40, claim a status slot, set up collision and its region. */
-    call_object_clearFlag_battleObject_initCollisionAndStatusSlot_80F6560(0x40, battle_object_addr);
-    call_battle_statusListClaimSlot_801DC7C_battleObject_initCollisionAndStatusSlot_80F6560(0, 0, battle_object_addr);
-    v_in = call_object_updateCollisionData_battleObject_initCollisionAndStatusSlot_80F6560(0x35, 2, 3, battle_object_addr).v;
-    call_object_setCollisionRegion_battleObject_initCollisionAndStatusSlot_80F6560(1, battle_object_addr);
+    call_object_clearFlag_battleObject_initCollisionAndStatusSlot_80F6560(0x40, (u32)(uintptr_t)battle_object);
+    call_battle_statusListClaimSlot_801DC7C_battleObject_initCollisionAndStatusSlot_80F6560(0, 0, (u32)(uintptr_t)battle_object);
+    v_in = call_object_updateCollisionData_battleObject_initCollisionAndStatusSlot_80F6560(0x35, 2, 3, (u32)(uintptr_t)battle_object).v;
+    call_object_setCollisionRegion_battleObject_initCollisionAndStatusSlot_80F6560(1, (u32)(uintptr_t)battle_object);
 
     /* Copy the counter disabler into the collision data:
      * a 16-bit self-damage field and an 8-bit stamina-damage counter disabler. */
@@ -36692,7 +36710,7 @@ static CollisionInitResult init_collision_and_status_slot(u32 battle_object_addr
 
 /* battleObject_initCollisionAndStatusSlot_80F6560(r5 = battle object) -> r0, r1, r2, flags */
 Next battleObject_initCollisionAndStatusSlot_80F6560(void) {
-    CollisionInitResult res = init_collision_and_status_slot(R5);
+    CollisionInitResult res = init_collision_and_status_slot(G(BattleObject, R5));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;

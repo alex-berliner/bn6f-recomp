@@ -1137,8 +1137,7 @@ static void write_chip_slot_fields(u32 buf, u8 field3, u8 field7, u8 field2, u8 
     ST8(buf + 6, field6);
 }
 
-static u32 init_chip_sprite_slot_buffer(u32 target, u32 battle_object, u32 toolkit_addr, u32 r2_in) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 init_chip_sprite_slot_buffer(u32 target, u32 battle_object, Toolkit *toolkit, u32 r2_in) {
     u32 buf = toolkit->Unk200f3a0_Ptr;
 
     /* Fixed attribute bytes, written in every case. */
@@ -1169,7 +1168,7 @@ static u32 init_chip_sprite_slot_buffer(u32 target, u32 battle_object, u32 toolk
 /* battleObject_initChipSpriteSlotBuffer_8126818(r0 = target, r5 = battle object,
  * r10 = toolkit, r2 = entry value) -> r2. r4-r7 and the flags are left alone. */
 Next battleObject_initChipSpriteSlotBuffer_8126818(void) {
-    R2 = init_chip_sprite_slot_buffer(R0, R5, R10, R2);
+    R2 = init_chip_sprite_slot_buffer(R0, R5, G(Toolkit, R10), R2);
     RETURN_TO_CALLER();
 }
 

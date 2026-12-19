@@ -1040,31 +1040,30 @@ static JumpLandResult jump_land_result(u32 r1, u32 r2, bool carry, bool overflow
 
 /* First frame: cancel the current action, drop onto the reserved panel and start the floating pose.
  * Returns the overflow flag left by the final table update. */
-static bool jump_land_init(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_setFlag1_battleObject_jumpLandStep_8017768(0x400000, object_addr);
-    call_object_clearFlag_battleObject_jumpLandStep_8017768(0x100441, object_addr);
-    call_battle_resetCollisionState_80101C4_battleObject_jumpLandStep_8017768(object_addr);
-    u32 soundR2 = call_object_clearInvulnerableTime(object_addr).r2;
+static bool jump_land_init(BattleObject *object) {
+    call_object_setFlag1_battleObject_jumpLandStep_8017768(0x400000, (u32)(uintptr_t)object);
+    call_object_clearFlag_battleObject_jumpLandStep_8017768(0x100441, (u32)(uintptr_t)object);
+    call_battle_resetCollisionState_80101C4_battleObject_jumpLandStep_8017768((u32)(uintptr_t)object);
+    u32 soundR2 = call_object_clearInvulnerableTime((u32)(uintptr_t)object).r2;
     call_PlaySoundEffect_battleObject_jumpLandStep_8017768(0x12D, soundR2);
-    call_ClearAIDataUnk0x48Flag_battleObject_jumpLandStep_8017768(0x20005F, object_addr);
-    call_battleObject_clearPwrAtkState_8012EA8_battleObject_jumpLandStep_8017768(object_addr);
+    call_ClearAIDataUnk0x48Flag_battleObject_jumpLandStep_8017768(0x20005F, (u32)(uintptr_t)object);
+    call_battleObject_clearPwrAtkState_8012EA8_battleObject_jumpLandStep_8017768((u32)(uintptr_t)object);
 
-    if (!(call_object_getFlag_battleObject_jumpLandStep_8017768(object_addr) & 0x1000)) {
+    if (!(call_object_getFlag_battleObject_jumpLandStep_8017768((u32)(uintptr_t)object) & 0x1000)) {
         /* move to the future panel and stand on the ground */
         u32 panelX = object->FuturePanelX;
         object->PanelX = panelX;
         u32 panelY = object->FuturePanelY;
         object->PanelY = panelY;
-        call_object_removePanelReserve(panelX, panelY, object_addr);
-        call_object_setCoordinatesFromPanels(object_addr);
-        call_object_updateCollisionPanels(object_addr);
-        ST32(object_addr + oBattleObject_Z, 0);
+        call_object_removePanelReserve(panelX, panelY, (u32)(uintptr_t)object);
+        call_object_setCoordinatesFromPanels((u32)(uintptr_t)object);
+        call_object_updateCollisionPanels((u32)(uintptr_t)object);
+        ST32((u32)(uintptr_t)object + oBattleObject_Z, 0);
     }
 
     object->CurAnim = CUR_ANIM_SETTLE;
     object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
-    call_sprite_setFlip(call_object_getFlip(object_addr).r0, object_addr);
+    call_sprite_setFlip(call_object_getFlip((u32)(uintptr_t)object).r0, (u32)(uintptr_t)object);
 
     object->RelatedObject1Ptr = 0;
     AIData *aiData = G(AIData, object->AIDataPtr);
@@ -1082,7 +1081,7 @@ static bool jump_land_init(u32 object_addr) {
 static JumpLandResult jump_land_step(u32 r4, u32 object, u32 r7, u32 r8, bool overflow) {
     if (G(BattleObject, object)->PhaseInitialized == 0) {
         object = call_battle_dispatchActorAIHandlers(r4, object, r7, r8).r5;
-        overflow = jump_land_init(object);
+        overflow = jump_land_init(G(BattleObject, object));
     }
 
     AIData *aiData = G(AIData, G(BattleObject, object)->AIDataPtr);

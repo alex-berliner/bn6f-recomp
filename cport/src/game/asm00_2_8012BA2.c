@@ -11359,8 +11359,7 @@ static u32 sprite_setAlpha_capture(u32 arg) {
 
 /* On the "join same alliance" path the ORR sets r0 = oldFlags | 2, with r1 preloaded to 2.
  * The original's pop path leaves r0 = 8 (the value just written) and r1 = 2. */
-static u8 join_same_alliance(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u8 join_same_alliance(BattleObject *obj) {
     u8 flags = obj->Flags | 2;
     obj->Flags = flags;
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
@@ -11369,8 +11368,7 @@ static u8 join_same_alliance(u32 obj_addr) {
 
 /* Common fall-through path: clear bit 1 of oObjectHeader_Flags. The original sets r1 = 2
  * before the BIC, so the function exits with r1 = 2 regardless of r0. */
-static u8 clear_flag_bit1(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u8 clear_flag_bit1(BattleObject *obj) {
     u8 flags = obj->Flags;
     u8 cleared = flags & ~2;
     obj->Flags = cleared;
@@ -11396,9 +11394,7 @@ typedef struct { u32 r0; u32 r1; } R0R1;
  * On the fall-through paths, r1 is 2 (set by `mov r1, #2` before the BIC). On the
  * same-alliance path, r1 is also 2 (set by `mov r1, #2` before the ORR). The
  * final returns mirror those immediate-r1 setups. */
-static R0R1 sub_80163B4_typed(u32 obj_addr, u32 toolkit_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static R0R1 sub_80163B4_typed(BattleObject *obj, Toolkit *toolkit) {
     u8 phaseInit = obj->PhaseInitialized;
     R0R1 out;
 
@@ -11408,7 +11404,7 @@ static R0R1 sub_80163B4_typed(u32 obj_addr, u32 toolkit_addr) {
         u8 opposingAlliance = battleState->PlayerSide;
 
         if (allianceObj == opposingAlliance) {
-            out.r0 = join_same_alliance(obj_addr);
+            out.r0 = join_same_alliance(obj);
             out.r1 = 2;
             return out;
         }
@@ -11430,13 +11426,13 @@ static R0R1 sub_80163B4_typed(u32 obj_addr, u32 toolkit_addr) {
 
     /* Common fall-through: clear bit 1 of oObjectHeader_Flags; r1 was set to 2
      * immediately before the BIC, so the function exits with r1 = 2. */
-    out.r0 = clear_flag_bit1(obj_addr);
+    out.r0 = clear_flag_bit1(obj);
     out.r1 = 2;
     return out;
 }
 
 Next battleObject_joinAlly_80163B4(void) {
-    R0R1 result = sub_80163B4_typed(R5, R10);
+    R0R1 result = sub_80163B4_typed(G(BattleObject, R5), G(Toolkit, R10));
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_NZ(R0);

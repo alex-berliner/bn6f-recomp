@@ -5663,8 +5663,7 @@ Next battle_ai_selectAIPtrFromTable_80A7590(void) {
 /* ── battleObject_lookupBeastOutRow_80A75A4 ── */
 /* Map group 0x81 picks the table slot by map number; every other group uses slot 3.
  * Returns that slot's table entry, advanced by 8 bytes per row of the object. */
-static u32 lookup_map_table_entry(u32 entity_addr) {
-    BattleObject *entity = G(BattleObject, entity_addr);
+static u32 lookup_map_table_entry(BattleObject *entity) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 slot;
 
@@ -5682,7 +5681,7 @@ static u32 lookup_map_table_entry(u32 entity_addr) {
 
 /* battleObject_lookupBeastOutRow_80A75A4(r5 = entity) -> r0 */
 Next battleObject_lookupBeastOutRow_80A75A4(void) {
-    R0 = lookup_map_table_entry(R5);
+    R0 = lookup_map_table_entry(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

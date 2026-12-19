@@ -3267,31 +3267,29 @@ typedef struct {
 
 /* Merge the HP of two battle objects: sum their HP words and give both the total.
  * Does nothing if either object is missing; the incoming totals are then returned unchanged. */
-static PooledHP pool_object_hp(u32 first_addr, u32 second_addr, u32 totalIn, u32 addedIn) {
-    BattleObject *first = G(BattleObject, first_addr);
-    BattleObject *second = G(BattleObject, second_addr);
+static PooledHP pool_object_hp(BattleObject *first, BattleObject *second, u32 totalIn, u32 addedIn) {
     /* 0xFFFFFFFF + 1 gives the same flags as the original's "cmp <null>, #0" */
     PooledHP result = { totalIn, addedIn, 0xFFFFFFFF, 1 };
 
-    if (first_addr == 0 || second_addr == 0)
+    if ((u32)(uintptr_t)first == 0 || (u32)(uintptr_t)second == 0)
         return result;
 
-    u32 firstHP = LD32(first_addr + oBattleObject_HP);
-    u32 secondHP = LD32(second_addr + oBattleObject_HP);
+    u32 firstHP = LD32((u32)(uintptr_t)first + oBattleObject_HP);
+    u32 secondHP = LD32((u32)(uintptr_t)second + oBattleObject_HP);
 
     result.total = firstHP + secondHP;
     result.added = secondHP;
     result.flagLhs = firstHP;
     result.flagRhs = secondHP;
 
-    ST32(first_addr + oBattleObject_HP, result.total);
-    ST32(second_addr + oBattleObject_HP, result.total);
+    ST32((u32)(uintptr_t)first + oBattleObject_HP, result.total);
+    ST32((u32)(uintptr_t)second + oBattleObject_HP, result.total);
     return result;
 }
 
 /* battleObject_mergeHitPoints_8009720(first object, second object) -> total, added, flags */
 Next battleObject_mergeHitPoints_8009720(void) {
-    PooledHP result = pool_object_hp(R0, R1, R2, R3);
+    PooledHP result = pool_object_hp(G(BattleObject, R0), G(BattleObject, R1), R2, R3);
     R2 = result.total;
     R3 = result.added;
     SET_FLAGS_ADD(result.flagLhs, result.flagRhs);

@@ -1126,8 +1126,7 @@ static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battleObject_inc
  * the Unk2004190 toolkit, look up the battle object it references, and if
  * that object's "type" byte (offset 3) matches the one we were given, bump
  * the per-kind counter stored in the Unk200431c array. */
-static void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, u32 tool_ptr_addr) {
-    Toolkit *tool_ptr = G(Toolkit, tool_ptr_addr);
+static void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, Toolkit *tool_ptr) {
     /* Remember the type byte of the object whose callers want the count */
     u32 self_obj_ptr = call_battleObject_getByIndex_813B780_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(obj_index).r0;
     u32 self_type = LD8(self_obj_ptr + 3);
@@ -1166,7 +1165,7 @@ static void increment_counters_for_matching_objects(u32 obj_index, u32 caller_en
  *  clobbers: nz c v r0 r1 r2 lr
  */
 Next battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(void) {
-    increment_counters_for_matching_objects(R0, R6, R10);
+    increment_counters_for_matching_objects(R0, R6, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

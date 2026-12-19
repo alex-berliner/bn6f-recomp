@@ -3857,8 +3857,7 @@ Next battle_calcPredecessorSlotBonus_810F040(void) {
  * (the panel damage counters 1 to 5). If the sum is non-zero and the
  * object's ExtraVars is not 2, it sets the flag at ExtraVars+4 to 1.
  * Returns the sum. */
-static u32 battleObject_markCrackedOrElementHit(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static u32 battleObject_markCrackedOrElementHit(BattleObject *battleObject) {
     CollisionData *collision = G(CollisionData, battleObject->CollisionDataPtr);
 
     u32 hitSum = collision->PanelDamage1;
@@ -3868,11 +3867,11 @@ static u32 battleObject_markCrackedOrElementHit(u32 battleObject_addr) {
     hitSum += collision->PanelDamage5;
 
     if (hitSum != 0) {
-        u32 extraVars = LD32(battleObject_addr + oBattleObject_ExtraVars);
+        u32 extraVars = LD32((u32)(uintptr_t)battleObject + oBattleObject_ExtraVars);
         if (extraVars != BATTLE_OBJ_EXTRA_ATTACK_STEP) {
             /* The "cracked/hit" flag word sits 4 bytes into ExtraVars.
              * No bn6f field is named at this offset, so the 4 stays a plain number. */
-            u32 hitFlagAddress = battleObject_addr + oBattleObject_ExtraVars + 4;
+            u32 hitFlagAddress = (u32)(uintptr_t)battleObject + oBattleObject_ExtraVars + 4;
             ST32(hitFlagAddress, 1);
         }
     }
@@ -3882,7 +3881,7 @@ static u32 battleObject_markCrackedOrElementHit(u32 battleObject_addr) {
 
 /* Thin adapter: the battle object arrives in R5, the hit sum goes out in R1. */
 Next battleObject_markCrackedOrElementHit_810F090(void) {
-    R1 = battleObject_markCrackedOrElementHit(R5);
+    R1 = battleObject_markCrackedOrElementHit(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

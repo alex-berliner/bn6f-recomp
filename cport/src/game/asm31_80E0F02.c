@@ -4346,11 +4346,10 @@ static CollectorLeftovers call_panel_collector(u32 collector, u32 table, u32 tra
 
 /* Initialise a panel trail object: select its trail variant, gather the target panels,
  * switch to the update state and run the first step right away. */
-static void init_panel_trail(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void init_panel_trail(BattleObject *object) {
     u32 trailData = A_byte_80E2588
                   + object->Param1 * PANEL_TRAIL_DATA_SIZE;
-    ST32(object_addr + oBattleObject_ExtraVars, trailData);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, trailData);
 
     /* battle_collectShuffledMatchingPanels or battle_pickRandomPanelXInRow */
     u32 collector = off_80E2620[(LD8(trailData + PANEL_TRAIL_DATA_COLLECTOR)) / sizeof(*off_80E2620)];
@@ -4365,7 +4364,7 @@ static void init_panel_trail(u32 object_addr) {
 
 /* battleObject_initPanelTrail_80E25F0(r5 = battle object); registers and flags are left by the first trail step */
 Next battleObject_initPanelTrail_80E25F0(void) {
-    init_panel_trail(R5);
+    init_panel_trail(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5644,8 +5643,7 @@ static inline call_object_setPanelAllianceTimerShort_result call_object_setPanel
 /* For every panel of the 6x3 field that passes the panel check for this object's
  * alliance: spawn an effect on it and start its short alliance timer. The number
  * of panels marked is stored in the object's extra vars and returned. */
-static u32 mark_matching_panels_with_timer(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 mark_matching_panels_with_timer(BattleObject *object) {
     u32 marked_count = 0;
 
     for (u32 panel_x = 1; panel_x <= 6; panel_x++) {
@@ -5662,14 +5660,14 @@ static u32 mark_matching_panels_with_timer(u32 object_addr) {
         }
     }
 
-    ST32(object_addr + oBattleObject_ExtraVars, marked_count);
+    ST32((u32)(uintptr_t)object + oBattleObject_ExtraVars, marked_count);
     return marked_count;
 }
 
 /* battleObject_markMatchingPanelsWithTimer_80E2D98(r5 = battle object) -> r0 = panels marked */
 Next battleObject_markMatchingPanelsWithTimer_80E2D98(void) {
     u32 saved_r4 = R4; /* the effect spawn takes an argument in r4; the caller's value is kept */
-    R0 = mark_matching_panels_with_timer(R5);
+    R0 = mark_matching_panels_with_timer(G(BattleObject, R5));
     R4 = saved_r4;
     SET_FLAGS_ADD(R0, 0); /* mov r0, r4 (adds r0, r4, #0): clears C and V */
     RETURN_TO_CALLER();
@@ -22486,11 +22484,10 @@ static inline call_sprite_setFlip_result_battleObject_initChildSprite_80E86AC ca
 /* Set up a child sprite object: copy the parent's sprite block, load sprite
  * resources, mark the object as having a sprite, and start its first animation.
  * Returns the object pointer unchanged (r5 is preserved). */
-static u32 battleObject_initChildSprite(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 battleObject_initChildSprite(BattleObject *obj) {
     BattleObject *related = G(BattleObject, obj->RelatedObject1Ptr);
     u32 src = (u32)(uintptr_t)related + CHILD_SPRITE_BLOCK;
-    u32 dst = obj_addr + CHILD_SPRITE_BLOCK;
+    u32 dst = (u32)(uintptr_t)obj + CHILD_SPRITE_BLOCK;
 
     /* Copy the 12-byte sprite block from the related object. Read all three
      * words before writing, as the original does. */
@@ -22502,9 +22499,9 @@ static u32 battleObject_initChildSprite(u32 obj_addr) {
     ST32(dst + 8, word2);
 
     call_sprite_load_battleObject_initChildSprite_80E86AC(CHILD_SPRITE_PAL_BANK_ARG, CHILD_SPRITE_LOAD_ARG_1,
-                     CHILD_SPRITE_LOAD_ARG_2, obj_addr);
-    call_sprite_loadAnimationData_battleObject_initChildSprite_80E86AC(obj_addr);
-    call_sprite_noShadow_battleObject_initChildSprite_80E86AC(obj_addr);
+                     CHILD_SPRITE_LOAD_ARG_2, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battleObject_initChildSprite_80E86AC((u32)(uintptr_t)obj);
+    call_sprite_noShadow_battleObject_initChildSprite_80E86AC((u32)(uintptr_t)obj);
 
     /* Set the "has sprite" bit in the object header flags. */
     obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
@@ -22512,24 +22509,24 @@ static u32 battleObject_initChildSprite(u32 obj_addr) {
     /* Record the starting animation in both animation fields. */
     obj->CurAnim = CHILD_SPRITE_START_ANIM;
     obj->CurAnimCopy = CHILD_SPRITE_START_ANIM;
-    call_sprite_setAnimation_battleObject_initChildSprite_80E86AC(CHILD_SPRITE_START_ANIM, obj_addr);
+    call_sprite_setAnimation_battleObject_initChildSprite_80E86AC(CHILD_SPRITE_START_ANIM, (u32)(uintptr_t)obj);
 
-    call_sprite_loadAnimationData_battleObject_initChildSprite_80E86AC(obj_addr);
-    call_sprite_setPalette_battleObject_initChildSprite_80E86AC(0, obj_addr);
+    call_sprite_loadAnimationData_battleObject_initChildSprite_80E86AC((u32)(uintptr_t)obj);
+    call_sprite_setPalette_battleObject_initChildSprite_80E86AC(0, (u32)(uintptr_t)obj);
 
     /* Mirror the sprite to match the object's current facing. */
     {
-        u32 flip = call_object_getFlip_battleObject_initChildSprite_80E86AC(obj_addr).r0;
-        call_sprite_setFlip_battleObject_initChildSprite_80E86AC(flip, obj_addr);
+        u32 flip = call_object_getFlip_battleObject_initChildSprite_80E86AC((u32)(uintptr_t)obj).r0;
+        call_sprite_setFlip_battleObject_initChildSprite_80E86AC(flip, (u32)(uintptr_t)obj);
     }
 
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    return obj_addr;
+    return (u32)(uintptr_t)obj;
 }
 
 /* battleObject_initChildSprite_80E86AC(r5 = object) -> r5 */
 Next battleObject_initChildSprite_80E86AC(void) {
-    R5 = battleObject_initChildSprite(R5);
+    R5 = battleObject_initChildSprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -22913,22 +22910,21 @@ static inline call_sprite_setFlip_result_battleObject_initLinkedSpriteState_80E8
 
 /* Copy the 12-byte block at the related object's +0x34 into this object's +0x34.
  * All three words are read before any is written, as the original's ldmia/stmia pair does. */
-static void copy_related_transform_block(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void copy_related_transform_block(BattleObject *obj) {
     u32 src = obj->RelatedObject1Ptr + 0x34;
     u32 word0 = LD32(src);
     u32 word1 = LD32(src + 4);
     u32 word2 = LD32(src + 8);
-    ST32(obj_addr + 0x34, word0);
-    ST32(obj_addr + 0x38, word1);
-    ST32(obj_addr + 0x3C, word2);
+    ST32((u32)(uintptr_t)obj + 0x34, word0);
+    ST32((u32)(uintptr_t)obj + 0x38, word1);
+    ST32((u32)(uintptr_t)obj + 0x3C, word2);
 }
 
 /* Set up the linked sprite of a battle object and start it in the update state.
  * Returns the object pointer, which the callees may change (sprite_load and
  * sprite_loadAnimationData return r5). */
 static u32 init_linked_sprite_state(u32 obj) {
-    copy_related_transform_block(obj);
+    copy_related_transform_block(G(BattleObject, obj));
 
     /* sprite_load(0x80, 0x10, 0x59) */
     obj = call_sprite_load_battleObject_initLinkedSpriteState_80E87B8(0x80, 0x10, 0x59, obj).r5;
@@ -23321,7 +23317,7 @@ Next sub_80E8B64(void) {
 
 /* ── sub_80E8B70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r6, r7; } call_battleObject_pickRandomPanelTarget_80E8C44_result;
+typedef struct { u32 spawnKey, spawnPos, aux2, aux3, aux4, aux6, aux7; } call_battleObject_pickRandomPanelTarget_80E8C44_result;
 /* register form: generated wrapper: battleObject_pickRandomPanelTarget_80E8C44 has no typed C interface yet */
 static inline call_battleObject_pickRandomPanelTarget_80E8C44_result call_battleObject_pickRandomPanelTarget_80E8C44(u32 r5) {
     R5 = r5;
@@ -23329,7 +23325,7 @@ static inline call_battleObject_pickRandomPanelTarget_80E8C44_result call_battle
     return (call_battleObject_pickRandomPanelTarget_80E8C44_result){ R0, R1, R2, R3, R4, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_stepPanelEffectSpread_result;
+typedef struct { u32 spawnKey, spawnPos, aux2, aux3, aux4, aux5, aux6, aux7; } call_battle_stepPanelEffectSpread_result;
 /* register form: generated wrapper: battle_stepPanelEffectSpread has no typed C interface yet */
 static inline call_battle_stepPanelEffectSpread_result call_battle_stepPanelEffectSpread(u32 r5) {
     R5 = r5;
@@ -23337,7 +23333,7 @@ static inline call_battle_stepPanelEffectSpread_result call_battle_stepPanelEffe
     return (call_battle_stepPanelEffectSpread_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80E8BE2_result;
+typedef struct { u32 spawnPos, aux2, aux3, aux4, aux5, aux6, aux7; } call_sub_80E8BE2_result;
 /* register form: generated wrapper: sub_80E8BE2 has no typed C interface yet */
 static inline call_sub_80E8BE2_result call_sub_80E8BE2(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -23353,39 +23349,43 @@ static inline call_sub_80E8BE2_result call_sub_80E8BE2(u32 r0, u32 r1, u32 r2, u
  * when one is due, then Timer2 counts down. When the count runs out, the object
  * moves to phase 0xC. Otherwise Timer is set to 6 and the phase to 8. */
 
-/* Result of one timer step: r0 for the adapter, plus the Timer2 value before the
- * decrement (the original's SUBS sets C from it). */
+/* Timer2 value that picks a new random panel target; any other value steps the spread effect. */
+enum { PANEL_TIMER_PICK_TARGET = 0x10 };
+/* Value returned while the timer is still running (the object's next phase). */
+enum { PANEL_TIMER_RUNNING_PHASE = 8 };
+
+/* Result of one timer step: the phase value for the adapter, plus the Timer2 value
+ * before the decrement (the carry of the subtraction is derived from it). */
 typedef struct {
-    u32 r0;
+    u32 phase;
     u32 timerBefore;
 } PanelTimerStep;
 
-static PanelTimerStep panel_timer_step(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 spawnR0, spawnR1;
+static PanelTimerStep panel_timer_step(BattleObject *obj, u32 obj_addr) {
+    u32 spawnKey, spawnPos;
     bool effectDue;
     u32 timerBefore;
     s32 timerNext;
 
-    /* Timer2 == 0x10 picks a random panel target; any other value steps the spread effect. */
-    if (obj->Timer2 == 0x10) {
+    /* Timer2 == PANEL_TIMER_PICK_TARGET picks a random panel target; any other value steps the spread effect. */
+    if (obj->Timer2 == PANEL_TIMER_PICK_TARGET) {
         call_battleObject_pickRandomPanelTarget_80E8C44_result pick =
             call_battleObject_pickRandomPanelTarget_80E8C44(obj_addr);
-        spawnR0 = pick.r0;
-        spawnR1 = pick.r1;
-        effectDue = (pick.r0 != 0);
+        spawnKey = pick.spawnKey;
+        spawnPos = pick.spawnPos;
+        effectDue = (pick.spawnKey != 0);
     } else {
         call_battle_stepPanelEffectSpread_result step =
             call_battle_stepPanelEffectSpread(obj_addr);
-        spawnR0 = step.r0;
-        spawnR1 = step.r1;
-        effectDue = (step.r0 != 0);
+        spawnKey = step.spawnKey;
+        spawnPos = step.spawnPos;
+        effectDue = (step.spawnKey != 0);
     }
 
     /* Spawn the effect when the previous step reported one; the parity of Timer2 is passed along. */
     if (effectDue) {
         u32 parity = obj->Timer2 & 1;
-        call_sub_80E8BE2(spawnR0, spawnR1, parity, obj_addr);
+        call_sub_80E8BE2(spawnKey, spawnPos, parity, obj_addr);
     }
 
     /* Count Timer2 down by one. The signed result tells whether time is still left. */
@@ -23396,7 +23396,7 @@ static PanelTimerStep panel_timer_step(u32 obj_addr) {
     if (timerNext > 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_ATTACK_START_WAIT;
         obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
-        return (PanelTimerStep){ 8, timerBefore };
+        return (PanelTimerStep){ PANEL_TIMER_RUNNING_PHASE, timerBefore };
     }
 
     /* Timer ran out: switch the object to phase 0xC. */
@@ -23405,11 +23405,12 @@ static PanelTimerStep panel_timer_step(u32 obj_addr) {
     return (PanelTimerStep){ 0, timerBefore };
 }
 
-/* Flags as the original leaves them: C is the carry of Timer2 - 1 (set when the
- * old Timer2 was nonzero), V is clear, and N/Z come from the final r0 MOV. */
+/* Flags as the original leaves them: the carry is that of Timer2 - 1 (set when the
+ * old Timer2 was nonzero), the overflow is clear, and the sign and zero flags come
+ * from the returned phase value. */
 Next sub_80E8B70(void) {
-    PanelTimerStep step = panel_timer_step(R5);
-    R0 = step.r0;
+    PanelTimerStep step = panel_timer_step(G(BattleObject, R5), R5);
+    R0 = step.phase;
     SET_FLAGS_CMP(step.timerBefore, 1);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -28513,19 +28514,22 @@ static u32 call_pwr_atk_handler(u32 obj, u32 r2, u32 r4, u32 r5, u32 r6,
 
 /* One frame of the PowerAtk action: run the current step's handler, then
  * either tick the input-wait counter or arm the attack on an A press.
- * The registers the handler leaves in r1/r5/r8-r12 stay in place for this
- * function's callers, exactly as in the original. */
-static void run_pwr_atk_step(u32 r2, u32 r4, u32 obj, u32 r5, u32 r6,
-                             u32 r8, u32 r9, u32 r10, u32 r11, u32 r12)
+ * The values the handler leaves in the other registers stay in place for
+ * the caller, as in the original. The toolkit is always the global eToolkit,
+ * so it is not a parameter; it is passed on as its address. */
+static void run_pwr_atk_step(u32 scratch_a, u32 ai_data, u32 obj,
+                             u32 scratch_b, u32 scratch_c, u32 scratch_d,
+                             u32 scratch_e, u32 scratch_f, u32 scratch_g)
 {
-    call_pwr_atk_handler(obj, r2, r4, r5, r6, r8, r9, r10, r11, r12);
+    call_pwr_atk_handler(obj, scratch_a, ai_data, scratch_b, scratch_c,
+                         scratch_d, scratch_e, A_eToolkit, scratch_f, scratch_g);
 }
 
-/* battle_runPwrAtkStep(r2, r4 = AIData, r7 = battle object, r5, r6, r8-r12)
- * Outputs r1/r5/r8-r12 are whatever the step handler left there (r1 = 1 when
- * the wait counter had run out); r7 comes back restored. */
+/* battle_runPwrAtkStep: reads the caller's state and runs one PowerAtk frame.
+ * Leaves whatever the step handler left in the other registers (the wait
+ * counter's "1" when it had run out) and comes back with the object restored. */
 Next battle_runPwrAtkStep(void) {
-    run_pwr_atk_step(R2, R4, R7, R5, R6, R8, R9, R10, R11, R12);
+    run_pwr_atk_step(R2, R4, R7, R5, R6, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

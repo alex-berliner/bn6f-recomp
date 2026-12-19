@@ -8025,6 +8025,13 @@ Next battle_pickElementAndBias_81209DC(void) {
 }
 
 /* ── sub_8120A38 ── */
+/* Library categories counted for the screen, and the chip id whose total is probed. */
+enum {
+    LIBRARY_CATEGORY_CAT2 = 2,
+    LIBRARY_CATEGORY_CAT5 = 5,
+    TOTAL_COUNT_PROBE_CHIP_ID = 0x137,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void remove_folder_chips_from_pack(void);
 /* generated wrapper: removeFolderChipsFromPack calls its typed function remove_folder_chips_from_pack directly (C values, no guest registers) */
@@ -8038,7 +8045,7 @@ static inline u32 call_getOwnedChipCountOfLibraryCategory(u32 category) {
     return count_owned_in_category(category);
 }
 
-typedef struct { u32 r0, r3, r5, r6, r7; } call_GetTotalChipCount_result;
+typedef struct { u32 total_count, unused_a, unused_b, unused_c, unused_d; } call_GetTotalChipCount_result;
 /* register form: generated wrapper: GetTotalChipCount has no typed C interface yet */
 static inline call_GetTotalChipCount_result call_GetTotalChipCount(u32 r0) {
     R0 = r0;
@@ -8053,16 +8060,14 @@ static inline call_pack_addAllFolderChipsToPack_result call_pack_addAllFolderChi
     return (call_pack_addAllFolderChipsToPack_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Library-category counts returned in r0..r3, plus the callee-saved registers.
- * The original restores r4..r7 on exit, because the callee wrappers clobber r5 and r7. */
+/* Owned chip counts for library categories 0, 1, 2 and 5. */
 typedef struct {
     u32 cat0_count, cat1_count, cat2_count, cat5_count;
-    u32 r4, r5, r6, r7;
 } PackRebuildResult;
 
 /* Remove the folder chips from the pack, count the owned chips in library
  * categories 0, 1, 2 and 5, then add all folder chips back into the pack. */
-static PackRebuildResult rebuild_pack_and_count_categories(u32 r4, u32 r5, u32 r6, u32 r7) {
+static PackRebuildResult rebuild_pack_and_count_categories(void) {
     PackRebuildResult out;
 
     call_removeFolderChipsFromPack();
@@ -8072,24 +8077,21 @@ static PackRebuildResult rebuild_pack_and_count_categories(u32 r4, u32 r5, u32 r
     /* The original subtracts this total from a stack slot, but that slot is
      * overwritten with the category 2 count before anything reads it, so the
      * subtraction has no effect and is dropped. The call itself is kept. */
-    call_GetTotalChipCount(0x137);
+    call_GetTotalChipCount(TOTAL_COUNT_PROBE_CHIP_ID);
 
-    out.cat2_count = call_getOwnedChipCountOfLibraryCategory(2);
-    out.cat5_count = call_getOwnedChipCountOfLibraryCategory(5);
+    out.cat2_count = call_getOwnedChipCountOfLibraryCategory(LIBRARY_CATEGORY_CAT2);
+    out.cat5_count = call_getOwnedChipCountOfLibraryCategory(LIBRARY_CATEGORY_CAT5);
     call_pack_addAllFolderChipsToPack();
-
-    out.r4 = r4;
-    out.r5 = r5;
-    out.r6 = r6;
-    out.r7 = r7;
     return out;
 }
 
-/* sub_8120A38(r4..r7 preserved) -> r0..r3 = category counts */
+/* sub_8120A38(r4..r7 preserved) -> r0..r3 = category counts.
+ * The callee wrappers clobber r5 and r7, so the entry values are restored here. */
 Next sub_8120A38(void) {
-    PackRebuildResult res = rebuild_pack_and_count_categories(R4, R5, R6, R7);
-    R0 = res.cat0_count, R1 = res.cat1_count, R2 = res.cat2_count, R3 = res.cat5_count,
-    R4 = res.r4, R5 = res.r5, R6 = res.r6, R7 = res.r7;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    PackRebuildResult counts = rebuild_pack_and_count_categories();
+    R0 = counts.cat0_count, R1 = counts.cat1_count, R2 = counts.cat2_count, R3 = counts.cat5_count;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
