@@ -770,7 +770,7 @@ Next subsystem_launchMail(void) {
  * Inputs: warp data pointer, 0-based map index, transition type. */
 enum { WARP_STATE_PENDING = 1 };
 
-static void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
+void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
                                    u32 transition_type) {
     Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
 
@@ -789,12 +789,10 @@ Next warp_ArmPendingTransition_8005EEC(void) {
 
 /* ── warp_setSubsystemIndexTo0x10AndOthers_8005f00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: warp_ArmPendingTransition_8005EEC has no typed C interface yet */
-static inline void call_warp_ArmPendingTransition_8005EEC(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(warp_ArmPendingTransition_8005EEC);
+void arm_pending_transition(u32 warp_data_ptr, u32 map_index, u32 transition_type);
+/* generated wrapper: warp_ArmPendingTransition_8005EEC calls its typed function arm_pending_transition directly (C values, no guest registers) */
+static inline void call_warp_ArmPendingTransition_8005EEC(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
+    arm_pending_transition(warp_data_ptr, map_index, transition_type);
 }
 
 typedef struct { u32 countdown_value; } call_timer_tickCountdownTable_8035738_result;
@@ -830,14 +828,11 @@ Next warp_setSubsystemIndexTo0x10AndOthers_8005f00(void) {
 enum { SUBSYSTEM_INDEX_WARP_warp_setSubsystemIndexTo0x14AndOthers_8005f14 = 0x14 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 map_index; } call_warp_ArmPendingTransition_8005EEC_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14;
-/* register form: generated wrapper: warp_ArmPendingTransition_8005EEC has no typed C interface yet */
-static inline call_warp_ArmPendingTransition_8005EEC_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14 call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
-    R0 = warp_data_ptr;
-    R1 = map_index;
-    R2 = transition_type;
-    GUEST_CALL(warp_ArmPendingTransition_8005EEC);
-    return (call_warp_ArmPendingTransition_8005EEC_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14){ R1 };
+void arm_pending_transition(u32 warp_data_ptr, u32 map_index, u32 transition_type);
+/* generated wrapper: warp_ArmPendingTransition_8005EEC calls its typed function arm_pending_transition directly (C values, no guest registers) */
+static inline u32 call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
+    arm_pending_transition(warp_data_ptr, map_index, transition_type);
+    return map_index;
 }
 
 typedef struct { u32 tick_result; } call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14;
@@ -851,7 +846,7 @@ static inline call_timer_tickCountdownTable_8035738_result_warp_setSubsystemInde
  * subsystem and tick the countdown table. Returns the map index the arm call left
  * behind (the original leaves r1 as the callee sets it). */
 static u32 arm_warp_and_set_subsystem_0x14(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
-    call_warp_ArmPendingTransition_8005EEC_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14 armed =
+    u32 armed =
         call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(warp_data_ptr, map_index, transition_type);
 
     /* Read the game state after arming, as the original does. */
@@ -860,7 +855,7 @@ static u32 arm_warp_and_set_subsystem_0x14(u32 warp_data_ptr, u32 map_index, u32
     /* The tick's r3 result stays in r3 for the caller, so it is not returned here. */
     call_timer_tickCountdownTable_8035738_warp_setSubsystemIndexTo0x14AndOthers_8005f14();
 
-    return armed.map_index;
+    return armed;
 }
 
 /* warp_setSubsystemIndexTo0x14AndOthers_8005f14: r0 r1 r2 -> r1 r3 */

@@ -6288,84 +6288,97 @@ Next MapScriptCutsceneCmd_give_or_take_item(void) {
 /* ── CutsceneCmd_run_or_stop_cutscene_camera_script ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 read_map_script_byte(u32 base, u32 offset);
-typedef struct { u32 result; u32 base; } call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script;
+typedef struct { u32 result; u32 stream_pos; } call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script;
 /* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
 static inline call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script call_ReadMapScriptByte_CutsceneCmd_run_or_stop_cutscene_camera_script(u32 offset, u32 base) {
     u32 result = read_map_script_byte(base, offset);
     return (call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script){ result, base };
 }
 
-typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script;
+typedef struct { u32 script_ptr, stream_base, stream_pos; } call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script call_ReadMapScriptWord_CutsceneCmd_run_or_stop_cutscene_camera_script(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
+static inline call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script call_ReadMapScriptWord_CutsceneCmd_run_or_stop_cutscene_camera_script(u32 offset, u32 base) {
+    R6 = offset;
+    R7 = base;
     GUEST_CALL(ReadMapScriptWord);
     return (call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script){ R4, R6, R7 };
 }
 
-typedef struct { u32 r1, r2; } call_SetCutsceneCameraScript_result;
+typedef struct { u32 camera_x, camera_y; } call_SetCutsceneCameraScript_result;
 /* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
-static inline call_SetCutsceneCameraScript_result call_SetCutsceneCameraScript(u32 r0) {
-    R0 = r0;
+static inline call_SetCutsceneCameraScript_result call_SetCutsceneCameraScript(u32 script_ptr) {
+    R0 = script_ptr;
     GUEST_CALL(SetCutsceneCameraScript);
     return (call_SetCutsceneCameraScript_result){ R1, R2 };
 }
 
-typedef struct { u32 r1, r2; } call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result;
+typedef struct { u32 camera_x, camera_y; } call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result;
 /* register form: generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa has no typed C interface yet */
 static inline call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
     GUEST_CALL(cutsceneCamera_focusCameraOnPlayerMaybe_8036faa);
     return (call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result){ R1, R2 };
 }
 
-/* Result registers: r1/r2 from the camera call, r4 and r7 as the script left them. */
+/* Byte offsets and command lengths of the map script stream. */
+enum {
+    CAMERA_CMD_BYTE_OFFSET = 1,    /* byte read after the command opcode */
+    CAMERA_CMD_WORD_OFFSET = 2,    /* start command: pointer word follows the opcode and its byte */
+    CAMERA_STOP_CMD_SIZE = 2,      /* stop command: opcode and one byte */
+    CAMERA_START_CMD_SIZE = 6,     /* start command: opcode, one byte, 4-byte pointer */
+};
+
+/* Result of one camera-script command: the camera position from the focus or
+ * setup call, the value the command produced, and the new script position. */
 typedef struct {
-    u32 r1, r2, r4, r7;
+    u32 camera_x, camera_y;
+    u32 result_value;
+    u32 script_pos;
 } CutsceneCameraCmdResult;
 
 /* Runs one camera-script command. A nonzero command byte stops the script and
  * refocuses the camera on the player. A zero byte reads a script pointer,
  * stores it, starts the camera script, and advances the script position. */
-static CutsceneCameraCmdResult run_or_stop_cutscene_camera(u32 cutscene, u32 script_pos) {
+static CutsceneCameraCmdResult run_or_stop_cutscene_camera(CutsceneState *cutscene, u32 script_pos) {
     CutsceneCameraCmdResult out;
-    call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script byte = call_ReadMapScriptByte_CutsceneCmd_run_or_stop_cutscene_camera_script(1, script_pos);
+    call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script byte =
+        call_ReadMapScriptByte_CutsceneCmd_run_or_stop_cutscene_camera_script(CAMERA_CMD_BYTE_OFFSET, script_pos);
 
     if (byte.result != 0) {
         /* Stop: clear the script pointer, refocus the camera, mark the script inactive */
-        ST32(cutscene + oCutsceneState_CutsceneCameraScriptPtr, NULL);
+        cutscene->CutsceneCameraScriptPtr = 0;
         call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result focus =
             call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa();
-        ST8(cutscene + oCutsceneState_CutsceneCameraScriptActive, FALSE);
+        cutscene->CutsceneCameraScriptActive = FALSE;
 
-        out.r1 = focus.r1;
-        out.r2 = focus.r2;
-        out.r4 = byte.result;
-        out.r7 = byte.base + 2;
+        out.camera_x = focus.camera_x;
+        out.camera_y = focus.camera_y;
+        out.result_value = byte.result;
+        out.script_pos = byte.stream_pos + CAMERA_STOP_CMD_SIZE;
         return out;
     }
 
     /* Start: read the script pointer, store it, and run the camera script */
-    call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script word = call_ReadMapScriptWord_CutsceneCmd_run_or_stop_cutscene_camera_script(2, byte.base);
-    ST32(cutscene + oCutsceneState_CutsceneCameraScriptPtr, word.r4);
-    call_SetCutsceneCameraScript_result setup = call_SetCutsceneCameraScript(word.r4);
-    ST8(cutscene + oCutsceneState_CutsceneCameraScriptActive, TRUE);
+    call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script word =
+        call_ReadMapScriptWord_CutsceneCmd_run_or_stop_cutscene_camera_script(CAMERA_CMD_WORD_OFFSET, byte.stream_pos);
+    cutscene->CutsceneCameraScriptPtr = word.script_ptr;
+    call_SetCutsceneCameraScript_result setup = call_SetCutsceneCameraScript(word.script_ptr);
+    cutscene->CutsceneCameraScriptActive = TRUE;
 
-    out.r1 = setup.r1;
-    out.r2 = setup.r2;
-    out.r4 = word.r4;
-    out.r7 = word.r7 + 6;
+    out.camera_x = setup.camera_x;
+    out.camera_y = setup.camera_y;
+    out.result_value = word.script_ptr;
+    out.script_pos = word.stream_pos + CAMERA_START_CMD_SIZE;
     return out;
 }
 
-/* CutsceneCmd_run_or_stop_cutscene_camera_script(r5 = cutscene state, r7 = script position)
- * -> r1, r2, r4, r7; flags set from the final MOV r0, #1 */
+/* CutsceneCmd_run_or_stop_cutscene_camera_script(cutscene state, script position)
+ * -> camera x/y, result value, script position; flags set from the final MOV, #1 */
 Next CutsceneCmd_run_or_stop_cutscene_camera_script(void) {
-    CutsceneCameraCmdResult res = run_or_stop_cutscene_camera(R5, R7);
-    R1 = res.r1;
-    R2 = res.r2;
-    R4 = res.r4;
-    R7 = res.r7;
+    CutsceneCameraCmdResult res = run_or_stop_cutscene_camera(G(CutsceneState, R5), R7);
+    R1 = res.camera_x;
+    R2 = res.camera_y;
+    R4 = res.result_value;
+    R7 = res.script_pos;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

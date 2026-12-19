@@ -9250,12 +9250,11 @@ Next submenu_updateScroll(void) {
 
 /* ── t4_waitChatboxThenFadeScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_t4_waitChatboxThenFadeScene;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_t4_waitChatboxThenFadeScene call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_t4_waitChatboxThenFadeScene){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r1; bool z, n; } call_chatbox_GetState_8045F4C_result_t4_waitChatboxThenFadeScene;
@@ -9292,9 +9291,9 @@ static inline call_chatbox_8040818_result_t4_waitChatboxThenFadeScene call_chatb
  * While either chatbox flag (0x80, 0x20) is set, nothing happens and the chatbox
  * update below is skipped. */
 static void t4_wait_chatbox_then_fade_scene(u32 status_base) {
-    if (call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(0x80).z)
+    if (call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(0x80))
         return;
-    if (call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(0x20).z)
+    if (call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(0x20))
         return;
 
     if (call_chatbox_GetState_8045F4C_t4_waitChatboxThenFadeScene().z) {

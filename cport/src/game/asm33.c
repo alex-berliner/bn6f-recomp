@@ -2578,19 +2578,18 @@ Next submenu_subchip_81240D0(void) {
 
 /* ── submenu_subchip_8124134 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124134;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124134 call_chatbox_mask_eFlags2009F38_submenu_subchip_8124134(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124134){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_submenu_subchip_8124134(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* submenu_subchip_8124134: call chatbox_mask_eFlags2009F38(0x80). The original's bne skips
  * the store unless Z is set, so the state's byte at +2 is set to 4 only when Z is set. */
 static void submenu_subchip_store_when_z(u32 state) {
-    call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124134 result = call_chatbox_mask_eFlags2009F38_submenu_subchip_8124134(0x80);
-    if (result.z)
+    bool result = call_chatbox_mask_eFlags2009F38_submenu_subchip_8124134(0x80);
+    if (result)
         ST8(state + 2, 4);
 }
 
@@ -2688,14 +2687,11 @@ static inline call_PlaySoundEffect_result_submenu_subchip_81241A0 call_PlaySound
     return (call_PlaySoundEffect_result_submenu_subchip_81241A0){ R4, R5, R6, R10 };
 }
 
-typedef struct { u32 r5, r6; } call_chatbox_runScript201C100_812474C_result_submenu_subchip_81241A0;
-/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
-static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_81241A0 call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript201C100_812474C);
-    return (call_chatbox_runScript201C100_812474C_result_submenu_subchip_81241A0){ R5, R6 };
+void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+/* generated wrapper: chatbox_runScript201C100_812474C calls its typed function chatbox_run_text_script directly (C values, no guest registers) */
+static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b) {
+    chatbox_run_text_script(script_idx, runner_arg_a, runner_arg_b);
+    return runner_arg_b;
 }
 
 typedef struct { u32 r5, r7; } call_scoreboard_buildScoreBcdTilemap_8120900_result;
@@ -2777,7 +2773,7 @@ static void update_subchip_heal(u32 menu, u32 toolkit_addr, u32 sound_r2) {
     }
 
     if (LD8(menu + MENU_STATE) == HEAL_STATE_DONE) {
-        menu = call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(script, step, menu).r5;
+        menu = call_chatbox_runScript201C100_812474C_submenu_subchip_81241A0(script, step, menu);
         ST8(menu + MENU_FLAGS, LD8(menu + MENU_FLAGS) & ~HEAL_FLAG_STARTED);
     }
 
@@ -2811,14 +2807,11 @@ static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_submenu_subchip_8124230;
-/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
-static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_8124230 call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript201C100_812474C);
-    return (call_chatbox_runScript201C100_812474C_result_submenu_subchip_8124230){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+/* generated wrapper: chatbox_runScript201C100_812474C calls its typed function chatbox_run_text_script directly (C values, no guest registers) */
+static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b) {
+    chatbox_run_text_script(script_idx, runner_arg_a, runner_arg_b);
+    return runner_arg_b;
 }
 
 /* Sets EVENT_170A, points the toolkit's S2001c04 slot at 0x1770, marks the subchip
@@ -2836,7 +2829,7 @@ static u32 submenu_subchip_core(u32 state, u32 toolkit_addr) {
     Chatbox *chatbox = toolkit->ChatboxPtr;
     chatbox->TextParam1 = LD16(state + 0x10);
 
-    return call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(0xA, (u32)(uintptr_t)chatbox, state).r5;
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(0xA, (u32)(uintptr_t)chatbox, state);
 }
 
 /* submenu_subchip_8124230(r5 = state, r10 = toolkit) -> r5 */
@@ -2858,14 +2851,11 @@ static inline void call_SetEventFlagFromImmediate_submenu_subchip_812425C(u32 r0
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_submenu_subchip_812425C;
-/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
-static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_812425C call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript201C100_812474C);
-    return (call_chatbox_runScript201C100_812474C_result_submenu_subchip_812425C){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+/* generated wrapper: chatbox_runScript201C100_812474C calls its typed function chatbox_run_text_script directly (C values, no guest registers) */
+static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b) {
+    chatbox_run_text_script(script_idx, runner_arg_a, runner_arg_b);
+    return runner_arg_b;
 }
 
 /* Run the subchip chatbox script for a state. Sets EVENT_1709, marks the
@@ -2880,9 +2870,9 @@ static u32 run_subchip_chatbox_script(u32 state) {
     u32 value = LD16(state + 0x10);
     chatbox->TextParam1 = value;
 
-    call_chatbox_runScript201C100_812474C_result_submenu_subchip_812425C result =
+    u32 result =
         call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(0xA, (u32)(uintptr_t)chatbox, state);
-    return result.r5;
+    return result;
 }
 
 /* submenu_subchip_812425C(r5 = state) -> r5
@@ -2903,14 +2893,11 @@ static inline void call_SetEventFlagFromImmediate_submenu_subchip_812427C(u32 r0
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_submenu_subchip_812427C;
-/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
-static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_812427C call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript201C100_812474C);
-    return (call_chatbox_runScript201C100_812474C_result_submenu_subchip_812427C){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+/* generated wrapper: chatbox_runScript201C100_812474C calls its typed function chatbox_run_text_script directly (C values, no guest registers) */
+static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b) {
+    chatbox_run_text_script(script_idx, runner_arg_a, runner_arg_b);
+    return runner_arg_b;
 }
 
 /* Subchip submenu setup: sets EVENT_170B, points the subchip at 0x1770,
@@ -2926,7 +2913,7 @@ static u32 submenu_subchip_setup(u32 state) {
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = LD16(state + 0x10);
-    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(0xA, (u32)(uintptr_t)chatbox, state).r5;
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(0xA, (u32)(uintptr_t)chatbox, state);
 }
 
 /* submenu_subchip_812427C: r5 = state -> r5 */
@@ -2988,12 +2975,10 @@ Next submenu_subchip_81242AC(void) {
 
 /* ── submenu_subchip_81242D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R0 };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline u32 call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
+    return chatbox_mask_eFlags(flag_mask);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_TakeItem_result;
@@ -3025,7 +3010,7 @@ static inline call_sub_8124870_result call_sub_8124870(u32 r5) {
  * by one unless it would drop below the stored limit. Then run the closing
  * update. Returns the state pointer as the final update leaves it in r5. */
 static u32 submenu_subchip_update(u32 state) {
-    if (call_chatbox_mask_eFlags2009F38(0x80).r0 == 0) {
+    if (call_chatbox_mask_eFlags2009F38(0x80) == 0) {
         ST8(state + 2, 4);
 
         u32 selectedItem = LD16(state + 0x10);

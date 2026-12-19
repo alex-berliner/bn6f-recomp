@@ -159,7 +159,7 @@ Next sub_800B8D8(void) {
 
 /* ── object_timefreezeBegin ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result_object_timefreezeBegin;
+typedef struct { u32 flipped, aux1, aux2; } call_battle_networkInvert_result_object_timefreezeBegin;
 /* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
 static inline call_battle_networkInvert_result_object_timefreezeBegin call_battle_networkInvert_object_timefreezeBegin(u32 r0) {
     R0 = r0;
@@ -167,7 +167,7 @@ static inline call_battle_networkInvert_result_object_timefreezeBegin call_battl
     return (call_battle_networkInvert_result_object_timefreezeBegin){ R0, R1, R2 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DACC_result_object_timefreezeBegin;
+typedef struct { u32 status, index, count, cursor, scratch_a, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f, scratch_g; } call_dispatch_801DACC_result_object_timefreezeBegin;
 /* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
 static inline call_dispatch_801DACC_result_object_timefreezeBegin call_dispatch_801DACC_object_timefreezeBegin(u32 r0) {
     R0 = r0;
@@ -187,24 +187,30 @@ static inline void call_battle_setFlags(u32 r0) {
     GUEST_CALL(battle_setFlags);
 }
 
-/* Begin a time freeze on the object at obj (r5): if the alliance's network is not
- * inverted, dispatch 0x40 first. If the alliance check passes, set battle flag 4.
- * Then clear the alliance's freeze counter and move the object to the freeze-update state. */
-static void object_timefreeze_begin(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    if (call_battle_networkInvert_object_timefreezeBegin(obj->Alliance).r0 == 0)
-        call_dispatch_801DACC_object_timefreezeBegin(0x40);
+/* Battle flag bit raised for a time freeze (ORed into the battle flags halfword). */
+enum { BATTLE_FLAG_TIMEFREEZE = 4 };
+
+/* Dispatch request bit queued when a time freeze begins and the network is not inverted. */
+enum { DISPATCH_REQUEST_TIMEFREEZE = 0x40 };
+
+/* Begin a time freeze on the object: if the alliance's network is not inverted,
+ * queue the time-freeze dispatch first. If the alliance check passes, set the
+ * time-freeze battle flag. Then clear the alliance's freeze counter and move the
+ * object to the freeze-update state. */
+static void object_timefreeze_begin(BattleObject *obj) {
+    if (call_battle_networkInvert_object_timefreezeBegin(obj->Alliance).flipped == 0)
+        call_dispatch_801DACC_object_timefreezeBegin(DISPATCH_REQUEST_TIMEFREEZE);
 
     if (call_sub_800B8D8_object_timefreezeBegin(obj->Alliance) != 0)
-        call_battle_setFlags(4);
+        call_battle_setFlags(BATTLE_FLAG_TIMEFREEZE);
 
-    eFreezeCounterByAlliance[(u32)obj->Alliance] = 0;
+    eFreezeCounterByAlliance[obj->Alliance] = 0;
     obj->CurState = CUR_STATE_UPDATE;
 }
 
-/* object_timefreezeBegin: r5 = object. Returns nothing; r5 is left as on entry. */
+/* object_timefreezeBegin: takes the object's address; returns nothing. */
 Next object_timefreezeBegin(void) {
-    object_timefreeze_begin(R5);
+    object_timefreeze_begin(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -916,6 +922,17 @@ Next object_undimScreen(void) {
 }
 
 /* ── battleObject_fadeScreenWaitDestroy ── */
+/* Fade id and second argument for the end-of-battle screen fade (names from the
+ * game's SetScreenFade usage; the second argument's meaning is not yet known). */
+#define FADE_END_OF_BATTLE_ID   0x74
+#define FADE_END_OF_BATTLE_ARG  0x80
+
+/* Opponent object kinds that start the end-of-battle fade (the values come from the game's data). */
+enum {
+    FADE_TRIGGER_KIND_A = 0,
+    FADE_TRIGGER_KIND_B = 5
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battleObject_getIndex(u32 object);
 /* generated wrapper: battleObject_getIndex_800B892 calls its typed function battleObject_getIndex directly (C values, no guest registers) */
@@ -923,7 +940,7 @@ static inline u32 call_battleObject_getIndex_800B892_battleObject_fadeScreenWait
     return battleObject_getIndex(object);
 }
 
-typedef struct { u32 r2, r5; } call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy;
+typedef struct { u32 fadeIdOut, fadeParamsOut; } call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy call_SetScreenFade_battleObject_fadeScreenWaitDestroy(u32 r0, u32 r1) {
     R0 = r0;
@@ -932,7 +949,7 @@ static inline call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy call_
     return (call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy){ R2, R5 };
 }
 
-typedef struct { u32 r0, r3; } call_IsScreenFadeActive_result_battleObject_fadeScreenWaitDestroy;
+typedef struct { u32 activeFlag, slotDataOut; } call_IsScreenFadeActive_result_battleObject_fadeScreenWaitDestroy;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_battleObject_fadeScreenWaitDestroy call_IsScreenFadeActive_battleObject_fadeScreenWaitDestroy(void) {
     GUEST_CALL(IsScreenFadeActive);
@@ -940,31 +957,30 @@ static inline call_IsScreenFadeActive_result_battleObject_fadeScreenWaitDestroy 
 }
 
 /* Wait for the end-of-battle screen fade, then move the object to its destroy state.
- * The fade is only started when the opposing side's index is 0 or 5; otherwise the
- * object is destroyed right away. */
-static void fade_screen_wait_destroy(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * The fade is only started when the opposing side's index is one of the trigger kinds;
+ * otherwise the object is destroyed right away. */
+static void fade_screen_wait_destroy(BattleObject *obj) {
     if (!obj->PhaseInitialized) {
         u32 opponent = obj->Alliance ^ 1;
-        u32 index = call_battleObject_getIndex_800B892_battleObject_fadeScreenWaitDestroy(opponent);
+        u32 opponentKind = call_battleObject_getIndex_800B892_battleObject_fadeScreenWaitDestroy(opponent);
 
-        if (index != 5 && index != 0) {
+        if (opponentKind != FADE_TRIGGER_KIND_B && opponentKind != FADE_TRIGGER_KIND_A) {
             obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
             return;
         }
 
-        call_SetScreenFade_battleObject_fadeScreenWaitDestroy(0x74, 0x80);
+        call_SetScreenFade_battleObject_fadeScreenWaitDestroy(FADE_END_OF_BATTLE_ID, FADE_END_OF_BATTLE_ARG);
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
     /* Destroy once the fade has finished. */
-    if (!call_IsScreenFadeActive_battleObject_fadeScreenWaitDestroy().r0)
+    if (!call_IsScreenFadeActive_battleObject_fadeScreenWaitDestroy().activeFlag)
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
-/* battleObject_fadeScreenWaitDestroy(r5 = battle object) */
+/* battleObject_fadeScreenWaitDestroy(battle object) */
 Next battleObject_fadeScreenWaitDestroy(void) {
-    fade_screen_wait_destroy(R5);
+    fade_screen_wait_destroy(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3549,7 +3565,7 @@ Next object_getPanelsInColumnFiltered(void) {
 
 /* ── object_getPanelsInRowFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_checkPanelParameters_result_object_getPanelsInRowFiltered;
+typedef struct { u32 matches, row, required_flags, forbidden_flags, scratch_a, scratch_b; } call_object_checkPanelParameters_result_object_getPanelsInRowFiltered;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_object_getPanelsInRowFiltered call_object_checkPanelParameters_object_getPanelsInRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -3563,15 +3579,14 @@ static inline call_object_checkPanelParameters_result_object_getPanelsInRowFilte
 #define PANEL_INDEX_FIRST 1
 #define PANEL_INDEX_LAST  6
 
-/* Collects the panels in one row that pass object_checkPanelParameters.
- * Each accepted panel writes one byte to out_ptr: the panel index in the low
- * nibble and the row above it. Returns the number of bytes written. */
-static u32 get_panels_in_row_filtered(u32 row, u32 arg2, u32 arg3, u32 out_ptr) {
+/* Collects the panels in one battle row that pass the panel flag filter.
+ * Each accepted panel writes one byte to panels_out: the column in the low
+ * nibble and the row above it. Returns the number of panels collected. */
+static u32 get_panels_in_row_filtered(u32 row, u32 required_flags, u32 forbidden_flags, u8 *panels_out) {
     u32 count = 0;
-    for (s32 panel = PANEL_INDEX_FIRST; panel <= PANEL_INDEX_LAST; panel++) {
-        if (call_object_checkPanelParameters_object_getPanelsInRowFiltered((u32)panel, row, arg2, arg3).r0 != 0) {
-            u32 packed = (u32)panel | (row << 4);
-            ST8(out_ptr + count, (u8)packed);
+    for (u32 column = PANEL_INDEX_FIRST; column <= PANEL_INDEX_LAST; column++) {
+        if (call_object_checkPanelParameters_object_getPanelsInRowFiltered(column, row, required_flags, forbidden_flags).matches != 0) {
+            panels_out[count] = column | (row << 4);
             count++;
         }
     }
@@ -3580,7 +3595,7 @@ static u32 get_panels_in_row_filtered(u32 row, u32 arg2, u32 arg3, u32 out_ptr) 
 
 /* object_getPanelsInRowFiltered(r0 = row, r2, r3, r7 = out ptr) -> r0 = count */
 Next object_getPanelsInRowFiltered(void) {
-    R0 = get_panels_in_row_filtered(R0, R2, R3, R7);
+    R0 = get_panels_in_row_filtered(R0, R2, R3, G(u8, R7));
     RETURN_TO_CALLER();
 }
 

@@ -3051,9 +3051,7 @@ typedef struct {
     u32 r1, r3, r5;
 } ai_branch_regs;
 
-static ai_branch_regs branch_script_on_actors_with_nonzero_param(u32 ai_data_addr, u32 battle_obj, u32 ai_state_addr, u32 r1_in, u32 r3_in) {
-    AIData *ai_data = G(AIData, ai_data_addr);
-    AIState *ai_state = G(AIState, ai_state_addr);
+static ai_branch_regs branch_script_on_actors_with_nonzero_param(AIData *ai_data, u32 battle_obj, AIState *ai_state, u32 r1_in, u32 r3_in) {
     ai_branch_regs regs = { r1_in, r3_in, battle_obj };
 
     /* AI data version 0 means this script is disabled. */
@@ -3087,7 +3085,7 @@ static ai_branch_regs branch_script_on_actors_with_nonzero_param(u32 ai_data_add
 }
 
 Next ai_branchScriptOnActorsWithNonzeroParam(void) {
-    ai_branch_regs regs = branch_script_on_actors_with_nonzero_param(R4, R5, R6, R1, R3);
+    ai_branch_regs regs = branch_script_on_actors_with_nonzero_param(G(AIData, R4), R5, G(AIState, R6), R1, R3);
     R1 = regs.r1;
     R3 = regs.r3;
     R5 = regs.r5;
@@ -9136,9 +9134,7 @@ static void run_ai_script_ai_battlesweepUpdate(u32 script_id, u32 target) {
 
 /* Starts the sweep attack the first time it is armed; otherwise runs the
  * AI script selected by the current script id. */
-static void ai_battlesweep_update(u32 obj, u32 state_addr, u32 vars_addr) {
-    AIState *state = G(AIState, state_addr);
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
+static void ai_battlesweep_update(u32 obj, AIState *state, AIAttackVars *vars) {
     bool sweep_ready = LD8(obj + OBJ_SWEEP_ARMED) != 0
                     && LD8(obj + OBJ_SWEEP_STARTED) == 0;
 
@@ -9160,7 +9156,7 @@ static void ai_battlesweep_update(u32 obj, u32 state_addr, u32 vars_addr) {
 Next ai_battlesweepUpdate(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
-    ai_battlesweep_update(R5, R6, R7);
+    ai_battlesweep_update(R5, G(AIState, R6), G(AIAttackVars, R7));
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -13320,7 +13316,9 @@ Next aiAttack_advanceSequenceStep_8112E7C(void) {
 
 /* ── aiAttack_tickAnimAndExitState_8112EC4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_sprite_getFrameParameters_result_sub_8112EC4;
+
+/* Animation frame parameters of an object's current sprite frame. */
+typedef struct { u32 frame_flags, flip_disable, attr_byte; } call_sprite_getFrameParameters_result_sub_8112EC4;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_sub_8112EC4 call_sprite_getFrameParameters_sub_8112EC4(u32 r5) {
     R5 = r5;
@@ -13328,7 +13326,11 @@ static inline call_sprite_getFrameParameters_result_sub_8112EC4 call_sprite_getF
     return (call_sprite_getFrameParameters_result_sub_8112EC4){ R0, R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_8112EC4;
+/* Registers left by object_exitAttackState. */
+typedef struct {
+    u32 status, anim_status, scratch, anim_attributes, extra_out, attack_vars_out;
+    bool z, n, c, v;
+} call_object_exitAttackState_result_sub_8112EC4;
 /* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
 static inline call_object_exitAttackState_result_sub_8112EC4 call_object_exitAttackState_sub_8112EC4(u32 r5, u32 r6, u32 r7) {
     R5 = r5;
@@ -13338,20 +13340,24 @@ static inline call_object_exitAttackState_result_sub_8112EC4 call_object_exitAtt
     return (call_object_exitAttackState_result_sub_8112EC4){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Result of one attack-AI tick: the registers the original leaves behind. */
+/* Frame flag: the animation ends once its frame parameters have this bit set. */
+#define FRAME_FLAG_ANIM_STOP 0x80
+
+/* Result of one attack-AI tick: the animation status and attributes the tick leaves behind. */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 anim_status;
+    u32 anim_attributes;
 } AttackTickResult;
 
 /* Advance the attack state for one object.
- * obj:          the battle object (r5)
- * extra_arg:    passed through to object_exitAttackState (r6)
- * attack_vars:  the object's AI attack variables (r7)
- * prev_r1/r3:   returned unchanged on paths that do not write them */
+ * obj:                the battle object
+ * extra_arg:          passed through to object_exitAttackState
+ * attack_vars:        the object's AI attack variables
+ * prev_anim_status/
+ * prev_anim_attributes: returned unchanged on paths that do not write them */
 static AttackTickResult ai_attack_tick_sub_8112EC4(BattleObject *obj, u32 extra_arg, AIAttackVars *attack_vars,
-                                       u32 prev_r1, u32 prev_r3) {
-    AttackTickResult out = { prev_r1, prev_r3 };
+                                                   u32 prev_anim_status, u32 prev_anim_attributes) {
+    AttackTickResult out = { prev_anim_status, prev_anim_attributes };
 
     /* First tick of the attack: mark it started, switch the animation,
      * and load the step timer from the attack's duration. */
@@ -13362,36 +13368,35 @@ static AttackTickResult ai_attack_tick_sub_8112EC4(BattleObject *obj, u32 extra_
     }
 
     /* While an animation is playing, stop it once its frame parameters
-     * have the 0x80 flag set. */
+     * have the stop flag set. */
     if (obj->CurAnim != 0) {
-        call_sprite_getFrameParameters_result_sub_8112EC4 frame = call_sprite_getFrameParameters_sub_8112EC4((u32)(uintptr_t)obj);
-        out.r1 = 0x80;
-        out.r3 = frame.r3;
-        if (frame.r0 & 0x80)
+        call_sprite_getFrameParameters_result_sub_8112EC4 frame =
+            call_sprite_getFrameParameters_sub_8112EC4((u32)(uintptr_t)obj);
+        out.anim_status = FRAME_FLAG_ANIM_STOP;
+        out.anim_attributes = frame.attr_byte;
+        if (frame.frame_flags & FRAME_FLAG_ANIM_STOP)
             obj->CurAnim = 0;
     }
 
     /* Count the step timer down. Leave the attack state when it reaches zero
      * or below (signed comparison, as the original's bgt). */
-    {
-        u16 timer = attack_vars->StepTimer;
-        s32 next = timer - 1;
-        attack_vars->StepTimer = next;
-        if (next <= 0) {
-            call_object_exitAttackState_result_sub_8112EC4 exited =
-                call_object_exitAttackState_sub_8112EC4((u32)(uintptr_t)obj, extra_arg, (u32)(uintptr_t)attack_vars);
-            out.r1 = exited.r1;
-            out.r3 = exited.r3;
-        }
+    s32 remaining = attack_vars->StepTimer - 1;
+    attack_vars->StepTimer = remaining;
+    if (remaining <= 0) {
+        call_object_exitAttackState_result_sub_8112EC4 exited =
+            call_object_exitAttackState_sub_8112EC4((u32)(uintptr_t)obj, extra_arg, (u32)(uintptr_t)attack_vars);
+        out.anim_status = exited.anim_status;
+        out.anim_attributes = exited.anim_attributes;
     }
     return out;
 }
 
-/* aiAttack_tickAnimAndExitState_8112EC4(r5 = object, r6 = extra, r7 = attack vars, lr) -> r1, r3 */
+/* aiAttack_tickAnimAndExitState_8112EC4: one tick of the attack AI for the object in R5,
+ * with the extra argument in R6 and the attack variables in R7; returns R1 and R3. */
 Next aiAttack_tickAnimAndExitState_8112EC4(void) {
     AttackTickResult out = ai_attack_tick_sub_8112EC4(G(BattleObject, R5), R6, G(AIAttackVars, R7), R1, R3);
-    R1 = out.r1;
-    R3 = out.r3;
+    R1 = out.anim_status;
+    R3 = out.anim_attributes;
     RETURN_TO_CALLER();
 }
 
@@ -19235,7 +19240,7 @@ Next ai_attackStepDispatch_81151A0(void) {
 
 /* ── ai_attackLungeStep_811523C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r7; } call_ai_attackVarsTimerTick16_result;
+typedef struct { u32 object, attackVars; } call_ai_attackVarsTimerTick16_result;
 /* register form: generated wrapper: ai_attackVarsTimerTick16 has no typed C interface yet */
 static inline call_ai_attackVarsTimerTick16_result call_ai_attackVarsTimerTick16(u32 r5, u32 r7) {
     R5 = r5;
@@ -19244,7 +19249,7 @@ static inline call_ai_attackVarsTimerTick16_result call_ai_attackVarsTimerTick16
     return (call_ai_attackVarsTimerTick16_result){ R5, R7 };
 }
 
-typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_811523C;
+typedef struct { u32 direction; } call_object_getFrontDirection_result_sub_811523C;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_sub_811523C call_object_getFrontDirection_sub_811523C(u32 r5) {
     R5 = r5;
@@ -19252,7 +19257,7 @@ static inline call_object_getFrontDirection_result_sub_811523C call_object_getFr
     return (call_object_getFrontDirection_result_sub_811523C){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_object_reservePanel_result;
+typedef struct { u32 panelSlot, reserveArg, reserveFlags; } call_object_reservePanel_result;
 /* register form: generated wrapper: object_reservePanel has no typed C interface yet */
 static inline call_object_reservePanel_result call_object_reservePanel(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -19262,7 +19267,7 @@ static inline call_object_reservePanel_result call_object_reservePanel(u32 r0, u
     return (call_object_reservePanel_result){ R1, R2, R3 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+typedef struct { u32 soundArg, scratchA, scratchB, scratchC, scratchD, scratchE, toolkitOut; } call_PlaySoundEffect_result;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     R0 = r0;
@@ -19271,7 +19276,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     return (call_PlaySoundEffect_result){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r1, r5; } call_sub_8115492_result;
+typedef struct { u32 highlightedPanel, object; } call_sub_8115492_result;
 /* register form: generated wrapper: ai_attackStepHighlightFrontPanel_8115492 has no typed C interface yet */
 static inline call_sub_8115492_result call_sub_8115492(u32 r5, u32 r7) {
     R5 = r5;
@@ -19283,55 +19288,60 @@ static inline call_sub_8115492_result call_sub_8115492(u32 r5, u32 r7) {
 /* Sound played when the object lunges at its target (0x88 + 0xFF in the original). */
 #define SFX_PANEL_LUNGE 0x187u
 
-/* r1/r5 values the original leaves behind for its caller. */
-typedef struct { u32 r1; u32 r5; } AttackStepResult_sub_811523C;
+/* Values the highlight step leaves behind for the caller. */
+typedef struct { u32 highlightedPanel; u32 object; } AttackStepResult_sub_811523C;
 
-/* One step of the lunge attack driven by the AI state block in vars (r7):
- * tick the step timer; while it still counts down nothing else happens. Once
- * it expires, give the object (r5) an X velocity of front direction times the
- * scratch multiplier, mark the current panel as the one it will move onto and
- * reserve it, play the lunge sound and tag the hit element. The shared
- * follow-up call runs on both paths. */
-static AttackStepResult_sub_811523C ai_attack_step(u32 obj, u32 vars) {
+/* One step of the lunge attack. Tick the step timer; while it still counts down
+ * nothing else happens. Once it expires, give the object an X velocity of its
+ * front direction times the scratch multiplier, mark the current panel as the one
+ * it moves onto and reserve it, play the lunge sound and tag the hit element.
+ * The highlight step runs on both paths. */
+static AttackStepResult_sub_811523C ai_attack_step(u32 objectAddr, u32 attackVarsAddr,
+                                                   BattleObject *object, AIAttackVars *attackVars) {
     AttackStepResult_sub_811523C out;
 
-    call_ai_attackVarsTimerTick16_result tick = call_ai_attackVarsTimerTick16(obj, vars);
-    obj = tick.r5;
-    vars = tick.r7;
+    call_ai_attackVarsTimerTick16_result tick = call_ai_attackVarsTimerTick16(objectAddr, attackVarsAddr);
+    objectAddr = tick.object;
+    attackVarsAddr = tick.attackVars;
 
-    u32 timer = (u32)G(AIAttackVars, vars)->StepTimer - 1;
-    G(AIAttackVars, vars)->StepTimer = timer;
+    s32 remaining = attackVars->StepTimer - 1;
+    attackVars->StepTimer = remaining;
 
-    if ((s32)timer < 0) {
-        u32 stride = LD32(vars + oAIAttackVars_ScratchVar);
-        u32 vx = call_object_getFrontDirection_sub_811523C(obj).r0 * stride;
-        G(BattleObject, obj)->XVelocity = vx;
+    if (remaining < 0) {
+        /* 32-bit scratch multiplier: ScratchVar is the low half, Unk_32 the high half */
+        u32 scratchMultiplier = attackVars->ScratchVar | ((u32)attackVars->Unk_32 << 16);
+        u32 xVelocity = call_object_getFrontDirection_sub_811523C(objectAddr).direction * scratchMultiplier;
+        object->XVelocity = xVelocity;
 
-        u32 panelX = G(BattleObject, obj)->PanelX;
-        G(BattleObject, obj)->FuturePanelX = panelX;
-        u32 panelY = G(BattleObject, obj)->PanelY;
-        G(BattleObject, obj)->FuturePanelY = panelY;
+        u32 panelX = object->PanelX;
+        object->FuturePanelX = panelX;
+        u32 panelY = object->PanelY;
+        object->FuturePanelY = panelY;
 
-        /* The sound call takes r2 straight from reservePanel's leftover output. */
+        /* The sound call takes its second argument from reservePanel's leftover output. */
         call_object_reservePanel_result reserved =
-            call_object_reservePanel(panelX, panelY, obj);
-        call_PlaySoundEffect(SFX_PANEL_LUNGE, reserved.r2);
+            call_object_reservePanel(panelX, panelY, objectAddr);
+        call_PlaySoundEffect(SFX_PANEL_LUNGE, reserved.reserveArg);
 
-        ST16(vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
+        /* One halfword store over HitElement and AttackElement, written as two bytes. */
+        const u16 nextStep = AI_ATTACK_STEP_NEXT_STEP;
+        attackVars->HitElement = nextStep & 0xFF;
+        attackVars->AttackElement = nextStep >> 8;
     }
 
-    call_sub_8115492_result follow = call_sub_8115492(obj, vars);
-    out.r1 = follow.r1;
-    out.r5 = follow.r5;
+    call_sub_8115492_result highlight = call_sub_8115492(objectAddr, attackVarsAddr);
+    out.highlightedPanel = highlight.highlightedPanel;
+    out.object = highlight.object;
     return out;
 }
 
 /* ai_attackLungeStep_811523C(r5 = battle object, r7 = AI attack vars) -> r1 r5 (r10 as left
  * by PlaySoundEffect on the lunge path, untouched otherwise). */
 Next ai_attackLungeStep_811523C(void) {
-    AttackStepResult_sub_811523C out = ai_attack_step(R5, R7);
-    R1 = out.r1;
-    R5 = out.r5;
+    AttackStepResult_sub_811523C out =
+        ai_attack_step(R5, R7, G(BattleObject, R5), G(AIAttackVars, R7));
+    R1 = out.highlightedPanel;
+    R5 = out.object;
     RETURN_TO_CALLER();
 }
 
@@ -25420,12 +25430,10 @@ Next sprite_updatePalette(void) {
 
 /* ── object_isLinkedObjectActive_811788C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_sprite_playAnimationFrameSfx_result_sub_811788C;
-/* register form: generated wrapper: sprite_playAnimationFrameSfx has no typed C interface yet */
-static inline call_sprite_playAnimationFrameSfx_result_sub_811788C call_sprite_playAnimationFrameSfx_sub_811788C(u32 r6) {
-    R6 = r6;
-    GUEST_CALL(sprite_playAnimationFrameSfx);
-    return (call_sprite_playAnimationFrameSfx_result_sub_811788C){ R0, R5 };
+u32 play_animation_frame_sfx(u32 sprite);
+/* generated wrapper: sprite_playAnimationFrameSfx calls its typed function play_animation_frame_sfx directly (C values, no guest registers) */
+static inline u32 call_sprite_playAnimationFrameSfx_sub_811788C(u32 sprite) {
+    return play_animation_frame_sfx(sprite);
 }
 
 typedef struct { u32 r0; } call_battleObject_getByIndex_813B780_result_sub_811788C;
@@ -25444,7 +25452,7 @@ static inline call_battleObject_getByIndex_813B780_result_sub_811788C call_battl
 /* Play the sound effect of the current animation frame. If the frame result names a
  * battle object, report whether that object's header byte 1 is nonzero (1), else 0. */
 static u32 play_frame_sfx_and_check_object(u32 spriteOwner) {
-    u32 frameResult = call_sprite_playAnimationFrameSfx_sub_811788C(spriteOwner).r0;
+    u32 frameResult = call_sprite_playAnimationFrameSfx_sub_811788C(spriteOwner);
     if (frameResult == 0)
         return 0;
 
@@ -25468,7 +25476,7 @@ static inline u32 call_battleObject_findSlotByAlliance_803D148(u32 table, u32 al
     return find_battle_object_by_alliance(table, alliance);
 }
 
-static u32 play_animation_frame_sfx(u32 sprite) {
+u32 play_animation_frame_sfx(u32 sprite) {
     u32 frameIndex = LD16(sprite + 0x14) + LD16(sprite + 0x18);
     u32 frame = A_byte_2019A00 + frameIndex * 8;
 
@@ -26137,7 +26145,7 @@ static inline u32 call_copyTwoDigitNumberTiles_8117B94(u32 number, u32 dest) {
  * position: the copy's advanced position when drawn, else destBuffer unchanged.
  * The copy's other outputs are not passed back; they keep the values the
  * callees left in the guest registers. */
-static u32 draw_key_item_count(u32 itemIndex, u32 enabled, u32 trampolineArg, u32 destBuffer) {
+u32 draw_key_item_count(u32 itemIndex, u32 enabled, u32 trampolineArg, u32 destBuffer) {
     if (enabled == 0)
         return destBuffer;
 
@@ -30281,7 +30289,7 @@ static inline u32 call_sub_8118D54(u32 object) {
     return object_record_by_high_nibble(object);
 }
 
-static void set_sprite_xy_from_cursor_cell(u32 submenu, u32 cursor) {
+void set_sprite_xy_from_cursor_cell(u32 submenu, u32 cursor) {
     u32 sprite = call_sub_8118D54(submenu);
     u32 origin = A_byte_8118D4C + 2 * LD8(cursor + 0xF);
     u32 column = LD16(cursor + 0x28);

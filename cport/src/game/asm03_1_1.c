@@ -5980,6 +5980,16 @@ Next cb_dispatchS200F348State_803FB3C(void) {
 }
 
 /* ── scene_gameOverSetup_803FB64 ── */
+/* Constants for the game-over sequence. */
+enum {
+    GAME_OVER_PALETTE_SLOT = 0xF,      /* overlay palette slot used by the game-over screen */
+    GAME_OVER_LCD_CONTROL = 0x1F40,    /* DISPCNT: BG0-3 and OBJ enabled, 1D object mapping */
+    GAME_OVER_FADE_SPEED_scene_gameOverSetup_803FB64 = 8,          /* fade-to-black step per frame */
+    GAME_OVER_FADE_TARGET = 0x20,      /* fade target level */
+    GAME_OVER_SCENE_INDEX = 4,         /* scene state index for "game over" */
+    GAME_OVER_COUNTDOWN_FRAMES = 0xB4, /* 180 frames, about 3 seconds */
+};
+
 /* register form: calls chatbox_8040818 outside this file, which has no typed C interface yet */
 static void call_show_chatbox(u32 context, u32 self) {
     R1 = context;
@@ -6027,31 +6037,31 @@ static void call_screen_fade(u32 speed, u32 target) {
     GUEST_CALL(SetScreenFade);
 }
 
-/* Trigger the game-over sequence: show chatbox, reset rendering, fade to black,
- * then mark the scene as game-over (index=4) and start the countdown timer.
- * Returns 0xB4 (the down-counter value, matching the final r0). */
-static u32 game_over_setup(u32 self_addr, u32 context_r1) {
-    S200F348 *self = G(S200F348, self_addr);
-    call_show_chatbox(context_r1, self_addr);
-    call_set_display_mode(0xF);
+/* Trigger the game-over sequence: show the chatbox, reset rendering, fade to black,
+ * then mark the scene as game-over and start the countdown timer.
+ * self_addr is the scene's guest address, passed on to the wrappers that take it.
+ * Returns the countdown value. */
+static u32 game_over_setup(S200F348 *self, u32 self_addr, u32 chatbox_context) {
+    call_show_chatbox(chatbox_context, self_addr);
+    call_set_display_mode(GAME_OVER_PALETTE_SLOT);
     call_copy_tile_data();
-    call_set_lcd_mode(0x1F40);
+    call_set_lcd_mode(GAME_OVER_LCD_CONTROL);
     call_render_info_a();
     call_render_info_b();
     call_scene_teardown(self_addr);
-    call_screen_fade(8, 0x20);
+    call_screen_fade(GAME_OVER_FADE_SPEED_scene_gameOverSetup_803FB64, GAME_OVER_FADE_TARGET);
 
     /* Mark this scene as "game over" */
-    self->Index_00 = 4;
-    /* Start the post-game-over countdown (180 frames ≈ 3 seconds) */
-    self->DownCounter = 0xB4;
+    self->Index_00 = GAME_OVER_SCENE_INDEX;
+    /* Start the post-game-over countdown */
+    self->DownCounter = GAME_OVER_COUNTDOWN_FRAMES;
 
-    return 0xB4;
+    return GAME_OVER_COUNTDOWN_FRAMES;
 }
 
-/* scene_gameOverSetup_803FB64(self: r5, context: r1) -> r0=0xB4 */
+/* scene_gameOverSetup_803FB64(self: r5, context: r1) -> r0 = countdown frames */
 Next scene_gameOverSetup_803FB64(void) {
-    R0 = game_over_setup(R5, R1);
+    R0 = game_over_setup(G(S200F348, R5), R5, R1);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
