@@ -83,8 +83,7 @@ static inline call_battle_spawnObject3COnPanel_result call_battle_spawnObject3CO
  * object on the same panel with the effect's attack vars' damage and sets
  * the hit element to 8. The wrappers leave r1/r3/r5 (and r7) as the
  * original returns them. */
-static void spawn_attack_effect_and_hit(u32 actor_addr) {
-    BattleObject *actor = G(BattleObject, actor_addr);
+static void spawn_attack_effect_and_hit(BattleObject *actor) {
     actor->CurAnim = CUR_ANIM_SETTLE;
 
     /* Effect object, spawned at the actor's panel. */
@@ -117,7 +116,7 @@ Next aiAttack_spawnEffectAndHitObject_810C4B4(void) {
      * so put back the entry values. */
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    spawn_attack_effect_and_hit(R5);
+    spawn_attack_effect_and_hit(G(BattleObject, R5));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();

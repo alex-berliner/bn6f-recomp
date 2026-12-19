@@ -9534,9 +9534,9 @@ Next storeRequestBytes_8015952(void) {
 
 /* ── battle_ai_getActorInfo_801595E ── */
 /* Actor info records are 16 bytes each, laid out from unk_203A980.
- * Each record is an AIData entry. The actor type is at offset 0 and the
- * version variant is at offset 3. Byte 1 (AIIndex) is loaded by the original
- * but callers ignore it, so it is not read. */
+ * Each record is read as AIData: the actor type and the version variant.
+ * The AI index is loaded by the original but callers ignore it, so it is not
+ * read. */
 #define ACTOR_INFO_RECORD_SIZE 0x10
 
 typedef struct {
@@ -9544,9 +9544,8 @@ typedef struct {
     u32 version_variant;
 } ActorInfoBytes;
 
-/* Returns the actor type and version variant of the record for actor_index. */
-static ActorInfoBytes battle_ai_actor_info_bytes(u32 actor_index) {
-    AIData *record = G(AIData, A_unk_203A980 + actor_index * ACTOR_INFO_RECORD_SIZE);
+/* Returns the actor type and version variant held in an actor info record. */
+static ActorInfoBytes battle_ai_actor_info_bytes(const AIData *record) {
     ActorInfoBytes info;
     info.actor_type = record->ActorType;
     info.version_variant = record->VersionVariant;
@@ -9555,7 +9554,8 @@ static ActorInfoBytes battle_ai_actor_info_bytes(u32 actor_index) {
 
 /* battle_ai_getActorInfo_801595E(actor index in R0) -> actor type in R0, version variant in R3 */
 Next battle_ai_getActorInfo_801595E(void) {
-    ActorInfoBytes info = battle_ai_actor_info_bytes(R0);
+    ActorInfoBytes info = battle_ai_actor_info_bytes(
+        G(AIData, A_unk_203A980 + R0 * ACTOR_INFO_RECORD_SIZE));
     R0 = info.actor_type;
     R3 = info.version_variant;
     RETURN_TO_CALLER();

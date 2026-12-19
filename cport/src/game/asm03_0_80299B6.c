@@ -2254,10 +2254,10 @@ Next expireBattleFlag_802A646(void) {
 
 /* ── battle_resetBattleState_802A866 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: get_battleStatePtr has no typed C interface yet */
+u32 battle_state_ptr_get_battleStatePtr(void);
+/* generated wrapper: get_battleStatePtr calls its typed function battle_state_ptr_get_battleStatePtr directly (C values, no guest registers) */
 static inline u32 call_get_battleStatePtr(void) {
-    GUEST_CALL(get_battleStatePtr);
-    return R0;
+    return battle_state_ptr_get_battleStatePtr();
 }
 
 typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result;
@@ -4310,7 +4310,7 @@ Next object_queueOamEntryFromBase(void) {
 
 /* ── get_battleStatePtr ── */
 /* The battle state lives at a fixed address; hand callers a pointer to it. */
-static u32 battle_state_ptr_get_battleStatePtr(void) {
+u32 battle_state_ptr_get_battleStatePtr(void) {
     return A_eS20364C0;
 }
 

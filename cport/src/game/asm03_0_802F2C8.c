@@ -779,13 +779,13 @@ Next cameraSetShake(void) {
  * and the limit value that was read, which the original leaves in r2 and r3.
  */
 typedef struct {
-    u32 cameraPtr;     /* camera struct pointer, read from the toolkit */
+    u32 cameraPtr;      /* camera struct pointer, read from the toolkit */
     u32 previousLimitY; /* Y limit read before any update */
 } CameraRaiseResult;
 
 static CameraRaiseResult camera_raiseYWithLimit_core(u32 candidateY, u32 companionValue) {
     CameraRaiseResult result;
-    Camera *cameraPtr = G(Camera, eToolkit.CameraPtr);
+    Camera *cameraPtr = eToolkit.CameraPtr;
     /* The summary calls the 0xE slot the camera's Y limit; the field name is the struct's name at that offset */
     u16 currentLimitY = cameraPtr->ShakeMagnitude;
 
@@ -794,7 +794,7 @@ static CameraRaiseResult camera_raiseYWithLimit_core(u32 candidateY, u32 compani
 
     /* Only raise the limit when the new value is not below the current one */
     if ((s32)candidateY >= currentLimitY) {
-        /* 0xE: Y limit; 0xC: companion value written alongside it */
+        /* Y limit, and the companion value written alongside it */
         cameraPtr->ShakeMagnitude = candidateY;
         cameraPtr->ShakeDuration = companionValue;
     }

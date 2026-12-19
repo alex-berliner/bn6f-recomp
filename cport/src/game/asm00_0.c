@@ -1949,6 +1949,59 @@ Next init_saveFresh(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+/* movflag EVENT_170C sets r0 = 0x17 and r1 = 0x0C for both event-flag calls. */
+#define EVENT_170C_R0 0x17u
+#define EVENT_170C_R1 0x0Cu
+
+/* Reset the battle state pointers if the battle event flag is set or the map changed,
+ * then always clear the battle event flag. */
+static void reset_battle_state_if_map_changed(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+
+    /* TestEventFlag: Z clear when the flag is set */
+    bool event_flag_set_battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC = !call_TestEventFlagFromImmediate(EVENT_170C_R0, EVENT_170C_R1).z;
+
+    bool map_changed =
+        LD8(game_state + oGameState_MapGroup) != LD8(game_state + oGameState_LastMapGroup) ||
+        LD8(game_state + oGameState_MapNumber) != LD8(game_state + oGameState_LastMapNumber);
+
+    if (event_flag_set_battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC || map_changed) {
+        ST32(game_state + oGameState_CurBattleDataPtr, 0);
+
+        u32 battle_data = LD32(toolkit + oToolkit_S2001c04_Ptr);
+        ST32(battle_data + 0x1C, 0);
+        ST32(battle_data + 0x2C, 0);
+        ST32(battle_data + 0x28, 0);
+    }
+
+    call_ClearEventFlagFromImmediate(EVENT_170C_R0, EVENT_170C_R1);
+}
+
+/* battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC: r10 = toolkit; no results
+ * in registers. r4-r7 are restored by the original's pop, so they are left untouched. */
+Next battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC(void) {
+    reset_battle_state_if_map_changed(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── updatePlayerGameState_800107A ── */
 /* Copy the overworld player's position and facing from its object into the
  * game state. Position fields are 32-bit fixed-point values. The toolkit is

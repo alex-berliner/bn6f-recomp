@@ -2797,16 +2797,13 @@ Next ReadOWPlayerObjectCoords(void) {
 
 /* ── ow_getPlayerPosition ── */
 /* ow_getPlayerPosition reads the overworld player object's position.
- * Returns the player's X, Y and Z (object fields 0x1C, 0x20 and 0x24). */
-
-/* No named field of the overworld player object sits at 0x1C, so it keeps a local name. */
-#define oOWPlayerObject_X 0x1C /* X coordinate */
+ * Returns the player's X, Y and Z. */
 
 typedef struct { u32 x, y, z; } PlayerPos;
 
 static PlayerPos read_player_position(void) {
-    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    GameState *gameState = eToolkit.GameStatePtr;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     PlayerPos pos;
     pos.x = player->X;
     pos.y = player->Y;

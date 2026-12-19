@@ -370,15 +370,15 @@ Next battle_beastSpStartCutscene(void) {
 /* Return the panel Y coordinate of the current actor: toolkit -> game state ->
  * current object -> PanelY.
  * Note on the signature: other files call this with one u32 argument, so it is
- * kept, but it is not used. The toolkit is a global and is read at A_eToolkit.
+ * kept, but it is not used. The toolkit is a global and is read directly.
  * Dropping the parameter would require updating those callers too. */
 u8 ai_get_cur_action_panel_y(u32 unused_caller_arg) {
     (void)unused_caller_arg;
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     /* The field is named for the overworld player; this lookup treats the
      * object it points to as a battle object. */
-    u32 actor = (uintptr_t)game_state->OverworldPlayerObjectPtr;
-    return G(BattleObject, actor)->PanelY;
+    BattleObject *actor = (BattleObject *)game_state->OverworldPlayerObjectPtr;
+    return actor->PanelY;
 }
 
 /* battle_aiGetCurActionPanelY_8087140() -> panel Y */

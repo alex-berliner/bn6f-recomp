@@ -10785,12 +10785,11 @@ Next battle_dispatchJumpByActorSlotAndAction_804C404(void) {
 /* Mask of render-info bits that clearRenderFlags clears (the original's constant at dword_804C4AC). */
 #define RENDER_FLAGS_CLEAR_MASK 0x4800
 
-/* Clears the mask bits in the 16-bit render flags word that the toolkit's
- * RenderInfo block points to. Returns the mask so the adapter can set the output. */
+/* Clears the mask bits in the LCD control halfword (offset 0) of the toolkit's RenderInfo block.
+ * Returns the mask so the adapter can set the output. */
 static u32 clear_render_flags(void) {
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    u16 flags = render_info->LCDControl;
-    render_info->LCDControl = flags & ~RENDER_FLAGS_CLEAR_MASK;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
+    render_info->LCDControl &= ~RENDER_FLAGS_CLEAR_MASK;
     return RENDER_FLAGS_CLEAR_MASK;
 }
 

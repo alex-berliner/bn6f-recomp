@@ -2815,6 +2815,124 @@ Next sprite_dispatchUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_initType23CenteredSprite_811E7F8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_initType23CenteredSprite_811E7F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initType23CenteredSprite_811E7F8;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_initType23CenteredSprite_811E7F8 call_sprite_loadAnimationData_battleObject_initType23CenteredSprite_811E7F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_initType23CenteredSprite_811E7F8){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battleObject_initType23CenteredSprite_811E7F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initType23CenteredSprite_811E7F8;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initType23CenteredSprite_811E7F8 call_sprite_setSubEntryPaletteBank_800304A_battleObject_initType23CenteredSprite_811E7F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initType23CenteredSprite_811E7F8){ R2 };
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initType23CenteredSprite_811E7F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initType23CenteredSprite_811E7F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_initType23CenteredSprite_811E7F8;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_battleObject_initType23CenteredSprite_811E7F8 call_sprite_setPriority_8002E14_battleObject_initType23CenteredSprite_811E7F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_battleObject_initType23CenteredSprite_811E7F8){ R1, R2 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_battleObject_initType23CenteredSprite_811E7F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+typedef struct { u32 r2, r3, r5; } call_sprite_updateAtCenter_result;
+/* register form: generated wrapper: sprite_updateAtCenter has no typed C interface yet */
+static inline call_sprite_updateAtCenter_result call_sprite_updateAtCenter(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_updateAtCenter);
+    return (call_sprite_updateAtCenter_result){ R2, R3, R5 };
+}
+
+/* loc_8002774 has no typed wrapper, so it is called through its code address
+ * (register form: the typed wrappers cannot reach it). It takes a1 in r0 and
+ * a2 in r1. The original preserves r4 and r6-r12 across the call, so save
+ * them here and write them back afterwards. */
+static void call_loc_8002774_battleObject_initType23CenteredSprite_811E7F8(u32 a1, u32 a2) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
+    u32 saved_r9 = R9, saved_r10 = R10, saved_r11 = R11, saved_r12 = R12;
+
+    R0 = a1;
+    R1 = a2;
+    GUEST_CALL_ADDR(0x08002775u);   /* loc_8002774, THUMB address (bit 0 set) */
+
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R10 = saved_r10;
+    R11 = saved_r11;
+    R12 = saved_r12;
+}
+
+/* Set up a type-23 battle object with a centred sprite: mark the object type,
+ * pick the animation and palette, drop the shadow, then place the sprite at
+ * the object's centre. The second argument is the caller's r1, passed through
+ * to loc_8002774 unchanged. */
+static void init_type23_centered_sprite(u32 obj, u32 second_arg) {
+    ST8(obj, 0x23);                                  /* object type */
+    call_loc_8002774_battleObject_initType23CenteredSprite_811E7F8(0x64, second_arg);
+    call_sprite_setAnimation_battleObject_initType23CenteredSprite_811E7F8(0, obj);
+    /* The callee returns r5 as it leaves it, so use that value from here on. */
+    obj = call_sprite_loadAnimationData_battleObject_initType23CenteredSprite_811E7F8(obj).r5;
+    call_sprite_noShadow_battleObject_initType23CenteredSprite_811E7F8(obj);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initType23CenteredSprite_811E7F8(0xB, obj);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initType23CenteredSprite_811E7F8(0x230, obj);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_initType23CenteredSprite_811E7F8(0, obj);
+    call_sprite_setPriority_8002E14_battleObject_initType23CenteredSprite_811E7F8(0, obj);
+    call_sprite_setPalette_battleObject_initType23CenteredSprite_811E7F8(0, obj);
+    ST8(obj + 8, 4);                                 /* object flag */
+    call_sprite_updateAtCenter(obj);                 /* leaves r2, r3, r5 for the caller */
+}
+
+/* battleObject_initType23CenteredSprite_811E7F8: r1, r5 in; r2, r3, r5 out (left by the callee). */
+Next battleObject_initType23CenteredSprite_811E7F8(void) {
+    init_type23_centered_sprite(R5, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_updateAtCenter ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
@@ -8138,6 +8256,80 @@ void remove_folder_chips_from_pack(void) {
 /* removeFolderChipsFromPack(): r4-r7 are restored by the original's pop, so no results are written. */
 Next removeFolderChipsFromPack(void) {
     remove_folder_chips_from_pack();
+    RETURN_TO_CALLER();
+}
+
+/* ── pack_addAllFolderChipsToPack ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_split9BitsFromBitfield_8021AE0_result_pack_addAllFolderChipsToPack;
+/* register form: generated wrapper: split9BitsFromBitfield_8021AE0 has no typed C interface yet */
+static inline call_split9BitsFromBitfield_8021AE0_result_pack_addAllFolderChipsToPack call_split9BitsFromBitfield_8021AE0_pack_addAllFolderChipsToPack(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(split9BitsFromBitfield_8021AE0);
+    return (call_split9BitsFromBitfield_8021AE0_result_pack_addAllFolderChipsToPack){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_addAllFolderChipsToPack;
+/* register form: generated wrapper: pack_addChipByIdSetLibraryFlag_8021B2A has no typed C interface yet */
+static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_addAllFolderChipsToPack call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_addAllFolderChipsToPack(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(pack_addChipByIdSetLibraryFlag_8021B2A);
+    return (call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_addAllFolderChipsToPack){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Result of the last pack_addChipByIdSetLibraryFlag call, plus the folder count
+ * the final SUBS r4, #1 compared. The original's flags come from that subtraction. */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 last_count;
+} pack_all_folder_result;
+
+/* Each folder's chip record is 30 halfword chip entries. */
+#define FOLDER_CHIP_RECORD_SIZE 0x3C
+
+/* Add every chip of every folder to the pack, counting folders down from the folder count.
+ * Returns the registers left by the final pack call and the counter value of the last pass. */
+static pack_all_folder_result add_all_folder_chips_to_pack(void) {
+    pack_all_folder_result res = {0};
+    u32 folder_count_pack_addAllFolderChipsToPack = LD8(LD32(A_eToolkit + oToolkit_S2001c04_Ptr) + 5);
+    u32 folder = folder_count_pack_addAllFolderChipsToPack;
+
+    do {
+        /* Folder records are laid out back to back; folder 1 is the first record. */
+        u32 record = LD32(A_eToolkit + oToolkit_S_Chip_2002178_Ptr)
+                   + (folder - 1) * FOLDER_CHIP_RECORD_SIZE;
+        u32 offset;
+
+        for (offset = 0; offset < FOLDER_CHIP_RECORD_SIZE; offset += 2) {
+            u32 bits = LD16(record + offset);
+            call_split9BitsFromBitfield_8021AE0_result_pack_addAllFolderChipsToPack split = call_split9BitsFromBitfield_8021AE0_pack_addAllFolderChipsToPack(bits);
+            call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_addAllFolderChipsToPack added =
+                call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_addAllFolderChipsToPack(split.r0, split.r1, 1);
+
+            res.r0 = added.r0;
+            res.r1 = added.r1;
+            res.r2 = added.r2;
+            res.r3 = added.r3;
+        }
+
+        res.last_count = folder;
+        folder -= 1;
+    } while ((s32)folder > 0);
+
+    return res;
+}
+
+/* pack_addAllFolderChipsToPack: r0..r3 as left by the last pack call; flags from the final
+ * SUBS r4, #1 (compare of the counter with 1). r4..r7 and lr are preserved automatically. */
+Next pack_addAllFolderChipsToPack(void) {
+    pack_all_folder_result res = add_all_folder_chips_to_pack();
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.last_count, 1);
     RETURN_TO_CALLER();
 }
 

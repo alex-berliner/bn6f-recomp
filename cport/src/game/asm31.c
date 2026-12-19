@@ -1038,21 +1038,20 @@ static inline call_battle_spawnExtraVarsObject_result_sub_80B8512 call_battle_sp
 /* Unless the object already stands in the far column of the opposing side, spawn a
  * dimming collision region at the column found ahead of it, an effect one panel
  * further forward, and an extra-vars object. */
-static void spawn_forward_dimming_attack(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void spawn_forward_dimming_attack(BattleObject *object) {
     u32 far_column = (object->Alliance ^ 1) * 5 + 1;
     if (far_column == object->PanelX)
         return;
 
     /* r0 = panel X, r1 = panel Y */
-    call_battle_findPanelColumnForward_result target = call_battle_findPanelColumnForward(object_addr);
+    call_battle_findPanelColumnForward_result target = call_battle_findPanelColumnForward((u32)(uintptr_t)object);
 
     u32 damage = object->DamageAndStaminaDamageCounterDisabler;
     call_object_spawnDimmingCollisionRegion_sub_80B8512(target.r0, target.r1, 0, 0x100000,
-                                            0x705FF29, object_addr, damage, 3);
+                                            0x705FF29, (u32)(uintptr_t)object, damage, 3);
 
     /* the effect goes one panel in front of the target column */
-    u32 front = call_object_getFrontDirection_sub_80B8512(object_addr).r0;
+    u32 front = call_object_getFrontDirection_sub_80B8512((u32)(uintptr_t)object).r0;
     call_object_getCoordinatesForPanels_result_sub_80B8512 coords =
         call_object_getCoordinatesForPanels_sub_80B8512(target.r0 + front, target.r1);
 
@@ -1067,7 +1066,7 @@ static void spawn_forward_dimming_attack(u32 object_addr) {
 /* battleObject_spawnForwardDimmingAttack_80B8512(r5 = battle object); r3 is whatever the last callee leaves */
 Next battleObject_spawnForwardDimmingAttack_80B8512(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_forward_dimming_attack(R5);
+    spawn_forward_dimming_attack(G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -37108,25 +37107,24 @@ static inline call_spawnIllusionObject_80E33FA_result_sub_80C0144 call_spawnIllu
 
 /* Spawn an illusion object at this battle object's position, facing the same way.
  * The object's first ExtraVars word is cleared first. */
-static void spawn_illusion_at_object(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    ST32(obj_addr + oBattleObject_ExtraVars, 0);
+static void spawn_illusion_at_object(BattleObject *obj) {
+    ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, 0);
 
-    u32 flip = call_object_getFlip_sub_80C0144(obj_addr).r0;
+    u32 flip = call_object_getFlip_sub_80C0144((u32)(uintptr_t)obj).r0;
     u32 params = (flip << 24) | ILLUSION_PARAMS;
 
-    u32 x = LD32(obj_addr + oBattleObject_X);
-    u32 y = LD32(obj_addr + oBattleObject_Y);
-    u32 z = LD32(obj_addr + oBattleObject_Z);
+    u32 x = LD32((u32)(uintptr_t)obj + oBattleObject_X);
+    u32 y = LD32((u32)(uintptr_t)obj + oBattleObject_Y);
+    u32 z = LD32((u32)(uintptr_t)obj + oBattleObject_Z);
 
-    call_spawnIllusionObject_80E33FA_sub_80C0144(x, y, z, params, obj_addr,
+    call_spawnIllusionObject_80E33FA_sub_80C0144(x, y, z, params, (u32)(uintptr_t)obj,
                                      ILLUSION_ARG_R6, ILLUSION_ARG_R7);
 }
 
 /* battleObject_spawnFacingIllusionAtSelf_80C0144(r5 = battle object); r4-r7 are left unchanged */
 Next battleObject_spawnFacingIllusionAtSelf_80C0144(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;  /* overwritten as spawn arguments */
-    spawn_illusion_at_object(R5);
+    spawn_illusion_at_object(G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -39147,11 +39145,10 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80C0DC2 call_spawn_t1_0x
 /* Spawn effect 0x26 at a randomly jittered point around a battle object.
  * Only X and Z go through the variance routine; Y is used as it is.
  * The registers and flags left behind are those of the spawn call. */
-static void spawn_effect_near_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 x = LD32(object_addr + oBattleObject_X);
-    u32 y = LD32(object_addr + oBattleObject_Y);
-    u32 z = LD32(object_addr + oBattleObject_Z);
+static void spawn_effect_near_object(BattleObject *object) {
+    u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X);
+    u32 y = LD32((u32)(uintptr_t)object + oBattleObject_Y);
+    u32 z = LD32((u32)(uintptr_t)object + oBattleObject_Z);
 
     call_AddRandomVarianceToTwoCoords_result jittered =
         call_AddRandomVarianceToTwoCoords(EFFECT_VARIANCE, x, z);
@@ -39161,7 +39158,7 @@ static void spawn_effect_near_object(u32 object_addr) {
 
 /* battleObject_spawnJitteredEffect_80C0DC2(r5 = battle object) */
 Next battleObject_spawnJitteredEffect_80C0DC2(void) {
-    spawn_effect_near_object(R5);
+    spawn_effect_near_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -44288,13 +44285,12 @@ static inline call_object_spawnDimmingCollisionRegion_result_sub_80C2000 call_ob
  * `variant` selects the region's parameter word and base damage; the object's
  * ExtraVars word is added to the damage as a bonus.
  * The result registers and flags are those left by the spawn call. */
-static void spawn_front_dimming_region(u32 variant, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void spawn_front_dimming_region(u32 variant, BattleObject *obj) {
     u32 regionParams = LD32(A_byte_80C202C + variant * 4);
     u32 baseDamage = LD32(A_byte_80C2048 + variant * 4);
-    u32 damage = baseDamage + LD32(obj_addr + oBattleObject_ExtraVars);
+    u32 damage = baseDamage + LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars);
 
-    u32 frontPanelX = call_object_getFrontDirection_sub_80C2000(obj_addr).r0;
+    u32 frontPanelX = call_object_getFrontDirection_sub_80C2000((u32)(uintptr_t)obj).r0;
     frontPanelX += obj->PanelX;
 
     call_object_spawnDimmingCollisionRegion_sub_80C2000(
@@ -44303,7 +44299,7 @@ static void spawn_front_dimming_region(u32 variant, u32 obj_addr) {
         obj->Element,
         0,
         regionParams,
-        obj_addr,
+        (u32)(uintptr_t)obj,
         damage,
         3);
 }
@@ -44311,7 +44307,7 @@ static void spawn_front_dimming_region(u32 variant, u32 obj_addr) {
 /* battleObject_spawnFrontDimmingRegion_80C2000(r0 = variant, r5 = battle object) */
 Next battleObject_spawnFrontDimmingRegion_80C2000(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;   /* the spawn call's arguments overwrite these */
-    spawn_front_dimming_region(R0, R5);
+    spawn_front_dimming_region(R0, G(BattleObject, R5));
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -45954,9 +45950,8 @@ static inline call_object_spawnType1_result_sub_80C24D2 call_object_spawnType1_s
  * Returns 1 if the object was spawned. If the object pool is full, returns elementIn_r0
  * (the caller's first argument, which the original leaves in r1). */
 static u32 spawn_child_with_collision(u32 first_arg, u32 x, u32 element, u32 y_arg, u32 z_arg,
-                                      u32 params, u32 parent_addr, u32 extra_vars,
+                                      u32 params, BattleObject *parent, u32 extra_vars,
                                       u32 collision_data) {
-    BattleObject *parent = G(BattleObject, parent_addr);
     /* object_spawnType1 takes x, y, z in r1-r3: here the caller's r1, r2 and r3 */
     u32 object = call_object_spawnType1_sub_80C24D2(COLLISION_OBJ_INDEX, x, y_arg, z_arg, params).r5;
     if (object == 0)
@@ -45964,7 +45959,7 @@ static u32 spawn_child_with_collision(u32 first_arg, u32 x, u32 element, u32 y_a
 
     G(BattleObject, object)->Element = element;
     ST32(object + oBattleObject_ExtraVars, extra_vars);
-    G(BattleObject, object)->RelatedObject1Ptr = parent_addr;
+    G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)parent;
     G(BattleObject, object)->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
     G(BattleObject, object)->CollisionDataPtr = collision_data;
     ST8(collision_data, 1);
@@ -45975,7 +45970,7 @@ static u32 spawn_child_with_collision(u32 first_arg, u32 x, u32 element, u32 y_a
  *             r6 = extra vars, r7 = collision data) -> r1, r2 = old r1, r3 = old r2 */
 Next battleObject_spawnCollisionChild_80C24D2(void) {
     u32 first_arg = R0, x = R1, y = R2, parent = R5;
-    R1 = spawn_child_with_collision(first_arg, x, y, y, R3, R4, parent, R6, R7);
+    R1 = spawn_child_with_collision(first_arg, x, y, y, R3, R4, G(BattleObject, parent), R6, R7);
     R2 = x;
     R3 = y;
     R5 = parent;
@@ -50349,15 +50344,14 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80C3CA0 call_spawn_t1_0x
  * The spawn point is the object's position moved 0x14 toward its front and
  * raised by 0x22, with a random variance of up to 0xF applied to x and z.
  * The effect takes the object's alliance/direction-flip so it faces the same way. */
-static void spawn_front_effect_0x57(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void spawn_front_effect_0x57(BattleObject *object) {
     /* Horizontal offset toward the side the object faces (direction is +1/-1) */
-    u32 frontOffset = (0x14u << 16) * call_object_getFrontDirection_sub_80C3CA0(object_addr).r0;
+    u32 frontOffset = (0x14u << 16) * call_object_getFrontDirection_sub_80C3CA0((u32)(uintptr_t)object).r0;
 
     /* The object's fixed-point position: three consecutive words at +0x34 */
-    u32 x = LD32(object_addr + 0x34) + frontOffset;
-    u32 y = LD32(object_addr + 0x38);
-    u32 z = LD32(object_addr + 0x3C) + (0x22u << 16);
+    u32 x = LD32((u32)(uintptr_t)object + 0x34) + frontOffset;
+    u32 y = LD32((u32)(uintptr_t)object + 0x38);
+    u32 z = LD32((u32)(uintptr_t)object + 0x3C) + (0x22u << 16);
 
     /* Jitter x and z; y passes through unchanged */
     call_AddRandomVarianceToTwoCoords_result_sub_80C3CA0 pos =
@@ -50375,7 +50369,7 @@ static void spawn_front_effect_0x57(u32 object_addr) {
  * r4 is restored, as the original's push/pop does (the spawn wrapper writes it). */
 Next battleObject_spawnFrontEffect0x57_80C3CA0(void) {
     u32 savedR4 = R4;
-    spawn_front_effect_0x57(R5);
+    spawn_front_effect_0x57(G(BattleObject, R5));
     R4 = savedR4;
     RETURN_TO_CALLER();
 }
@@ -51582,6 +51576,19 @@ static u32 set_object_destroy_state(BattleObject *object, u32 previous_value) {
 /* battle_ResetObjectTimerTo8_80C4072(r0 = object) -> r1 */
 Next battle_ResetObjectTimerTo8_80C4072(void) {
     R1 = set_object_destroy_state(G(BattleObject, R0), R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80C407C ── */
+/* Raise the flag at ExtraVars+0x10 of a battle object, if there is an object (non-null). */
+static void set_object_extra_flag_sub_80C407C(u32 object) {
+    if (object != 0)
+        ST32(object + (oBattleObject_ExtraVars + 0x10), 1);
+}
+
+/* sub_80C407C(r0 = battle object or 0) */
+Next sub_80C407C(void) {
+    set_object_extra_flag_sub_80C407C(R0);
     RETURN_TO_CALLER();
 }
 
@@ -53143,6 +53150,23 @@ static u32 battle_setObjectStateActionPhase8_impl(BattleObject *object) {
 
 Next battle_setObjectStateActionPhase8(void) {
     R1 = battle_setObjectStateActionPhase8_impl(G(BattleObject, R0));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectInvalidateAnimCopy ── */
+/* Mark a battle object's cached animation copy as invalid (0xFF).
+ * A null object pointer is ignored. Returns 0xFF if the cache was
+ * invalidated, else r1 unchanged (the original leaves r1 alone). */
+static u32 invalidate_anim_copy(u32 object, u32 r1_in) {
+    if (object == 0)
+        return r1_in;
+    ST8(object + oBattleObject_CurAnimCopy, 0xFF);
+    return 0xFF;
+}
+
+/* battle_objectInvalidateAnimCopy(r0 = object, r1 = passthrough) -> r1 */
+Next battle_objectInvalidateAnimCopy(void) {
+    R1 = invalidate_anim_copy(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -56876,7 +56900,7 @@ static BeastOutInitRegs init_beast_out(u32 obj, u32 r8, u32 r9, u32 r10, u32 r11
     call_sprite_noShadow_battleObject_initBeastOut_80C55E4(obj);
 
     /* Mark the object as active and start it on animation 0. */
-    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | 2;
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | OBJECT_FLAG_VISIBLE;
     G(BattleObject, obj)->CurAnim = 0;
     G(BattleObject, obj)->CurAnimCopy = 0;
     call_sprite_setAnimation_battleObject_initBeastOut_80C55E4(0, obj);

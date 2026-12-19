@@ -2365,6 +2365,43 @@ Next navicust_NCP_Custom1(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_NCP_Custom2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom2;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom2 call_GetCurPETNaviStatsByte_navicust_NCP_Custom2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom2){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom2;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom2 call_SetCurPETNaviStatsByte_navicust_NCP_Custom2(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom2){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Raises NCP custom slot 2 by 2, capped at 8.
+ * The Get/Set wrappers leave r0-r3, flags and lr as the callees do, so this writes nothing back. */
+static void navicust_NCP_Custom2_update(void) {
+    u32 current = call_GetCurPETNaviStatsByte_navicust_NCP_Custom2(0, 0xA).r0;
+    u32 next = current + 2;
+    if ((s32)next > 8)
+        next = 8;
+    call_SetCurPETNaviStatsByte_navicust_NCP_Custom2(0, 0xA, next);
+}
+
+/* navicust_NCP_Custom2(void) at 0x0813C838: no register results; flags and lr come from the last callee. */
+Next navicust_NCP_Custom2(void) {
+    navicust_NCP_Custom2_update();
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_NCP_MegFldr1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 value, scratch; } call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1;
