@@ -201,15 +201,16 @@ static void call_attack_init_handler(u32 handler, u32 script_id, u32 object,
     LR = saved_lr;
 }
 
-static void run_attack_script_init(u32 object) {
-    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
-    u32 ai_state = ai_data + 0x80;
-    u32 script_id = LD8(ai_state + oAIState_ScriptId);
+static void run_attack_script_init(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIData *ai_data = G(AIData, object->AIDataPtr);
+    AIState *ai_state = G(AIState, (u32)(uintptr_t)ai_data + 0x80);
+    u32 script_id = ai_state->ScriptId;
     /* The literal pool word at aiAttackScriptInitTablePtr_810C744 is the
      * address of the table itself. */
     u32 table = A_off_810C748;
     u32 handler = LD32(table + script_id);
-    call_attack_init_handler(handler, script_id, object, ai_data, ai_state);
+    call_attack_init_handler(handler, script_id, object_addr, (u32)(uintptr_t)ai_data, (u32)(uintptr_t)ai_state);
 }
 
 /* sub_810C72E: dispatch to the attack script init handler for object r5.
@@ -236,15 +237,18 @@ static inline call_object_setAttack0_result_object_initSniperAttack call_object_
 
 /* Start a Sniper style attack: load the first step timer for this enemy version,
  * set up the object's attack and switch the AI to the sniper attack script. */
-static void init_sniper_attack(u32 ai_data, u32 object, u32 ai_state, u32 attack_vars) {
-    u8 version = LD8(ai_data + oAIData_Version_16);
+static void init_sniper_attack(u32 ai_data_addr, u32 object, u32 ai_state_addr, u32 attack_vars_addr) {
+    AIData *ai_data = G(AIData, ai_data_addr);
+    AIState *ai_state = G(AIState, ai_state_addr);
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    u8 version = ai_data->Version_16;
 
     /* One step timer per version: 120, 100, 80, 60, 60, 60 */
-    ST16(attack_vars + oAIAttackVars_StepTimer, LD8(A_byte_810C770 + version));
+    attack_vars->StepTimer = LD8(A_byte_810C770 + version);
 
     call_object_setAttack0_object_initSniperAttack(SNIPER_ATTACK_NUMBER, object);
 
-    ST8(ai_state + oAIState_ScriptId, SNIPER_ATTACK_SCRIPT_ID);
+    ai_state->ScriptId = SNIPER_ATTACK_SCRIPT_ID;
 }
 
 /* object_initSniperAttack(r4 = AI data, r5 = object, r6 = AI state, r7 = attack vars)

@@ -9646,10 +9646,11 @@ static void invoke_pick_handler(u32 handler, u32 state, u32 state_ptr, u32 ai_pt
 
 /* Reads the AI state byte and calls the matching pick-state handler.
  * The state byte is used as a byte offset into the handler table, not as an index. */
-static void dispatch_pick_state_step(u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    u32 state_ptr = ai_data + 0xF0;   /* the original subtracts 0xF, then adds 0xFF */
-    u32 ai_ptr = ai_data + 0xA0;
+static void dispatch_pick_state_step(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    u32 state_ptr = (u32)(uintptr_t)ai_data + 0xF0;   /* the original subtracts 0xF, then adds 0xFF */
+    u32 ai_ptr = (u32)(uintptr_t)ai_data + 0xA0;
     u32 state = LD8(state_ptr);
     u32 handler = LD32(A_off_802D4E4 + state);
     invoke_pick_handler(handler, state, state_ptr, ai_ptr);

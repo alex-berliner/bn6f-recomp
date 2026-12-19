@@ -1087,10 +1087,10 @@ static inline call_battle_ClearPendingEventFlag_802A0EC_result call_battle_Clear
 
 static void init_custom_screen(u32 actor) {
     const u32 screen = A_eS20364C0;
-    u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    BattleState *battle = G(BattleState, eToolkit.BattleStatePtr);
 
     /* Reset shared battle data on the first turn. */
-    if (LD8(battle + oBattleState_BattlePhase) == 0) {
+    if (battle->BattlePhase == 0) {
         call_ZeroFillByWord_battle_initCustomScreen_8026840(A_dword_20349A0, 0x14);
         call_battle_setUnk20349A5Flag_802A210(actor);
     }
@@ -1101,8 +1101,8 @@ static void init_custom_screen(u32 actor) {
     call_flags_clearBits_eStruct2035280_801BED6_battle_initCustomScreen_8026840(0x20130);
 
     /* Choose the layout with Navi selection when available. */
-    battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u32 side = LD8(battle + oBattleState_PlayerSide);
+    battle = G(BattleState, eToolkit.BattleStatePtr);
+    u32 side = battle->PlayerSide;
     u32 navi = call_GetBattleNaviStatsByte(side, 0x29).r0;
     u32 tilemap = A_byte_86E625C;
 
@@ -1139,8 +1139,8 @@ static void init_custom_screen(u32 actor) {
 
     /* Initialize the Custom Screen for the player's current Navi. */
     call_ZeroFillByWord_battle_initCustomScreen_8026840(screen, 0x70);
-    battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    side = LD8(battle + oBattleState_PlayerSide);
+    battle = G(BattleState, eToolkit.BattleStatePtr);
+    side = battle->PlayerSide;
     navi = call_GetBattleNaviStatsByte(side, 0x29).r0;
 
     ST8(screen + 0x10, navi);
@@ -1165,9 +1165,9 @@ static void init_custom_screen(u32 actor) {
     ST16(screen + 0x20, 0xFFFF);
 
     /* Advance the battle phase and apply the mode-specific selection. */
-    battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u32 phase = LD8(battle + oBattleState_BattlePhase);
-    ST8(battle + oBattleState_BattlePhase, phase + 1);
+    battle = G(BattleState, eToolkit.BattleStatePtr);
+    u32 phase = battle->BattlePhase;
+    battle->BattlePhase = phase + 1;
 
     u32 mode = call_GetBattleMode_battle_initCustomScreen_8026840();
     if (phase == 0) {
@@ -5689,16 +5689,16 @@ static void init_chip_select_turn(u32 chipSelect) {
     call_resetBattleRecordSlots_8027E90(activeChips, chipSelect);
 
     /* Carry the Beast Out state into this turn's chip selection. */
-    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    if (LD8(battleState + oBattleState_BeastOutFlag) != 0)
+    BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
+    if (battleState->BeastOutFlag != 0)
         ST8(activeChips + 4, 1);
 
     call_battle_BuildFolderEntryRecords_8027EE8(
         activeChips, chipSelect, LD8(chipSelect + 6));
 
     /* Determine which transformation to show on the Beast Out entry. */
-    battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u8 playerSide = LD8(battleState + oBattleState_PlayerSide);
+    battleState = G(BattleState, eToolkit.BattleStatePtr);
+    u8 playerSide = battleState->PlayerSide;
     u32 transformation;
     if (LD8(chipSelect + 0x10) == 0 && LD8(chipSelect + 0x15) != 0)
         transformation = call_battle_getPlayerEmotionPriorityThunk_8015B5C(playerSide).r1;

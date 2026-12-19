@@ -1457,9 +1457,7 @@ static inline call_sprite_update_result_battleObject_setCoordsAndUpdateSprite_81
  * AI data's subordinate slot, then places the sprite at the home position and updates it.
  * The flag is set when the subordinate slot is zero and cleared otherwise.
  * Returns the unit value the sprite calls used; the flags helper can change it. */
-static u32 update_battle_object_sprite_unit(u32 battle_object, u32 config) {
-    ObjectHeader *object = G(ObjectHeader, battle_object);
-    AIData *ai = G(AIData, config);
+static u32 update_battle_object_sprite_unit(ObjectHeader *object, AIData *ai) {
 
     if (ai->AISubordinateSlot == 0)
         object->Flags |= OBJECT_FLAG_NO_SUBORDINATE;
@@ -1467,7 +1465,7 @@ static u32 update_battle_object_sprite_unit(u32 battle_object, u32 config) {
         object->Flags &= ~OBJECT_FLAG_NO_SUBORDINATE;
 
     /* The flags helper returns the unit value, and the sprite calls use it. */
-    u32 unit = call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(battle_object).unit;
+    u32 unit = call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202((u32)(uintptr_t)object).unit;
 
     call_sprite_setCoordinates_battleObject_setCoordsAndUpdateSprite_811E1D4(SPRITE_HOME_X, SPRITE_HOME_Y, unit);
     call_sprite_update_battleObject_setCoordsAndUpdateSprite_811E1D4(unit);
@@ -1476,14 +1474,14 @@ static u32 update_battle_object_sprite_unit(u32 battle_object, u32 config) {
 
 /* Kept for other files: updates the sprite and discards the unit value. */
 void battle_object_update_sprite(u32 battle_object, u32 config) {
-    update_battle_object_sprite_unit(battle_object, config);
+    update_battle_object_sprite_unit(G(ObjectHeader, battle_object), G(AIData, config));
 }
 
 /* Entry point: the battle object and the config block are the inputs.
  * The unit value is written to the output register the contract lists (R5),
  * as the flags helper leaves it in the original. */
 Next battleObject_setCoordsAndUpdateSprite_811E1D4(void) {
-    R5 = update_battle_object_sprite_unit(R5, R6);
+    R5 = update_battle_object_sprite_unit(G(ObjectHeader, R5), G(AIData, R6));
     RETURN_TO_CALLER();
 }
 

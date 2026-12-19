@@ -3366,13 +3366,14 @@ static inline call_battleObject_clearAIDataUnknown_80E1662_result call_battleObj
  * its N/Z flags in place. Carry and overflow from the original ADDS are not reproduced here:
  * they survive only if the callee leaves C/V alone, which the wrapper does not expose.
  */
-static void clear_pwr_atk_state(u32 battleObj) {
-    u32 attackVars = LD32(battleObj + oBattleObject_AIDataPtr) + 0xA0;
+static void clear_pwr_atk_state(u32 battleObj_addr) {
+    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+    AIAttackVars *attackVars = G(AIAttackVars, battleObj->AIDataPtr + 0xA0);
 
-    ST8(attackVars + oAIAttackVars_PwrAtkState, 0);
-    ST16(attackVars + oAIAttackVars_Unk_1e, 0);
+    attackVars->PwrAtkState = 0;
+    ST16((u32)(uintptr_t)attackVars + oAIAttackVars_Unk_1e, 0);
 
-    (void)call_battleObject_clearAIDataUnknown_80E1662(battleObj);
+    (void)call_battleObject_clearAIDataUnknown_80E1662(battleObj_addr);
 }
 
 /* ai_clearPwrAtkStateFromBattleObject_801011A(r5 = battle object) -> r0 r1 nz c v lr */
@@ -4546,11 +4547,11 @@ static inline call_sub_80EED56_result call_sub_80EED56(u32 r2, u32 r3, u32 r4, u
 static void use_chip_attack(u32 chip_flags, u32 use_delay, u32 difficulty_tier,
                             u32 battle, u32 r4, u32 r6, u32 r8, u32 r9,
                             u32 r11, u32 r12) {
-    u32 ai_data = LD32(battle + oBattleObject_AIDataPtr);
-    ST32(battle + oBattleObject_RelatedObject1Ptr, 0);
-    ST32(ai_data + oAIData_TempAttackObjectPtr, 0);
+    AIData *ai_data = G(AIData, G(BattleObject, battle)->AIDataPtr);
+    G(BattleObject, battle)->RelatedObject1Ptr = 0;
+    ai_data->TempAttackObjectPtr = 0;
 
-    u32 attack = ai_data + 0xA0;   /* AI attack-variables block (r7) */
+    u32 attack = (u32)(uintptr_t)ai_data + 0xA0;   /* AI attack-variables block (r7) */
     u32 r2 = 0;
     u32 r3 = 0;
 
@@ -4571,23 +4572,23 @@ static void use_chip_attack(u32 chip_flags, u32 use_delay, u32 difficulty_tier,
     call_sub_800E9FA(battle);
 
     call_getTable2036720EntryFields_802CE78_result entry =
-        call_getTable2036720EntryFields_802CE78(LD8(battle + oBattleObject_Alliance));
+        call_getTable2036720EntryFields_802CE78(G(BattleObject, battle)->Alliance);
     r3 = entry.r3;
     ST32(attack + oAIAttackVars_Damage, entry.r1);
-    ST16(attack + oAIAttackVars_AttackBoost, entry.r2);
-    ST16(attack + oAIAttackVars_ChipID, entry.r0);
-    ST8(attack + oAIAttackVars_InitFlag, 0);
-    ST8(attack + oAIAttackVars_ChipUseDelay, use_delay);
-    ST8(attack + oAIAttackVars_AiDifficultyTier, difficulty_tier);
+    G(AIAttackVars, attack)->AttackBoost = entry.r2;
+    G(AIAttackVars, attack)->ChipID = entry.r0;
+    G(AIAttackVars, attack)->InitFlag = 0;
+    G(AIAttackVars, attack)->ChipUseDelay = use_delay;
+    G(AIAttackVars, attack)->AiDifficultyTier = difficulty_tier;
 
     /* Under network play, refresh the chip list when a valid chip was chosen. */
-    if (call_battle_networkInvert_ai_useChipAttack(LD8(battle + oBattleObject_Alliance)).r0 != 0) {
-        u16 chip_id = LD16(attack + oAIAttackVars_ChipID);
+    if (call_battle_networkInvert_ai_useChipAttack(G(BattleObject, battle)->Alliance).r0 != 0) {
+        u16 chip_id = G(AIAttackVars, attack)->ChipID;
         if (chip_id != 0) {
             call_submenu_refreshChipListLine_result list =
                 call_submenu_refreshChipListLine(chip_id,
-                                                 LD16(attack + oAIAttackVars_Damage),
-                                                 LD16(attack + oAIAttackVars_AttackBoost));
+                                                 G(AIAttackVars, attack)->Damage,
+                                                 G(AIAttackVars, attack)->AttackBoost);
             r3 = list.r3;
             r4 = list.r4;
             battle = list.r5;
@@ -7449,6 +7450,20 @@ Next object_setAttack0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_setAttack1 ── */
+/* register form: The shared attack setter has no generated wrapper and takes the object in r5. */
+static void set_attack1(u32 attack, u32 object) {
+    R0 = attack;
+    R5 = object;
+    R2 = 1;
+    GUEST_CALL(loc_8011698);
+}
+
+Next object_setAttack1(void) {
+    set_attack1(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_setAttack2 ── */
 /* register form: The shared attack initializer has no generated wrapper.
  * It takes the attack variant in r2 and leaves its result in r1. */
@@ -7475,15 +7490,16 @@ static void clear_power_attack_state(u32 attackVars) {
 }
 
 /* Start a type 3 attack and reset its phase and hit element. */
-static void set_attack3(u8 action, u32 object) {
-    ST8(object + oBattleObject_CurAction, action);
-    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+static void set_attack3(u8 action, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    object->CurAction = action;
+    object->CurPhaseAndPhaseInitialized = 0;
 
-    u32 attackVars = LD32(object + oBattleObject_AIDataPtr) + 0xA0;
-    ST16(attackVars + oAIAttackVars_HitElement, 0);
-    ST8(attackVars + oAIAttackVars_Unk_1c, 3);
+    AIAttackVars *attackVars = G(AIAttackVars, object->AIDataPtr + 0xA0);
+    ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, 0);
+    attackVars->Unk_1c = 3;
 
-    clear_power_attack_state(attackVars);
+    clear_power_attack_state((u32)(uintptr_t)attackVars);
 }
 
 Next object_setAttack3(void) {
@@ -7537,17 +7553,18 @@ typedef struct {
 /* Store the attack parameters in the AI attack vars (at AI data + 0xA0), clear the
  * target, then set up the attack and run its state machine. */
 static SavedRegs init_attack_vars_and_start(u32 attackBoost2, u32 duration, u32 difficultyTier,
-                                            u32 battleObject, u32 r6, u32 savedR4, u32 savedR7) {
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
-    u32 attackVars = aiData + 0xA0;
+                                            u32 battleObject_addr, u32 r6, u32 savedR4, u32 savedR7) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
+    AIAttackVars *attackVars = G(AIAttackVars, (u32)(uintptr_t)aiData + 0xA0);
 
-    ST8(attackVars + oAIAttackVars_AttackBoost2, (u8)attackBoost2);
-    ST16(attackVars + oAIAttackVars_AttackDuration, (u16)duration);
-    ST8(attackVars + oAIAttackVars_AiDifficultyTier, (u8)difficultyTier);
-    ST32(attackVars + oAIAttackVars_TargetObjectPtr, 0);
+    attackVars->AttackBoost2 = (u8)attackBoost2;
+    attackVars->AttackDuration = (u16)duration;
+    attackVars->AiDifficultyTier = (u8)difficultyTier;
+    attackVars->TargetObjectPtr = 0;
 
-    call_object_setAttack4(0x10, battleObject);
-    call_aiAttack_stepStateMachine_80EB04C(aiData, battleObject, r6, attackVars);
+    call_object_setAttack4(0x10, battleObject_addr);
+    call_aiAttack_stepStateMachine_80EB04C((u32)(uintptr_t)aiData, battleObject_addr, r6, (u32)(uintptr_t)attackVars);
 
     return (SavedRegs){savedR4, savedR7};
 }

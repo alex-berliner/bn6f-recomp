@@ -2978,9 +2978,7 @@ Next SetOWPlayerFacingDirection(void) {
 u32 get_ow_player_facing_direction(u32 unused) {
     (void)unused;
 
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
-    return player->FacingDirection;
+    return eToolkit.GameStatePtr->OverworldPlayerObjectPtr->FacingDirection;
 }
 
 /* GetOWPlayerFacingDirection() -> r0 = facing direction */
@@ -3512,23 +3510,23 @@ Next MakeOWPlayerInvisible(void) {
 
 /* ── owPlayer_isBusyOrCutsceneActive_809E462 ── */
 /* Reads the overworld player's busy/cutscene byte from the game state.
- * The toolkit is always A_eToolkit. */
+ * The toolkit is always eToolkit. */
 typedef struct {
-    u32 game_state;
-    u32 busy;
+    GameState *game_state;
+    u8 busy;
 } OwBusyQuery;
 
 static OwBusyQuery owPlayer_queryBusy(void) {
     OwBusyQuery query;
-    query.game_state = (uintptr_t)eToolkit.GameStatePtr;
-    query.busy = LD8(query.game_state + oGameState_OWPlayerBusyOrCutscene);
+    query.game_state = eToolkit.GameStatePtr;
+    query.busy = query.game_state->OWPlayerBusyOrCutscene;
     return query;
 }
 
 /* owPlayer_isBusyOrCutsceneActive_809E462() -> game state pointer, nz from the busy byte */
 Next owPlayer_isBusyOrCutsceneActive_809E462(void) {
     OwBusyQuery query = owPlayer_queryBusy();
-    R1 = query.game_state;
+    R1 = (uintptr_t)query.game_state;
     SET_FLAGS_NZ(query.busy);
     RETURN_TO_CALLER();
 }

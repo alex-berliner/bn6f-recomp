@@ -1522,12 +1522,13 @@ static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0(u32 ptr) {
 #define SCALED_SLOT_SIZE  0x58
 
 /* Clear the sprite scaling of every active slot in the table at byte_2011860.
- * A slot is active when its first byte is non-zero. */
+ * A slot is active when its first byte is non-zero.
+ * The walk covers all the slots, past the length declared for byte_2011860. */
 static void clear_scale_of_active_slots(void) {
     u32 slot = A_byte_2011860;
 
     for (s32 i = 0; i < SCALED_SLOT_COUNT; i++, slot += SCALED_SLOT_SIZE) {
-        if (LD8(slot) != 0)
+        if (byte_2011860[i * SCALED_SLOT_SIZE] != 0)
             call_sprite_clearScaleAndMakeUnscalable_80468E0(slot);
     }
 }

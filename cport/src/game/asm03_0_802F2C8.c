@@ -3762,40 +3762,38 @@ Next battle_camScrollTwoPass_8031478(void) {
 /* ── math_pointCrossHalfPlaneTest_8031594 ── */
 /* Results of the half-plane test: the verdict plus the intermediate values the caller reads back. */
 struct HalfPlaneTest {
-    u32 inside;      /* r0: 1 if the signed sum is negative, else 0 */
-    u32 cross;       /* r2: line_q*line_r - line_p*line_s */
-    u32 dot;         /* r3: x*(line_s - line_r) + y*(line_p - line_q) */
-    u32 y_term;      /* r4: y*(line_p - line_q) */
-    u32 span_s_r;    /* r6: line_s - line_r */
-    u32 span_p_q;    /* r7: line_p - line_q */
+    u32 inside;      /* 1 if the signed sum is negative, else 0 */
+    u32 cross;       /* line_q*line_r - line_p*line_s */
+    u32 dot;         /* x*(line_s - line_r) + y*(line_p - line_q) */
+    u32 y_term;      /* y*(line_p - line_q) */
+    u32 span_s_r;    /* line_s - line_r */
+    u32 span_p_q;    /* line_p - line_q */
 };
 
-/* Tests the point stored at point_addr (x at +0, y at +4) against the line
- * described by (line_p, line_q, line_r, line_s). The arithmetic follows the
- * original exactly; the verdict is inside = (sum < 0). */
-static struct HalfPlaneTest half_plane_test(u32 point_addr, u32 line_p, u32 line_q,
+/* Tests a point (x first, then y) against the line described by
+ * (line_p, line_q, line_r, line_s). The point is inside when the sum of the
+ * cross term and the dot term is negative. */
+static struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q,
                                             u32 line_r, u32 line_s) {
-    struct HalfPlaneTest t;
+    struct HalfPlaneTest test;
 
-    t.span_s_r = line_s - line_r;
-    t.span_p_q = line_p - line_q;
-    t.cross = line_q * line_r - line_p * line_s;
+    test.span_s_r = line_s - line_r;
+    test.span_p_q = line_p - line_q;
+    test.cross = line_q * line_r - line_p * line_s;
 
-    {
-        u32 x = LD32(point_addr);
-        u32 y = LD32(point_addr + 4);
-        t.y_term = y * t.span_p_q;
-        t.dot = x * t.span_s_r + t.y_term;
-    }
+    u32 x = point[0];
+    u32 y = point[1];
+    test.y_term = y * test.span_p_q;
+    test.dot = x * test.span_s_r + test.y_term;
 
-    /* Sum of the three terms; the sign decides which side of the line the point is on. */
-    t.inside = ((s32)(t.cross + t.dot) < 0) ? 1 : 0;
-    return t;
+    /* The sign of the sum decides which side of the line the point is on. */
+    test.inside = ((s32)(test.cross + test.dot) < 0) ? 1 : 0;
+    return test;
 }
 
 /* math_pointCrossHalfPlaneTest_8031594(r0 = point, r2, r3, r4, r5) -> r0, r2, r3, r4, r6, r7 */
 Next math_pointCrossHalfPlaneTest_8031594(void) {
-    struct HalfPlaneTest t = half_plane_test(R0, R2, R3, R4, R5);
+    struct HalfPlaneTest t = half_plane_test(G(u32, R0), R2, R3, R4, R5);
     R0 = t.inside;
     R2 = t.cross;
     R3 = t.dot;

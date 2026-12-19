@@ -2190,22 +2190,27 @@ static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsHword(
 /* Result of locating a PET navi's stats entry: the byte offset of the entry
  * within the stats table, the table base, and the resulting entry address. */
 typedef struct {
-    u32 byte_offset;  /* GetNaviStatsIndex(navi) * oNaviStats_Size */
+    u32 byte_offset;  /* navi stats slot * size of one entry */
     u32 stats_base;   /* Toolkit->NaviStatsPtr */
     u32 entry_addr;   /* stats_base + byte_offset */
 } NaviStatsEntryAddr;
 
 /* Store the low halfword of value at field_offset inside the current PET navi's stats entry.
- * Returns the computed offset and addresses so the adapter can set r0, r3 and the flags. */
+ * Returns the entry's offset and addresses, which the original leaves behind for its caller. */
 static NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value) {
     NaviStatsEntryAddr loc;
 
     u32 navi_index = call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsHword(navi);
-    loc.byte_offset = navi_index * sizeof(NaviStats);
-    loc.stats_base = (uintptr_t)eToolkit.NaviStatsPtr;
-    loc.entry_addr = loc.stats_base + loc.byte_offset;
+    NaviStats *stats_table = eToolkit.NaviStatsPtr;
+    NaviStats *entry = &stats_table[navi_index];
 
-    ST16(loc.entry_addr + field_offset, value);
+    loc.byte_offset = navi_index * sizeof(NaviStats);
+    loc.stats_base = (uintptr_t)stats_table;
+    loc.entry_addr = (uintptr_t)entry;
+
+    /* the caller chooses which field, as a byte offset into the entry */
+    u8 *entry_bytes = (u8 *)entry;
+    *(u16 *)&entry_bytes[field_offset] = value;
     return loc;
 }
 

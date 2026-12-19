@@ -2619,8 +2619,7 @@ static inline call_TestEventFlagFromImmediate_result_sub_80A59B8 call_TestEventF
  *   - Angle 0x20 or 0xA0 selects the second entry of each table.
  *   - Joypad low nibble == 2, or event flag 0x1716 set, selects the alternate table
  *     and stores its value at obj+0x34. */
-static u32 pick_direction_value(u32 obj, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 pick_direction_value(u32 obj, Toolkit *toolkit) {
     u32 dx = LD32(obj + 0x24) - LD32(obj + 0x0C);
     u32 dy = LD32(obj + 0x28) - LD32(obj + 0x10);
     u32 angle = call_calcAngle_800117C_sub_80A59B8(dx, dy).r0;
@@ -2650,7 +2649,7 @@ static u32 pick_direction_value(u32 obj, u32 toolkit_addr) {
  * The original saves r4 on entry and restores it before returning, so r4 is
  * left untouched here; no flags are part of the result. */
 Next battleObject_selectDirectionTableValue_80A59B8(void) {
-    R0 = pick_direction_value(R5, R10);
+    R0 = pick_direction_value(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

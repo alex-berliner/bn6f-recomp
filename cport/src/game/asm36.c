@@ -2865,9 +2865,8 @@ static u32 submenu_refresh_tail(u32 r5) {
 
 /* Select-button handling: confirm the current entry, then probe the folder-edit
  * arrows and, if accepted, persist the object state and update the target entity. */
-static submenu_tick_result submenu_select_flow(u32 r2, u32 r5, u32 toolkit_addr,
+static submenu_tick_result submenu_select_flow(u32 r2, u32 r5, Toolkit *toolkit,
                                                u32 r8, u32 r9, u32 r12) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     submenu_tick_result res = { r5, r8, r9, r12 };
 
     call_chatbox_selectPress_8133C58_result s = call_chatbox_selectPress_8133C58(r2, r5);
@@ -2910,7 +2909,7 @@ static submenu_tick_result submenu_select_flow(u32 r2, u32 r5, u32 toolkit_addr,
 }
 
 static submenu_tick_result submenu_tick(u32 r2, u32 r4, u32 r5,
-                                        u32 r8, u32 r9, u32 r12, u32 toolkit) {
+                                        u32 r8, u32 r9, u32 r12, Toolkit *toolkit) {
     submenu_tick_result res = { r5, r8, r9, r12 };
 
     if (call_submenu_isOpen_81355D8().z) {
@@ -2952,7 +2951,7 @@ static submenu_tick_result submenu_tick(u32 r2, u32 r4, u32 r5,
 
 /* battleObject_runSubmenuInputHandler_81337E8(r2 r4 r5 r10) -> r5 r8 r9 r10 r12 */
 Next battleObject_runSubmenuInputHandler_81337E8(void) {
-    submenu_tick_result r = submenu_tick(R2, R4, R5, R8, R9, R12, R10);
+    submenu_tick_result r = submenu_tick(R2, R4, R5, R8, R9, R12, G(Toolkit, R10));
     R5 = r.r5;
     R8 = r.r8;
     R9 = r.r9;

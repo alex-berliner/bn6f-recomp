@@ -1377,9 +1377,8 @@ static inline call_object_updateSpriteTimestop_result_battleObject_snakeArmTick_
 #define ARM_Y_Z_LIFT            (8 << 16)  /* 8 pixels, 16.16 fixed point */
 
 /* Move the snake arm to the arm position of the enemy it targets. */
-static void snake_arm_follow_target(u32 arm_addr, u32 r6, u32 r7) {
-    BattleObject *arm = G(BattleObject, arm_addr);
-    u32 target = call_battle_ai_findEnemyTargets_80E1670(arm_addr, r6, r7).r0;
+static void snake_arm_follow_target(BattleObject *arm, u32 r6, u32 r7) {
+    u32 target = call_battle_ai_findEnemyTargets_80E1670((u32)(uintptr_t)arm, r6, r7).r0;
     u32 nameId = G(BattleObject, target)->NameID;
     u32 offsetX, offsetZ;
 
@@ -1405,9 +1404,9 @@ static void snake_arm_follow_target(u32 arm_addr, u32 r6, u32 r7) {
     z += offsetZ << 16;
     y += ARM_Y_Z_LIFT;
     z += ARM_Y_Z_LIFT;
-    ST32(arm_addr + oBattleObject_X, x);
-    ST32(arm_addr + oBattleObject_X + 4, y);
-    ST32(arm_addr + oBattleObject_X + 8, z);
+    ST32((u32)(uintptr_t)arm + oBattleObject_X, x);
+    ST32((u32)(uintptr_t)arm + oBattleObject_X + 4, y);
+    ST32((u32)(uintptr_t)arm + oBattleObject_X + 8, z);
 }
 
 /* Per-frame update of the snake arm battle object. */
@@ -1434,7 +1433,7 @@ static void snake_arm_tick(u32 arm_addr, u32 r6, u32 r7) {
     if (call_battle_isBattleOver_battleObject_snakeArmTick_80E1566().r0 == 0) {
         /* follow the target while the second extra var is zero */
         if (LD32(arm_addr + oBattleObject_ExtraVars + 4) == 0)
-            snake_arm_follow_target(arm_addr, r6, r7);
+            snake_arm_follow_target(G(BattleObject, arm_addr), r6, r7);
 
         call_object_setPanelsFromCoordinates_battleObject_snakeArmTick_80E1566(arm_addr);
         if (call_object_isCurrentPanelValid(arm_addr).z)
@@ -1582,9 +1581,10 @@ Next battle_flagAiTarget_80E1654(void) {
 /* ── battleObject_clearAIDataUnknown_80E1662 ── */
 /* Clears two fields of the AI target object of a battle object.
  * Returns the target object pointer (the original leaves it in r1). */
-static u32 clear_ai_target_fields(u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    u32 target = LD32(ai_data + oAIData_TargetObjectPtr);
+static u32 clear_ai_target_fields(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    u32 target = ai_data->TargetObjectPtr;
     ST32(target + 0x64, 0);
     ST8(target + 0x10, 0);
     return target;
@@ -3351,8 +3351,7 @@ static inline call_object_spawnType4_result_sub_80E1E20 call_object_spawnType4_s
  * inherits the parent's alliance and facing. Nothing more happens if the spawn fails.
  * panelX also serves as nothing else: the spawner receives panelY, arg2..arg4 unchanged. */
 static void spawn_linked_panel_object_sub_80E1E20(u32 panelX, u32 panelY, u32 arg2, u32 arg3, u32 arg4,
-                                      u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+                                      BattleObject *parent) {
     call_object_spawnType4_result_sub_80E1E20 spawned =
         call_object_spawnType4_sub_80E1E20(SPAWN_TYPE4_INDEX, panelY, arg2, arg3, arg4);
     u32 object = spawned.r5;
@@ -3373,7 +3372,7 @@ static void spawn_linked_panel_object_sub_80E1E20(u32 panelX, u32 panelY, u32 ar
 Next battleObject_spawnAtPanelPosition_80E1E20(void) {
     u32 panelY = R1;
     u32 parent = R5;
-    spawn_linked_panel_object_sub_80E1E20(R0, panelY, R2, R3, R4, parent);
+    spawn_linked_panel_object_sub_80E1E20(R0, panelY, R2, R3, R4, G(BattleObject, parent));
     R2 = panelY;
     R5 = parent;
     RETURN_TO_CALLER();
@@ -17703,19 +17702,20 @@ Next battle_spawnRelatedType4Object(void) {
 }
 
 /* ── battle_markObjectDead_80E71B8 ── */
-/* Flag a battle object as destroyed by storing 8 in its current-state field.
- * A NULL object is left alone, and the caller's unchanged value is returned. */
-static u32 mark_object_at(u32 object_addr, u32 unchanged_value) {
-    BattleObject *object = G(BattleObject, object_addr);
-    if (object_addr == 0)
+/* Flag a battle object as destroyed by putting it in the destroy state.
+ * A NULL object is left alone, and the caller's unchanged value is returned;
+ * otherwise the state that was stored is returned. */
+static u32 mark_object_destroyed(BattleObject *object, u32 unchanged_value) {
+    if (object == NULL)
         return unchanged_value;     /* NULL pointer: nothing to write */
-    ST32(object_addr + oBattleObject_CurState, CUR_STATE_DESTROY);
-    return 8;
+    /* one word store: sets the current state and clears the three state bytes after it */
+    *(u32 *)&object->CurState = CUR_STATE_DESTROY;
+    return CUR_STATE_DESTROY;
 }
 
 /* battle_markObjectDead_80E71B8(r0 = object pointer, r1 = incoming r1) -> r1 */
 Next battle_markObjectDead_80E71B8(void) {
-    R1 = mark_object_at(R0, R1);
+    R1 = mark_object_destroyed(G(BattleObject, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -23167,8 +23167,7 @@ typedef struct {
 
 /* Spawn type-4 object 0x72 as a child of `parent`: it points back to the parent
  * and takes over the parent's alliance and facing direction. */
-static SpawnChildResult_sub_80E887C spawn_child_effect_sub_80E887C(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 parent_addr) {
-    BattleObject *parent = G(BattleObject, parent_addr);
+static SpawnChildResult_sub_80E887C spawn_child_effect_sub_80E887C(u32 arg1, u32 arg2, u32 arg3, u32 arg4, BattleObject *parent) {
     call_object_spawnType4_result_sub_80E887C spawned =
         call_object_spawnType4_sub_80E887C(SPAWN_ID_80E887C, arg1, arg2, arg3, arg4);
     SpawnChildResult_sub_80E887C result;
@@ -23177,7 +23176,7 @@ static SpawnChildResult_sub_80E887C spawn_child_effect_sub_80E887C(u32 arg1, u32
     result.r1 = spawned.r1;
 
     if (result.object != 0) {
-        ST32(result.object + oBattleObject_RelatedObject1Ptr, parent_addr);
+        ST32(result.object + oBattleObject_RelatedObject1Ptr, (u32)(uintptr_t)parent);
         result.r1 = parent->AllianceAndDirectionFlip;
         ST16(result.object + oBattleObject_AllianceAndDirectionFlip, result.r1);
     }
@@ -23187,7 +23186,7 @@ static SpawnChildResult_sub_80E887C spawn_child_effect_sub_80E887C(u32 arg1, u32
 /* battleObject_spawnAllianceLinkedEffect_80E887C(r1-r4 = spawn arguments, r5 = parent object) -> r0 = new object or 0 */
 Next battleObject_spawnAllianceLinkedEffect_80E887C(void) {
     u32 parent = R5;
-    SpawnChildResult_sub_80E887C child = spawn_child_effect_sub_80E887C(R1, R2, R3, R4, parent);
+    SpawnChildResult_sub_80E887C child = spawn_child_effect_sub_80E887C(R1, R2, R3, R4, G(BattleObject, parent));
     R0 = child.object;
     R1 = child.r1;
     R5 = parent;   /* the spawner leaves the new object in r5; give the caller its own back */
@@ -27748,11 +27747,12 @@ static inline call_object_freeMemory_result_object_freeClearingExternalByte call
 
 /* Clear the byte outside the object that ExtraVars+4 points to, then free the object.
  * (The original also compares Param1 with 0, but never uses the result.) */
-static void free_object_clearing_external_byte(u32 object) {
-    u32 external_byte = LD32(object + (oBattleObject_ExtraVars + 4));
+static void free_object_clearing_external_byte(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 external_byte = LD32(object_addr + (oBattleObject_ExtraVars + 4));
 
     ST8(external_byte, 0);
-    call_object_freeMemory_object_freeClearingExternalByte(object);
+    call_object_freeMemory_object_freeClearingExternalByte(object_addr);
 }
 
 /* object_freeClearingExternalByte(r5 = battle object) */

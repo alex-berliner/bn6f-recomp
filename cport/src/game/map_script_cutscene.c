@@ -2142,18 +2142,18 @@ Next ReadMapScriptSignedByte(void) {
 
 /* ── ReadMapScriptHalfword ── */
 /* ReadMapScriptHalfword: 080360A8-080360B6 THUMB, bn6f map_script_cutscene.s:1580.
- * Reads a little-endian halfword at (base + offset). Returns the halfword in r4 and its
+ * Reads a little-endian halfword operand of a map script. Returns the halfword in r4 and its
  * low byte in r6; r7 is left as the caller passed it. */
 
 typedef struct {
     u32 halfword;   /* little-endian 16-bit value, zero-extended */
-    u32 low_byte;   /* byte at the address, also the value of r6 on return */
+    u32 low_byte;   /* first byte of the operand */
 } MapScriptHalfword;
 
-static MapScriptHalfword read_map_script_halfword(u32 base, u32 offset) {
-    u32 addr = base + offset;
-    u32 low = LD8(addr);
-    u32 high = LD8(addr + 1);
+/* The operand may be unaligned in the script, so it is read one byte at a time. */
+static MapScriptHalfword read_map_script_halfword(const u8 *operand) {
+    u32 low = operand[0];
+    u32 high = operand[1];
 
     MapScriptHalfword result;
     result.low_byte = low;
@@ -2161,9 +2161,9 @@ static MapScriptHalfword read_map_script_halfword(u32 base, u32 offset) {
     return result;
 }
 
-/* ReadMapScriptHalfword(r6 = offset, r7 = base) -> r4 = halfword, r6 = low byte */
+/* ReadMapScriptHalfword(r6 = offset, r7 = script pointer) -> r4 = halfword, r6 = low byte */
 Next ReadMapScriptHalfword(void) {
-    MapScriptHalfword value = read_map_script_halfword(R7, R6);
+    MapScriptHalfword value = read_map_script_halfword(G(u8, R7 + R6));
     R4 = value.halfword;
     R6 = value.low_byte;
     RETURN_TO_CALLER();
