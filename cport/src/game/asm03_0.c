@@ -4433,72 +4433,67 @@ Next battle_customScreen_refreshSlotStrip_802794A(void) {
 }
 
 /* ── battle_customScreen_clearSelection_80279C8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battleObject_chipSelectAnimTick_8029C08_result_battle_customScreen_clearSelection_80279C8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py)
+ * The callees have no typed C interface yet, so they are still reached through
+ * these wrappers. A wrapper returns only what its caller uses. Its call leaves
+ * the other registers as the callee does. */
+
 /* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
-static inline call_battleObject_chipSelectAnimTick_8029C08_result_battle_customScreen_clearSelection_80279C8 call_battleObject_chipSelectAnimTick_8029C08_battle_customScreen_clearSelection_80279C8(u32 r5) {
-    R5 = r5;
+static inline void call_battleObject_chipSelectAnimTick_8029C08_battle_customScreen_clearSelection_80279C8(u32 screen_addr) {
+    R5 = screen_addr;
     GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
-    return (call_battleObject_chipSelectAnimTick_8029C08_result_battle_customScreen_clearSelection_80279C8){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_802899C_result_battle_customScreen_clearSelection_80279C8;
 /* register form: generated wrapper: battleStreamingGfxTransfer_802899C has no typed C interface yet */
-static inline call_sub_802899C_result_battle_customScreen_clearSelection_80279C8 call_sub_802899C_battle_customScreen_clearSelection_80279C8(u32 r5) {
-    R5 = r5;
+static inline void call_sub_802899C_battle_customScreen_clearSelection_80279C8(u32 screen_addr) {
+    R5 = screen_addr;
     GUEST_CALL(battleStreamingGfxTransfer_802899C);
-    return (call_sub_802899C_result_battle_customScreen_clearSelection_80279C8){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r6; } call_battle_endingBgUpdate_8029D34_result;
 /* register form: generated wrapper: battle_endingBgUpdate_8029D34 has no typed C interface yet */
-static inline call_battle_endingBgUpdate_8029D34_result call_battle_endingBgUpdate_8029D34(u32 r5) {
-    R5 = r5;
+static inline void call_battle_endingBgUpdate_8029D34(u32 screen_addr) {
+    R5 = screen_addr;
     GUEST_CALL(battle_endingBgUpdate_8029D34);
-    return (call_battle_endingBgUpdate_8029D34_result){ R5, R6 };
 }
 
-typedef struct { u32 r2, r4, r5, r6; } call_customScreen_redrawChipSlot_8029CD4_result_battle_customScreen_clearSelection_80279C8;
 /* register form: generated wrapper: customScreen_redrawChipSlot_8029CD4 has no typed C interface yet */
-static inline call_customScreen_redrawChipSlot_8029CD4_result_battle_customScreen_clearSelection_80279C8 call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_clearSelection_80279C8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline void call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_clearSelection_80279C8(u32 slot_index, u32 slot_occupied, u32 tile_upload_mode) {
+    R0 = slot_index;
+    R1 = slot_occupied;
+    R2 = tile_upload_mode;
     GUEST_CALL(customScreen_redrawChipSlot_8029CD4);
-    return (call_customScreen_redrawChipSlot_8029CD4_result_battle_customScreen_clearSelection_80279C8){ R2, R4, R5, R6 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_customScreen_ExitSequence_8028E32_result_battle_customScreen_clearSelection_80279C8;
-/* register form: generated wrapper: customScreen_ExitSequence_8028E32 has no typed C interface yet */
-static inline call_customScreen_ExitSequence_8028E32_result_battle_customScreen_clearSelection_80279C8 call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(u32 r5) {
-    R5 = r5;
+/* register form: generated wrapper: customScreen_ExitSequence_8028E32 has no typed C interface yet.
+ * Returns the screen address the exit sequence leaves in its output register. */
+static inline u32 call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(u32 screen_addr) {
+    R5 = screen_addr;
     GUEST_CALL(customScreen_ExitSequence_8028E32);
-    return (call_customScreen_ExitSequence_8028E32_result_battle_customScreen_clearSelection_80279C8){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return R5;
 }
 
-#define CUSTOM_SCREEN_SELECTED_COUNT 8  /* byte: number of chips currently selected */
-#define LAST_SELECTION_SLOT          4  /* selection slots are 0..4 */
+#define LAST_SELECTION_SLOT 4  /* selection slots are 0..4 */
 
 /* One frame of clearing the custom screen's chip selection: run the screen's
- * animations, redraw all five selection slots, then run the exit sequence. */
-static void clear_chip_selection(u32 screen_addr) {
-    S20364C0 *screen = G(S20364C0, screen_addr);
+ * animations, redraw all five selection slots, then run the exit sequence.
+ * Returns the value the exit sequence leaves behind. */
+static u32 clear_chip_selection(u32 screen_addr, S20364C0 *screen) {
     call_battleObject_chipSelectAnimTick_8029C08_battle_customScreen_clearSelection_80279C8(screen_addr);
     call_sub_802899C_battle_customScreen_clearSelection_80279C8(screen_addr);
     call_battle_endingBgUpdate_8029D34(screen_addr);
 
     for (s32 slot = LAST_SELECTION_SLOT; slot >= 0; slot--) {
         /* slots below the selected count hold a chip */
-        u32 occupied = slot < screen->NumChipsSelected;
-        call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_clearSelection_80279C8(slot, occupied, 0);
+        u32 slot_occupied = slot < screen->NumChipsSelected;
+        call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_clearSelection_80279C8(slot, slot_occupied, 0);
     }
 
-    call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(screen_addr);
+    return call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(screen_addr);
 }
 
-/* battle_customScreen_clearSelection_80279C8(r5 = custom screen state) */
+/* battle_customScreen_clearSelection_80279C8: screen_addr = custom screen state */
 Next battle_customScreen_clearSelection_80279C8(void) {
-    clear_chip_selection(R5);
+    R5 = clear_chip_selection(R5, G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9483,7 +9478,7 @@ Next battle_queueEmotionRequestSetPending_8029344(void) {
 
 /* ── battle_queueEmotionSpriteRequestBit_802937A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_battle_getActorEmotion_802A564_result_sub_802937A;
+typedef struct { u32 emotion, scratch_a, scratch_b, scratch_c, actor_addr, scratch_d; } call_battle_getActorEmotion_802A564_result_sub_802937A;
 /* register form: generated wrapper: battle_getActorEmotion_802A564 has no typed C interface yet */
 static inline call_battle_getActorEmotion_802A564_result_sub_802937A call_battle_getActorEmotion_802A564_sub_802937A(u32 r5) {
     R5 = r5;
@@ -9491,12 +9486,10 @@ static inline call_battle_getActorEmotion_802A564_result_sub_802937A call_battle
     return (call_battle_getActorEmotion_802A564_result_sub_802937A){ R1, R2, R3, R4, R5, R6 };
 }
 
-typedef struct { u32 r0, r4, r6; } call_battle_getNaviStatWithBonusSaturated_result_sub_802937A;
-/* register form: generated wrapper: battle_getNaviStatWithBonusSaturated has no typed C interface yet */
-static inline call_battle_getNaviStatWithBonusSaturated_result_sub_802937A call_battle_getNaviStatWithBonusSaturated_sub_802937A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getNaviStatWithBonusSaturated);
-    return (call_battle_getNaviStatWithBonusSaturated_result_sub_802937A){ R0, R4, R6 };
+u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit_addr);
+/* generated wrapper: battle_getNaviStatWithBonusSaturated calls its typed function navi_stat_with_bonus_saturated directly (C values, no guest registers) */
+static inline u32 call_battle_getNaviStatWithBonusSaturated_sub_802937A(u32 stat_slot) {
+    return navi_stat_with_bonus_saturated(stat_slot, A_eToolkit);
 }
 
 void store_request_bytes(u32 value0, u32 value1, u32 value2);
@@ -9508,61 +9501,63 @@ static inline void call_storeRequestBytes_8015952_sub_802937A(u32 value0, u32 va
 /* battle_queueEmotionSpriteRequestBit_802937A: emotion sprite request.
  * Reads the actor's emotion. The sprite base is 6, or 0x12 when the emotion
  * value (signed) is 11 or more. Requests the sprite with the navi stat as the
- * extra argument, then sets bit (variant + 5) in the bitmask at 0x20349A0.
+ * extra argument, then sets bit (variant + 5) in the emotion request bitmask.
  *
- * The original's push/pop restores r0-r4 to their entry values, so the entry
- * values are passed in and returned unchanged. */
+ * The caller's values are all left as they were on entry, so they are passed
+ * in and returned unchanged. */
 
 #define EMOTION_THRESHOLD       11
 #define EMOTION_BASE_LOW        6u      /* base when emotion < threshold */
 #define EMOTION_BASE_HIGH       0x12u   /* base when emotion >= threshold */
-#define EMOTION_BIT_BASE        6u      /* added to the variant for the bit index */
+#define FIRST_EMOTION_BIT       5u      /* request bit used by sprite variant 0 */
 #define NAVI_STAT_SELECTOR      1u      /* argument passed to the navi stat lookup */
+#define BITMASK_BITS            32u     /* width of the request bitmask */
 
-/* Registers r0-r4 as they were on entry. */
+/* Values the caller gets back exactly as it passed them. */
 typedef struct {
-    u32 r0, r1, r2, r3, r4;
-} entry_regs;
+    u32 first, second, third, fourth, fifth;
+    u32 actor_addr;
+} caller_values;
 
-static entry_regs queue_emotion_sprite(entry_regs entry, u32 actor_addr) {
-    S20364C0 *actor = G(S20364C0, actor_addr);
+static caller_values queue_emotion_sprite(caller_values kept, S20364C0 *actor) {
     /* Emotion decides which sprite bank is used. */
-    call_battle_getActorEmotion_802A564_result_sub_802937A emotion =
-        call_battle_getActorEmotion_802A564_sub_802937A(actor_addr);
+    call_battle_getActorEmotion_802A564_result_sub_802937A mood =
+        call_battle_getActorEmotion_802A564_sub_802937A(kept.actor_addr);
     u32 base;
-    if ((s32)emotion.r1 < EMOTION_THRESHOLD)
+    if ((s32)mood.emotion < EMOTION_THRESHOLD)
         base = EMOTION_BASE_LOW;
     else
         base = EMOTION_BASE_HIGH;
 
     /* The navi stat is the extra argument for the sprite request. */
-    u32 navi_stat = call_battle_getNaviStatWithBonusSaturated_sub_802937A(NAVI_STAT_SELECTOR).r0;
+    u32 navi_stat = call_battle_getNaviStatWithBonusSaturated_sub_802937A(NAVI_STAT_SELECTOR);
 
     u32 variant = actor->EmotionSpriteVariant;
     call_storeRequestBytes_8015952_sub_802937A(variant + base, 0, navi_stat);
 
-    /* Set the bit for this variant. LSL by register uses the low byte of the
-     * index, and a shift of 32 or more gives 0. */
-    u32 shift = (variant + EMOTION_BIT_BASE - 1) & 0xFF;
+    /* Set the bit for this variant. Only the low byte of the index counts, and
+     * an index past the end of the mask sets nothing. */
+    u32 shift = (variant + FIRST_EMOTION_BIT) & 0xFF;
     u32 bit;
-    if (shift < 32)
+    if (shift < BITMASK_BITS)
         bit = 1u << shift;
     else
         bit = 0;
-    ST32(A_dword_20349A0, LD32(A_dword_20349A0) | bit);
+    dword_20349A0 |= bit;
 
-    return entry;
+    return kept;
 }
 
-/* battle_queueEmotionSpriteRequestBit_802937A(r5 = actor; r0-r4 restored to entry values) */
+/* battle_queueEmotionSpriteRequestBit_802937A(r5 = actor; r0-r5 end as on entry) */
 Next battle_queueEmotionSpriteRequestBit_802937A(void) {
-    entry_regs regs = queue_emotion_sprite(
-        (entry_regs){ R0, R1, R2, R3, R4 }, R5);
-    R0 = regs.r0;
-    R1 = regs.r1;
-    R2 = regs.r2;
-    R3 = regs.r3;
-    R4 = regs.r4;
+    caller_values kept = queue_emotion_sprite(
+        (caller_values){ R0, R1, R2, R3, R4, R5 }, G(S20364C0, R5));
+    R0 = kept.first;
+    R1 = kept.second;
+    R2 = kept.third;
+    R3 = kept.fourth;
+    R4 = kept.fifth;
+    R5 = kept.actor_addr;
     RETURN_TO_CALLER();
 }
 

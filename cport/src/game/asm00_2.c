@@ -716,12 +716,10 @@ Next ai_followTargetObject_800F2F0(void) {
 
 /* ── battleObject_faceTargetObject_800F2FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result;
-/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
-static inline call_battleObject_refreshSpriteAndArm_800F2C6_result call_battleObject_refreshSpriteAndArm_800F2C6(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
-    return (call_battleObject_refreshSpriteAndArm_800F2C6_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void refresh_sprite_and_arm(u32 object);
+/* generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 calls its typed function refresh_sprite_and_arm directly (C values, no guest registers) */
+static inline void call_battleObject_refreshSpriteAndArm_800F2C6(u32 object) {
+    refresh_sprite_and_arm(object);
 }
 
 /* Register form: on the same-column path r1 must become the (zero) column difference and r2 the
@@ -1656,7 +1654,7 @@ Next dirOffsetFromAlliance_800F9DE(void) {
 
 /* ── battle_findPanelInAllianceDir ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4; } call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir;
+typedef struct { u32 dx, dy, extra; } call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir;
 /* register form: generated wrapper: dirOffsetFromAlliance_800F9DE has no typed C interface yet */
 static inline call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir call_dirOffsetFromAlliance_800F9DE_battle_findPanelInAllianceDir(u32 r0, u32 r1) {
     R0 = r0;
@@ -1665,7 +1663,7 @@ static inline call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllian
     return (call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir){ R0, R1, R4 };
 }
 
-typedef struct { u32 r2, r3; } call_sub_8010368_result;
+typedef struct { u32 match_required, match_forbidden; } call_sub_8010368_result;
 /* register form: generated wrapper: battle_lookupAllianceTableEntry_8010368 has no typed C interface yet */
 static inline call_sub_8010368_result call_sub_8010368(u32 r5) {
     R5 = r5;
@@ -1673,7 +1671,7 @@ static inline call_sub_8010368_result call_sub_8010368(u32 r5) {
     return (call_sub_8010368_result){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_800D120_result;
+typedef struct { u32 last_match_x, scan_out1, scan_out2, scan_out3, scan_out4, scan_out5, scan_out6, scan_out7; } call_sub_800D120_result;
 /* register form: generated wrapper: battle_scanRowForLastMatchingPanel_800D120 has no typed C interface yet */
 static inline call_sub_800D120_result call_sub_800D120(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -1685,7 +1683,7 @@ static inline call_sub_800D120_result call_sub_800D120(u32 r0, u32 r1, u32 r2, u
     return (call_sub_800D120_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_scanPanelColumnForMatch_result;
+typedef struct { u32 column_x, last_match_y, scan_out2, scan_out3, scan_out4, scan_out5, scan_out6, scan_out7; } call_battle_scanPanelColumnForMatch_result;
 /* register form: generated wrapper: battle_scanPanelColumnForMatch has no typed C interface yet */
 static inline call_battle_scanPanelColumnForMatch_result call_battle_scanPanelColumnForMatch(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -1700,9 +1698,8 @@ static inline call_battle_scanPanelColumnForMatch_result call_battle_scanPanelCo
 /* Search for a matching panel from the object's own panel, in a direction taken relative to its
  * alliance. battle_lookupAllianceTableEntry_8010368 supplies the match parameters for the object. A direction with no second
  * step component is searched with battle_scanRowForLastMatchingPanel_800D120; otherwise the column scan is used.
- * Every result register is left as the search routine set it. */
-static void find_panel_in_alliance_dir(u32 direction, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * The search routine's results stay in the guest result registers. */
+static void find_panel_in_alliance_dir(u32 direction, u32 object_addr, BattleObject *object) {
     u32 alliance = object->Alliance;
     call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir step =
         call_dirOffsetFromAlliance_800F9DE_battle_findPanelInAllianceDir(direction, alliance);
@@ -1710,15 +1707,15 @@ static void find_panel_in_alliance_dir(u32 direction, u32 object_addr) {
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
 
-    if (step.r1 == 0)
-        call_sub_800D120(panelX, panelY, match.r2, match.r3, step.r0);
+    if (step.dy == 0)
+        call_sub_800D120(panelX, panelY, match.match_required, match.match_forbidden, step.dx);
     else
-        call_battle_scanPanelColumnForMatch(panelX, panelY, match.r2, match.r3, step.r1);
+        call_battle_scanPanelColumnForMatch(panelX, panelY, match.match_required, match.match_forbidden, step.dy);
 }
 
-/* battle_findPanelInAllianceDir(r0 = direction, r5 = battle object) -> r0-r7 from the search */
+/* Entry point: the direction and the battle object come from the guest registers. */
 Next battle_findPanelInAllianceDir(void) {
-    find_panel_in_alliance_dir(R0, R5);
+    find_panel_in_alliance_dir(R0, R5, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1807,7 +1804,7 @@ Next playerObject_checkDirectionButtons_800FA54(void) {
 
 /* ── battle_SpawnObjectOnFrontPanel_800FAAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result;
+typedef struct { u32 direction; } call_object_getFrontDirection_result;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
     R5 = r5;
@@ -1815,7 +1812,7 @@ static inline call_object_getFrontDirection_result call_object_getFrontDirection
     return (call_object_getFrontDirection_result){ R0 };
 }
 
-typedef struct { u32 r2, r3, r5, r6, r7; } call_battle_SpawnAndInitObjectType3_80C4FFE_result;
+typedef struct { u32 left_in_second, left_in_third, object_addr, left_in_sixth, left_in_seventh; } call_battle_SpawnAndInitObjectType3_80C4FFE_result;
 /* register form: generated wrapper: battle_SpawnAndInitObjectType3_80C4FFE has no typed C interface yet */
 static inline call_battle_SpawnAndInitObjectType3_80C4FFE_result call_battle_SpawnAndInitObjectType3_80C4FFE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -1829,7 +1826,7 @@ static inline call_battle_SpawnAndInitObjectType3_80C4FFE_result call_battle_Spa
     return (call_battle_SpawnAndInitObjectType3_80C4FFE_result){ R2, R3, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result_battle_SpawnObjectOnFrontPanel_800FAAC;
+typedef struct { u32 value, left_in_sixth; } call_GetBattleNaviStatsByte_result_battle_SpawnObjectOnFrontPanel_800FAAC;
 /* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_result_battle_SpawnObjectOnFrontPanel_800FAAC call_GetBattleNaviStatsByte_battle_SpawnObjectOnFrontPanel_800FAAC(u32 r0, u32 r1) {
     R0 = r0;
@@ -1838,7 +1835,7 @@ static inline call_GetBattleNaviStatsByte_result_battle_SpawnObjectOnFrontPanel_
     return (call_GetBattleNaviStatsByte_result_battle_SpawnObjectOnFrontPanel_800FAAC){ R0, R6 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; } call_scanFrontPanels_800FAF6_result;
+typedef struct { u32 first, second, third, fourth; } call_scanFrontPanels_800FAF6_result;
 /* register form: generated wrapper: scanFrontPanels_800FAF6 has no typed C interface yet */
 static inline call_scanFrontPanels_800FAF6_result call_scanFrontPanels_800FAF6(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -1849,41 +1846,31 @@ static inline call_scanFrontPanels_800FAF6_result call_scanFrontPanels_800FAF6(u
     return (call_scanFrontPanels_800FAF6_result){ R0, R1, R2, R3 };
 }
 
-/* Results of the typed body: the registers scanFrontPanels_800FAF6 leaves, plus the
- * object pointer returned by battle_SpawnAndInitObjectType3_80C4FFE (r5). */
-typedef struct {
-    u32 ret0, ret1, ret2, ret3, obj;
-} SpawnFrontPanelResult;
+enum {
+    NAVI_STATS_FRONT_SCAN_BYTE = 2 /* which NaviStats byte the front panel scan is given */
+};
 
-/* Spawn an object at the front-panel position of obj, then scan the front panels
- * using the spawned object's alliance. arg0..arg3 are the caller's r0..r3. */
-static SpawnFrontPanelResult spawn_object_on_front_panel(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    SpawnFrontPanelResult out;
-
+/* Spawn an object on the panel in front of the owner, then scan the front panels
+ * using the owner's alliance stats. The owner is given both as a struct pointer
+ * (to read its fields) and as a guest address (to hand to the callees).
+ * Returns the four values the front panel scan leaves. */
+static call_scanFrontPanels_800FAF6_result spawn_object_on_front_panel(u32 first_param, u32 second_param,
+                                                                       u32 third_param, u32 fourth_param,
+                                                                       const BattleObject *owner,
+                                                                       u32 owner_addr) {
     /* Panel position = facing offset + panel X, and panel Y. */
-    u32 front_dir = call_object_getFrontDirection(obj_addr).r0;
-    u32 panel_x = obj->PanelX;
-    u32 spawn_x = front_dir + panel_x;
-    u32 panel_y = obj->PanelY;
+    u32 front_direction = call_object_getFrontDirection(owner_addr).direction;
+    u32 spawn_x = front_direction + owner->PanelX;
+    u32 spawn_y = owner->PanelY;
 
-    /* Spawn the object. The callee returns the object pointer in r5. The original
-     * passes the entry r0 as r4 and the entry r1 as r6. */
-    call_battle_SpawnAndInitObjectType3_80C4FFE_result spawned =
-        call_battle_SpawnAndInitObjectType3_80C4FFE(spawn_x, panel_y, arg2, arg3, arg0, obj_addr, arg1);
+    /* Spawn and initialize the object. The owner stays the current object afterwards. */
+    call_battle_SpawnAndInitObjectType3_80C4FFE(spawn_x, spawn_y, third_param, fourth_param, first_param,
+                                                owner_addr, second_param);
 
-    /* Scan the front panels for the spawned object's alliance. */
-    u32 alliance = LD8(spawned.r5 + oBattleObject_Alliance);
-    u32 navi_byte = call_GetBattleNaviStatsByte_battle_SpawnObjectOnFrontPanel_800FAAC(alliance, 2).r0;
-    call_scanFrontPanels_800FAF6_result scan =
-        call_scanFrontPanels_800FAF6(spawn_x, panel_y, navi_byte, spawned.r5);
-
-    out.ret0 = scan.r0;
-    out.ret1 = scan.r1;
-    out.ret2 = scan.r2;
-    out.ret3 = scan.r3;
-    out.obj = spawned.r5;
-    return out;
+    /* Scan the front panels with the stats byte of the owner's side. */
+    u32 stats_byte = call_GetBattleNaviStatsByte_battle_SpawnObjectOnFrontPanel_800FAAC(
+                         owner->Alliance, NAVI_STATS_FRONT_SCAN_BYTE).value;
+    return call_scanFrontPanels_800FAF6(spawn_x, spawn_y, stats_byte, owner_addr);
 }
 
 /* Entry point. The original saves r4, r6 and r7 on entry and restores them on return,
@@ -1891,8 +1878,8 @@ static SpawnFrontPanelResult spawn_object_on_front_panel(u32 arg0, u32 arg1, u32
  * before the typed call. */
 Next battle_SpawnObjectOnFrontPanel_800FAAC(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    SpawnFrontPanelResult res = spawn_object_on_front_panel(R0, R1, R2, R3, R5);
-    R0 = res.ret0, R1 = res.ret1, R2 = res.ret2, R3 = res.ret3, R4 = saved_r4, R5 = res.obj, R6 = saved_r6, R7 = saved_r7;
+    call_scanFrontPanels_800FAF6_result res = spawn_object_on_front_panel(R0, R1, R2, R3, G(BattleObject, R5), R5);
+    R0 = res.first, R1 = res.second, R2 = res.third, R3 = res.fourth, R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9750,7 +9737,7 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 enum { CLEARED_BLOCK_SIZE = 0x10 };
 
 /* Zero the 16-byte block at dest. */
-static void clear_16_byte_block(u32 dest) {
+void clear_16_byte_block(u32 dest) {
     call_ZeroFillByWord(dest, CLEARED_BLOCK_SIZE);
 }
 

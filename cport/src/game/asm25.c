@@ -1042,40 +1042,38 @@ Next clearActiveEventFlag(void) {
 
 /* ── clearScenarioEventFlag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlag_result_clearScenarioEventFlag;
+typedef struct { u32 flag_word, flag_mask; bool carry, overflow; } call_ClearEventFlag_result_clearScenarioEventFlag;
 /* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_clearScenarioEventFlag call_ClearEventFlag_clearScenarioEventFlag(u32 r0) {
-    R0 = r0;
+static inline call_ClearEventFlag_result_clearScenarioEventFlag call_ClearEventFlag_clearScenarioEventFlag(u32 flag_id) {
+    R0 = flag_id;
     GUEST_CALL(ClearEventFlag);
     return (call_ClearEventFlag_result_clearScenarioEventFlag){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 enum {
-    TOOLKIT_GAME_STATE_PTR = 0x3C,  /* toolkit (r10) field: pointer to the game state */
-    GAME_STATE_MAP_GROUP   = 0x04,
-    GAME_STATE_MAP_NUMBER  = 0x05,
-
-    SPECIAL_MAP_GROUP_clearScenarioEventFlag      = 0x85,  /* this group ignores the map number */
-    SPECIAL_MAP_GROUP_SLOT = 3      /* and always uses this table entry */
+    SPECIAL_MAP_GROUP_clearScenarioEventFlag = 0x85,  /* this group ignores the map number */
+    SPECIAL_MAP_GROUP_SLOT = 3                        /* and always uses this table entry */
 };
 
 /* Clear the scenario event flag belonging to the current map.
- * The flag id comes from a halfword table, normally indexed by map number. */
-static void clear_scenario_event_flag(u32 toolkit) {
-    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR);
+ * The flag id comes from a halfword table, normally indexed by map number.
+ * Field names (Toolkit.GameStatePtr, GameState.MapGroup, GameState.MapNumber)
+ * are assumed from bn6f_structs.h; check them against the header. */
+static void clear_scenario_event_flag(void) {
+    GameState *state = eToolkit.GameStatePtr;
     u32 slot;
 
-    if (LD8(game_state + GAME_STATE_MAP_GROUP) == SPECIAL_MAP_GROUP_clearScenarioEventFlag)
+    if (state->MapGroup == SPECIAL_MAP_GROUP_clearScenarioEventFlag)
         slot = SPECIAL_MAP_GROUP_SLOT;
     else
-        slot = LD8(game_state + GAME_STATE_MAP_NUMBER);
+        slot = state->MapNumber;
 
     call_ClearEventFlag_clearScenarioEventFlag(byte_808FCA8[slot]);
 }
 
 /* clearScenarioEventFlag(r10 = toolkit) -> Z set; r1/r3 are left by ClearEventFlag */
 Next clearScenarioEventFlag(void) {
-    clear_scenario_event_flag(R10);
+    clear_scenario_event_flag();
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

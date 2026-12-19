@@ -281,13 +281,12 @@ Next MapScriptCutsceneCmd_jump_if_flag_range_set(void) {
 
 /* ── MapScriptCutsceneCmd_jump_if_flag_clear ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_clear;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_clear call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_flag_clear(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_clear){ R4, R7 };
+u8 read_map_script_byte(u32 base, u32 offset);
+typedef struct { u32 result; u32 base; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_clear;
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_clear call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_flag_clear(u32 offset, u32 base) {
+    u32 result = read_map_script_byte(base, offset);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_clear){ result, base };
 }
 
 typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_clear;
@@ -338,13 +337,13 @@ static CutsceneJumpResult cutscene_jump_if_flag_clear(u32 script_base, u32 curso
     /* Flag operand: a byte indexing the script's flag table,
      * or 0xFF followed by an inline 16-bit flag ID. */
     flag_byte = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_flag_clear(1, cursor);
-    cursor = flag_byte.r7;
-    if (flag_byte.r4 == FLAG_ID_IMMEDIATE) {
+    cursor = flag_byte.base;
+    if (flag_byte.result == FLAG_ID_IMMEDIATE) {
         flag_imm = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_flag_clear(2, cursor);
         flag_id = flag_imm.r4;
         cursor = flag_imm.r7;
     } else {
-        flag_id = LD16(script_base + flag_byte.r4);
+        flag_id = LD16(script_base + flag_byte.result);
     }
 
     flag_state = call_TestEventFlag(flag_id);
@@ -955,15 +954,16 @@ Next MapScriptCmd_jump_if_player_z_not_equal(void) {
 
 /* ── MapScriptCmd_jump_if_map_group_compare_last_map_group ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u8 read_map_script_byte(u32 base, u32 offset);
 typedef struct { u32 result; u32 base; } call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group;
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
-static inline call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group call_ReadMapScriptByte_MapScriptCmd_jump_if_map_group_compare_last_map_group(u32 offset, u32 base) {
-    u32 result = read_map_script_byte(base, offset);
-    return (call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group){ result, base };
+/* register form: generated wrapper: ReadMapScriptByte is called through its guest entry point */
+static inline call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group call_ReadMapScriptByte_MapScriptCmd_jump_if_map_group_compare_last_map_group(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group){ R4, R7 };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group;
+typedef struct { u32 word, offset; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group call_ReadMapScriptWord_MapScriptCmd_jump_if_map_group_compare_last_map_group(u32 r6, u32 r7) {
     R6 = r6;
@@ -972,37 +972,45 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compa
     return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group){ R4, R6 };
 }
 
+enum {
+    COMPARE_MODE_OFFSET = 1,   /* mode byte, after the command byte */
+    JUMP_TARGET_OFFSET = 2,    /* jump target word, after the mode byte */
+    COMMAND_SIZE = 6,          /* command byte, mode byte and target word */
+    COMPARE_JUMP_IF_SAME = 1
+};
+
 /* Map script command: read a compare mode byte and the two map groups.
  * Mode 1 jumps when the current map group equals the last map group.
  * Any other mode jumps when they differ. On a jump, the cursor moves to the
- * word that follows; otherwise it skips past that word (cursor + 6).
+ * word that follows; otherwise it skips past the whole command.
  * Returns the new script cursor. */
-static u32 jump_if_map_group_compare_last_map_group(u32 cursor, Toolkit *toolkit) {
-    call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group modeRead = call_ReadMapScriptByte_MapScriptCmd_jump_if_map_group_compare_last_map_group(1, cursor);
+static u32 jump_if_map_group_compare_last_map_group(u32 cursor) {
+    call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group modeRead = call_ReadMapScriptByte_MapScriptCmd_jump_if_map_group_compare_last_map_group(COMPARE_MODE_OFFSET, cursor);
     u32 compareMode = modeRead.result;
     cursor = modeRead.base;
 
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
-    u32 currentGroup = LD16((uintptr_t)gameState + oGameState_MapGroup);
-    u32 lastGroup = LD16((uintptr_t)gameState + oGameState_LastMapGroup);
+    GameState *gameState = eToolkit.GameStatePtr;
+    /* halfword reads: each covers the map group and the byte after it */
+    u16 currentMap = *(u16 *)&gameState->MapGroup;
+    u16 lastMap = *(u16 *)&gameState->LastMapGroup;
 
-    bool groupsEqual = (currentGroup == lastGroup);
+    bool mapsEqual = (currentMap == lastMap);
     bool shouldJump;
-    if (compareMode == 1)
-        shouldJump = groupsEqual;
+    if (compareMode == COMPARE_JUMP_IF_SAME)
+        shouldJump = mapsEqual;
     else
-        shouldJump = !groupsEqual;
+        shouldJump = !mapsEqual;
 
     if (!shouldJump)
-        return cursor + 6;
+        return cursor + COMMAND_SIZE;
 
-    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group targetRead = call_ReadMapScriptWord_MapScriptCmd_jump_if_map_group_compare_last_map_group(2, cursor);
-    return targetRead.r4;
+    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group target = call_ReadMapScriptWord_MapScriptCmd_jump_if_map_group_compare_last_map_group(JUMP_TARGET_OFFSET, cursor);
+    return target.word;
 }
 
-/* MapScriptCmd_jump_if_map_group_compare_last_map_group(r7 = script cursor, r10 = toolkit) -> r7, nz */
+/* MapScriptCmd_jump_if_map_group_compare_last_map_group(r7 = script cursor) -> r7, nz */
 Next MapScriptCmd_jump_if_map_group_compare_last_map_group(void) {
-    R7 = jump_if_map_group_compare_last_map_group(R7, G(Toolkit, R10));
+    R7 = jump_if_map_group_compare_last_map_group(R7);
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

@@ -1303,7 +1303,7 @@ static inline call_GetBattleNaviStatsSignedByte_result call_GetBattleNaviStatsSi
 
 /* Navi stat (plus its table bonus) for one slot, clamped to 0..9.
  * toolkit is the battle toolkit pointer (r10 on entry). */
-static u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit_addr) {
+u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 bonus = LD32(A_byte_802A148 + (stat_slot << 2));
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
@@ -8459,7 +8459,7 @@ Next battleObject_accumulateFinalDamageUpperBound_802CE10(void) {
 /* Returns 1 if the battle-order slot for this object's side names this object
  * and has a non-zero follow-up field, else 0. Alliance 0 uses the second slot
  * (+0xC). */
-static u32 battle_order_matches(u32 object_addr) {
+u32 battle_order_matches(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 slot = A_dword_203CFB0;
     if (object->Alliance == 0)

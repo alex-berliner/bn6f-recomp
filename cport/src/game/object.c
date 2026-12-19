@@ -209,8 +209,15 @@ Next object_timefreezeBegin(void) {
 }
 
 /* ── object_dimScreen ── */
+/* Constants for the screen-dim phase. */
+enum {
+    SCREEN_DIM_FADE_ID = 0x3C,      /* fade slot id for the dim-to-dark fade */
+    SCREEN_DIM_FADE_MODE = 4,       /* SetScreenFade mode argument for the dim fade */
+    CUR_ACTION_STEP_AFTER_DIM = 4,  /* action step: move to the state after the dim */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5; } call_SetScreenFade_result_object_dimScreen;
+typedef struct { u32 fade_result_a, fade_result_b; } call_SetScreenFade_result_object_dimScreen;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_object_dimScreen call_SetScreenFade_object_dimScreen(u32 r0, u32 r1) {
     R0 = r0;
@@ -219,7 +226,7 @@ static inline call_SetScreenFade_result_object_dimScreen call_SetScreenFade_obje
     return (call_SetScreenFade_result_object_dimScreen){ R2, R5 };
 }
 
-typedef struct { u32 r0, r1, r3; bool c, v; } call_IsScreenFadeActive_result_object_dimScreen;
+typedef struct { u32 active_flag, slot_status_a, slot_status_b; bool carry, overflow; } call_IsScreenFadeActive_result_object_dimScreen;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_object_dimScreen call_IsScreenFadeActive_object_dimScreen(void) {
     GUEST_CALL(IsScreenFadeActive);
@@ -228,28 +235,25 @@ static inline call_IsScreenFadeActive_result_object_dimScreen call_IsScreenFadeA
 
 /* object_dimScreen: advance an object's screen-dim phase.
  * On first entry, start the fade and reset the timer. Each call bumps the timer.
- * When the fade finishes, advance CurAction by 4 and clear the phase counter.
- * Returns obj unchanged (the original leaves r5 alone). */
-static u32 update_dim_screen(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * When the fade finishes, advance the action by one step and clear the phase counter. */
+static void update_dim_screen(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
-        call_SetScreenFade_object_dimScreen(0x3C, 4);
+        call_SetScreenFade_object_dimScreen(SCREEN_DIM_FADE_ID, SCREEN_DIM_FADE_MODE);
         obj->Timer = 0;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    obj->Timer = (u16)((u32)obj->Timer + 1);
+    obj->Timer++;
 
-    if (call_IsScreenFadeActive_object_dimScreen().r0 == 0) {
-        obj->CurAction = (u8)((u32)obj->CurAction + 4);
+    if (call_IsScreenFadeActive_object_dimScreen().active_flag == 0) {
+        obj->CurAction += CUR_ACTION_STEP_AFTER_DIM;
         obj->CurPhaseAndPhaseInitialized = 0;
     }
-    return obj_addr;
 }
 
-/* object_dimScreen(r5 = object) -> r5 */
+/* object_dimScreen(object) */
 Next object_dimScreen(void) {
-    R5 = update_dim_screen(R5);
+    update_dim_screen(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

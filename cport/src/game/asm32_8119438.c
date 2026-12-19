@@ -1049,12 +1049,11 @@ Next renderTextPair(void) {
 
 /* ── battleObject_beastSpAdvanceAndDrawTiles_8119A48 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r2, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleObject_beastSpAdvanceAndDrawTiles_8119A48;
@@ -1116,9 +1115,9 @@ static s32 beast_sp_advance_and_draw(u32 obj) {
 
         /* Every 4th tick: check chatbox mask flag 0x80, play sound if clear. */
         if ((ticks & 3) == 0) {
-            call_chatbox_mask_eFlags2009F38_result mask =
+            bool mask =
                 call_chatbox_mask_eFlags2009F38(0x80);
-            if (mask.z) {
+            if (mask) {
                 call_PlaySoundEffect_battleObject_beastSpAdvanceAndDrawTiles_8119A48(SOUND_UNK_7E, scroll_target);
             }
         }

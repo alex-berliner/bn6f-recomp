@@ -4012,12 +4012,10 @@ Next battleObject_tickListEntryWait_80A6CA4(void) {
 
 /* ── battleObject_copyPositionToStruct ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
-static inline u32 call_battleObject_getFromListPair_80A6E78(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_getFromListPair_80A6E78);
-    return R0;
+u32 battleObject_loadListPairEntry(u32 listBase, u32 pairOffset);
+/* generated wrapper: battleObject_getFromListPair_80A6E78 calls its typed function battleObject_loadListPairEntry directly (C values, no guest registers) */
+static inline u32 call_battleObject_getFromListPair_80A6E78(u32 listBase, u32 pairOffset) {
+    return battleObject_loadListPairEntry(listBase, pairOffset);
 }
 
 typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result;
@@ -4460,7 +4458,7 @@ Next addToWordAt_80A6E70(void) {
 /* ── battleObject_getFromListPair_80A6E78 ── */
 /* Load the 32-bit entry at base + index from a battle object list pair.
  * Returns the loaded word; no flags are set. */
-static u32 battleObject_loadListPairEntry(u32 listBase, u32 pairOffset) {
+u32 battleObject_loadListPairEntry(u32 listBase, u32 pairOffset) {
     return LD32(listBase + pairOffset);
 }
 

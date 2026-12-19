@@ -7027,13 +7027,11 @@ static inline call_PlaySoundEffect_result_ai_stepForwardAttackUpdate call_PlaySo
     return (call_PlaySoundEffect_result_ai_stepForwardAttackUpdate){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 object; } call_battle_setObjectTextId_8015B22_result_ai_stepForwardAttackUpdate;
-/* register form: generated wrapper: battle_setObjectTextId_8015B22 has no typed C interface yet */
-static inline call_battle_setObjectTextId_8015B22_result_ai_stepForwardAttackUpdate call_battle_setObjectTextId_8015B22_ai_stepForwardAttackUpdate(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_setObjectTextId_8015B22);
-    return (call_battle_setObjectTextId_8015B22_result_ai_stepForwardAttackUpdate){ R5 };
+void set_object_text_id(u32 battleObject_addr, u32 textId);
+/* generated wrapper: battle_setObjectTextId_8015B22 calls its typed function set_object_text_id directly (C values, no guest registers) */
+static inline u32 call_battle_setObjectTextId_8015B22_ai_stepForwardAttackUpdate(u32 textId, u32 battleObject_addr) {
+    set_object_text_id(battleObject_addr, textId);
+    return battleObject_addr;
 }
 
 typedef struct { u32 scratch_4; u32 object; u32 scratch_6; u32 vars; u32 scratch_8; u32 scratch_9; u32 scratch_10; u32 scratch_11; u32 scratch_12; } call_dispatchMode_8011268_result_ai_stepForwardAttackUpdate;
@@ -7173,7 +7171,7 @@ static u32 step_forward_attack_update(u32 entry_context, u32 obj, u32 incoming_a
 
         stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_stepForwardAttackUpdate(STAT_STEP_ATTACK, obj);
         if (stat.value >= 1 && stat.value <= 0x18)
-            obj = call_battle_setObjectTextId_8015B22_ai_stepForwardAttackUpdate(stat.value, obj).object;
+            obj = call_battle_setObjectTextId_8015B22_ai_stepForwardAttackUpdate(stat.value, obj);
 
         stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_stepForwardAttackUpdate(STAT_STEP_ATTACK, obj);
         call_dispatchMode_8011268_result_ai_stepForwardAttackUpdate mode =
@@ -13445,10 +13443,10 @@ static inline void call_object_freeCollisionData(u32 r0) {
     GUEST_CALL(object_freeCollisionData);
 }
 
-/* register form: generated wrapper: battle_DecrementAllianceCounterSlot4_800A104 has no typed C interface yet */
-static inline void call_battle_DecrementAllianceCounterSlot4_800A104(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_DecrementAllianceCounterSlot4_800A104);
+void decrement_alliance_counter_slot4(u32 battle_object_addr, u32 toolkit_addr);
+/* generated wrapper: battle_DecrementAllianceCounterSlot4_800A104 calls its typed function decrement_alliance_counter_slot4 directly (C values, no guest registers) */
+static inline void call_battle_DecrementAllianceCounterSlot4_800A104(u32 battle_object_addr) {
+    decrement_alliance_counter_slot4(battle_object_addr, A_eToolkit);
 }
 
 /* register form: generated wrapper: battle_freeAIDataBits_800ED80 has no typed C interface yet */

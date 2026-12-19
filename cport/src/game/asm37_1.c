@@ -3547,7 +3547,7 @@ static inline void call_e_initMinigameEffectSlot2(void) {
     init_minigame_effect_slot2();
 }
 
-typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_clearCybercrowLesson;
+typedef struct { u32 buffer_end, control_word, scratch; } call_ZeroFillByWord_result_clearCybercrowLesson;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result_clearCybercrowLesson call_ZeroFillByWord_clearCybercrowLesson(u32 r0, u32 r1) {
     R0 = r0;
@@ -3556,7 +3556,11 @@ static inline call_ZeroFillByWord_result_clearCybercrowLesson call_ZeroFillByWor
     return (call_ZeroFillByWord_result_clearCybercrowLesson){ R1, R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r4, r6, r7; } call_ow_getEventFlagIds_result_clearCybercrowLesson;
+typedef struct {
+    u32 first_entry_flags;   /* event flag bits for the first entry */
+    u32 second_entry_flags;  /* event flag bits for the second entry */
+    u32 extra_a, extra_b, extra_c;  /* not used by this caller */
+} call_ow_getEventFlagIds_result_clearCybercrowLesson;
 /* register form: generated wrapper: ow_getEventFlagIds has no typed C interface yet */
 static inline call_ow_getEventFlagIds_result_clearCybercrowLesson call_ow_getEventFlagIds_clearCybercrowLesson(u32 r0) {
     R0 = r0;
@@ -3564,7 +3568,7 @@ static inline call_ow_getEventFlagIds_result_clearCybercrowLesson call_ow_getEve
     return (call_ow_getEventFlagIds_result_clearCybercrowLesson){ R0, R1, R4, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; } call_ClearEventFlagRange_result;
+typedef struct { u32 flags_left, flag_cursor, flag_word, count_left, last_flag; } call_ClearEventFlagRange_result;
 /* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
 static inline call_ClearEventFlagRange_result call_ClearEventFlagRange(u32 r0, u32 r2) {
     R0 = r0;
@@ -3573,18 +3577,24 @@ static inline call_ClearEventFlagRange_result call_ClearEventFlagRange(u32 r0, u
     return (call_ClearEventFlagRange_result){ R1, R2, R3, R4, R5 };
 }
 
+/* Sizes for the cybercrow lesson reset. */
+enum {
+    LESSON_BUFFER_BYTES = 0xA0,     /* size of the lesson buffer at byte_2000D20 */
+    LESSON_FLAGS_PER_RANGE = 8,     /* event flags cleared per flag range */
+};
+
 /* Clears the cybercrow lesson flags. Runs the effect-slot init, zero-fills the
- * lesson buffer (byte_2000D20, 0xA0 bytes), then clears the event flag range for
- * each of the two entry flag bitfields returned by ow_getEventFlagIds. */
+ * lesson buffer (byte_2000D20), then clears the event flag range for each of the
+ * two entry flag bitfields returned by ow_getEventFlagIds. */
 static void clear_cybercrow_lesson_flags(void) {
     call_e_initMinigameEffectSlot2();
-    call_ZeroFillByWord_clearCybercrowLesson(A_byte_2000D20, 0xA0);
+    call_ZeroFillByWord_clearCybercrowLesson(A_byte_2000D20, LESSON_BUFFER_BYTES);
 
-    u32 first_flag_bits = call_ow_getEventFlagIds_clearCybercrowLesson(0).r0;
-    call_ClearEventFlagRange(first_flag_bits, 8);
+    u32 first_entry_flags = call_ow_getEventFlagIds_clearCybercrowLesson(0).first_entry_flags;
+    call_ClearEventFlagRange(first_entry_flags, LESSON_FLAGS_PER_RANGE);
 
-    u32 second_flag_bits = call_ow_getEventFlagIds_clearCybercrowLesson(0).r1;
-    call_ClearEventFlagRange(second_flag_bits, 8);
+    u32 second_entry_flags = call_ow_getEventFlagIds_clearCybercrowLesson(0).second_entry_flags;
+    call_ClearEventFlagRange(second_entry_flags, LESSON_FLAGS_PER_RANGE);
 }
 
 /* clearCybercrowLesson: 081431C6-081431F8 THUMB */

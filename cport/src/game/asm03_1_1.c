@@ -260,8 +260,17 @@ Next sub_803A7B8(void) {
 }
 
 /* ── sub_803A7EC ── */
+/* IDs passed to the tutorial and tile-block helpers. Named by their position in
+ * this sequence because their game meaning is not known yet. */
+enum {
+    TUTORIAL_STEP_FIRST = 0x0A,
+    TUTORIAL_STEP_SECOND = 0x0B,
+    TILE_BLOCK_FIRST = 0x26,
+    TILE_BLOCK_SECOND = 0x27,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_sub_803BA64_result_sub_803A7EC;
+typedef struct { u32 state; } call_sub_803BA64_result_sub_803A7EC;
 /* register form: generated wrapper: sub_803BA64 has no typed C interface yet */
 static inline call_sub_803BA64_result_sub_803A7EC call_sub_803BA64_sub_803A7EC(u32 r5) {
     R5 = r5;
@@ -269,7 +278,7 @@ static inline call_sub_803BA64_result_sub_803A7EC call_sub_803BA64_sub_803A7EC(u
     return (call_sub_803BA64_result_sub_803A7EC){ R5 };
 }
 
-typedef struct { u32 r2, r3, r5; } call_sub_803BA74_result_sub_803A7EC;
+typedef struct { u32 markerX, markerY, state; } call_sub_803BA74_result_sub_803A7EC;
 /* register form: generated wrapper: sub_803BA74 has no typed C interface yet */
 static inline call_sub_803BA74_result_sub_803A7EC call_sub_803BA74_sub_803A7EC(u32 r5) {
     R5 = r5;
@@ -277,16 +286,15 @@ static inline call_sub_803BA74_result_sub_803A7EC call_sub_803BA74_sub_803A7EC(u
     return (call_sub_803BA74_result_sub_803A7EC){ R2, R3, R5 };
 }
 
-typedef struct { u32 r1, r5; } call_sub_803BAE2_result_sub_803A7EC;
-/* register form: generated wrapper: sub_803BAE2 has no typed C interface yet */
-static inline call_sub_803BAE2_result_sub_803A7EC call_sub_803BAE2_sub_803A7EC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_803BAE2);
-    return (call_sub_803BAE2_result_sub_803A7EC){ R1, R5 };
+u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr);
+typedef struct { u32 animPhase; u32 state; } call_sub_803BAE2_result_sub_803A7EC;
+/* generated wrapper: sub_803BAE2 calls its typed function sub_803BAE2_logic directly (C values, no guest registers) */
+static inline call_sub_803BAE2_result_sub_803A7EC call_sub_803BAE2_sub_803A7EC(u32 table_index, u32 obj_addr) {
+    u32 result = sub_803BAE2_logic(table_index, obj_addr);
+    return (call_sub_803BAE2_result_sub_803A7EC){ result, obj_addr };
 }
 
-typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_sub_803B522_result_sub_803A7EC;
+typedef struct { u32 scriptPos, scriptState, scriptA, scriptB, scriptC, scriptD, scriptE; } call_sub_803B522_result_sub_803A7EC;
 /* register form: generated wrapper: sub_803B522 has no typed C interface yet */
 static inline call_sub_803B522_result_sub_803A7EC call_sub_803B522_sub_803A7EC(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -297,7 +305,7 @@ static inline call_sub_803B522_result_sub_803A7EC call_sub_803B522_sub_803A7EC(u
     return (call_sub_803B522_result_sub_803A7EC){ R4, R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; } call_sub_803B674_result_sub_803A7EC;
+typedef struct { u32 tileId, tileRow, tileCol, blockCursor, state; } call_sub_803B674_result_sub_803A7EC;
 /* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
 static inline call_sub_803B674_result_sub_803A7EC call_sub_803B674_sub_803A7EC(u32 r0) {
     R0 = r0;
@@ -305,7 +313,7 @@ static inline call_sub_803B674_result_sub_803A7EC call_sub_803B674_sub_803A7EC(u
     return (call_sub_803B674_result_sub_803A7EC){ R1, R2, R3, R4, R5 };
 }
 
-typedef struct { u32 r5; } call_sub_803A8B4_result_sub_803A7EC;
+typedef struct { u32 state; } call_sub_803A8B4_result_sub_803A7EC;
 /* register form: generated wrapper: battleObject_stepAndDrawTileBlockAtRow_803A8B4 has no typed C interface yet */
 static inline call_sub_803A8B4_result_sub_803A7EC call_sub_803A8B4_sub_803A7EC(u32 r0, u32 r5) {
     R0 = r0;
@@ -321,55 +329,59 @@ static inline void call_sub_803A8E2_sub_803A7EC(u32 r5) {
 }
 
 /* sub_803A7EC: 0803A7EC-0803A820 THUMB, bn6f asm03_1_1.s:3890.
- * Calls a fixed sequence of setup routines. r10 is passed implicitly
- * through the wrappers that use it, and its final value comes back from
- * the second sub_803B522 call. */
+ * Calls a fixed sequence of setup routines. The toolkit is passed implicitly
+ * through the wrappers that use it, and the final script values come back
+ * from the second tutorial-script call. */
 typedef struct {
-    u32 r5, r8, r9, r10, r11, r12;
+    u32 state, scriptA, scriptB, scriptC, scriptD, scriptE;
 } sub_803A7EC_result;
 
-static sub_803A7EC_result run_sub_803A7EC(u32 r5) {
-    call_sub_803BA74_result_sub_803A7EC sp;
-    call_sub_803BAE2_result_sub_803A7EC ae;
-    call_sub_803B674_result_sub_803A7EC f1, f2;
-    call_sub_803B522_result_sub_803A7EC g2;
+static sub_803A7EC_result run_sub_803A7EC(u32 state) {
+    call_sub_803BA74_result_sub_803A7EC endMarkers;
+    call_sub_803BAE2_result_sub_803A7EC animStep;
+    call_sub_803B674_result_sub_803A7EC firstBlock, secondBlock;
+    call_sub_803B522_result_sub_803A7EC tutorialResult;
     sub_803A7EC_result out;
 
-    r5 = call_sub_803BA64_sub_803A7EC(r5).r5;
+    state = call_sub_803BA64_sub_803A7EC(state).state;
 
-    sp = call_sub_803BA74_sub_803A7EC(r5);      /* also yields r2/r3 for the next call */
-    r5 = sp.r5;
+    endMarkers = call_sub_803BA74_sub_803A7EC(state);   /* also yields the marker position for the next call */
+    state = endMarkers.state;
 
-    ae = call_sub_803BAE2_sub_803A7EC(1, r5);   /* yields r1 for the next call */
-    r5 = ae.r5;
+    animStep = call_sub_803BAE2_sub_803A7EC(1, state);  /* yields the anim phase for the next call */
+    state = animStep.state;
 
-    call_sub_803B522_sub_803A7EC(0x0A, ae.r1, sp.r2, sp.r3);
+    call_sub_803B522_sub_803A7EC(TUTORIAL_STEP_FIRST, animStep.animPhase,
+                                 endMarkers.markerX, endMarkers.markerY);
 
-    f1 = call_sub_803B674_sub_803A7EC(0x26);
-    g2 = call_sub_803B522_sub_803A7EC(0x0B, f1.r1, f1.r2, f1.r3);
+    firstBlock = call_sub_803B674_sub_803A7EC(TILE_BLOCK_FIRST);
+    tutorialResult = call_sub_803B522_sub_803A7EC(TUTORIAL_STEP_SECOND,
+                                                  firstBlock.tileId,
+                                                  firstBlock.tileRow,
+                                                  firstBlock.tileCol);
 
-    f2 = call_sub_803B674_sub_803A7EC(0x27);
-    r5 = call_sub_803A8B4_sub_803A7EC(0, f2.r5).r5;
-    call_sub_803A8E2_sub_803A7EC(r5);
+    secondBlock = call_sub_803B674_sub_803A7EC(TILE_BLOCK_SECOND);
+    state = call_sub_803A8B4_sub_803A7EC(0, secondBlock.state).state;
+    call_sub_803A8E2_sub_803A7EC(state);
 
-    out.r5 = r5;
-    out.r8 = g2.r8;
-    out.r9 = g2.r9;
-    out.r10 = g2.r10;
-    out.r11 = g2.r11;
-    out.r12 = g2.r12;
+    out.state = state;
+    out.scriptA = tutorialResult.scriptA;
+    out.scriptB = tutorialResult.scriptB;
+    out.scriptC = tutorialResult.scriptC;
+    out.scriptD = tutorialResult.scriptD;
+    out.scriptE = tutorialResult.scriptE;
     return out;
 }
 
-/* Thin adapter: r5 in, r5/r8-r12 out. */
+/* Thin adapter: state in, state and script values out. */
 Next sub_803A7EC(void) {
     sub_803A7EC_result res = run_sub_803A7EC(R5);
-    R5 = res.r5;
-    R8 = res.r8;
-    R9 = res.r9;
-    R10 = res.r10;
-    R11 = res.r11;
-    R12 = res.r12;
+    R5 = res.state;
+    R8 = res.scriptA;
+    R9 = res.scriptB;
+    R10 = res.scriptC;
+    R11 = res.scriptD;
+    R12 = res.scriptE;
     RETURN_TO_CALLER();
 }
 
@@ -1685,7 +1697,7 @@ Next chatbox_copyScriptExpandEndMarkers(void) {
  * outputs: result (record address, sub index, or 0x3F), object pointer unchanged
  */
 
-static u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr) {
+u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     /* Table of 2-byte {base_offset, sub_index} pairs in RAM. */
     u32 entry = A_dword_803BB28 + (table_index << 1);

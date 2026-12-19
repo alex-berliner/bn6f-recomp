@@ -4128,13 +4128,10 @@ Next menu_showDialogOnUnselect_8047A80(void) {
 
 /* ── battleMenu_showChipInfo ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3, r4, r5, r7; } call_sub_8047CDC_result;
-/* register form: generated wrapper: menu_scaleValueUnlessModeOne_8047CDC has no typed C interface yet */
-static inline call_sub_8047CDC_result call_sub_8047CDC(u32 r1, u32 r5) {
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(menu_scaleValueUnlessModeOne_8047CDC);
-    return (call_sub_8047CDC_result){ R0, R1, R3, R4, R5, R7 };
+u32 scale_value_unless_state1(u32 value, u32 object);
+/* generated wrapper: menu_scaleValueUnlessModeOne_8047CDC calls its typed function scale_value_unless_state1 directly (C values, no guest registers) */
+static inline u32 call_sub_8047CDC(u32 value, u32 object) {
+    return scale_value_unless_state1(value, object);
 }
 
 /* register form: generated wrapper: chatbox_setTextParams_8045EFC has no typed C interface yet */
@@ -4231,7 +4228,7 @@ static void show_chip_info_battleMenu_showChipInfo(u32 menu) {
     if (LD8(entry + oChipEntry_Type) == 3)
         chip_id += 0x90;
 
-    u32 text_value = call_sub_8047CDC(LD16(entry + oChipEntry_TextParam2), menu).r1;
+    u32 text_value = call_sub_8047CDC(LD16(entry + oChipEntry_TextParam2), menu);
     call_chatbox_setTextParams_8045EFC(chip_id, LD8(entry + oChipEntry_TextParam1),
                                        text_value, text_value);
 
@@ -4568,7 +4565,7 @@ Next menu_clampListScrollAfterCountChange_8047CB6(void) {
 /* ── menu_scaleValueUnlessModeOne_8047CDC ── */
 /* Multiply value by 100 unless the state word behind object+0x1C is 1.
  * Returns value unchanged in that case. */
-static u32 scale_value_unless_state1(u32 value, u32 object) {
+u32 scale_value_unless_state1(u32 value, u32 object) {
     u32 state_ptr = LD32(object + 0x1C);
     u32 state = LD32(state_ptr);
     if (state == 1)

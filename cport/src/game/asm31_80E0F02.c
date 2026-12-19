@@ -8794,10 +8794,10 @@ Next t4_0x30_80E3B70(void) {
 
 /* ── battleObject_initFromRelatedObject_init_80E3B94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battleObject_initFromRelatedObject_init_80E3B94(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject_addr);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battleObject_initFromRelatedObject_init_80E3B94(u32 battleObject_addr) {
+    set_coordinates_from_panels(battleObject_addr);
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_battleObject_initFromRelatedObject_init_80E3B94;
@@ -9751,7 +9751,7 @@ Next battle_spawnLinkedObject31(void) {
 
 /* Switch the object to its destroy state. Returns the state written, which the
  * original leaves in r1. */
-static u32 set_object_destroy_state(u32 object) {
+u32 set_object_destroy_state(u32 object) {
     u32 state = OBJECT_STATE_DESTROY;
 
     ST32(object + OBJECT_STATE_WORD, state);
@@ -31019,12 +31019,11 @@ static inline call_sprite_getFrameParameters_result_ai_attackStepOntoPanel call_
     return (call_sprite_getFrameParameters_result_ai_attackStepOntoPanel){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7; } call_battleObject_refreshSpriteAndArm_800F2C6_result;
-/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
-static inline call_battleObject_refreshSpriteAndArm_800F2C6_result call_battleObject_refreshSpriteAndArm_800F2C6(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
-    return (call_battleObject_refreshSpriteAndArm_800F2C6_result){ R1, R4, R5, R6, R7 };
+void refresh_sprite_and_arm(u32 object);
+/* generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 calls its typed function refresh_sprite_and_arm directly (C values, no guest registers) */
+static inline u32 call_battleObject_refreshSpriteAndArm_800F2C6(u32 object) {
+    refresh_sprite_and_arm(object);
+    return object;
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_battleRefreshTrackedObjectArmPos_801DBD4_result;
@@ -31137,10 +31136,10 @@ static AttackStepResult_ai_attackStepOntoPanel ai_attack_step_onto_panel(u32 obj
     if (LD32(attackVars_addr + oAIAttackVars_AiAttackParam) == 1) {
         u8 facing = object->DirectionFlip;
         object->DirectionFlip = (u8)(facing ^ 1);
-        call_battleObject_refreshSpriteAndArm_800F2C6_result refreshed =
+        u32 refreshed =
             call_battleObject_refreshSpriteAndArm_800F2C6(object_addr);
         call_battleRefreshTrackedObjectArmPos_801DBD4_result arm =
-            call_battleRefreshTrackedObjectArmPos_801DBD4(refreshed.r5);
+            call_battleRefreshTrackedObjectArmPos_801DBD4(refreshed);
         current = arm.r5;
         currentAttackVars = arm.r7;
     }

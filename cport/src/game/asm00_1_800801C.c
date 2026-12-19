@@ -2673,8 +2673,20 @@ Next battle_initFadeToBattleResult_80094DA(void) {
 }
 
 /* ── battle_tutFullSynchroTextStep ── */
+/* Constants used by this part. */
+enum {
+    CHATBOX_BUSY_BIT_battle_tutFullSynchroTextStep = 0x80,                   /* chatbox flag: set while the chatbox is still busy */
+    BATTLE_EFFECT_FULL_SYNCHRO = 0x2,          /* battle-effects bit: set when Full Synchro was achieved */
+    TUTORIAL_SCRIPT_FULL_SYNCHRO = 10,         /* text script index: battle tutorial, Full Synchro */
+    BATTLE_INDEX_FULL_SYNCHRO_ACHIEVED = 0x10, /* battle state index: Full Synchro achieved */
+    BATTLE_INDEX_FULL_SYNCHRO_MISSED = 0x14,   /* battle state index: Full Synchro not achieved */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_battle_tutFullSynchroTextStep;
+typedef struct {
+    u32 scriptOut1, scriptOut2, scriptOut3, scriptOut4, scriptOut5, scriptOut6, scriptOut7;
+    bool c, v;
+} call_chatbox_runScript_result_battle_tutFullSynchroTextStep;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
 static inline call_chatbox_runScript_result_battle_tutFullSynchroTextStep call_chatbox_runScript_battle_tutFullSynchroTextStep(u32 r0, u32 r1) {
     R0 = r0;
@@ -2683,7 +2695,10 @@ static inline call_chatbox_runScript_result_battle_tutFullSynchroTextStep call_c
     return (call_chatbox_runScript_result_battle_tutFullSynchroTextStep){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep;
+typedef struct {
+    u32 maskedFlags, maskScratch;
+    bool z, n;
+} call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep call_chatbox_mask_eFlags2009F38_battle_tutFullSynchroTextStep(u32 r0) {
     R0 = r0;
@@ -2699,51 +2714,55 @@ static inline u32 call_GetBattleEffects_battle_tutFullSynchroTextStep(void) {
 
 /* battle_tutFullSynchroTextStep: 0800951E-08009552 THUMB, bn6f asm00_1.s:14236 */
 
-/* Results that differ between paths. r2/r3 are passed in so that the
- * early-return path can hand back their entry values unchanged. */
+/* Results that differ between paths. scratchWord is passed in so that the
+ * early-return path hands back its entry value unchanged. */
 typedef struct {
-    u32 r2;
-    u32 r3;
+    u32 phaseIndex;
+    u32 scratchWord;
 } TutFullSynchroRegs;
 
 /* First visit (SubPhaseInitFlag == 0): show the full-synchro tutorial text and
- * mark the sub-phase as started (4). Later visits: once the chatbox is free,
+ * mark the sub-phase as started. Later visits: once the chatbox is free,
  * pick the next battle index from the battle effects and reset the phase. */
-static TutFullSynchroRegs tutFullSynchroTextStep_impl(u32 battleState_addr, u32 entryR2, u32 entryR3) {
-    BattleState *battleState = G(BattleState, battleState_addr);
+static TutFullSynchroRegs tutFullSynchroTextStep_impl(BattleState *battleState, u32 entryPhaseIndex, u32 entryScratch) {
     TutFullSynchroRegs out;
-    out.r2 = entryR2;
-    out.r3 = entryR3;
+    out.phaseIndex = entryPhaseIndex;
+    out.scratchWord = entryScratch;
 
     u8 subPhaseInit = battleState->SubPhaseInitFlag;
 
     if (subPhaseInit == 0) {
         call_chatbox_runScript_result_battle_tutFullSynchroTextStep run =
-            call_chatbox_runScript_battle_tutFullSynchroTextStep(A_TextScriptBattleTutFullSynchro, 10);
+            call_chatbox_runScript_battle_tutFullSynchroTextStep(
+                A_TextScriptBattleTutFullSynchro,
+                TUTORIAL_SCRIPT_FULL_SYNCHRO);
         battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
-        /* The script call leaves r2/r3 set; they pass through on this path. */
-        out.r2 = run.r2;
-        out.r3 = run.r3;
+        /* The script call leaves its output words set; they are handed back unchanged. */
+        out.phaseIndex = run.scriptOut2;
+        out.scratchWord = run.scriptOut3;
         return out;
     }
 
-    call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep mask = call_chatbox_mask_eFlags2009F38_battle_tutFullSynchroTextStep(0x80);
+    call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep mask =
+        call_chatbox_mask_eFlags2009F38_battle_tutFullSynchroTextStep(CHATBOX_BUSY_BIT_battle_tutFullSynchroTextStep);
     if (!mask.z)
         return out;   /* chatbox still busy: leave everything as it was */
 
     u32 effects = call_GetBattleEffects_battle_tutFullSynchroTextStep();
-    u8 phaseIndex = (effects & 2) ? 0x10 : 0x14;
-    battleState->Index_01 = phaseIndex;
+    u8 nextIndex = (effects & BATTLE_EFFECT_FULL_SYNCHRO)
+        ? BATTLE_INDEX_FULL_SYNCHRO_ACHIEVED
+        : BATTLE_INDEX_FULL_SYNCHRO_MISSED;
+    battleState->Index_01 = nextIndex;
     battleState->StatePhaseAndInitFlag = 0;
-    out.r2 = phaseIndex;
+    out.phaseIndex = nextIndex;
     return out;
 }
 
-/* battle_tutFullSynchroTextStep(r5 = battle state, lr = return) -> r2, r3 */
+/* Adapter: battle state pointer in, phase index and scratch word out. */
 Next battle_tutFullSynchroTextStep(void) {
-    TutFullSynchroRegs out = tutFullSynchroTextStep_impl(R5, R2, R3);
-    R2 = out.r2;
-    R3 = out.r3;
+    TutFullSynchroRegs out = tutFullSynchroTextStep_impl(G(BattleState, R5), R2, R3);
+    R2 = out.phaseIndex;
+    R3 = out.scratchWord;
     RETURN_TO_CALLER();
 }
 
@@ -2855,8 +2874,17 @@ Next battle_dadCybeastTutStep_8009552(void) {
 }
 
 /* ── battle_playShukoTutorialThenAdvance_8009594 ── */
+/* Local constants for this tutorial step. */
+enum {
+    SHUKO_TUTORIAL_SCRIPT_MODE = 3,      /* chatbox mode argument for the Shuko cross tutorial */
+    CHATBOX_BUSY_BIT = 0x80,             /* chatbox event flag: set while text is on screen */
+    BATTLE_EFFECT_BIT_1 = 2,             /* battle effects bit 1 */
+    STATE_IF_EFFECT_BIT1_SET = 0x10,     /* next battle state when effect bit 1 is set */
+    STATE_IF_EFFECT_BIT1_CLEAR = 0x14,   /* next battle state when effect bit 1 is clear */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_sub_8009594;
+typedef struct { u32 script_entry, keep_value, tile_base, tile_count, font_base, font_count, transfer_count; bool carry, overflow; } call_chatbox_runScript_result_sub_8009594;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
 static inline call_chatbox_runScript_result_sub_8009594 call_chatbox_runScript_sub_8009594(u32 r0, u32 r1) {
     R0 = r0;
@@ -2865,12 +2893,11 @@ static inline call_chatbox_runScript_result_sub_8009594 call_chatbox_runScript_s
     return (call_chatbox_runScript_result_sub_8009594){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8009594;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_8009594 call_chatbox_mask_eFlags2009F38_sub_8009594(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_8009594){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_8009594(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
@@ -2879,34 +2906,34 @@ static inline u32 call_GetBattleEffects_sub_8009594(void) {
     return R0;
 }
 
-/* battle_playShukoTutorialThenAdvance_8009594: battle sub-phase init. r5 = battle state pointer, r2 = value to keep on early exit.
- * First call: play the Shuko cross tutorial text once and mark the flag as done (4).
+/* Battle sub-phase init. battle = the battle state, kept_value = value to return on early exit.
+ * First call: play the Shuko cross tutorial text once and mark the sub-phase as done.
  * Later calls: wait until the chatbox is free, then choose the next state index from the
- * battle effects (0x10, or 0x14 if effect bit 1 is clear) and reset the phase/init halfword.
- * Returns the value r2 holds on exit. */
-static u32 battle_sub_phase_init(u32 battle_addr, u32 r2_entry) {
-    BattleState *battle = G(BattleState, battle_addr);
+ * battle effects and reset the phase/init halfword.
+ * Returns the value to keep on exit. */
+static u32 battle_sub_phase_init(BattleState *battle, u32 kept_value) {
     if (battle->SubPhaseInitFlag == 0) {
         call_chatbox_runScript_result_sub_8009594 script =
-            call_chatbox_runScript_sub_8009594(A_TextScriptShukoCrossTut, 3);
+            call_chatbox_runScript_sub_8009594(A_TextScriptShukoCrossTut, SHUKO_TUTORIAL_SCRIPT_MODE);
         battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
-        return script.r2;
+        return script.keep_value;
     }
 
-    /* Chatbox still busy: leave the state alone and return r2 unchanged. */
-    call_chatbox_mask_eFlags2009F38_result_sub_8009594 chat = call_chatbox_mask_eFlags2009F38_sub_8009594(0x80);
-    if (!chat.z)
-        return r2_entry;
+    /* Chatbox still busy: leave the state alone and return the kept value unchanged. */
+    bool chat =
+        call_chatbox_mask_eFlags2009F38_sub_8009594(CHATBOX_BUSY_BIT);
+    if (!chat)
+        return kept_value;
 
     u32 effects = call_GetBattleEffects_sub_8009594();
-    u32 next_index = (effects & 2) ? 0x10 : 0x14;
+    u32 next_index = (effects & BATTLE_EFFECT_BIT_1) ? STATE_IF_EFFECT_BIT1_SET : STATE_IF_EFFECT_BIT1_CLEAR;
     battle->Index_01 = next_index;
     battle->StatePhaseAndInitFlag = 0;
     return next_index;
 }
 
 Next battle_playShukoTutorialThenAdvance_8009594(void) {
-    R2 = battle_sub_phase_init(R5, R2);
+    R2 = battle_sub_phase_init(G(BattleState, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -4946,7 +4973,7 @@ Next input_recordStateChangeForEntry_800A0D6(void) {
 /* Decrement the slot-4 alliance counter in the battle state, unless the
  * object's AI data disables counter decrement. Matches the original's
  * byte-wide store, so a count of 0 wraps to 0xFF. */
-static void decrement_alliance_counter_slot4(u32 battle_object_addr, u32 toolkit_addr) {
+void decrement_alliance_counter_slot4(u32 battle_object_addr, u32 toolkit_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
