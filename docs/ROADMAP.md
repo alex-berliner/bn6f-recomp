@@ -112,9 +112,25 @@ The kinds of contract work:
   finds what callers read from the assembly; it agrees with the lifted contracts or is more careful, so dropping
   outputs (`unwrap.py --real-outputs`) is off until farm.py's test can leave those registers free.
 - **4d. Jump tables (not built).** A dispatcher loads a handler from a table and calls it with registers. Every
-  handler in the table needs one typed signature first (stage 1 for each). Then the table becomes a typed array
-  of function pointers and the dispatcher calls `table[i](obj)`. Handlers need a model; the table and the
-  dispatcher are mechanical.
+  handler in the table needs a typed function first (stage 1 for each; a model for the lifted-only ones). The
+  rest is mechanical, per table:
+  - **Find:** `tools/data_types.py` declares 918 jump tables (`cport/include/bn6f_data.h`, each checked to hold
+    only code addresses); pair each with the dispatchers that index it.
+  - **Form, picked by a rule** (sizes: `grep -o "jump table, [0-9]* entries" cport/include/bn6f_data.h`; on
+    2026-12-18: 204 tables of 1 to 2 entries, 652 of 3 to 8, 53 of 9 to 32, 9 of 33 or more):
+    - 8 entries or fewer (856 tables): a `switch` on the index. Each case calls its handler with that handler's
+      own signature, so handlers need not agree.
+    - More, and the handlers agree on their inputs: one `typedef` with the union of the inputs (a handler ignores
+      a parameter it does not use) and a `const` array of function pointers; the dispatcher calls `table[i](...)`.
+    - More, and they do not: a context struct passed by pointer (the object, the vars, the arguments), or
+      generated per-entry shims with one signature that call each handler with its own arguments.
+  - **Outputs:** the dispatcher returns only what its callers read (`tools/contract_outputs.py`); in a switch each
+    case takes what its handler returns, and a handler that returns nothing gives a fixed default.
+  - **Checks:** the case order or array order is generated from the ROM words and compared with them; the ROM
+    table stays for lifted code (4e retires the adapters later); the route suite checks each batch.
+  - **Hard cases:** a table is all or nothing (one untested handler blocks it); tables that point to tables
+    (`off_80ED758` holds `off_80ED75C`); byte-offset indexes; tables shared by several dispatchers.
+  - **Start:** a pilot on tables whose handlers are all typed and all run by a route (mechanical end to end).
 - **4e. Retire adapters (not built; added 2026-12-18, user).** A typed function keeps its `Next NAME(void)`
   adapter (registers in, typed call, registers out) while anything still reaches it through the guest registers:
   lifted code, a `GUEST_CALL` in a register-form wrapper, a jump-table entry, an address taken in data. For each
@@ -158,3 +174,5 @@ and counted; no model call is spent on them.
   yet); let `--unwrap` finish the 580 parts (about 5 batches); then 4d on the jump tables that block the most
   parts (637 parts call through a code address), which needs approval.
 - 2026-12-18 22:55: stage 4e (retire adapters) added to the plan (user). Not built.
+- 2026-12-18 23:10: stage 4d's form rule added (user): a switch for 8 entries or fewer, else a superset typedef,
+  a context struct or shims.
