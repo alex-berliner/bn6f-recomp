@@ -6,6 +6,13 @@ status: probable
 summary: 'Run-away attempt counter: sub_8026F1A reads it as the index into the off_8027014 threshold row and increments
   it per attempt (word +8 of the block at 0x020349A0, zeroed at battle start by sub_8026840).'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as the u32 scalar (2 32-bit accesses in 1 places of the typed C: asm03_0.c:2141 LD32(A_dword_20349A8);
+    asm03_0.c:2142 ST32(A_dword_20349A8, index + 1)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show dword_20349A8
+  result: scalar
 - method: assembly-reading
   date: '2026-10-13'
   detail: Read/increment in sub_8026F1A; the battle-start zero-fill in sub_8026840.

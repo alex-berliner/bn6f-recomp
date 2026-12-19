@@ -6,6 +6,13 @@ status: probable
 summary: 'Run-away threshold rows for sub_8026F1A: { 4, 8, 15 }, { 8, 12, 15 }, { 12, 14, 15 }; the row is picked
   by how the battle''s busting level compares to the escape stat, the byte index is the attempt counter dword_20349A8.'
 evidence:
+- method: data-inspection
+  date: '2026-12-18'
+  detail: 'Typed as a u32 array (const, 1 32-bit accesses in 1 places of the typed C: asm03_0.c:2140 LD32(A_off_8027014
+    + table_offset)). reads do not feed a call: plain u32 table. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
+  reproduce: python3 tools/data_types.py show off_8027014
+  result: 'array, 3 entries; reads do not feed a call: plain u32 table'
 - method: assembly-reading
   date: '2026-10-13'
   detail: Table and its use in sub_8026F1A read directly.

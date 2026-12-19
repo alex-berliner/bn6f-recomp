@@ -382,6 +382,24 @@ _Static_assert(sizeof(Rec_byte_8116BEC) == 2, "Rec_byte_8116BEC");
 _Static_assert(offsetof(Rec_byte_8116BEC, unk_00) == 0x0, "Rec_byte_8116BEC.unk_00");
 _Static_assert(offsetof(Rec_byte_8116BEC, unk_00_u8) == 0x0, "Rec_byte_8116BEC.unk_00_u8");
 
+/* 0x0811F158 byte_811F158: one record, 32 bytes; field names are offsets, not meanings (python3 tools/data_types.py show byte_811F158) */
+typedef struct Rec_byte_811F158 {
+    u8 pad_00[24];   /* 0x00 */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_byte_811F158;
+_Static_assert(sizeof(Rec_byte_811F158) == 32, "Rec_byte_811F158");
+_Static_assert(offsetof(Rec_byte_811F158, unk_18) == 0x18, "Rec_byte_811F158.unk_18");
+_Static_assert(offsetof(Rec_byte_811F158, unk_1C) == 0x1C, "Rec_byte_811F158.unk_1C");
+
+/* 0x08120BCC byte_8120BCC: one record, 24 bytes; field names are offsets, not meanings (python3 tools/data_types.py show byte_8120BCC) */
+typedef struct Rec_byte_8120BCC {
+    u8 pad_00[20];   /* 0x00 */
+    u32 unk_14;   /* 0x14 */
+} Rec_byte_8120BCC;
+_Static_assert(sizeof(Rec_byte_8120BCC) == 24, "Rec_byte_8120BCC");
+_Static_assert(offsetof(Rec_byte_8120BCC, unk_14) == 0x14, "Rec_byte_8120BCC.unk_14");
+
 /* 0x0813F34C reqBBS_textualPointers: one record, 20 bytes; field names are offsets, not meanings (python3 tools/data_types.py show reqBBS_textualPointers) */
 typedef struct Rec_reqBBS_textualPointers {
     u8 pad_00[16];   /* 0x00 */
