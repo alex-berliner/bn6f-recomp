@@ -74,7 +74,7 @@ Each pass rewrites what it can prove, with no model:
 - **Work:** `claude_convert.py --idiomatic`, with the places to fix listed in the prompt.
 - **Exit:** `rewritten()` is true.
 
-### Stage 4. Contracts, callee first (4a and 4b running, 4c partly built, 4d not built)
+### Stage 4. Contracts, callee first (4a and 4b running, 4c partly built, 4d and 4e not built)
 
 A part reaches level 3 only when every callee has a C-shaped interface. The work goes bottom-up: fix the callee,
 then its callers change mechanically. Order: the callees that unblock the most callers first
@@ -115,7 +115,15 @@ The kinds of contract work:
   handler in the table needs one typed signature first (stage 1 for each). Then the table becomes a typed array
   of function pointers and the dispatcher calls `table[i](obj)`. Handlers need a model; the table and the
   dispatcher are mechanical.
-- **Exit:** `untyped_callees()` and `guest_state()` are empty, so `idiomatic()` is true. Level 3.
+- **4e. Retire adapters (not built; added 2026-12-18, user).** A typed function keeps its `Next NAME(void)`
+  adapter (registers in, typed call, registers out) while anything still reaches it through the guest registers:
+  lifted code, a `GUEST_CALL` in a register-form wrapper, a jump-table entry, an address taken in data. For each
+  adapter, count those register callers and list them. When the count is 0, delete the adapter mechanically, with
+  the route suite as the check. The per-adapter list shows which callers to convert next to retire it. No model.
+  Until then the north star does not count an adapter against its part, so this step is what removes the
+  register layer from the finished port.
+- **Exit:** `untyped_callees()` and `guest_state()` are empty, so `idiomatic()` is true. Level 3. The port is
+  free of register contracts for a function once 4e has retired its adapter.
 
 ### Stage 5. Permanent exceptions
 
@@ -149,3 +157,4 @@ and counted; no model call is spent on them.
 - Next, in order: the stage 3 exported-signature skip (approved with "do recommendation", 2026-12-18, not built
   yet); let `--unwrap` finish the 580 parts (about 5 batches); then 4d on the jump tables that block the most
   parts (637 parts call through a code address), which needs approval.
+- 2026-12-18 22:55: stage 4e (retire adapters) added to the plan (user). Not built.
