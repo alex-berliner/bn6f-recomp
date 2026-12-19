@@ -1336,8 +1336,7 @@ static inline call_ai_freeBattleObjectExtraSlots_result_ai_updateBehavior call_a
 
 enum {
     NO_FINISH_ANIM = 0xFF,          /* no attack-finish state was entered */
-    SCRIPT_ANIM_END_NEXT_ANIM = 8   /* byte offset of battle_animEndSelectNextAnim in the script table */
-};
+    };
 
 /* Run one of the AI script handlers through its code address. */
 static void run_ai_script_ai_updateBehavior(u32 scriptId, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
@@ -1365,7 +1364,7 @@ static void update_ai_behavior(u32 r4, u32 object, u32 aiState, u32 r7) {
         /* Play the finishing animation, then wait for it to end. */
         G(BattleObject, object)->CurAnim = finish.r0;
         call_ai_freeBattleObjectExtraSlots_result_ai_updateBehavior freed = call_ai_freeBattleObjectExtraSlots_ai_updateBehavior(object);
-        ST8(freed.r6 + oAIState_ScriptId, SCRIPT_ANIM_END_NEXT_ANIM);
+        ST8(freed.r6 + oAIState_ScriptId, AI_SCRIPT_ATTACK);
         return;
     }
 
