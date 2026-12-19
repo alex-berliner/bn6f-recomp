@@ -821,7 +821,7 @@ static void reset_charge_and_state(u32 aiData_addr) {
     aiData->PwrAtkState = 0;
 }
 
-static void update_power_attack_charge(u32 battleObject_addr) {
+void update_power_attack_charge(u32 battleObject_addr) {
     BattleObject *battleObject = G(BattleObject, battleObject_addr);
     u32 aiData = battleObject->AIDataPtr;
 
@@ -6245,13 +6245,10 @@ static inline call_battle_ai_getActorInfo_801595E_result call_battle_ai_getActor
     return (call_battle_ai_getActorInfo_801595E_result){ R0, R3 };
 }
 
-typedef struct { u32 r2; } call_cameraSetShake_result;
-/* register form: generated wrapper: cameraSetShake has no typed C interface yet */
-static inline call_cameraSetShake_result call_cameraSetShake(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(cameraSetShake);
-    return (call_cameraSetShake_result){ R2 };
+u32 camera_set_shake(u32 shake_index, u32 shake_frames);
+/* generated wrapper: cameraSetShake calls its typed function camera_set_shake directly (C values, no guest registers) */
+static inline void call_cameraSetShake(u32 shake_index, u32 shake_frames) {
+    camera_set_shake(shake_index, shake_frames);
 }
 
 /* battle_aiAttackFireStep_8014D70 -- AI attack-step handler for one battle actor.
@@ -11805,11 +11802,10 @@ static inline call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_80
     return (call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1; } call_battle_bumpTimerAndReloadSubcount_800AE44_result;
-/* register form: generated wrapper: battle_bumpTimerAndReloadSubcount_800AE44 has no typed C interface yet */
-static inline call_battle_bumpTimerAndReloadSubcount_800AE44_result call_battle_bumpTimerAndReloadSubcount_800AE44(void) {
-    GUEST_CALL(battle_bumpTimerAndReloadSubcount_800AE44);
-    return (call_battle_bumpTimerAndReloadSubcount_800AE44_result){ R1 };
+u32 bump_message_delay_and_reload_timer(u32 toolkit_addr);
+/* generated wrapper: battle_bumpTimerAndReloadSubcount_800AE44 calls its typed function bump_message_delay_and_reload_timer directly (C values, no guest registers) */
+static inline u32 call_battle_bumpTimerAndReloadSubcount_800AE44(void) {
+    return bump_message_delay_and_reload_timer(A_eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6; } call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E;
@@ -11916,11 +11912,11 @@ static FadeOutResult fade_out_and_despawn(u32 r1_in, u32 r2_in, u32 r3_in,
             return out;
         }
 
-        call_battle_bumpTimerAndReloadSubcount_800AE44_result bump =
+        u32 bump =
             call_battle_bumpTimerAndReloadSubcount_800AE44();
         AIData *aiData = G(AIData, G(BattleObject, actor)->AIDataPtr);
         call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E spawned =
-            call_battle_spawnLinkedObject_80E1A6A_battle_fadeOutAndDespawnSelfActor_801664E(bump.r1, r2_in, r3_in, 0, actor, (u32)(uintptr_t)aiData + 0x74);
+            call_battle_spawnLinkedObject_80E1A6A_battle_fadeOutAndDespawnSelfActor_801664E(bump, r2_in, r3_in, 0, actor, (u32)(uintptr_t)aiData + 0x74);
         out.r1 = spawned.r1;
         actor = spawned.r5;
 

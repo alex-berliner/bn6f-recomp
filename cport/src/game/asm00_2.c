@@ -1924,12 +1924,14 @@ Next battle_snapshotPlayerHP_800FAE0(void) {
  * crosses.  The walk stops at the first panel that either has no panel
  * parameters (i.e. is off the field) or whose type bits include the stop mask
  * for the object's alliance (one mask word per alliance in byte_800FB4C).
- * The count is capped at 5, and together with the column selector in r2 it
- * indexes the per-column result table at battlePanelScanTable_80209CC, whose byte is the
+ * The count is capped at 5, and together with the column it indexes the
+ * per-column result table at battlePanelScanTable_80209CC, whose byte is the
  * function's answer.
  */
 
 #define FRONT_SCAN_MAX_STEPS 5
+/* table entries per column: one for each step count from 0 to the cap */
+#define FRONT_SCAN_COLUMN_STRIDE (FRONT_SCAN_MAX_STEPS + 1)
 
 /* register form: calls object_getFrontDirection outside this file, which has no typed C interface yet */
 static s32 object_front_direction(u32 x, u32 y) {
@@ -1948,17 +1950,16 @@ static u32 object_panel_parameters(u32 x, u32 y) {
 }
 
 typedef struct {
-    u32 table_byte;  /* battlePanelScanTable_80209CC[column * 6 + steps]           -> r0 */
-    u32 index;       /* column * 6 + steps                         -> r1 */
-    u32 index_add_a; /* the two operands of the original's final   */
-    u32 index_add_b; /* ADDS, so the adapter can set nz/c/v from it */
+    u32 table_byte;  /* battlePanelScanTable_80209CC[index] */
+    u32 index;       /* column * FRONT_SCAN_COLUMN_STRIDE + steps */
+    u32 index_add_a; /* the two operands of that sum, so the adapter */
+    u32 index_add_b; /* can set the flags from it */
 } front_scan_result;
 
-static front_scan_result scan_front_panels(u32 x, u32 y, u32 column, u32 object_addr)
+static front_scan_result scan_front_panels(u32 x, u32 y, u32 column, BattleObject *object)
 {
-    BattleObject *object = G(BattleObject, object_addr);
     front_scan_result out;
-    s32 step = object_front_direction(x, y);
+    s32 facing_step = object_front_direction(x, y);
     s32 steps = 0;
 
     for (;;) {
@@ -1967,30 +1968,30 @@ static front_scan_result scan_front_panels(u32 x, u32 y, u32 column, u32 object_
             break; /* walked off the field */
 
         u32 alliance = object->Alliance;
-        u32 stop_mask = LD32(A_byte_800FB4C + alliance * 4);
+        u32 stop_mask = byte_800FB4C[alliance];
         if (panel & stop_mask)
             break; /* a panel type reserved against this alliance blocks the way */
 
         steps++;
-        x += step;
+        x += facing_step;
     }
 
     if (steps > FRONT_SCAN_MAX_STEPS)
         steps = FRONT_SCAN_MAX_STEPS;
 
-    out.index_add_a = column * 6;
+    out.index_add_a = column * FRONT_SCAN_COLUMN_STRIDE;
     out.index_add_b = steps;
     out.index = out.index_add_a + out.index_add_b;
-    out.table_byte = LD8(A_battlePanelScanTable_80209CC + out.index);
+    out.table_byte = battlePanelScanTable_80209CC[out.index];
     return out;
 }
 
 /* scanFrontPanels_800FAF6(r0 = x, r1 = y, r2 = column, r5 = object) -> r0, r1, r2, nz/c/v */
 Next scanFrontPanels_800FAF6(void) {
-    front_scan_result out = scan_front_panels(R0, R1, R2, R5);
+    front_scan_result out = scan_front_panels(R0, R1, R2, G(BattleObject, R5));
     R0 = out.table_byte;
     R1 = out.index;
-    R2 = 6; /* the original's "mov r2, #6" mul operand is still live at return */
+    R2 = FRONT_SCAN_COLUMN_STRIDE; /* the original's "mov r2, #6" mul operand is still live at return */
     SET_FLAGS_ADD(out.index_add_a, out.index_add_b);
     RETURN_TO_CALLER();
 }
@@ -9233,7 +9234,7 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamag
 #define BEAST_EMOTION_STATE_FLAT 5
 #define BEAST_FLAT_DAMAGE_CAP 1
 
-static u32 compute_beast_damage_cap(u32 battle_object_addr) {
+u32 compute_beast_damage_cap(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     /* Both stat reads happen before the table lookup, in the original's order. */
     u32 navi_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(

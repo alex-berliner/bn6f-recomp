@@ -2565,12 +2565,11 @@ Next submenu_checkFlagAndAdvanceState_813375C(void) {
 
 /* ── battle_beastOutMenuStateUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { bool z, n; } call_submenu_isOpen_81355D8_result_battle_beastOutMenuStateUpdate;
@@ -2639,7 +2638,7 @@ static inline call_object_resolveTableEntryWrapper_8134548_result_battle_beastOu
 #define BEAST_OUT_STORED   0xD
 
 static void beast_out_menu_update(u32 r4, u32 r5) {
-    if (call_chatbox_mask_eFlags2009F38(BEAST_OUT_MENU_FLAG).z) {
+    if (call_chatbox_mask_eFlags2009F38(BEAST_OUT_MENU_FLAG)) {
         if (call_submenu_isOpen_81355D8_battle_beastOutMenuStateUpdate().z) {
             /* Menu closed: mark it done and copy the stored value across. */
             ST8(r5 + BEAST_OUT_STATE_2, BEAST_OUT_DONE_STATE);
@@ -6069,13 +6068,10 @@ Next battle_alignRowCheck_81348DC(void) {
 
 /* ── battle_aiCheckPanelRangeAndDoAttack_8134930 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_battleObject_setFlags6Bit_81171F4_result;
-/* register form: generated wrapper: battleObject_setFlags6Bit_81171F4 has no typed C interface yet */
-static inline call_battleObject_setFlags6Bit_81171F4_result call_battleObject_setFlags6Bit_81171F4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_setFlags6Bit_81171F4);
-    return (call_battleObject_setFlags6Bit_81171F4_result){ R2 };
+u32 setBattleObjectFlags6Bit(u32 setBit, u32 objectKey);
+/* generated wrapper: battleObject_setFlags6Bit_81171F4 calls its typed function setBattleObjectFlags6Bit directly (C values, no guest registers) */
+static inline u32 call_battleObject_setFlags6Bit_81171F4(u32 setBit, u32 objectKey) {
+    return setBattleObjectFlags6Bit(setBit, objectKey);
 }
 
 typedef struct { u32 r5; } call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4_result;
@@ -6130,7 +6126,7 @@ static AiPanelResult ai_checkPanelRangeAndAttack(u32 cellPosOffset, u32 targetX,
 
     /* Out of range (below the cell, or too far): arm the attack flag and stop. */
     if ((s32)panelValue < (s32)cellPos || (s32)diff > (s32)maxRange) {
-        res.r2 = call_battleObject_setFlags6Bit_81171F4(1, attackParam).r2;
+        res.r2 = call_battleObject_setFlags6Bit_81171F4(1, attackParam);
         return res;
     }
 
@@ -6140,7 +6136,7 @@ static AiPanelResult ai_checkPanelRangeAndAttack(u32 cellPosOffset, u32 targetX,
     spriteY = targetY + (diff << 4);
     res.r5 = call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(
                  spriteX, spriteY, attackParam).r5;
-    res.r2 = call_battleObject_setFlags6Bit_81171F4(0, attackParam).r2;
+    res.r2 = call_battleObject_setFlags6Bit_81171F4(0, attackParam);
     return res;
 }
 

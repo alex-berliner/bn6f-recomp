@@ -2322,10 +2322,10 @@ static inline call_battle_setPlayerDirectionAndAnimFromAIState_80A5890_result ca
     return (call_battle_setPlayerDirectionAndAnimFromAIState_80A5890_result){ R4, R5 };
 }
 
-/* register form: generated wrapper: battle_copyActorIndexToBattleFlags_80A5A5C has no typed C interface yet */
-static inline void call_battle_copyActorIndexToBattleFlags_80A5A5C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_copyActorIndexToBattleFlags_80A5A5C);
+void copy_actor_index_to_battle_flags(u32 actor_addr);
+/* generated wrapper: battle_copyActorIndexToBattleFlags_80A5A5C calls its typed function copy_actor_index_to_battle_flags directly (C values, no guest registers) */
+static inline void call_battle_copyActorIndexToBattleFlags_80A5A5C(u32 actor_addr) {
+    copy_actor_index_to_battle_flags(actor_addr);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_battleObject_updateBeastOutPwrAtk_80A5828;
@@ -2723,7 +2723,7 @@ Next battleObject_restoreSavedPosAndFacePlayer_80A5A1C(void) {
 /* ── battle_copyActorIndexToBattleFlags_80A5A5C ── */
 /* Copy the actor's current action byte (oBattleObject_CurAction, the BButton value)
  * into the battle flags byte at 0x02000EC0. */
-static void copy_actor_index_to_battle_flags(u32 actor_addr) {
+void copy_actor_index_to_battle_flags(u32 actor_addr) {
     BattleObject *actor = G(BattleObject, actor_addr);
     u8 currentAction = actor->CurAction;
     ST8(A_byte_2000EC0, currentAction);
@@ -3033,14 +3033,11 @@ static inline call_sub_80A5EC8_result call_sub_80A5EC8(u32 r5, u32 r6) {
     return (call_sub_80A5EC8_result){ R5, R6, R10 };
 }
 
-typedef struct { u32 r5; } call_battleObject_loadAIDataEntry_80A6014_result;
 void load_ai_data_entry(u32 battleObject, u32 aiData);
-/* register form: generated wrapper: battleObject_loadAIDataEntry_80A6014 runs its typed function load_ai_data_entry directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battleObject_loadAIDataEntry_80A6014_result call_battleObject_loadAIDataEntry_80A6014(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    load_ai_data_entry(R5, R6);
-    return (call_battleObject_loadAIDataEntry_80A6014_result){ R5 };
+/* generated wrapper: battleObject_loadAIDataEntry_80A6014 calls its typed function load_ai_data_entry directly (C values, no guest registers) */
+static inline u32 call_battleObject_loadAIDataEntry_80A6014(u32 battleObject, u32 aiData) {
+    load_ai_data_entry(battleObject, aiData);
+    return battleObject;
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_battle_beastOutTick_80A5B70;
@@ -3152,7 +3149,7 @@ static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
         }
     }
 
-    beast = call_battleObject_loadAIDataEntry_80A6014(beast, ai).r5;
+    beast = call_battleObject_loadAIDataEntry_80A6014(beast, ai);
     call_sprite_update_battle_beastOutTick_80A5B70(beast);
 
     return (beast_out_regs){ entry_r4, entry_r5, entry_r6 };
@@ -3248,12 +3245,11 @@ static inline call_reqBBS_RunTextScriptWhoAmI_result call_reqBBS_RunTextScriptWh
     return (call_reqBBS_RunTextScriptWhoAmI_result){ R4, R5 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_aiBeastSPageStep_80A5C9C;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battle_aiBeastSPageStep_80A5C9C call_chatbox_mask_eFlags2009F38_battle_aiBeastSPageStep_80A5C9C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battle_aiBeastSPageStep_80A5C9C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battle_aiBeastSPageStep_80A5C9C(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result;
@@ -3306,7 +3302,7 @@ static BeastSPageStepResult beast_s_page_step(u32 obj) {
     }
 
     res.r5 = obj;
-    if (!call_chatbox_mask_eFlags2009F38_battle_aiBeastSPageStep_80A5C9C(CHATBOX_FLAG_ACTIVE).z) {
+    if (!call_chatbox_mask_eFlags2009F38_battle_aiBeastSPageStep_80A5C9C(CHATBOX_FLAG_ACTIVE)) {
         /* chatbox flag still set: keep waiting */
         res.r0 = STEP_RUNNING;
         return res;
@@ -3846,12 +3842,10 @@ Next battleObject_runActionSubroutineDispatch_80A6A62(void) {
 
 /* ── battleObject_updateHopToListEntry_80A6BD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
-static inline u32 call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_getFromListPair_80A6E78);
-    return R0;
+u32 battleObject_loadListPairEntry(u32 listBase, u32 pairOffset);
+/* generated wrapper: battleObject_getFromListPair_80A6E78 calls its typed function battleObject_loadListPairEntry directly (C values, no guest registers) */
+static inline u32 call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(u32 listBase, u32 pairOffset) {
+    return battleObject_loadListPairEntry(listBase, pairOffset);
 }
 
 typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_sub_80A6BD8;
@@ -3957,12 +3951,10 @@ Next battleObject_updateHopToListEntry_80A6BD8(void) {
 
 /* ── battleObject_tickListEntryWait_80A6CA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
-static inline u32 call_battleObject_getFromListPair_80A6E78_sub_80A6CA4(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_getFromListPair_80A6E78);
-    return R0;
+u32 battleObject_loadListPairEntry(u32 listBase, u32 pairOffset);
+/* generated wrapper: battleObject_getFromListPair_80A6E78 calls its typed function battleObject_loadListPairEntry directly (C values, no guest registers) */
+static inline u32 call_battleObject_getFromListPair_80A6E78_sub_80A6CA4(u32 listBase, u32 pairOffset) {
+    return battleObject_loadListPairEntry(listBase, pairOffset);
 }
 
 typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_sub_80A6CA4;
@@ -4260,12 +4252,10 @@ Next battleObject_unscaleSpriteAndAdvance_80A6D7A(void) {
 
 /* ── battleObject_loadListEntryScript_80A6D8A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
-static inline u32 call_battleObject_getFromListPair_80A6E78_sub_80A6D8A(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_getFromListPair_80A6E78);
-    return R0;
+u32 battleObject_loadListPairEntry(u32 listBase, u32 pairOffset);
+/* generated wrapper: battleObject_getFromListPair_80A6E78 calls its typed function battleObject_loadListPairEntry directly (C values, no guest registers) */
+static inline u32 call_battleObject_getFromListPair_80A6E78_sub_80A6D8A(u32 listBase, u32 pairOffset) {
+    return battleObject_loadListPairEntry(listBase, pairOffset);
 }
 
 typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_sub_80A6D8A;
@@ -5081,12 +5071,11 @@ static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battle
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battleObject_updateFromCurAction_80A7354;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battleObject_updateFromCurAction_80A7354 call_chatbox_mask_eFlags2009F38_battleObject_updateFromCurAction_80A7354(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battleObject_updateFromCurAction_80A7354){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battleObject_updateFromCurAction_80A7354(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r5, r6, r10; } call_req_stepBoardCutsceneAnim_result;
@@ -5169,9 +5158,9 @@ static void battle_object_update_from_cur_action(u32 obj, u32 action) {
     }
 
     /* Skip the action while the chatbox flag is set. */
-    call_chatbox_mask_eFlags2009F38_result_battleObject_updateFromCurAction_80A7354 chatbox =
+    bool chatbox =
         call_chatbox_mask_eFlags2009F38_battleObject_updateFromCurAction_80A7354(CHATBOX_FLAG_80);
-    if (!chatbox.z) {
+    if (!chatbox) {
         refresh_object_sprite_and_ai(obj, action);
         return;
     }
@@ -5577,11 +5566,10 @@ Next ow_setAnimFromDirTable(void) {
 
 /* ── battleObject_loadMapGroupExtents_80A7514 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: get_mapGroupTableEntry has no typed C interface yet */
-static inline u32 call_get_mapGroupTableEntry(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(get_mapGroupTableEntry);
-    return R0;
+u32 map_group_table_entry(u32 object, u32 toolkit_addr);
+/* generated wrapper: get_mapGroupTableEntry calls its typed function map_group_table_entry directly (C values, no guest registers) */
+static inline u32 call_get_mapGroupTableEntry(u32 object) {
+    return map_group_table_entry(object, A_eToolkit);
 }
 
 /* Copies the two halfwords of this object's map group table entry into its
@@ -5636,7 +5624,7 @@ Next ow_getMapDirAnimTableEntry(void) {
 /* Map-group table lookup. The table is chosen by the current map group
  * (group 0x81 uses a per-state index byte, other groups use index 3).
  * The entry is then offset by the object's word at +0x30, scaled by 4. */
-static u32 map_group_table_entry(u32 object, u32 toolkit_addr) {
+u32 map_group_table_entry(u32 object, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_group = game_state->MapGroup;
@@ -6811,12 +6799,10 @@ Next battle_beastspDelayCountdown(void) {
 
 /* ── battle_aiScript_storeOperandOffset_80A7AE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value; } call_readU32Unaligned_result;
-/* register form: generated wrapper: readU32Unaligned has no typed C interface yet */
-static inline call_readU32Unaligned_result call_readU32Unaligned(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(readU32Unaligned);
-    return (call_readU32Unaligned_result){ R1 };
+u32 read_u32_unaligned(u32 addr);
+/* generated wrapper: readU32Unaligned calls its typed function read_u32_unaligned directly (C values, no guest registers) */
+static inline u32 call_readU32Unaligned(u32 addr) {
+    return read_u32_unaligned(addr);
 }
 
 typedef struct { u32 ai_entry, offset_addr, ai_base; } call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0;
@@ -6837,7 +6823,7 @@ static inline void call_storeByteAt_r6_80A7B9E(u32 value, u32 address) {
  * its offset from the AI data base of the enemy, and store that offset as a
  * byte at the enemy's AI offset slot. Always returns 1. */
 static u32 store_enemy_ai_operand_offset(BattleObject *object, u32 script) {
-    u32 operand = call_readU32Unaligned(script + 1).value;
+    u32 operand = call_readU32Unaligned(script + 1);
     u8 enemy_index = object->Param1;
     call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0 ai =
         call_battle_getAIDataForEnemyIndex_8142050_sub_80A7AE0(enemy_index);
@@ -6859,12 +6845,10 @@ Next battle_aiScript_storeOperandOffset_80A7AE0(void) {
 
 /* ── battle_enemySprite_setupFromRecord_80A7AFA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_getSignedHalfword_result;
-/* register form: generated wrapper: getSignedHalfword has no typed C interface yet */
-static inline call_getSignedHalfword_result call_getSignedHalfword(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getSignedHalfword);
-    return (call_getSignedHalfword_result){ R1 };
+u32 read_signed_halfword(u32 addr);
+/* generated wrapper: getSignedHalfword calls its typed function read_signed_halfword directly (C values, no guest registers) */
+static inline u32 call_getSignedHalfword(u32 addr) {
+    return read_signed_halfword(addr);
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_getShiftedEnemyTableByte_81420B0_result;
@@ -6912,8 +6896,8 @@ static SpriteSetupRegs setup_enemy_sprite(u32 sprite, u32 state, u32 src) {
     call_battle_getShiftedEnemyTableByte_81420B0_result enemy;
     u32 anim_id;
 
-    ST32(sprite + 0xC, call_getSignedHalfword(src + 1).r1 << 16);
-    ST32(sprite + 0x10, call_getSignedHalfword(src + 3).r1 << 16);
+    ST32(sprite + 0xC, call_getSignedHalfword(src + 1) << 16);
+    ST32(sprite + 0x10, call_getSignedHalfword(src + 3) << 16);
 
     enemy = call_battle_getShiftedEnemyTableByte_81420B0();
     sprite = enemy.r5;
@@ -6921,7 +6905,7 @@ static SpriteSetupRegs setup_enemy_sprite(u32 sprite, u32 state, u32 src) {
     src = enemy.r7;
     ST32(sprite + 0x14, enemy.r0);
 
-    anim_id = call_getSignedHalfword(src + 5).r1;
+    anim_id = call_getSignedHalfword(src + 5);
     ST8(state + 2, anim_id);
 
     call_sprite_setAnimation_sub_80A7AFA(anim_id, sprite);
@@ -7015,7 +6999,7 @@ Next battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
 /* Read a little-endian u32 from a byte address that may be unaligned.
  * Bytes are loaded in order from the lowest address upward, and byte i
  * goes into bits 8*i..8*i+7 of the result. */
-static u32 read_u32_unaligned(u32 addr) {
+u32 read_u32_unaligned(u32 addr) {
     u32 value = 0;
     for (u32 i = 0; i < 4; i++) {
         value |= LD8(addr + i) << (i * 8);
@@ -7038,7 +7022,7 @@ static u32 byte_after(u32 addr) {
 
 /* Read a little-endian signed 16-bit value at addr, sign-extended to 32 bits.
  * addr holds the low byte and the byte after it holds the high byte. */
-static u32 read_signed_halfword(u32 addr) {
+u32 read_signed_halfword(u32 addr) {
     u16 low_byte = LD8(addr);
     u16 high_byte = LD8(byte_after(addr));
     u16 halfword = low_byte | (high_byte << 8);
@@ -8481,7 +8465,7 @@ static inline void call_ClearEventFlag(u32 r0) {
  *
  * Returns objPtr unchanged (the original leaves r5 alone).
  */
-static u32 swap_map_event_flags(u32 objPtr, u32 toolkit_addr) {
+u32 swap_map_event_flags(u32 objPtr, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Gate: do nothing unless EVENT_9D6 is set (Z clear there means set). */
     if (call_TestEventFlagFromImmediate_ow_swapMapEventFlags(EVENT_9D6 >> 8, EVENT_9D6 & 0xFF).z)
@@ -17819,7 +17803,7 @@ Next damage_jitter_80AAA98(void) {
  * The original's push/pop restores r5-r7, so r6/r7 keep their entry values. */
 #define NAND_ARRAY_LEN 0x28
 
-static void nand_byte_array40(u32 src_a, u32 src_b, u32 dst) {
+void nand_byte_array40(u32 src_a, u32 src_b, u32 dst) {
     for (u32 i = 0; i < NAND_ARRAY_LEN; i++) {
         u8 a = LD8(src_a + i);
         u8 b = LD8(src_b + i);

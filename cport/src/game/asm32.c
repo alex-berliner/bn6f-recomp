@@ -6755,11 +6755,10 @@ Next battle_clearExtraVarsTimers(void) {
 
 /* ── battle_aiSnakeArmAttack_tick_8110574 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_highlightPanelIfSomeCondition_8109660_result_battle_aiSnakeArmAttack_tick_8110574;
@@ -12901,11 +12900,10 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_bat
     return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78){ R0, R1, R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_aiSnakeArmTickStep_8112A78(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
+u32 object_read_flags(u32 object_addr);
+/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
+static inline u32 call_object_getFlag_battle_aiSnakeArmTickStep_8112A78(u32 object_addr) {
+    return object_read_flags(object_addr);
 }
 
 /* battle_aiSnakeArmTickStep_8112A78: Snake Arm AI per-frame tick.
@@ -22199,10 +22197,10 @@ Next ai_clearFlagAndSetCurAction(void) {
  * RemoveGivenAliveBattleActorFromList summary; its result is not used. */
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: relatedToIsBattleOver_800A11C has no typed C interface yet */
-static inline void call_relatedToIsBattleOver_800A11C(u32 object_addr) {
-    R5 = object_addr;
-    GUEST_CALL(relatedToIsBattleOver_800A11C);
+u32 remove_actor_from_battle(u32 battle_object_addr, u32 toolkit_addr);
+/* generated wrapper: relatedToIsBattleOver_800A11C calls its typed function remove_actor_from_battle directly (C values, no guest registers) */
+static inline void call_relatedToIsBattleOver_800A11C(u32 battle_object_addr) {
+    remove_actor_from_battle(battle_object_addr, A_eToolkit);
 }
 
 typedef struct { u32 list_entry, list_value, list_index; bool carry, overflow; } call_RemoveGivenAliveBattleActorFromList_result;
@@ -23350,13 +23348,10 @@ Next sprite_fallingObjectStepDown_8116BC0(void) {
 
 /* ── battleObject_sprOutWindTick_8116BFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 object; } call_record_adjustNthSubRecordFieldC_8116C40_result;
-/* register form: generated wrapper: record_adjustNthSubRecordFieldC_8116C40 has no typed C interface yet */
-static inline call_record_adjustNthSubRecordFieldC_8116C40_result call_record_adjustNthSubRecordFieldC_8116C40(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(record_adjustNthSubRecordFieldC_8116C40);
-    return (call_record_adjustNthSubRecordFieldC_8116C40_result){ R5 };
+u32 adjust_sub_record_field_c(u32 record_a, u32 record_b);
+/* generated wrapper: record_adjustNthSubRecordFieldC_8116C40 calls its typed function adjust_sub_record_field_c directly (C values, no guest registers) */
+static inline u32 call_record_adjustNthSubRecordFieldC_8116C40(u32 record_a, u32 record_b) {
+    return adjust_sub_record_field_c(record_a, record_b);
 }
 
 typedef struct { u32 object; } call_sprite_tickMatchPaletteAnim_8116C78_result;
@@ -23381,7 +23376,7 @@ static u32 battleObject_sprOutWindTick(BattleObject *obj, const u8 *windState, u
     u32 windStateAddr = (u32)(uintptr_t)windState;
     u32 objectAddr = (u32)(uintptr_t)obj;
 
-    objectAddr = call_record_adjustNthSubRecordFieldC_8116C40(objectAddr, windStateAddr).object;
+    objectAddr = call_record_adjustNthSubRecordFieldC_8116C40(objectAddr, windStateAddr);
     objectAddr = call_sprite_tickMatchPaletteAnim_8116C78(objectAddr, windStateAddr).object;
 
     if (*windState == WIND_STATE_EXPIRED) {
@@ -23464,7 +23459,7 @@ static inline u32 call_record_getNthSubRecordPtr_8116CD4(u32 record) {
  * If both records have the same byte at +4, the field rises toward 30 and
  * is clamped at 30. Otherwise it falls toward 22 and is clamped at 22.
  * Returns record_a unchanged (the original preserves r5). */
-static u32 adjust_sub_record_field_c(u32 record_a, u32 record_b) {
+u32 adjust_sub_record_field_c(u32 record_a, u32 record_b) {
     u32 sub = call_record_getNthSubRecordPtr_8116CD4(record_a);
     s32 limit;
     s32 step;
@@ -24857,7 +24852,7 @@ static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 r0)
  * flags byte (offset 6) when setBit is 0, or clears it when setBit is nonzero.
  * Returns the new flags byte if an object was found, else the lookup's r2
  * unchanged (the original leaves r2 alone on that path). */
-static u32 setBattleObjectFlags6Bit(u32 setBit, u32 objectKey) {
+u32 setBattleObjectFlags6Bit(u32 setBit, u32 objectKey) {
     call_getStructFrom2008450_result found = call_getStructFrom2008450(objectKey);
     if (found.z)
         return found.r2;
@@ -26633,7 +26628,7 @@ static inline call_getStructFrom2008450_result_entity_setLookupEntryStateFromFla
 
 /* Sets the state byte (+9) of the lookup entry for key to 0 when flag is zero, otherwise 4.
  * Does nothing if the lookup finds no entry. */
-static void set_lookup_entry_state(u32 flag, u32 key) {
+void set_lookup_entry_state(u32 flag, u32 key) {
     call_getStructFrom2008450_result_entity_setLookupEntryStateFromFlag_8117D10 found = call_getStructFrom2008450_entity_setLookupEntryStateFromFlag_8117D10(key);
     if (found.z)
         return;
@@ -27680,11 +27675,10 @@ Next submenu_updateChipPalette_8118234(void) {
 
 /* ── battleObject_setBeastOutPhaseAndSprite_81182A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getCurStateRowPtr_8118314 has no typed C interface yet */
-static inline u32 call_battleObject_getCurStateRowPtr_8118314(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_getCurStateRowPtr_8118314);
-    return R0;
+u32 battle_object_cur_state_row_ptr(u32 object);
+/* generated wrapper: battleObject_getCurStateRowPtr_8118314 calls its typed function battle_object_cur_state_row_ptr directly (C values, no guest registers) */
+static inline u32 call_battleObject_getCurStateRowPtr_8118314(u32 object) {
+    return battle_object_cur_state_row_ptr(object);
 }
 
 typedef struct { u32 r5, r7; } call_sprite_makeScalable_result;
@@ -27758,7 +27752,7 @@ Next battleObject_setBeastOutPhaseAndSprite_81182A4(void) {
 /* ── battleObject_getCurStateRowPtr_8118314 ── */
 /* Current state row of a battle object: the high nibble of the byte at +2,
  * kept in place as a byte offset (low four bits cleared), added to the object base. */
-static u32 battle_object_cur_state_row_ptr(u32 object) {
+u32 battle_object_cur_state_row_ptr(u32 object) {
     u32 state_byte = LD8(object + 2);
     u32 row_offset = state_byte & 0xF0;   /* same as (x >> 4) << 4 */
     return object + row_offset;
@@ -28154,12 +28148,11 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_beastOutTransformTick;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battle_beastOutTransformTick call_chatbox_mask_eFlags2009F38_battle_beastOutTransformTick(u32 event_bits) {
-    R0 = event_bits;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battle_beastOutTransformTick){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battle_beastOutTransformTick(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 arrived_count, sprite_arg, battle_object; } call_battle_beastOutScrollStep_result_battle_beastOutTransformTick;
@@ -28188,7 +28181,7 @@ static inline call_battleObject_updateBeastSpSlotMask_8118604_result_battle_beas
 
 static void tick_beast_out_transform(BattleObject *object, BattleObject *transform,
                                      u32 object_addr, u32 transform_addr) {
-    u8 flags = call_chatbox_mask_eFlags2009F38_battle_beastOutTransformTick(BEAST_OUT_EVENT_BIT).z
+    u8 flags = call_chatbox_mask_eFlags2009F38_battle_beastOutTransformTick(BEAST_OUT_EVENT_BIT)
                    ? BEAST_OUT_FLAGS_UNTIL_EVENT : 1;
     u8 scroll_state = BEAST_OUT_SCROLL_RUNNING;
 
@@ -28267,12 +28260,11 @@ Next sub_81184A8(void) {
 
 /* ── battle_initBeastOutForm ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 void set_sprite_alpha_blend(u32 alpha_level, u32 object);
@@ -28327,7 +28319,7 @@ enum {
  * steps work on, so they use the ones it returns. */
 static void init_beast_out_form(BattleObject *obj, u32 sprite_object, u32 battle_object) {
     u8 object_flags = OBJECT_FLAG_ACTIVE;
-    if (call_chatbox_mask_eFlags2009F38(BEAST_OUT_HIDE_EVENT_FLAG).z)
+    if (call_chatbox_mask_eFlags2009F38(BEAST_OUT_HIDE_EVENT_FLAG))
         object_flags = BEAST_OUT_SHOWN_OBJECT_FLAGS;
     obj->Flags = object_flags;
     obj->DirectionAngle = 0;

@@ -1799,7 +1799,7 @@ Next chatbox_dispatchNetworkScript_803BB2C(void) {
 /* ── battleObject_setUseCounter_803BB7C ── */
 /* Store r0 into the object at r5 + 0x28 (word field), then return to the caller.
  * Writes only the one word; no registers or flags change. */
-static void store_object_field_28(u32 object, u32 value) {
+void store_object_field_28(u32 object, u32 value) {
     ST32(object + 0x28, value);
 }
 

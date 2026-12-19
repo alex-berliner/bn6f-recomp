@@ -303,11 +303,10 @@ Next battle_scenarioEffectInputStep(void) {
 
 /* ── battleObject_scenarioEffectInputHandler_8089704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInputHandler_8089704;
-/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 has no typed C interface yet */
-static inline call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInputHandler_8089704 call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704(void) {
-    GUEST_CALL(battle_getScenarioEffectStateField_81421D0);
-    return (call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInputHandler_8089704){ R0, R4, R5, R6 };
+u32 read_scenario_effect_state_byte(void);
+/* generated wrapper: battle_getScenarioEffectStateField_81421D0 calls its typed function read_scenario_effect_state_byte directly (C values, no guest registers) */
+static inline u32 call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704(void) {
+    return read_scenario_effect_state_byte();
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; bool z, n; } call_battle_checkScenarioEffectActive_8142190_result;
@@ -360,7 +359,7 @@ u32 handle_scenario_effect_input(u32 toolkit_addr, u32 r2) {
 
     /* A button */
     if (held & 1) {
-        u32 state = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704().r0;
+        u32 state = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704();
         call_battle_checkScenarioEffectActive_8142190_result act =
             call_battle_checkScenarioEffectActive_8142190(state);
 
@@ -392,7 +391,7 @@ u32 handle_scenario_effect_input(u32 toolkit_addr, u32 r2) {
     if (shoulder & 0x40) {
         /* L: cycle backward with wrap 0→3 */
         call_PlaySoundEffect_battleObject_scenarioEffectInputHandler_8089704(0x66, r2);
-        u32 cur = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704().r0;
+        u32 cur = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704();
         s32 dec = cur - 1;
         if (dec < 0)
             dec = 3;
@@ -403,7 +402,7 @@ u32 handle_scenario_effect_input(u32 toolkit_addr, u32 r2) {
     if (shoulder & 0x80) {
         /* R: cycle forward with wrap 3→0 */
         call_PlaySoundEffect_battleObject_scenarioEffectInputHandler_8089704(SOUND_UNK_66, r2);
-        u32 cur = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704().r0;
+        u32 cur = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704();
         u32 inc = cur + 1;
         if ((s32)inc >= 4)
             inc = 0;
@@ -650,11 +649,10 @@ static inline call_battle_initAIChipQueueSlot3_result call_battle_initAIChipQueu
     return (call_battle_initAIChipQueueSlot3_result){ R1, R2, R3, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r4, r5, r7; } call_battleScenarioEffect_isActive_814216E_result_battle_initBeastOutAiTurn_808983A;
-/* register form: generated wrapper: battleScenarioEffect_isActive_814216E has no typed C interface yet */
-static inline call_battleScenarioEffect_isActive_814216E_result_battle_initBeastOutAiTurn_808983A call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A(void) {
-    GUEST_CALL(battleScenarioEffect_isActive_814216E);
-    return (call_battleScenarioEffect_isActive_814216E_result_battle_initBeastOutAiTurn_808983A){ R0, R4, R5, R7 };
+u32 scenario_effect_is_active(void);
+/* generated wrapper: battleScenarioEffect_isActive_814216E calls its typed function scenario_effect_is_active directly (C values, no guest registers) */
+static inline u32 call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A(void) {
+    return scenario_effect_is_active();
 }
 
 /* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
@@ -681,7 +679,7 @@ static void battle_initBeastOutAiTurn(u32 turnStateAddr, u32 aiStructAddr) {
 
     call_battle_initAIChipQueueSlot3();
 
-    u32 effectActive = call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A().r0;
+    u32 effectActive = call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A();
     ST32(aiStructAddr + AI_STRUCT_EFFECT_ACTIVE_OFF, effectActive);
 
     call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(BEAST_OUT_AI_UNK18_PARAM, turnStateAddr);
@@ -1026,12 +1024,11 @@ Next battle_handleChipLockoutTransition_8089A60(void) {
 
 /* ── battle_handleBeastOutStep_8089AE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_handleBeastOutStep_8089AE8;
@@ -1083,7 +1080,7 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089
  * faces the player, sets the animation, and picks the next state from ai_ctx+0x10. */
 static void beast_out_step(u32 obj, u32 ai_ctx) {
     /* chatbox_mask_eFlags2009F38 returns Z set when the mask is clear. */
-    if (!call_chatbox_mask_eFlags2009F38(0x80).z)
+    if (!call_chatbox_mask_eFlags2009F38(0x80))
         return;
 
     /* battle_tickChipLockout returns Z set when the lockout is idle. */

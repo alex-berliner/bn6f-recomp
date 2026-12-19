@@ -5653,11 +5653,10 @@ static inline call_sub_803BB2C_result call_sub_803BB2C(u32 r0, u32 r4, u32 r5) {
     return (call_sub_803BB2C_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battleObject_setUseCounter_803BB7C has no typed C interface yet */
-static inline void call_sub_803BB7C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_setUseCounter_803BB7C);
+void store_object_field_28(u32 object, u32 value);
+/* generated wrapper: battleObject_setUseCounter_803BB7C calls its typed function store_object_field_28 directly (C values, no guest registers) */
+static inline void call_sub_803BB7C(u32 value, u32 object) {
+    store_object_field_28(object, value);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_sub_80497D0;
@@ -10256,12 +10255,10 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
     return (call_TestEventFlagFromImmediate_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r5; } call_sub_804C2D0_result;
-/* register form: generated wrapper: battleToolkit_restoreSavedSettings_804C2D0 has no typed C interface yet */
-static inline call_sub_804C2D0_result call_sub_804C2D0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleToolkit_restoreSavedSettings_804C2D0);
-    return (call_sub_804C2D0_result){ R5 };
+void restore_saved_settings(u32 object, u32 toolkit_addr);
+/* generated wrapper: battleToolkit_restoreSavedSettings_804C2D0 calls its typed function restore_saved_settings directly (C values, no guest registers) */
+static inline void call_sub_804C2D0(u32 object) {
+    restore_saved_settings(object, A_eToolkit);
 }
 
 typedef struct { u32 r5; } call_sub_804C144_result_sub_804C08C;
@@ -10717,7 +10714,7 @@ Next chatbox_copyNaviSpriteState_804C298(void) {
 /* Restore settings saved in the buffer at 0x2000AC0 into the object, the
  * render info and the toolkit's Unk2009740 struct. The copies keep the
  * original order. */
-static void restore_saved_settings(u32 object, u32 toolkit_addr) {
+void restore_saved_settings(u32 object, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ST8(object + 0x10, LD8(A_byte_2000ACF));
     ST8(object + 0x11, LD8(A_byte_2000AD1));

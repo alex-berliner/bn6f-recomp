@@ -2777,12 +2777,11 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
     return (call_chatbox_runScript_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
@@ -2837,9 +2836,9 @@ static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r
     }
 
     /* Script already started: if the 0x80 textbox flag is still set, wait. */
-    call_chatbox_mask_eFlags2009F38_result mask =
+    bool mask =
         call_chatbox_mask_eFlags2009F38(0x80);
-    if (!mask.z) {
+    if (!mask) {
         out.r2 = in_r2;
         out.r3 = in_r3;
         out.r4 = in_r4;
@@ -7516,7 +7515,7 @@ Next battle_updatePhaseState_800AE0C(void) {
 /* ── battle_bumpTimerAndReloadSubcount_800AE44 ── */
 /* Advance the phase message delay counter (wrapping at 8 bits) and reload the
  * message timer to 10. Returns the battle state pointer. */
-static u32 bump_message_delay_and_reload_timer(u32 toolkit_addr) {
+u32 bump_message_delay_and_reload_timer(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u8 delay_counter = battle_state->PhaseMessageDelayCounter;
@@ -8415,14 +8414,10 @@ static inline u32 call_GetBattleEffects_battle_copyStructsIncludingBattleStats_8
     return R0;
 }
 
-typedef struct { u32 r6, r7; } call_util_nandByteArray40_80AAB88_result;
-/* register form: generated wrapper: util_nandByteArray40_80AAB88 has no typed C interface yet */
-static inline call_util_nandByteArray40_80AAB88_result call_util_nandByteArray40_80AAB88(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(util_nandByteArray40_80AAB88);
-    return (call_util_nandByteArray40_80AAB88_result){ R6, R7 };
+void nand_byte_array40(u32 src_a, u32 src_b, u32 dst);
+/* generated wrapper: util_nandByteArray40_80AAB88 calls its typed function nand_byte_array40 directly (C values, no guest registers) */
+static inline void call_util_nandByteArray40_80AAB88(u32 src_a, u32 src_b, u32 dst) {
+    nand_byte_array40(src_a, src_b, dst);
 }
 
 /* Write one side's word into a two-entry (one word per side) battle-result table. */

@@ -1080,7 +1080,7 @@ Next clearScenarioEventFlag(void) {
 
 /* ── ow_setEventFlagForCurrentChapter ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result;
+typedef struct { u32 result_first, result_second; bool carry, overflow; } call_SetEventFlag_result;
 /* register form: generated wrapper: SetEventFlag has no typed C interface yet */
 static inline call_SetEventFlag_result call_SetEventFlag_ow_setEventFlagForCurrentChapter(u32 r0) {
     R0 = r0;
@@ -1088,35 +1088,30 @@ static inline call_SetEventFlag_result call_SetEventFlag_ow_setEventFlagForCurre
     return (call_SetEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Toolkit and game state fields used here */
+/* Table index used for the overworld map group */
 enum {
-    TOOLKIT_GAME_STATE_PTR_ow_setEventFlagForCurrentChapter = 0x3C,
-    GAME_STATE_MAP_GROUP_ow_setEventFlagForCurrentChapter = 0x4,
-    GAME_STATE_MAP_NUMBER_ow_setEventFlagForCurrentChapter = 0x5,
-
-    MAP_GROUP_WITH_FIXED_ENTRY = 0x85,
     FIXED_ENTRY_INDEX = 3
 };
 
 /* Set the event flag that the table assigns to the current map.
- * The table is indexed by map number, except in map group 0x85, which always uses entry 3. */
-static void set_event_flag_for_current_chapter(u32 toolkit) {
-    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR_ow_setEventFlagForCurrentChapter);
+ * The table is indexed by map number, except in the overworld map group, which always uses entry 3. */
+static void set_event_flag_for_current_chapter(void) {
+    GameState *state = eToolkit.GameStatePtr;
     u32 index;
 
-    if (LD8(game_state + GAME_STATE_MAP_GROUP_ow_setEventFlagForCurrentChapter) == MAP_GROUP_WITH_FIXED_ENTRY)
+    if (state->MapGroup == MAP_GROUP_OVERWORLD)
         index = FIXED_ENTRY_INDEX;
     else
-        index = LD8(game_state + GAME_STATE_MAP_NUMBER_ow_setEventFlagForCurrentChapter);
+        index = state->MapNumber;
 
     /* byte_808FCD8 holds one 16-bit event flag number per entry */
     call_SetEventFlag_ow_setEventFlagForCurrentChapter(byte_808FCD8[index]);
 }
 
-/* ow_setEventFlagForCurrentChapter(r10 = toolkit); r1 and r3 are left as SetEventFlag leaves them */
+/* ow_setEventFlagForCurrentChapter(); the result registers are left as SetEventFlag leaves them */
 Next ow_setEventFlagForCurrentChapter(void) {
-    set_event_flag_for_current_chapter(R10);
-    SET_FLAGS_NZ(0); /* the original ends with mov r0, #0 */
+    set_event_flag_for_current_chapter();
+    SET_FLAGS_NZ(0); /* the original sets its return value to 0 */
     RETURN_TO_CALLER();
 }
 

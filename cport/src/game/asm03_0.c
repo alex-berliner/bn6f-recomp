@@ -3906,11 +3906,10 @@ static inline call_sprite_CopyObjTilesToVramSlot_80281D4_result call_sprite_Copy
     return (call_sprite_CopyObjTilesToVramSlot_80281D4_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r5, r6; } call_sub_802A034_result;
-/* register form: generated wrapper: sub_802A034 has no typed C interface yet */
-static inline call_sub_802A034_result call_sub_802A034(void) {
-    GUEST_CALL(sub_802A034);
-    return (call_sub_802A034_result){ R0, R5, R6 };
+u32 get_fixed_result(void);
+/* generated wrapper: sub_802A034 calls its typed function get_fixed_result directly (C values, no guest registers) */
+static inline u32 call_sub_802A034(void) {
+    return get_fixed_result();
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_customScreen_ExitSequence_8028E32_result;
@@ -3971,7 +3970,7 @@ static struct ExitRegs custom_screen_exit(u32 battleObj, u32 r4in, u32 r6in) {
     ST8(battleObj + 0x48, overflow);
 
     /* Free slot 0's sprite, then mark chip slot 0xB as taken (state 2). */
-    u32 sprite = call_sub_802A034().r0;
+    u32 sprite = call_sub_802A034();
     call_sprite_CopyObjTilesToVramSlot_80281D4(sprite, 0);
 
     u32 slotB = call_getLocOfActiveChips_8027E1C_sub_8027796(0xB).r0;

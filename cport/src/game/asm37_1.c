@@ -819,11 +819,10 @@ Next beast_spawnObjectsAndSetup_8141F7C(void) {
 
 /* ── battle_getAIDataForEnemyIndex_8142050 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_battle_getEnemyIndexFromMapGroup_8142080_result;
-/* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
-static inline call_battle_getEnemyIndexFromMapGroup_8142080_result call_battle_getEnemyIndexFromMapGroup_8142080(void) {
-    GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
-    return (call_battle_getEnemyIndexFromMapGroup_8142080_result){ R0, R4 };
+u32 find_enemy_index_for_map_group(void);
+/* generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 calls its typed function find_enemy_index_for_map_group directly (C values, no guest registers) */
+static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080(void) {
+    return find_enemy_index_for_map_group();
 }
 
 /* battle_getAIDataForEnemyIndex_8142050: 08142050-08142068 THUMB, bn6f asm37_1.s:684 */
@@ -834,7 +833,7 @@ static inline call_battle_getEnemyIndexFromMapGroup_8142080_result call_battle_g
  * offset is computed here and the callee's returned r4 is not used. */
 static u32 battle_ai_data_for_enemy_index(u32 enemy_index) {
     u32 index_offset = enemy_index << 2;
-    u32 map_group = call_battle_getEnemyIndexFromMapGroup_8142080().r0;
+    u32 map_group = call_battle_getEnemyIndexFromMapGroup_8142080();
 
     /* Table of per-group pointers, then the per-enemy-index entry. */
     u32 group_table = off_8141B18[map_group];
@@ -855,7 +854,7 @@ Next battle_getAIDataForEnemyIndex_8142050(void) {
  * Records are 0x28 bytes each, packed from unk_2000BE0. */
 #define AI_DATA_RECORD_SIZE 0x28
 
-static u32 ai_data_record_ptr(u32 slot) {
+u32 ai_data_record_ptr(u32 slot) {
     return A_unk_2000BE0 + slot * AI_DATA_RECORD_SIZE;
 }
 
@@ -1024,7 +1023,7 @@ Next scenario_setEffectState0E(void) {
 /* ── battleScenarioEffect_isActive_814216E ── */
 /* Returns the active flag byte of the scenario effect state (state + 0xE).
  * Callers only test it for zero or nonzero. */
-static u32 scenario_effect_is_active(void) {
+u32 scenario_effect_is_active(void) {
     return LD8(A_eScenarioEffectState2000780 + (A_byte_200078E - 0x2000780));
 }
 
@@ -5519,7 +5518,7 @@ Next sub_8143F72(void) {
  * It only runs while the blocking byte of the owner structure is zero.
  * The owner is assumed to be a battle object: the offset name is a guess,
  * since this part does not show the owner's struct type. */
-static void decrement_countdown(u32 owner_addr) {
+void decrement_countdown(u32 owner_addr) {
     BattleObject *owner = G(BattleObject, owner_addr);
     u32 countdownAddr = A_dword_200101C;
     s32 remaining;
@@ -5810,10 +5809,10 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     return (call_IsScreenFadeActive_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: e_decrementCountdown has no typed C interface yet */
-static inline void call_e_decrementCountdown(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(e_decrementCountdown);
+void decrement_countdown(u32 owner_addr);
+/* generated wrapper: e_decrementCountdown calls its typed function decrement_countdown directly (C values, no guest registers) */
+static inline void call_e_decrementCountdown(u32 owner_addr) {
+    decrement_countdown(owner_addr);
 }
 
 void sub_8143F1C_stub(void);

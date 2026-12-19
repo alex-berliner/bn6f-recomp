@@ -1095,7 +1095,7 @@ Next customScreen_checkSpecialIdMatch_802A00C(void) {
 enum { SUB_802A034_FIXED_RESULT = 0x13F };
 
 /* Returns the fixed result (319). */
-static u32 get_fixed_result(void) {
+u32 get_fixed_result(void) {
     return SUB_802A034_FIXED_RESULT;
 }
 
@@ -7429,16 +7429,10 @@ static inline call_countHexDigits_8000C5C_result call_countHexDigits_8000C5C(u32
     return (call_countHexDigits_8000C5C_result){ R0 };
 }
 
-typedef struct { u32 r2, r7; } call_blitTileBlockToRowBuffer_802C4B6_result;
-/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
-static inline call_blitTileBlockToRowBuffer_802C4B6_result call_blitTileBlockToRowBuffer_802C4B6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    return (call_blitTileBlockToRowBuffer_802C4B6_result){ R2, R7 };
+u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+/* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
+static inline void call_blitTileBlockToRowBuffer_802C4B6(u32 column, u32 row, u32 src, u32 width, u32 height) {
+    copy_tile_block_rows(column, row, src, width, height);
 }
 
 #define NUMBER_TILE_BANK 0x90A0u   /* first tile index of the digit glyphs */
@@ -7885,12 +7879,10 @@ static inline u32 call_battle_getStateByte0d_800A7E2(void) {
     return battle_player_side(A_eToolkit);
 }
 
-typedef struct { u32 r0, r4, r5; } call_battle_findSpecificBossOnOpposingSide_802CA1E_result;
-/* register form: generated wrapper: battle_findSpecificBossOnOpposingSide_802CA1E has no typed C interface yet */
-static inline call_battle_findSpecificBossOnOpposingSide_802CA1E_result call_battle_findSpecificBossOnOpposingSide_802CA1E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findSpecificBossOnOpposingSide_802CA1E);
-    return (call_battle_findSpecificBossOnOpposingSide_802CA1E_result){ R0, R4, R5 };
+u32 find_boss_on_opposing_side(u32 side, u32 toolkit_addr);
+/* generated wrapper: battle_findSpecificBossOnOpposingSide_802CA1E calls its typed function find_boss_on_opposing_side directly (C values, no guest registers) */
+static inline u32 call_battle_findSpecificBossOnOpposingSide_802CA1E(u32 side) {
+    return find_boss_on_opposing_side(side, A_eToolkit);
 }
 
 /* Values stored in the battle state's timer-window byte (+0x0E). */
@@ -7911,7 +7903,7 @@ enum {
 static void check_timer_window(u32 battle_state) {
     u32 window = TIMER_WINDOW_NONE;
     u32 state_byte = call_battle_getStateByte0d_800A7E2();
-    u32 boss = call_battle_findSpecificBossOnOpposingSide_802CA1E(state_byte).r0;
+    u32 boss = call_battle_findSpecificBossOnOpposingSide_802CA1E(state_byte);
 
     if (boss != NO_BOSS_FOUND) {
         u32 record_offset = boss * 2; /* both tables hold u16 times */

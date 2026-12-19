@@ -1774,12 +1774,11 @@ static inline void call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNe
     chatbox_or_eFlags2009F38(bits);
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_cursorMoveAndDispatchNext_8126E10;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battle_cursorMoveAndDispatchNext_8126E10 call_chatbox_mask_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battle_cursorMoveAndDispatchNext_8126E10){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_battle_menuOpenScreenFade_result;
@@ -1866,7 +1865,7 @@ static CursorMenuRegs cursor_move_and_dispatch(u32 r2, CursorMenuRegs s) {
         s.r10 = exit_result.r10;
         call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(0x40);
         check_cursor_state = true;
-    } else if (LD8(s.r5 + 0x10) == 2 || !call_chatbox_mask_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(0x80).z) {
+    } else if (LD8(s.r5 + 0x10) == 2 || !call_chatbox_mask_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(0x80)) {
         /* Cursor navigation is allowed here. */
         call_battle_menuOpenScreenFade_result fade = call_battle_menuOpenScreenFade(s.r5);
         s.r5 = fade.r5;
@@ -2371,12 +2370,11 @@ Next initTitleScreens_81270D0(void) {
 
 /* ── battle_menuOpenScreenFade ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_menuOpenScreenFade;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battle_menuOpenScreenFade call_chatbox_mask_eFlags2009F38_battle_menuOpenScreenFade(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battle_menuOpenScreenFade){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battle_menuOpenScreenFade(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 typedef struct { u32 r1; bool z, n; } call_TestEventFlagFromImmediate_result;
@@ -2419,7 +2417,7 @@ static bool event_flag_set_battle_menuOpenScreenFade(u32 flag) {
 /* Sets up the battle menu screen fade and writes the fade mode byte at status_ptr + 2.
  * Returns 1 when the fade was set up, 0 when the chatbox check fails (nothing is written). */
 static u32 battle_menu_open_fade(u32 status_ptr) {
-    if (call_chatbox_mask_eFlags2009F38_battle_menuOpenScreenFade(0x20).z)
+    if (call_chatbox_mask_eFlags2009F38_battle_menuOpenScreenFade(0x20))
         return 0;
 
     /* Bit 0: EVENT_F2 is set. Bit 1: EVENT_F7 is set. */
@@ -11770,7 +11768,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
 /* Look up a script id from the byte table at dword_812B3E0, indexed by the
  * object's byte at +0x12, and run that chatbox script. r4 is passed through
  * unchanged; the callee leaves r4, r5 and r6 as the script left them. */
-static void run_chatbox_script_from_object(u32 r4_value, u32 object) {
+void run_chatbox_script_from_object(u32 r4_value, u32 object) {
     u32 script_id = dword_812B3E0[LD8(object + 0x12)];
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3CC(script_id, r4_value, object);
 }

@@ -1504,7 +1504,7 @@ static u32 lsr_by_reg(u32 value, u32 amount) {
  * (1 << 25) for the first field, (1 << 15) and (1 << 12) for the second.
  * The sprite call gets the getter's r5 result; the caller's r5 is returned
  * unchanged, as the original's pop restores it. */
-static u32 clear_sprite_flags_from_ai_version(u32 saved_r5) {
+u32 clear_sprite_flags_from_ai_version(u32 saved_r5) {
     call_battle_getAIDataVersionFields_81418E4_result info =
         call_battle_getAIDataVersionFields_81418E4();
     u32 flags = 0x1FFFFFF8;
