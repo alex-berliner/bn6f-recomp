@@ -7,7 +7,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-19'
   detail: nullsub_88 sits at 0x0807EE8C in bn6f/maps/GraveyardImmortalArea/loader.s, at the start of a
-    routine. It is a branch or entry label of that routine.
+    routine. It is a routine entry.
   refs:
   - bn6f/maps/GraveyardImmortalArea/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_88::?' bn6f/maps/GraveyardImmortalArea/loader.s

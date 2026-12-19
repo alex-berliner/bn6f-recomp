@@ -7,7 +7,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-19'
   detail: nullsub_73 sits at 0x08071CEC in bn6f/maps/CentralArea/loader.s, at the start of a routine.
-    It is a branch or entry label of that routine.
+    It is a routine entry.
   refs:
   - bn6f/maps/CentralArea/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_73::?' bn6f/maps/CentralArea/loader.s

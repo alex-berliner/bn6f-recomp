@@ -7,7 +7,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-19'
   detail: nullsub_65 sits at 0x08067D42 in bn6f/maps/AquariumComp/loader.s, at the start of a routine.
-    It is a branch or entry label of that routine.
+    It is a routine entry.
   refs:
   - bn6f/maps/AquariumComp/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_65::?' bn6f/maps/AquariumComp/loader.s

@@ -7,7 +7,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-19'
   detail: nullsub_80 sits at 0x0807948A in bn6f/maps/Underground/loader.s, at the start of a routine.
-    It is a branch or entry label of that routine.
+    It is a routine entry.
   refs:
   - bn6f/maps/Underground/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_80::?' bn6f/maps/Underground/loader.s

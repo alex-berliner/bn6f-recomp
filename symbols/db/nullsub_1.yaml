@@ -6,8 +6,7 @@ summary: An empty routine (nullsub) the disassembly names by number; no meaning 
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_1 sits at 0x0814DB30 in bn6f/asm/libs.s, at the start of a routine. It is a branch or
-    entry label of that routine.
+  detail: nullsub_1 sits at 0x0814DB30 in bn6f/asm/libs.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/libs.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_1::?' bn6f/asm/libs.s
