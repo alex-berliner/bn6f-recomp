@@ -878,15 +878,15 @@ def restore(names: list[str], game: Path = GAME, store: Path = OUT) -> list[str]
     return gone
 
 
-def reexport(game: Path = GAME, store: Path = OUT) -> list[str]:
+def reexport(game: Path = GAME, store: Path = OUT, wanted=lambda r: r.get("installed")) -> list[str]:
     """Drop `static` again from every typed function an installed unwrap calls from another part (its result's
     "exports"). apply() does this once; a later reinstall of the callee's part (a bisect puts a retype or rewrite back
     from its own result) brings the `static` back, and the unwrapped callers no longer link (batch 167). Returns the
-    functions changed."""
+    functions changed. WANTED: the results whose exports count (default: the installed ones)."""
     want: dict[str, set[str]] = {}
     for f in store.glob("*/result.json"):
         r = json.loads(f.read_text())
-        if r.get("installed"):
+        if wanted(r):
             for file, typed in r.get("exports") or []:
                 want.setdefault(file, set()).add(typed)
     changed = []

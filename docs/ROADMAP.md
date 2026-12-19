@@ -348,3 +348,9 @@ static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc SWI_SQRT) (
   build-claude-convert/_idiomatic/dispatch-pilot.names --stock 0`. The `default:` keeps the table read (no
   original has a bound check), so 0 reach `idiomatic()`; 5 would with a default that does nothing (needs a
   decision). Demo: build-claude-convert/_stage4d/demo.md.
+- 2026-12-19 01:45: 4d empty default. With no bound check and a ROM word after the table that is not a
+  function's address (`Table.after_is_code`; 913 of 918 tables), an index past the table is out of the domain: a
+  statement-form dispatcher gets `default: break;` naming that word, and its register-form helper goes. Return,
+  assign and carried forms keep the table read. The 5 installed pilot parts, rebuilt from the text their switch
+  replaced, pass farm.py's test and the scratch-tree checks, and all 5 reach `north_star.idiomatic()`
+  (`dispatch_tables.idiomatic_of`); stored, not installed. `stats`: 5 eligible, 5 empty default, 0 table read.

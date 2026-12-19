@@ -2,6 +2,7 @@
 
 The rewrite tests give _analyse() one made-up part with entry E that dispatches through the real table off_8077E78
 (ROM words: nullsub_77, nullsub_78), made-up typed handlers, and a lifted contract for E (patched in)."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -83,8 +84,16 @@ Next E(void) {
 """
 
 
-def plan_of(text, handlers, real_tables, tmp_path):
-    ctx = FakeContext(tmp_path / "game", handlers, {TABLE: real_tables[TABLE]})
+def norm_c(text):
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def plan_of(text, handlers, real_tables, tmp_path, after_is_code=True):
+    """AFTER_IS_CODE: pretend the word after the table is a function's address (the default keeps the table read);
+    in the ROM it is not (0x46f746f7: the code of nullsub_77 and nullsub_78 that follows off_8077E78)."""
+    import dataclasses
+    table = dataclasses.replace(real_tables[TABLE], after_is_code=after_is_code)
+    ctx = FakeContext(tmp_path / "game", handlers, {TABLE: table})
     return dt.analyse(ctx, "a.c", Part(text))
 
 
@@ -177,7 +186,7 @@ Next E(void) {
 }
 """
     hs = {"nullsub_77": handler("map_a", [], [], dest=5), "nullsub_78": handler("map_b", [], [])}
-    p = plan_of(text, hs, real_tables, tmp_path)
+    p = plan_of(text, hs, real_tables, tmp_path, after_is_code=True)
     assert p.reason == "" and p.carry == "", p.reason      # R5 = map_a() is undone by the helper's restore
     assert "RUN_NULLSUB_77 = 0," in p.text and "RUN_NULLSUB_78 = 1," in p.text
     assert "case RUN_NULLSUB_77:\n        map_a();\n        break;" in p.text
@@ -231,3 +240,76 @@ def test_store_twice_keeps_one_attempt(tmp_path, monkeypatch, real_tables):
     assert (d / "usage.jsonl").read_text().count("dispatch") == 1
     assert r["exports"] == [["b.c", "phase_wait"], ["b.c", "phase_end"]]
     assert (d / "dispatch.attempt1.c").read_text().startswith("/* the handlers of off_8077E78")  # no part header
+
+
+def test_table_after_word_is_code_in_the_rom(real_tables):
+    t = real_tables[TABLE]
+    assert t.after == 0x46F746F7 and not t.after_is_code       # nullsub_77's `mov pc, lr` and the next one
+    assert not real_tables["off_804CCA4"].after_is_code      # 0x804CCBC starts battle_dispatchBeastOutUpdateOrAnim_804CCBC
+
+
+def test_empty_default_when_the_word_after_the_table_is_code(real_tables, tmp_path):
+    hs = {"nullsub_77": handler("phase_wait", ["BattleObject *obj"], ["G(BattleObject, R5)"]),
+          "nullsub_78": handler("phase_end", ["u32 phase"], ["R0"])}
+    p = plan_of(PART, hs, real_tables, tmp_path, after_is_code=False)
+    assert p.reason == "" and p.empty_default, p.reason
+    out = p.text
+    assert ("default:   /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code "
+            "that follows the table (ROM word 0x46f746f7) */\n        break;\n    }") in out
+    assert "call_h" not in out and "GUEST_CALL_ADDR" not in out and "off_8077E78[" not in out   # the helper went
+    assert "register form: the handler runs" not in out                                        # with its comment
+    assert "/* Run the object's phase. */" in out
+    assert out.startswith("/* ── E ── */\n/* the handlers of")            # the header stays first
+    ok, why = north_star.idiomatic_text(re.sub(r"^/\* ── E ── \*/\n", "", out))
+    assert ok, why
+    assert dt.would_be_idiomatic(p)
+
+
+def test_value_forms_keep_the_table_read(real_tables, tmp_path):
+    # the carried register (F returns it): the default must give a value, so it keeps the table read
+    hs = {"nullsub_77": handler("phase_wait", ["BattleObject *obj"], ["G(BattleObject, R5)"], dest=5),
+          "nullsub_78": handler("phase_end", ["u32 phase"], ["R0"])}
+    p = plan_of(PART, hs, real_tables, tmp_path, after_is_code=False)
+    assert p.reason == "" and p.carry == "R5" and not p.empty_default
+    assert "return call_h(phase, off_8077E78[phase / sizeof(*off_8077E78)]);" in p.text
+
+
+def test_bound_check_keeps_the_table_read(real_tables, tmp_path, monkeypatch):
+    monkeypatch.setattr(dt, "bound_check", lambda name, asm: True)
+    hs = {"nullsub_77": handler("phase_wait", ["BattleObject *obj"], ["G(BattleObject, R5)"]),
+          "nullsub_78": handler("phase_end", ["u32 phase"], ["R0"])}
+    p = plan_of(PART, hs, real_tables, tmp_path, after_is_code=False)
+    assert not p.empty_default and "default:   /* the original checks the index" in p.text
+    assert "call_h(phase, off_8077E78[phase / sizeof(*off_8077E78)]);" in p.text
+
+
+def test_an_installed_switch_is_rebuilt_from_its_old_part(real_tables, tmp_path, monkeypatch):
+    monkeypatch.setattr(dt, "IDIOM", tmp_path / "idiom")
+    hs = {"nullsub_77": handler("phase_wait", ["BattleObject *obj"], ["G(BattleObject, R5)"]),
+          "nullsub_78": handler("phase_end", ["u32 phase"], ["R0"])}
+    first = plan_of(PART, hs, real_tables, tmp_path)                  # the switch with the table-read default
+    d = tmp_path / "idiom" / "E"
+    d.mkdir(parents=True)
+    (d / "old_part.c").write_text(PART)
+    (d / "dispatch.attempt1.c").write_text(re.sub(r"^/\* ── E ── \*/\n", "", first.text))
+    again = plan_of(first.text, hs, real_tables, tmp_path, after_is_code=False)
+    assert again.reason == "" and again.rebuilt and again.empty_default
+    names = lambda p: re.findall(r"^    (RUN_\w+) = ", p.text, re.M)
+    assert names(again) == names(first) == ["RUN_NULLSUB_77", "RUN_NULLSUB_78"]
+    ctx = FakeContext(tmp_path / "game", hs, {TABLE: real_tables[TABLE]})
+    ctx.texts = {"a.c": first.text}                        # the tree holds the earlier switch and its names
+    import dataclasses
+    ctx.tables = {TABLE: dataclasses.replace(real_tables[TABLE], after_is_code=False)}
+    in_tree = dt.analyse(ctx, "a.c", Part(first.text))
+    assert in_tree.reason == "" and names(in_tree) == names(first)     # not renamed against its own old enum
+    assert again.text.count("switch (") == 1
+    changed = plan_of(first.text.replace("break;", "break; ", 1) + "\nstatic void other(void) {\n}\n", hs, real_tables,
+                      tmp_path, after_is_code=False)
+    assert changed.kind == "already a switch, changed since it was installed"
+    # stored while the first one is installed: the tree's switch stays recognised, the base is kept
+    (d / "result.json").write_text(json.dumps({"name": "E", "installed": True}))
+    dt.store(again, "ok")
+    assert norm_c((d / "dispatch.installed.c").read_text()) == norm_c(re.sub(r"^/\* ── E ── \*/\n", "", first.text))
+    assert (d / "dispatch.base.c").read_text().strip() == PART.strip()
+    third = plan_of(first.text, hs, real_tables, tmp_path, after_is_code=False)
+    assert third.rebuilt and third.text == again.text

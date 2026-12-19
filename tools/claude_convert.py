@@ -982,7 +982,9 @@ def reexport_idiomatic() -> None:
     tools/dispatch_tables.py, the jump-table handlers its switch calls directly). Run after every install and take-out:
     a handler's part put back from an older text brings its `static` back (unwrap.reexport, batch 167)."""
     import unwrap
-    fns = unwrap.reexport(GAME, OUT / "_idiomatic")
+    # a dispatch result stored again while an earlier one is installed says installed false until the batch puts
+    # the new text in, but the switch in the tree still calls those handlers directly: its exports stay
+    fns = unwrap.reexport(GAME, OUT / "_idiomatic", lambda r: r.get("installed") or r.get("dispatch"))
     if fns:
         print(f"re-exported for installed idiomatic results: {' '.join(fns)}")
 

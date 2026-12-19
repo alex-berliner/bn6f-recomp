@@ -32,10 +32,23 @@ so the dispatcher's typed function takes it as a parameter and its adapter passe
     default: call_phase_handler(phase, off_80BF9C4[phase / sizeof(*off_80BF9C4)]); break;
     }
 
-The `default:` is what the part did before: it reads the table and calls through the helper. The original has
-no bound check (most dispatchers; the comment says so when it has one), so an index past the table jumps through
-whatever word follows it; an index that is not a multiple of 4 (a byte offset) lands there too. The case order comes
-from the table's ROM words (bn6f/bn6f.gba) and is checked against them (`cases_match_rom`).
+The `default:` depends on what an index outside the table would do in the original. The case order comes from the
+table's ROM words (bn6f/bn6f.gba) and is checked against them (`cases_match_rom`).
+  - No bound check, and the ROM word right after the table is not a function's address (`Table.after_is_code`: odd,
+    and `word & ~1` starts a function of the lifted units; usually it is the code that follows the table): an index
+    past the table, or a byte offset that is not a multiple of 4, would jump into data and crash the original, so it
+    is out of the domain (tools/abi/jump_tables.py says the same for the difftest). A statement-form dispatcher gets
+    `default: break;` with a comment naming the ROM word, and the helper goes when nothing else in the part uses it:
+
+        default:   /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code
+                      that follows the table (ROM word 0x46f746f7) */
+            break;
+
+  - Otherwise (a bound check, a word after the table that is a function's address, or a dispatcher that hands a
+    value on: return, assign, a carried register): the default is what the part did before. It reads the table and
+    calls through the helper (no value is invented); the comment says whether the original checks the index.
+A part whose earlier switch is installed is rebuilt from the text that switch replaced (IDIOM/NAME/dispatch.base.c,
+else old_part.c), when the tree still holds that switch (`rebuild_base`).
 
 Eligible (the pilot; anything else is not eligible, with the reason `stats` counts):
   - the part reads one jump table of 8 entries or fewer (larger ones need the typedef or context-struct forms of
@@ -61,9 +74,11 @@ handlers' typed functions lose `static` and get a prototype in the part (as unwr
 
 Results (pilot --write): build-claude-convert/_idiomatic/NAME/result.json (passed, winner ["dispatch", 1],
 idiomatic, installed false, "exports": [[file, function]...] for claude_convert to drop `static`), the attempt
-dispatch.attempt1.c, the old result kept as result.before-dispatch.json, and the names in
+dispatch.attempt1.c, the part it starts from dispatch.base.c, the switch in the tree when a new attempt replaces an
+installed one dispatch.installed.c, the old result kept as result.before-dispatch.json, and the names in
 build-claude-convert/_idiomatic/dispatch-pilot.names; install: `claude_convert.py batch --idiomatic N
---idiomatic-names build-claude-convert/_idiomatic/dispatch-pilot.names --stock 0 --batches 1`.
+--idiomatic-names build-claude-convert/_idiomatic/dispatch-pilot.names --stock 0 --batches 1`. A stored result that
+replaces an installed switch says installed false; claude_convert.reexport_idiomatic keeps its handlers exported.
 """
 from __future__ import annotations
 
@@ -108,6 +123,8 @@ class Table:
     count: int
     words: list[int]
     handlers: list[str | None]      # the function at each word (None: no function starts there)
+    after: int = 0                  # the ROM word right after the last entry
+    after_is_code: bool = True      # it is a Thumb address (odd) where a known function starts
 
 
 def tables() -> dict[str, Table]:
@@ -128,7 +145,12 @@ def tables() -> dict[str, Table]:
         for w in words:
             cands = sorted(at.get(w & ~1, []), key=lambda n: (n not in units, n.startswith("loc_"), n))
             handlers.append(cands[0] if cands and cands[0] in units else None)
-        out[m[1]] = Table(m[1], addr, count, words, handlers)
+        end = off + 4 * count
+        after = int.from_bytes(rom[end:end + 4], "little") if end + 4 <= len(rom) else 0
+        starts = at.get(after & ~1, [])
+        is_code = bool(after & 1) and data_types.ROM_BASE <= after < data_types.ROM_BASE + len(rom) \
+            and any(n in units for n in starts)
+        out[m[1]] = Table(m[1], addr, count, words, handlers, after, is_code)
     return out
 
 
@@ -299,6 +321,10 @@ class Plan:
     new_params: list = dataclasses.field(default_factory=list)
     carry: str = ""                   # the register F now returns
     helper: str = ""                  # the register-form helper the default path keeps
+    empty_default: bool = False       # the default does nothing (an index past the table is out of the domain)
+    rebuilt: bool = False             # the part held a switch of an earlier run: rebuilt from the text it replaced
+    base: str = ""                    # the part text the rewrite starts from (IDIOM/NAME/dispatch.base.c)
+    installed: str = ""               # rebuilt: the part in the tree (the earlier switch)
     bound_check: bool = False
 
 
@@ -445,17 +471,51 @@ def upper(name: str) -> str:
 
 def analyse(ctx: Context, file: str, part) -> Plan | None:
     """The plan for one part that reads a jump table (None: it reads none)."""
+    switched = re.search(r"/\* Selectors of (\w+) \(", part.text)
+    rebuilt, installed = False, ""
+    if switched:                 # an earlier run's switch is installed: start again from the text it replaced
+        base = rebuild_base(part)
+        if base is None:
+            plan = Plan(part.owner, file, switched[1], ctx.tables[switched[1]].count if switched[1] in ctx.tables else 0)
+            plan.reason = plan.kind = "already a switch, changed since it was installed"
+            return plan
+        installed, part, rebuilt = part.text, base, True
     named = [t for t in dict.fromkeys(re.findall(r"\b(\w+)\b", strip(part.text))) if t in ctx.tables]
     pointers = [t for t in dict.fromkeys(re.findall(r"\b(?:A_)?(\w+)\b", strip(part.text))) if t in ctx.pointers]
     if not named and not pointers:
         return None
     table = named[0] if named else ctx.pointers[pointers[0]]
     plan = Plan(part.owner, file, table, ctx.tables[table].count)
+    plan.rebuilt, plan.base, plan.installed = rebuilt, part.text, installed
     try:
         _analyse(ctx, file, part, plan, named, pointers)
     except NotEligible as e:
         plan.reason, plan.kind = e.why, e.kind
     return plan
+
+
+class _Text:
+    def __init__(self, owner: str, text: str):
+        self.owner, self.text = owner, text
+
+
+def norm(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)).strip()
+
+
+def rebuild_base(part) -> _Text | None:
+    """The text a stored dispatch rewrite of PART replaced, when the part in the tree is that rewrite still (comments
+    and spaces aside; the stored attempt or the one installed before it); None when the part changed since.
+    The text is IDIOM/NAME/dispatch.base.c (store() keeps it), else old_part.c (the first run's install)."""
+    d = IDIOM / part.owner
+    base = next((f for f in (d / "dispatch.base.c", d / "old_part.c") if f.exists()), None)
+    attempts = [f for f in (d / "dispatch.attempt1.c", d / "dispatch.installed.c") if f.exists()]
+    if base is None or "/* Selectors of " in base.read_text():
+        return None
+    body = norm(re.sub(r"^/\* ── \w+ ── \*/\n", "", part.text))
+    if not any(norm(f.read_text()) == body for f in attempts):
+        return None
+    return _Text(part.owner, base.read_text().rstrip())
 
 
 def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointers: list[str]) -> None:
@@ -680,14 +740,15 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
     if not cases_match_rom(t, cases):
         raise NotEligible("cases do not match the ROM words")
     used_names = set(re.findall(r"\b[A-Z_][A-Z0-9_]*\b", "\n".join(ctx.texts.values()))) | header_identifiers()
+    used_names -= set(re.findall(r"^\s+(RUN_\w+) = ", plan.installed, re.M))   # the switch this rewrite replaces
     consts: list[tuple[str, int, str]] = []
     seen: set[str] = set()
     for sel, h in cases:
         c = "RUN_" + upper(h)
-        if c in seen:
-            c = f"{c}_AT_{sel}"
         if c in used_names:
             c = f"{c}_{t.name.upper()}"
+        if c in seen:
+            c = f"{c}_AT_{sel}"
         seen.add(c)
         consts.append((c, sel, h))
     plan.bound_check = bound_check(part.owner, asm_bodies())
@@ -722,8 +783,20 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
            if plan.bound_check else
            f"the original has no bound check: {kind} past the table{' or not a multiple of 4' if step == 4 else ''} "
            f"jumps through whatever word the table read gives, as before")
-    lines.append(f"{ind}default:   /* {why} */")
-    if out_reg is None:
+    # an index past the table jumps through the word after it; when that word is no function's address (it is the
+    # code that follows the table), the game cannot survive that path: out of the domain, the default does nothing.
+    # A value the dispatcher hands on (return, assign) is not invented: those keep the table read.
+    plan.empty_default = not plan.bound_check and not t.after_is_code and out_reg is None
+    if plan.empty_default:
+        first = f"{t.count * step}" if step == 1 else f"{t.count * step} or more, or not a multiple of 4"
+        lines += [f"{ind}default:   /* out of domain: {'index' if step == 1 else 'byte offset'} {first}"
+                  f"{' or more' if step == 1 else ''} would jump through the code that follows the table (ROM word "
+                  f"{t.after:#010x}) */", f"{ind}    break;"]
+    else:
+        lines.append(f"{ind}default:   /* {why} */")
+    if plan.empty_default:
+        pass
+    elif out_reg is None:
         lines += [f"{ind}    {fallback};", f"{ind}    break;"]
     elif form in ("assign", "decl"):
         lines += [f"{ind}    {var} = {fallback};", f"{ind}    break;"]
@@ -775,6 +848,26 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         hind = re.match(r"[ \t]*", new_h[new_h.find("{") + 1:].lstrip("\n")).group(0) or "    "
         new_h = new_h[:close_at].rstrip() + f"\n{hind}return R{carry};\n" + new_h[close_at:]
         edits.append((hs, he, new_h))
+    if plan.empty_default:
+        hs, he = H.span        # the helper goes when nothing else in the part names it
+        rest = code[:hs] + code[he:]
+        others_use = [m for m in re.finditer(rf"\b{re.escape(H.name)}\b", rest)
+                      if not stmt_at <= (m.start() if m.start() < hs else m.start() + he - hs) < stmt_end]
+        if not others_use:
+            ls = text.rfind("\n", 0, hs) + 1
+            while ls > 0:                                   # with the comment lines right above it
+                prev = text.rfind("\n", 0, ls - 1) + 1
+                line = text[prev:ls - 1].strip()
+                if line.startswith(("/*", "*", "//")) or line.endswith("*/"):
+                    if line.startswith("/* ──"):
+                        break
+                    ls = prev
+                else:
+                    break
+            le = he + (1 if text[he:he + 1] == "\n" else 0)
+            le += 1 if text[le:le + 1] == "\n" else 0
+            edits.append((ls, le, ""))
+            plan.helper = ""
     new = text
     for s, e, r in sorted(edits, key=lambda x: (x[0], x[1]), reverse=True):
         new = new[:s] + r + new[e:]
@@ -787,7 +880,7 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
     lines_before = new[:at].split("\n")
     k = len(lines_before) - 1
     while k > 0 and (lines_before[k - 1].strip().startswith(("/*", "*", "//")) or lines_before[k - 1].strip().endswith("*/")) \
-            and lines_before[k - 1].strip():
+            and lines_before[k - 1].strip() and not lines_before[k - 1].startswith("/* ──"):     # the part header stays first
         k -= 1
     at = len("\n".join(lines_before[:k])) + (1 if k else 0)
     new = new[:at] + "\n".join(enum_lines) + "\n" + new[at:]
@@ -804,8 +897,7 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
             raise NotEligible("another declaration of a handler disagrees", bad)
         if not re.search(rf"^{re.escape(proto)};", new, re.M):
             protos_text.append(proto + ";")
-        if h.static:
-            plan.exports.append((h.file, h.typed))
+        plan.exports.append((h.file, h.typed))      # static or not yet: it has to stay exported
     if protos_text:
         hm = re.match(r"/\* ── \w+ ── \*/\n", new)
         p0 = hm.end() if hm else 0
@@ -962,7 +1054,13 @@ def store(p: Plan, report: str) -> None:
     d = IDIOM / p.part
     d.mkdir(parents=True, exist_ok=True)
     body = re.sub(r"^/\* ── \w+ ── \*/\n", "", p.text)
-    (d / "dispatch.attempt1.c").write_text(body.rstrip("\n") + "\n")
+    f, attempt = d / "result.json", d / "dispatch.attempt1.c"
+    if (f.exists() and json.loads(f.read_text()).get("installed") and attempt.exists()
+            and attempt.read_text() != body.rstrip("\n") + "\n"):
+        (d / "dispatch.installed.c").write_text(attempt.read_text())   # the switch in the tree (rebuild_base)
+    if p.base:
+        (d / "dispatch.base.c").write_text(p.base.rstrip("\n") + "\n")
+    attempt.write_text(body.rstrip("\n") + "\n")
     (d / "dispatch.report1.txt").write_text("passed\n" + report + "\n")
     rec = {"model": "dispatch", "round": 1, "input": 0, "cache_write": 0, "cache_read": 0, "output": 0, "cost_usd": 0,
            "seconds": 0, "tokens": 0, "passed": True, "failure": None}
@@ -977,7 +1075,7 @@ def store(p: Plan, report: str) -> None:
     result.update(passed=True, winner=["dispatch", 1], installed=False, idiomatic=True, taken_out=None,
                   exports=[list(x) for x in p.exports],
                   dispatch={"table": p.table, "handlers": p.handlers, "new_params": p.new_params, "carry": p.carry,
-                            "bound_check": p.bound_check})
+                            "bound_check": p.bound_check, "empty_default": p.empty_default})
     result.pop("install_refused", None)
     result.pop("refused_files", None)
     f.write_text(json.dumps(result, indent=1) + "\n")
@@ -986,25 +1084,40 @@ def store(p: Plan, report: str) -> None:
     log.write_text("".join(l + "\n" for l in lines + [json.dumps(rec)]))
 
 
-def would_be_idiomatic(p: Plan) -> bool:
-    """north_star.idiomatic() of the rewrite with the default path doing nothing (no table read, no helper): what
-    the part would reach if an index outside the table were out of the domain (tools/abi/jump_tables.py holds it so
-    for the difftest's inputs). cast_pass is not run."""
+def idiomatic_of(p: Plan, code: str | None = None) -> bool:
+    """north_star.idiomatic() of the rewrite as it would be installed (CODE: comments blanked; default the rewrite):
+    rewritten (idiomatic_text), no untyped callee or code-address call, no guest state outside the adapter, and
+    cast_pass finds no redundant cast in the part's text."""
+    import cast_pass
     import north_star
-    code = strip(p.text)
-    code = re.sub(r"\n[ \t]*default:[^\n]*\n(?:[ \t]+(?:return )?[^\n]*\n)*?(?=[ \t]*\}\n)", "\n", code)
-    m = re.search(rf"(?:static )?(?:inline )?(?:void|u32) {re.escape(p.helper)}\([^)]*\)\s*\{{", code)
-    if m:
-        code = code[:m.start()] + code[matching(code, m.end() - 1) + 1:]
+    code = strip(p.text) if code is None else code
     north_star.typed_parts()
     old = north_star._TEXTS.get(p.part)
     north_star._TEXTS[p.part] = code
     try:
         ok, _ = north_star.idiomatic_text(code)
-        return ok and not north_star.untyped_callees(p.part) and not north_star.guest_state(p.part)
+        if not ok or north_star.untyped_callees(p.part) or north_star.guest_state(p.part):
+            return False
     finally:
         if old is not None:
             north_star._TEXTS[p.part] = old
+    parts = cast_pass.file_parts()
+    if p.part not in parts:
+        return True
+    r = cast_pass.compute(parts[p.part][1], p.text)
+    return sum(r["removed"].values()) == 0
+
+
+def would_be_idiomatic(p: Plan) -> bool:
+    """idiomatic_of() with the default path doing nothing (no table read, no helper): what a part that keeps the
+    table read would reach if an index outside the table were out of the domain."""
+    code = strip(p.text)
+    code = re.sub(r"\n[ \t]*default:[^\n]*\n(?:[ \t]+(?:return )?[^\n]*\n)*?(?=[ \t]*\}\n)", "\n", code)
+    if p.helper:
+        m = re.search(rf"(?:static )?(?:inline )?(?:void|u32) {re.escape(p.helper)}\([^)]*\)\s*\{{", code)
+        if m:
+            code = code[:m.start()] + code[matching(code, m.end() - 1) + 1:]
+    return idiomatic_of(p, code)
 
 
 # ── commands ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1026,7 +1139,11 @@ def inventory(ctx: Context, ps: list[Plan]) -> str:
            f"33+: {sizes['33+']}); {len(reached)} are also the word of another label (a literal or a table of tables)",
            f"tables read by a part: {len(named)} ({len(tbl) - len(named)} by none: the dispatcher is lifted only or "
            f"the table is read in assembly only); tables read by more than one part: {shared}",
-           f"parts that read a jump table: {len(ps)}; eligible for the pilot: {sum(1 for p in ps if not p.reason)}",
+           f"parts that read a jump table: {len(ps)}; eligible for the pilot: {sum(1 for p in ps if not p.reason)} "
+           f"(default does nothing, out of domain: {sum(1 for p in ps if not p.reason and p.empty_default)}; keeps the "
+           f"table read: {sum(1 for p in ps if not p.reason and not p.empty_default)}, of them with a bound check: "
+           f"{sum(1 for p in ps if not p.reason and not p.empty_default and p.bound_check)}; rebuilt from an installed "
+           f"switch: {sum(1 for p in ps if not p.reason and p.rebuilt)})",
            "not eligible, by reason (parts):"]
     for k, n in collections.Counter(p.kind for p in ps if p.reason).most_common():
         out.append(f"  {n:5d}  {k}")
@@ -1097,12 +1214,21 @@ def cmd_pilot(a: argparse.Namespace) -> None:
     for n, pr in problems.items():
         print(f"{n}: scratch check: {'; '.join(pr)[:300]}")
     good = [(p, r) for p, r in passed if p.part not in problems]
-    idiom = [p.part for p, _ in good if would_be_idiomatic(p)]
-    print(f"all checks: {len(good)} parts; with a default that does nothing, {len(idiom)} would reach north_star.idiomatic()")
+    for p, _ in good:
+        print(f"{p.part}: default {'empty (out of domain)' if p.empty_default else 'keeps the table read'}; "
+              f"north_star.idiomatic() of the rewrite: {'yes' if idiomatic_of(p) else 'no'}", flush=True)
+    idiom = [p.part for p, _ in good if idiomatic_of(p)]
+    could = [p.part for p, _ in good if not p.empty_default and would_be_idiomatic(p)]
+    print(f"all checks: {len(good)} parts; {len(idiom)} reach north_star.idiomatic() as stored; {len(could)} more "
+          f"would with a default that does nothing")
     if a.write:
         for p, r in good:
             store(p, r)
-        NAMES.write_text("".join(f"{p.part}\n" for p, _ in good))
+        # a part that fails this run keeps its place when an earlier run stored it (its result is still there)
+        old = [l.split()[0] for l in NAMES.read_text().splitlines() if l.strip()] if NAMES.exists() else []
+        keep = [n for n in old if (IDIOM / n / "result.json").exists()
+                and "dispatch" in json.loads((IDIOM / n / "result.json").read_text())]
+        NAMES.write_text("".join(f"{n}\n" for n in dict.fromkeys(keep + [p.part for p, _ in good])))
         print(f"stored {len(good)} results; names in {NAMES.relative_to(ROOT)}")
 
 
