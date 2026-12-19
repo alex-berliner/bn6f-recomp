@@ -11066,7 +11066,7 @@ Next scene_loadAndStartCutscene_812AF18(void) {
 
 /* ── decomp_buildInitRefTable_812AF3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C;
+typedef struct { u32 entry, extra_1, extra_2, extra_3, extra_4; } call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C;
 /* register form: generated wrapper: getKeyedTableEntry_811FB84 has no typed C interface yet */
 static inline call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(u32 r0, u32 r1) {
     R0 = r0;
@@ -11075,7 +11075,7 @@ static inline call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_81
     return (call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C){ R0, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C;
+typedef struct { u32 out_1, out_2, out_3; } call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C;
 /* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
 static inline call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C call_decompAndCopyData_decomp_buildInitRefTable_812AF3C(u32 r0) {
     R0 = r0;
@@ -11084,6 +11084,11 @@ static inline call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C cal
 }
 
 #define INIT_REF_SOURCE_SIZE 0x60  /* 8 records of 12 bytes */
+
+enum {
+    WORD_SIZE = 4,               /* bytes per u32 entry */
+    PLAIN_WORDS_PER_RECORD = 2,  /* words copied unchanged after each lookup */
+};
 
 /* Build a zero-terminated list of init refs in RAM and process it.
  * Each source record is { key, index, word1, word2 }: the key and index pick a
@@ -11096,17 +11101,18 @@ void build_and_load_init_refs(void) {
 
     do {
         u32 key = off_812B024[src / sizeof(*off_812B024)];
-        src += 4;
+        src += WORD_SIZE;
         u32 index = off_812B024[src / sizeof(*off_812B024)];
-        src += 4;
+        src += WORD_SIZE;
 
-        unk_201D020[dst / sizeof(*unk_201D020)] = call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(key, index).r0;
-        dst += 4;
+        unk_201D020[dst / sizeof(*unk_201D020)] =
+            call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(key, index).entry;
+        dst += WORD_SIZE;
 
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < PLAIN_WORDS_PER_RECORD; i++) {
             unk_201D020[dst / sizeof(*unk_201D020)] = off_812B024[src / sizeof(*off_812B024)];
-            dst += 4;
-            src += 4;
+            dst += WORD_SIZE;
+            src += WORD_SIZE;
         }
     } while ((s32)src < INIT_REF_SOURCE_SIZE);
 
@@ -11346,7 +11352,7 @@ Next screens3_loadBackgroundTiles(void) {
 
 /* ── loadEntryPairTable_812B1DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ZeroFillByWord_result;
+typedef struct { u32 zeroWord; } call_ZeroFillByWord_result;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
     R0 = r0;
@@ -11355,7 +11361,7 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
     return (call_ZeroFillByWord_result){ R3 };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_initEmotionTableEntry_8046670_result;
+typedef struct { u32 emotionValue, leftover1, leftover2, leftover3, leftover4; } call_battle_initEmotionTableEntry_8046670_result;
 /* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
 static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initEmotionTableEntry_8046670(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -11368,21 +11374,23 @@ static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initE
 #define ENTRY_SIZE_loadEntryPairTable_812B1DC      4
 #define ENTRY_LIST_END  0xFF
 
-/* Run one 4-byte list entry { u8, u8, u16 } through the emotion table setup.
- * `slot` goes in the upper half of the third argument. Returns the callee's r0. */
-static u32 init_emotion_entry(u32 entry, u32 slot) {
-    u32 id = LD8(entry);
-    u32 param = LD8(entry + 1);
-    u32 value = LD16(entry + 2) | (slot << 16);
+/* Run one 4-byte list entry { u8 id, u8 parameter, u16 value } through the emotion
+ * table setup. `slot` goes in the upper half of the third argument. Returns the
+ * value the setup produces for this entry. */
+static u32 init_emotion_entry(const u8 *entry, u32 slot) {
+    const u16 *entry_halves = (const u16 *)entry;
+    u32 id = entry[0];
+    u32 param = entry[1];
+    u32 value = entry_halves[1] | (slot << 16);    /* second half of the entry */
 
-    return call_battle_initEmotionTableEntry_8046670(id, param, value).r0;
+    return call_battle_initEmotionTableEntry_8046670(id, param, value).emotionValue;
 }
 
 /* Set up the emotion table entries from a list terminated by an 0xFF id byte.
  * The first entry's result is discarded; the results of the following entries
  * are stored in order in the table at unk_20251A0, which is cleared first.
  * At least one entry after the first is always processed. */
-static void load_entry_pair_table(u32 list) {
+static void load_entry_pair_table(const u8 *list) {
     u32 slot = 0;
 
     call_ZeroFillByWord(A_unk_20251A0, ZERO_FILL_PAIR_TABLE);
@@ -11394,12 +11402,12 @@ static void load_entry_pair_table(u32 list) {
         unk_20251A0[slot] = result;
         slot++;
         list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
-    } while (LD8(list) != ENTRY_LIST_END);
+    } while (list[0] != ENTRY_LIST_END);    /* next entry's id byte */
 }
 
 /* loadEntryPairTable_812B1DC(r0 = entry list) */
 Next loadEntryPairTable_812B1DC(void) {
-    load_entry_pair_table(R0);
+    load_entry_pair_table(G(u8, R0));
     RETURN_TO_CALLER();
 }
 

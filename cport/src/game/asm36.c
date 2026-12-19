@@ -12831,22 +12831,7 @@ Next sub_8136B74(void) {
 
 /* ── renderTextBoxToBg3 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3; bool c, v; } call_CopyBackgroundTiles_result_renderTextBoxToBg3;
+typedef struct { u32 left1, left2, left3; bool carry, overflow; } call_CopyBackgroundTiles_result_renderTextBoxToBg3;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_renderTextBoxToBg3 call_CopyBackgroundTiles_renderTextBoxToBg3(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -12859,22 +12844,50 @@ static inline call_CopyBackgroundTiles_result_renderTextBoxToBg3 call_CopyBackgr
     return (call_CopyBackgroundTiles_result_renderTextBoxToBg3){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* renderTextBoxToBg3 (0x08136BA0): draws the text box into BG3.
- * Renders the text graphics from the source in r0, then copies a 10x6 tile block into the
- * 32x32 BG3 block 3. The caller's r10 passes through both callees via their wrappers. */
-static void render_text_box_to_bg3(u32 text_source) {
-    /* Render text into VRAM 0x600B800: 10 rows, 3 columns, with the palette table. */
-    call_renderTextGfx_8045F8C(A_eTextScript201D280, text_source, A_byte_201B200, 0x600B800,
-                               10, 3, A_textFontGlyphTiles_86A5D60, 0);
+u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit);
 
-    /* Copy the 10x6 tile block at (0x12, 0xD) from byte_813565C into 32x32 block 3. */
-    call_CopyBackgroundTiles_renderTextBoxToBg3(0x12, 0xD, 3, A_byte_813565C, 10, 6);
+/* register form: render_text_entry takes only the script, the entry and the toolkit, but the glyph
+ * renderer it hands on to also reads the work buffer, destination, size, font and last argument
+ * from R2-R7, so they must be in those registers when it is called. */
+static void render_text_to_tiles(u32 text_base, u32 entry_index, u32 work_buffer, u32 tile_dest,
+                                 u32 columns, u32 lines, u32 font_tiles, u32 last_argument) {
+    R2 = work_buffer;
+    R3 = tile_dest;
+    R4 = columns;
+    R5 = lines;
+    R6 = font_tiles;
+    R7 = last_argument;
+    render_text_entry(text_base, entry_index, A_eToolkit);
 }
 
-/* renderTextBoxToBg3(r0 = text source, r4-r7 = caller's values) -> r4-r7 as on entry,
+/* Where the text box's glyphs are drawn, and where its tiles go on BG3. */
+enum {
+    TEXT_BOX_GLYPH_VRAM = 0x600B800,
+    TEXT_BOX_COLUMNS = 10,
+    TEXT_BOX_LINES = 3,
+    TEXT_BOX_MAP_X = 0x12,
+    TEXT_BOX_MAP_Y = 0xD,
+    TEXT_BOX_SCREEN_BLOCK = 3,
+    TEXT_BOX_WIDTH_TILES = 10,
+    TEXT_BOX_HEIGHT_TILES = 6
+};
+
+/* renderTextBoxToBg3 (0x08136BA0): draws the text box into BG3.
+ * Renders the selected entry of the text script into VRAM, then copies the text box's tile
+ * block into BG3. */
+static void render_text_box_to_bg3(u32 entry_index) {
+    render_text_to_tiles(A_eTextScript201D280, entry_index, A_byte_201B200, TEXT_BOX_GLYPH_VRAM,
+                         TEXT_BOX_COLUMNS, TEXT_BOX_LINES, A_textFontGlyphTiles_86A5D60, 0);
+
+    call_CopyBackgroundTiles_renderTextBoxToBg3(TEXT_BOX_MAP_X, TEXT_BOX_MAP_Y,
+                                                TEXT_BOX_SCREEN_BLOCK, A_byte_813565C,
+                                                TEXT_BOX_WIDTH_TILES, TEXT_BOX_HEIGHT_TILES);
+}
+
+/* renderTextBoxToBg3(r0 = text entry index, r4-r7 = caller's values) -> r4-r7 as on entry,
  * r5 returned as on entry (the original pops r4-r7 from the stack on exit). */
 Next renderTextBoxToBg3(void) {
-    /* register form: the call wrappers overwrite r4-r7 with their own arguments, and the
+    /* register form: the calls overwrite r4-r7 with their own arguments, and the
      * original restores the caller's r4-r7 from the stack on exit. The typed function cannot
      * hand those values back through a return, so the adapter holds the entry values and
      * writes them back. */
@@ -12917,7 +12930,7 @@ Next sub_8136BDC(void) {
 
 /* ── battleObject_requeueOamEntry_8136BE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3, r5, r6, r7; bool c, v; } call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8136BE8;
+typedef struct { u32 next_row, second, fourth, object, sixth, seventh; bool carry, overflow; } call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8136BE8;
 /* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
 static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8136BE8 call_battleObject_queueOamFromTableRow_811FAF4_sub_8136BE8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -12929,32 +12942,37 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8136BE8 
     return (call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8136BE8){ R0, R1, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Re-queues one battle object's OAM entry from the shared table. Object kind 0x28 is
- * skipped while the shared OAM budget byte is at or above 0x84. The OAM slot returned
- * by the queue call is stored back into the object at +0x15. Returns the object pointer
- * unchanged (the original never modifies r5). */
-static u32 requeue_battle_object_oam(u32 object) {
-    u32 kind = LD8(object);
-    if (kind == 0x28 && (u32)byte_2009390 >= 0x84)
-        return object;
+enum {
+    OAM_BUDGET_LIMIT = 0x84
+};
 
-    {
-        /* attr0/attr1 word = 0x00D80090, attr2 = 0x00010102, flags = 0x40000000 */
-        u32 attr01 = (0xD8u << 16) | 0x90u;
-        u32 attr2 = 0x10102u;
-        u32 layer = LD8(object + 0x15);
-        u32 table = A_byte_8136844;
-        u32 flags = 0x40000000u;
+/* fixed sprite placement and attributes for the queued entry */
+static const u32 ROW_SPRITE_ATTR01 = 0x00D80090;
+static const u32 ROW_SPRITE_ATTR2 = 0x00010102;
+static const u32 ROW_SPRITE_QUEUE_FLAGS = 0x40000000;
 
-        ST8(object + 0x15,
-            call_battleObject_queueOamFromTableRow_811FAF4_sub_8136BE8(attr01, attr2, layer, table, flags).r0);
-    }
-    return object;
+/* Re-queues one battle object's OAM entry from the shared table. Objects whose flags
+ * are exactly "stop sprite update" plus the 0x20 flag are skipped while the shared OAM
+ * budget byte is at or above its limit. The next table row returned by the queue call
+ * is stored in the object. */
+static void requeue_battle_object_oam(BattleObject *object) {
+    if (object->Flags == (OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_UNK_20)
+        && byte_2009390 >= OAM_BUDGET_LIMIT)
+        return;
+
+    /* this routine keeps its OAM table row index in the FuturePanelY byte */
+    u32 row = object->FuturePanelY;
+
+    object->FuturePanelY =
+        call_battleObject_queueOamFromTableRow_811FAF4_sub_8136BE8(
+            ROW_SPRITE_ATTR01, ROW_SPRITE_ATTR2, row, A_byte_8136844, ROW_SPRITE_QUEUE_FLAGS).next_row;
 }
 
 /* battleObject_requeueOamEntry_8136BE8(r5 = battle object) -> r5 (unchanged) */
 Next battleObject_requeueOamEntry_8136BE8(void) {
-    R5 = requeue_battle_object_oam(R5);
+    u32 object = R5;
+    requeue_battle_object_oam(G(BattleObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

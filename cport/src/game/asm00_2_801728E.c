@@ -4123,7 +4123,7 @@ static inline call_object_clearFlag2_result_battleObject_resetCollisionState_801
 
 /* Clear the object's collision state: its hit-stun timer, and its Z position
  * restored from the saved value in its AI data. */
-static void battleObject_resetCollisionState(u32 object_addr) {
+void battleObject_resetCollisionState(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     call_object_clearFlag_battleObject_resetCollisionState_801A2B0(0x80000000, object_addr);
     call_object_clearFlag2_battleObject_resetCollisionState_801A2B0(0x20000, object_addr);

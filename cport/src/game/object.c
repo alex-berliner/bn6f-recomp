@@ -1233,9 +1233,19 @@ Next zeroFill_800BF66(void) {
 }
 
 /* ── sub_800BF88 ── */
+/* Named constants of the panel setup. */
+enum {
+    PANEL_CONTROL_WORD = 0x8C,      /* value written to the panel control word (byte_203CB04) */
+    PANEL_TABLE_ENTRIES = 6,        /* number of two-byte panel slots */
+    PANEL_ENTRY_SIZE_sub_800BF88 = 2,           /* bytes per panel slot */
+    PANEL_TABLE_FIRST_BYTE = 2,     /* byte offset in byte_2036740 of the first slot's first byte */
+    PANEL_INDEX_HIGH = 14           /* index of the first slot; the others count down from here */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_battle_buildPlayerPanelGrid_800C4BC_result;
+typedef struct { u32 grid_result; } call_battle_buildPlayerPanelGrid_800C4BC_result;
 /* register form: generated wrapper: battle_buildPlayerPanelGrid_800C4BC has no typed C interface yet */
+/* The extra input value this call needs comes from the entry point's caller, outside this part, so the call stays. */
 static inline call_battle_buildPlayerPanelGrid_800C4BC_result call_battle_buildPlayerPanelGrid_800C4BC(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
@@ -1243,22 +1253,22 @@ static inline call_battle_buildPlayerPanelGrid_800C4BC_result call_battle_buildP
     return (call_battle_buildPlayerPanelGrid_800C4BC_result){ R5 };
 }
 
-/* Calls the panel grid builder, writes the 0x8C control word, and sets up the
+/* Calls the panel grid builder, writes the control word, and sets up the
  * six-entry panel table at byte_2036740: each entry's first byte is cleared and
- * its second byte gets a descending index, 14 down to 9. */
-void init_player_panel_tables(u32 arg0, u32 arg1) {
-    call_battle_buildPlayerPanelGrid_800C4BC(arg0, arg1);
+ * its second byte gets a descending index, starting at PANEL_INDEX_HIGH. */
+void init_player_panel_tables(u32 grid_arg, u32 column_mask) {
+    call_battle_buildPlayerPanelGrid_800C4BC(grid_arg, column_mask);
 
-    byte_203CB04 = 0x8C;
+    byte_203CB04 = PANEL_CONTROL_WORD;
 
-    for (u32 i = 0; i < 6; i++) {
-        byte_2036740[2 * i + 2] = 0;
-        byte_2036740[2 * i + 3] = (u8)(14 - i);
+    for (u32 i = 0; i < PANEL_TABLE_ENTRIES; i++) {
+        u32 entry = PANEL_TABLE_FIRST_BYTE + i * PANEL_ENTRY_SIZE_sub_800BF88;
+        byte_2036740[entry] = 0;
+        byte_2036740[entry + 1] = PANEL_INDEX_HIGH - i;
     }
 }
 
-/* sub_800BF88(r0, r1, r10, lr) -> none (r5-r7 are left as the callees and the
- * original's push/pop leave them) */
+/* Entry point: passes the arguments on to the table setup. */
 Next sub_800BF88(void) {
     init_player_panel_tables(R0, R1);
     RETURN_TO_CALLER();

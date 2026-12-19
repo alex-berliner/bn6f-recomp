@@ -1543,8 +1543,7 @@ typedef struct {
 
 /* Returns r0 (0xFF = nothing entered, 1 or 3 = entered a state) and r1.
  * r1 is returned unchanged on paths where the original never writes it. */
-static FinishResult try_enter_attack_finish(u32 obj_addr, u32 r1_in) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FinishResult try_enter_attack_finish(BattleObject *obj, u32 r1_in) {
     FinishResult res = { 0xFF, r1_in };
 
     if (obj->SpriteData.AnimationIndex != 0) {
@@ -1574,7 +1573,7 @@ static FinishResult try_enter_attack_finish(u32 obj_addr, u32 r1_in) {
     {
         AIData *ai_data = G(AIData, obj->AIDataPtr);
         u32 version = ai_data->Version_16;
-        ST16(obj_addr + BO_FINISH_TIMER, byte_810E174[version]);
+        ST16((u32)(uintptr_t)obj + BO_FINISH_TIMER, byte_810E174[version]);
     }
     res.r0 = 3;
     res.r1 = BO_FINISH_TIMER;
@@ -1582,7 +1581,7 @@ static FinishResult try_enter_attack_finish(u32 obj_addr, u32 r1_in) {
 }
 
 Next ai_tryEnterAttackFinishState(void) {
-    FinishResult res = try_enter_attack_finish(R5, R1);
+    FinishResult res = try_enter_attack_finish(G(BattleObject, R5), R1);
     R0 = res.r0;
     R1 = res.r1;
     RETURN_TO_CALLER();
@@ -8915,20 +8914,18 @@ static inline call_highlightPanelIfSomeCondition_8109660_result_ai_sweepPanelHig
  * next animation and the timer is re-armed. Otherwise, while bit 2 of the timer
  * is clear, the panels are highlighted using the attack's boost bits.
  * Returns the r1 value the original leaves behind. */
-static u32 sweep_highlight_step(u32 battleObject_addr, u32 attackVars_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static u32 sweep_highlight_step(BattleObject *battleObject, AIAttackVars *attackVars) {
     u32 timer = (u32)attackVars->StepTimer - 1u;
     attackVars->StepTimer = timer;
 
     if (timer == 0) {
         /* Time is up: reset the counter, pick the next animation, re-arm. */
-        call_object_setCounterTime_ai_sweepPanelHighlightStep(0x18, battleObject_addr);
+        call_object_setCounterTime_ai_sweepPanelHighlightStep(0x18, (u32)(uintptr_t)battleObject);
         u32 animIndex = battleObject->SpriteData.PaletteRowIndex;
         u8 nextAnim = off_8111288[animIndex];
         battleObject->CurAnim = nextAnim;
         attackVars->StepTimer = 0xB;
-        ST16(attackVars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);     /* strh r0, [r7,#oAIAttackVars_HitElement] */
+        ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);     /* strh r0, [r7,#oAIAttackVars_HitElement] */
         attackVars->AttackElement = 0;
         return A_off_8111288;
     }
@@ -8947,7 +8944,7 @@ static u32 sweep_highlight_step(u32 battleObject_addr, u32 attackVars_addr) {
 
 /* ai_sweepPanelHighlightStep (0811123C): r5 = battle object, r7 = AI attack vars */
 Next ai_sweepPanelHighlightStep(void) {
-    R1 = sweep_highlight_step(R5, R7);
+    R1 = sweep_highlight_step(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -15119,9 +15116,7 @@ static inline call_object_clearFlag_result_ai_sweepTimerTick call_object_clearFl
  * object's animation, send the sweep request, re-arm the timer for one step,
  * clear flag 0x40 and set the hit element. Returns r1: unchanged while the
  * timer is still running, otherwise the r1 left by object_clearFlag. */
-static u32 ai_sweepTimer_tick(u32 battleObject_addr, u32 attackVars_addr, u32 r1) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static u32 ai_sweepTimer_tick(BattleObject *battleObject, AIAttackVars *attackVars, u32 r1) {
     /* Decrement the timer. The branch tests the subtraction's Z flag, which is
      * set only when the old timer value was 1, so compare the stored value. */
     u16 timer = (u16)((u32)attackVars->StepTimer - 1);
@@ -15130,19 +15125,19 @@ static u32 ai_sweepTimer_tick(u32 battleObject_addr, u32 attackVars_addr, u32 r1
         return r1;
 
     battleObject->CurAnim = 0;
-    call_sub_80C00C2_ai_sweepTimerTick(LD32(battleObject_addr + (oBattleObject_ExtraVars + 8)), 6);
+    call_sub_80C00C2_ai_sweepTimerTick(LD32((u32)(uintptr_t)battleObject + (oBattleObject_ExtraVars + 8)), 6);
 
     attackVars->StepTimer = 1;
-    u32 clearedR1 = call_object_clearFlag_ai_sweepTimerTick(0x40, battleObject_addr).r1;
+    u32 clearedR1 = call_object_clearFlag_ai_sweepTimerTick(0x40, (u32)(uintptr_t)battleObject).r1;
 
-    ST16(attackVars_addr + oAIAttackVars_HitElement, 0x24);
+    ST16((u32)(uintptr_t)attackVars + oAIAttackVars_HitElement, 0x24);
     attackVars->AttackElement = 0;
     return clearedR1;
 }
 
 /* ai_sweepTimerTick: r5 = battle object, r7 = attack vars, r1 passed through. */
 Next ai_sweepTimerTick(void) {
-    R1 = ai_sweepTimer_tick(R5, R7, R1);
+    R1 = ai_sweepTimer_tick(G(BattleObject, R5), G(AIAttackVars, R7), R1);
     RETURN_TO_CALLER();
 }
 
@@ -15904,9 +15899,7 @@ typedef struct {
     u32 flagResult;  /* value whose N/Z the original's last flag-setting instruction saw */
 } FrontFlagResult;
 
-static FrontFlagResult update_target_in_front_flag(u32 r0, u32 r1, u32 r3, u32 r5_addr, u32 aiVars_addr) {
-    BattleObject *r5 = G(BattleObject, r5_addr);
-    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
+static FrontFlagResult update_target_in_front_flag(u32 r0, u32 r1, u32 r3, BattleObject *r5, AIAttackVars *aiVars) {
     /* Default: no target, so flags come from tst r2,r2 with r2 = 0 (Z set). */
     FrontFlagResult out = { r0, r1, r3, 0 };
 
@@ -15924,7 +15917,7 @@ static FrontFlagResult update_target_in_front_flag(u32 r0, u32 r1, u32 r3, u32 r
     u32 relPos = r0 - LD8(target + TARGET_OFFSET_BYTE);
 
     /* Callee's r3 is not visible here; the loaded field is kept as r3. */
-    u32 facing = call_object_getFrontDirection_ai_updateTargetInFrontFlag(r5_addr).r0;
+    u32 facing = call_object_getFrontDirection_ai_updateTargetInFrontFlag((u32)(uintptr_t)r5).r0;
 
     s32 product = (s32)(relPos * facing);
     bool inFront = product > 0;
@@ -15937,7 +15930,7 @@ static FrontFlagResult update_target_in_front_flag(u32 r0, u32 r1, u32 r3, u32 r
 
 /* ai_updateTargetInFrontFlag(r0, r5, r7, lr) -> nz, r0, r1, r3 */
 Next ai_updateTargetInFrontFlag(void) {
-    FrontFlagResult out = update_target_in_front_flag(R0, R1, R3, R5, R7);
+    FrontFlagResult out = update_target_in_front_flag(R0, R1, R3, G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = out.r0;
     R1 = out.r1;
     R3 = out.r3;

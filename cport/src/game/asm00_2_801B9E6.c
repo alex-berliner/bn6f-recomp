@@ -428,39 +428,41 @@ Next battle_checkObjectAction6Flag_801BABE(void) {
 
 /* ── battleObject_clearCollisionIfHitAction_801BADE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_battleObject_resetCollisionState_801A2B0_result;
-/* register form: generated wrapper: battleObject_resetCollisionState_801A2B0 has no typed C interface yet */
-static inline call_battleObject_resetCollisionState_801A2B0_result call_battleObject_resetCollisionState_801A2B0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_resetCollisionState_801A2B0);
-    return (call_battleObject_resetCollisionState_801A2B0_result){ R2 };
+void battleObject_resetCollisionState(u32 object_addr);
+/* generated wrapper: battleObject_resetCollisionState_801A2B0 calls its typed function battleObject_resetCollisionState directly (C values, no guest registers) */
+static inline void call_battleObject_resetCollisionState_801A2B0(u32 object_addr) {
+    battleObject_resetCollisionState(object_addr);
 }
 
-/* Clears collision state for a battle object whose current action is 7 when the
- * other object has its hit flag set (halfword at offset 0x80).
- * Returns 1 if the collision state was reset, else 0. */
-#define OTHER_HIT_FLAG_OFFSET 0x80
-#define ACTION_HIT_CLEAR      7
+/* Clears collision state for a battle object whose current action is 7 when its
+ * collision data holds a non-zero final damage.
+ * Returns 1 if the collision state was reset, else 0.
+ * On a reset, objectAddr receives the address of the object that was reset;
+ * otherwise it is left as it was. */
+#define ACTION_HIT_CLEAR 7
 
-static u32 battleObject_clearCollisionIfHitAction(u32 battleObject_addr, u32 otherObject) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static u32 battleObject_clearCollisionIfHitAction(BattleObject *battleObject, const CollisionData *collision,
+                                                  u32 *objectAddr) {
     /* Only the one action triggers the reset. */
     if (battleObject->CurAction != ACTION_HIT_CLEAR)
         return 0;
 
-    /* Nothing to clear unless the other object's hit flag is set. */
-    if (LD16(otherObject + OTHER_HIT_FLAG_OFFSET) == 0)
+    /* Nothing to clear unless some damage landed. */
+    if (collision->FinalDamage == 0)
         return 0;
 
-    call_battleObject_resetCollisionState_801A2B0(battleObject_addr);
+    *objectAddr = (u32)(uintptr_t)battleObject;
+    call_battleObject_resetCollisionState_801A2B0(*objectAddr);
     return 1;
 }
 
-/* battleObject_clearCollisionIfHitAction_801BADE: r5 = battle object, r6 = other object -> r0 = 0/1.
+/* battleObject_clearCollisionIfHitAction_801BADE: r5 = battle object, r6 = collision data -> r0 = 0/1.
  * The original pushes and pops r4, so r4 is the same on exit as on entry. */
 Next battleObject_clearCollisionIfHitAction_801BADE(void) {
     u32 saved_r4 = R4;
-    R0 = battleObject_clearCollisionIfHitAction(R5, R6);
+    u32 object_addr = R5;
+    R0 = battleObject_clearCollisionIfHitAction(G(BattleObject, R5), G(CollisionData, R6), &object_addr);
+    R5 = object_addr;
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -2485,14 +2487,14 @@ Next chatbox_uploadFrameTileGFX_801C304(void) {
 
 /* ── battleObject_tickCustomGauge_801C470 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_battleObject_tickCustomGauge_801C470;
+typedef struct { u32 value, extra; bool z, n; } call_battle_isPaused_result_battleObject_tickCustomGauge_801C470;
 /* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_battleObject_tickCustomGauge_801C470 call_battle_isPaused_battleObject_tickCustomGauge_801C470(void) {
     GUEST_CALL(battle_isPaused);
     return (call_battle_isPaused_result_battleObject_tickCustomGauge_801C470){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battleObject_tickCustomGauge_801C470;
+typedef struct { u32 value, extra; bool z, n; } call_battle_isTimeStop_result_battleObject_tickCustomGauge_801C470;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_battleObject_tickCustomGauge_801C470 call_battle_isTimeStop_battleObject_tickCustomGauge_801C470(void) {
     GUEST_CALL(battle_isTimeStop);
@@ -2505,14 +2507,14 @@ static inline u32 call_battle_getFlags(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r1, r3; } call_battle_IsBattleEnding_800A97A_result;
+typedef struct { u32 ending, extra_a, extra_b; } call_battle_IsBattleEnding_800A97A_result;
 /* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
 static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEnding_800A97A(void) {
     GUEST_CALL(battle_IsBattleEnding_800A97A);
     return (call_battle_IsBattleEnding_800A97A_result){ R0, R1, R3 };
 }
 
-typedef struct { u32 r1, r2; } call_battle_setFlags_result;
+typedef struct { u32 status, new_flags; } call_battle_setFlags_result;
 /* register form: generated wrapper: battle_setFlags has no typed C interface yet */
 static inline call_battle_setFlags_result call_battle_setFlags(u32 r0) {
     R0 = r0;
@@ -2520,7 +2522,7 @@ static inline call_battle_setFlags_result call_battle_setFlags(u32 r0) {
     return (call_battle_setFlags_result){ R1, R2 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result;
+typedef struct { u32 aux1, aux2, aux3, aux4, aux5, aux6, aux7, aux8; bool z, n, c, v; } call_PlaySoundEffect_result;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     R0 = r0;
@@ -2530,44 +2532,47 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 }
 
 /* Battle object custom gauge tick (0x801C470).
- * Each tick adds the rate at +0x22 to the gauge at +0x20. Once the sum reaches
- * GAUGE_MAX the gauge is clamped there, and unless the battle is ending, flag
- * GAUGE_FLAG is set and the gauge-full sound plays. Nothing happens while the
- * battle is paused, time-stopped, or GAUGE_FLAG is already set. */
+ * Each tick adds the rate in the object's Timer2 field to the gauge in its Timer
+ * field. Once the sum reaches GAUGE_MAX the gauge is clamped there, and unless the
+ * battle is ending, flag GAUGE_FLAG is set and the gauge-full sound plays. Nothing
+ * happens while the battle is paused, time-stopped, or GAUGE_FLAG is already set. */
 
 #define GAUGE_MAX       0x4000
 #define GAUGE_FLAG      2
-#define SFX_GAUGE_FULL  0x8F
+#define SFX_GAUGE_FULL  0x8F    /* sound ID: gauge full (no name yet) */
 
-static void tick_custom_gauge(u32 obj) {
+static void tick_custom_gauge(BattleObject *obj) {
+    /* Z is set while the battle is not paused: return while it is. */
     if (!call_battle_isPaused_battleObject_tickCustomGauge_801C470().z)
         return;
+    /* Z is set while the battle is not time-stopped: return while it is. */
     if (!call_battle_isTimeStop_battleObject_tickCustomGauge_801C470().z)
         return;
     if (call_battle_getFlags() & GAUGE_FLAG)
         return;
 
-    u32 rate = LD16(obj + 0x22);
-    u32 gauge = LD16(obj + 0x20);
+    u32 rate = obj->Timer2;
+    u32 gauge = obj->Timer;
     u32 sum = rate + gauge;
-    ST16(obj + 0x20, sum);
+    obj->Timer = sum;
 
     /* The comparison uses the unclamped sum, as the original does. */
     if (sum < GAUGE_MAX)
         return;
 
-    ST16(obj + 0x20, GAUGE_MAX);
+    obj->Timer = GAUGE_MAX;
 
-    if (call_battle_IsBattleEnding_800A97A().r0 != 0)
+    /* Nonzero while the battle is in its end sequence. */
+    if (call_battle_IsBattleEnding_800A97A().ending != 0)
         return;
 
     call_battle_setFlags_result flags = call_battle_setFlags(GAUGE_FLAG);
-    call_PlaySoundEffect(SFX_GAUGE_FULL, flags.r2);
+    call_PlaySoundEffect(SFX_GAUGE_FULL, flags.new_flags);
 }
 
 /* battleObject_tickCustomGauge_801C470: r5 = battle object -> (no results) */
 Next battleObject_tickCustomGauge_801C470(void) {
-    tick_custom_gauge(R5);
+    tick_custom_gauge(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

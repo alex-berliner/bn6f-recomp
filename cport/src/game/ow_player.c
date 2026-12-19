@@ -2050,7 +2050,7 @@ Next ow_initSlipRunDirs(void) {
 
 /* ── owPlayer_resetSneakRunAndCheckBButton_809DE98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98;
+typedef struct { u32 flag_mask; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98 call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(u32 r0, u32 r1) {
     R0 = r0;
@@ -2059,7 +2059,7 @@ static inline call_TestEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCh
     return (call_TestEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98;
+typedef struct { u32 flag_group, flag_index, flag_mask; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline call_ClearEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98 call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(u32 r0, u32 r1) {
     R0 = r0;
@@ -2068,30 +2068,37 @@ static inline call_ClearEventFlagFromImmediate_result_owPlayer_resetSneakRunAndC
     return (call_ClearEventFlagFromImmediate_result_owPlayer_resetSneakRunAndCheckBButton_809DE98){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Sneak-run reset. If EVENT_1716 is not set, clear the three sneak-run flags.
- * If it is set, clear EVENT_173F unless the B button is held. */
-static void reset_sneak_run_and_check_b_button(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+/* Story flags are passed to the event flag functions as two bytes: group and index. */
+enum {
+    SNEAK_RUN_FLAG_GROUP = 0x17,
+    SNEAK_RUN_GUARD_FLAG_INDEX = 0x16,      /* EVENT_1716 */
+    IN_SLIPRUN_STATE_FLAG_INDEX = 0x3D,     /* EVENT_IN_SLIPRUN_STATE */
+    SLIPRUN_RELATED_FLAG_INDEX = 0x3E,      /* EVENT_173E */
+    SLIPRUN_CANCEL_FLAG_INDEX = 0x3F        /* EVENT_173F */
+};
+
+/* Sneak-run reset. If the guard flag is not set, clear the three sneak-run flags.
+ * If it is set, clear the SlipRun cancel flag unless the B button is held. */
+static void reset_sneak_run_and_check_b_button(void) {
     /* TestEventFlagFromImmediate: Z clear when the flag is set */
-    if (!call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(0x17, 0x16).z) {   /* EVENT_1716 */
-        Joypad *joypad = toolkit->JoypadPtr;
-        u16 held = joypad->Held;
+    if (!call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SNEAK_RUN_GUARD_FLAG_INDEX).z) {
+        u16 held = eToolkit.JoypadPtr->Held;
 
         if (held & JOYPAD_B)
             return;
 
-        call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(0x17, 0x3F);       /* EVENT_173F */
+        call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SLIPRUN_CANCEL_FLAG_INDEX);
         return;
     }
 
-    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(0x17, 0x3D);           /* EVENT_IN_SLIPRUN_STATE */
-    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(0x17, 0x3E);           /* EVENT_173E */
-    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(0x17, 0x3F);           /* EVENT_173F */
+    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, IN_SLIPRUN_STATE_FLAG_INDEX);
+    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SLIPRUN_RELATED_FLAG_INDEX);
+    call_ClearEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(SNEAK_RUN_FLAG_GROUP, SLIPRUN_CANCEL_FLAG_INDEX);
 }
 
 /* owPlayer_resetSneakRunAndCheckBButton_809DE98(r10 = toolkit) -> no results */
 Next owPlayer_resetSneakRunAndCheckBButton_809DE98(void) {
-    reset_sneak_run_and_check_b_button(R10);
+    reset_sneak_run_and_check_b_button();
     RETURN_TO_CALLER();
 }
 

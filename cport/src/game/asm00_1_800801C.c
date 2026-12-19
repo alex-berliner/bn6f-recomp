@@ -2448,14 +2448,14 @@ Next battle_DispatchStatePhase_800945C(void) {
 
 /* ── battle_waitLinkSync_8009478 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_800B428_result;
+typedef struct { u32 leftover1, leftover2, leftover3, leftover4, leftover5, leftover6, leftover7; bool c, v; } call_sub_800B428_result;
 /* register form: generated wrapper: sub_800B428 has no typed C interface yet */
 static inline call_sub_800B428_result call_sub_800B428(void) {
     GUEST_CALL(sub_800B428);
     return (call_sub_800B428_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool v; } call_battle_doBothTrackedIdsMatch_800B46C_result;
+typedef struct { u32 is_match, leftover1, leftover2, leftover3; bool v; } call_battle_doBothTrackedIdsMatch_800B46C_result;
 /* register form: generated wrapper: battle_doBothTrackedIdsMatch_800B46C has no typed C interface yet */
 static inline call_battle_doBothTrackedIdsMatch_800B46C_result call_battle_doBothTrackedIdsMatch_800B46C(u32 r0) {
     R0 = r0;
@@ -2484,8 +2484,7 @@ static inline void call_sub_800B444(void) {
 #define BATTLE_PHASE_LINK_DONE     4
 #define BATTLE_STATE_RUN_FRAME     0xC
 
-static void battle_waitLinkSyncStep(u32 battle_addr) {
-    BattleState *battle = G(BattleState, battle_addr);
+static void battle_waitLinkSyncStep(BattleState *battle) {
     if (battle->SubPhaseInitFlag == 0) {
         /* First entry: prepare the link and reset the countdown. */
         call_sub_800B428();
@@ -2494,7 +2493,7 @@ static void battle_waitLinkSyncStep(u32 battle_addr) {
         return;
     }
 
-    if (call_battle_doBothTrackedIdsMatch_800B46C(LINK_SYNC_TOKEN).r0 != 0) {
+    if (call_battle_doBothTrackedIdsMatch_800B46C(LINK_SYNC_TOKEN).is_match != 0) {
         /* Both sides agree: clear the link flags and advance the phase. */
         call_battle_resetLinkSyncFlags_800B460();
         call_sub_800B444();
@@ -2503,17 +2502,19 @@ static void battle_waitLinkSyncStep(u32 battle_addr) {
     }
 
     /* No match yet: count frames until the timeout. */
-    u32 timer = (u32)battle->CountdownTimer + 1;
+    u32 timer = battle->CountdownTimer + 1;
     battle->CountdownTimer = timer;
     if (timer > LINK_SYNC_TIMEOUT_FRAMES) {
-        /* Timed out: hand control to battle_runFrame (battle_main_8007800). */
-        ST32(battle_addr + oBattleState_Index_00, BATTLE_STATE_RUN_FRAME);
+        /* Timed out: hand control to battle_runFrame (battle_main_8007800).
+         * This is a full word store: it sets the state index and also clears
+         * the three bytes that follow it. */
+        *(u32 *)&battle->Index_00 = BATTLE_STATE_RUN_FRAME;
     }
 }
 
-/* battle_waitLinkSync_8009478(r5 = battle state) */
+/* battle_waitLinkSync_8009478(battle state) */
 Next battle_waitLinkSync_8009478(void) {
-    battle_waitLinkSyncStep(R5);
+    battle_waitLinkSyncStep(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

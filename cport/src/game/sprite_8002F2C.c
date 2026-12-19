@@ -396,11 +396,12 @@ typedef struct {
     s32 y;    /* r1 */
 } SpriteCoords;
 
-static SpriteCoords sprite_get_coordinates(u32 sprite) {
+static SpriteCoords sprite_get_coordinates(u32 sprite_addr) {
+    BattleObject *sprite = G(BattleObject, sprite_addr);
     SpriteCoords c;
-    u32 flags_byte = LD8(sprite + 2);
+    u32 flags_byte = sprite->SpriteOffset;
 
-    c.base = sprite + (flags_byte & 0xF0);  /* lsr #4 / lsl #4 clears the low nibble */
+    c.base = sprite_addr + (flags_byte & 0xF0);  /* lsr #4 / lsl #4 clears the low nibble */
     c.x = LDS16(c.base + 0xC);         /* signed halfword at +0xC */
     c.y = LDS16(c.base + 0xE);         /* signed halfword at +0xE */
     return c;

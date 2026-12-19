@@ -6042,28 +6042,27 @@ Next chatbox_stepUpdateAndContinue_8042820(void) {
 }
 
 /* ── chatbox_F7_move ── */
-/* Calls the guest code at `address`. The helper sets R0 = address, as the original's
- * `bx r0` does, and returns the handler's R0. R4 and R5 pass through unchanged. */
+/* Calls the guest handler at `address` through its code address. Returns the handler's result. */
 static u32 call_chatbox_handler_chatbox_F7_move(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(address);
     return R0;
 }
 
-/* Returns the sub-function handler selected by the byte at chatbox+1.
+/* Returns the sub-function handler selected by the chatbox's sub-function byte (offset 1).
  * The table is word-sized, with no bounds check, as in the original. */
-static u32 chatbox_handler_for(u32 chatbox) {
-    u32 index = LD8(chatbox + 1);
-    return off_8042844[index];
+static u32 chatbox_handler_for(Chatbox *chatbox) {
+    u8 subfunction = chatbox->TextScriptIdx;
+    return off_8042844[subfunction];
 }
 
-/* Runs chatbox sub-function 0xF7 for the chatbox at `chatbox`. */
-static u32 chatbox_F7_dispatch(u32 chatbox) {
+/* Runs chatbox sub-function 0xF7 for the given chatbox. */
+static u32 chatbox_F7_dispatch(Chatbox *chatbox) {
     return call_chatbox_handler_chatbox_F7_move(chatbox_handler_for(chatbox));
 }
 
-/* chatbox_F7_move (08042830): r4 = chatbox pointer. Returns the handler's r0. */
+/* chatbox_F7_move (08042830): the chatbox pointer is passed in. Returns the handler's result. */
 Next chatbox_F7_move(void) {
-    R0 = chatbox_F7_dispatch(R4);
+    R0 = chatbox_F7_dispatch(G(Chatbox, R4));
     RETURN_TO_CALLER();
 }
 
