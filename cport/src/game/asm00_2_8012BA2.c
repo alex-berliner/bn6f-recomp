@@ -33,11 +33,10 @@ typedef struct {
 } PowerAttackDecision;
 
 static PowerAttackDecision decide_power_attack(u32 chipId, bool skipButtonCheck,
-                                                u32 battleObject_addr, u32 chipFlagMask) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+                                                BattleObject *battleObject, u32 chipFlagMask) {
     PowerAttackDecision decision = { false, chipFlagMask };
 
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(0x29, battleObject_addr).r0 != 0xB)
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(0x29, (u32)(uintptr_t)battleObject).r0 != 0xB)
         return decision;
 
     /* Check whether this chip supports the power attack. */
@@ -65,7 +64,7 @@ static PowerAttackDecision decide_power_attack(u32 chipId, bool skipButtonCheck,
 
 Next ai_decidePowerAttack_8012BA2(void) {
     u32 savedR6 = R6;
-    PowerAttackDecision decision = decide_power_attack(R0, R1 != 0, R5, R2);
+    PowerAttackDecision decision = decide_power_attack(R0, R1 != 0, G(BattleObject, R5), R2);
     R0 = decision.usePowerAttack;
     R2 = decision.chipFlagMask;
     R6 = savedR6;

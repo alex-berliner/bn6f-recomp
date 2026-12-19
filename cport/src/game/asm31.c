@@ -24019,10 +24019,12 @@ Next battle_phaseBlinkOut(void) {
 
 /* ── object_wait30ThenCheckPanelSolid ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_isCurrentPanelSolid_result_object_wait30ThenCheckPanelSolid;
+/* Result of the generated wrapper for object_isCurrentPanelSolid.
+ * is_solid is nonzero when the panel under the object is solid. */
+typedef struct { u32 is_solid; u32 aux1, aux2, aux3; bool carry, overflow; } call_object_isCurrentPanelSolid_result_object_wait30ThenCheckPanelSolid;
 /* register form: generated wrapper: object_isCurrentPanelSolid has no typed C interface yet */
-static inline call_object_isCurrentPanelSolid_result_object_wait30ThenCheckPanelSolid call_object_isCurrentPanelSolid_object_wait30ThenCheckPanelSolid(u32 r5) {
-    R5 = r5;
+static inline call_object_isCurrentPanelSolid_result_object_wait30ThenCheckPanelSolid call_object_isCurrentPanelSolid_object_wait30ThenCheckPanelSolid(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(object_isCurrentPanelSolid);
     return (call_object_isCurrentPanelSolid_result_object_wait30ThenCheckPanelSolid){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -24034,11 +24036,36 @@ enum {
     ACTION_PANEL_NOT_SOLID = 0xC
 };
 
+/* Timer values before and after one frame of the countdown. */
+typedef struct { u32 timer_before; u32 timer_after; } WaitTick_object_wait30ThenCheckPanelSolid;
+
 /* Switch the object to another action, restarting that action's phase state. */
-static void set_next_action(u32 object_addr, u8 action) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_next_action(BattleObject *object, u8 action) {
     object->CurAction = action;
     object->CurPhaseAndPhaseInitialized = 0;
+}
+
+/* First frame: start the 30-frame countdown. Returns the new phase value. */
+static u32 start_wait(BattleObject *object) {
+    object->Timer = WAIT_FRAMES_object_wait30ThenCheckPanelSolid;
+    object->PhaseInitialized = PHASE_WAITING_object_wait30ThenCheckPanelSolid;
+    return PHASE_WAITING_object_wait30ThenCheckPanelSolid;
+}
+
+/* Later frames: count the timer down by one frame. */
+static WaitTick_object_wait30ThenCheckPanelSolid tick_wait_timer(BattleObject *object) {
+    WaitTick_object_wait30ThenCheckPanelSolid tick;
+    tick.timer_before = object->Timer;
+    tick.timer_after = tick.timer_before - 1;
+    object->Timer = tick.timer_after;
+    return tick;
+}
+
+/* Time is up: check the panel under the object and pick the next action. */
+static void resolve_wait_expired(BattleObject *object, u32 object_addr) {
+    bool panel_solid = call_object_isCurrentPanelSolid_object_wait30ThenCheckPanelSolid(object_addr).is_solid != 0;
+
+    set_next_action(object, panel_solid ? ACTION_PANEL_SOLID : ACTION_PANEL_NOT_SOLID);
 }
 
 /* Wait 30 frames, then pick the next action by whether the object's panel is solid.
@@ -24047,32 +24074,29 @@ static void set_next_action(u32 object_addr, u8 action) {
  * decrement while waiting, and from the panel test on expiry; a branch-free adapter
  * cannot leave the flags unchanged on one path and set them on another. */
 Next object_wait30ThenCheckPanelSolid(void) {
-    u32 object = R5;
+    u32 object_addr = R5;
+    BattleObject *object = G(BattleObject, object_addr);
 
-    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+    if (object->PhaseInitialized == 0) {
         /* first frame: start the countdown */
-        ST16(object + oBattleObject_Timer, WAIT_FRAMES_object_wait30ThenCheckPanelSolid);
-        ST8(object + oBattleObject_PhaseInitialized, PHASE_WAITING_object_wait30ThenCheckPanelSolid);
-        R0 = PHASE_WAITING_object_wait30ThenCheckPanelSolid;
+        R0 = start_wait(object);
         SET_FLAGS_NZ(R0);
     } else {
-        u32 timer = LD16(object + oBattleObject_Timer);
-        u32 remaining = timer - 1;
+        WaitTick_object_wait30ThenCheckPanelSolid tick = tick_wait_timer(object);
+        u32 remaining = tick.timer_after;
 
-        ST16(object + oBattleObject_Timer, remaining);
         R0 = remaining;
-        SET_FLAGS_CMP(timer, 1);
+        SET_FLAGS_CMP(tick.timer_before, 1);
 
         if ((s32)remaining <= 0) {
-            /* time is up: check the panel under the object */
-            bool solid = call_object_isCurrentPanelSolid_object_wait30ThenCheckPanelSolid(object).r0 != 0;
-
-            set_next_action(object, solid ? ACTION_PANEL_SOLID : ACTION_PANEL_NOT_SOLID);
+            resolve_wait_expired(object, object_addr);
             R0 = 0;
             SET_FLAGS_NZ(R0);
         }
     }
 
+    /* the object address is passed through unchanged */
+    R5 = object_addr;
     RETURN_TO_CALLER();
 }
 
@@ -41272,8 +41296,26 @@ Next battleObject_runCurPhaseHandler_80C1610(void) {
 }
 
 /* ── battleObject_playSoundThenWaitPhase_80C1630 ── */
+/* battle object phase constants */
+enum {
+    SOUND_WAIT_FRAMES = 24,  /* frames to wait after the first sound */
+    NEXT_PHASE_battleObject_playSoundThenWaitPhase_80C1630 = 4,          /* phase the object moves to after the sound wait */
+    SOUND_ID_PHASE_START = 0x94,   /* sound effect played when the wait starts (ID not yet named) */
+    SOUND_ID_PHASE_ATTACK = 0x143, /* sound effect played when the wait is over (ID not yet named) */
+};
+static const u32 SIGN_BIT_U32_battleObject_playSoundThenWaitPhase_80C1630 = 0x80000000u;
+static const u32 SIGNED_MAX_U32_battleObject_playSoundThenWaitPhase_80C1630 = 0x7FFFFFFFu;
+static const u32 ALL_BITS_U32_battleObject_playSoundThenWaitPhase_80C1630 = 0xFFFFFFFFu;
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_sub_80C1630;
+typedef struct {
+    u32 engine_status;   /* PlaySoundEffect result word */
+    u32 sound_id_after;  /* sound ID left in the argument slot */
+    u32 channel_slot;    /* sound channel slot used */
+    u32 engine_ptr;      /* sound engine pointer left behind */
+    u32 toolkit_after;   /* toolkit value left behind */
+    bool c, v;
+} call_PlaySoundEffect_result_sub_80C1630;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_80C1630 call_PlaySoundEffect_sub_80C1630(u32 r0, u32 r2) {
     R0 = r0;
@@ -41282,11 +41324,12 @@ static inline call_PlaySoundEffect_result_sub_80C1630 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_80C1630){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Results of battleObject_playSoundThenWaitPhase_80C1630: r0, r1, and a pair of operands whose CMP gives the C and V flags.
- * N and Z always follow r0. */
+/* Results of battleObject_playSoundThenWaitPhase_80C1630: the result value, the flag word,
+ * and a pair of operands whose CMP gives the C and V flags.
+ * N and Z always follow the result value. */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 result;     /* phase number, or the timer left while waiting */
+    u32 flag_word;  /* flag bits the object has set */
     u32 cmp_a;
     u32 cmp_b;
 } sub_80C1630_result;
@@ -41294,65 +41337,65 @@ typedef struct {
 /* Pick CMP operands that reproduce the C and V flags left by the sound effect call. */
 static void sub_80C1630_keep_carry_overflow(sub_80C1630_result *out, bool carry, bool overflow) {
     if (carry) {
-        out->cmp_a = overflow ? 0x80000000u : 0;
+        out->cmp_a = overflow ? SIGN_BIT_U32_battleObject_playSoundThenWaitPhase_80C1630 : 0;
         out->cmp_b = overflow ? 1 : 0;
     } else {
-        out->cmp_a = overflow ? 0x7FFFFFFFu : 0;
-        out->cmp_b = overflow ? 0xFFFFFFFFu : 1;
+        out->cmp_a = overflow ? SIGNED_MAX_U32_battleObject_playSoundThenWaitPhase_80C1630 : 0;
+        out->cmp_b = overflow ? ALL_BITS_U32_battleObject_playSoundThenWaitPhase_80C1630 : 1;
     }
 }
 
 /* Battle object phase: play a sound and wait 24 frames, then switch to animation 5,
  * play a second sound and move on to phase 4. */
-static sub_80C1630_result sub_80C1630_update(u32 obj_addr, u32 sound_arg) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static sub_80C1630_result sub_80C1630_update(BattleObject *obj, u32 sound_arg) {
     sub_80C1630_result out;
 
     if (obj->PhaseInitialized == 0) {
         /* First frame: start the wait */
-        call_PlaySoundEffect_result_sub_80C1630 sound = call_PlaySoundEffect_sub_80C1630(0x94, sound_arg);
-        obj->Timer = 0x18;
+        call_PlaySoundEffect_result_sub_80C1630 sound =
+            call_PlaySoundEffect_sub_80C1630(SOUND_ID_PHASE_START, sound_arg);
+        obj->Timer = SOUND_WAIT_FRAMES;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 
-        out.r0 = 4;
-        out.r1 = sound.r1;
+        out.result = NEXT_PHASE_battleObject_playSoundThenWaitPhase_80C1630;
+        out.flag_word = sound.engine_status;
         sub_80C1630_keep_carry_overflow(&out, sound.c, sound.v);
         return out;
     }
 
-    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
+    out.flag_word = OBJECT_FLAG_VISIBLE;
 
-    u32 timer = obj->Timer;
-    u32 remaining = timer - 1;
+    u32 timer_before = obj->Timer;
+    u32 remaining = timer_before - 1;
     obj->Timer = remaining;
-
-    out.r1 = 2; /* the flag bit set above stays in r1, also across the sound call */
 
     if (remaining != 0) {
         /* Still waiting: flags are those of the timer decrement */
-        out.r0 = remaining;
-        out.cmp_a = timer;
+        out.result = remaining;
+        out.cmp_a = timer_before;
         out.cmp_b = 1;
         return out;
     }
 
     /* Wait is over */
     obj->CurAnim = CUR_ANIM_ATTACK_START;
-    call_PlaySoundEffect_result_sub_80C1630 sound = call_PlaySoundEffect_sub_80C1630(0x143, sound_arg);
+    call_PlaySoundEffect_result_sub_80C1630 sound =
+        call_PlaySoundEffect_sub_80C1630(SOUND_ID_PHASE_ATTACK, sound_arg);
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 
-    out.r0 = 4;
+    out.result = NEXT_PHASE_battleObject_playSoundThenWaitPhase_80C1630;
     sub_80C1630_keep_carry_overflow(&out, sound.c, sound.v);
     return out;
 }
 
 /* battleObject_playSoundThenWaitPhase_80C1630(r2 = passed to PlaySoundEffect, r5 = battle object) -> r0, r1, flags */
 Next battleObject_playSoundThenWaitPhase_80C1630(void) {
-    sub_80C1630_result result = sub_80C1630_update(R5, R2);
-    R0 = result.r0;
-    R1 = result.r1;
+    sub_80C1630_result result = sub_80C1630_update(G(BattleObject, R5), R2);
+    R0 = result.result;
+    R1 = result.flag_word;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.result);
     RETURN_TO_CALLER();
 }
 

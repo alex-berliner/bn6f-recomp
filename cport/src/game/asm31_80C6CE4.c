@@ -45006,45 +45006,47 @@ Next battle_objectDraggedPhaseHandler(void) {
 /* ── object_blinkOutUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_object_blinkOutUpdate(u32 r5) {
-    R5 = r5;
+static inline void call_object_clearCollisionRegion_object_blinkOutUpdate(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(object_clearCollisionRegion);
 }
 
+/* Object flag bit that marks the object as blinking out. */
+static const u32 OBJECT_FLAG_BLINKING = 2u;
+
 /* Blink-out update for a battle object (runs while the object is disappearing).
  *
- * Entry state: oBattleObject_CurPhase == 0 means this is the first tick, so the
- * object stops colliding and gets a 10-frame blink timer.  Every tick it sets
- * the "blinking" bit in the object flags, clears it again on frames where the
- * timer's bit 1 is clear (the visible frames of the blink), counts the timer
- * down, and switches the object to the destroy state once it reaches zero.
+ * Entry state: obj->CurPhase == 0 means this is the first tick, so the object
+ * stops colliding and gets a 10-frame blink timer.  Every tick it keeps the
+ * object visible on the object layer, clears the blinking flag on frames where
+ * the timer's brief-wait bit is clear (the visible frames of the blink), counts
+ * the timer down, and switches the object to the destroy state once it reaches
+ * zero.
  *
- * Register contract: in r5 = object, out r1 = 2 (the blink flag bit, the last
- * value the original loads into r1); nz/c/v come from the `sub r0,#1` on the
- * timer, i.e. CMP(old_timer, 1). */
+ * The result carries the blink flag bit, and the old timer value from which the
+ * adapter sets the condition flags (old_timer - 1 compared with zero). */
 typedef struct {
     u32 old_timer; /* timer value before the decrement; adapter sets flags from old_timer - 1 */
-    u32 r1;        /* value the original leaves in r1 on exit */
+    u32 flag_bit;  /* the blinking flag bit the object is marked with */
 } BlinkOutResult;
 
-static BlinkOutResult blink_out_update(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static BlinkOutResult blink_out_update(BattleObject *obj, u32 object_addr) {
     BlinkOutResult out;
 
     /* First tick: start the blink, drop the collision region, arm the timer. */
     if (obj->CurPhase == 0) {
         obj->CurPhase = 1;
-        call_object_clearCollisionRegion_object_blinkOutUpdate(obj_addr);
+        call_object_clearCollisionRegion_object_blinkOutUpdate(object_addr);
         obj->Timer = BATTLE_OBJECT_TIMER_ACTION_WAIT;
     }
 
-    /* Mark the object as blinking out for the object layer. */
-    obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
+    /* Keep the object flagged visible for the object layer while it blinks. */
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* Hide the sprite only on frames where timer bit 1 is set:
-     * on the visible frames clear the bit again. */
+     * on the visible frames clear the blinking flag again. */
     if ((obj->Timer & BATTLE_OBJECT_TIMER_BRIEF_WAIT) == 0)
-        obj->Flags = obj->Flags & ~2u;
+        obj->Flags &= ~OBJECT_FLAG_BLINKING;
 
     /* Count the blink timer down; at zero the object destroys itself. */
     out.old_timer = obj->Timer;
@@ -45053,14 +45055,14 @@ static BlinkOutResult blink_out_update(u32 obj_addr) {
     if (timer == 0)
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
-    out.r1 = 2;
+    out.flag_bit = OBJECT_FLAG_BLINKING;
     return out;
 }
 
 /* object_blinkOutUpdate(r5 = object) -> r1, flags from timer-1 */
 Next object_blinkOutUpdate(void) {
-    BlinkOutResult res = blink_out_update(R5);
-    R1 = res.r1;
+    BlinkOutResult res = blink_out_update(G(BattleObject, R5), R5);
+    R1 = res.flag_bit;
     SET_FLAGS_CMP(res.old_timer, 1);
     RETURN_TO_CALLER();
 }
@@ -57136,7 +57138,7 @@ Next battleObject_initSpriteAndCollision_80D538C(void) {
 
 /* ── object_updatePanelHighlight ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_object_highlightPanel_result_object_updatePanelHighlight;
+typedef struct { u32 result, extra_a, extra_b; } call_object_highlightPanel_result_object_updatePanelHighlight;
 /* register form: generated wrapper: object_highlightPanel has no typed C interface yet */
 static inline call_object_highlightPanel_result_object_updatePanelHighlight call_object_highlightPanel_object_updatePanelHighlight(u32 r0, u32 r1) {
     R0 = r0;
@@ -57149,12 +57151,13 @@ static inline call_object_highlightPanel_result_object_updatePanelHighlight call
 #define PANEL_HIGHLIGHT_RUNNING 4
 /* CurAction the object switches to when the highlight time runs out. */
 #define PANEL_HIGHLIGHT_NEXT_ACTION 4
+/* Bit of the blink counter that selects the unlit half of the blink: the highlight is re-asserted while it is clear. */
+#define PANEL_BLINK_PHASE_BIT 4
 
 /* Blink the highlight on the object's panel for Param1 frames, then move to the next action.
- * Returns what the original leaves in r1: the phase value on the setup frame, whatever
- * object_highlightPanel leaves there on lit frames, and r1 unchanged otherwise. */
-static u32 update_panel_highlight(u32 obj_addr, u32 r1) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+ * Returns the value the adapter passes back: the phase value on the setup frame, the result of
+ * object_highlightPanel on lit frames, and result_value unchanged otherwise. */
+static u32 update_panel_highlight(BattleObject *obj, u32 result_value) {
     if (obj->CurPhase == 0) {
         /* First frame: start the countdown and reset the blink counter. */
         obj->CurPhase = PANEL_HIGHLIGHT_RUNNING;
@@ -57167,10 +57170,10 @@ static u32 update_panel_highlight(u32 obj_addr, u32 r1) {
     obj->Timer2 = blink_counter;
 
     /* The panel is lit for 4 frames, then unlit for 4. */
-    if ((blink_counter & 4) == 0) {
+    if ((blink_counter & PANEL_BLINK_PHASE_BIT) == 0) {
         u32 panel_x = obj->PanelX;
         u32 panel_y = obj->PanelY;
-        r1 = call_object_highlightPanel_object_updatePanelHighlight(panel_x, panel_y).r1;
+        result_value = call_object_highlightPanel_object_updatePanelHighlight(panel_x, panel_y).result;
     }
 
     s32 frames_left = obj->Timer - 1;
@@ -57180,12 +57183,12 @@ static u32 update_panel_highlight(u32 obj_addr, u32 r1) {
         /* Clears both CurPhase and PhaseInitialized. */
         obj->CurPhaseAndPhaseInitialized = 0;
     }
-    return r1;
+    return result_value;
 }
 
-/* object_updatePanelHighlight(r5 = battle object) -> r1 */
+/* Entry point: the battle object comes in from the caller; the result goes back to the caller. */
 Next object_updatePanelHighlight(void) {
-    R1 = update_panel_highlight(R5, R1);
+    R1 = update_panel_highlight(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 

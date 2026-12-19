@@ -13007,65 +13007,52 @@ static void init_pet_navi_stats(u32 stats_index, u32 flag) {
     GUEST_CALL(init_8013B4E);
 }
 
+/* Number of stat fields saved around the stats-init call. */
+enum { NAVI_SAVED_STAT_COUNT = 17 };
+
+/* The stat fields saved around the stats-init call, in the order they are read
+ * and written back. Each entry is a field offset into a NaviStats record.
+ * SAVED_NAVI_STAT_IS_HWORD marks the 16-bit fields; all others are bytes. */
+static const u32 SAVED_NAVI_STAT_OFFSET[NAVI_SAVED_STAT_COUNT] = {
+    0x0E, 0x21, 0x22, 0x3E, 0x2C, 0x2D, 0x2E, 0x2F, 0x30,
+    0x09, oNaviStats_CurHP, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B,
+};
+
+static const bool SAVED_NAVI_STAT_IS_HWORD[NAVI_SAVED_STAT_COUNT] = {
+    false, false, false, true, false, false, false, false, false,
+    false, true, false, false, false, false, false, false,
+};
+
 /*
  * Save the current PET Navi's stat block, run the stats-init routine,
  * then restore every stat so the navi keeps its battle values.
- *
- * Stat layout snapshotted (17 fields, one slot unused):
- *   byte:  0x0E, 0x21, 0x22, 0x2C, 0x2D, 0x2E, 0x2F, 0x30,
- *          0x09, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B
- *   hword: 0x3E, oNaviStats_CurHP (restored to 0x40)
  */
 static void save_restore_pet_navi_stats(void) {
-    u32 snap[17];  /* slot [8] of the original stack is never used; packed here */
-    u32 i = 0;
+    u32 snap[NAVI_SAVED_STAT_COUNT];
+    u32 i;
 
     /* Snapshot all PET Navi (index 0) stats into the local buffer. */
-    snap[i++] = get_pet_navi_byte(0, 0x0E);
-    snap[i++] = get_pet_navi_byte(0, 0x21);
-    snap[i++] = get_pet_navi_byte(0, 0x22);
-    snap[i++] = get_pet_navi_hword(0, 0x3E);
-    snap[i++] = get_pet_navi_byte(0, 0x2C);
-    snap[i++] = get_pet_navi_byte(0, 0x2D);
-    snap[i++] = get_pet_navi_byte(0, 0x2E);
-    snap[i++] = get_pet_navi_byte(0, 0x2F);
-    snap[i++] = get_pet_navi_byte(0, 0x30);
-    snap[i++] = get_pet_navi_byte(0, 0x09);
-    snap[i++] = get_pet_navi_hword(0, oNaviStats_CurHP);
-    snap[i++] = get_pet_navi_byte(0, 0x56);
-    snap[i++] = get_pet_navi_byte(0, 0x57);
-    snap[i++] = get_pet_navi_byte(0, 0x58);
-    snap[i++] = get_pet_navi_byte(0, 0x59);
-    snap[i++] = get_pet_navi_byte(0, 0x5A);
-    snap[i++] = get_pet_navi_byte(0, 0x5B);
+    for (i = 0; i < NAVI_SAVED_STAT_COUNT; i++) {
+        if (SAVED_NAVI_STAT_IS_HWORD[i])
+            snap[i] = get_pet_navi_hword(0, SAVED_NAVI_STAT_OFFSET[i]);
+        else
+            snap[i] = get_pet_navi_byte(0, SAVED_NAVI_STAT_OFFSET[i]);
+    }
 
     /* Run the per-navi stats initialization (e.g. apply equipment/Cross-Flavor). */
     u32 stats_index = get_pet_navi_stats_index(0);
     init_pet_navi_stats(stats_index, 0);
 
     /* Restore the saved stat block so the navi's battle values survive init. */
-    i = 0;
-    set_pet_navi_byte(0, 0x0E, snap[i++]);
-    set_pet_navi_byte(0, 0x21, snap[i++]);
-    set_pet_navi_byte(0, 0x22, snap[i++]);
-    set_pet_navi_hword(0, 0x3E, snap[i++]);
-    set_pet_navi_byte(0, 0x2C, snap[i++]);
-    set_pet_navi_byte(0, 0x2D, snap[i++]);
-    set_pet_navi_byte(0, 0x2E, snap[i++]);
-    set_pet_navi_byte(0, 0x2F, snap[i++]);
-    set_pet_navi_byte(0, 0x30, snap[i++]);
-    set_pet_navi_byte(0, 0x09, snap[i++]);
-    set_pet_navi_hword(0, 0x40, snap[i++]);  /* CurHP restored at stat 0x40 */
-    set_pet_navi_byte(0, 0x56, snap[i++]);
-    set_pet_navi_byte(0, 0x57, snap[i++]);
-    set_pet_navi_byte(0, 0x58, snap[i++]);
-    set_pet_navi_byte(0, 0x59, snap[i++]);
-    set_pet_navi_byte(0, 0x5A, snap[i++]);
-    set_pet_navi_byte(0, 0x5B, snap[i++]);
-    /* The last SetCurPETNaviStatsByte leaves r1, r2, c, v for the caller. */
+    for (i = 0; i < NAVI_SAVED_STAT_COUNT; i++) {
+        if (SAVED_NAVI_STAT_IS_HWORD[i])
+            set_pet_navi_hword(0, SAVED_NAVI_STAT_OFFSET[i], snap[i]);
+        else
+            set_pet_navi_byte(0, SAVED_NAVI_STAT_OFFSET[i], snap[i]);
+    }
 }
 
-/* battle_refreshPETNaviStats_8136C24() — no meaningful inputs used; outputs (r1,r2,c,v) left by last callee GUEST_CALL. */
+/* battle_refreshPETNaviStats_8136C24() — no meaningful inputs used; outputs left by the last callee GUEST_CALL. */
 Next battle_refreshPETNaviStats_8136C24(void) {
     save_restore_pet_navi_stats();
     RETURN_TO_CALLER();

@@ -977,13 +977,12 @@ typedef struct {
 /* Highlights the attack area for every shape entry. The object and attack
  * vars are threaded through each panel call, because the callee returns
  * updated r5/r7. */
-static HighlightAttackPanelsResult highlight_attack_area_panels(u32 object_addr, u32 attack_vars) {
-    BattleObject *object = G(BattleObject, object_addr);
+static HighlightAttackPanelsResult highlight_attack_area_panels(BattleObject *object, u32 attack_vars) {
     u32 index_a = object->SpriteData.InitFlag;
     u32 index_b = object->SpriteData.OamAttributes;
     u32 shape_row_table = LD32(off_810DF98[index_a] + (index_b << 2));
 
-    u32 obj = object_addr;
+    u32 obj = (u32)(uintptr_t)object;
     u32 vars = attack_vars;
     u32 last_r1 = 0;  /* always set by the first panel call, since the loop runs */
 
@@ -1018,7 +1017,7 @@ static HighlightAttackPanelsResult highlight_attack_area_panels(u32 object_addr,
 
 /* ai_highlightAttackAreaPanels: r5 = object, r7 = attack vars -> r1, r3, r5, r7 */
 Next ai_highlightAttackAreaPanels(void) {
-    HighlightAttackPanelsResult res = highlight_attack_area_panels(R5, R7);
+    HighlightAttackPanelsResult res = highlight_attack_area_panels(G(BattleObject, R5), R7);
     R1 = res.r1;
     R3 = res.r3;
     R5 = res.r5;
@@ -1396,10 +1395,7 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_
  * Returns the new r1: the interval on the early-wait path, the scan's r1 after
  * the scan, or r1_in unchanged when the actor is busy.
  */
-static u32 idle_wait_then_switch_script(u32 r1_in, u32 battle_obj_addr, u32 ai_state_addr, u32 attack_vars_addr) {
-    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
-    AIState *ai_state = G(AIState, ai_state_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 idle_wait_then_switch_script(u32 r1_in, BattleObject *battle_obj, AIState *ai_state, AIAttackVars *attack_vars) {
     /* Only tick while the actor's busy byte (+0x66) is clear. */
     if (battle_obj->SpriteData.AttributeFlags != 0)
         return r1_in;
@@ -1407,18 +1403,18 @@ static u32 idle_wait_then_switch_script(u32 r1_in, u32 battle_obj_addr, u32 ai_s
     u32 timer = (u32)attack_vars->StepTimer + 1;
     attack_vars->StepTimer = timer;
 
-    u32 interval = LD16(battle_obj_addr + 0x7C);
+    u32 interval = LD16((u32)(uintptr_t)battle_obj + 0x7C);
     if ((s32)timer < (s32)interval)
         return interval;
 
     /* Interval reached: restart the step timer and scan for actors. */
     attack_vars->StepTimer = 0;
     call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_idleWaitIntervalThenSwitchScript4_810E1BC scan =
-        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_ai_idleWaitIntervalThenSwitchScript4_810E1BC(0x60, 0x43, 0x48, battle_obj_addr);
+        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_ai_idleWaitIntervalThenSwitchScript4_810E1BC(0x60, 0x43, 0x48, (u32)(uintptr_t)battle_obj);
 
     /* Nothing found: enter script 4 with the extra var set to 1. */
     if (scan.r0 == 0) {
-        ST32(battle_obj_addr + oBattleObject_ExtraVars, 1);
+        ST32((u32)(uintptr_t)battle_obj + oBattleObject_ExtraVars, 1);
         ai_state->ScriptId = AI_SCRIPT_WAIT;
     }
     return scan.r1;
@@ -1427,7 +1423,7 @@ static u32 idle_wait_then_switch_script(u32 r1_in, u32 battle_obj_addr, u32 ai_s
 /* sub_810E1BC(r1 = attack-step value, r5 = battle object, r6 = AI state,
  *             r7 = attack vars) -> r1 */
 Next ai_idleWaitIntervalThenSwitchScript4_810E1BC(void) {
-    R1 = idle_wait_then_switch_script(R1, R5, R6, R7);
+    R1 = idle_wait_then_switch_script(R1, G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -1798,8 +1794,7 @@ static void call_attack_handler(u32 tableOffset, u32 handler) {
 
 /* Run this frame's update for the current attack. The HitElement byte of the attack
  * variables selects the handler: it is a byte offset into the table of code pointers. */
-static void dispatch_attack_by_type(u32 attackVars_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void dispatch_attack_by_type(AIAttackVars *attackVars) {
     u32 tableOffset = attackVars->HitElement;
     u32 handler = off_810E590[tableOffset / sizeof(*off_810E590)];
 
@@ -1808,7 +1803,7 @@ static void dispatch_attack_by_type(u32 attackVars_addr) {
 
 /* ai_dispatchAttackByType(r7 = AI attack vars); r2, r5 and r6 pass through to the handler */
 Next ai_dispatchAttackByType(void) {
-    dispatch_attack_by_type(R7);
+    dispatch_attack_by_type(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

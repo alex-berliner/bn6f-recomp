@@ -218,7 +218,7 @@ Next npc_updateHopMovement_809e916(void) {
 
 /* ── npc_waitAnimFrame_809ea3c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_sprite_getFrameParameters_result;
+typedef struct { u32 frameId, frameParam1, frameParam2, frameParam3; bool carry, overflow; } call_sprite_getFrameParameters_result;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
     R5 = r5;
@@ -232,7 +232,7 @@ static inline void call_npc_enableScript0x19_809f516(u32 r5) {
     GUEST_CALL(npc_enableScript0x19_809f516);
 }
 
-typedef struct { u32 r5, r10, r11; } call_npc_runSecondaryScriptMaybe_809ebf8_result;
+typedef struct { u32 npcAddr, toolkitAddr, scriptState; } call_npc_runSecondaryScriptMaybe_809ebf8_result;
 /* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
 static inline call_npc_runSecondaryScriptMaybe_809ebf8_result call_npc_runSecondaryScriptMaybe_809ebf8(u32 r2, u32 r5) {
     R2 = r2;
@@ -241,38 +241,43 @@ static inline call_npc_runSecondaryScriptMaybe_809ebf8_result call_npc_runSecond
     return (call_npc_runSecondaryScriptMaybe_809ebf8_result){ R5, R10, R11 };
 }
 
+enum {
+    MOVEMENT_FLAG_AWAITING_FRAME = 4,   /* the wait for the target frame has started */
+    FRAME_TARGET_MASK_BITS = 0xC0       /* any of these set: the target is a bit mask */
+};
+
 /* Wait for an NPC's sprite to reach a target animation frame.
- * On the first run, set the movement flag to 4. After that, read the target word at Unk_80:
- * - if bits 0xC0 are set, it is a mask, and any matching bit in the current frame
- *   parameter fires script 0x19;
+ * On the first run, only mark the NPC as waiting. After that, read the target word:
+ * - if it has mask bits set, any matching bit in the current frame parameter
+ *   fires script 0x19;
  * - otherwise it is an exact frame number that must match.
- * In every case it then hands off to the secondary script runner. That runner gets r2:
- * the caller's value on the first run, or the frame parameters' r2 afterwards. */
-static void npc_wait_anim_frame(u32 npc_addr, u32 secondaryArg) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+ * In every case it then hands off to the secondary script runner, which gets the
+ * caller's argument on the first run, or a sprite frame parameter afterwards. */
+static void npc_wait_anim_frame(OverworldNPCObject *npc, u32 secondaryArg) {
+    u32 npcAddr = (u32)(uintptr_t)npc;
+
     if (npc->MovementFlag_0a == 0) {
-        npc->MovementFlag_0a = 4;
+        npc->MovementFlag_0a = MOVEMENT_FLAG_AWAITING_FRAME;
     } else {
-        u32 target = LD32(npc_addr + oOverworldNPCObject_Unk_80);
-        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(npc_addr);
+        u32 target = npc->Unk_80;
+        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(npcAddr);
         bool reached;
 
-        secondaryArg = frame.r2;
-        if (target & 0xC0)
-            reached = (frame.r0 & target) != 0;   /* frame bit mask */
+        secondaryArg = frame.frameParam2;
+        if (target & FRAME_TARGET_MASK_BITS)
+            reached = (frame.frameId & target) != 0;   /* frame bit mask */
         else
-            reached = frame.r0 == target;         /* exact frame number */
+            reached = frame.frameId == target;         /* exact frame number */
 
         if (reached)
-            call_npc_enableScript0x19_809f516(npc_addr);
+            call_npc_enableScript0x19_809f516(npcAddr);
     }
-    /* Leaves r5/r10/r11 as the caller expects. */
-    call_npc_runSecondaryScriptMaybe_809ebf8(secondaryArg, npc_addr);
+    call_npc_runSecondaryScriptMaybe_809ebf8(secondaryArg, npcAddr);
 }
 
 /* npc_waitAnimFrame_809ea3c(r2, r5 = NPC object, r10) -> r5 r10 r11 (from the secondary script runner) */
 Next npc_waitAnimFrame_809ea3c(void) {
-    npc_wait_anim_frame(R5, R2);
+    npc_wait_anim_frame(G(OverworldNPCObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
