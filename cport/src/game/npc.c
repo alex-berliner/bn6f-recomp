@@ -3128,7 +3128,7 @@ Next npc_checkProximityDiamond_809F942(void) {
 
 /* ── getMysteryDataId ── */
 /* Read the current mystery data id: the word at offset 8 of the block at byte_2000210. */
-static u32 get_mystery_data_id(void) {
+u32 get_mystery_data_id(void) {
     return byte_2000210.Unk_08;
 }
 

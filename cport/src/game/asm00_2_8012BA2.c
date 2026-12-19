@@ -33,10 +33,11 @@ typedef struct {
 } PowerAttackDecision;
 
 static PowerAttackDecision decide_power_attack(u32 chipId, bool skipButtonCheck,
-                                                u32 battleObject, u32 chipFlagMask) {
+                                                u32 battleObject_addr, u32 chipFlagMask) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     PowerAttackDecision decision = { false, chipFlagMask };
 
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(0x29, battleObject).r0 != 0xB)
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(0x29, battleObject_addr).r0 != 0xB)
         return decision;
 
     /* Check whether this chip supports the power attack. */
@@ -52,9 +53,9 @@ static PowerAttackDecision decide_power_attack(u32 chipId, bool skipButtonCheck,
         return decision;
 
     if (!skipButtonCheck) {
-        u32 ai = LD32(battleObject + oBattleObject_AIDataPtr);
-        if (LD8(ai + oAIData_PwrAtkState) != 2 ||
-            LD8(ai + oAIData_PwrAtkButton) != 1)
+        AIData *ai = G(AIData, battleObject->AIDataPtr);
+        if (ai->PwrAtkState != 2 ||
+            ai->PwrAtkButton != 1)
             return decision;
     }
 
@@ -4475,9 +4476,10 @@ Next battle_clearAIDataField4c_8014424(void) {
 
 /* ── battleObject_aiGetUnk4cPtr_801442C ── */
 /* Get the battle object's current AI script counter. */
-static u32 get_ai_script_counter(u32 battleObject) {
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
-    return LD32(aiData + oAIData_AIScriptCounter);
+static u32 get_ai_script_counter(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
+    return aiData->AIScriptCounter;
 }
 
 Next battleObject_aiGetUnk4cPtr_801442C(void) {
@@ -13608,14 +13610,15 @@ static inline call_sprite_setColorShader_result_battleObject_applyEmotionShaderI
 }
 
 /* Flash opposing objects during their counter window when the player's emotion is 2. */
-static u32 apply_emotion_shader_if_counter_ready(u32 object) {
+static u32 apply_emotion_shader_if_counter_ready(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 battle = call_battle_isBattleOver_battleObject_applyEmotionShaderIfCounterReady_8016CA4();
     if (battle.r0)
         return battle.r3;
 
-    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u8 playerSide = LD8(battleState + oBattleState_PlayerSide);
-    u8 alliance = LD8(object + oBattleObject_Alliance);
+    BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
+    u8 playerSide = battleState->PlayerSide;
+    u8 alliance = object->Alliance;
     if (alliance == playerSide)
         return battle.r3;
 
@@ -13624,14 +13627,14 @@ static u32 apply_emotion_shader_if_counter_ready(u32 object) {
     if (emotion.r0 != 2)
         return emotion.r3;
 
-    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
-    if (!LD8(collisionData + oCollisionData_CounterTimer))
-        return collisionData;
+    CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
+    if (!collisionData->CounterTimer)
+        return (u32)(uintptr_t)collisionData;
 
     /* Alternate between the normal color and the counter highlight. */
     u32 shaderOffset = call_battle_getStateUnk40_800A704_battleObject_applyEmotionShaderIfCounterReady_8016CA4() & 2;
     u16 shader = LD16(A_dword_8016CE4 + shaderOffset);
-    return call_sprite_setColorShader_battleObject_applyEmotionShaderIfCounterReady_8016CA4(shader, object).r3;
+    return call_sprite_setColorShader_battleObject_applyEmotionShaderIfCounterReady_8016CA4(shader, object_addr).r3;
 }
 
 Next battleObject_applyEmotionShaderIfCounterReady_8016CA4(void) {
@@ -13874,71 +13877,71 @@ typedef struct {
     u32 nextY;
 } LandingResult;
 
-static LandingResult land_on_destination_panel(u32 object, u32 nextX, u32 nextY) {
+static LandingResult land_on_destination_panel(u32 object_addr, u32 nextX, u32 nextY) {
+    BattleObject *object = G(BattleObject, object_addr);
     call_object_getCoordinatesForPanels_result_battleObject_landOnDestinationPanel_8016D8C destination =
         call_object_getCoordinatesForPanels_battleObject_landOnDestinationPanel_8016D8C(
-            LD8(object + oBattleObject_FuturePanelX),
-            LD8(object + oBattleObject_FuturePanelY));
+            object->FuturePanelX,
+            object->FuturePanelY);
 
     /* Reaching the destination on either axis completes this step. */
-    u32 oldX = LD32(object + oBattleObject_X);
-    u32 newX = oldX + LD32(object + oBattleObject_XVelocity);
-    ST32(object + oBattleObject_X, newX);
+    u32 oldX = LD32(object_addr + oBattleObject_X);
+    u32 newX = oldX + object->XVelocity;
+    ST32(object_addr + oBattleObject_X, newX);
 
     if (!call_IsR2BetweenR0AndR1_battleObject_landOnDestinationPanel_8016D8C(newX, oldX, destination.r0).r0) {
-        u32 oldY = LD32(object + oBattleObject_Y);
-        u32 newY = oldY + LD32(object + oBattleObject_YVelocity);
-        ST32(object + oBattleObject_Y, newY);
+        u32 oldY = LD32(object_addr + oBattleObject_Y);
+        u32 newY = oldY + object->YVelocity;
+        ST32(object_addr + oBattleObject_Y, newY);
 
         if (!call_IsR2BetweenR0AndR1_battleObject_landOnDestinationPanel_8016D8C(newY, oldY, destination.r1).r0) {
             /* Still moving between panels. */
-            call_object_setPanelsFromCoordinates_battleObject_landOnDestinationPanel_8016D8C(object);
-            call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C(object);
+            call_object_setPanelsFromCoordinates_battleObject_landOnDestinationPanel_8016D8C(object_addr);
+            call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C(object_addr);
             return (LandingResult){ nextX, nextY };
         }
     }
 
     call_object_removePanelReserve_battleObject_landOnDestinationPanel_8016D8C(
-        LD8(object + oBattleObject_FuturePanelX),
-        LD8(object + oBattleObject_FuturePanelY), object);
+        object->FuturePanelX,
+        object->FuturePanelY, object_addr);
 
     u32 panel = call_object_getPanelDataOffset_battleObject_landOnDestinationPanel_8016D8C(
-        LD8(object + oBattleObject_FuturePanelX),
-        LD8(object + oBattleObject_FuturePanelY)).r0;
+        object->FuturePanelX,
+        object->FuturePanelY).r0;
 
     /* Ice extends the slide unless the object is Aqua element. */
-    if (LD8(panel + oPanelData_Type) == 7) {
-        u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-        if (LD8(collision + oCollisionData_PrimaryElement) != 2) {
-            u32 steps = LD8(object + oBattleObject_PhaseInitialized);
-            ST8(object + oBattleObject_PhaseInitialized, steps + 1);
+    if (G(PanelData, panel)->Type == 7) {
+        CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+        if (collision->PrimaryElement != 2) {
+            u32 steps = object->PhaseInitialized;
+            object->PhaseInitialized = steps + 1;
         }
     }
 
-    s32 stepsLeft = (s32)LD8(object + oBattleObject_PhaseInitialized) - 1;
-    ST8(object + oBattleObject_PhaseInitialized, stepsLeft);
+    s32 stepsLeft = (s32)object->PhaseInitialized - 1;
+    object->PhaseInitialized = stepsLeft;
 
     if (stepsLeft > 0) {
         /* Continue in the same direction if the next panel is available. */
-        nextX = LD8(object + oBattleObject_FuturePanelX) + LDS8(object + 0x1C);
-        nextY = LD8(object + oBattleObject_FuturePanelY) + LDS8(object + 0x1D);
+        nextX = (u32)object->FuturePanelX + (u32)(s8)object->ContactPanelOffsetX;
+        nextY = (u32)object->FuturePanelY + (u32)(s8)object->ContactOffsetY;
 
         if (!call_battle_objectCheckPanelByAlliance_800E5AC_battleObject_landOnDestinationPanel_8016D8C(
-                nextX, nextY, object).z) {
-            ST8(object + oBattleObject_FuturePanelX, nextX);
-            ST8(object + oBattleObject_FuturePanelY, nextY);
-            call_object_reservePanel_battleObject_landOnDestinationPanel_8016D8C(nextX, nextY, object);
+                nextX, nextY, object_addr).z) {
+            object->FuturePanelX = nextX;
+            object->FuturePanelY = nextY;
+            call_object_reservePanel_battleObject_landOnDestinationPanel_8016D8C(nextX, nextY, object_addr);
             return (LandingResult){ nextX, nextY };
         }
     }
 
     /* Finish movement at the center of the destination panel. */
-    ST16(object + oBattleObject_PanelXY,
-         LD16(object + oBattleObject_FuturePanelXY));
-    call_object_setCoordinatesFromPanels_battleObject_landOnDestinationPanel_8016D8C(object);
-    call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C(object);
-    ST8(object + oBattleObject_CurPhase, 0x14);
-    ST8(object + oBattleObject_MoveSubState, 8);
+    object->PanelXY = object->FuturePanelXY;
+    call_object_setCoordinatesFromPanels_battleObject_landOnDestinationPanel_8016D8C(object_addr);
+    call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C(object_addr);
+    object->CurPhase = 0x14;
+    object->MoveSubState = 8;
 
     return (LandingResult){ nextX, nextY };
 }

@@ -1658,7 +1658,7 @@ static void update_pet_navi_display(u32 menu) {
     ST8(menu + oPetMenu_PrevCursor, LD8(menu + oPetMenu_Cursor));
 
     u32 state_offset = LD8(menu + oPetMenu_StateOffset);
-    run_menu_state_handler(LD32(A_off_8126DC0 + state_offset), state_offset);
+    run_menu_state_handler(off_8126DC0[state_offset / sizeof(*off_8126DC0)], state_offset);
     call_entity_runAllUpdateHandlers_80465BC_battle_petNaviDisplayUpdate_8126CC0();
 
     /* position the sprites */
@@ -6461,7 +6461,7 @@ Next battleObject_runCellTextScriptOnChange_8128B98(void) {
 
 /* ── checkTextScriptEnd_8128BF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_checkTextScriptEnd_8128BF0;
+typedef struct { u32 fade_param_a, fade_param_b, fade_param_c, fade_saved_actor; bool c, v; } call_SetScreenFade_result_checkTextScriptEnd_8128BF0;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_checkTextScriptEnd_8128BF0 call_SetScreenFade_checkTextScriptEnd_8128BF0(u32 r0, u32 r1) {
     R0 = r0;
@@ -6471,32 +6471,31 @@ static inline call_SetScreenFade_result_checkTextScriptEnd_8128BF0 call_SetScree
 }
 
 /* Once the text script's current step byte reaches 0x40, mark the actor
- * (state byte at +2 = 8) and start a screen fade. Does nothing while the
- * actor's counter at +0x1E is zero. */
+ * (state byte = 8) and start a screen fade. Does nothing while the
+ * actor's counter is zero. */
 #define TEXT_SCRIPT_END_OP 0x40
 #define TEXT_FADE_ARG0     0xC
 #define TEXT_FADE_ARG1     0x10
 #define TEXT_FADE_STATE    8
 
-static void check_text_script_end(u32 actor) {
-    u16 active = LD16(actor + 0x1E);
-    if (active == 0)
+static void check_text_script_end(BattleObject *actor) {
+    if (actor->Unk_1e_Unk_1f == 0)
         return;
 
     /* Index into eTextScript201BF00 from the actor's position counters. */
-    u32 row = LD16(actor + 0x24) + LD16(actor + 0x20);
-    u32 index = ((row << 1) + LD8(actor + 0xD)) << 1;
+    u32 row = actor->HP + actor->Timer;
+    u32 index = ((row << 1) + actor->MoveSubState) << 1;
     u8 script_op = eTextScript201BF00[index];
     if (script_op != TEXT_SCRIPT_END_OP)
         return;
 
-    ST8(actor + 2, TEXT_FADE_STATE);
+    actor->Type = TEXT_FADE_STATE;
     call_SetScreenFade_checkTextScriptEnd_8128BF0(TEXT_FADE_ARG0, TEXT_FADE_ARG1);
 }
 
 /* checkTextScriptEnd_8128BF0: inputs r5; r5 is left as the callee leaves it. */
 Next checkTextScriptEnd_8128BF0(void) {
-    check_text_script_end(R5);
+    check_text_script_end(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6815,7 +6814,7 @@ static void chip_select_refresh_entry(u32 menu) {
 
     /* The entry table is a grid of u16 values indexed by both cursor axes. */
     u32 index = LD16(menu + CS_CURSOR_B) + LD16(menu + CS_CURSOR_A);
-    u32 entry = LD16(A_byte_201BDB8 + (index << 1));
+    u32 entry = byte_201BDB8[index];
 
     if (entry == CS_NO_ENTRY) {
         call_e_resetEntryStatus(0);
@@ -6852,7 +6851,7 @@ static void chip_select_update(u32 menu) {
     ST16(menu + CS_CURSOR_B_PREV, LD16(menu + CS_CURSOR_B));
     ST16(menu + CS_CURSOR_A_PREV, LD16(menu + CS_CURSOR_A));
 
-    u32 held = LD16(LD32(A_eToolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+    u32 held = eToolkit.JoypadPtr->LowSensitivityHeld;
     u32 moved = call_menu_adjustCursorOrValue_811F7F8_sub_8128E2C(held, 5, 0, 0, menu).r0;
     if (moved != 0)
         chip_select_on_cursor_moved(menu);
@@ -6872,7 +6871,10 @@ Next sub_8128E2C(void) {
 
 /* ── chatbox_setMessage ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_chatbox_drawWindow_result;
+typedef struct {
+    u32 windowData, box, tileData, drawContext;
+} call_chatbox_drawWindow_result;
+
 /* register form: generated wrapper: chatbox_drawWindow has no typed C interface yet */
 static inline call_chatbox_drawWindow_result call_chatbox_drawWindow(u32 r5) {
     R5 = r5;
@@ -6880,7 +6882,10 @@ static inline call_chatbox_drawWindow_result call_chatbox_drawWindow(u32 r5) {
     return (call_chatbox_drawWindow_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_812907C_result;
+typedef struct {
+    u32 attributes, spriteData, box, tileData, drawContext;
+} call_sub_812907C_result;
+
 /* register form: generated wrapper: sub_812907C has no typed C interface yet */
 static inline call_sub_812907C_result call_sub_812907C(u32 r5) {
     R5 = r5;
@@ -6888,14 +6893,22 @@ static inline call_sub_812907C_result call_sub_812907C(u32 r5) {
     return (call_sub_812907C_result){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_chatbox_setMessage;
+typedef struct {
+    u32 active, fadeSlot, fadeData;
+    bool z, n, c, v;
+} call_IsScreenFadeActive_result_chatbox_setMessage;
+
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_chatbox_setMessage call_IsScreenFadeActive_chatbox_setMessage(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result_chatbox_setMessage){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3; bool c; } call_CopyWords_result_chatbox_setMessage;
+typedef struct {
+    u32 destination, wordCount, copyControl;
+    bool c;
+} call_CopyWords_result_chatbox_setMessage;
+
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
 static inline call_CopyWords_result_chatbox_setMessage call_CopyWords_chatbox_setMessage(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -6905,32 +6918,43 @@ static inline call_CopyWords_result_chatbox_setMessage call_CopyWords_chatbox_se
     return (call_CopyWords_result_chatbox_setMessage){ R1, R2, R3, CARRY_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r5; bool z, n; } call_chatbox_8040818_result_chatbox_setMessage;
+typedef struct {
+    u32 effectResult, effectData, effectState, box;
+    bool z, n;
+} call_chatbox_8040818_result_chatbox_setMessage;
+
 /* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
 static inline call_chatbox_8040818_result_chatbox_setMessage call_chatbox_8040818_chatbox_setMessage(void) {
     GUEST_CALL(chatbox_8040818);
     return (call_chatbox_8040818_result_chatbox_setMessage){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Set up the chat box: draw its window, and unless a screen fade is running,
- * copy the box's tile data, reset its three header bytes, and run the follow-up step.
- * `box` is the chat box pointer the original keeps in r5. */
-static void chatbox_setMessage_body(u32 box) {
-    box = call_chatbox_drawWindow(box).r5;
-    box = call_sub_812907C(box).r5;
+enum {
+    CHATBOX_MESSAGE_BYTES = 0x80,
+    CHATBOX_MESSAGE_HEADER = 0x14
+};
 
-    if (call_IsScreenFadeActive_chatbox_setMessage().z)    /* beq: skip the rest while a fade is active */
+static void chatbox_setMessage_body(Chatbox *box, u32 boxAddress) {
+    boxAddress = call_chatbox_drawWindow(boxAddress).box;
+    boxAddress = call_sub_812907C(boxAddress).box;
+
+    /* Wait for the screen fade to finish before replacing the message. */
+    if (call_IsScreenFadeActive_chatbox_setMessage().z)
         return;
 
-    call_CopyWords_chatbox_setMessage(A_unk_2037780, box, 0x80);
-    ST8(box, 0x14);
-    ST8(box + 1, 0);
-    ST8(box + 2, 0);
+    call_CopyWords_chatbox_setMessage(A_unk_2037780, boxAddress, CHATBOX_MESSAGE_BYTES);
+
+    /* Initialize the message header and start at the first script and line. */
+    *(u8 *)box = CHATBOX_MESSAGE_HEADER;
+    box->TextScriptIdx = 0;
+    box->CurrLine = 0;
+
+    /* Hide the chatbox and clear its effect state. */
     call_chatbox_8040818_chatbox_setMessage();
 }
 
 Next chatbox_setMessage(void) {
-    chatbox_setMessage_body(R5);
+    chatbox_setMessage_body(G(Chatbox, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -9243,7 +9267,13 @@ Next sub_81298F8(void) {
 
 /* ── battle_dispatchTextBoxCommand_8129918 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_812B25C_result;
+typedef struct {
+    u32 result, message, entity, updateState;
+    u32 battleContext, object, frameContext, sceneContext;
+    u32 entityContext, spriteContext, toolkit, updateContext, scratch;
+    bool z, n, c, v;
+} call_sub_812B25C_result;
+
 /* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
 static inline call_sub_812B25C_result call_sub_812B25C(u32 r0, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -9254,27 +9284,12 @@ static inline call_sub_812B25C_result call_sub_812B25C(u32 r0, u32 r4, u32 r5, u
     return (call_sub_812B25C_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/*
- * Text-box command step (battle_dispatchTextBoxCommand_8129918).
- *
- * Byte 3 of the object at r5 selects the next text-command handler out of the
- * jump table at off_8129930. The byte already holds the table's byte offset
- * (0x00, 0x04, 0x08, 0x0C, 0x10, 0x14 -> sub_8129948, battleObject_releaseChipSlotsIfReady_812996C, battleObject_handleSubMenuInput_81299B0,
- * sub_8129A20, battle_dealChipsOnFadeIn, t1_waitObjectsDoneThenChatbox), so it indexes the table directly.
- *
- * The original dispatches with `mov lr, pc; bx r0`, so the handler starts with
- * r0 = its own table entry, r1 = the state byte, and every other register
- * (r2-r7, r10-r12, SP) exactly as the caller of battle_dispatchTextBoxCommand_8129918 left them. When it
- * returns, the common follow-up battle_runFrameUpdate runs with r0 = 0x12 and whatever
- * r4/r5/r6 the handler left behind; battle_runFrameUpdate's results (r5, r8-r12) are
- * this function's results.
- */
+enum {
+    TEXT_BOX_FRAME_UPDATE_COMMAND = 0x12
+};
 
-/* The dispatched handler may change r4/r5/r6, and the follow-up call to
- * battle_runFrameUpdate must see the changed values, so the dispatch helper reads them
- * back out of the guest registers and hands them to the typed code. */
 typedef struct {
-    u32 r4, r5, r6;
+    u32 battleContext, object, frameContext;
 } handler_regs;
 
 /* register form: the dispatch is a call through a jump-table address
@@ -9287,43 +9302,23 @@ static handler_regs call_text_handler(u32 state) {
     GUEST_CALL_ADDR(handler);
 
     handler_regs after;
-    after.r4 = R4;
-    after.r5 = R5;
-    after.r6 = R6;
+    after.battleContext = R4;
+    after.object = R5;
+    after.frameContext = R6;
     return after;
 }
 
-typedef struct {
-    u32 r5, r8, r9, r10, r11, r12;
-} text_step_result;
+/* Run the current text-box command, then advance the battle scene. */
+static void dispatch_text_box_command(ObjectHeader *object) {
+    /* The command state is already a byte offset into the jump table. */
+    handler_regs context = call_text_handler(object->ListIndex);
 
-static text_step_result sub_8129918_body(u32 obj) {
-    u32 state = LD8(obj + 3);
-    handler_regs h = call_text_handler(state);
-
-    /* r1/r2/r3/r7/r8/r9/r11/r12 and r10 reach battle_runFrameUpdate exactly as the
-     * dispatched handler left them: the wrapper only loads its parameter
-     * registers (r0, r4, r5, r6) and passes the live guest registers through. */
-    call_sub_812B25C_result follow = call_sub_812B25C(0x12, h.r4, h.r5, h.r6);
-
-    text_step_result out;
-    out.r5 = follow.r5;
-    out.r8 = follow.r8;
-    out.r9 = follow.r9;
-    out.r10 = follow.r10;
-    out.r11 = follow.r11;
-    out.r12 = follow.r12;
-    return out;
+    call_sub_812B25C(TEXT_BOX_FRAME_UPDATE_COMMAND,
+                     context.battleContext, context.object, context.frameContext);
 }
 
 Next battle_dispatchTextBoxCommand_8129918(void) {
-    text_step_result out = sub_8129918_body(R5);
-    R5 = out.r5;
-    R8 = out.r8;
-    R9 = out.r9;
-    R10 = out.r10;
-    R11 = out.r11;
-    R12 = out.r12;
+    dispatch_text_box_command(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9599,8 +9594,23 @@ Next sub_8129A20(void) {
 }
 
 /* ── battle_aiMenuRunPhaseStep_8129A98 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_812B25C_result_sub_8129A98;
+typedef struct {
+    u32 updateResult;
+    u32 updateArg;
+    u32 updateData;
+    u32 updateState;
+    u32 menuState;
+    u32 object;
+    u32 battleContext;
+    u32 menuContext;
+    u32 savedContext;
+    u32 sceneContext;
+    u32 toolkit;
+    u32 frameContext;
+    u32 scratch;
+    bool z, n, c, v;
+} call_sub_812B25C_result_sub_8129A98;
+
 /* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
 static inline call_sub_812B25C_result_sub_8129A98 call_sub_812B25C_sub_8129A98(u32 r0, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -9611,32 +9621,19 @@ static inline call_sub_812B25C_result_sub_8129A98 call_sub_812B25C_sub_8129A98(u
     return (call_sub_812B25C_result_sub_8129A98){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* ------------------------------------------------------------------ */
-/* battle_aiMenuRunPhaseStep_8129A98 — one step of the opponent's battle-menu state machine. */
-/*                                                                     */
-/* The battle object's phase byte (obj+3) selects one of six AI step   */
-/* routines from the dispatch table at off_8129AB0.  The chosen routine */
-/* runs with the caller's context in r4-r7/r10 and may update r4/r5    */
-/* (e.g. battle_submenuTickInput_8129B34 hands back a new object pointer and state).  The  */
-/* shared follow-up battle_runFrameUpdate is then called with command 0x12 and   */
-/* those updated registers; its results are what the callers observe.  */
-/* ------------------------------------------------------------------ */
-
-/* Dispatch table: phase byte -> Thumb routine address (bit 0 set).
- * 0 decideBattleAction_8129AC8, 1 chatbox_runScriptIfSlotsFree, 2 battle_submenuTickInput_8129B34,
- * 3 chipSelectInit_8129B90,     4 sub_8129BB0, 5 sub_8129BDC. */
 #define AI_STEP_TABLE A_off_8129AB0
 
-/* r4/r5/r6 as a phase handler leaves them for the follow-up call. */
-typedef struct { u32 r4, r5, r6; } PhaseHandlerResult;
+enum {
+    AI_MENU_FRAME_COMMAND = 0x12
+};
 
-/* Runs the AI step routine selected by the phase byte.
- * The original reaches it with `mov lr, pc; bx r0`, so the guest registers
- * must hold exactly what the original holds at that branch: r0 = handler
- * address, r1 = phase byte, r2/r3 left as the caller of battle_aiMenuRunPhaseStep_8129A98 had
- * them, and the context in r4-r7/r10.  Returns the handler's r4/r5/r6,
- * which the follow-up call must see.
- * register form: indirect call through the jump table at off_8129AB0. */
+typedef struct {
+    u32 menuState;
+    u32 object;
+    u32 battleContext;
+} PhaseHandlerResult;
+
+/* register form: indirect call through the jump table at off_8129AB0. */
 static PhaseHandlerResult run_phase_handler(u32 handler, u32 phase,
                                             u32 r4, u32 r5, u32 r6,
                                             u32 r7, u32 r10) {
@@ -9652,48 +9649,25 @@ static PhaseHandlerResult run_phase_handler(u32 handler, u32 phase,
     return left;
 }
 
-/* Result registers the callers of battle_aiMenuRunPhaseStep_8129A98 observe. */
-typedef struct {
-    u32 r5;
-    u32 r8;
-    u32 r9;
-    u32 r10;
-    u32 r11;
-    u32 r12;
-} AiStepResult;
+/* Run the opponent's menu phase, then advance the battle frame. */
+static void battle_ai_step(u32 menuState, ObjectHeader *obj, u32 objectAddress,
+                           u32 battleContext, u32 menuContext,
+                           const u32 *phaseHandlers) {
+    /* The phase is a byte offset into the table of Thumb addresses. */
+    u32 phase = obj->ListIndex;
+    u32 handler = phaseHandlers[phase / sizeof(*phaseHandlers)];
 
-/* One full AI-menu step: dispatch on the phase byte, then the shared
- * follow-up call with command 0x12 on whatever context the handler left. */
-static AiStepResult battle_ai_step(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
-    AiStepResult out;
+    PhaseHandlerResult next = run_phase_handler(handler, phase, menuState,
+                                                objectAddress, battleContext,
+                                                menuContext, A_eToolkit);
 
-    u32 phase = LD8(r5 + 3);
-    u32 handler = LD32(AI_STEP_TABLE + phase);
-    PhaseHandlerResult left = run_phase_handler(handler, phase,
-                                                r4, r5, r6, r7, r10);
-
-    /* battle_runFrameUpdate also reads r10 as it stands after the handler, exactly
-     * like the original's bl. */
-    call_sub_812B25C_result_sub_8129A98 after = call_sub_812B25C_sub_8129A98(0x12, left.r4, left.r5, left.r6);
-
-    out.r5  = after.r5;
-    out.r8  = after.r8;
-    out.r9  = after.r9;
-    out.r10 = after.r10;
-    out.r11 = after.r11;
-    out.r12 = after.r12;
-    return out;
+    /* The phase handler may select a different object and menu state. */
+    call_sub_812B25C_sub_8129A98(AI_MENU_FRAME_COMMAND, next.menuState,
+                                 next.object, next.battleContext);
 }
 
-/* battle_aiMenuRunPhaseStep_8129A98(r4, r5, r6, r7, r10) -> r5 r8 r9 r10 r11 r12 */
 Next battle_aiMenuRunPhaseStep_8129A98(void) {
-    AiStepResult out = battle_ai_step(R4, R5, R6, R7, R10);
-    R5 = out.r5;
-    R8 = out.r8;
-    R9 = out.r9;
-    R10 = out.r10;
-    R11 = out.r11;
-    R12 = out.r12;
+    battle_ai_step(R4, G(ObjectHeader, R5), R5, R6, R7, G(u32, AI_STEP_TABLE));
     RETURN_TO_CALLER();
 }
 

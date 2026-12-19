@@ -27360,7 +27360,7 @@ static void init_object_and_dispatch(u32 obj, u32 reg4, u32 reg6, u32 reg7,
         /* use the navi's palette */
         u32 naviIndex =
             call_GetBattleNaviStatsByte_sub_80BDBC8(G(BattleObject, obj)->Alliance, 0x2C).r0;
-        reg3 = call_sprite_setPalette_sub_80BDBC8(LD8(A_naviPaletteIndexTable_80203EA + naviIndex), obj).r3;
+        reg3 = call_sprite_setPalette_sub_80BDBC8(naviPaletteIndexTable_80203EA[naviIndex], obj).r3;
     }
 
     if (G(BattleObject, obj)->Param1 == 0) {
@@ -40320,7 +40320,7 @@ static void update_mirrored_object(u32 object_addr) {
 
     /* CurAction is a byte offset into the handler table. */
     u32 action = object->CurAction;
-    u32 handler = LD32(A_off_80C1254 + action);
+    u32 handler = off_80C1254[action / sizeof(*off_80C1254)];
     run_action_handler_sub_80C1204(action, handler, (u32)(uintptr_t)linked);
 
     call_handleRenderBlindForSpecificObjectsMaybe_80169BE(object_addr);
@@ -51213,8 +51213,9 @@ static inline call_object_updateSprite_result_t1_0x54_updateFromRelatedObject_80
 #define EXTRA_HIDE_WHEN_DEAD  (oBattleObject_ExtraVars + 0x14)  /* nonzero: skip update once related HP is 0 */
 #define EXTRA_INHERIT_SPRITE  (oBattleObject_ExtraVars + 0x18)  /* zero: inherit header flag and color shader */
 
-static u32 related_of_t1_0x54_updateFromRelatedObject_80C3F52(u32 obj) {
-    return LD32(obj + oBattleObject_RelatedObject1Ptr);
+static u32 related_of_t1_0x54_updateFromRelatedObject_80C3F52(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    return obj->RelatedObject1Ptr;
 }
 
 /* Copy the 12-byte transform block at +0x34 from the related object. */
@@ -51230,22 +51231,24 @@ static void copy_transform_from_related(u32 obj) {
 }
 
 /* Z follows its velocity; Y and Z move one pixel up, or down when EXTRA_LOWER is set. */
-static void step_height(u32 obj) {
-    ST32(obj + oBattleObject_Z, LD32(obj + oBattleObject_Z) + LD32(obj + EXTRA_Z_VELOCITY));
-    if (LD32(obj + EXTRA_LOWER) != 0) {
-        ST32(obj + oBattleObject_Y, LD32(obj + oBattleObject_Y) - ONE_PIXEL);
-        ST32(obj + oBattleObject_Z, LD32(obj + oBattleObject_Z) - ONE_PIXEL);
+static void step_height(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    ST32(obj_addr + oBattleObject_Z, LD32(obj_addr + oBattleObject_Z) + LD32(obj_addr + EXTRA_Z_VELOCITY));
+    if (LD32(obj_addr + EXTRA_LOWER) != 0) {
+        ST32(obj_addr + oBattleObject_Y, LD32(obj_addr + oBattleObject_Y) - ONE_PIXEL);
+        ST32(obj_addr + oBattleObject_Z, LD32(obj_addr + oBattleObject_Z) - ONE_PIXEL);
     } else {
-        ST32(obj + oBattleObject_Y, LD32(obj + oBattleObject_Y) + ONE_PIXEL);
-        ST32(obj + oBattleObject_Z, LD32(obj + oBattleObject_Z) + ONE_PIXEL);
+        ST32(obj_addr + oBattleObject_Y, LD32(obj_addr + oBattleObject_Y) + ONE_PIXEL);
+        ST32(obj_addr + oBattleObject_Z, LD32(obj_addr + oBattleObject_Z) + ONE_PIXEL);
     }
 }
 
 /* Copy bit 1 of the header flags from the related object; the other bits stay ours. */
-static void inherit_header_flag(u32 obj) {
-    u8 own = LD8(obj + oObjectHeader_Flags);
-    u8 theirs = LD8(related_of_t1_0x54_updateFromRelatedObject_80C3F52(obj) + oObjectHeader_Flags);
-    ST8(obj + oObjectHeader_Flags, (u8)((own & ~2) | (theirs & 2)));
+static void inherit_header_flag(u32 obj_addr) {
+    ObjectHeader *obj = G(ObjectHeader, obj_addr);
+    u8 own = obj->Flags;
+    u8 theirs = LD8(related_of_t1_0x54_updateFromRelatedObject_80C3F52(obj_addr) + oObjectHeader_Flags);
+    obj->Flags = (u8)((own & ~2) | (theirs & 2));
 }
 
 /* register form: sprite_setFinalPalette has no generated wrapper; it takes its palette in r1 */
@@ -51267,7 +51270,7 @@ static u32 update_from_related_object_t1_0x54_updateFromRelatedObject_80C3F52(u3
     if (LD32(obj + EXTRA_INHERIT_SPRITE) == 0)
         inherit_header_flag(obj);
 
-    if (LD8(obj + oBattleObject_Param3) == 0) {
+    if (G(BattleObject, obj)->Param3 == 0) {
         u32 palette = call_sprite_getPalette_t1_0x54_updateFromRelatedObject_80C3F52(related_of_t1_0x54_updateFromRelatedObject_80C3F52(obj));
         call_sprite_setPalette_t1_0x54_updateFromRelatedObject_80C3F52(palette, obj);
     }
@@ -51285,7 +51288,7 @@ static u32 update_from_related_object_t1_0x54_updateFromRelatedObject_80C3F52(u3
 
     if (LD32(obj + oBattleObject_ExtraVars) == 0) {
         u8 related_flip = LD8(related_of_t1_0x54_updateFromRelatedObject_80C3F52(obj) + oBattleObject_DirectionFlip);
-        ST8(obj + oBattleObject_DirectionFlip, related_flip);
+        G(BattleObject, obj)->DirectionFlip = related_flip;
         u32 flip = call_object_getFlip_t1_0x54_updateFromRelatedObject_80C3F52(obj).r0;
         call_sprite_setFlip_t1_0x54_updateFromRelatedObject_80C3F52(flip, obj);
     }
@@ -51302,8 +51305,8 @@ static u32 update_from_related_object_t1_0x54_updateFromRelatedObject_80C3F52(u3
     if (!call_battle_isPaused_t1_0x54_updateFromRelatedObject_80C3F52().z)
         return obj;
 
-    u32 collision = LD32(related_of_t1_0x54_updateFromRelatedObject_80C3F52(obj) + oBattleObject_CollisionDataPtr);
-    if ((LD32(collision + oCollisionData_ObjectFlags1) & COLLISION_SKIP_MASK) != 0)
+    CollisionData *collision = G(CollisionData, LD32(related_of_t1_0x54_updateFromRelatedObject_80C3F52(obj) + oBattleObject_CollisionDataPtr));
+    if ((collision->ObjectFlags1 & COLLISION_SKIP_MASK) != 0)
         return obj;
 
     if (LD32(obj + EXTRA_HIDE_WHEN_DEAD) != 0 && LD16(related_of_t1_0x54_updateFromRelatedObject_80C3F52(obj) + oBattleObject_HP) == 0)

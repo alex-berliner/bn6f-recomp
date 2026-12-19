@@ -4266,16 +4266,17 @@ static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit
     return (call_sub_80E1D7A_result_battle_onHit){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-static void handle_battle_hit(u32 object) {
-    u32 attack = LD32(object + oBattleObject_AIDataPtr) + oAIData_AttackVars;
+static void handle_battle_hit(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIAttackVars *attack = G(AIAttackVars, object->AIDataPtr + oAIData_AttackVars);
 
-    if (LD8(attack + oAIAttackVars_IsInvincible)) {
+    if (attack->IsInvincible) {
         /* Accumulate the hit damage in the alliance's selected damage slot. */
-        u32 alliance = LD8(object + oBattleObject_Alliance);
+        u32 alliance = object->Alliance;
         u32 entry = call_getEntryPtr_2036120_1D0_802E070(alliance).r0;
-        u32 slot = entry + 0x36 + 2 * LD8(attack + oAIAttackVars_AttackBoost2);
-        u32 damage = LD16(attack + oAIAttackVars_Damage)
-                   + LD16(attack + oAIAttackVars_SubStepIndex);
+        u32 slot = entry + 0x36 + 2 * (u32)attack->AttackBoost2;
+        u32 damage = attack->Damage
+                   + LD16((u32)(uintptr_t)attack + oAIAttackVars_SubStepIndex);
 
         ST16(slot, LD16(slot) + damage);
         call_PlaySoundEffect_battle_onHit(0x157, damage);
@@ -4283,11 +4284,11 @@ static void handle_battle_hit(u32 object) {
     }
 
     /* Place the hit effect four pixels toward the enemy, 48 pixels above the panel. */
-    u32 panelX = LD8(object + oBattleObject_PanelX);
-    u32 panelY = LD8(object + oBattleObject_PanelY);
+    u32 panelX = object->PanelX;
+    u32 panelY = object->PanelY;
     call_object_getCoordinatesForPanels_result_battle_onHit position =
         call_object_getCoordinatesForPanels_battle_onHit(panelX, panelY);
-    u32 direction = call_object_getEnemyDirection_battle_onHit(object).r0;
+    u32 direction = call_object_getEnemyDirection_battle_onHit(object_addr).r0;
     u32 hitX = position.r0 + (direction << 18);
     call_sub_80E1D7A_result_battle_onHit effect =
         call_sub_80E1D7A_battle_onHit(hitX, position.r1, 48u << 16, 0);
@@ -9550,8 +9551,9 @@ typedef struct {
  * lets the dispatcher swap the chip, writes the results into the attack-vars block,
  * applies the chip's effects, and returns a byte from the chip record. */
 static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
-                                      u32 attackVars, u32 extra8, u32 extra9,
+                                      u32 attackVars_addr, u32 extra8, u32 extra9,
                                       u32 extra11, u32 extra12, u32 entryR6) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     u32 lookupId, lookupDamage, lookupBoost, lookupR3, lookupWord;
     u32 lookupBattle, lookupVars, lookupR8, lookupR9, lookupR11, lookupR12;
     u32 chipRec, chipId, damage, boost, wordLow;
@@ -9572,8 +9574,8 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
         lookupR11 = extra11;     lookupR12 = extra12;
     } else {
         call_battle_getEnemyChipAttackParams_result enemy;
-        ST8(attackVars + oAIAttackVars_IsInvincible, 1);
-        enemy = call_battle_getEnemyChipAttackParams(battleIn, chipWord, attackVars);
+        attackVars->IsInvincible = 1;
+        enemy = call_battle_getEnemyChipAttackParams(battleIn, chipWord, attackVars_addr);
         lookupId = enemy.r0;     lookupDamage = enemy.r1;
         lookupBoost = enemy.r2;  lookupR3 = enemy.r3;
         lookupWord = enemy.r4;   lookupBattle = enemy.r5;
@@ -9611,30 +9613,30 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
         call_somethingWriteChipParams_80126E4(chipId, dispatched.r5, dispatched.r7);
     battle = wrote.r5;
     vars = wrote.r7;
-    ST8(vars + oAIAttackVars_ChargeReadyFlag, chipArg);
-    ST16(vars + oAIAttackVars_Damage, damage);
+    G(AIAttackVars, vars)->ChargeReadyFlag = chipArg;
+    G(AIAttackVars, vars)->Damage = damage;
 
     /* Stage 5: a navi-family bonus adds to the damage and plays the hit sound. */
     u32 naviBonus = call_battle_getNaviTypeFamilyConstant_8012C7C(chipArg, battle).r0;
     if (naviBonus != 0) {
-        u32 currentDamage = LD16(vars + oAIAttackVars_Damage);
+        u32 currentDamage = G(AIAttackVars, vars)->Damage;
         u32 addend = naviBonus;
         if (naviBonus == 0xFF)
             addend = currentDamage;
-        ST16(vars + oAIAttackVars_Damage, currentDamage + addend);
+        G(AIAttackVars, vars)->Damage = currentDamage + addend;
         call_PlaySoundEffect_result_useChipRelated_80127C0 snd = call_PlaySoundEffect_useChipRelated_80127C0(SOUND_HIT_87, wrote.r2);
         battle = snd.r5;
         vars = snd.r7;
     }
 
     /* Stage 6: classify the chip. The category decides one extra effect. */
-    ST16(vars + oAIAttackVars_AttackBoost, boost);
+    G(AIAttackVars, vars)->AttackBoost = boost;
     call_battle_aiClassifyChipCategory_8012A38_result cat =
         call_battle_aiClassifyChipCategory_8012A38(
-            battle, LD16(vars + oAIAttackVars_ChipID), LD16(vars + oAIAttackVars_Damage), chipArg);
+            battle, G(AIAttackVars, vars)->ChipID, G(AIAttackVars, vars)->Damage, chipArg);
     battle = cat.r5;
     vars = cat.r7;
-    ST16(vars + oAIAttackVars_Damage, cat.r0);
+    G(AIAttackVars, vars)->Damage = cat.r0;
 
     u32 category = cat.r1;
     u32 hitSoundArg = 0;
@@ -9642,7 +9644,7 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
     if (category == 1) {
         call_battle_setPlayerNaviStatsField0E_8015BEC_result player =
             call_battle_setPlayerNaviStatsField0E_8015BEC(
-                LD8(battle + oBattleObject_Alliance), 0x80);
+                G(BattleObject, battle)->Alliance, 0x80);
         hitSoundArg = player.r2;
         playHit = true;
     } else if (category == 2) {
@@ -9657,14 +9659,14 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
 
     /* Stage 7: fold the chip modifiers into the damage and the cross-navi flags. */
     call_sub_8012C34_result folded =
-        call_sub_8012C34(LD16(vars + oAIAttackVars_Damage), wordLow);
-    ST16(vars + oAIAttackVars_Damage, folded.r0);
+        call_sub_8012C34(G(AIAttackVars, vars)->Damage, wordLow);
+    G(AIAttackVars, vars)->Damage = folded.r0;
     r3Now = folded.r3;
 
     call_battle_orChipCrossNaviFlag_8012C4A_result cross =
         call_battle_orChipCrossNaviFlag_8012C4A(
-            LD16(vars + oAIAttackVars_ChipID), LD16(vars + oAIAttackVars_Damage), battle);
-    ST16(vars + oAIAttackVars_Damage, cross.r0);
+            G(AIAttackVars, vars)->ChipID, G(AIAttackVars, vars)->Damage, battle);
+    G(AIAttackVars, vars)->Damage = cross.r0;
     chipRec = cross.r4;
 
     /* Stage 8: spout-cross heal. Certain navi types get a heal bonus from the chip. */
@@ -9702,21 +9704,21 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
     /* Stage 10: a table bonus for the battle object's alliance. */
     if ((LD8(chipRec + 9) & 4) != 0) {
         call_tableAddSaturatedByte_800AB46_result table =
-            call_tableAddSaturatedByte_800AB46(LD8(battle + oBattleObject_Alliance), 6, 1);
+            call_tableAddSaturatedByte_800AB46(G(BattleObject, battle)->Alliance, 6, 1);
         r3Now = table.r3;
         r2Now = 1;
     }
 
     /* Stage 11: finish the chip. Its record byte at +0x0B is the result. */
     call_sub_800B79A_result fin = call_sub_800B79A(
-        LD16(vars + oAIAttackVars_ChipID), r2Now, r3Now, chipRec, battle, r6Now, vars,
+        G(AIAttackVars, vars)->ChipID, r2Now, r3Now, chipRec, battle, r6Now, vars,
         wrote.r8, wrote.r9, wrote.r11, wrote.r12);
 
     /* r6 and r7 are returned as they were on entry. */
     UseChipResult out;
     out.result = LD8(fin.r4 + 0xB);
     out.r6 = entryR6;
-    out.r7 = attackVars;
+    out.r7 = attackVars_addr;
     return out;
 }
 

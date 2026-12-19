@@ -2296,8 +2296,8 @@ static void queue_hp_overlay(u32 overlay, u32 digits, u32 tileOffset) {
     u32 x, y;
 
     if (LD8(overlay) & HP_OVERLAY_FIXED_POSITION) {
-        u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
-        s32 cameraY = (s32)LD32(camera + oCamera_Y) >> 16;
+        Camera *camera = eToolkit.CameraPtr;
+        s32 cameraY = (s32)camera->Y >> 16;
 
         x = LD8(overlay + 4) + LD32(digits + 4);
         y = LD8(overlay + 5) - cameraY;
@@ -3146,8 +3146,8 @@ static void tick_low_hp_warning(u32 hpDisplay) {
     u32 actor = LD32(hpDisplay + 0x48);
 
     if (call_GetBattleMode_battle_tickLowHpWarning_801C840() == 6) {
-        u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-        actor = LD32(battleState + oBattleState_AlivePlayerActors);
+        BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
+        actor = LD32((u32)(uintptr_t)battleState + oBattleState_AlivePlayerActors);
         if (!actor)
             return;
     }

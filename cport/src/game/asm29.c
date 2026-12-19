@@ -9809,7 +9809,7 @@ static void spawn_scenario_effect_object(u32 obj) {
     ST32(obj + 0x14, LD32(obj + 0x14) + (LD8(entry + 3) << 16));
 
     /* Play the state's sound effect, if it has one. */
-    sound_id = LD16(A_byte_80A87C8 + state * 2);
+    sound_id = byte_80A87C8[state];
     if (sound_id != 0)
         call_PlaySoundEffect_overworldObject_spawnFromScenarioEffectIndex_80A8748(sound_id, priority_r2);
 
@@ -10799,8 +10799,8 @@ static void update_cybercrow_orbit(u32 r4, u32 obj, u32 r6, u32 r7) {
         call_ow_stepAngleTowardTarget_result heading =
             call_ow_stepAngleTowardTarget(CROW_ANGLE_STEP_PARAM, state.r5, state.r7);
         u32 table_offset = ((heading.r0 >> 8) & 0xFF) * 2;
-        s32 cos_value = LDS16(A_math_cosTable + table_offset);
-        s32 sin_value = LDS16(A_math_sinTable + table_offset);
+        s32 cos_value = math_cosTable[table_offset / sizeof(*math_cosTable)];
+        s32 sin_value = (s16)math_sinTable[table_offset / sizeof(*math_sinTable)];
         u32 step_x = (cos_value * CROW_STEP_SPEED) << 5;
         u32 step_y = (sin_value * CROW_STEP_SPEED) << 5;
         obj = heading.r5;

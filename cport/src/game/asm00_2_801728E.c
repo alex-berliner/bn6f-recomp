@@ -627,10 +627,10 @@ static u32 begin_flinch(u32 aiContext, u32 object, u32 actor, u32 actorData) {
 
     /* Snap to the destination panel and release its reservation. */
     if (!(call_object_getFlag_battleObject_actionFlinch_80174FE(object) & FLINCH_KEEP_POSITION)) {
-        u8 panelX = LD8(object + oBattleObject_FuturePanelX);
-        ST8(object + oBattleObject_PanelX, panelX);
-        u8 panelY = LD8(object + oBattleObject_FuturePanelY);
-        ST8(object + oBattleObject_PanelY, panelY);
+        u8 panelX = G(BattleObject, object)->FuturePanelX;
+        G(BattleObject, object)->PanelX = panelX;
+        u8 panelY = G(BattleObject, object)->FuturePanelY;
+        G(BattleObject, object)->PanelY = panelY;
 
         call_object_removePanelReserve_battleObject_actionFlinch_80174FE(panelX, panelY, object);
         call_object_setCoordinatesFromPanels_battleObject_actionFlinch_80174FE(object);
@@ -638,37 +638,38 @@ static u32 begin_flinch(u32 aiContext, u32 object, u32 actor, u32 actorData) {
         ST32(object + oBattleObject_Z, 0);
     }
 
-    ST8(object + oBattleObject_CurAnim, 1);
-    ST8(object + oBattleObject_CurAnimCopy, 0xFF);
+    G(BattleObject, object)->CurAnim = 1;
+    G(BattleObject, object)->CurAnimCopy = 0xFF;
     object = call_battle_RunObjectActorEndHandler_8011450(object).r5;
     call_sprite_setFlip_battleObject_actionFlinch_80174FE(call_object_getFlip_battleObject_actionFlinch_80174FE(object).r0, object);
 
     /* Detach the interrupted attack's objects. */
-    ST32(object + oBattleObject_RelatedObject1Ptr, 0);
-    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
-    ST32(aiData + oAIData_TempAttackObjectPtr, 0);
+    G(BattleObject, object)->RelatedObject1Ptr = 0;
+    AIData *aiData = G(AIData, G(BattleObject, object)->AIDataPtr);
+    aiData->TempAttackObjectPtr = 0;
 
-    call_tableAddSaturatedByte_800AB46_battleObject_actionFlinch_80174FE(LD8(object + oBattleObject_Alliance), 3, 1);
-    ST16(object + oBattleObject_Timer, FLINCH_TIMER_START);
-    ST8(object + oBattleObject_PhaseInitialized, 4);
+    call_tableAddSaturatedByte_800AB46_battleObject_actionFlinch_80174FE(G(BattleObject, object)->Alliance, 3, 1);
+    G(BattleObject, object)->Timer = FLINCH_TIMER_START;
+    G(BattleObject, object)->PhaseInitialized = 4;
     return object;
 }
 
 /* Return the timer before decrement so the caller can reproduce the subtraction flags. */
-static u32 update_flinch(u32 aiContext, u32 object, u32 actor, u32 actorData) {
-    if (!LD8(object + oBattleObject_PhaseInitialized))
-        object = begin_flinch(aiContext, object, actor, actorData);
+static u32 update_flinch(u32 aiContext, u32 object_addr, u32 actor, u32 actorData) {
+    BattleObject *object = G(BattleObject, object_addr);
+    if (!object->PhaseInitialized)
+        object = G(BattleObject, begin_flinch(aiContext, (u32)(uintptr_t)object, actor, actorData));
 
     /* Count the initialization frame and finish when the timer underflows. */
-    u32 timer = LD16(object + oBattleObject_Timer);
-    ST16(object + oBattleObject_Timer, timer - 1);
+    u32 timer = object->Timer;
+    object->Timer = timer - 1;
 
     if (timer == 0) {
-        call_object_clearFlag_battleObject_actionFlinch_80174FE(FLINCH_FLAGS, object);
-        call_ClearAIData_Unk_44_Flag_battleObject_actionFlinch_80174FE(0x1000043F, object);
-        ST8(object + oBattleObject_CurAnim, 0);
-        ST8(object + oBattleObject_CurAction, 8);
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        call_object_clearFlag_battleObject_actionFlinch_80174FE(FLINCH_FLAGS, (u32)(uintptr_t)object);
+        call_ClearAIData_Unk_44_Flag_battleObject_actionFlinch_80174FE(0x1000043F, (u32)(uintptr_t)object);
+        object->CurAnim = 0;
+        object->CurAction = 8;
+        object->CurPhaseAndPhaseInitialized = 0;
     }
 
     return timer;
@@ -815,10 +816,10 @@ static u32 begin_paralysis(u32 actorContext, u32 object, u32 aiContext, u32 batt
 
     /* Finish the interrupted movement on the reserved panel. */
     if (!(call_object_getFlag_battleObject_actionParalyze_80175B8(object) & 0x1000)) {
-        u32 panelX = LD8(object + oBattleObject_FuturePanelX);
-        ST8(object + oBattleObject_PanelX, panelX);
-        u32 panelY = LD8(object + oBattleObject_FuturePanelY);
-        ST8(object + oBattleObject_PanelY, panelY);
+        u32 panelX = G(BattleObject, object)->FuturePanelX;
+        G(BattleObject, object)->PanelX = panelX;
+        u32 panelY = G(BattleObject, object)->FuturePanelY;
+        G(BattleObject, object)->PanelY = panelY;
 
         call_object_removePanelReserve_battleObject_actionParalyze_80175B8(panelX, panelY, object);
         call_object_setCoordinatesFromPanels_battleObject_actionParalyze_80175B8(object);
@@ -827,48 +828,49 @@ static u32 begin_paralysis(u32 actorContext, u32 object, u32 aiContext, u32 batt
     }
 
     /* Start the paralysis animation and release attack references. */
-    ST8(object + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
-    ST8(object + oBattleObject_CurAnimCopy, BATTLE_OBJ_ANIM_NONE);
+    G(BattleObject, object)->CurAnim = CUR_ANIM_SETTLE;
+    G(BattleObject, object)->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
     call_sprite_setFlip_battleObject_actionParalyze_80175B8(call_object_getFlip_battleObject_actionParalyze_80175B8(object).r0, object);
-    ST32(object + oBattleObject_RelatedObject1Ptr, 0);
+    G(BattleObject, object)->RelatedObject1Ptr = 0;
 
-    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
-    ST32(aiData + oAIData_TempAttackObjectPtr, 0);
+    AIData *aiData = G(AIData, G(BattleObject, object)->AIDataPtr);
+    aiData->TempAttackObjectPtr = 0;
 
-    call_tableAddSaturatedByte_800AB46_battleObject_actionParalyze_80175B8(LD8(object + oBattleObject_Alliance), 3, 1);
-    ST8(object + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+    call_tableAddSaturatedByte_800AB46_battleObject_actionParalyze_80175B8(G(BattleObject, object)->Alliance, 3, 1);
+    G(BattleObject, object)->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     return object;
 }
 
-static bool update_paralysis(u32 actorContext, u32 object, u32 aiContext,
+static bool update_paralysis(u32 actorContext, u32 object_addr, u32 aiContext,
                              u32 battleContext, u32 *flagMask, u32 *timerOffset) {
-    if (!LD8(object + oBattleObject_PhaseInitialized))
-        object = begin_paralysis(actorContext, object, aiContext, battleContext);
+    BattleObject *object = G(BattleObject, object_addr);
+    if (!object->PhaseInitialized)
+        object = G(BattleObject, begin_paralysis(actorContext, (u32)(uintptr_t)object, aiContext, battleContext));
 
     /* A fresh button press shortens paralysis by one tick. */
-    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
-    bool pressed = LD16(aiData + oAIData_JoypadPressed) != 0;
+    AIData *aiData = G(AIData, object->AIDataPtr);
+    bool pressed = aiData->JoypadPressed != 0;
     if (pressed) {
-        u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+        CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
         *timerOffset = PARALYZE_TIMER_OFFSET;
-        s32 remaining = (s32)LDS16(collision + PARALYZE_TIMER_OFFSET) - 1;
-        ST16(collision + PARALYZE_TIMER_OFFSET, remaining);
+        s32 remaining = (s32)LDS16((u32)(uintptr_t)collision + PARALYZE_TIMER_OFFSET) - 1;
+        ST16((u32)(uintptr_t)collision + PARALYZE_TIMER_OFFSET, remaining);
 
         if (remaining <= 0) {
-            ST16(collision + PARALYZE_TIMER_OFFSET, 0);
-            call_object_clearFlag_battleObject_actionParalyze_80175B8(PARALYZE_FLAG, object);
+            ST16((u32)(uintptr_t)collision + PARALYZE_TIMER_OFFSET, 0);
+            call_object_clearFlag_battleObject_actionParalyze_80175B8(PARALYZE_FLAG, (u32)(uintptr_t)object);
         }
     }
 
-    u32 flags = call_object_getFlag_battleObject_actionParalyze_80175B8(object);
+    u32 flags = call_object_getFlag_battleObject_actionParalyze_80175B8((u32)(uintptr_t)object);
     *flagMask = PARALYZE_FLAG;
     if (!(flags & PARALYZE_FLAG)) {
         /* Resume the normal action once paralysis wears off. */
-        call_ClearAIData_Unk_44_Flag_battleObject_actionParalyze_80175B8(0x1000003F, object);
-        call_object_clearFlag_battleObject_actionParalyze_80175B8(PARALYZE_ACTION_FLAG, object);
-        ST8(object + oBattleObject_CurAnim, 0);
-        ST8(object + oBattleObject_CurAction, CUR_ACTION_DELAY_WAIT);
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        call_ClearAIData_Unk_44_Flag_battleObject_actionParalyze_80175B8(0x1000003F, (u32)(uintptr_t)object);
+        call_object_clearFlag_battleObject_actionParalyze_80175B8(PARALYZE_ACTION_FLAG, (u32)(uintptr_t)object);
+        object->CurAnim = 0;
+        object->CurAction = CUR_ACTION_DELAY_WAIT;
+        object->CurPhaseAndPhaseInitialized = 0;
     }
 
     return pressed;
@@ -1598,67 +1600,68 @@ static inline call_object_setPanelsFromCoordinates_result call_object_setPanelsF
     return (call_object_setPanelsFromCoordinates_result){ R5, R6 };
 }
 
-static void apply_vertical_movement(u32 object) {
+static void apply_vertical_movement(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     call_object_getCoordinatesForPanels_result target =
         call_object_getCoordinatesForPanels(
-            LD8(object + oBattleObject_FuturePanelX),
-            LD8(object + oBattleObject_FuturePanelY));
+            object->FuturePanelX,
+            object->FuturePanelY);
 
     /* Reaching the target on either axis completes this step. */
-    u32 oldX = LD32(object + oBattleObject_X);
-    u32 newX = oldX + LD32(object + oBattleObject_XVelocity);
-    ST32(object + oBattleObject_X, newX);
+    u32 oldX = LD32(object_addr + oBattleObject_X);
+    u32 newX = oldX + object->XVelocity;
+    ST32(object_addr + oBattleObject_X, newX);
 
     if (!call_IsR2BetweenR0AndR1(newX, oldX, target.r0).r0) {
-        u32 oldY = LD32(object + oBattleObject_Y);
-        u32 newY = oldY + LD32(object + oBattleObject_YVelocity);
-        ST32(object + oBattleObject_Y, newY);
+        u32 oldY = LD32(object_addr + oBattleObject_Y);
+        u32 newY = oldY + object->YVelocity;
+        ST32(object_addr + oBattleObject_Y, newY);
 
         if (!call_IsR2BetweenR0AndR1(newY, oldY, target.r1).r0) {
-            call_object_setPanelsFromCoordinates(object);
-            call_object_updateCollisionPanels_battleObject_applyVerticalMovement_8017992(object);
+            call_object_setPanelsFromCoordinates(object_addr);
+            call_object_updateCollisionPanels_battleObject_applyVerticalMovement_8017992(object_addr);
             return;
         }
     }
 
     call_object_removePanelReserve_battleObject_applyVerticalMovement_8017992(
-        LD8(object + oBattleObject_FuturePanelX),
-        LD8(object + oBattleObject_FuturePanelY), object);
+        object->FuturePanelX,
+        object->FuturePanelY, object_addr);
 
     u32 panel = call_object_getPanelDataOffset_battleObject_applyVerticalMovement_8017992(
-        LD8(object + oBattleObject_FuturePanelX),
-        LD8(object + oBattleObject_FuturePanelY)).r0;
+        object->FuturePanelX,
+        object->FuturePanelY).r0;
 
     /* Ice extends movement by one panel for non-Aqua objects. */
-    if (LD8(panel + oPanelData_Type) == 7) {
-        u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-        if (LD8(collision + oCollisionData_PrimaryElement) != 2) {
-            u32 steps = LD16(object + oBattleObject_Timer2);
-            ST16(object + oBattleObject_Timer2, steps + 1);
+    if (G(PanelData, panel)->Type == 7) {
+        CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+        if (collision->PrimaryElement != 2) {
+            u32 steps = object->Timer2;
+            object->Timer2 = steps + 1;
         }
     }
 
-    s32 stepsLeft = (s32)LD16(object + oBattleObject_Timer2) - 1;
-    ST16(object + oBattleObject_Timer2, stepsLeft);
+    s32 stepsLeft = (s32)object->Timer2 - 1;
+    object->Timer2 = stepsLeft;
 
     if (stepsLeft > 0) {
-        u32 nextX = LD8(object + oBattleObject_FuturePanelX) + LDS8(object + 0x1C);
-        u32 nextY = LD8(object + oBattleObject_FuturePanelY) + LDS8(object + 0x1D);
+        u32 nextX = (u32)object->FuturePanelX + (u32)(s8)object->ContactPanelOffsetX;
+        u32 nextY = (u32)object->FuturePanelY + (u32)(s8)object->ContactOffsetY;
 
-        if (!call_battle_objectCheckPanelByAlliance_800E5AC(nextX, nextY, object).z) {
-            ST8(object + oBattleObject_FuturePanelX, nextX);
-            ST8(object + oBattleObject_FuturePanelY, nextY);
-            call_object_reservePanel(nextX, nextY, object);
+        if (!call_battle_objectCheckPanelByAlliance_800E5AC(nextX, nextY, object_addr).z) {
+            object->FuturePanelX = nextX;
+            object->FuturePanelY = nextY;
+            call_object_reservePanel(nextX, nextY, object_addr);
             return;
         }
     }
 
     /* Stop at the reached panel when movement ends or the next panel is blocked. */
-    ST16(object + oBattleObject_PanelXY, LD16(object + oBattleObject_FuturePanelXY));
-    call_object_setCoordinatesFromPanels_battleObject_applyVerticalMovement_8017992(object);
-    call_object_updateCollisionPanels_battleObject_applyVerticalMovement_8017992(object);
-    ST16(object + oBattleObject_Timer, 0x14);
-    ST8(object + oBattleObject_MoveSubState, 8);
+    object->PanelXY = object->FuturePanelXY;
+    call_object_setCoordinatesFromPanels_battleObject_applyVerticalMovement_8017992(object_addr);
+    call_object_updateCollisionPanels_battleObject_applyVerticalMovement_8017992(object_addr);
+    object->Timer = 0x14;
+    object->MoveSubState = 8;
 }
 
 Next battleObject_applyVerticalMovement_8017992(void) {
@@ -1958,53 +1961,55 @@ static u32 try_ai_chip_action(u32 context, u32 player, u32 arg8, u32 arg9,
     return player;
 }
 
-static void update_ai_chip_wobble(u32 player) {
+static void update_ai_chip_wobble(u32 player_addr) {
+    BattleObject *player = G(BattleObject, player_addr);
     /* This action uses the chip ID field to save the original X position. */
-    if (!LD8(player + oBattleObject_PreventAnim)) {
-        ST16(player + oBattleObject_ChipID, LD16(player + oBattleObject_X16));
-        ST16(player + oBattleObject_Z16Save, LD16(player + oBattleObject_Z16));
-        ST8(player + oBattleObject_WobbleOrEffectTimer, 0);
-        ST8(player + oBattleObject_PreventAnim, 4);
+    if (!player->PreventAnim) {
+        player->ChipID = player->X16;
+        player->Z16Save = player->Z16;
+        player->WobbleOrEffectTimer = 0;
+        player->PreventAnim = 4;
     }
 
-    u32 collision = LD32(player + oBattleObject_CollisionDataPtr);
-    if (LD16(collision + 0x80)) {
-        ST8(player + oBattleObject_WobbleOrEffectTimer, 30);
+    CollisionData *collision = G(CollisionData, player->CollisionDataPtr);
+    if (collision->FinalDamage) {
+        player->WobbleOrEffectTimer = 30;
     }
 
-    u32 timer = LD8(player + oBattleObject_WobbleOrEffectTimer);
+    u32 timer = player->WobbleOrEffectTimer;
     if (timer) {
-        ST8(player + oBattleObject_WobbleOrEffectTimer, timer - 1);
+        player->WobbleOrEffectTimer = timer - 1;
 
-        u32 x = (u32)LD16(player + oBattleObject_ChipID) << 16;
-        u32 y = LD32(player + oBattleObject_Y);
-        u32 z = (u32)LD16(player + oBattleObject_Z16Save) << 16;
+        u32 x = (u32)player->ChipID << 16;
+        u32 y = LD32(player_addr + oBattleObject_Y);
+        u32 z = (u32)player->Z16Save << 16;
         call_AddRandomVarianceToTwoCoords_result_battle_aiPlayerUseChipAction_8017AB4 position =
             call_AddRandomVarianceToTwoCoords_battle_aiPlayerUseChipAction_8017AB4(3, x, z);
 
-        ST32(player + 0x34, position.r1);
-        ST32(player + 0x38, y);
-        ST32(player + 0x3C, position.r3);
+        ST32(player_addr + 0x34, position.r1);
+        ST32(player_addr + 0x38, y);
+        ST32(player_addr + 0x3C, position.r3);
     } else {
-        ST16(player + oBattleObject_X16, LD16(player + oBattleObject_ChipID));
-        ST16(player + oBattleObject_Z16, LD16(player + oBattleObject_Z16Save));
+        player->X16 = player->ChipID;
+        player->Z16 = player->Z16Save;
     }
 }
 
-static u32 ai_player_use_chip_action(u32 context, u32 player,
+static u32 ai_player_use_chip_action(u32 context, u32 player_addr,
                                      u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
-    u32 nameId = LD16(player + oBattleObject_NameID);
+    BattleObject *player = G(BattleObject, player_addr);
+    u32 nameId = player->NameID;
     if (call_unpackVerActorTyAndAIIdx_800F29C(nameId).r0 == 2
         && (call_GetBattleEffects() & 8)
-        && (call_GetAIData_Unk_44_Flag_battle_aiPlayerUseChipAction_8017AB4(player).r0 & 0x800)) {
-        player = try_ai_chip_action(context, player, arg8, arg9, arg11, arg12);
+        && (call_GetAIData_Unk_44_Flag_battle_aiPlayerUseChipAction_8017AB4((u32)(uintptr_t)player).r0 & 0x800)) {
+        player = G(BattleObject, try_ai_chip_action(context, (u32)(uintptr_t)player, arg8, arg9, arg11, arg12));
 
         /* Consume the request even if the chip could not be used. */
-        call_ClearAIData_Unk_44_Flag_battle_aiPlayerUseChipAction_8017AB4(0x80C, player);
+        call_ClearAIData_Unk_44_Flag_battle_aiPlayerUseChipAction_8017AB4(0x80C, (u32)(uintptr_t)player);
     }
 
-    update_ai_chip_wobble(player);
-    return player;
+    update_ai_chip_wobble((u32)(uintptr_t)player);
+    return (u32)(uintptr_t)player;
 }
 
 Next battle_aiPlayerUseChipAction_8017AB4(void) {
@@ -8369,22 +8374,23 @@ static void call_battle_action(u32 handler, u32 table, u32 offset,
 }
 
 static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
-                                   u32 object, u32 arg8, u32 arg9,
+                                   u32 object_addr, u32 arg8, u32 arg9,
                                    u32 arg11, u32 arg12) {
+    BattleObject *object = G(BattleObject, object_addr);
     const u32 invulnerable = 1u << OBJECT_FLAGS_INVULNERABLE;
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 ai = LD32(object + oBattleObject_AIDataPtr);
-    u16 damage = LD16(collision + 0x80);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    AIData *ai = G(AIData, object->AIDataPtr);
+    u16 damage = collision->FinalDamage;
     bool defeated = false;
 
     /* Flash white and apply pending collision damage. */
     if (damage != 0) {
         call_sprite_forceWhitePalette_result_battleObject_dispatchActionHandler_801B394 flash =
-            call_sprite_forceWhitePalette_battleObject_dispatchActionHandler_801B394(object);
+            call_sprite_forceWhitePalette_battleObject_dispatchActionHandler_801B394(object_addr);
         call_PlaySoundEffect_result_battleObject_dispatchActionHandler_801B394 sound =
             call_PlaySoundEffect_battleObject_dispatchActionHandler_801B394(SOUND_UNK_85, flash.r2);
         call_object_subtractHP_result_battleObject_dispatchActionHandler_801B394 hp =
-            call_object_subtractHP_battleObject_dispatchActionHandler_801B394(damage, object);
+            call_object_subtractHP_battleObject_dispatchActionHandler_801B394(damage, object_addr);
 
         arg2 = sound.r2;
         arg3 = sound.r3;
@@ -8393,86 +8399,85 @@ static void dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4,
     }
 
     if (!defeated) {
-        if (LD32(collision + oCollisionData_FlagsFromCollision) & 0x0C800002) {
-            ST16(object + oBattleObject_HP, 0);
+        if (collision->FlagsFromCollision & 0x0C800002) {
+            object->HP = 0;
             defeated = true;
         } else {
-            defeated = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object) & 0x8000) != 0 ||
-                       LD16(object + oBattleObject_HP) == 0;
+            defeated = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 0x8000) != 0 ||
+                       object->HP == 0;
         }
     }
 
     if (defeated)
-        arg2 = call_object_setFlag2_battleObject_dispatchActionHandler_801B394(1, object).r2;
+        arg2 = call_object_setFlag2_battleObject_dispatchActionHandler_801B394(1, object_addr).r2;
 
-    if (!(call_object_getFlag_battleObject_dispatchActionHandler_801B394(object) & invulnerable)) {
-        if (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object) & 1) {
+    if (!(call_object_getFlag_battleObject_dispatchActionHandler_801B394(object_addr) & invulnerable)) {
+        if (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 1) {
             /* Begin the defeat action at its first phase. */
-            call_object_clearFlag2_battleObject_dispatchActionHandler_801B394(1, object);
-            call_object_setFlag1_battleObject_dispatchActionHandler_801B394(invulnerable, object);
-            ST8(object + oBattleObject_CurAction, CUR_ACTION_ENTER);
-            ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+            call_object_clearFlag2_battleObject_dispatchActionHandler_801B394(1, object_addr);
+            call_object_setFlag1_battleObject_dispatchActionHandler_801B394(invulnerable, object_addr);
+            object->CurAction = CUR_ACTION_ENTER;
+            object->CurPhaseAndPhaseInitialized = 0;
         } else {
             /* Some status effects replace normal action processing. */
-            bool runHandler = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object) & 0xC00) != 0;
+            bool runHandler = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 0xC00) != 0;
             if (runHandler)
-                ST8(object + oBattleObject_PreventAnim, 0);
+                object->PreventAnim = 0;
 
-            if (runHandler || (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object) & A_LCDControl)) {
-                call_battle_runAnimHandler_battleObject_dispatchActionHandler_801B394(arg2, arg3, arg4, object,
-                                           collision, ai, arg8, arg9,
+            if (runHandler || (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object_addr) & A_LCDControl)) {
+                call_battle_runAnimHandler_battleObject_dispatchActionHandler_801B394(arg2, arg3, arg4, object_addr,
+                                           (u32)(uintptr_t)collision, (u32)(uintptr_t)ai, arg8, arg9,
                                            arg11, arg12);
                 return;
             }
 
-            bool stepAnim = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object) & 0x3000) != 0;
+            bool stepAnim = (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 0x3000) != 0;
             if (stepAnim)
-                ST8(object + oBattleObject_PreventAnim, 0);
+                object->PreventAnim = 0;
 
-            if (stepAnim || (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object) & 0x30000000)) {
-                call_object_stepAnim_battleObject_dispatchActionHandler_801B394(arg2, arg3, arg4, object,
-                                     collision, ai, arg8, arg9,
+            if (stepAnim || (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object_addr) & 0x30000000)) {
+                call_object_stepAnim_battleObject_dispatchActionHandler_801B394(arg2, arg3, arg4, object_addr,
+                                     (u32)(uintptr_t)collision, (u32)(uintptr_t)ai, arg8, arg9,
                                      arg11, arg12);
                 return;
             }
 
             if (!call_battle_isTimeStop_battleObject_dispatchActionHandler_801B394().z) {
-                if (LD8(object + oBattleObject_CurAction) != 0) {
-                    call_battle_shakeRenderCoords_battleObject_dispatchActionHandler_801B394(object);
+                if (object->CurAction != 0) {
+                    call_battle_shakeRenderCoords_battleObject_dispatchActionHandler_801B394(object_addr);
                     return;
                 }
             } else {
-                ST8(object + oBattleObject_PreventAnim, 0);
+                object->PreventAnim = 0;
 
-                if (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object) & 0x100) {
-                    call_object_clearFlag2_battleObject_dispatchActionHandler_801B394(0x100, object);
+                if (call_object_getFlag2_battleObject_dispatchActionHandler_801B394(object_addr) & 0x100) {
+                    call_object_clearFlag2_battleObject_dispatchActionHandler_801B394(0x100, object_addr);
 
                     /* Save the interrupted action unless one is already pending. */
-                    if (LD32(object + oBattleObject_PendingStateAction) == 0) {
-                        u32 state = LD32(object +
-                            oBattleObject_CurStateActionPhaseAndPhaseInitialized);
-                        ST32(object + oBattleObject_PendingStateAction, state);
+                    if (object->PendingStateAction == 0) {
+                        u32 state = object->CurStateActionPhaseAndPhaseInitialized;
+                        object->PendingStateAction = state;
                     }
 
-                    ST8(object + oBattleObject_CurAction, CUR_ACTION_HIT_REACTION);
-                    ST8(object + oBattleObject_CurPhase, 0);
-                    ST8(object + oBattleObject_MoveSubState, 0);
-                } else if (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object) & (1u << 20)) {
-                    ST8(object + oBattleObject_CurAction, CUR_ACTION_HIT_REACTION);
+                    object->CurAction = CUR_ACTION_HIT_REACTION;
+                    object->CurPhase = 0;
+                    object->MoveSubState = 0;
+                } else if (call_object_getFlag_battleObject_dispatchActionHandler_801B394(object_addr) & (1u << 20)) {
+                    object->CurAction = CUR_ACTION_HIT_REACTION;
                 } else {
-                    ST8(object + oBattleObject_MoveSubState, 0);
+                    object->MoveSubState = 0;
                 }
             }
         }
     }
 
-    call_sprite_zeroColorShader_battleObject_dispatchActionHandler_801B394(object);
+    call_sprite_zeroColorShader_battleObject_dispatchActionHandler_801B394(object_addr);
     call_hideSummonsWhenBlind_80181F6_result_battleObject_dispatchActionHandler_801B394 visibility =
-        call_hideSummonsWhenBlind_80181F6_battleObject_dispatchActionHandler_801B394(object);
+        call_hideSummonsWhenBlind_80181F6_battleObject_dispatchActionHandler_801B394(object_addr);
 
     u32 offset = LD8(visibility.r5 + oBattleObject_CurAction) * 4u;
     u32 handler = LD32(table + offset);
-    call_battle_action(handler, table, offset, visibility.r6, ai);
+    call_battle_action(handler, table, offset, visibility.r6, (u32)(uintptr_t)ai);
 }
 
 Next battleObject_dispatchActionHandler_801B394(void) {

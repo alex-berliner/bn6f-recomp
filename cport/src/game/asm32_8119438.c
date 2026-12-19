@@ -1847,27 +1847,27 @@ static void setup_object_sprite_sub_8119E60(u32 obj) {
         call_sub_8119F88_sub_8119E60(obj);
 
     /* Base sprite and its initial position/gfx setup. */
-    spriteId = LD8(A_dword_8119FC8 + variant);
-    bankTable = LD32(LD32(A_off_8119FF8 + layout * 4) + variant * 4);
+    spriteId = dword_8119FC8[variant];
+    bankTable = LD32(off_8119FF8[layout] + variant * 4);
     call_initGuiSprite_8002770_sub_8119E60(spriteId, bankTable, obj);
 
-    animId = LD8(A_dword_811A01C + variant);
+    animId = dword_811A01C[variant];
     call_sprite_setAnimation_sub_8119E60(animId, obj);
     call_sprite_loadAnimationData_sub_8119E60(obj);
     call_sprite_noShadow_sub_8119E60(obj);
     call_sprite_setPalette_sub_8119E60(0, obj);
 
     /* Priority, slot list entry, and palette settings from the layout tables. */
-    call_sprite_setPriority_8002E14_sub_8119E60(LD8(A_dword_811A024 + layout * 4), obj);
+    call_sprite_setPriority_8002E14_sub_8119E60(dword_811A024[layout * 4], obj);
 
-    slotValue = LD32(LD32(A_off_8119FD0 + layout * 4) + variant * 4);
+    slotValue = LD32(off_8119FD0[layout] + variant * 4);
     call_slotList_storeHalfwordAndClearField_800306C_sub_8119E60(slotValue, obj);
 
     call_sprite_setSubEntryPaletteBank_800304A_sub_8119E60(
-        LD8(LD32(A_off_811A010 + layout * 4) + variant), obj);
+        LD8(off_811A010[layout] + variant), obj);
 
     call_sprite_setSubRecordFieldA_8003060_sub_8119E60(
-        LD8(LD32(A_off_811A02C + layout * 4) + variant), obj);
+        LD8(off_811A02C[layout] + variant), obj);
 
     /* Reset the object's runtime fields. */
     ST8(obj + 8, 4);
@@ -2936,9 +2936,9 @@ static u32 setup_submenu_sprite(u32 entry_sprite) {
 
     /* Table lookups re-read byte +4, since the calls above may change it. */
     call_slotList_storeHalfwordAndClearField_800306C_sub_811A434(
-        LD32(A_byte_811A4BC + (LD8(sprite + 4) << 2)), sprite);
+        byte_811A4BC[LD8(sprite + 4)], sprite);
     call_sprite_setSubEntryPaletteBank_800304A_sub_811A434(
-        LD8(A_off_811A4D8 + LD8(sprite + 4)), sprite);
+        off_811A4D8[LD8(sprite + 4)], sprite);
 
     call_sprite_setSubRecordFieldA_8003060_sub_811A434(3, sprite);
     call_sprite_setPositionByFlags_811A5BC(sprite);
@@ -3725,7 +3725,7 @@ static void setup_object_sprite(u32 obj) {
     ST8(obj, 0x23);                                  /* obj->state = 0x23 */
 
     u32 kind = LD8(obj + 4);
-    init_gui_sprite_sub_811B20C(9, LD32(A_off_811B278 + kind * 4)); /* unk_2020484 / unk_202458C */
+    init_gui_sprite_sub_811B20C(9, off_811B278[kind]); /* unk_2020484 / unk_202458C */
 
     /* Animation: 0 when the kind byte is clear; otherwise 2 once byte_203778C
      * is set, else 1. The kind byte is re-read after the sprite init call,
@@ -3734,7 +3734,7 @@ static void setup_object_sprite(u32 obj) {
     u32 anim;
     if (kind == 0) {
         anim = 0;
-    } else if (LD8(A_unk_2037780 + 0xC) != 0) {      /* byte_203778C */
+    } else if (unk_2037780.unk_0C != 0) {      /* byte_203778C */
         anim = 2;
     } else {
         anim = 1;
@@ -4502,7 +4502,7 @@ static u32 init_pet_navi_sprite(u32 slot_index, u32 sprite_record, u32 r3_in) {
 
     /* Look up the sprite-type table for this slot. If zero, the slot has no entry;
      * return with r3 preserved from the caller. */
-    u32 table_val = LD8(A_byte_811BF94 + slot_index);
+    u32 table_val = byte_811BF94[slot_index];
     if (table_val == 0)
         return r3_in;
 
@@ -4531,10 +4531,10 @@ static u32 init_pet_navi_sprite(u32 slot_index, u32 sprite_record, u32 r3_in) {
         if (stat_byte == 0xFF) {
             palette_index = 0x0C;
         } else {
-            palette_index = LD8(A_byte_811BFD8 + 0x17);
+            palette_index = byte_811BFD8[23];
         }
     } else {
-        palette_index = LD8(A_byte_811BFD8 + kind);
+        palette_index = byte_811BFD8[kind];
     }
     call_sprite_setPalette(palette_index, sprite_record);
 
@@ -4545,7 +4545,7 @@ static u32 init_pet_navi_sprite(u32 slot_index, u32 sprite_record, u32 r3_in) {
     /* Sub-record field A holds a per-kind visual variant. Re-read kind — intervening
      * sprite helpers may have modified sprite_record+0xC. */
     u8 kind2 = LD8(sprite_record + 0xC);
-    call_sprite_setSubRecordFieldA_8003060(LD8(A_byte_811BFB6 + kind2), sprite_record);
+    call_sprite_setSubRecordFieldA_8003060(byte_811BFB6[kind2], sprite_record);
 
     /* Coordinates come from a packed (x, y) s16 table indexed by kind. Re-read kind. */
     u8 kind3 = LD8(sprite_record + 0xC);

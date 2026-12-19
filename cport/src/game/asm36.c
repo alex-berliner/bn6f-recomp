@@ -2235,35 +2235,47 @@ Next object_dispatchState(void) {
 }
 
 /* ── chatbox_handleJackInResult ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r10; } call_sub_8133D64_result;
+typedef struct {
+    u32 status, soundContext, scriptContext, chatAddress, toolkit;
+    Chatbox *chat;
+} call_sub_8133D64_result;
 /* register form: generated wrapper: sub_8133D64 has no typed C interface yet */
 static inline call_sub_8133D64_result call_sub_8133D64(u32 r5) {
     R5 = r5;
     GUEST_CALL(sub_8133D64);
-    return (call_sub_8133D64_result){ R0, R2, R4, R5, R10 };
+    return (call_sub_8133D64_result){ R0, R2, R4, R5, R10, G(Chatbox, R5) };
 }
 
-typedef struct { u32 r5, r10; } call_chatbox_showCantJackInMsg_result;
+typedef struct {
+    u32 chatAddress, toolkit;
+    Chatbox *chat;
+} call_chatbox_showCantJackInMsg_result;
 /* register form: generated wrapper: chatbox_showCantJackInMsg has no typed C interface yet */
 static inline call_chatbox_showCantJackInMsg_result call_chatbox_showCantJackInMsg(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(chatbox_showCantJackInMsg);
-    return (call_chatbox_showCantJackInMsg_result){ R5, R10 };
+    return (call_chatbox_showCantJackInMsg_result){ R5, R10, G(Chatbox, R5) };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_handleJackInResult;
+typedef struct {
+    u32 scriptContext, chatAddress, savedContext, savedData, toolkit;
+    Chatbox *chat;
+} call_PlaySoundEffect_result_chatbox_handleJackInResult;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_chatbox_handleJackInResult call_PlaySoundEffect_chatbox_handleJackInResult(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_handleJackInResult){ R4, R5, R6, R7, R10 };
+    return (call_PlaySoundEffect_result_chatbox_handleJackInResult){ R4, R5, R6, R7, R10, G(Chatbox, R5) };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_handleJackInResult;
+typedef struct {
+    u32 result, scriptData, scriptArgument, scriptWork;
+    u32 scriptContext, chatAddress, savedContext, savedData;
+    bool zero, negative, carry, overflow;
+} call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_handleJackInResult;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
 static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_handleJackInResult call_chatbox_runScript_803FD9C_on_eTextScript2028A20_chatbox_handleJackInResult(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
@@ -2273,39 +2285,43 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbo
     return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_handleJackInResult){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Handles the result of sub_8133D64 (the jack-in check) for the chat box.
- * Takes the chat object pointer (r5) and returns it as the original leaves it.
- *   result 0    : accepted. Play the menu sound, set state 0x0C, run the jack-in script.
- *   result 0x10 : set state 0x08.
- *   other       : show the "can't jack in" message, then set state 0x10.
- * The state word lives at chat + 0x68. */
-static u32 handle_jack_in_result(u32 chat) {
-    call_sub_8133D64_result check = call_sub_8133D64(chat);
-    u32 chat_obj = check.r5;
+enum {
+    JACK_IN_ACCEPTED = 0,
+    JACK_IN_SKIP_MESSAGE = 0x10,
+    CHATBOX_NEXT_AFTER_SKIP = 0x08,
+    CHATBOX_NEXT_AFTER_JACK_IN = 0x0C,
+    CHATBOX_NEXT_AFTER_DENIAL = 0x10
+};
 
-    if (check.r0 == 0) {
-        call_PlaySoundEffect_result_chatbox_handleJackInResult sound = call_PlaySoundEffect_chatbox_handleJackInResult(SOUND_MENU_SELECT, check.r2);
-        chat_obj = sound.r5;
-        ST32(chat_obj + 0x68, 0x0C);
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_handleJackInResult script =
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_chatbox_handleJackInResult(0x0C, sound.r4, sound.r5);
-        return script.r5;
+/* Select the next chatbox state and display the jack-in result. */
+static u32 handle_jack_in_result(u32 chatAddress) {
+    call_sub_8133D64_result attempt = call_sub_8133D64(chatAddress);
+
+    if (attempt.status == JACK_IN_ACCEPTED) {
+        call_PlaySoundEffect_result_chatbox_handleJackInResult sound =
+            call_PlaySoundEffect_chatbox_handleJackInResult(
+                SOUND_MENU_SELECT, attempt.soundContext);
+
+        /* Set the next state before starting the successful jack-in script. */
+        sound.chat->NextScriptDesc = CHATBOX_NEXT_AFTER_JACK_IN;
+        return call_chatbox_runScript_803FD9C_on_eTextScript2028A20_chatbox_handleJackInResult(
+            CHATBOX_NEXT_AFTER_JACK_IN, sound.scriptContext, sound.chatAddress).chatAddress;
     }
 
-    if (check.r0 == 0x10) {
-        ST32(chat_obj + 0x68, 0x08);
-        return chat_obj;
+    if (attempt.status == JACK_IN_SKIP_MESSAGE) {
+        attempt.chat->NextScriptDesc = CHATBOX_NEXT_AFTER_SKIP;
+        return attempt.chatAddress;
     }
 
-    call_chatbox_showCantJackInMsg_result msg =
-        call_chatbox_showCantJackInMsg(check.r0, check.r4, check.r5);
-    chat_obj = msg.r5;
-    ST32(chat_obj + 0x68, 0x10);
-    return chat_obj;
+    /* Show the denial message before advancing the chatbox state. */
+    call_chatbox_showCantJackInMsg_result denial =
+        call_chatbox_showCantJackInMsg(
+            attempt.status, attempt.scriptContext, attempt.chatAddress);
+
+    denial.chat->NextScriptDesc = CHATBOX_NEXT_AFTER_DENIAL;
+    return denial.chatAddress;
 }
 
-/* chatbox_handleJackInResult: 08133618-08133648 THUMB, bn6f asm36.s:7209
- * Thin adapter. r10 (toolkit) is untouched on every path, so it is not written. */
 Next chatbox_handleJackInResult(void) {
     R5 = handle_jack_in_result(R5);
     RETURN_TO_CALLER();
@@ -13511,8 +13527,11 @@ Next beastSp_triggerBeastOutDialog_8136F40(void) {
 }
 
 /* ── navicust_runOnceDialog ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_navicust_runOnceDialog;
+typedef struct {
+    u32 flagGroup, flagIndex, flagBits;
+    bool z, n, c, v;
+} call_TestEventFlagFromImmediate_result_navicust_runOnceDialog;
+
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_navicust_runOnceDialog call_TestEventFlagFromImmediate_navicust_runOnceDialog(u32 r0, u32 r1) {
     R0 = r0;
@@ -13521,7 +13540,10 @@ static inline call_TestEventFlagFromImmediate_result_navicust_runOnceDialog call
     return (call_TestEventFlagFromImmediate_result_navicust_runOnceDialog){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result_navicust_runOnceDialog;
+typedef struct {
+    u32 savedContext, menuState, savedData, savedIndex, toolkit;
+} call_sub_81375F4_result_navicust_runOnceDialog;
+
 /* register form: generated wrapper: sub_81375F4 has no typed C interface yet */
 static inline call_sub_81375F4_result_navicust_runOnceDialog call_sub_81375F4_navicust_runOnceDialog(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -13531,7 +13553,11 @@ static inline call_sub_81375F4_result_navicust_runOnceDialog call_sub_81375F4_na
     return (call_sub_81375F4_result_navicust_runOnceDialog){ R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; bool z, n; } call_navicust_countBeastOutUses_result_navicust_runOnceDialog;
+typedef struct {
+    u32 countData, savedContext, menuState, savedData, savedIndex;
+    bool z, n;
+} call_navicust_countBeastOutUses_result_navicust_runOnceDialog;
+
 /* register form: generated wrapper: navicust_countBeastOutUses has no typed C interface yet */
 static inline call_navicust_countBeastOutUses_result_navicust_runOnceDialog call_navicust_countBeastOutUses_navicust_runOnceDialog(u32 r5) {
     R5 = r5;
@@ -13539,7 +13565,11 @@ static inline call_navicust_countBeastOutUses_result_navicust_runOnceDialog call
     return (call_navicust_countBeastOutUses_result_navicust_runOnceDialog){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog;
+typedef struct {
+    u32 maskedFlags, chatboxFlags;
+    bool z, n;
+} call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog;
+
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog call_chatbox_mask_eFlags2009F38_navicust_runOnceDialog(u32 r0) {
     R0 = r0;
@@ -13547,7 +13577,10 @@ static inline call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog call
     return (call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog;
+typedef struct {
+    u32 scriptData, savedContext, menuState, savedData, savedIndex;
+} call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog;
+
 /* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
 static inline call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog call_RunTextScriptNaviCustDialog_navicust_runOnceDialog(u32 r0) {
     R0 = r0;
@@ -13555,61 +13588,37 @@ static inline call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog cal
     return (call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog){ R2, R4, R5, R6, R7 };
 }
 
-/* Outputs of navicust_runOnceDialog: the original's r2 r4 r6 r7 r10. */
-typedef struct {
-    u32 r2, r4, r6, r7, r10;
-} NaviCustDialogRegs;
+enum {
+    NAVICUST_DIALOG_DISPATCH_X = 0x48,
+    NAVICUST_DIALOG_DISPATCH_Y = 0x61,
+    NAVICUST_DIALOG_BLOCKING_FLAG = 0x80,
+    NAVICUST_BEAST_OUT_DIALOG_SCRIPT = 3,
+    NAVICUST_STATE_AFTER_DIALOG = 0x14
+};
 
-/* Show the NaviCust dialog once. The dialog is shown only when the event flag is set,
- * the beast-out count check passes, and the chatbox is not masked. On success the
- * "seen" byte at seenPtr is set to 0x14. Returns the final register values. */
-static NaviCustDialogRegs navicust_runOnceDialog_body(u32 seenPtr, u32 r2, u32 r4,
-                                                      u32 r6, u32 r7, u32 r10) {
-    NaviCustDialogRegs out = { r2, r4, r6, r7, r10 };
-
-    /* Stop unless EVENT_EE is set (TestEventFlagFromImmediate: Z clear when set). */
+/* Start the one-time Beast Out dialog when story progress and chatbox state allow it. */
+static void navicust_runOnceDialog_body(u32 navicustAddr, u8 *menuState) {
     if (call_TestEventFlagFromImmediate_navicust_runOnceDialog(0, EVENT_EE).z)
-        return out;
+        return;
 
-    /* Only r10 from this call survives: the next call overwrites r4 to r7. */
-    out.r10 = call_sub_81375F4_navicust_runOnceDialog(0x48, 0x61, 0).r10;
+    call_sub_81375F4_navicust_runOnceDialog(
+        NAVICUST_DIALOG_DISPATCH_X, NAVICUST_DIALOG_DISPATCH_Y, 0);
 
-    /* Stop unless the beast-out count check reports a nonzero result. */
-    {
-        call_navicust_countBeastOutUses_result_navicust_runOnceDialog beast = call_navicust_countBeastOutUses_navicust_runOnceDialog(seenPtr);
-        out.r2 = beast.r2;
-        out.r4 = beast.r4;
-        out.r6 = beast.r6;
-        out.r7 = beast.r7;
-        if (beast.z)
-            return out;
-    }
+    /* The count check also records the Beast Out milestone. */
+    if (call_navicust_countBeastOutUses_navicust_runOnceDialog(navicustAddr).z)
+        return;
 
-    /* Stop if the chatbox mask 0x80 is set (bne: Z clear). */
-    if (!call_chatbox_mask_eFlags2009F38_navicust_runOnceDialog(0x80).z)
-        return out;
+    if (!call_chatbox_mask_eFlags2009F38_navicust_runOnceDialog(
+            NAVICUST_DIALOG_BLOCKING_FLAG).z)
+        return;
 
-    /* Run the dialog script and mark it as seen. */
-    {
-        call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog script = call_RunTextScriptNaviCustDialog_navicust_runOnceDialog(3);
-        out.r2 = script.r2;
-        out.r4 = script.r4;
-        out.r6 = script.r6;
-        out.r7 = script.r7;
-    }
-    ST8(seenPtr, 0x14);
-    return out;
+    call_RunTextScriptNaviCustDialog_navicust_runOnceDialog(
+        NAVICUST_BEAST_OUT_DIALOG_SCRIPT);
+    *menuState = NAVICUST_STATE_AFTER_DIALOG;
 }
 
-/* navicust_runOnceDialog: 08136F74-08136FA4 THUMB, bn6f asm36.s:14958
- * inputs: r5 r10 lr; outputs: r2 r4 r6 r7 r10 */
 Next navicust_runOnceDialog(void) {
-    NaviCustDialogRegs out = navicust_runOnceDialog_body(R5, R2, R4, R6, R7, R10);
-    R2 = out.r2;
-    R4 = out.r4;
-    R6 = out.r6;
-    R7 = out.r7;
-    R10 = out.r10;
+    navicust_runOnceDialog_body(R5, G(u8, R5));
     RETURN_TO_CALLER();
 }
 

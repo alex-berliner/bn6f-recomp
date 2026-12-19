@@ -48,16 +48,15 @@ Next MapScriptCutsceneCmd_jump(void) {
 
 /* ── MapScriptCutsceneCmd_jump_if_progress_in_range ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range){ R4, R7 };
+u8 read_map_script_byte(u32 base, u32 offset);
+typedef struct { u32 value; u32 cursor; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range;
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(u32 offset, u32 base) {
+    u32 result = read_map_script_byte(base, offset);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range){ result, base };
 }
 
-typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range;
+typedef struct { u32 value, next_offset; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range;
 /* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
 static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_progress_in_range(u32 r6, u32 r7) {
     R6 = r6;
@@ -66,31 +65,40 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progres
     return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range){ R4, R6 };
 }
 
-/* MapScriptCutsceneCmd_jump_if_progress_in_range (0x08035932)
- * Script operands: byte min, byte max, word target.
- * If min <= GameProgress <= max, the script cursor jumps to target.
- * Otherwise the cursor skips the 7 bytes of the jump operands.
- * Returns the new script cursor. */
-static u32 progress_range_cursor(u32 cursor, Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    s32 progress = game_state->GameProgress;
+enum {
+    PROGRESS_RANGE_MIN_OFFSET = 1,
+    PROGRESS_RANGE_MAX_OFFSET = 2,
+    PROGRESS_RANGE_TARGET_OFFSET = 3,
+    PROGRESS_RANGE_COMMAND_SIZE = 7
+};
 
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range min_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(1, cursor);
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range max_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(2, min_read.r7);
-    s32 min_progress = min_read.r4;
-    s32 max_progress = max_read.r4;
+/* Jump to the target when game progress is within the inclusive range.
+ * Otherwise skip the entire command. */
+static u32 progress_range_cursor(u32 cursor) {
+    s32 progress = eToolkit.GameStatePtr->GameProgress;
+
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range min_read =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(
+            PROGRESS_RANGE_MIN_OFFSET, cursor);
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range max_read =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(
+            PROGRESS_RANGE_MAX_OFFSET, min_read.cursor);
+
+    s32 min_progress = min_read.value;
+    s32 max_progress = max_read.value;
 
     if (progress < min_progress || progress > max_progress)
-        return max_read.r7 + 7;
+        return max_read.cursor + PROGRESS_RANGE_COMMAND_SIZE;
 
-    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range target = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_progress_in_range(3, max_read.r7);
-    return target.r4;
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range target =
+        call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_progress_in_range(
+            PROGRESS_RANGE_TARGET_OFFSET, max_read.cursor);
+    return target.value;
 }
 
-/* Thin adapter: r7 = script cursor, r10 = toolkit. Flags come from the constant 1
- * the original loads into r0 last (Z and N clear). */
+/* The command finishes with both N and Z clear. */
 Next MapScriptCutsceneCmd_jump_if_progress_in_range(void) {
-    R7 = progress_range_cursor(R7, G(Toolkit, R10));
+    R7 = progress_range_cursor(R7);
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -2113,7 +2121,7 @@ Next RunSecondaryContinuousMapScript(void) {
  * so it is unchanged. The flags are clobbered and need no update. */
 
 /* Returns the script byte at (base + offset). */
-static u8 read_map_script_byte(u32 base, u32 offset) {
+u8 read_map_script_byte(u32 base, u32 offset) {
     return LD8(base + offset);
 }
 

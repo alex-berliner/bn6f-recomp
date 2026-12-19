@@ -10,7 +10,11 @@
 
 /* ── chatbox_pollButtonsRunObjectScript_8081898 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+typedef struct {
+    u32 maskedFlags, chatboxFlags;
+    bool z, n;
+} call_chatbox_mask_eFlags2009F38_result;
+
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
     R0 = r0;
@@ -18,7 +22,11 @@ static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags200
     return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4; bool c, v; } call_chatbox_runScript_result;
+typedef struct {
+    u32 scriptResult, scriptState, scriptData, scriptWork, scriptContext;
+    bool c, v;
+} call_chatbox_runScript_result;
+
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
 static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
     R0 = r0;
@@ -27,58 +35,44 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
     return (call_chatbox_runScript_result){ R0, R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-#define TOOLKIT_JOYPAD_PTR_OFFSET   0x04
-#define JOYPAD_PRESSED_OFFSET       0x02
-#define OBJECT_CHAT_SCRIPT_OFFSET   0x30
-#define CHATBOX_BUSY_FLAGS          0x80
-#define PRESSED_R_BUTTON            0x100
-#define PRESSED_ANY_BUT_R           0x2FF  /* every button except R */
-#define CHAT_SCRIPT_ON_BUTTON       7
+#define CHATBOX_BUSY_FLAGS    0x80
+#define PRESSED_R_BUTTON      0x100
+#define PRESSED_ANY_BUT_R     0x2FF
+#define CHAT_SCRIPT_ON_BUTTON 7
 
 typedef struct {
-    u32 r1;       /* value left in r1 */
-    u32 r2;       /* value left in r2 */
-    u32 stayOpen; /* 0 only when R was pressed */
+    u32 mask;
+    u32 pressed;
+    u32 stayOpen;
 } ChatInputResult;
 
-/* Poll the buttons while the chatbox flags allow it: R asks to close,
- * any other button runs the object's follow-up chatbox script. */
-static ChatInputResult poll_chat_buttons(u32 object, u32 toolkit, u32 entryR2) {
-    ChatInputResult result;
-    result.stayOpen = 1;
-
+/* Wait until the chatbox is free. R closes it, and any other button
+ * starts the object's follow-up script. */
+static ChatInputResult poll_chat_buttons(CutsceneState *object, u32 previousButtons) {
     call_chatbox_mask_eFlags2009F38_result flags =
         call_chatbox_mask_eFlags2009F38(CHATBOX_BUSY_FLAGS);
-    result.r1 = flags.r1;
-    result.r2 = entryR2;
+
     if (!flags.z)
-        return result;
+        return (ChatInputResult){ flags.chatboxFlags, previousButtons, 1 };
 
-    u32 joypad = LD32(toolkit + TOOLKIT_JOYPAD_PTR_OFFSET);
-    u32 pressed = LD16(joypad + JOYPAD_PRESSED_OFFSET);
-    result.r2 = pressed;
+    u32 pressed = eToolkit.JoypadPtr->Pressed;
+    if (pressed & PRESSED_R_BUTTON)
+        return (ChatInputResult){ PRESSED_R_BUTTON, pressed, 0 };
 
-    if (pressed & PRESSED_R_BUTTON) {
-        result.r1 = PRESSED_R_BUTTON;
-        result.stayOpen = 0;
-        return result;
-    }
-
-    result.r1 = PRESSED_ANY_BUT_R;
     if (pressed & PRESSED_ANY_BUT_R) {
-        call_chatbox_runScript_result script = call_chatbox_runScript(
-            LD32(object + OBJECT_CHAT_SCRIPT_OFFSET), CHAT_SCRIPT_ON_BUTTON);
-        result.r1 = script.r1;
-        result.r2 = script.r2;
+        call_chatbox_runScript_result script =
+            call_chatbox_runScript(object->TextArchivePtr, CHAT_SCRIPT_ON_BUTTON);
+        return (ChatInputResult){ script.scriptState, script.scriptData, 1 };
     }
-    return result;
+
+    return (ChatInputResult){ PRESSED_ANY_BUT_R, pressed, 1 };
 }
 
-/* chatbox_pollButtonsRunObjectScript_8081898(r5 = object, r10 = toolkit) -> Z set if R was pressed */
+/* Z is set when R was pressed to close the chatbox. */
 Next chatbox_pollButtonsRunObjectScript_8081898(void) {
-    ChatInputResult result = poll_chat_buttons(R5, R10, R2);
-    R1 = result.r1;
-    R2 = result.r2;
+    ChatInputResult result = poll_chat_buttons(G(CutsceneState, R5), R2);
+    R1 = result.mask;
+    R2 = result.pressed;
     SET_FLAGS_NZ(result.stayOpen);
     RETURN_TO_CALLER();
 }

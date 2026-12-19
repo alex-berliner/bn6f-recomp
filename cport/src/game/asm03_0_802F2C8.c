@@ -2604,12 +2604,19 @@ static inline void call_sprite_worldToScreenPos_80310EC_battleObject_applyShakeO
     GUEST_CALL(sprite_worldToScreenPos_80310EC);
 }
 
-static void applyShakeOffsetAndProject(u32 position, u32 battleObject) {
-    u32 shakeX = LD32(position) - LD32(position + 0xC);
-    ST32(A_dword_200F3F8, shakeX);
+static void applyShakeOffsetAndProject(const u32 *coords, u32 position, u32 battleObject) {
+    enum {
+        WORLD_X = 0,
+        WORLD_Y = 1,
+        CAMERA_X = 3,
+        CAMERA_Y = 4
+    };
 
-    u32 shakeY = LD32(position + 4) - LD32(position + 0x10);
-    ST32(A_dword_200F3FC, shakeY);
+    u32 shakeX = coords[WORLD_X] - coords[CAMERA_X];
+    dword_200F3F8 = shakeX;
+
+    u32 shakeY = coords[WORLD_Y] - coords[CAMERA_Y];
+    dword_200F3FC = shakeY;
 
     /* Keep the shake only when both axes have the same positive offset. */
     if ((s32)shakeX <= 0 || shakeX != shakeY) {
@@ -2617,14 +2624,15 @@ static void applyShakeOffsetAndProject(u32 position, u32 battleObject) {
         shakeY = 0;
     }
 
-    ST32(A_dword_200F3F8, shakeX);
-    ST32(A_dword_200F3FC, shakeY);
+    dword_200F3F8 = shakeX;
+    dword_200F3FC = shakeY;
 
-    call_sprite_worldToScreenPos_80310EC_battleObject_applyShakeOffsetAndProject_8031136(A_dword_200F3E0, battleObject, position);
+    call_sprite_worldToScreenPos_80310EC_battleObject_applyShakeOffsetAndProject_8031136(
+        A_dword_200F3E0, battleObject, position);
 }
 
 Next battleObject_applyShakeOffsetAndProject_8031136(void) {
-    applyShakeOffsetAndProject(R0, R5);
+    applyShakeOffsetAndProject(G(u32, R0), R0, R5);
     RETURN_TO_CALLER();
 }
 

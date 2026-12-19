@@ -769,7 +769,7 @@ static void beast_spawnObjectsAndSetup(u32 battle_obj) {
     /* Spawn an overworld object for each map group whose flag is clear.
      * r2 is carried from one spawn call to the next, starting from saved_a. */
     u32 group_index = call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C().r0;
-    u32 entry = LD32(A_off_8141B18 + (group_index << 2));
+    u32 entry = off_8141B18[group_index];
     u32 carried_r2 = saved_a;
     for (u32 group = 0; LD32(entry) != 0; group++, entry += 4) {
         u32 map_group_base = call_beast_getMapGroupIdBase(group).r0;
@@ -783,11 +783,11 @@ static void beast_spawnObjectsAndSetup(u32 battle_obj) {
 
     /* Place the spawn point and load this group's object list. */
     u32 coord_index = call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C().r0;
-    u8 coord = LD8(A_dword_8142044 + coord_index);
+    u8 coord = dword_8142044[coord_index];
     call_beast_setSpawnCoords_beast_spawnObjectsAndSetup_8141F7C(coord, 0xF);
     call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C enemy =
         call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C();
-    u32 object_list = LD32(A_off_8141B24 + (enemy.r0 << 2));
+    u32 object_list = off_8141B24[enemy.r0];
     call_SpawnObjectsFromList(object_list, enemy.r5);
 
     /* One-off cutscene, gated by EVENT_702. */
@@ -1584,7 +1584,7 @@ static void run_loc_80353EA(void) { /* register form: calls loc_80353EA, which h
  * carried over from earlier calls. */
 static void spawn_targets(bool reset_state, u32 r2) {
     u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510().r0;
-    u32 entry = LD32(A_off_814230C + map_index * 4);
+    u32 entry = off_814230C[map_index];
     u32 state = A_byte_2006670;
 
     /* The table ends with a zero halfword. */
@@ -1633,7 +1633,7 @@ static void soul_weapons_apply(u32 toolkit) {
 
     /* Store the per-map byte into the struct at toolkit+0x3C. */
     u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510().r0;
-    u8 map_value = LD8(A_byte_8142610 + map_index);
+    u8 map_value = byte_8142610[map_index];
     ST8(LD32(toolkit + 0x3C) + 0x15, map_value);
 
     if (!call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x44).z)     /* EVENT_744 */
@@ -3206,8 +3206,8 @@ static void crow_lesson_clear_flags(void) {
 /* EVENT_962 is not set yet. If a coordinate interaction was triggered, either
  * play the "can't jack in" sound or set EVENT_962. */
 static u32 crow_lesson_when_962_clear(u32 r2_value) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    if (LD8(game_state + oGameState_CoordInteractionTriggered) == 0)
+    GameState *game_state = eToolkit.GameStatePtr;
+    if (game_state->CoordInteractionTriggered == 0)
         return r2_value;
     if (call_ow_crowLessonFlagCheck().z)
         return call_PlaySoundEffect_ow_crowLessonInteraction(SOUND_CANT_JACK_IN, r2_value).r2;
@@ -3258,7 +3258,7 @@ static u32 crow_lesson_interaction(u32 r2_value) {
         return r2_value;
 
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_ow_crowLessonInteraction().r0;
-    u32 script = LD32(A_off_8143078 + (area << 2));
+    u32 script = off_8143078[area];
     r2_value = call_StartCutscene_ow_crowLessonInteraction(script, 0).r2;
     crow_lesson_clear_flags();
     return r2_value;
@@ -4406,7 +4406,7 @@ static void groundman_start_cutscene(void) {
 
     if (!event_flag_is_set(EVENT_FLAG_D34)) {
         /* Toolkit -> +0x3C object -> byte +0x11: arm D34 when nonzero. */
-        if (LD8(LD32(A_eToolkit + 0x3C) + 0x11) != 0)
+        if (eToolkit.GameStatePtr->CoordInteractionTriggered != 0)
             event_flag_set(EVENT_FLAG_D34);
     } else if (!event_flag_is_set(EVENT_FLAG_D35)) {
         event_flag_set(EVENT_FLAG_D35);
@@ -4418,7 +4418,7 @@ static void groundman_start_cutscene(void) {
     call_countSetEventFlags_result counts = call_countSetEventFlags();
     if (counts.r0 == counts.r1) {
         u32 table_index = call_GetGroundmanMinigameMapIndex_ow_groundmanStartCutscene().r0;
-        u32 script = LD32(A_dword_8143B1C + (table_index << 2));
+        u32 script = dword_8143B1C[table_index];
         if (!call_StartCutscene_ow_groundmanStartCutscene(script, 0).z) {
             clear_scratch_flags();
             return;

@@ -6775,9 +6775,10 @@ static void active_kind_8_or_9(u32 rec, u8 kind) {
  * raw id is resolved to a real chip id and then activated.  Kinds 6/7 also
  * fetch the raw id but hand it over unresolved.  Every other known kind has
  * its own handler and receives the record itself; unknown kinds run nothing. */
-static void run_active_chip(u32 object) {
+static void run_active_chip(u32 object_addr) {
+    S20364C0 *object = G(S20364C0, object_addr);
     u8 kind;
-    u32 rec = locate_active_chips(LD8(object + BATTLEOBJ_SIDE), &kind);
+    u32 rec = locate_active_chips(object->ChipSelectCursorPos, &kind);
 
     switch (kind) {
     case 0:
@@ -7956,9 +7957,10 @@ static inline call_chatbox_runScript_result_custMenuSomeHandler_8028B74 call_cha
     return (call_chatbox_runScript_result_custMenuSomeHandler_8028B74){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-static void set_custom_menu_state(u32 menu, u8 state) {
-    ST8(menu + oS20364C0_JumpOffset01, state);
-    ST16(menu + oS20364C0_StateHandled, 0);
+static void set_custom_menu_state(u32 menu_addr, u8 state) {
+    S20364C0 *menu = G(S20364C0, menu_addr);
+    menu->JumpOffset01 = state;
+    ST16(menu_addr + oS20364C0_StateHandled, 0);
 }
 
 static u32 call_custom_menu_action(u32 address, u32 entry, u32 menu,
@@ -7973,10 +7975,11 @@ static u32 call_custom_menu_action(u32 address, u32 entry, u32 menu,
 }
 
 static void handle_custom_menu_input(u32 effectArg, u32 effectData,
-                                     u32 menu, u32 battle, u32 joypad) {
-    u32 cursor = LD8(menu + oS20364C0_ChipSelectCursorPos);
+                                     u32 menu, u32 battle, u32 joypad_addr) {
+    Joypad *joypad = G(Joypad, joypad_addr);
+    u32 cursor = G(S20364C0, menu)->ChipSelectCursorPos;
     u32 entry = call_getLocOfActiveChips_8027E1C_custMenuSomeHandler_8028B74(cursor).r0;
-    u16 directions = LD16(joypad + 4);
+    u16 directions = joypad->LowSensitivityHeld;
     u32 nextCursor;
 
     if (directions & 0xC0) {
@@ -7984,11 +7987,11 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
         if (call_GetBattleMode() != 1) {
             effectArg = LD8(menu + oS20364C0_ChipSelectScrollTimer);
             if (effectArg == 0) {
-                effectArg = LD8(menu + oS20364C0_ChipSelectReady);
+                effectArg = G(S20364C0, menu)->ChipSelectReady;
                 if (effectArg == 0) {
-                    effectArg = LD8(menu + oS20364C0_BattleInitFlag);
+                    effectArg = G(S20364C0, menu)->BattleInitFlag;
                     if (effectArg != 0 && (directions & 0x40)) {
-                        cursor = LD8(menu + oS20364C0_ChipSelectCursorPos);
+                        cursor = G(S20364C0, menu)->ChipSelectCursorPos;
                         if (cursor <= 4 || cursor == 10) {
                             set_custom_menu_state(menu, 0x4C);
                             return;
@@ -8003,7 +8006,7 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
     } else if (directions & 0x10) {
         nextCursor = LD8(entry + 3);
     } else {
-        u16 pressed = LD16(joypad + oJoypad_Pressed);
+        u16 pressed = joypad->Pressed;
 
         if (pressed & 1) {
             /* A confirms the action associated with the current entry. */
@@ -8015,7 +8018,7 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
             if (call_custom_menu_action(action, entry, check.r5, &menu) != 0)
                 return;
 
-            if (LD8(menu + oS20364C0_FirstBattleTutorialStep) != 0xFF)
+            if (G(S20364C0, menu)->FirstBattleTutorialStep != 0xFF)
                 call_firstBattleTutorial_step_8029A56(menu);
             return;
         }
@@ -8039,7 +8042,7 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
             return;
         } else if (pressed & 0x100) {
             /* R displays the selected chip's description. */
-            cursor = LD8(menu + oS20364C0_ChipSelectCursorPos);
+            cursor = G(S20364C0, menu)->ChipSelectCursorPos;
             u32 selected = call_getLocOfActiveChips_8027E1C_custMenuSomeHandler_8028B74(cursor).r0;
             u8 kind = LD8(selected);
             if (kind != 6 && kind != 7 && kind != 0)
@@ -8065,8 +8068,8 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
     if (nextCursor == 0xFF)
         return;
 
-    if (nextCursor != LD8(menu + oS20364C0_ChipSelectCursorPos)) {
-        ST8(menu + oS20364C0_ChipSelectCursorPos, nextCursor);
+    if (nextCursor != G(S20364C0, menu)->ChipSelectCursorPos) {
+        G(S20364C0, menu)->ChipSelectCursorPos = nextCursor;
         effectData = call_PlaySoundEffect_custMenuSomeHandler_8028B74(SOUND_MENU_CUR_MOVE, effectArg).r3;
     }
 

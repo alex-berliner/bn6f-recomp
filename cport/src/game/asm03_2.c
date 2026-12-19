@@ -1742,8 +1742,8 @@ static void call_shop_handler(u32 handler_addr, u32 state_offset) {
 
 /* Read the state byte, look up the handler address, and dispatch. */
 static void shop_execute(void) {
-    u32 offset = LD8(A_byte_2011C10);
-    u32 handler_addr = LD32(A_off_8046D1C + offset);
+    u32 offset = byte_2011C10.unk_00;
+    u32 handler_addr = off_8046D1C[offset / sizeof(*off_8046D1C)];
     call_shop_handler(handler_addr, offset);
 }
 

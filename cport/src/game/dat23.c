@@ -375,15 +375,20 @@ Next dispatch_808A028(void) {
 }
 
 /* ── cutsceneObject_aimAtOWPlayer_808A054 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_808A054;
+typedef struct {
+    u32 x, y;
+} call_ReadOWPlayerObjectCoords_result_sub_808A054;
+
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
 static inline call_ReadOWPlayerObjectCoords_result_sub_808A054 call_ReadOWPlayerObjectCoords_sub_808A054(void) {
     GUEST_CALL(ReadOWPlayerObjectCoords);
     return (call_ReadOWPlayerObjectCoords_result_sub_808A054){ R0, R1 };
 }
 
-typedef struct { u32 r0; } call_calcAngle_800117C_result_sub_808A054;
+typedef struct {
+    u32 angle;
+} call_calcAngle_800117C_result_sub_808A054;
+
 /* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
 static inline call_calcAngle_800117C_result_sub_808A054 call_calcAngle_800117C_sub_808A054(u32 r0, u32 r1) {
     R0 = r0;
@@ -392,7 +397,10 @@ static inline call_calcAngle_800117C_result_sub_808A054 call_calcAngle_800117C_s
     return (call_calcAngle_800117C_result_sub_808A054){ R0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; } call_calc_hypotFixed12_result_sub_808A054;
+typedef struct {
+    u32 length, scratch, soundArg, remainder;
+} call_calc_hypotFixed12_result_sub_808A054;
+
 /* register form: generated wrapper: calc_hypotFixed12 has no typed C interface yet */
 static inline call_calc_hypotFixed12_result_sub_808A054 call_calc_hypotFixed12_sub_808A054(u32 r0, u32 r1) {
     R0 = r0;
@@ -401,7 +409,11 @@ static inline call_calc_hypotFixed12_result_sub_808A054 call_calc_hypotFixed12_s
     return (call_calc_hypotFixed12_result_sub_808A054){ R0, R1, R2, R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_sub_808A054;
+typedef struct {
+    u32 soundScratch, soundArg, engineScratch, object, toolkit;
+    bool carry, overflow;
+} call_PlaySoundEffect_result_sub_808A054;
+
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_808A054 call_PlaySoundEffect_sub_808A054(u32 r0, u32 r2) {
     R0 = r0;
@@ -410,39 +422,33 @@ static inline call_PlaySoundEffect_result_sub_808A054 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_808A054){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Fields of the moving effect's state block (r5) */
-#define AIM_STATE        0x00    /* u8: 1 once the aim has been set up */
-#define AIM_ANGLE        0x01    /* u8: heading toward the player */
-#define AIM_DISTANCE     0x18    /* u16: scaled distance to the player */
-
-/* Position fields of the origin object (r7) */
-#define ORIGIN_X         0x0C
-#define ORIGIN_Y         0x10
-
 #define AIM_SOUND_EFFECT 0x19C
 
-/* Aim from the origin object toward the overworld player: record the heading
- * and distance, play a sound effect and mark the aim as set up. Returns 1. */
-static u32 aim_at_ow_player(u32 state, u32 origin) {
-    call_ReadOWPlayerObjectCoords_result_sub_808A054 player = call_ReadOWPlayerObjectCoords_sub_808A054();
-    u32 dx = player.r0 - LD32(origin + ORIGIN_X);
-    u32 dy = player.r1 - LD32(origin + ORIGIN_Y);
+/* Aim the cutscene object at the overworld player. */
+static u32 aim_at_ow_player(u8 *initialized, u8 *heading, u16 *scaledDistance,
+                            const u32 *originX, const u32 *originY) {
+    call_ReadOWPlayerObjectCoords_result_sub_808A054 player =
+        call_ReadOWPlayerObjectCoords_sub_808A054();
 
-    ST8(state + AIM_ANGLE, call_calcAngle_800117C_sub_808A054(dx, dy).r0);
+    u32 dx = player.x - *originX;
+    u32 dy = player.y - *originY;
 
-    call_calc_hypotFixed12_result_sub_808A054 distance = call_calc_hypotFixed12_sub_808A054(dx, dy);
-    ST16(state + AIM_DISTANCE, (s32)distance.r0 >> 13);
+    *heading = call_calcAngle_800117C_sub_808A054(dx, dy).angle;
 
-    /* PlaySoundEffect also takes r2, still holding what the distance routine left there */
-    call_PlaySoundEffect_sub_808A054(AIM_SOUND_EFFECT, distance.r2);
+    /* Store half the distance in whole world units. */
+    call_calc_hypotFixed12_result_sub_808A054 distance =
+        call_calc_hypotFixed12_sub_808A054(dx, dy);
+    *scaledDistance = (s32)distance.length >> 13;
 
-    ST8(state + AIM_STATE, 1);
+    call_PlaySoundEffect_sub_808A054(AIM_SOUND_EFFECT, distance.soundArg);
+
+    *initialized = 1;
     return 1;
 }
 
-/* cutsceneObject_aimAtOWPlayer_808A054(r5 = aim state, r7 = origin object) -> r0 = 1; r1-r3 as left by PlaySoundEffect */
 Next cutsceneObject_aimAtOWPlayer_808A054(void) {
-    R0 = aim_at_ow_player(R5, R7);
+    R0 = aim_at_ow_player(G(u8, R5), G(u8, R5 + 1), G(u16, R5 + 0x18),
+                          G(u32, R7 + 0x0C), G(u32, R7 + 0x10));
     RETURN_TO_CALLER();
 }
 

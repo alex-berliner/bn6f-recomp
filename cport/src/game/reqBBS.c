@@ -177,12 +177,12 @@ static inline call_reqBBS_drawHeaderText_result_reqBBS_static_draw_813E0F8 call_
  * The GUI pointer is threaded through each callee's returned r5, as the original does. */
 static void reqBBS_static_draw(u32 gui) {
     /* Clear the animation timers, cursor and page positions. */
-    ST8(gui + oReqBBSGui_AnimationTimer0, 0);
-    ST16(gui + oReqBBSGui_CursorPos, 0);
-    ST16(gui + oReqBBSGui_PagePos, 0);
-    ST16(gui + oReqBBSGui_PagePosUpdate, 0);
-    ST8(gui + oReqBBSGui_AnimationTimer1, 0);
-    ST8(gui + oReqBBSGui_UnkState_0B, 0);
+    G(ReqBBSGui, gui)->AnimationTimer0 = 0;
+    G(ReqBBSGui, gui)->CursorPos = 0;
+    G(ReqBBSGui, gui)->PagePos = 0;
+    G(ReqBBSGui, gui)->PagePosUpdate = 0;
+    G(ReqBBSGui, gui)->AnimationTimer1 = 0;
+    G(ReqBBSGui, gui)->UnkState_0B = 0;
 
     /* Redraw the static screen parts. */
     gui = call_reqBBS_vram_813E6D0(gui).r5;
@@ -190,7 +190,7 @@ static void reqBBS_static_draw(u32 gui) {
     gui = call_reqBBS_813E890_reqBBS_static_draw_813E0F8(gui).r5;
     gui = call_reqBBS_uncomp_813E5A0(gui).r5;
 
-    u32 page_pos = LD16(gui + oReqBBSGui_PagePos);
+    u32 page_pos = G(ReqBBSGui, gui)->PagePos;
     gui = call_reqBBS_813E8CC_reqBBS_static_draw_813E0F8(page_pos, gui).r5;
     gui = call_reqBBS_813EEF4(gui).r5;
 
@@ -207,13 +207,13 @@ static void reqBBS_static_draw(u32 gui) {
         ST8(gui, 4);
         ST8(gui + 8, 5);
         gui = call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8(gui).r5;
-        u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+        u32 render_info = (u32)(uintptr_t)eToolkit.RenderInfoPtr;
         ST16(render_info, 0x5E40);
     } else {
         /* New requests pending: state 0x28, render info 0x5F40. */
         ST8(gui, 0x28);
         ST8(gui + 8, 5);
-        u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+        u32 render_info = (u32)(uintptr_t)eToolkit.RenderInfoPtr;
         ST16(render_info, 0x5F40);
     }
 }

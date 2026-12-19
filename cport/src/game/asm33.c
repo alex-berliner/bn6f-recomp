@@ -1805,7 +1805,10 @@ Next pet_menu_drawCharacterStatBlock_8123C98(void) {
 
 /* ── chipFolder_initEntryList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_battle_initEmotionTableEntry_8046670_result;
+typedef struct {
+    u32 entry_type, slot, saved_value, menu, entry_index, entry_count;
+} call_battle_initEmotionTableEntry_8046670_result;
+
 /* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
 static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initEmotionTableEntry_8046670(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -1815,25 +1818,22 @@ static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initE
     return (call_battle_initEmotionTableEntry_8046670_result){ R0, R1, R4, R5, R6, R7 };
 }
 
-/* Arguments of the object spawned for each folder list entry */
+/* Arguments for each chip folder list entry. */
 #define FOLDER_ENTRY_TYPE        0x15
 #define FOLDER_ENTRY_FIRST_SLOT  7
-#define FOLDER_ENTRY_SELECTED    0x00001      /* this entry is the one under the cursor */
-#define FOLDER_ENTRY_ENABLED     0x10000      /* set on every entry */
+#define FOLDER_ENTRY_SELECTED    0x00001
+#define FOLDER_ENTRY_ENABLED     0x10000
 #define FOLDER_ENTRY_INDEX_SHIFT 8
 
-/* Set up one on-screen entry for each item in the chip folder list, marking the
- * one the menu currently has selected. At least one entry is always set up. */
-static void init_folder_entry_list(u32 toolkit_addr, u32 menu) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    S2001c04 *folder_state = G(S2001c04, toolkit->S2001c04_Ptr);
-    s32 entry_count = LD8((uintptr_t)folder_state + 5);
+/* Create at least one entry and mark the entry under the cursor. */
+static void init_folder_entry_list(const u8 *entry_count_ptr, const u8 *selected_entry) {
+    s32 entry_count = *entry_count_ptr;
     s32 index = 0;
 
     do {
         u32 params = index << FOLDER_ENTRY_INDEX_SHIFT;
 
-        if (LD8(menu + 0xC) == index)
+        if (*selected_entry == index)
             params |= FOLDER_ENTRY_SELECTED;
         params |= FOLDER_ENTRY_ENABLED;
 
@@ -1844,9 +1844,10 @@ static void init_folder_entry_list(u32 toolkit_addr, u32 menu) {
     } while (index < entry_count);
 }
 
-/* chipFolder_initEntryList(r5 = menu state, r10 = toolkit) */
+/* chipFolder_initEntryList(r5 = menu state) */
 Next chipFolder_initEntryList(void) {
-    init_folder_entry_list(R10, R5);
+    init_folder_entry_list((const u8 *)eToolkit.S2001c04_Ptr + 5,
+                           G(u8, R5 + 0xC));
     RETURN_TO_CALLER();
 }
 
@@ -2274,16 +2275,17 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_submenu_su
 /* Submenu subchip screen setup: clears render info, starts the fade, resets battle
  * objects, fills the tilemaps, and shows the navi HP. Returns the submenu state
  * pointer, which callees can change (their r5 results are threaded through). */
-static void set_render_info_defaults(u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+static void set_render_info_defaults(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
 
-    ST16(render_info, 0x1F40);
-    ST16(render_info + 0x10, 0);
-    ST16(render_info + 0x12, 0);
-    ST16(render_info + 0x14, 0);
-    ST16(render_info + 0x16, 0);
-    ST16(render_info + 0x18, 0);
-    ST16(render_info + 0x1A, 0);
+    render_info->LCDControl = 0x1F40;
+    render_info->BGScrollXOffset = 0;
+    render_info->BGScrollY = 0;
+    render_info->BG1ScrollXAlt = 0;
+    render_info->BGScrollY2 = 0;
+    render_info->BG2ScrollX = 0;
+    render_info->BG3ScrollY = 0;
 }
 
 /* Shows the current navi's current and max HP in the submenu state. */
@@ -3943,14 +3945,16 @@ Next t4_runConditionalChatboxScript(void) {
 
 /* ── npc_conditionalChat ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_getMysteryDataId_result;
-/* register form: generated wrapper: getMysteryDataId has no typed C interface yet */
-static inline call_getMysteryDataId_result call_getMysteryDataId(void) {
-    GUEST_CALL(getMysteryDataId);
-    return (call_getMysteryDataId_result){ R7 };
+u32 get_mystery_data_id(void);
+/* generated wrapper: getMysteryDataId calls its typed function get_mystery_data_id directly (C values, no guest registers) */
+static inline u32 call_getMysteryDataId(void) {
+    return get_mystery_data_id();
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_npc_conditionalChat;
+typedef struct {
+    u32 scriptResult, scriptArg1, scriptArg2, scriptArg3, npc, scriptContext;
+    bool z, n, c, v;
+} call_chatbox_runScript201C100_812474C_result_npc_conditionalChat;
 /* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
 static inline call_chatbox_runScript201C100_812474C_result_npc_conditionalChat call_chatbox_runScript201C100_812474C_npc_conditionalChat(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
@@ -3960,41 +3964,40 @@ static inline call_chatbox_runScript201C100_812474C_result_npc_conditionalChat c
     return (call_chatbox_runScript201C100_812474C_result_npc_conditionalChat){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Chatbox offsets and script ids used by npc_conditionalChat. */
-#define NPC_CHAT_VALUE_OFF   0x10   /* byte: value passed in r0, also copied to the chatbox */
-#define NPC_CHAT_MODE_A_OFF  2      /* byte: set to 0x0C when the mystery-data check passes */
-#define NPC_CHAT_MODE_B_OFF  3      /* byte: set to 0x14 when the mystery-data check passes */
-#define CHATBOX_VALUE_OFF    0x4C   /* word in the chatbox struct that receives the value */
-#define CHAT_SCRIPT_ID_MYSTERY    7
-#define CHAT_SCRIPT_ID_DEFAULT    0x0C
+#define CHAT_SCRIPT_ID_MYSTERY  7
+#define CHAT_SCRIPT_ID_DEFAULT  0x0C
 
-/* Store the value on the NPC, then pick a chat script based on mystery data.
- * The chatbox call leaves its own registers and flags behind, which the
- * adapter relies on. entry_r4 is the caller's r4, used by the default path. */
-static void npc_conditional_chat(u32 value, u32 entry_r4, u32 npc) {
-    ST8(npc + NPC_CHAT_VALUE_OFF, value);
+enum {
+    NPC_CHAT_STATE_DEFAULT = 8,
+    NPC_CHAT_STATE_MYSTERY = 0x0C,
+    NPC_CHAT_SUBSTATE_MYSTERY = 0x14
+};
 
-    if (call_getMysteryDataId().r7 != 0) {
-        ST8(npc + NPC_CHAT_MODE_A_OFF, 0x0C);
-        ST8(npc + NPC_CHAT_MODE_B_OFF, 0x14);
+/* Save the chat value and select a script based on the current mystery data. */
+static void npc_conditional_chat(u32 value, u32 chatContext, Chatbox *task) {
+    task->OpenState_10 = value;
 
-        /* Hand the stored value (low byte) to the toolkit's chatbox, then run the script. */
+    if (call_getMysteryDataId() != 0) {
+        task->CurrLine = NPC_CHAT_STATE_MYSTERY;
+        task->SubState = NPC_CHAT_SUBSTATE_MYSTERY;
+
+        /* Supply the low byte as the mystery-data script's text parameter. */
         Chatbox *chatbox = eToolkit.ChatboxPtr;
-        chatbox->TextParam1 = (u32)(u8)value;
-        call_chatbox_runScript201C100_812474C_npc_conditionalChat(CHAT_SCRIPT_ID_MYSTERY, (u32)(uintptr_t)chatbox, npc);
+        chatbox->TextParam1 = (u8)value;
+        call_chatbox_runScript201C100_812474C_npc_conditionalChat(
+            CHAT_SCRIPT_ID_MYSTERY, (u32)(uintptr_t)chatbox, (u32)(uintptr_t)task);
     } else {
-        ST8(npc + NPC_CHAT_MODE_A_OFF, 8);
-        call_chatbox_runScript201C100_812474C_npc_conditionalChat(CHAT_SCRIPT_ID_DEFAULT, entry_r4, npc);
+        task->CurrLine = NPC_CHAT_STATE_DEFAULT;
+        call_chatbox_runScript201C100_812474C_npc_conditionalChat(
+            CHAT_SCRIPT_ID_DEFAULT, chatContext, (u32)(uintptr_t)task);
     }
 }
 
-/* npc_conditionalChat(r0 = value, r4 = caller r4, r5 = npc) -> void.
- * The original pops r4 and r7 back to their entry values; the wrappers
- * clobber them, so restore them here. Flags come from the chatbox call. */
+/* Preserve the caller's saved registers and leave the chatbox call's flags intact. */
 Next npc_conditionalChat(void) {
     u32 saved_r4 = R4;
     u32 saved_r7 = R7;
-    npc_conditional_chat(R0, R4, R5);
+    npc_conditional_chat(R0, R4, G(Chatbox, R5));
     R4 = saved_r4;
     R7 = saved_r7;
     RETURN_TO_CALLER();

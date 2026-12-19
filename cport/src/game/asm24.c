@@ -310,7 +310,7 @@ static inline call_sound_8000672_result_init_beastSpScenario call_sound_8000672_
  * pointer; the original restores r5 from the stack). */
 static u32 init_beastSpScenario_impl(u32 saved_r5) {
     /* Load the scenario buffer pointer and clear 0x98 bytes of state. */
-    u32 scenario_buf = LD32(A_dword_808CA44);
+    u32 scenario_buf = dword_808CA44;
     call_ZeroFillByWord_init_beastSpScenario(scenario_buf, 0x98);
 
     /* Mark byte 3 as initialized (sentinel value 0x20). */

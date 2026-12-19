@@ -305,20 +305,21 @@ static void set_ow_player_param_809E306(u32 value) { /* register form: calls loc
 
 /* Set the overworld player back up after a reset: reload its sprite, restore the
  * navi palette, re-apply its position and unlock interaction. */
-static void spawn_player_after_reset(u32 toolkit) {
+static void spawn_player_after_reset(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_owPlayer_setS2000AA0Param0x4_809e314(3);
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* reload the player's sprite and restart its current animation, without a shadow */
-    call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(0x80, 0x1C, 0x6C, player);
-    call_sprite_setAnimation_weatherComp_spawnPlayerAfterReset_808F8AC(LD8(player + 0x14), player);
-    call_sprite_loadAnimationData_weatherComp_spawnPlayerAfterReset_808F8AC(player);
-    call_sprite_noShadow_weatherComp_spawnPlayerAfterReset_808F8AC(player);
-    call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC(player);
+    call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(0x80, 0x1C, 0x6C, (u32)(uintptr_t)player);
+    call_sprite_setAnimation_weatherComp_spawnPlayerAfterReset_808F8AC(player->AnimationSelect, (u32)(uintptr_t)player);
+    call_sprite_loadAnimationData_weatherComp_spawnPlayerAfterReset_808F8AC((u32)(uintptr_t)player);
+    call_sprite_noShadow_weatherComp_spawnPlayerAfterReset_808F8AC((u32)(uintptr_t)player);
+    call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC((u32)(uintptr_t)player);
 
-    u32 palette_source = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 palette_source = owPlayerStatePtr_808F5D4;
     call_SetOWPlayerNaviPaletteIndex_weatherComp_spawnPlayerAfterReset_808F8AC(LD8(palette_source + 0x1C));
 
     /* write the player's current coordinates back, with 0x400000 as the third argument */
@@ -1449,7 +1450,7 @@ static inline void call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0(v
 
 /* Put the persistent work area and its event flags back to their starting values */
 static void reset_weather_state(u32 work) {
-    call_ZeroFillByWord_weatherComp_init_808FDC0(LD32(A_off_808FDB8), WORK_SIZE);
+    call_ZeroFillByWord_weatherComp_init_808FDC0(off_808FDB8[0], WORK_SIZE);
     call_clearWorkArea_808FE64();
 
     ST8(work + oWork_Byte04, 0xFF);
@@ -1466,7 +1467,7 @@ static void reset_weather_state(u32 work) {
 /* Initialize the weather component: reset its state if needed, then spawn its
  * overworld objects and effects. r4 is handed on to the first spawn loop. */
 static void init_weather_comp(u32 r4) {
-    u32 work = LD32(A_off_808FDB8);
+    u32 work = off_808FDB8[0];
 
     /* Z clear means the flag is set */
     if (call_TestEventFlagFromImmediate_weatherComp_init_808FDC0(WEATHER_FLAG_GROUP, FLAG_STATE_INITIALIZED).z)

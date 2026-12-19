@@ -15783,7 +15783,7 @@ static u32 init_travelling_object(u32 self_addr, u32 r4, u32 r6, u32 r7, u32 r8,
     u32 speed_index = 2;
     if (self->Param3 != 1)
         speed_index = self->Param1;
-    u32 speed = LD32(A_byte_80CA7A0 + (speed_index << 2));
+    u32 speed = byte_80CA7A0[speed_index];
     self->XVelocity = front * speed;
 
     call_object_setCollisionHitEffect_sub_80CA6D8(0xA, self_addr);
@@ -73058,7 +73058,7 @@ static void init_battle_object_sub_80D937C(u32 object, u32 r8) {
 
     /* Height and animation are both chosen by Param1. */
     u32 height_variant = G(BattleObject, object)->Param1;
-    G(BattleObject, object)->Z16 = LD16(A_byte_80D9410 + height_variant * 2);
+    G(BattleObject, object)->Z16 = byte_80D9410[height_variant];
 
     object = call_sprite_load_sub_80D937C(0x80, 0x10, 0x51, object).r5;
     call_sprite_noShadow_sub_80D937C(object);
@@ -73083,7 +73083,7 @@ static void init_battle_object_sub_80D937C(u32 object, u32 r8) {
     call_object_setCollisionHitEffect_sub_80D937C(3, object);
 
     u32 effect_index = LD8(object + STATUS_EFFECT_INDEX_OFFSET);
-    call_object_setCollisionStatusEffect1_sub_80D937C(LD32(A_byte_80D941C + effect_index * 4), object);
+    call_object_setCollisionStatusEffect1_sub_80D937C(byte_80D941C[effect_index], object);
 
     u32 region = call_object_clearCollisionRegion_sub_80D937C(object).r1;
     object = call_object_presentCollisionData_sub_80D937C(region, object, r8).r5;
@@ -84801,7 +84801,7 @@ static void init_battle_object_sub_80DCF18(u32 obj, u32 collision_r8) {
     call_object_setCollisionHitEffect_sub_80DCF18(1, obj);
     obj = call_object_presentCollisionData_sub_80DCF18(setup_r1, obj, collision_r8).r5;
 
-    u32 hp = LD16(A_byte_80DCEEC + ((u32)G(BattleObject, obj)->Param1 << 1));
+    u32 hp = byte_80DCEEC[(u32)G(BattleObject, obj)->Param1];
     G(BattleObject, obj)->HP = hp;
     G(BattleObject, obj)->MaxHP = hp;
 

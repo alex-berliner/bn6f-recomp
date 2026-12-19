@@ -153,7 +153,7 @@ static void beast_out_cursor_facing(u32 state_ptr) {
     call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(facing_dir);
     u32 facing = call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep();
     /* Animation id for this facing, from the byte table. */
-    u32 anim = LD8(A_byte_80896A8 + facing);
+    u32 anim = byte_80896A8[facing];
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_beastOutFacingStep(anim);
     call_battle_initBeastSpAIChipQueues();
     call_e_setScenarioEffectStateB_owPlayer_beastOutFacingStep(0);

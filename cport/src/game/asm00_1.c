@@ -4833,8 +4833,8 @@ static void clear_event_flag_pet_menuUpdateAndHandleExit_8005462(u32 flag) {
  * then deal with the menu closing or exiting. */
 static void pet_menu_update_and_handle_exit(void) {
     /* On the menu's first frame, start the map name sequence */
-    if (LD8(A_ePETMenuData + (A_byte_200DF28 - 0x200DF20)) == 0) {
-        ST8(A_ePETMenuData + (A_byte_200DF28 - 0x200DF20), 1);
+    if (ePETMenuData[(A_byte_200DF28 - 0x200DF20)] == 0) {
+        ePETMenuData[(A_byte_200DF28 - 0x200DF20)] = 1;
         call_mapName_runSequence_811EC50();
     }
 
@@ -4854,7 +4854,7 @@ static void pet_menu_update_and_handle_exit(void) {
     call_event_runArmedCallback_80024AE_result_pet_menuUpdateAndHandleExit_8005462 ev =
         call_event_runArmedCallback_80024AE_pet_menuUpdateAndHandleExit_8005462(queued.r4, queued.r6, queued.r7);
 
-    u32 menuState = LD8(A_ePETMenuData + (A_byte_200DF21 - 0x200DF20));
+    u32 menuState = ePETMenuData[(A_byte_200DF21 - 0x200DF20)];
 
     /* Closing and the fade has finished (IsScreenFadeActive clears Z): reset and leave */
     if (menuState == PETMENU_STATE_CLOSING && !call_IsScreenFadeActive_pet_menuUpdateAndHandleExit_8005462().z) {
@@ -4873,7 +4873,7 @@ static void pet_menu_update_and_handle_exit(void) {
     /* Run the menu itself */
     call_ho_811ED1C_result menu = call_ho_811ED1C(ev.r4, ev.r6, A_ePETMenuData);
 
-    menuState = LD8(A_ePETMenuData + (A_byte_200DF21 - 0x200DF20));
+    menuState = ePETMenuData[(A_byte_200DF21 - 0x200DF20)];
     if (menuState == PETMENU_STATE_CLOSING) {
         call_SetScreenFade_pet_menuUpdateAndHandleExit_8005462(0xC, 0x10);          /* start the fade out */
         return;

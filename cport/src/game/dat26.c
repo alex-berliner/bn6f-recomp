@@ -213,14 +213,20 @@ Next sub_8092F64(void) {
 
 /* ── sub_8093074 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r5, r7; } call_groundmanMinigameGetPlayerGridIndex_result_sub_8093074;
+typedef struct {
+    u32 packedTile, gridOffset, object, destination;
+} call_groundmanMinigameGetPlayerGridIndex_result_sub_8093074;
+
 /* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
 static inline call_groundmanMinigameGetPlayerGridIndex_result_sub_8093074 call_groundmanMinigameGetPlayerGridIndex_sub_8093074(void) {
     GUEST_CALL(groundmanMinigameGetPlayerGridIndex);
     return (call_groundmanMinigameGetPlayerGridIndex_result_sub_8093074){ R0, R2, R5, R7 };
 }
 
-typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074;
+typedef struct {
+    u32 mapX, mapY, gridOffset, object, gridBase, destination;
+} call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074;
+
 /* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
 static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074 call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8093074(u32 r0) {
     R0 = r0;
@@ -234,7 +240,10 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_grid_stepPackedTileCoordsInDirection_result;
+typedef struct {
+    u32 packedTile, stepCount, tileDelta, object, gridBase, destination;
+} call_grid_stepPackedTileCoordsInDirection_result;
+
 /* register form: generated wrapper: grid_stepPackedTileCoordsInDirection has no typed C interface yet */
 static inline call_grid_stepPackedTileCoordsInDirection_result call_grid_stepPackedTileCoordsInDirection(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -244,7 +253,11 @@ static inline call_grid_stepPackedTileCoordsInDirection_result call_grid_stepPac
     return (call_grid_stepPackedTileCoordsInDirection_result){ R0, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2; bool c, v; } call_sub_809323A_result_sub_8093074;
+typedef struct {
+    u32 motionY, motionDelta;
+    bool carry, overflow;
+} call_sub_809323A_result_sub_8093074;
+
 /* register form: generated wrapper: sub_809323A has no typed C interface yet */
 static inline call_sub_809323A_result_sub_8093074 call_sub_809323A_sub_8093074(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
     R0 = r0;
@@ -258,31 +271,34 @@ static inline call_sub_809323A_result_sub_8093074 call_sub_809323A_sub_8093074(u
     return (call_sub_809323A_result_sub_8093074){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Look one tile ahead of the player in the GroundMan minigame: store that tile's packed grid
- * position, then pass its map coordinates and those of the player's current tile to sub_809323A. */
-static void groundman_step_ahead_of_player(void) {
-    call_groundmanMinigameGetPlayerGridIndex_result_sub_8093074 player = call_groundmanMinigameGetPlayerGridIndex_sub_8093074();
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074 playerPos =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8093074(player.r0);
+enum { GROUNDMAN_STEP_DURATION_FRAMES = 10 };
 
-    u32 playerTile = call_groundmanMinigameGetPlayerGridIndex_sub_8093074().r0;
+/* Record the tile ahead and start moving toward its center. */
+static void groundman_start_motion_to_tile_ahead(u32 *destinationTile) {
+    u32 currentTile = call_groundmanMinigameGetPlayerGridIndex_sub_8093074().packedTile;
+    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074 playerPos =
+        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8093074(currentTile);
+
+    u32 playerTile = call_groundmanMinigameGetPlayerGridIndex_sub_8093074().packedTile;
     u32 facing = call_GetOWPlayerFacingDirection();
     call_grid_stepPackedTileCoordsInDirection_result ahead =
         call_grid_stepPackedTileCoordsInDirection(playerTile, facing, 1);
 
-    ST32(ahead.r7, ahead.r0); /* r7 points at where the tile ahead is kept */
+    *destinationTile = ahead.packedTile;
 
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074 aheadPos =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8093074(ahead.r0);
+    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074 targetPos =
+        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8093074(ahead.packedTile);
 
-    call_sub_809323A_sub_8093074(aheadPos.r0, aheadPos.r1, playerPos.r0, playerPos.r1,
-                     0xA, aheadPos.r5, aheadPos.r7);
+    call_sub_809323A_sub_8093074(targetPos.mapX, targetPos.mapY,
+                                  playerPos.mapX, playerPos.mapY,
+                                  GROUNDMAN_STEP_DURATION_FRAMES,
+                                  targetPos.object, targetPos.destination);
 }
 
-/* sub_8093074(r10 = toolkit) -> r1, r2 as left by sub_809323A; r4-r7 are preserved */
+/* Preserve the caller's context and leave the motion setup results in place. */
 Next sub_8093074(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    groundman_step_ahead_of_player();
+    groundman_start_motion_to_tile_ahead(G(u32, R7));
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;

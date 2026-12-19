@@ -882,15 +882,14 @@ Next internet_tickAlertSoundTimer(void) {
 }
 
 /* ── gfxTransfer_8033DA0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result;
+typedef struct { u32 navi_slot; } call_GetCurPETNavi_result;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result){ R0 };
 }
 
-typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+typedef struct { u32 flag_value; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
@@ -906,7 +905,7 @@ static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
     return (call_notZero_eByte200AD04_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r3; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result;
+typedef struct { u32 queue_result; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -916,35 +915,30 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
     return (call_QueueEightWordAlignedGFXTransfer_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* gfxTransfer_8033DA0: queue one 0x20-byte GFX transfer for the current PET/Navi.
- * The source is a table entry chosen by a Navi slot, plus the base offset from r0.
- * r2, r3, r5 and the c/v flags are left by the QueueEightWordAlignedGFXTransfer call. */
-
 #define EVENT_163_GROUP     1
 #define EVENT_163_ID        0x63
 #define NAVI_FALLBACK_SLOT  0xC
 #define GFX_TRANSFER_SIZE   0x20
 
-/* Table slot: the current Navi, or the fallback slot when EVENT_163 is clear
- * and notZero_eByte200AD04 reports zero. The notZero check only runs when
- * EVENT_163 is clear. */
+/* Use the fallback tileset when the story flag is clear and the state byte is nonzero. */
 static u32 pick_source_slot(void) {
-    u32 slot = call_GetCurPETNavi().r0;
-    bool event_set = !call_TestEventFlagFromImmediate(EVENT_163_GROUP, EVENT_163_ID).z;
-    if (!event_set && !call_notZero_eByte200AD04().z)
+    u32 slot = call_GetCurPETNavi().navi_slot;
+
+    if (call_TestEventFlagFromImmediate(EVENT_163_GROUP, EVENT_163_ID).z &&
+        !call_notZero_eByte200AD04().z)
         slot = NAVI_FALLBACK_SLOT;
+
     return slot;
 }
 
-/* Queue the transfer. The callee's results (r2, r3, r5, c, v) stay in the
- * guest state from its wrapper call, so nothing is returned or re-set here. */
+/* Queue one PET Navi tile for the VRAM staging area. */
 void queue_navi_gfx(u32 base_offset) {
     u32 slot = pick_source_slot();
-    u32 src = off_8033DD4[slot] + base_offset;
-    call_QueueEightWordAlignedGFXTransfer(src, A_byte_30016D0, GFX_TRANSFER_SIZE);
+    u32 source = off_8033DD4[slot] + base_offset;
+
+    call_QueueEightWordAlignedGFXTransfer(source, A_byte_30016D0, GFX_TRANSFER_SIZE);
 }
 
-/* gfxTransfer_8033DA0(r0 = base offset). */
 Next gfxTransfer_8033DA0(void) {
     queue_navi_gfx(R0);
     RETURN_TO_CALLER();
