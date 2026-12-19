@@ -1666,11 +1666,6 @@ Next AquariumComp_LoadBGAnim(void) {
 void nullsub_64_body(void);
 void do_nothing_65(void);
 void nullsub_66_body(void);
-/* Call a per-map handler through its code address. */
-static void call_map_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
-}
-
 /* Selectors of off_8067D34 (an index; the ROM words, in order: 0x08067d41, 0x08067d43, 0x08067d45). */
 enum {
     RUN_NULLSUB_64 = 0,
@@ -1695,8 +1690,7 @@ static void aquarium_comp_run_map_handler(void) {
     case RUN_NULLSUB_66:
         nullsub_66_body();
         break;
-    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
-        call_map_handler(off_8067D34[map_number]);
+    default:   /* out of domain: index 3 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
         break;
     }
 }
@@ -2632,11 +2626,6 @@ void sub_806ACF0_stub(void);
 void sub_806ACF4_stub(void);
 void sub_806ACF8_stub(void);
 void stub_806ACFC(void);
-/* Call a per-map handler through its code address. */
-static void call_pavilion_comp_map_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
-}
-
 /* Selectors of off_806ACD8 (an index; the ROM words, in order: 0x0806aced, 0x0806acf1, 0x0806acf5, 0x0806acf9, 0x0806acfd). */
 enum {
     RUN_SUB_806ACEC = 0,
@@ -2666,8 +2655,7 @@ static void run_pavilion_comp_map_handler(void) {
     case RUN_PAVILION_COMP_MAP_HOOK_NOOP_806ACFC:
         stub_806ACFC();
         break;
-    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
-        call_pavilion_comp_map_handler(off_806ACD8[map_number]);
+    default:   /* out of domain: index 5 or more would jump through the code that follows the table (ROM word 0xbd00b500) */
         break;
     }
 }
@@ -5013,18 +5001,6 @@ Next GreenArea_LoadBGAnim(void) {
 /* the handlers of off_8077E78 (typed functions, called directly) */
 void do_nothing_nullsub_77(void);
 void do_nothing_nullsub_78(void);
-/* Call one Green Area map handler through its code address.
- * The original pushes r4-r7 around the call and pops them afterwards,
- * so whatever the handler does to them is undone here as well. */
-static void call_green_area_map_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    GUEST_CALL_ADDR(handler);
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-}
-
 /* Selectors of off_8077E78 (an index; the ROM words, in order: 0x08077e81, 0x08077e83). */
 enum {
     RUN_NULLSUB_77 = 0,
@@ -5043,8 +5019,7 @@ static void run_green_area_map_handler(void) {
     case RUN_NULLSUB_78:
         do_nothing_nullsub_78();
         break;
-    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
-        call_green_area_map_handler(off_8077E78[mapNumber]);
+    default:   /* out of domain: index 2 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
         break;
     }
 }
@@ -5609,22 +5584,6 @@ Next SkyACDCArea_LoadBGAnim(void) {
 void nullsub_81_body(void);
 void do_nothing_nullsub_82(void);
 void do_nothing_nullsub_83(void);
-/* register form: the map routine is reached through a code address (`mov lr, pc; bx r7`), and
- * the original pushes/pops r4-r7 around it, so they are saved and restored here. */
-static void call_map_routine(u32 address) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-
-    GUEST_CALL_ADDR(address);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
-
 /* Selectors of off_807AAC4 (an index; the ROM words, in order: 0x0807aad1, 0x0807aad3, 0x0807aad5). */
 enum {
     RUN_NULLSUB_81 = 0,
@@ -5648,8 +5607,7 @@ static void run_sky_acdc_area_map_routine(void) {
     case RUN_NULLSUB_83:
         do_nothing_nullsub_83();
         break;
-    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
-        call_map_routine(off_807AAC4[map_number]);
+    default:   /* out of domain: index 3 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
         break;
     }
 }

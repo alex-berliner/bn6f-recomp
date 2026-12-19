@@ -11696,14 +11696,6 @@ Next sub_804CC7E(void) {
 /* the handlers of off_804CCA4 (typed functions, called directly) */
 void battle_dispatchBeastOutUpdateOrAnim(void);
 void set_cycle_frame_index(u32 toolkit_addr);
-/* Calls the handler for this spawn index through the table at off_804CCA4.
- * Entries are Thumb addresses (bit 0 set), as stored in the table.
- * register form: the target address is loaded from a table at runtime,
- * so the call goes through mov lr, pc; bx rN. */
-static void call_beast_handler(u32 handler_addr) {
-    GUEST_CALL_ADDR(handler_addr);
-}
-
 /* Selectors of off_804CCA4 (an index; the ROM words, in order: 0x0804ccbd, 0x0804ccbd, 0x0804ccbd, 0x0804ccbd, 0x0804ccc1, 0x0804ccc1). */
 enum {
     RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC = 0,
@@ -11729,8 +11721,7 @@ static void beast_spawn_dispatch(AIState *beast) {
     case RUN_T4_SET_CYCLE_FRAME_INDEX_AT_5:
         set_cycle_frame_index(A_eToolkit);
         break;
-    default:   /* the original has no bound check: an index past the table jumps through whatever word the table read gives, as before */
-        call_beast_handler(off_804CCA4[spawn_index]);
+    default:   /* out of domain: index 6 or more would jump through the code that follows the table (ROM word 0xbdf0b5f0) */
         break;
     }
 }
