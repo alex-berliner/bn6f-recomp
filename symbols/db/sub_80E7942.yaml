@@ -1,9 +1,10 @@
 name: sub_80E7942
 address: '0x080E7942'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnSweepPanelObject_80E7942. Spawns a type 0x62 battle object on a swept panel
-  and copies the panel column, row and alliance facing from the sweeping object.'
+status: probable
+summary: 'Proposed name: battle_spawnSweepPanelObject_80E7942. Spawns a type 0x62 battle object at the
+  given panel X and Y, then copies the parent object''s alliance and direction flip onto it. Returns the
+  copied flip value, or the spawner''s r3 if no object was made.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,32 @@ evidence:
   date: '2026-12-11'
   detail: It calls object_spawnType4 with type 0x62, then stores the PanelX and PanelY bytes and the AllianceAndDirectionFlip
     halfword from the caller into the new object.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The C loads 0x62 as the type and passes panelY and the spawn arguments to object_spawnType4.
+    The assembly does the same: mov r0, #0x62 followed by bl object_spawnType4.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7942' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly stores the original r1 and r2 (panelX and panelY) into the new object's PanelX
+    and PanelY bytes. The C does the same through the BattleObject fields.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads AllianceAndDirectionFlip from the parent (r5) with ldrh and stores it into
+    the new object with strh. This matches the copy in the C, which also returns that value.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The beq after the spawn call skips the copy when no object was made, and the C returns the spawner's
+    r3 in that case. The 'spawned object' reading is consistent with the spawner callee.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The exact visual effect of object type 0x62 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

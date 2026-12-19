@@ -1,10 +1,11 @@
 name: sub_80DE818
 address: '0x080DE818'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setupLaunchedAttackState_80DE818. One-time setup for a battle object that
-  has just been launched: sets its timers and velocity from the facing direction, loads its sprite and collision,
-  plays a sound, and moves it into the update state.'
+status: probable
+summary: 'Proposed name: battleObject_setupLaunchedAttackState_80DE818. One-time setup for a freshly launched
+  battle object: it sets its timers from a per-alliance table, sets its velocity from the facing direction,
+  applies the panel X offset, sets the visible flag, loads sprite and collision, sets palette and hit
+  effect, clears the old collision region, plays a sound and moves the object into the update state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +22,27 @@ evidence:
   date: '2026-12-11'
   detail: It calls battleObject_initSpriteAndCollision_8011504, sprite_setPalette, object_setCollisionHitEffect
     and object_clearCollisionRegion, plays a sound effect, sets CurState to CUR_STATE_UPDATE, and then calls sub_80DE8C0.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table lookup uses Alliance XOR DirectionFlip and Param1 and Param2. Its results are written
+    to Timer (shifted left by 8) and Timer2, which matches the timer setup in the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE818' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: object_getFrontDirection's result is multiplied by a constant and stored in ExtraVars, and 0x300000
+    is stored in the next word. These are the velocity-like values the summary describes.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The code then calls sprite and collision setup, sets CurStateActionPhaseAndPhaseInitialized
+    to CUR_STATE_UPDATE, and calls battleObject_refreshCollisionAndHighlight_80DE8C0. The sound effect
+    is played before the state change.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The specific attack that this setup belongs to is not shown. The name describes the setup steps but not which
   move it is. The meaning of the table at off_80DE888 is unknown.
@@ -32,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

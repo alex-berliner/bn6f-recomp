@@ -1,9 +1,9 @@
 name: sub_812848C
 address: '0x0812848C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: email_drawSortMenuTiles_812848C. Copies a block of tile ids into the background for the
-  e-mail sort menu.'
+status: probable
+summary: 'Proposed name: email_drawSortMenuTiles_812848C. Draws the email sort menu tile block: copies
+  the 8 by 11 tile block at unk_2028590 to column 9, row 1 of BG tile block 0 by calling CopyBackgroundTiles.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,6 +15,27 @@ evidence:
   date: '2026-12-11'
   detail: It sets fixed rectangle arguments (j 9, i 1, block 0, size 8 by 11) and calls CopyBackgroundTiles with
     a tile id table at unk_2028590, which is a fixed screen rectangle draw.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads j=9, i=1, tileBlock32x32=0, tile_ids=unk_2028590, j_size=8, i_size=0xB and
+    calls CopyBackgroundTiles, which the call comments label as copying a rectangle of tile ids into a
+    32 by 32 block.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812848C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller emailMenu_sortMenuInputTick_8127BE4 is described as the e-mail sort menu input handler,
+    so the tile block drawn here is consistent with a sort menu redraw.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C wrapper preserves r4 and r5 around the call and the assembly pushes r4, r5 and lr, which
+    matches the rest of the sub's behaviour as a small drawing helper.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 open_questions:
 - The exact content of the tile table at unk_2028590 is not shown, so the drawn panel is inferred from the caller
   only.
@@ -26,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

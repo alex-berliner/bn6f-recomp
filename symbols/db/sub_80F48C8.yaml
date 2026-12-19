@@ -1,9 +1,10 @@
 name: sub_80F48C8
 address: '0x080F48C8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_runScriptStateHandler_80F48C8. Looks up the current AI script state id in a handler
-  table and calls the matching state handler for the object.'
+status: probable
+summary: 'Proposed name: ai_runScriptStateHandler_80F48C8. Reads the current AI script id from the object''s
+  AI state, looks up the script address in a table by that id, and calls it with the AI state and variable
+  pointers in r6 and r7.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48C8|ai_runScriptStateHandler_80F48C8' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads AIDataPtr from the battle object in r5, sets r6 to the AI data plus 0x80
+    (the AIState block) and r7 to the AI data plus 0xA0 (the variable area), then reads ScriptId from
+    the state byte.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The script id is used as a byte offset into the word table at off_80F48E4, and the code calls
+    the address found there through bx. The only table entry shown is sub_80F48E8, which is listed as
+    a callee.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The referrer ai_spawnEffectOnFrontPanel_80F4778 is listed as referring to this routine, which
+    fits the routine being part of the AI script dispatch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Only one table entry is visible, so the full set of script states handled by this dispatcher is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

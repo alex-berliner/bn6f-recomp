@@ -1,10 +1,11 @@
 name: sub_80C7E24
 address: '0x080C7E24'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_updateAndDestroyOnHit_80C7E24. Per-frame update that bursts a battle object
-  into particles and destroys it when it has hit something, otherwise runs its action and refreshes its sprite and
-  collision.'
+status: probable
+summary: 'Proposed name: battleObject_updateAndDestroyOnHit_80C7E24. Per-frame update of an active battle
+  object. If it has hit something, it spawns a particle burst, clears its collision region, decrements
+  a counter in ExtraVars when present, and sets its state to destroy. Otherwise it runs its action handler
+  and refreshes its sprite and collision.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -30,6 +31,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7E24|battleObject_updateAndDestroyOnHit_80C7E24'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly checks FlagsFromCollision in CollisionDataPtr. If it is nonzero, it calls battle_spawnRandomParticleBurstAtObject
+    and object_clearCollisionRegion, then sets CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY.
+    This matches the burst and destroy part of the existing summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7E24' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When no hit is flagged, the routine calls the action table entry at off_80C7E68 indexed by CurAction,
+    then object_updateSprite and object_presentCollisionData. The only table entry is object_updateFalling,
+    so the otherwise-branch runs that action handler.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: t3_0x1d_80C7D78 calls it for state 1, which matches the update-and-destroy-on-hit role. battleObject_initOnCurrentPanel_80C7D98
+    is the state 0 step before it.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact meaning of the extra-vars counter that gets decremented is not clear from this function alone.
@@ -40,3 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

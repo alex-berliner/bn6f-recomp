@@ -1,9 +1,9 @@
 name: sub_8008928
 address: '0x08008928'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_clearResultStateBlock_8008928. Clears the 12-byte battle result state block at dword_203CA70
-  to zero.'
+status: probable
+summary: 'Proposed name: battle_clearResultStateBlock_8008928. Zeroes the 12-byte battle result state
+  block at dword_203CA70 by calling ZeroFillByWord.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +28,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008928|battle_clearResultStateBlock_8008928' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads dword_203CA70 into r0, sets r1 to 0xC, calls ZeroFillByWord and returns.
+    The C does the same with the same address and size.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008928' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: ZeroFillByWord is confirmed as a zero fill, so the 12 bytes are set to zero.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The word battle result in the name rests on the caller battle_processBattleResultPhase, which
+    is only probable. This function itself does not show what the block holds.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 readable_c: cport/src/game/asm00_1_800801C.c
 open_questions:
 - The contents and owner of the 12-byte block at dword_203CA70 are not shown, so the result-state wording is a guess
@@ -39,3 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

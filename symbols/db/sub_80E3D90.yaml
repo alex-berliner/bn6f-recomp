@@ -1,9 +1,12 @@
 name: sub_80E3D90
 address: '0x080E3D90'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteAndUpdateState_80E3D90. Sets up a battle object''s sprite, animation,
-  palette and flip from its parameters, clears its HP and switches it to the update state.'
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndUpdateState_80E3D90. Sets up a battle object''s sprite
+  from a 4-byte record in byte_80E3D44 indexed by Param1: loads the sprite, loads animation data, disables
+  the shadow, sets the animation and palette (record base plus Param3), and sets the flip from Param2.
+  It then sets bit 0x02 of the object flags, clears HP, switches the object to the update state and runs
+  its state handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +20,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3D90|battleObject_initSpriteAndUpdateState_80E3D90'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly indexes byte_80E3D44 by Param1 shifted left by 2, then reads record bytes 0 and
+    1 as sprite_load arguments, byte 2 as the animation (stored to CurAnim and CurAnimCopy), and byte
+    3 plus Param3 as the palette.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3D90' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly reads Param2 into r0 for sprite_setFlip, then ORs 2 into the flags byte, clears
+    HP with a halfword store, stores CUR_STATE_UPDATE and calls battle_objectRunState, matching the summary's
+    HP clear and update-state switch.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller t4_0x31_80E3D68 is a per-frame updater that runs the object's state handler, which
+    fits this function being the setup step that hands off to the update state.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The contents of the table at byte_80E3D44 and the exact trigger for this setup are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

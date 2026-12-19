@@ -1,9 +1,9 @@
 name: sub_80F61B6
 address: '0x080F61B6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_findFirstPanelTowardEnemy_80F61B6. Finds the first panel on the enemy side of the attacker
-  along one row that passes a panel filter, or returns 0 if none is found.'
+status: probable
+summary: 'Proposed name: ai_findFirstPanelTowardEnemy_80F61B6. Finds the first panel on the enemy side
+  of the attacker along one row that passes a panel filter, or returns 0 if none is found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +21,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F61B6|ai_findFirstPanelTowardEnemy_80F61B6' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly sets the filter to 1 when Alliance is 0 (player side) and to 6 otherwise. The C
+    names these PANEL_FILTER_PLAYER_ALLIANCE and PANEL_FILTER_ENEMY_ALLIANCE, and the code matches those
+    values.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F61B6' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: object_getEnemyDirection returns the facing step for the attacker (player side +1, enemy side
+    -1). The result is passed as the step argument, so the search runs toward the enemy.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'object_getFirstPanelInDirectionFiltered walks one row from the start column in steps of 2,
+    with the filter and the row and column inputs. Its described return is the first passing column, or
+    0 if the walk leaves the board. The tst r0 and mov r0, #0 pair in the assembly matches that return
+    value.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of filter types 1 and 6 and of the row argument is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_80E1B3C
 address: '0x080E1B3C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setStateIfNonNull_80E1B3C. Sets the calling object''s state field (offset
-  +8) to 8 if the object pointer is non-null; otherwise a no-op tail return.'
+status: probable
+summary: 'Proposed name: battleObject_setStateIfNonNull_80E1B3C. Writes 8 to the word at offset +8 of
+  the object, which is the current state field, and does nothing when the object pointer is null.'
 interface: void sub_80E1B3C(void *r0_obj, lr); clobbers r1; NZ from tst r0,r0
 details: 'Thin "write-the-magic-8" setter guarded by a null check on the object pointer. Stores the immediate 8
   into `[r0 + 8]`, which in BN6 object structs is the typical `state` / sub-state slot used to drive per-object
@@ -61,6 +61,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B3C|battleObject_setStateIfNonNull_80E1B3C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly tests r0 and branches to the return when it is zero. Otherwise it stores r1 =
+    8 to [r0, #8] and returns. This matches the summary and the C null check.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B3C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C writes the word at oBattleObject_CurState. Its value is not shown in the context, so the
+    link between offset +8 and the current state field depends on that symbol being defined as 8.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The confirmed caller battle_runObjects_80C8368 dispatches updates to battle object slots, which
+    fits a per-object state setter. The context does not show what state 8 means, so no meaning such as
+    destroy is claimed here.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -74,6 +95,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:
 - battlesweep

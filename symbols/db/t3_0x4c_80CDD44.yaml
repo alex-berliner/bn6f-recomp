@@ -1,10 +1,10 @@
 name: t3_0x4c_80CDD44
 address: '0x080CDD44'
 kind: function
-status: hypothesis
-summary: 'Per-frame state dispatcher for a battle object. It picks a handler from a three-entry table using the
-  object''s current state: state 0 runs sub_80CDD64, state 1 runs the normal object tick, and state 2 plays the
-  bomb-hit explosion and frees the object.'
+status: probable
+summary: Per-frame state dispatcher for type 3 battle object 0x4C. State 0 runs battleObject_initOnRandomPanel_80CDD64
+  (the summary still calls it sub_80CDD64), state 1 runs object_tick, and state 2 runs object_explodeAndFree,
+  which plays the bomb-hit explosion and frees the object.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -21,6 +21,22 @@ evidence:
     stays at hypothesis.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x4c_80CDD44' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads CurState, indexes the three-entry table off_80CDD58 (battleObject_initOnRandomPanel_80CDD64,
+    object_tick, object_explodeAndFree), and calls the chosen handler. This matches the summary's state
+    mapping.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x4c_80CDD44' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee descriptions match the state roles. object_explodeAndFree plays a bomb-hit sound,
+    spawns an explosion and frees the object. object_tick is the per-frame action tick. battleObject_initOnRandomPanel_80CDD64
+    sets up a one-HP object on a random panel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What sub_80CDD64 does, and which battle object type this state table belongs to. The caller's description does
   not explain why this dispatcher would run from that scene function.
@@ -35,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

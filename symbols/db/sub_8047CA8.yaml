@@ -1,9 +1,9 @@
 name: sub_8047CA8
 address: '0x08047CA8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: shop_alwaysFalseCheck_8047CA8. Stub check that always reports no, so callers take the negative
-  branch'
+status: probable
+summary: 'Proposed name: shop_alwaysFalseCheck_8047CA8. Stub check that always returns 0 with the Z flag
+  set and N clear, so it reports no.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -28,6 +28,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CA8|shop_alwaysFalseCheck_8047CA8' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly is mov r0 #0 followed by tst r0, r0, which sets Z and clears N. The push and pop
+    of r1-r7 restore those registers, so only r0 and the flags change.'
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CA8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller shown is shop_buildFilteredList_8047B88, which is confirmed and calls this function.
+    The context does not show the branch itself, so the no-result effect on the caller comes from the
+    stub's behaviour.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C comment says every register the callers use is unchanged, but r0 is set to 0.
+    This is a comment error and does not change the meaning.
+  refs:
+  - cport/src/game/asm03_2.c
 readable_c: cport/src/game/asm03_2.c
 open_questions:
 - The filter condition it stubs out is not visible in the context, so the exact check it was meant to perform is
@@ -39,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

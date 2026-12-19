@@ -1,9 +1,10 @@
 name: sub_8093258
 address: '0x08093258'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_player_shiftPositionByOffset_8093258. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: ow_player_shiftPositionByOffset_8093258. Shifts the overworld player''s X and
+  Y position by the offsets stored in the parameter block at r7 (X at +4, Y at +8), leaves Z unchanged,
+  and writes the result back through the coordinate setter.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -35,6 +36,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093258|ow_player_shiftPositionByOffset_8093258'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The C reads the position with ReadOWPlayerObjectCoords, adds LD32(params+4) to x and LD32(params+8)
+    to y, and passes pos.r2 through unchanged as z. The assembly matches: ldr r3,[r7,#4] then add r0,
+    ldr r3,[r7,#8] then add r1, and r2 is never touched before the setter call.'
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093258' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: ReadOWPlayerObjectCoords (confirmed) loads the player's X, Y and Z, and owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4
+    (confirmed) writes X, Y and Z back into the player's coordinate fields. Together they form a read,
+    offset and write sequence.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callers are five hypothesis routines and one probable cutscene process. They carry no meaning
+    of their own, so they add no independent support for the offset behaviour.
+  refs:
+  - cport/src/game/dat26.c
 open_questions:
 - What sub_8093258 does; its entry would settle this label.
 sources:
@@ -44,3 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

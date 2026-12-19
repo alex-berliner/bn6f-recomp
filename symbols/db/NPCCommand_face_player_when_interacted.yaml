@@ -1,9 +1,9 @@
 name: NPCCommand_face_player_when_interacted
 address: '0x0809EE9C'
 kind: function
-status: hypothesis
-summary: Script command that stops this NPC from turning toward the player when the player talks to it. It clears
-  the flag that enables that turn.
+status: probable
+summary: Script command that stops this NPC from turning toward the player when the player talks to it,
+  by clearing the FACE_PLAYER_WHEN_INTERACTED bit in UnkFlags_60.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -20,6 +20,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_face_player_when_interacted' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads UnkFlags_60 from the NPC object in r5, ANDs it with the complement of the
+    flag constant (mov, mvn, and, str), then advances the script pointer in r6 by one. The C does the
+    same with a clear-bit operation.
+  refs:
+  - cport/src/game/npc.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_face_player_when_interacted' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The command takes no arguments, so only the clear and the one-byte advance happen. The meaning
+    depends on the flag constant's name, whose definition is not in the context.
+  refs:
+  - cport/src/game/npc.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only listed caller is npc_decrementSecondaryTimer_809ec1c, which is confirmed. It fits a
+    script command run from the NPC's script context.
+  refs:
+  - cport/src/game/npc.c
 readable_c: cport/src/game/npc.c
 open_questions:
 - 'The name may be wrong: The name says the NPC faces the player when interacted with, but the code clears OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED.
@@ -34,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80FEA3C
 address: '0x080FEA3C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_circusManReadDifficultyTriple_80FEA3C. Fetches three related values from a small constant
-  table at byte_80FEA68 (offsets 0, 4 and 8) through the getter sub_800FE28 and returns them in r0-r2.'
+status: probable
+summary: 'Proposed name: ai_circusManReadDifficultyTriple_80FEA3C. Reads three consecutive entries from
+  the constant table byte_80FEA68 (offsets 0, 4 and 8) through sub_800FE28, passing the caller''s r5 as
+  context, and returns them in r0, r1 and r2.'
 interface: int getRelatedParamTriple(int context /* r5 */) -> returns three values in r0, r1, r2; clobbers flags
   and lr
 details: 'Loads the address of the byte table byte_80FEA68 (0x080FEA68) and calls sub_800FE28 three times, once
@@ -65,6 +66,28 @@ evidence:
     time. sub_800FE28 is a difficulty tier table lookup, so the three results are tier-indexed values.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C fetches entries at tierTable + entry*4 for entry 0 to 2 and stores them in values[0..2].
+    The assembly calls sub_800FE28 at table+0, +4 and +8, which matches.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA3C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly saves the first result on the stack and restores it into r0, with the second in
+    r1 and the third in r2. The return order is therefore r0 = first, r1 = second, r2 = third, as the
+    C shows.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller is aiCircusMan_setupStepAttackVars_80FEB64, which fits a function that supplies
+    setup values for an attack. The 'difficulty' part of the name depends on sub_800FE28 being a tier-table
+    lookup, which is still a hypothesis.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -78,6 +101,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

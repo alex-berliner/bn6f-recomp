@@ -1,9 +1,11 @@
 name: sub_8083F80
 address: '0x08083F80'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_tickRunnerSetupAndCallback_8083F80. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: chatbox_tickRunnerSetupAndCallback_8083F80. Drives a two-step chatbox runner:
+  on the first call (step byte at offset 1 is 0) it initializes the eStruct200a6a0 runner with the chatbox
+  dispatch table and clear handler and advances the step; on a later call, once the counter is 1 or less,
+  it runs the runner callback and resets the step to 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -49,6 +51,34 @@ evidence:
   reproduce: ./wf intervene --function sub_8083F80 --intervention return:0 --route story6 --frames 120
   result: 'return:0: palette@9986 x118, vram_bg@9986 x118, vram_obj@9986 x118, display_io@9986 x1314, sound_io@9987
     x160, screen@130 x60'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly loads the step byte from offset 1 of the state object and branches on it with
+    cmp #0 and bgt. A zero step leads to the Initialize_eStruct200a6a0 call with the dispatch table and
+    clear handler pointers, then the step is incremented and stored back. This matches the C.'
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F80' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: At loc_8083F9A the code compares the counter in r6 with 1 using cmp and bgt. When the counter
+    is 1 or less it calls run_eStruct200a6a0_Callback_8002484 and stores 0 back to the step byte, which
+    matches the C.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Initialize_eStruct200a6a0 is a confirmed callee that zeroes the eStruct and marks it active.
+    The dispatch table and clear handler are the chatbox routines the first step passes in.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: loc_8083E40 is listed as a caller in cutscene_runIntroStateMachine_8083DF0, but that link is
+    only a hypothesis in this context.
+  refs:
+  - cport/src/game/dat21.c
 open_questions:
 - What sub_8083F80 does; its entry would settle this label.
 sources:
@@ -63,3 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_80CCEAC
 address: '0x080CCEAC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_waitFramesThenNextAction_80CCEAC. Makes a battle object wait about one second,
-  then switches it to its next action.'
+status: probable
+summary: 'Proposed name: battleObject_waitFramesThenNextAction_80CCEAC. Battle object action step: the
+  first call starts a 60-frame wait (about one second), each later call counts it down, and when it runs
+  out the object switches to action 8 with its phase reset.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +29,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCEAC|battleObject_waitFramesThenNextAction_80CCEAC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On the setup call (CurPhase is 0), the code sets CurPhase to 4 and Timer to 0x3C, which is 60
+    frames, about one second at 60 fps. The C returns PHASE_WAITING in that case, matching the assembly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCEAC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On later calls the code decrements Timer. When the result goes negative, it sets CurAction to
+    8 and clears CurPhaseAndPhaseInitialized, so the object moves on to its next action. This is the wait-then-next-action
+    behaviour the name describes.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: loc_80CCEBE is only the countdown path inside this routine, not a separate function, so the
+    callee list adds nothing. object_runCollisionHandler (probable) dispatches to the current action's
+    routine, which fits this being a per-frame action step, but the caller alone does not confirm what
+    this routine is.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The name of action 8 and the specific attack or effect that uses this wait are not in the context.
@@ -38,3 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

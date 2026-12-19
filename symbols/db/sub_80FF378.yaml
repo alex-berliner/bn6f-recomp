@@ -1,9 +1,11 @@
 name: sub_80FF378
 address: '0x080FF378'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_queueEffectAndPickHitStep_80FF378. Queues the attack effect for the attacker''s
-  alliance, then picks the next hit step by checking whether the target is on the attacker''s own panel.'
+status: probable
+summary: 'Proposed name: aiAttack_queueEffectAndPickHitStep_80FF378. Queues the attack effect request
+  for the attacker''s alliance, then sets the attack''s hit element by checking whether the target shares
+  the attacker''s panel. On the same panel it sets the attack step index to 1 and the hit element to 0x14.
+  Otherwise it sets the hit element to 0x10.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -20,6 +22,28 @@ evidence:
   date: '2026-12-11'
   detail: It compares the target's panel bytes at offsets 0x12 and 0x13 with the object's PanelX and PanelY, then
     sets AttackStepIndex and HitElement to one of two values.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls sub_80E9EFA with the attack vars and effect parameter 0x183, then calls battle_queueEffectRequest
+    with the attacker's alliance (ldrb r0,[r5,#oBattleObject_Alliance]) and step argument 1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF378' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: After the calls, the target's panel bytes at +0x12 and +0x13 are compared with the attacker's
+    PanelX and PanelY. Matching panels set AttackStepIndex to 1 and HitElement to 0x14, and any mismatch
+    sets HitElement to 0x10.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller sub_80FF248 dispatches on the hit element, which fits this function choosing the
+    next hit step. The meaning of sub_80E9EFA (spawning a child object) is still only a hypothesis, but
+    this function's own behaviour does not depend on it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact effect id 0x183 and what sub_80E9EFA computes are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

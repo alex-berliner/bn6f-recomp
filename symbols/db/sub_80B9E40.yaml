@@ -1,10 +1,11 @@
 name: sub_80B9E40
 address: '0x080B9E40'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_flyForwardTick_80B9E40. Per-frame tick for a battle object in flight: on first
-  call it sets its launch velocity and timer, then each frame it moves the object, updates its panels and highlights
-  the path until the timer runs out and the object is destroyed.'
+status: probable
+summary: 'Proposed name: battleObject_flyForwardTick_80B9E40. Per-frame tick for a flying battle object:
+  on the first call it sets forward velocity, a timer and the start panel, then each frame it moves the
+  object, updates its panels and collision, and highlights panels on a periodic schedule until the timer
+  runs out, when it clears the collision region and sets the state to destroy.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -37,6 +38,36 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9E40|battleObject_flyForwardTick_80B9E40' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On the first call the assembly sets CurPhase to 4, CurAnim to 0x14 and Z16 to 0x10. It then
+    sets PanelX and PanelY from a table indexed by alliance, and calls object_getFrontDirection to scale
+    the X velocity by 0xC0000. The Y velocity is set to 0x73333, and a timer is computed with a division
+    (svc 6). PlaySoundEffect is called with 0x13C. This matches the setup branch.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9E40' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On later frames the assembly adds the velocities to X and Y, recomputes panels and collision,
+    and sets collision region 4 when PanelX changes. This is the movement and panel update the summary
+    describes.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Highlighting is gated on bit 2 of Timer2 (the lsr by 3 sets carry from that bit), so it runs
+    on a periodic schedule rather than every frame. The summary does not claim every frame, so the meaning
+    still holds.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When Timer runs out, the assembly calls object_clearCollisionRegion and sets CurState to CUR_STATE_DESTROY.
+    The object is marked for destruction, which matches the summary's 'destroyed'.
+  refs:
+  - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
 - Which attack uses this projectile and what sub_80B9C9C does are not shown in the context.
@@ -47,3 +78,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

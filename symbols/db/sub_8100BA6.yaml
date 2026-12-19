@@ -1,9 +1,10 @@
 name: sub_8100BA6
 address: '0x08100BA6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_waitAttackDurationStep_8100BA6. Runs one attack step that waits for the attack''s
-  configured duration, then sets the hit element.'
+status: probable
+summary: 'Proposed name: aiAttack_waitAttackDurationStep_8100BA6. One attack step that waits for the attack''s
+  configured duration. The first call sets AttackElement to 4 and loads StepTimer from AttackDuration.
+  Later calls count StepTimer down, and when it reaches zero or below they set HitElement to 0x18.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100BA6|aiAttack_waitAttackDurationStep_8100BA6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly sets AttackElement to 4 and copies the halfword AttackDuration into StepTimer on
+    the first call. This matches the C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100BA6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Later calls decrement StepTimer and, when the result is zero or below, store 0x18 to HitElement.
+    The C writes AI_ATTACK_STEP_HIT, and the macro value is not shown, so the match to 0x18 is assumed
+    rather than checked.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The probable caller aiAttack_runHitElementStepHandler_8100A2C dispatches on HitElement, which
+    fits a duration-wait step in the attack chain.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - It is unclear whether hit element 0x18 is a real strike or a follow-up step, and what the duration is used for.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

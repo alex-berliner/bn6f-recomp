@@ -1,9 +1,10 @@
 name: reqBBS_draw_813E1C8
 address: '0x0813E1C8'
 kind: function
-status: hypothesis
-summary: 'Exit step for the request board: writes the new request count, releases the player, clears the overlay
-  state and returns the game to the opening state.'
+status: probable
+summary: Per-frame exit step for the request board. It sets the LCD control to 0x1F40 and returns 0 while
+  the screen fade runs. Once the fade ends, it writes the new request count, releases the player, clears
+  the slot table and counters, returns the game to the opening state, and returns 1.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -17,6 +18,27 @@ evidence:
     calls owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 to give control back to the player, clears several bytes
     of the Unk200f3a0 and Unk2009740 structs, and calls resetGameStateToOpening_8005F84. Without the fade finished,
     it returns 0.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The asm stores 0x1F40 into the render info halfword, calls reqBBS_813E534, then calls IsScreenFadeActive.
+    A beq to loc_813E21C returns 0 while the fade is active, so the function waits.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E1C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The asm loads the byte at r5+5 (numNewRequests), follows the pointer at r5+0x28 to the +0x14
+    slot, and stores the count there.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The asm calls owPlayer_unlockPlayerAfterNonNPCDialogue_809E122, clears the slot bytes and the
+    three counter bytes (0, 4, 6), calls resetGameStateToOpening_8005F84, and returns 1. The existing
+    summary is correct, but it omits the fade wait.
+  refs:
+  - cport/src/game/reqBBS.c
 open_questions:
 - 'The name may be wrong: The name says draw, but the code does teardown. It stores the number of new requests into
   a text pointer, unlocks the player, resets several toolkit bytes and calls resetGameStateToOpening_8005F84. It
@@ -30,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

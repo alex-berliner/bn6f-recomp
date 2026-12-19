@@ -1,10 +1,10 @@
 name: sub_8127990
 address: '0x08127990'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pet_markSubmenuPendingOnReturn_8127990. Pet-submenu completion handler: preps the pet menu
-  to be redrawn on return, and if the caller''s pointer is non-NULL, flags sSubmenu.unk_0D = 1 to actually draw
-  it.'
+status: probable
+summary: 'Proposed name: pet_markSubmenuPendingOnReturn_8127990. Pet-submenu completion handler: calls
+  pet_prepareMenuOnReturn to ready the pet menu for return, and if that call reports nonzero in r4 and
+  the saved caller pointer is non-NULL, sets sSubmenu.unk_0D to 1 so the submenu gets drawn on return.'
 interface: void sub_8127990(u32 somePtr /* r0 */, u32 unused /* r10 */, u32 ret /* lr */); /* r2 preserved */
 details: 'Pushes r4/lr; saves r0 in r4. Calls pet_prepareMenuOnReturn_811F6C0 to ready
 
@@ -80,6 +80,29 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8127990 --intervention skip --route story8 --frames 120
   result: 'skip: display_io@7533 x1236, sound_io@7533 x206'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly saves r0 in r4, calls pet_prepareMenuOnReturn_811F6C0, then tests r4 with tst r4,
+    r4 and branches past the store when it is zero. The store writes 1 to byte sSubmenu+0xD, matching
+    the flag named in the proposal.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127990' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The C wrapper flag_submenu_after_pet_prepare does the same thing: it calls the prepare function
+    and sets ST8(A_sSubmenu + 0xD, 1) when prep.r4 is nonzero. The C tests the callee''s r4 result, while
+    the assembly tests the saved caller r0 value in r4. The summary''s description of the saved pointer
+    being non-NULL matches the assembly, so the C comment is slightly loose on which r4 is meant.'
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only callee is pet_prepareMenuOnReturn_811F6C0, which the neighbour context describes as
+    re-entering the PET menu and restoring the cursor, which fits the name's prepare-on-return part.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -93,6 +116,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - story8

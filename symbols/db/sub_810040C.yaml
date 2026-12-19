@@ -1,9 +1,9 @@
 name: sub_810040C
 address: '0x0810040C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_readDifficultyTierByteA_810040C. Looks up one byte from the difficulty tier table using
-  a fixed table pointer.'
+status: probable
+summary: 'Proposed name: ai_readDifficultyTierByteA_810040C. Looks up and returns one difficulty tier
+  byte for the given object, using the fixed table at dword_810041C through sub_800FE28.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810040C|ai_readDifficultyTierByteA_810040C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The whole routine loads the constant table pointer dword_810041C into r0, calls sub_800FE28,
+    and returns. The object in r5 is passed through as the index, and the result comes back in r0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810040C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table at dword_810041C holds 0x0A0A0A0A, which fits a four-byte tier table. The caller ai_bossInitTargetedAttack_81005A6
+    stores the difficulty tier, which matches.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Which game value the fixed table holds and what the caller does with the result.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

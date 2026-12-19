@@ -1,9 +1,10 @@
 name: sub_8084180
 address: '0x08084180'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_pickNonRepeatingRandomChoice_8084180. Picks a new random choice byte for a map object
-  state, avoiding the previous choice, and forces choice 1 when event flag 0x4DF is set'
+status: probable
+summary: 'Proposed name: ow_pickNonRepeatingRandomChoice_8084180. Picks a random choice byte (0 to 3)
+  at +5 of the given state, avoiding the previous choice from sub_80841B0 by stepping it forward with
+  wrap at 3, and sets it to 1 when event flag 0x4DF is set.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -45,6 +46,27 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_8084180 --intervention return:0 --route story6 --frames 120
   result: 'return:0: display_io@9986 x1068, sound_io@9986 x178'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly calls sub_80841B0 for the previous value, calls reqBBS_81409D0 with r0 = 4, and
+    if the new value equals the previous one it adds 1, or sets 0 when the value was 3. The result is
+    stored at [r5, #5].'
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084180' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: reqBBS_81409D0 is confirmed as a random number in 0 to n-1, so the 0 to 3 range and the wrap
+    at 3 match the stated meaning.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: After the store, TestEventFlagFromImmediate is called on 0x4DF. When the flag is set (Z clear),
+    the byte at +5 is overwritten with 1, which matches the flag rule.
+  refs:
+  - cport/src/game/dat21.c
 readable_c: cport/src/game/dat21.c
 open_questions:
 - The callee reqBBS_81409D0 is described as a random helper, so the BBS in the C names may be wrong. It is unclear
@@ -57,3 +79,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

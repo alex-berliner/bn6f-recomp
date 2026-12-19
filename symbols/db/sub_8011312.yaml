@@ -1,9 +1,10 @@
 name: sub_8011312
 address: '0x08011312'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnObj56Param105_8011312. Trampoline that tail-calls the battle "spawn obj 56
-  / store related object" helper with the constant argument 0x105.'
+status: probable
+summary: 'Proposed name: battle_spawnObj56Param105_8011312. Thunk that calls battle_spawnObj56StoreRelatedObject2
+  with r0 set to 0x105 and passes r1, r2, r3 and r5 through unchanged; it returns whatever the callee
+  leaves in the registers and flags. The meaning of 0x105 is still unknown.'
 interface: void sub_8011312(u32 r1, u32 r2, u32 r3, u32 r5) — pass-through call; all r0-r7 and NZCV results are
   whatever the callee (sub_8011344) leaves behind
 details: 'Pure thunk: pushes lr, loads the immediate 0x105 into r0, then tail-calls battle_spawnObj56StoreRelatedObject2
@@ -69,6 +70,20 @@ evidence:
     linked child object.
   refs:
   - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly pushes lr, loads 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, and
+    pops pc. It writes no other register, so r1, r2, r3 and r5 reach the callee untouched.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011312' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee's description says it spawns object type 0x56, so 0x105 in r0 is a parameter to that
+    spawn rather than the object type. This fits the thunk's name.
+  refs:
+  - cport/src/game/asm00_2.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2.c
@@ -82,6 +97,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_2.c
 coverage:
 - beastsp

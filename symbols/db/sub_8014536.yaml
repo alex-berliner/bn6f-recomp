@@ -1,9 +1,10 @@
 name: sub_8014536
 address: '0x08014536'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat byte 0x2C for a battle
-  object and runs the matching AI handler from a 25-entry jump table.'
+status: probable
+summary: 'Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat byte 0x2C (the
+  transformation stat) for the battle object''s side, then jumps to the matching AI handler from a 25-entry
+  jump table.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -38,6 +39,22 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
   reproduce: ./wf intervene --function sub_8014536 --intervention skip --route scn_battles1_virus --frames 120
   result: 'skip: display_io@11092 x552, sound_io@11092 x92'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly sets r1 to 0x2C and calls the confirmed stat getter, then scales the result by
+    4, loads the handler address from JumpTable8014550, and calls it with bx r0. This is a plain indexed
+    dispatch.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014536' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The jump table has 25 word entries, matching the stated count. Its entries include airshoe and
+    super armor setters, which fits a per-form AI dispatch. The Transformation label comes from a probable
+    symbol note, so it is supported but not confirmed.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The note on JumpTable8014550 says the index is Transformation, but this context does not confirm that stat byte
@@ -51,3 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

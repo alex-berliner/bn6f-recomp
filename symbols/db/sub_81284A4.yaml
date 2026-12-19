@@ -1,9 +1,9 @@
 name: sub_81284A4
 address: '0x081284A4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: gameState_resetModeSevenPhaseFour_81284A4. Writes the state pair (7, 4) into the two-byte
-  state/work buffer at byte_2000FE0, presumably switching some subsystem to mode 7 with sub-state 4.'
+status: probable
+summary: 'Proposed name: gameState_resetModeSevenPhaseFour_81284A4. Writes the byte pair 7 and 4 into
+  the work area at 0x2000FE0 and 0x2000FE1; the values'' meaning is not established by this context.'
 interface: void sub_81284A4(void)
 details: 'Loads the fixed pointer to byte_2000FE0 (an IWRAM work area) and stores two bytes:
 
@@ -82,6 +82,27 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-114623 (spare)
   reproduce: ./wf intervene --function sub_81284A4 --intervention skip --route menus2 --frames 120
   result: 'skip: display_io@784 x1188, sound_io@784 x198'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads byte_2000FE0 into r0, stores 7 at offset 0, then stores 4 at offset 1, and
+    returns with mov pc, lr. Nothing else is read or written.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81284A4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C version store_state_byte_pair does the same two stores and nothing more, so the code matches
+    the stated behaviour.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller shown is initNewGameData_8004DF0, a new-save reset routine. That fits a state
+    reset, but the context does not show what reads these bytes, so the specific mode 7 and sub-state
+    4 meaning is only a hypothesis.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -100,6 +121,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - battle

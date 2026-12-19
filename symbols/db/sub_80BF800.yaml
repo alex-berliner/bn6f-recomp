@@ -1,9 +1,10 @@
 name: sub_80BF800
 address: '0x080BF800'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchCurPhaseFrame_80BF800. Runs the per-frame phase handler of a battle
-  object, picked from a two-entry table by CurPhase, such as the alpha fade phase.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchCurPhaseFrame_80BF800. Runs the phase handler for the battle
+  object''s current phase. It picks the handler from a two-entry jump table by the CurPhase byte, then
+  calls it through a Thumb long call.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -34,6 +35,32 @@ evidence:
     and steps the sprite alpha.
   refs:
   - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads the CurPhase byte and uses it as an offset into the table at off_80BF814,
+    which is read with ldr r1, [r1, r0]. This selects the handler for the current phase.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF800' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table has two entries, battleObject_runAlphaFadePhase_80BF81C and battleObject_waitThirtyFramesThenAdvance_80BF866,
+    which matches the summary.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The call uses mov lr, pc followed by bx r1, and the function then returns. The handler's result
+    is passed back unchanged, as the C comment says.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The per-frame timing is not shown in this function. It comes from the caller battle_objectDispatchAction,
+    which is itself only probable.
+  refs:
+  - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The second handler sub_80BF866 is not described in the context, so the phase purpose is only known for the first
@@ -45,3 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

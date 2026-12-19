@@ -1,9 +1,10 @@
 name: sub_81421B2
 address: '0x081421B2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_beastOutTickCountdown_81421B2. Counts down a per-slot byte in the scenario
-  effect state and reports whether time is still left'
+status: probable
+summary: 'Proposed name: battleObject_beastOutTickCountdown_81421B2. Decrements the byte at eScenarioEffectState2000780
+  + slot + 0x10 if it is nonzero, returns the new value in r0 (0 when it was already zero), and sets the
+  Z flag from that value so the caller can branch on zero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   date: '2026-12-11'
   detail: It reads a byte at the scenario effect state plus the argument plus 0x10, subtracts 1, writes it back
     only when the result is not negative, and returns the flag as the zero test of the result.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly computes r2 = byte - 1 and only stores it when the byte was not zero (blt skips
+    the store when the subtraction went negative). It then sets r0 to the new value, or leaves r0 at 0
+    when the count was zero.
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81421B2' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The final tst r0, r0 sets the Z flag from the returned value, so the caller tests for zero by
+    flags. This matches the summary's claim that the function reports whether time is still left.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller, battleObject_beastOut_checkOrInit_80897A6, is a Beast-Out timer-driven state,
+    which fits the name's beastOut countdown idea. The C matches the assembly on r0 and r2.
+  refs:
+  - cport/src/game/asm37_1.c
 open_questions:
 - The meaning of the slot index passed in r0 and the exact unit the counter measures are not visible from this function
   alone.
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

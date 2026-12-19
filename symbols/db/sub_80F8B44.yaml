@@ -1,9 +1,10 @@
 name: sub_80F8B44
 address: '0x080F8B44'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementTick_80F8B44. Runs the per-frame attack handler that matches
-  the current hit element index from a jump table.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementTick_80F8B44. Runs the per-frame handler for the object''s
+  current hit element. It loads HitElement, uses it as a byte offset into a 7-entry handler table, passes
+  the element in r0 and the handler address in r1, and keeps r7.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8B44|aiAttack_dispatchHitElementTick_80F8B44'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads HitElement into r0 with ldrb and indexes off_80F8B58 with it. It then calls
+    the entry with mov lr, pc / bx r1, which matches the C dispatch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8B44' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C sets R0 to the element and R1 to the handler before the call, the same as the assembly
+    does.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: All seven table entries are per-frame attack tick or update functions (move to panel, delayed
+    tick, wind update, panel strike windup), which supports 'per-frame attack handler'.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C saves and restores R7 around the call, matching the push {r7,lr} and pop {r7,pc} in the
+    assembly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Four of the table handlers (sub_80F8BD8, sub_80F8C04, sub_80F8C22, sub_80F8C7A) are unnamed, so the full set of
   element behaviours is not known. This function shares a purpose with the existing ai_attackDispatchHitElementStep_81120E4
@@ -32,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

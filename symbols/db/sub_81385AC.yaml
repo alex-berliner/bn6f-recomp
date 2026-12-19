@@ -1,9 +1,10 @@
 name: sub_81385AC
 address: '0x081385AC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_scriptCmdSetStateByteField_81385AC. Script command that copies a one-byte operand
-  from the script stream into a state field of the current object, then advances the script pointer.'
+status: probable
+summary: 'Proposed name: battle_scriptCmdSetStateByteField_81385AC. Script command that copies the one-byte
+  argument at script+1 into state+0x09, sets state+0x18 to script+2 to advance the cursor past the two-byte
+  command, and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +20,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81385AC|battle_scriptCmdSetStateByteField_81385AC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The C and the assembly agree: ldrb from [r3,#1] is stored to [r5,#9], r3 is advanced by 2 and
+    stored to [r5,#0x18], and r0 is set to 0 before returning.'
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81385AC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller game_dispatchSequenceOpcodes_813842C reads the opcode at the script pointer stored
+    at +0x18, so the cursor written here is the one the dispatcher uses next.
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
 - What the field at offset 9 holds in the object struct, so the exact state it sets is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -29,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

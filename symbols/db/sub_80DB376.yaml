@@ -1,10 +1,10 @@
 name: sub_80DB376
 address: '0x080DB376'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched battle object:
-  removes its collision data, spawns a collision effect, runs the current launched-state handler, then updates its
-  sprite and collision.'
+status: probable
+summary: 'Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched battle
+  object: removes its collision data, spawns a collision effect, runs the handler for its current action
+  from a table, then updates its sprite and presents its collision data again.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +17,27 @@ evidence:
   date: '2026-12-11'
   detail: It calls object_removeCollisionData and object_spawnCollisionEffect, then jumps through a two-entry table
     (off_80DB3AC) to battle_bombUpdate or object_updateVanishAndDestroy. It ends with object_updateSprite and object_presentCollisionData.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls object_removeCollisionData and object_spawnCollisionEffect first, then loads
+    CurAction from the object and calls the handler it indexes in off_80DB3AC, then calls object_updateSprite
+    and object_presentCollisionData. The proposed meaning follows this order exactly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB376' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The handler table holds battle_bombUpdate (flight while the timer runs) and object_updateVanishAndDestroy
+    (removal). These match the per-frame action step described in the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller t3_0xae_80DB304 is a dispatcher for a battle object that has been launched away,
+    which fits the word 'launched' in the proposed name.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The unreachable code after the pop (object_clearCollisionRegion and the state 8 write) belongs to another routine
   in the listing, and its role here is unclear.
@@ -28,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

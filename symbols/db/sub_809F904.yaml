@@ -1,9 +1,9 @@
 name: sub_809F904
 address: '0x0809F904'
 kind: function
-status: hypothesis
-summary: 'Proposed name: npc_clearByte19Field_809F904. Clears a one-byte field at offset 0x19 of the current NPC
-  object and returns zero.'
+status: probable
+summary: 'Proposed name: npc_clearByte19Field_809F904. Clears the byte at offset 0x19 of the NPC object
+  in r5 and returns 0 with N and Z flags set.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +29,28 @@ evidence:
     -v '// symdb:'
   result: '18 lines in 6 files: bn6f/asm/npc.s, bn6f/maps/CentralArea/data.s, bn6f/maps/ExpoSite/data.s, bn6f/maps/JudgeTreeComp/data.s,
     and 2 more'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly is a single strb of zero to [r5,#0x19], then mov r0,#0. The C does the same store
+    through ST8 and sets N/Z from the zero result.
+  refs:
+  - cport/src/game/npc.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809F904' bn6f | grep -v '// symdb:'
+  result: '18 lines in 6 files: bn6f/asm/npc.s, bn6f/maps/CentralArea/data.s, bn6f/maps/ExpoSite/data.s,
+    bn6f/maps/JudgeTreeComp/data.s, and 2 more'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Several callers (sub_8073EFC, sub_80652B8, sub_806957C, sub_8069634, sub_806971C, sub_80652A0)
+    are described as clearing the NPC byte at 0x19 at the end of their work. That fits a flag byte being
+    reset, though the callers are mostly hypotheses.
+  refs:
+  - cport/src/game/npc.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callees list is empty, so the helper makes no further calls. The meaning of the byte itself
+    is not shown, which is why 'flag byte' is the most the context supports.
+  refs:
+  - cport/src/game/npc.c
 readable_c: cport/src/game/npc.c
 open_questions:
 - The meaning of the byte at +0x19 is not known, so the field name is only a placeholder for what gets reset.
@@ -39,3 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

@@ -1,8 +1,9 @@
 name: sub_8049D42
 address: '0x08049D42'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_readStateFlagByte_8049D42. one line in game terms'
+status: probable
+summary: 'Proposed name: chatbox_readStateFlagByte_8049D42. Reads the byte at offset 2 of word_2001800
+  (byte_2001802) into r0 and sets the N and Z flags from it, so a caller can branch on the value.'
 interface: u32 Next sub_8049D42(void); // r0 = state byte, returns to lr, sets NZ
 details: 'Reads the single byte at ''A_byte_2001802'' inside the per-battle state block at ''A_word_2001800''. The
   function exists solely to fetch that state field, returning it in r0 and preserving the NZ flag bits so a tst/bne
@@ -60,6 +61,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D42|chatbox_readStateFlagByte_8049D42' bn6f |
     grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads word_2001800, does ldrb r0 from offset 2, then tst r0, r0, then returns.
+    That is a plain read of the byte with the flags set from it.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D42' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C returns byte_2001802 and calls SET_FLAGS_NZ on it, which matches the assembly.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller scene_teardownAndSetNextState_804900C also reads this byte. So the block is shared
+    beyond the chatbox, and the chatbox label is a guess. The function's read-and-return behaviour is
+    still clear.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -73,6 +94,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - menus3

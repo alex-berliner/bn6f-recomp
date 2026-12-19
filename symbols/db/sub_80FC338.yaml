@@ -1,9 +1,11 @@
 name: sub_80FC338
 address: '0x080FC338'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chooseAndReservePanel_80FC338. Asks the object''s panel chooser for a target panel,
-  reserves it, and starts the move toward it, or ends the attack if no panel is chosen'
+status: probable
+summary: 'Proposed name: aiAttack_chooseAndReservePanel_80FC338. Checks whether the object can move. If
+  it can, asks the panel chooser for a target panel, reserves that panel, sets the object''s future panel,
+  sets its animation to 4, and arms the attack step timer and hit element. If no panel is chosen or the
+  object cannot move, clears HasMoved and ends the attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +23,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC338|aiAttack_chooseAndReservePanel_80FC338' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly branches to the failure path (loc_80FC378) when object_canMove returns zero, and
+    the C mirrors this with the !z test before choosing a panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC338' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On a nonzero panel result, the code stores FuturePanelX and FuturePanelY, calls object_reservePanel
+    with that panel, then calls object_setFlag1 with OBJECT_FLAGS_CANNOT_SLIDE. This matches reserving
+    and starting the move.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On failure, HasMoved is cleared and object_exitAttackState is called, which matches the ending
+    of the attack when no panel is chosen.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The alliance-indexed 8-byte table at byte_80FC388 supplies the two words passed to the chooser,
+    as the C comment says.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of the byte table at byte_80FC388, indexed by alliance, is not known, and the callback's identity
   is not shown.
@@ -32,3 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

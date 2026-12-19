@@ -1,9 +1,9 @@
 name: sub_8095B0C
 address: '0x08095B0C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_copyPaletteRow1_8095B0C. Code label at the start of a routine; no meaning recorded
-  yet.'
+status: probable
+summary: 'Proposed name: cutscene_copyPaletteRow1_8095B0C. Copies palette table row 1 into the work buffer
+  by calling palette_copyTableRow_80AA104 with index 1, then returns 0 so that the Z flag is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +33,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095B0C|cutscene_copyPaletteRow1_8095B0C' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The C calls call_palette_copyTableRow_80AA104_sub_8095B0C(1) and returns 0. The assembly matches:
+    mov r0,#1, bl palette_copyTableRow_80AA104, then mov r0,#0 and return.'
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095B0C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee palette_copyTableRow_80AA104 is confirmed to copy one 8-byte palette row, selected
+    by index 0 to 2, from a fixed ROM table into byte_20018B0. Index 1 therefore means row 1 is copied.
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller cutscenescript_8095A70 is a probable cutscene script. It fits the name's cutscene
+    prefix but does not prove it on its own.
+  refs:
+  - cport/src/game/dat27.c
 open_questions:
 - What sub_8095B0C does; its entry would settle this label.
 sources:
@@ -42,3 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

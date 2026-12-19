@@ -1,9 +1,10 @@
 name: sub_80E7A66
 address: '0x080E7A66'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_timedDestroyActionTick_80E7A66. Runs a short countdown on first entry, then
-  ends the battle object when the timer runs out.'
+status: probable
+summary: 'Proposed name: battleObject_timedDestroyActionTick_80E7A66. Ticks a short countdown on a battle
+  object. On the first call in phase 0 it switches to the wait phase with the wait animation and a 14-frame
+  timer. Each call decrements the timer, and when it runs out the object is set to CUR_STATE_DESTROY.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,6 +16,27 @@ evidence:
   date: '2026-12-11'
   detail: On phase 0 it sets phase 4, animation 3 and a timer of 14. Each later call decrements the timer, and when
     it is no longer positive it sets CUR_STATE_DESTROY.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly checks CurPhase for zero. When it is zero, it sets CurPhase to 4, CurAnim to 3
+    and Timer to 0xE. The C does the same with BATTLE_OBJECT_PHASE_WAIT, CUR_ANIM_ANIM_WAIT and the fourteen-frame
+    constant.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7A66' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The timer is decremented with sub and stored back with strh. The bgt branch returns while the
+    timer is positive, and otherwise it writes CUR_STATE_DESTROY. This matches the C.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: sub_80E79CE reaches this function through the action jump table, which is the caller that makes
+    it a per-tick action.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - Whether the animation 3 and phase 4 match a visible fade or a plain pause is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -25,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,11 @@
 name: sub_80FF8E4
 address: '0x080FF8E4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_dispatchJudgeManScriptStep_80FF8E4. Looks up the current AI script step from the object''s
-  AI state and calls it, which for script 0 is the JudgeMan step routine.'
+status: probable
+summary: 'Proposed name: ai_dispatchJudgeManScriptStep_80FF8E4. It reads the AI state from the battle
+  object''s AI data, takes the script id from it, looks up the script''s code address in the table at
+  off_80FF900 and calls that address. The only table entry shown is for script 0, the JudgeMan pick-next-attack
+  step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +18,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF8E4|ai_dispatchJudgeManScriptStep_80FF8E4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads AIDataPtr from r5, adds 0x80 to get the AI state in r6, and adds 0xA0 to
+    get r7. It then loads ScriptId from r6 and uses it as a byte offset into the table, which is the table
+    lookup the C shows.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF8E4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The routine calls the loaded address with mov lr, pc and bx r1, and the C wraps the same call
+    in GUEST_CALL_ADDR. This matches the dispatch described in the summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table at off_80FF900 holds one word, ai_judgeMan_pickNextAttack_80FF904+1. That is the JudgeMan
+    step the existing summary names for script 0, and the callee is listed as probable.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller ai_runAttackFromVars is confirmed and is listed as referring to this routine, so
+    the routine sits in the AI attack path.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Only one table entry is visible, so whether the table holds other boss steps and whether the name should be more
   generic is unknown.
@@ -27,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

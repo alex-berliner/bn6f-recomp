@@ -1,9 +1,11 @@
 name: sub_809A950
 address: '0x0809A950'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_setupSceneOnEventF5_809A950. If event flag F5 is set, resets the object state and
-  sets up the scene''s records, table entries and sprite group, returning 0 when done and 1 when the flag is clear.'
+status: probable
+summary: 'Proposed name: battle_setupSceneOnEventF5_809A950. If event flag F5 is set, it resets the object
+  state byte at +4 to 0, spawns the records from table byte_809A898, sets the three table entries from
+  the object''s values at +0x7c and +0x80, and places sprite ID range 3 at (-0x30, 0x58). It returns 0
+  when done and 1 when F5 is clear.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +31,39 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A950|battle_setupSceneOnEventF5_809A950' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The flag test is followed by beq to loc_809A982, which sets r0 to 1 and returns. So a clear
+    F5 returns 1, as the summary says.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A950' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: With F5 set, the code stores 0 to the byte at [r5,#4], passes byte_809A898 to battle_spawnEStructRecordsFromTable_80465A0,
+    and calls setFieldsInThreeTableEntries_811980C with the values from [r5,#0x7c] and [r5,#0x80] and
+    zeros for the rest.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The sprite call uses 0xffffffd0 (-0x30) for x, 0x58 for y and 0 for the last argument. It then
+    returns 0.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The same record spawn, table entry and sprite placement sequence appears in the setup path of
+    sub_809A138, which supports the scene-setup meaning.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The listed caller get_bugfragTraderCost is only a referrer, and its name suggests a cost function.
+    That makes the caller evidence weak, so the verdict rests on the code itself.
+  refs:
+  - cport/src/game/asm28_0.c
 readable_c: cport/src/game/asm28_0.c
 open_questions:
 - The exact scene it sets up is not identified, and the trader menu link is only a reference, not a confirmed call.
@@ -39,3 +74,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

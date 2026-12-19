@@ -1,9 +1,9 @@
 name: sub_80F40D8
 address: '0x080F40D8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementState_80F40D8. Runs the attack state handler chosen by the attack''s
-  current hit element index from a jump table.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementState_80F40D8. Runs the attack-state handler selected
+  by the HitElement byte, which is a byte offset into a seven-entry code address table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +20,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F40D8|aiAttack_dispatchHitElementState_80F40D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly has the same pattern as sub_80F3D24: it loads HitElement from [r7 + oAIAttackVars_HitElement],
+    indexes the table at off_80F40EC with it, and calls the entry through bx r1.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F40D8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table lists seven handlers, and each callee is a distinct attack-state step such as selecting
+    the state, dashing, moving, windup, and duration exit. This matches a state dispatcher.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The value is a byte offset in steps of 4, not a plain index. The C divides it by the entry size
+    to get the index. The summary's wording 'hit element index' is loose but the behaviour is correct.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of the table index values is not known beyond the handler names; the caller that invokes this per
   frame is not shown.
@@ -31,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

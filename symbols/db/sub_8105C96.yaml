@@ -1,9 +1,10 @@
 name: sub_8105C96
 address: '0x08105C96'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_attackRunHitElementHandler_8105C96. Runs the attack step handler that matches the current
-  hit element, using a jump table indexed by HitElement.'
+status: probable
+summary: 'Proposed name: ai_attackRunHitElementHandler_8105C96. Runs the per-tick attack handler that
+  matches the current HitElement. It reads a function address from a six-entry Thumb jump table indexed
+  by the element value, calls it, and keeps r7 unchanged across the call.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C96|ai_attackRunHitElementHandler_8105C96' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads HitElement as a byte, uses it as a byte offset into off_8105CA8 with ldr
+    r1, [r1,r0], then calls the handler with bx r1 after setting lr. The C does the same, dividing the
+    byte by 4 to get the entry index, which matches the word table.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C96' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table holds six Thumb handler addresses. The six handlers named in the callee list are the
+    ones this dispatch can reach, so the jump table dispatch reading is supported.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The routine pushes and pops r7 around the handler call, which matches the C helper that saves
+    and restores R7. This is a small detail of the dispatch, not a change in meaning.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact table index meaning for each HitElement value is not fully confirmed, and the listed referrer ai_dashAttackSpawnPanelEffect
   is only marked as a reference.
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

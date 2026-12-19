@@ -1,10 +1,10 @@
 name: sub_80FE05C
 address: '0x080FE05C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_lookupPackedTableEntryPair_80FE05C. Looks up two versioned 8-byte tables by row index
-  and packs their 16-bit halves into a single return value (low half from the stats table byte_80FE090, high half
-  from the constants table byte_80FE0B4).'
+status: probable
+summary: 'Proposed name: ai_lookupPackedTableEntryPair_80FE05C. Fetches one 8-byte versioned entry from
+  each of two tables at the given row index (byte_80FE090 and byte_80FE0B4), then returns the first result
+  in the low half and the second result''s low halfword in the high half.'
 interface: u32 sub_80FE05C(u32 index /* r0 */); /* returns packed u32 in r0; preserves r4, r6; clobbers r1, r2,
   lr, nzcv */
 details: 'Takes a row index in r0 and, twice, computes (index * 8 + tableBase) and calls battle_aiGetVersionedTableEntry_800FE12
@@ -69,6 +69,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE05C|ai_lookupPackedTableEntryPair_80FE05C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The index is multiplied by 8 (mov r2, #8 then mul) and added to the table base loaded from
+    off_80FE084 (byte_80FE090). The callee battle_aiGetVersionedTableEntry_800FE12 is called, and its
+    result is saved in r6.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE05C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The same index is scaled again and added to off_80FE0A8 (byte_80FE0B4). The second call''s
+    result is shifted left 16 (lsl r0, #0x10) and ORed with r6, which matches the packing described.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C names r5 as mode, but the assembly never sets r5 and the callee is described as reading
+    the battle object's AI version. The name mode is a guess and the parameter is only passed through.
+    The labels stats and constants for the tables are also guesses. The packing itself is confirmed by
+    the assembly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -82,6 +105,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battle

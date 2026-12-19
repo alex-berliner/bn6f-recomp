@@ -1,9 +1,10 @@
 name: sub_8035640
 address: '0x08035640'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_loadGfxAnimsIfEventFlagSet_8035640. Scans an id/event-flag table; if the current
-  target id matches an entry whose flag is set, loads a GFX+animations bundle.'
+status: probable
+summary: 'Proposed name: object_loadGfxAnimsIfEventFlagSet_8035640. Finds the table entry whose key matches
+  the u16 at offset 4 of the object''s info block (object + 0x3C). If that entry''s event flag is set,
+  it loads the GFX animations from off_8035688.'
 interface: void sub_8035640(u32* someStruct, ...); // r10 = ptr to a struct whose +0x3c points to a {u16 id, ...}
   blob; r2,r5,r7-r12 out; flags NZ/C/V clobbered
 details: 'Walks the table at byte_8035670 which is an array of {u16 id, u16 event_flag} pairs terminated
@@ -85,6 +86,33 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_8035640 --intervention skip --route story7 --frames 120
   result: 'skip: display_io@7704 x1140, sound_io@7704 x190'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly loads the info pointer from r10 + 0x3C and compares each table key (ldrh at [r4])
+    with ldrh [r7, #4]. The loop stops on a zero key, which matches the C.'
+  refs:
+  - cport/src/game/asm03_1_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8035640' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CyberAcademy/data.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On a match it calls TestEventFlag with the entry's second u16. It calls LoadGFXAnims with the
+    address of off_8035688 only when the flag result is nonzero (beq skips the load on zero). The C matches
+    this.
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only calls in the assembly are TestEventFlag and LoadGFXAnims, both confirmed. The neighbour
+    list also names navi_updateRealWorldMapFlag_80355EC, but no call to it appears in this code.
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The function has no callers in the context, so what the object is (a target or a character)
+    is not shown.
+  refs:
+  - cport/src/game/asm03_1_0.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_0.c
@@ -98,6 +126,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - fuzz

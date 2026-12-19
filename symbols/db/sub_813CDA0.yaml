@@ -1,9 +1,9 @@
 name: sub_813CDA0
 address: '0x0813CDA0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pet_setCurNaviStatFlagOn_813CDA0. Sets one stat byte at offset 0x26 to 1 in the NaviStats
-  record of the navi currently selected in the PET.'
+status: probable
+summary: 'Proposed name: pet_setCurNaviStatFlagOn_813CDA0. Sets byte 0x26 of the currently selected PET
+  navi''s NaviStats record to 1 by calling SetCurPETNaviStatsByte with r0 = 0, r1 = 0x26 and r2 = 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDA0|pet_setCurNaviStatFlagOn_813CDA0' bn6f |
     grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly loads r0 = 0, r1 = 0x26 and r2 = 1 and then calls SetCurPETNaviStatsByte. The
+    offset and value match the summary: byte 0x26 is set to 1.'
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDA0' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The confirmed callee summary says SetCurPETNaviStatsByte writes one byte into the NaviStats
+    record of the navi currently selected in the PET. This matches the 'currently selected' part of the
+    meaning.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C comment calls r0 = 0 the 'first navi stats entry'. The context does not confirm that meaning
+    for index 0, so only the byte offset and value are firmly shown. The function's meaning does not depend
+    on it.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The confirmed caller pet_processPETNaviStatSlots_813CBCC is the probable context for this flag-setting
+    step, but the context does not say which bug category uses it.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
 - What the byte at offset 0x26 means in the NaviStats record, and which bug category this flag belongs to.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

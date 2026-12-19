@@ -1,9 +1,11 @@
 name: sub_8105994
 address: '0x08105994'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_runWindupTimerThenHitStep_8105994. On the first frame, starts an attack animation
-  and sound with a 32 frame timer, then counts the timer down and sets the hit element when it runs out.'
+status: probable
+summary: 'Proposed name: aiAttack_runWindupTimerThenHitStep_8105994. Attack step: on the first call it
+  marks the attack active (AttackElement 4), sets the attack animation 0x17, plays sound 0x1C3 and arms
+  a 32-frame step timer. On later calls it counts the timer down and, when it runs out, sets HitElement
+  to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -17,6 +19,26 @@ evidence:
   detail: When AttackElement is zero it sets it to 4, sets the current animation to 0x17, plays a sound effect,
     and loads StepTimer with 0x20. On later calls it decrements StepTimer and sets HitElement to 4 once the timer
     is no longer positive.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly sets AttackElement to 4, writes CurAnim 0x17, calls PlaySoundEffect with 0xC4 +
+    0xFF (0x1C3), and stores 0x20 to StepTimer on the first call. The C matches this exactly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105994' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On later calls the assembly decrements StepTimer, returns while the result is greater than zero,
+    and otherwise stores 4 to HitElement (strh). The C does the same with a signed compare.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller aiAttack_runHitElementHandler_8105970 selects this routine by HitElement, which fits
+    a per-element attack step. PlaySoundEffect is confirmed and is the only named callee.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of animation 0x17 and of the sound effect ID is not established here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

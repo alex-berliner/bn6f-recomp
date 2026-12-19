@@ -1,9 +1,11 @@
 name: sub_80F4F88
 address: '0x080F4F88'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_waitDurationThenArmHitTick_80F4F88. Runs one frame of an attack that counts down
-  its duration timer, then sets the hit element when the timer finishes.'
+status: probable
+summary: 'Proposed name: aiAttack_waitDurationThenArmHitTick_80F4F88. Runs one frame of a timed attack
+  step. On the first frame it marks the attack as started and loads the timer from the attack duration.
+  On later frames it counts the timer down and, when it expires, stores 0x1C into HitElement and clears
+  AttackElement.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +19,28 @@ evidence:
   detail: On first entry it sets AttackElement to 4 and loads StepTimer from AttackDuration. Later frames decrement
     StepTimer, and once it is no longer positive it stores hit element 0x1c. It does not move the object or touch
     panels.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly sets AttackElement to 4 and copies AttackDuration into StepTimer when AttackElement
+    is zero. This is the first-frame branch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4F88' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Otherwise it decrements StepTimer and, when the result is not greater than zero, stores 0x1C
+    halfword into HitElement. The C also clears AttackElement explicitly, which matches the summary's
+    statement that the halfword store clears it. The assembly alone does not show that the halfword write
+    overlaps AttackElement, so that part rests on the C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller aiAttack_dispatchStepByHitElement_80F4D1E dispatches on HitElement, so setting HitElement
+    to 0x1C at expiry fits a hand-off to the next step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Whether the 0x1c hit element is an active hitbox or a different state is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

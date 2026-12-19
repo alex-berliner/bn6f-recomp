@@ -1,9 +1,10 @@
 name: sub_80FFA8C
 address: '0x080FFA8C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_judgeMan_lookupTierTableB_80FFA8C. Trivial wrapper that calls sub_800FE28 with a pointer
-  to a 4-byte constant table {30,28,26,20} and forwards the caller''s r5, returning its r0.'
+status: probable
+summary: 'Proposed name: ai_judgeMan_lookupTierTableB_80FFA8C. Passes the caller''s r5 index and the address
+  of the 4-byte table byte_80FFA9C (values 0x1E, 0x1C, 0x1A, 0x14) to sub_800FE28 and returns that call''s
+  r0.'
 interface: 'u32 sub_80FFA8C(u32 r5 /* forwarded */); // in: r5, lr; out: r0; clobbers r1, r2, lr, flags'
 details: 'Pushes lr, loads the address of byte_80FFA9C into r0, calls sub_800FE28, and returns with pop {pc}. The
   only data is a 4-entry byte table at 0x080FFA9C holding 0x1E, 0x1C, 0x1A, 0x14 (30, 28, 26, 20). The caller''s
@@ -62,6 +63,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA8C|ai_judgeMan_lookupTierTableB_80FFA8C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly pushes lr, loads the address of byte_80FFA9C into r0, calls sub_800FE28 with r5
+    unchanged, and pops pc. There is no other logic, so the function is a thin wrapper of sub_800FE28
+    with a fixed table, as the proposed meaning says.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA8C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C wrapper returns the table byte from call_sub_800FE28, which is the r0 result. This matches
+    the assembly, which leaves r0 as the callee's return value. The name 'lookupTierTableB' fits the table
+    and the wrapper pattern.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -75,6 +92,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

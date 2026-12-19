@@ -1,9 +1,10 @@
 name: sub_80FA4FE
 address: '0x080FA4FE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE. Waits a short wind up time, then spawns
-  a random panel pattern of attacks and plays a sound effect.'
+status: probable
+summary: 'Proposed name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE. After a short wind-up timer, spawns
+  a random panel pattern of attacks, plays sound 0x14C, starts the charge collision region, and advances
+  the attack step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +21,35 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA4FE|aiAttack_windUpThenSpawnRandomPattern_80FA4FE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'On the first call the C sets AttackElement, calls object_setCounterTime(18, attacker) to open
+    the counter window, clears AiAttackParam and loads a wait timer. The assembly matches this with mov
+    r0, #0x12 and mov r0, #0x1e (30 frames).'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA4FE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Later calls count the StepTimer down and return while it is above zero. When it reaches zero,
+    the C calls ai_spawnRandomPatternAttacks and stores the returned panel coordinates. This matches the
+    'wind up then spawn' part of the meaning.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly builds 0x14C with mov r0, #0x4d and add r0, #0xff before calling PlaySoundEffect.
+    The C passes the same value, so the sound effect is played when the pattern spawns.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: sub_80FAB2C is called right after the sound and the attack spawns. Its callee description says
+    it spawns the collision region that marks the charge area, which fits the 'spawn' part of the meaning.
+    The step is then set to 0x0C (AI_ATTACK_STEP_INTRO).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The purpose of the HP value copied into PanelParamFlags2 and of sub_80FAB2C is not clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -30,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

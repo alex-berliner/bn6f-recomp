@@ -1,9 +1,10 @@
 name: sub_8093074
 address: '0x08093074'
 kind: function
-status: hypothesis
-summary: 'Proposed name: groundmanMinigame_startMotionToTileAhead_8093074. Code label at the start of a routine;
-  no meaning recorded yet.'
+status: probable
+summary: 'Proposed name: groundmanMinigame_startMotionToTileAhead_8093074. Records the tile one step ahead
+  of the player in the destination pointer and starts a 10-step motion from the player''s current map
+  position to that tile''s map position.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +35,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093074|groundmanMinigame_startMotionToTileAhead_8093074'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly gets the player's grid index, converts it to map coordinates and saves them with
+    push {r0,r1}.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093074' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: It gets the facing direction, calls grid_stepPackedTileCoordsInDirection with step count 1,
+    and stores the result with str r0, [r7]. This is the destination tile.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: It converts the destination tile to map coordinates, pops the saved player position into r2
+    and r3, sets r4 to 0xa (10 steps), and calls sub_809323A. The target is in r0 and r1 and the start
+    is in r2 and r3.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C comment says it records the tile ahead and starts moving toward its center, which matches
+    the conversion step that centers the coordinates.
+  refs:
+  - cport/src/game/dat26.c
 open_questions:
 - What sub_8093074 does; its entry would settle this label.
 sources:
@@ -43,3 +71,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

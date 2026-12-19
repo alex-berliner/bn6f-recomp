@@ -1,9 +1,9 @@
 name: sub_804C844
 address: '0x0804C844'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_initBackgroundCountdown_804C844. Sets a single field (offset 0x14) of the struct
-  in r5 to 0x10, likely assigning a state, timer, or counter on a game object.'
+status: probable
+summary: 'Proposed name: battle_initBackgroundCountdown_804C844. Stores 0x10 into the field at offset
+  0x14 of the object in r5 and returns r5 unchanged. What the field means is not shown by this routine.'
 interface: 'u32 obj_setField14To16_804C844(u32 obj /* r5 */); // in: r5 (object/struct pointer), lr (return); out:
   r5 unchanged; clobbers r0, NZ flags'
 details: 'The routine is two instructions: store the constant 0x10 to [r5+0x14] and return, preserving r4-r7 and
@@ -66,6 +66,21 @@ evidence:
     not named by the context, so the meaning is inferred from the caller.
   refs:
   - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The C writes 0x10 to obj plus 0x14 and returns obj. The assembly does mov r0, #0x10 then str
+    r0, [r5, #0x14], with nothing else in the routine.'
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C844' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller battle_setupBackgroundGfx is confirmed and calls this routine. Its description says
+    it initialises the battlefield tiles and SFX timer, which is the only support for reading the field
+    as a countdown or timer. The routine itself does not show that.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -79,6 +94,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - beastsp

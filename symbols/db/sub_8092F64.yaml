@@ -1,9 +1,9 @@
 name: sub_8092F64
 address: '0x08092F64'
 kind: function
-status: hypothesis
-summary: 'Proposed name: e_resetAndEnterState0C_8092F64. Code label at the start of a routine; no meaning recorded
-  yet.'
+status: probable
+summary: 'Proposed name: e_resetAndEnterState0C_8092F64. Resets the state fields, then writes state number
+  0x0C into the state block at r5 and returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +33,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64|e_resetAndEnterState0C_8092F64' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls e_resetStateFields first, then battle_initAIChipQueueSlots_8093212, then
+    stores 0x0C with strb to [r5], then sets r0 to 1 before returning.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C wrapper reset_and_enter_state_0c does the same steps in order and returns 1, with r5 preserved
+    by the outer routine via push and pop of r4-r7.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: e_resetStateFields is described as initializing the state struct fields before state 0xC is
+    entered, which fits the reset step.
+  refs:
+  - cport/src/game/dat26.c
 open_questions:
 - What sub_8092F64 does; its entry would settle this label.
 sources:
@@ -42,3 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

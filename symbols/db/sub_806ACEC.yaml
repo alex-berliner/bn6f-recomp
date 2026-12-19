@@ -1,9 +1,9 @@
 name: sub_806ACEC
 address: '0x0806ACEC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pavilionComp_mapRoutineNoop_806ACEC. Does nothing; fills a per-map slot in the pavilion
-  map routine table.'
+status: probable
+summary: 'Proposed name: pavilionComp_mapRoutineNoop_806ACEC. Does nothing: it saves lr and returns straight
+  to the caller, changing no game state, and serves as a no-op map routine slot.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -27,6 +27,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806ACEC|pavilionComp_mapRoutineNoop_806ACEC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/PavilionComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly is only push {lr} followed by pop {pc}, so the function has no effect beyond returning.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806ACEC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/PavilionComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C stub body is empty and the wrapper only calls the stub and returns, which matches the
+    assembly.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller PavilionComp_UnkFunction_806acc0 selects one routine from a five-entry table by map
+    number. This function being a no-op fits a table slot for a map that needs no special routine, but
+    the table itself is not shown here.
+  refs:
+  - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
 open_questions:
 - Which pavilion map number uses this slot, and whether a later build or hack was meant to fill it.
@@ -37,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

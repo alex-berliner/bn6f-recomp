@@ -1,9 +1,10 @@
 name: sub_80E6FCC
 address: '0x080E6FCC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnTimedChild_80E6FCC. On first run spawns a child object and starts a 120
-  frame timer, then after the timer runs out it switches the object to action 0x0C.'
+status: probable
+summary: 'Proposed name: battleObject_spawnTimedChild_80E6FCC. On the first tick of a phase it starts
+  a 120-frame timer and spawns a child at the object''s panel. Each tick counts the timer down, and when
+  it runs out it sets the action to 0xC and clears the phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6FCC|battleObject_spawnTimedChild_80E6FCC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When PhaseInitialized is 0, the assembly stores 0x78 (120) to Timer, calls battleObject_spawnChildAtPanel_80B8BA0
+    with panel X, panel Y, element and the damage sum, then sets PhaseInitialized to 4.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6FCC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Every tick the assembly decrements Timer. When the result goes negative (the timer was already
+    0), it stores 0xC to CurAction and clears CurPhaseAndPhaseInitialized. So the timer expires on the
+    121st tick, not the 120th.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: sub_80E6FA8 calls this function as the third entry of its table, which is action 8. The dispatcher
+    and the spawn callee are both marked probable or hypothesis, so this rests on the assembly.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - What sub_80B8BA0 spawns, and what action 0x0C does, are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

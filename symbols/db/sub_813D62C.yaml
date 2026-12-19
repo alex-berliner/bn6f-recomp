@@ -1,9 +1,9 @@
 name: sub_813D62C
 address: '0x0813D62C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_setLinkStatusByte_813D62C. Stores an 8-bit value passed in r0 into byte 0x200BC55 (offset
-  5 of the IWRAM struct at 0x200BC50) and returns the struct''s base address in r1.'
+status: probable
+summary: 'Proposed name: rfu_setLinkStatusByte_813D62C. Stores the low byte of r0 at 0x200BC55 (IWRAM
+  struct at 0x200BC50, offset 5) and leaves the struct base 0x200BC50 in r1 on return.'
 interface: 'u32 setByte200BC55(u8 value); /* in: r0 = value to store, lr = return address; out: r1 = struct base
   0x200BC50 */'
 details: Trivial one-byte setter. It pushes lr, loads the fixed address eS200BC50 (=0x200BC50 in IWRAM), stores
@@ -60,6 +60,22 @@ evidence:
     in r1. It does nothing else.
   refs:
   - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads r1 with eS200BC50, does strb r0 to [r1,#0x5], and pops pc. r1 is not restored,
+    so it still holds the base address on return. The readable C comment saying r1 is left unused is wrong
+    on this point.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D62C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: rfu_tryInitLink writes 0 through this function after a failed link init, which fits a link status
+    byte being reset. sub_813DADC stores a link status code, which supports the link status role. Both
+    neighbours are inferred, so the role is only probable.
+  refs:
+  - cport/src/game/asm37_0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -78,6 +94,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm37_0.c
 coverage:
 - battle

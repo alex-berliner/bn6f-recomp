@@ -1,9 +1,10 @@
 name: sub_80D2A14
 address: '0x080D2A14'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_lookupPhaseTiming_80D2A14. Looks up a timing value for the current phase and
-  parameter, packs it with a second constant into one 32-bit word, and returns it.'
+status: probable
+summary: 'Proposed name: battleObject_lookupPhaseTiming_80D2A14. Looks up a u16 timing value from a table
+  indexed by current phase plus Param1, looks up a u16 per-variant constant indexed by Param1, and returns
+  them packed into one word (timing in the low half, constant in the high half).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A14|battleObject_lookupPhaseTiming_80D2A14' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads CurPhase and Param1, scales each by 2 for halfword indexing, reads a halfword
+    from byte_80D2A34 at (phase + variant), reads a halfword from byte_80D2A50 at variant, shifts the
+    second value left by 16, and ORs them together. This is the packed pair the summary describes.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A14' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: byte_80D2A50 holds four halfwords that are all 0x0A, so the high half is a constant per variant.
+    byte_80D2A34 holds a set of values such as 0x3C, 0x64, 0xA0, 0xC8 and 0x1E that look like frame counts,
+    which fits the timing reading.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C indexes byte_80D2A34 with a plain byte index, but the assembly scales the index
+    by 2 for halfwords. This does not change the meaning, but the C indexing is wrong and should be fixed.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - It is not confirmed which half of the packed word is the timing and which is the second value. The meaning of
   Param1 is not stated.
@@ -28,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

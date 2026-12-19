@@ -1,9 +1,11 @@
 name: sub_80EF004
 address: '0x080EF004'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_slideToOpposingPanelTick_80EF004. Runs one step of an attack that reserves the
-  current panel, plays an effect, then slides the object onto the nearest opposing-side panel in its row.'
+status: probable
+summary: 'Proposed name: aiAttack_slideToOpposingPanelTick_80EF004. Runs one step of a panel attack. It
+  reserves the object''s own panel, sets an animation and a 30-frame timer, and at timer 27 spawns an
+  effect. When the timer runs out, it moves the object onto an opposing-side panel in its row, using a
+  closest-panel search as fallback, and sets the hit element to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +23,35 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF004|aiAttack_slideToOpposingPanelTick_80EF004'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On the first step, the code checks object_isFlagMask1040Clear, sets AttackElement to 1, sets
+    StepTimer to 0x1E, calls object_setAnimation with 0x16, and calls object_reservePanel with the object's
+    PanelX and PanelY. This matches the reserve step in the summary.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF004' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When StepTimer equals 0x1B, it spawns an effect through spawn_t1_0x0_EffectObject and adjusts
+    the new object's Y16 and Z16. This is the effect the summary mentions.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When the timer reaches zero, CheckIfOpposingAllianceInObjectRow is called. If it finds nothing,
+    the code uses GetAllianceDependentPanelParamArgs and object_getClosestPanelMatchingRowFiltered to
+    choose a panel. The result is then written to PanelX and PanelY and passed to object_setCoordinatesFromPanels,
+    which is the slide.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C is only a thin adapter around panel_attack_step, so the claims above come from
+    the assembly, not the C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact attack name and which chip or enemy move uses it are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -31,3 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

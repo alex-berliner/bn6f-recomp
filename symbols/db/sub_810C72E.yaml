@@ -1,9 +1,10 @@
 name: sub_810C72E
 address: '0x0810C72E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchScriptInitHandler_810C72E. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchScriptInitHandler_810C72E. Starts the attack script for a battle
+  object. It reads the object''s AI state script id and calls the matching init handler from the table
+  at off_810C748.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +35,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C72E|aiAttack_dispatchScriptInitHandler_810C72E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads AIDataPtr from the object in r5, takes the AI state at offset 0x80 of that
+    data, reads its ScriptId byte, and calls the handler at table entry ScriptId. The C does the same
+    through run_attack_script_init and call_attack_init_handler.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C72E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table off_810C748 holds three init routines, including object_initSniperAttack, which points
+    to attack initialisation. The table is indexed by the raw script id byte, as the assembly does with
+    ldr r1, [r1,r0]. The C matches this with LD32(table + script_id).
+  refs:
+  - cport/src/game/dat31.c
 open_questions:
 - What sub_810C72E does; its entry would settle this label.
 sources:
@@ -47,3 +64,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5bfeaa19
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

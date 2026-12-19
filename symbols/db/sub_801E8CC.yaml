@@ -1,9 +1,10 @@
 name: sub_801E8CC
 address: '0x0801E8CC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Calls a helper with r4 = 0, then if the caller''s
-  value was 0x50 and a flag byte in the r5 struct is set, subtracts 0x10 from a counter byte in that struct.'
+status: probable
+summary: 'Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Renders one chip list entry with
+  r4 set to 0, then if the entry code is 0x50 and the byte at +0xC of the object is nonzero, subtracts
+  0x10 from the byte at +2.'
 interface: 'void condDecrementByte2By10h(u32 value /*r0*/, State* state /*r5*/); value must already be in r0 and
   the struct pointer in r5 by the caller (Thumb ABI: r5 is callee-saved, so this is an internal helper relying on
   r5 being live). Returns r0 and flags encoding which branch was taken.'
@@ -76,6 +77,27 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_801E8CC --intervention return:0 --route menus3 --frames 120
   result: 'return:0: display_io@5862 x12, sound_io@5862 x2, screen@40 x59 HUNG'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly saves r4 with push {r4,lr}, sets r4 to 0, saves r0 on the stack, calls chip_renderListEntry,
+    then restores r0 and pops r4. The C wrapper and the R4 restore in the C match this.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E8CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: After the call, the assembly compares r0 with 0x50 and returns if it differs. It then loads
+    the byte at r5+0xC, returns if zero, and otherwise does ldrb and strb on r5+2 with a subtraction of
+    0x10. The C does the same with LD8, ST8 and the 0x10 subtraction.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee is chip_renderListEntry, which builds the display line for one chip entry, so the
+    render-then-conditional-decrement shape fits the name.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -94,6 +116,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - chips

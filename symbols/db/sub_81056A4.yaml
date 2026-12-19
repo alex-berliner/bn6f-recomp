@@ -1,9 +1,10 @@
 name: sub_81056A4
 address: '0x081056A4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_readFalzarAttackTierParams3_81056A4. Reads three tier values for a Falzar attack from
-  the difficulty table and returns them in r0 to r2.'
+status: probable
+summary: 'Proposed name: ai_readFalzarAttackTierParams3_81056A4. Reads three tier values for a Falzar
+  attack from the table at byte_81056D0, using the tier index in r5 and entries 4 bytes apart, and returns
+  them in r0, r1 and r2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81056A4|ai_readFalzarAttackTierParams3_81056A4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly makes three calls to sub_800FE28 at the table base and at offsets 4 and 8, and
+    stores the results in r0, r1 and r2 in order. This matches the Table3Values struct and the lookup_three_table_entries
+    comment.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81056A4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller aiAttack_startPanelScanAttack_81057C0 stores the difficulty tier and uses this function
+    as its source of tier values. The tier meaning depends on sub_800FE28, which is still a hypothesis.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - What sub_81057C0 does with the three returned values, and what the table entries represent, is not known from
   this context.
@@ -27,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

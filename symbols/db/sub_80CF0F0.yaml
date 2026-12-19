@@ -1,10 +1,11 @@
 name: sub_80CF0F0
 address: '0x080CF0F0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_initEnemyObjectFromTable_80CF0F0. Sets up a new enemy object from its data table:
-  loads its sprite and animation, places it on its panel, sets HP and timer, creates its collision data, and moves
-  it to the update state.'
+status: probable
+summary: 'Proposed name: battle_initEnemyObjectFromTable_80CF0F0. Initializes a new enemy object from
+  its 8-byte entry in table byte_80CF0C0 (indexed by Param1): loads its sprite, shadow and animation,
+  flip and panel position, sets HP, MaxHP and timer from the entry, creates and sets up its collision
+  data, and moves it to the update state (CUR_STATE_UPDATE).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,35 @@ evidence:
   date: '2026-12-11'
   detail: The function loads a sprite and animation from a table indexed by Param1, sets position, Z, timer and
     HP from table fields, creates and sets up collision data, then stores CUR_STATE_UPDATE as the next state.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C is only a wrapper that calls init_enemy_object(R5, R8, R9, R11, R12) and returns.
+    It does not show the logic, so the verdict rests on the assembly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF0F0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads the entry at byte_80CF0C0 + Param1 times 8, then calls sprite_load with the
+    entry's first two bytes, sprite_hasShadow, sets the animation from entry byte 3, and calls sprite_loadAnimationData,
+    object_getFlip with sprite_setFlip, and object_setCoordinatesFromPanels. This covers the sprite and
+    the panel placement.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: HP and MaxHP are read from entry offset 4, and Timer is read from entry offset 6. Timer2 and
+    ExtraVars+4 are set to 1. The Z height is set to 0xA00000 and ZVelocity to 0x80000.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: object_createCollisionData is called first. If it fails, object_freeMemory runs and the function
+    returns. On success it calls object_setupCollisionData with 0x13, 0x14 and 3, then object_clearCollisionRegion
+    and object_presentCollisionData, and sets CurState to the update state before calling battle_updateEnemyObjectFrame.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact enemy type that uses this table is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

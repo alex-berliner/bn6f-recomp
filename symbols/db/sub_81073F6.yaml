@@ -1,9 +1,10 @@
 name: sub_81073F6
 address: '0x081073F6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_attackDispatchStepByHitElement_81073F6. Looks up the attack step handler for the current
-  hit element in a jump table and calls it'
+status: probable
+summary: 'Proposed name: ai_attackDispatchStepByHitElement_81073F6. Attack handler dispatcher: it reads
+  the attack''s HitElement byte, uses it to pick a handler from the 12-entry Thumb jump table at off_8107408,
+  calls that handler with the element in r0, and returns the handler''s r0 with r7 and lr restored.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81073F6|ai_attackDispatchStepByHitElement_81073F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly loads HitElement with ldrb r0, [r7, #oAIAttackVars_HitElement], then reads the
+    handler address with ldr r1, [r1, r0] from the table at off_8107408, and calls it with bx r1.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81073F6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table holds 12 Thumb code addresses. The named entries are attack handlers such as pick-target-panel,
+    teleport, charge-front, sustained update, delayed strike, and step-to-target-panel, which fits a per-element
+    handler dispatch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller sub_81067D0 is a sliding attack spawner that refers to this dispatcher, which is
+    consistent with it being the common step dispatch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C divides HitElement by 4 to index the table, while the assembly uses HitElement directly
+    as a byte offset. These agree for aligned values, which is how the table is used, so the meaning holds.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The caller sub_81067D0 is unnamed, and several table entries (sub_8107518, sub_81075E8, sub_8107610, sub_8107624)
   are still unnamed, so the full set of steps is not known.
@@ -27,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

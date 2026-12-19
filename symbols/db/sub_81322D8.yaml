@@ -1,9 +1,10 @@
 name: sub_81322D8
 address: '0x081322D8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: menu_lookupSubIndexTableByte_81322D8. Looks up a byte from a 4-entry constant table indexed
-  by the caller''s +0x12 sub-index.'
+status: probable
+summary: 'Proposed name: menu_lookupSubIndexTableByte_81322D8. Reads the byte at +0x12 of the object in
+  r5, uses it as an index into the 4-entry constant byte table byte_81322E4 (0x28, 0x2C, 0x30, 0x00),
+  and returns the selected entry in r0 and the table address in r1.'
 interface: void getUnknownField0x12_81322D8(const void* r5 /*= object*/) -> (u8 r0 tableByte, const u8* r1 tableBase)
 details: 'Takes an object pointer in r5, reads an unsigned byte from offset 0x12 of that object
 
@@ -80,6 +81,32 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_81322D8 --intervention skip --route menus3 --frames 120
   result: 'skip: display_io@10018 x1068, sound_io@10018 x178'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly is ldrb r0,[r5,#0x12], then loads the table base into r1 and does ldrb r0,[r1,r0].
+    The table is four bytes: 0x28, 0x2C, 0x30, 0x00. The r0 result is the selected entry and r1 still
+    holds the table address, so both outputs match the meaning.'
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322D8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The function makes no memory writes and has no callees, so the lookup is the whole behaviour.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C names the +0x12 byte PanelX. That name is a guess from the summary and is not
+    confirmed, so the meaning should describe it only as the object's +0x12 sub-index byte.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller, menu_dispatchStateHandler, is a probable menu state dispatcher, which is consistent
+    with a small menu-side table lookup. The caller does not prove the purpose of the table.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -93,6 +120,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3

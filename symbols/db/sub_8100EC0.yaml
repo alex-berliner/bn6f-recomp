@@ -1,9 +1,11 @@
 name: sub_8100EC0
 address: '0x08100EC0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_windupCountdownTick_8100EC0. First attack phase: on entry sets the element and
-  animation and starts a timer, then on later frames counts the timer down and signals the hit.'
+status: probable
+summary: 'Proposed name: aiAttack_windupCountdownTick_8100EC0. Windup attack step: on the first call it
+  sets the element to 4, sets the animation to 5, calls object_setCounterTime with 0x12, and starts StepTimer
+  at 0x13. On later calls it counts the timer down and, when it reaches 0 or below, sets the animation
+  to 6 and writes hit element 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +19,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100EC0|aiAttack_windupCountdownTick_8100EC0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The first-call branch sets AttackElement to 4, CurAnim to 5, calls object_setCounterTime with
+    r0 = 0x12 and r5 = the battle object, and sets StepTimer to 0x13. This matches the assembly argument
+    setup.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100EC0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Later calls decrement StepTimer. When the result is 0 or below, CurAnim is set to 6 and HitElement
+    is written as a halfword with value 4, which the C writes as HitElement = 4 and AttackElement = 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller aiAttack_dispatchHitElementPhase_8100E9C is a phase dispatcher that reads HitElement,
+    which fits this function being one phase of that dispatch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of animations 5 and 6 and of the timer values is not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

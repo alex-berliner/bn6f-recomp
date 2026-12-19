@@ -1,9 +1,10 @@
 name: sub_810C448
 address: '0x0810C448'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementHandler_810C448. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_810C448. Dispatches to the hit element handler
+  chosen by the attack''s HitElement byte. It calls the handler with r0 = element and r7 = attack vars,
+  then returns to the caller.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +34,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C448|aiAttack_dispatchHitElementHandler_810C448'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads the table pointer from off_810C458, reads HitElement with ldrb from r7, loads
+    the handler with ldr r1, [r1,r0] using the raw byte as offset, calls it with mov lr, pc; bx r1, and
+    returns with pop {pc}.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C448' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The handler table off_810C45C holds four routines (sub_810C46C, aiAttack_spawnEffectAndHitObject_810C4B4,
+    sub_810C4EE, sub_810C508), which fits a per-element dispatch.
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The readable C divides the index by the element size, but the assembly indexes by the raw byte.
+    The assembly is the reference, and the meaning is unaffected.
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: off_810C6F0, the per-AI-index state table, refers to this routine's table, so it sits in the
+    AI attack flow. The routine has no direct callees; the handler is reached only through the pointer.
+  refs:
+  - cport/src/game/dat31.c
 open_questions:
 - What sub_810C448 does; its entry would settle this label.
 sources:
@@ -46,3 +74,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d361a24f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

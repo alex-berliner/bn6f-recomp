@@ -1,9 +1,10 @@
 name: sub_8097580
 address: '0x08097580'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_resetGameStateForScene_8097580. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: cutscene_resetGameStateForScene_8097580. Resets the game state for a new scene
+  by calling clear_gameStateForNewScene with the six scene arguments forwarded, then returns 0 with the
+  flags set from that result.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +34,26 @@ evidence:
     around the scene reset.
   refs:
   - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly is a bl to clear_gameStateForNewScene followed by mov r0, #0 and a return, so
+    the routine only calls the reset and returns zero.'
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8097580' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C passes R4, R6, R7, R9, R11 and R12 through to the clear routine and returns 0, matching
+    the forwarding described in the comment.
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee summary describes a full reset of game state when moving into a new scene or area,
+    which fits the name. The caller is a cutscene script, which explains the cutscene_ prefix.
+  refs:
+  - cport/src/game/dat27.c
 open_questions:
 - What sub_8097580 does; its entry would settle this label.
 sources:
@@ -42,3 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

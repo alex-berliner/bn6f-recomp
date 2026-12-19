@@ -1,10 +1,11 @@
 name: sub_80FC094
 address: '0x080FC094'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chooseAndReserveFuturePanel_80FC094. Picks a destination panel for the attacking
-  object, reserves it as its future panel, and starts the slide step, or ends the attack if no panel is found or
-  the object cannot act.'
+status: probable
+summary: 'Proposed name: aiAttack_chooseAndReserveFuturePanel_80FC094. Picks a future panel with the attack''s
+  panel-choose callback and reserves it. If a panel is found, it sets the object''s animation, step timer
+  and next attack step. If the object cannot move or no panel is found, it clears HasMoved and exits the
+  attack state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -21,6 +22,39 @@ evidence:
   date: '2026-12-15'
   detail: On failure it clears HasMoved and calls object_exitAttackState, which matches the other AI attack steps
     that end the attack when no valid choice exists.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls object_canMove first and branches to loc_80FC0CE (clear HasMoved, call object_exitAttackState)
+    when it returns 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC094' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls the panel callback from AIAttackVars, passing the alliance's 8-byte table
+    entry. A zero result in r0 branches to the exit path.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On success it stores FuturePanelX and FuturePanelY, calls object_reservePanel, and sets the
+    CANNOT_SLIDE flag through object_setFlag1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: It then sets CurAnim to 4, StepTimer to 3 and HitElement to 4, which select the next step. The
+    'slide' wording is only loosely supported by the CANNOT_SLIDE flag and the step value, not by a named
+    callee.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C helper choose_panel_sub_80FC094 returns false when the callback gives X == 0, which matches
+    the branch in the assembly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of the callback's alliance-indexed table arguments is not known, and the step timer value of
   3 is not explained.
@@ -32,3 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

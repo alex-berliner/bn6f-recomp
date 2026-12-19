@@ -1,9 +1,10 @@
 name: sub_80F4FFE
 address: '0x080F4FFE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Runs the AI attack step handler that matches
-  the attack''s current hit element stage, looked up in a six-entry table.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Dispatches to one of six AI attack
+  step handlers, chosen by the HitElement byte in the attack variables (used as a byte offset into a table
+  of code addresses in steps of 4).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4FFE|aiAttack_dispatchStepByHitElement_80F4FFE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads HitElement with ldrb from the attack variables in r7, then loads the handler
+    address with ldr r1, [r1, r0] from the table at off_80F5010, and calls it with bx r1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4FFE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table off_80F5010 holds six Thumb code addresses (ai_panelStep, ai_attackAdvancePanelStep,
+    ai_dashAttack, sub_80F5168, ai_woodAttackStep, ai_attackWaitTimer), so the byte offset selects one
+    step handler per hit-element stage.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller, ai_spawnEffectOnFrontPanel_80F4778, refers to it, and the listed callees are
+    the six handlers, which matches a step dispatcher.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of sub_80F4778 and the table index values are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

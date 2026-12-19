@@ -1,9 +1,10 @@
 name: sub_80F5DD2
 address: '0x080F5DD2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchElementStep_80F5DD2. Calls the state step handler that matches the current
-  attack element index from a jump table.'
+status: probable
+summary: 'Proposed name: aiAttack_dispatchElementStep_80F5DD2. Runs the current step of an AI attack.
+  It loads the handler at the HitElement byte offset (0 to 0x30) from a 13-entry table, calls it with
+  the offset in R0, and leaves the flags as the handler leaves them. R7 is preserved.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -16,6 +17,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5DD2|aiAttack_dispatchElementStep_80F5DD2' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly reads HitElement with ldrb, loads off_80F5DE4[HitElement] with ldr r1, [r1,r0],
+    and calls it through mov lr, pc and bx r1. The C matches this exactly, including the unscaled byte
+    offset.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5DD2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The 13 table entries cover wind-up, panel move, timer, wood element, line attack and null tick
+    steps. This fits the attack state machine as a whole rather than one element.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The step_offset is passed in R0 and the handler address in R1, as the C wrapper states, so the
+    handler receives its own offset.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller shown is ai_spawnIllusionOfSelf. Its step table is the generic AI attack dispatch,
+    not illusion-only.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The caller ai_spawnIllusionOfSelf is a spawn routine, so it is unclear whether this dispatch runs every frame
   or only at spawn time.
@@ -27,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

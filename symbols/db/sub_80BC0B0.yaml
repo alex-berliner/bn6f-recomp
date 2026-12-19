@@ -1,9 +1,10 @@
 name: sub_80BC0B0
 address: '0x080BC0B0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_lingerThenDestroyObject_80BC0B0. Plays a 4 frame animation, then disables
-  the object''s collision and switches it to the destroy state when the timer runs out.'
+status: probable
+summary: 'Proposed name: battleObject_lingerThenDestroyObject_80BC0B0. Plays a 4 frame animation on the
+  first frame. On later frames it counts the timer down, and when it goes below zero it clears the collision
+  enable byte and sets the object''s state to destroy.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +29,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC0B0|battleObject_lingerThenDestroyObject_80BC0B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The first-frame branch stores 4 to CurPhase, 4 to CurAnim and 4 to TimerAndTimer2, which matches
+    the 4 frame linger in the C.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC0B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The later branch decrements Timer, and if the result is negative (bge not taken) it stores 0
+    to the collision Enabled byte through CollisionDataPtr and writes CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
+    This matches the C.
+  refs:
+  - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact game-side role of the 4 frame animation and whether it is a defeat or vanish effect is not shown in
@@ -39,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

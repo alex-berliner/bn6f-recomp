@@ -1,9 +1,10 @@
 name: sub_80FB062
 address: '0x080FB062'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_loadDamageFromVersionedTable_80FB062. Loads an AI attack''s damage value from
-  two versioned parameter table entries and stores it in the attack variables.'
+status: probable
+summary: 'Proposed name: aiAttack_loadDamageFromVersionedTable_80FB062. Computes an AI attack''s damage
+  word from two versioned table entries (low half from one table, high half from the other) and stores
+  it in the attack vars of the battle object''s AI data, returning the attack vars address.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB062|aiAttack_loadDamageFromVersionedTable_80FB062'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The C and the assembly both scale the attack index by 8, add two different table base addresses,
+    and call battle_aiGetVersionedTableEntry_800FE12 once for each. The results are combined with lowHalf
+    | (highHalf << 16), which matches the lsl #0x10 and orr in the assembly.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB062' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads AIDataPtr from the battle object, adds 0xA0 for the attack vars block, and
+    stores the packed word at oAIAttackVars_Damage. The C does the same and returns the attack vars address
+    in R3, which matches the register use in the assembly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callers are the two enemy panel attack initialisers and battle_aiAttackInit, which fits
+    a setup routine that fills in an attack's damage before the attack runs. The callee is a confirmed
+    table reader, so the table lookup part is supported.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of the two lookup tables and the index passed in r0 is not visible, so it is unclear whether
   the two halves are damage and a second damage-related value.
@@ -28,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

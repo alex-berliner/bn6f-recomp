@@ -1,9 +1,10 @@
 name: sub_8028938
 address: '0x08028938'
 kind: function
-status: hypothesis
-summary: 'Proposed name: customMenu_getPairCoordParams_8028938. Returns two fixed constants and the address of a
-  byte table of coordinate pairs used by the custom menu.'
+status: probable
+summary: 'Proposed name: customMenu_getPairCoordParams_8028938. Returns the constants 0x38 in r0 and 0x80
+  in r1, plus the address of a byte table (byte_8028948) in r6. The table holds coordinate pairs used
+  by the custom menu.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +29,26 @@ evidence:
     (byte_8028948) placed right after the function. It has no callees and no side effects.
   refs:
   - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads 0x38 into r0, 0x80 into r1, and the literal pointer to byte_8028948 into
+    r6, then returns. The C returns the same three values.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028938' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The data after the function is 32 bytes arranged as byte pairs, consistent with the (row, column)
+    pair coordinates that the caller packs into FIFO records.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller battle_custMenuDispatchSelection_8028820 is described as a custom-menu chip-select
+    dispatcher that uses pair coordinates, which matches the custom-menu purpose in the name.
+  refs:
+  - cport/src/game/asm03_0.c
 readable_c: cport/src/game/asm03_0.c
 open_questions:
 - The meaning of the constants 0x38 and 0x80 and the exact layout of the byte table are not shown in the context.
@@ -38,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,11 @@
 name: sub_80E7CA8
 address: '0x080E7CA8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnPanelLinkedChild_80E7CA8. Spawns a type 4 child battle object and copies
-  its panel position, element, parent pointer, alliance flags, damage disabler and chip ID from the caller''s values.'
+status: probable
+summary: 'Proposed name: battleObject_spawnPanelLinkedChild_80E7CA8. Spawns type-4 object 0x65 as a child
+  of the object in r5, sets its PanelX, PanelY and Element from the arguments, links it to the parent,
+  copies the parent''s alliance and direction flip, and sets its damage disabler from r6 and its chip
+  ID from r7.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +18,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7CA8|battleObject_spawnPanelLinkedChild_80E7CA8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly pushes r0 to r2 and r5, calls object_spawnType4 with 0x65, then pops them back
+    as r1 to r3 and r5. The stores then write the panel X, panel Y and element bytes, which matches the
+    C.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7CA8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On success it writes RelatedObject1Ptr from r5 and copies the halfword AllianceAndDirectionFlip
+    from the parent (r5). The alliance comes from the parent object, which is the object passed in, so
+    the summary's caller values wording is loosely correct.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: It stores r6 into DamageAndStaminaDamageCounterDisabler and r7 into ChipID, matching the summary's
+    damage and chip ID part.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - Which battle object type 0x65 is, and what sub_802CCAE does with the spawned child.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -26,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

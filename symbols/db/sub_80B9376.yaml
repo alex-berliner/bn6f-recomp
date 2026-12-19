@@ -1,9 +1,10 @@
 name: sub_80B9376
 address: '0x080B9376'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_waitThirtyFramesThenAdvance_80B9376. Shows animation 0 and waits 30 frames,
-  then moves the object to action 8.'
+status: probable
+summary: 'Proposed name: battleObject_waitThirtyFramesThenAdvance_80B9376. Shows animation 0 and sets
+  a 30-frame timer on the first frame, then counts it down and moves the object to action 8 when it reaches
+  zero.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +29,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9376|battleObject_waitThirtyFramesThenAdvance_80B9376'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: On the first frame (CurPhase 0) the assembly sets CurPhase to 4, CurAnim to 0 and TimerAndTimer2
+    to 0x1E (30). This matches the setup branch in the C.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9376' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Later frames decrement Timer and return while it is positive. When it is not positive, CurAction
+    is set to 8 and CurPhaseAndPhaseInitialized is cleared, which matches the summary.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller shown is the action dispatcher battleObject_runCurrentActionHandler_80B931A,
+    which fits a per-action handler that is selected by CurAction.
+  refs:
+  - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of action 8 and of animation 0 is not given in the context, so the 30-frame wait may be a pause for
@@ -39,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,9 @@
 name: sub_8098024
 address: '0x08098024'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_setCurrentPetNaviFlag_8098024. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: cutscene_setCurrentPetNaviFlag_8098024. Gets the currently selected PET navi
+  and, if it is not 0, sets the event flag at 0x3b8 plus (navi minus 1). Returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +34,27 @@ evidence:
     with base 0x3b8 plus navi minus 1, matching the C comment about per-navi flags.
   refs:
   - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls GetCurPETNavi, then compares r0 with 0 and branches to the return of 0 when
+    it is zero.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098024' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When the navi is nonzero, the code subtracts 1, adds the constant 0x3b8 and calls SetEventFlag,
+    which matches the flag formula in the C.
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The comment that navi 0 is MegaMan is not shown by the code itself, so the meaning here only
+    states the zero test. The callee GetCurPETNavi is confirmed and SetEventFlag is described as setting
+    one story flag, which supports the event flag reading.
+  refs:
+  - cport/src/game/dat27.c
 open_questions:
 - What sub_8098024 does; its entry would settle this label.
 sources:
@@ -43,3 +64,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

@@ -1,10 +1,10 @@
 name: sub_80FFA54
 address: '0x080FFA54'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_judgeManTierValueWithFlagBonus_80FFA54. Computes a palette-like index/base value for
-  an object by looking it up in a small table (0x12,0x18,0x1E,0x24), then adds 0x3C when the object carries flag
-  bits 0xA000.'
+status: probable
+summary: 'Proposed name: ai_judgeManTierValueWithFlagBonus_80FFA54. Looks up a base value for the object
+  in the 4-entry table at dword_80FFA74 via sub_800FE28, then adds 0x3C when the object''s flags have
+  bit 13 or bit 15 (mask 0xA000) set.'
 interface: u32 sub_80FFA54(u32 r5_object); // -> r0 = base value (+0x3C if flags & 0xA000)
 details: 'Entry point loads the pointer to dword_80FFA74 (a table of four byte-like entries 0x12, 0x18, 0x1E, 0x24,
   i.e. 18/24/30/36 in steps of 6) and calls sub_800FE28 with the table pointer in r0 and the object (passed in r5
@@ -65,6 +65,29 @@ evidence:
     and adds 0x3C when the 0xA000 bits are set.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads the table pointer into r0, calls sub_800FE28, and keeps the result in r4.
+    It then calls object_getFlag on the same object, tests the result against 0xA000 with tst, and adds
+    0x3C to r4 only if the branch is not taken. This matches the proposed meaning exactly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA54' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table at dword_80FFA74 is the word 0x12181E24, which is four bytes 18, 24, 30, 36. The name
+    'TierValue' depends on sub_800FE28 being a tier lookup, which is still only a hypothesis. The code
+    itself shows the lookup and the bonus, not what the table means.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only caller in context is ai_judgeMan_pickNextAttack_80FF904, and it passes the object in
+    r5. The function returns the adjusted value in r0 and restores r5 unchanged in the C version, which
+    matches the assembly.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -78,6 +101,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

@@ -1,9 +1,9 @@
 name: sub_803C3E0
 address: '0x0803C3E0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_readResultFlagByte_803C3E0. Reads the flag byte at word_2006770+2 (byte_2006772)
-  and returns it in r0 with Z/N flags reflecting its value.'
+status: probable
+summary: 'Proposed name: submenu_readResultFlagByte_803C3E0. Reads the byte at 0x2006772 (word 0x2006770
+  plus 2), returns it in r0, and sets N and Z from its value.'
 interface: 'bool testByte_2006772(void) // in: lr only; out: r0 = byte value, Z set if zero, N set if bit7 set'
 details: Loads the pointer word_2006770 (IWRAM at 0x2006770), reads the byte at offset 2 (absolute 0x2006772), and
   returns it, setting NZ flags from the value via tst. This is a plain global-flag/state test with no side effects
@@ -59,6 +59,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E0|submenu_readResultFlagByte_803C3E0' bn6f
     | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads the pointer word_2006770, reads the byte at offset 2 with ldrb, sets flags
+    with tst, and returns. The C returns that byte and sets NZ from it, which matches the stated meaning.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E0' bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: submenu_showNetworkResultText and submenu_showScriptAndSetPhase2C both test byte_2006772 to
+    choose between two text scripts (0x1A or 0x18, and 0x1B or 0x19). That supports the byte being a result
+    flag, though this is inferred from the callers.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -77,6 +92,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle

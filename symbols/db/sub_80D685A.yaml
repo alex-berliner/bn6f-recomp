@@ -1,9 +1,10 @@
 name: sub_80D685A
 address: '0x080D685A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchCurActionHandler_80D685A. Calls the handler for the object''s current
-  action from a small jump table indexed by its current action byte.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchCurActionHandler_80D685A. Calls the handler for the battle
+  object''s current action. It reads the action byte, loads the matching code address from a two-entry
+  table, and calls it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D685A|battleObject_dispatchCurActionHandler_80D685A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly loads CurAction from the object in r5, uses it as a byte offset into off_80D686C,
+    and calls the code address with bx r1 after setting lr, which is a dispatch through a jump table.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D685A' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The table has two entries, battle_objectWaitTimerThenAct4 at offset 0 and object_fallIntoHoleDestroy
+    at offset 4. The C divides the offset by 4 to get the same entry, so the C and assembly agree.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller t3_0x8a_80D67EC runs this as one of its per-frame state routines, which fits a dispatcher
+    for the current action.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of action indices 0 and 1 is not given beyond the two target names.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

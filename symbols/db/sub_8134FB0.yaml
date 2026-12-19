@@ -1,9 +1,9 @@
 name: sub_8134FB0
 address: '0x08134FB0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: clearMemberFlags_8134FB0. Clears the bitmask tied to a given member id from an object''s
-  status word at +0x4C, then triggers a re-update if the result no longer has both 0x60 bits set.'
+status: probable
+summary: 'Proposed name: clearMemberFlags_8134FB0. Clears the mask paired with a given member id from
+  the status word at obj+0x4C. Then, if the status word no longer has both 0x60 bits set, it calls battleObject_resetSlotFieldsAndFlags_8134FE0.'
 interface: void clearMemberFlags_8134FB0(u32 memberId /* r0 */, void *obj /* r5 */);
 details: 'Walks a two-entry dispatch table at off_8135018 (slot offsets into the
 
@@ -100,6 +100,39 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8134FB0 --intervention skip --route menus3 --frames 120
   result: 'skip: display_io@2314 x1272, sound_io@2314 x212'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The loop runs over two slots. When the stored word at obj plus the slot offset equals the key,
+    the matching mask from byte_8135030 is cleared from +0x4C using bic, which matches the C status and
+    ~key form.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134FB0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: After the loop, the assembly compares status and 0x60 with 0x60 and returns early on equality.
+    Otherwise it calls the reset routine, which matches the summary's condition.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C comment notes that the mask replaces the key for the next slot. This happens only on a
+    match, and the assembly reloads r0 only in that branch, so the C is faithful.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The callee battleObject_resetSlotFieldsAndFlags_8134FE0 is only probable and its name suggests
+    a reset rather than a refresh. The summary's wording of the re-update is vague but not contradicted.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Both callers are folder routines (folder_moveChipEntry is confirmed), which fits a member-id
+    clear used during chip moves between folder slots.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c
@@ -113,6 +146,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm36.c
 coverage:
 - battles1

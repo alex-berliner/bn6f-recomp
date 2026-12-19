@@ -1,9 +1,9 @@
 name: sub_8047CB0
 address: '0x08047CB0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: shop_alwaysZeroStub_8047CB0. Two-instruction stub that always yields "no"/zero, with callers
-  branching on the flags it leaves.'
+status: probable
+summary: 'Proposed name: shop_alwaysZeroStub_8047CB0. Stub that always returns 0 in r0 to its caller,
+  with no other effect.'
 interface: int stub_alwaysFalse(void) // r0 = 0 out; Z set, N clear out
 details: Pushes lr, sets r0 to 0, then pops pc to return. It touches no memory or game state; its only effect is
   the zero result in r0 and the NZ flags produced by `mov r0,
@@ -57,6 +57,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CB0|shop_alwaysZeroStub_8047CB0' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly is push {lr}, mov r0, #0, pop {pc}. It only sets r0 to 0 and returns, and touches
+    no memory or game state.'
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CB0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C wrapper sets the result to 0 and returns, which matches the assembly.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Its only known caller is shop_buildFilteredList_8047B88. That caller's code is not in the context,
+    so the claim that callers branch on the flags is unverified.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -75,6 +94,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles1

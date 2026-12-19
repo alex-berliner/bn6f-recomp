@@ -1,9 +1,11 @@
 name: sub_8106E0C
 address: '0x08106E0C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_tryReserveFuturePanelStep_8106E0C. Asks the attack''s panel callback for a destination
-  panel, reserves it and starts the move, or ends the attack if no panel is available.'
+status: probable
+summary: 'Proposed name: aiAttack_tryReserveFuturePanelStep_8106E0C. AI attack step for a panel-choosing
+  enemy: if it can move, it asks the panel chooser callback for a target panel, reserves that panel as
+  its future panel, sets the cannot-slide flag, and starts the move (animation 4, step timer 3, hit element
+  4). If it cannot move or no panel is returned, it clears HasMoved and ends the attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +19,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106E0C|aiAttack_tryReserveFuturePanelStep_8106E0C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly calls object_canMove first. If the result is zero, it jumps to loc_8106E48, which
+    clears HasMoved and calls object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106E0C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: When the move is allowed, it reads the panel chooser callback and target pointer from the attack
+    vars, calls the callback, and tests r0. A zero result also ends the attack, matching the 'no panel
+    available' part of the meaning.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: A nonzero result is stored as FuturePanelX and FuturePanelY, then object_reservePanel and object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE)
+    run. CurAnim is set to 4, StepTimer to 3, and HitElement to 4.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The neighbour ai_attackDispatchByHitElement3 is a probable caller that dispatches attack handlers
+    by hit element, which fits this function being one of those handlers.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of the alliance-indexed table at byte_8106E58 and the specific animation and element codes 4 and 3
   are not stated in the context.
@@ -28,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

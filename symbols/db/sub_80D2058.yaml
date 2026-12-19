@@ -1,9 +1,11 @@
 name: sub_80D2058
 address: '0x080D2058'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteAndCollision_80D2058. Initializes a battle object''s sprite, shadow,
-  animation, palette, flip, collision and HP from its Param1 index.'
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80D2058. Initializes a battle object from
+  its Param1 index: position, sprite, shadow, animation, palette, flip, collision, and HP and MaxHP from
+  a table. It also sets an extra var and the update state, and frees the object if collision data cannot
+  be created.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +19,33 @@ evidence:
   detail: The function sets panel coordinates, loads and configures the sprite and shadow, creates and sets up collision
     data, and writes HP and MaxHP from a per-Param1 table. If collision creation fails it frees the object's memory
     instead.
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The sequence calls object_setCoordinatesFromPanels, sprite_load, sprite_hasShadow, sprite_setAnimation,
+    sprite_loadAnimationData, sprite_setPalette, sprite_setFlip with object_getFlip, and object_createCollisionData.
+    This covers the sprite, shadow, animation, palette, flip and collision parts of the meaning.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2058' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: Param1 indexes byte_80D202C (halfword, shifted by 1) to set both oBattleObject_HP and oBattleObject_MaxHP.
+    This is the HP part of the meaning.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The function also writes ExtraVars+4 from a second table indexed by Param1 shifted by 2, and
+    sets CurState to CUR_STATE_UPDATE. The existing summary omits these, but they do not contradict it.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: If object_createCollisionData returns zero, the code branches to object_freeMemory. This failure
+    path is not in the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The specific monster or object this sets up is not identified in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -27,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

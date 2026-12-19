@@ -1,9 +1,10 @@
 name: sub_8089F70
 address: '0x08089F70'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_spinPlayerAroundCenterStep_8089F70. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: cutscene_spinPlayerAroundCenterStep_8089F70. One frame of the overworld player
+  spiralling around a center point while rising: places the player on the circle, steps the spin angle
+  and turns the player to match.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +35,28 @@ evidence:
     tables around center r7, adds 0x8000 to Z, and sets the player coordinates and facing.
   refs:
   - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The C and assembly read the player's Z, subtract 4 from the angle byte at spin+1, and compute
+    x and y from the sine and cosine tables scaled by the radius at spin+0x18, then add the center point
+    at r7.
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089F70' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The Z passed to owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 is the original Z plus 0x8000,
+    which is the rise of half a pixel per frame.
+  refs:
+  - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The facing direction is derived from the updated angle and sent to both the animation select
+    and SetOWPlayerFacingDirection, so the player turns with the spin. The caller cutscene_stepPlayerSpinUntilTarget_8089F40
+    is a spin cutscene step, which fits this per-frame role.
+  refs:
+  - cport/src/game/dat23.c
 open_questions:
 - What sub_8089F70 does; its entry would settle this label.
 sources:
@@ -47,3 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

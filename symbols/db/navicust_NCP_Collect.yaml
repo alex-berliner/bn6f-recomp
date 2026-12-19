@@ -1,9 +1,9 @@
 name: navicust_NCP_Collect
 address: '0x0813C998'
 kind: function
-status: hypothesis
-summary: Turns on bit 2 (value 2) in the flag byte at offset 0x26 of the current PET navi's stats, leaving the other
-  bits as they were.
+status: probable
+summary: Sets bit 0x02 in the navi stats flag byte at offset 0x26 of the currently selected PET navi,
+  keeping the other bits.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -15,6 +15,21 @@ evidence:
     handlers. It is run as a program effect, not as a one-time action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Collect' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The assembly reads the byte at offset 0x26 with GetCurPETNaviStatsByte, then does orr with 2
+    and writes the result back with SetCurPETNaviStatsByte at the same offset. This is a read-modify-write
+    that sets only bit 2.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Collect' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'Both callees are confirmed, and the C matches the assembly: it ORs the bit 0x02 with the value
+    it read.'
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
 - What the bit at 0x26 controls in the game is not shown here. The name Collect is taken as given. The game effect
   of the flag is not known from this code.
@@ -25,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

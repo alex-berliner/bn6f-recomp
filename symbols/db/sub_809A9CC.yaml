@@ -1,9 +1,11 @@
 name: sub_809A9CC
 address: '0x0809A9CC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_slideSpriteGroupStep_809A9CC. Per-frame step that slides a sprite group toward its
-  end position, updates entities and sprites, and returns whether chatbox flag 0x80 is set.'
+status: probable
+summary: 'Proposed name: battle_slideSpriteGroupStep_809A9CC. One frame of a sliding sprite group. The
+  byte at state+4 drops by 0x10 per frame, clamped at 0. The group''s x position is that value minus 0x30
+  at y 0x58. It updates battle entities and sprites, then returns 1 if chatbox flag 0x80 is set and 0
+  otherwise.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -34,6 +36,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A9CC|battle_slideSpriteGroupStep_809A9CC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The byte at [r5,#4] is reduced by 0x10 and stored back. If the result is negative it is set
+    to 0, so the slide stops at 0.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A9CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The sprite call adds 0xffffffd0 (-0x30) to the slide value, passes 0x58 for y and 0 for the
+    last argument. The x position therefore ends at -0x30, as the summary says.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The routine then calls entity_runAllUpdateHandlers_80465BC and battle_updateEStructSprites_80465F8,
+    which matches the note that battle entities and sprites keep updating.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: chatbox_mask_eFlags2009F38 is called with 0x80. The bne branch to the return-1 path means the
+    result is 1 only when the bit is set, so the return value matches the summary.
+  refs:
+  - cport/src/game/asm28_0.c
 readable_c: cport/src/game/asm28_0.c
 open_questions:
 - The meaning of the chatbox flag 0x80 for the caller is unknown, and the caller only refers to this function.
@@ -44,3 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

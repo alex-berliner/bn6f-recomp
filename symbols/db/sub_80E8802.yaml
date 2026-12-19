@@ -1,10 +1,11 @@
 name: sub_80E8802
 address: '0x080E8802'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_syncRelatedSpriteAltStep_80E8802. Per-frame sync step, same as its sibling,
-  that copies the linked related object''s sprite state onto this object, but it destroys this object when the related
-  object''s action no longer matches Param2.'
+status: probable
+summary: 'Proposed name: battleObject_syncRelatedSpriteAltStep_80E8802. Per-frame sync step with the same
+  copy logic as its sibling sub_80E86F6. It copies the related object''s sprite and position state onto
+  this object, and sends this object to its destroy state when the battle is over or when the related
+  object''s CurAction differs from Param2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +19,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8802|battleObject_syncRelatedSpriteAltStep_80E8802'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The instruction sequence is the same as sub_80E86F6 from start to finish, including the 0x34
+    block copy, flag bit 1 merge, and the palette, shader, flip and alpha copies.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8802' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The only difference is the final compare. This function loads Param2 (offset of oBattleObject_Param2)
+    where the sibling loads Param1, so the destroy condition uses the second parameter.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The caller t4_0x72_80E8794 steps the object in paused mode after running its state handler,
+    which matches a per-frame sync role.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The same caveat applies: battle_isBattleOver is described as returning whether the battle is
+    still running, yet the branch destroys on nonzero. The meaning assumes the name is correct.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - Whether Param2 is the second expected action value or a different role is not confirmed. The pair with sub_80E86F6
   is only inferred from the matching code.
@@ -29,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions

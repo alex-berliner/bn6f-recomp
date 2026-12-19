@@ -1,9 +1,10 @@
 name: sub_80F5C66
 address: '0x080F5C66'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current state step of an illusion attack,
-  selected by the hit element index, from panel move through charge, effect spawn and exit.'
+status: probable
+summary: 'Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current step of an illusion attack.
+  It loads the handler at the HitElement byte offset (0 to 0x14) from a 6-entry table, calls it, and returns
+  its R0. R7 is preserved.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5C66|ai_dispatchIllusionStateStep_80F5C66' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The assembly loads HitElement with ldrb and uses it unscaled as the index into off_80F5C78
+    (ldr r1, [r1,r0]). The C comment says the same: the table is indexed by the byte, unscaled.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5C66' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The table has six handler entries at byte offsets 0, 4, 8, 0xC, 0x10 and 0x14. These match
+    the handlers listed as callees: move onto target panel, illusion commit panel move, timer expire,
+    charge countdown, effect spawn, and duration seed/exit.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: The stored element values written by the handlers (0xC from timer expire, 0x10 from charge)
+    are multiples of 4 and fall on table offsets, which supports the byte-offset reading.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 'The only caller is ai_spawnIllusionOfSelf, which is what places the illusion meaning on this
+    dispatcher. The dispatch itself is generic: several handlers (move, charge) are not illusion-specific.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The entry at index 1 (sub_80F5CF0) has no description, so its role is unknown. It is also unclear whether this
   table drives only the illusion or the enemy's general attack.
@@ -27,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261219-160556)
+  tool: tools/name_data.py promote-functions
