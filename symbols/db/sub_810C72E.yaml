@@ -2,8 +2,8 @@ name: sub_810C72E
 address: '0x0810C72E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchScriptInitHandler_810C72E. Code label at the start of a routine;
-  no meaning recorded yet.'
+summary: 'Proposed name: aiAttack_dispatchScriptInitHandler_810C72E. Code label at the start of a routine; no meaning
+  recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,15 +20,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-19'
-  detail: The routine loads the AI data pointer from the object, reads the script id byte from the AI
-    state at offset 0x80, indexes the table at off_810C748 with it, and calls the handler through mov
-    lr, pc; bx r1 with the object in r5.
+  detail: The routine loads the AI data pointer from the object, reads the script id byte from the AI state at offset
+    0x80, indexes the table at off_810C748 with it, and calls the handler through mov lr, pc; bx r1 with the object
+    in r5.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: off_810C6F0 is the battle state handler table that refers to this routine, so it sits in the
-    battle AI dispatch chain. The table off_810C748 holds the per-script init handlers it indexes.
+  detail: off_810C6F0 is the battle state handler table that refers to this routine, so it sits in the battle AI
+    dispatch chain. The table off_810C748 holds the per-script init handlers it indexes.
   refs:
   - cport/src/game/dat31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C72E|aiAttack_dispatchScriptInitHandler_810C72E'
@@ -42,4 +42,8 @@ changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
   tool: tools/symdoc.py

@@ -42137,7 +42137,7 @@ Next sub_80F7670(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F7690 ── */
+/* ── aiSpoutMan_chooseTurnAction_80F7690 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80F7690;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -42238,8 +42238,8 @@ static void spoutman_ai_turn(u32 aiState, u32 r5, u32 r7) {
         call_sub_80F7856(r5, r7);
 }
 
-/* sub_80F7690: r5, r6 (AIState), r7 in. r1, r3, r5 out, left by the last callee. */
-Next sub_80F7690(void) {
+/* aiSpoutMan_chooseTurnAction_80F7690: r5, r6 (AIState), r7 in. r1, r3, r5 out, left by the last callee. */
+Next aiSpoutMan_chooseTurnAction_80F7690(void) {
     spoutman_ai_turn(R6, R5, R7);
     RETURN_TO_CALLER();
 }
@@ -47656,7 +47656,7 @@ Next ai_tenguRunScriptStateStep_80F8FE0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F9000 ── */
+/* ── ai_tenguChooseTurnAction_80F9000 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80F9000;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -47676,11 +47676,11 @@ static inline call_ai_tenguInitAttack_result call_ai_tenguInitAttack(u32 r5, u32
 }
 
 typedef struct { u32 r1, r3, r5; } call_sub_80F91A2_result;
-/* register form: generated wrapper: sub_80F91A2 has no typed C interface yet */
+/* register form: generated wrapper: ai_tenguRollAttackVariant_80F91A2 has no typed C interface yet */
 static inline call_sub_80F91A2_result call_sub_80F91A2(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_80F91A2);
+    GUEST_CALL(ai_tenguRollAttackVariant_80F91A2);
     return (call_sub_80F91A2_result){ R1, R3, R5 };
 }
 
@@ -47702,10 +47702,10 @@ static inline call_ai_tenguStartPanelAttack_result call_ai_tenguStartPanelAttack
     return (call_ai_tenguStartPanelAttack_result){ R1, R3 };
 }
 
-/* sub_80F9000: AI turn chooser for the Tengu boss. Picks a panel attack or
+/* ai_tenguChooseTurnAction_80F9000: AI turn chooser for the Tengu boss. Picks a panel attack or
  * an attack/sweep action based on the AI state counters and the boss's HP. */
 
-/* Outputs of the typed body; fields match the registers sub_80F9000 returns. */
+/* Outputs of the typed body; fields match the registers ai_tenguChooseTurnAction_80F9000 returns. */
 typedef struct {
     u32 r1, r3, r5, r8, r9, r10, r11, r12;
 } TenguRegs;
@@ -47788,7 +47788,7 @@ static TenguRegs tengu_choose_action(u32 battleObj, u32 aiState, u32 r7,
     return out;
 }
 
-Next sub_80F9000(void) {
+Next ai_tenguChooseTurnAction_80F9000(void) {
     /* The callees' wrappers can change r4 and r6, which the original restores
      * from its push/pop, so save them on entry and write them back. */
     u32 savedR4 = R4;
@@ -48169,7 +48169,7 @@ Next ai_tenguInitAttack(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F91A2 ── */
+/* ── ai_tenguRollAttackVariant_80F91A2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80F91A2;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -48259,8 +48259,8 @@ static void setup_ai_attack_vars(u32 battleObject) {
     call_object_setAttack0_sub_80F91A2(0xB, player.r5);
 }
 
-/* sub_80F91A2: thin adapter. r10 is not passed on. */
-Next sub_80F91A2(void) {
+/* ai_tenguRollAttackVariant_80F91A2: thin adapter. r10 is not passed on. */
+Next ai_tenguRollAttackVariant_80F91A2(void) {
     setup_ai_attack_vars(R5);
     RETURN_TO_CALLER();
 }
@@ -57250,7 +57250,7 @@ Next battle_aiSetScriptByDifficulty(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FBA24 ── */
+/* ── ai_protoManChooseNextAttack_80FBA24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80FBA24;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -57295,7 +57295,7 @@ static inline call_ai_startPanelChooseAttack_result call_ai_startPanelChooseAtta
     return (call_ai_startPanelChooseAttack_result){ R2 };
 }
 
-/* sub_80FBA24: per-turn AI decision for a battle object.
+/* ai_protoManChooseNextAttack_80FBA24: per-turn AI decision for a battle object.
  *   r5 = battle object, r6 = AI state, r7 = argument. Result: r1.
  * Counts turns and attacks, then starts the next attack. Once the object is at or
  * below half its max HP, the AI switches to script 8.
@@ -57360,12 +57360,12 @@ static u32 proto_man_ai_turn(u32 battleObject, u32 aiState, u32 r7) {
 }
 
 /* Adapter. r3 is left by the callee wrappers and is not written here. */
-Next sub_80FBA24(void) {
+Next ai_protoManChooseNextAttack_80FBA24(void) {
     R1 = proto_man_ai_turn(R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FBB34 ── */
+/* ── ai_protoManChooseAggressiveAttack_80FBB34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80FBB34;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -57419,7 +57419,7 @@ static inline call_ai_startPanelChooseAttack_result_sub_80FBB34 call_ai_startPan
     return (call_ai_startPanelChooseAttack_result_sub_80FBB34){ R2 };
 }
 
-/* sub_80FBB34: AI turn update for the Proto Man battle object.
+/* ai_protoManChooseAggressiveAttack_80FBB34: AI turn update for the Proto Man battle object.
  * Inputs:  r5 = battle object, r6 = AI state block, r7 = working value.
  * Output:  r1 = the HP value when no reset happens, else 0x10 (the new script id).
  * The callees hand back r5, r6 and r7, and the later code reads them, so
@@ -57520,7 +57520,7 @@ static u32 ai_turn_update_sub_80FBB34(u32 ai_state, u32 battle_obj, u32 r7) {
 }
 
 /* Output r3 and r5 come from the last callee's wrapper, so the adapter writes only r1. */
-Next sub_80FBB34(void) {
+Next ai_protoManChooseAggressiveAttack_80FBB34(void) {
     R1 = ai_turn_update_sub_80FBB34(R6, R5, R7);
     RETURN_TO_CALLER();
 }
@@ -65491,7 +65491,7 @@ Next sub_80FDDE4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FDE04 ── */
+/* ── aiDiveMan_advanceTurnAndPickAttack_80FDE04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80FDE04;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -65656,7 +65656,7 @@ static void ai_start_attack(u32 battle_obj, u32 ai_state, u32 attack_vars) {
     }
 }
 
-Next sub_80FDE04(void) {
+Next aiDiveMan_advanceTurnAndPickAttack_80FDE04(void) {
     ai_start_attack(R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -67417,7 +67417,7 @@ Next sub_80FE8C4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FE8E4 ── */
+/* ── aiCircusMan_advanceAttackSequence_80FE8E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80FE8E4;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -67427,11 +67427,11 @@ static inline call_GetPositiveSignedRNG_result_sub_80FE8E4 call_GetPositiveSigne
 }
 
 typedef struct { u32 r1, r3, r5; } call_sub_80FEB64_result;
-/* register form: generated wrapper: sub_80FEB64 has no typed C interface yet */
+/* register form: generated wrapper: aiCircusMan_setupStepAttackVars_80FEB64 has no typed C interface yet */
 static inline call_sub_80FEB64_result call_sub_80FEB64(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_80FEB64);
+    GUEST_CALL(aiCircusMan_setupStepAttackVars_80FEB64);
     return (call_sub_80FEB64_result){ R1, R3, R5 };
 }
 
@@ -67496,8 +67496,8 @@ static void circus_man_advance_attack(u32 battleObj, u32 aiState, u32 r7Arg) {
     call_ai_circusManAttackInit(battleObj, r7Arg);
 }
 
-/* sub_80FE8E4: r5 = battle object, r6 = AI state, r7 = argument. */
-Next sub_80FE8E4(void) {
+/* aiCircusMan_advanceAttackSequence_80FE8E4: r5 = battle object, r6 = AI state, r7 = argument. */
+Next aiCircusMan_advanceAttackSequence_80FE8E4(void) {
     circus_man_advance_attack(R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -67887,7 +67887,7 @@ Next ai_circusManAttackInit(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FEB64 ── */
+/* ── aiCircusMan_setupStepAttackVars_80FEB64 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_battle_getAiDifficultyTier_800FE36_result_sub_80FEB64;
 /* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
@@ -67966,9 +67966,9 @@ static void init_ai_attack_vars_sub_80FEB64(u32 object, u32 vars) {
     call_object_setAttack0_sub_80FEB64(0xB, object);
 }
 
-/* sub_80FEB64: r5 = battle object, r7 = AI attack vars.
+/* aiCircusMan_setupStepAttackVars_80FEB64: r5 = battle object, r7 = AI attack vars.
  * Outputs r1, r3 and r5 are left by the callees, so nothing is written here. */
-Next sub_80FEB64(void) {
+Next aiCircusMan_setupStepAttackVars_80FEB64(void) {
     init_ai_attack_vars_sub_80FEB64(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -70658,7 +70658,7 @@ Next sub_80FF8E4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FF904 ── */
+/* ── ai_judgeMan_pickNextAttack_80FF904 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_object_has_extra_vars(u32 object_addr);
 /* generated wrapper: battle_objectHasExtraVars calls its typed function battle_object_has_extra_vars directly (C values, no guest registers) */
@@ -70758,7 +70758,7 @@ static inline call_object_setAttack4_result_sub_80FF904 call_object_setAttack4_s
     return (call_object_setAttack4_result_sub_80FF904){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_80FF904: AI turn logic. Picks the next attack pattern and fills in the attack vars.
+/* ai_judgeMan_pickNextAttack_80FF904: AI turn logic. Picks the next attack pattern and fills in the attack vars.
  * Inputs: r5 = battle object, r6 = AI state, r7 = attack vars.
  * Outputs: r1 = result of the final object_setAttack call; r3 = value left by the last
  * call that writes it, or the entry value if none ran. */
@@ -70887,8 +70887,8 @@ static AiTurnResult_sub_80FF904 ai_choose_attack(u32 battleObj, u32 aiState, u32
     return ai_start_pattern_b(battleObj, attackVars);
 }
 
-/* sub_80FF904(r5, r6, r7, r3) -> r1, r3 */
-Next sub_80FF904(void) {
+/* ai_judgeMan_pickNextAttack_80FF904(r5, r6, r7, r3) -> r1, r3 */
+Next ai_judgeMan_pickNextAttack_80FF904(void) {
     AiTurnResult_sub_80FF904 result = ai_choose_attack(R5, R6, R7, R3);
     R1 = result.r1;
     R3 = result.r3;
@@ -82392,7 +82392,7 @@ Next sub_81054B8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81054D8 ── */
+/* ── ai_falzar_advanceTurnAndStartAttack_81054D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_81054D8;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -82537,7 +82537,7 @@ static AttackResult_sub_81054D8 ai_choose_attack_sub_81054D8(u32 battle_obj, u32
     return attack_result_sub_81054D8(timing.r1, timing.r3, timing.r5);
 }
 
-Next sub_81054D8(void) {
+Next ai_falzar_advanceTurnAndStartAttack_81054D8(void) {
     AttackResult_sub_81054D8 result = ai_choose_attack_sub_81054D8(R5, R6, R7, R3);
     R1 = result.r1;
     R3 = result.r3;
@@ -101204,7 +101204,7 @@ static void run_beast_out_script(u32 scriptOffset, u32 handler) {
 
 /* Run the current step of the Beast Out AI script.
  * The script id is a byte offset into the handler table:
- *   0 -> sub_810C1F4, 4 -> ai_initBeastOutAttack. */
+ *   0 -> ai_quaker_startAttackWithRandomTimer_810C1F4, 4 -> ai_initBeastOutAttack. */
 static void dispatch_beast_out_script(u32 aiState) {
     u32 scriptOffset = LD8(aiState + oAIState_ScriptId);
     u32 handler = LD32(A_off_810C1EC + scriptOffset);
@@ -101218,7 +101218,7 @@ Next ai_dispatchBeastOutScript(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810C1F4 ── */
+/* ── ai_quaker_startAttackWithRandomTimer_810C1F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r7; } call_GetPositiveSignedRNG_result_sub_810C1F4;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -101253,8 +101253,8 @@ static u32 begin_random_attack(u32 object, u32 ai_state) {
     return attack.r1;
 }
 
-/* sub_810C1F4(r5 = object, r6 = AI state, r7 = attack vars) -> r1 */
-Next sub_810C1F4(void) {
+/* ai_quaker_startAttackWithRandomTimer_810C1F4(r5 = object, r6 = AI state, r7 = attack vars) -> r1 */
+Next ai_quaker_startAttackWithRandomTimer_810C1F4(void) {
     R1 = begin_random_attack(R5, R6);
     RETURN_TO_CALLER();
 }

@@ -1,7 +1,8 @@
-name: sub_80F91A2
+name: ai_tenguRollAttackVariant_80F91A2
 address: '0x080F91A2'
 kind: function
-previous_names: []
+previous_names:
+- sub_80F91A2
 status: probable
 summary: 'Proposed name: ai_tenguRollAttackVariant_80F91A2. TenguMan AI step: GetPositiveSignedRNG & 3
   compared against ExtraVars (a 0-3 rotating pick , equal means advance: +1 & 3).'
@@ -10,8 +11,8 @@ evidence:
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80F91A2:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: bl GetPositiveSignedRNG / mov r1,#3 / and r0,r1 / ldr r1,[r5,#oBattleObject_ExtraVars] / cmp r0,r1 / bne
-    / add r0,#1 / mov r1,#3 / and r0,r1
+  result: bl GetPositiveSignedRNG / mov r1,#3 / and r0,r1 / ldr r1,[r5,#oBattleObject_ExtraVars] / cmp
+    r0,r1 / bne / add r0,#1 / mov r1,#3 / and r0,r1
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller sub_80F9000 is the TenguMan turn chooser, and this function is the attack setup it
@@ -46,3 +47,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80F91A2 -> ai_tenguRollAttackVariant_80F91A2
+  where: bn6f d1c840f8
+  tool: tools/rename_symbol.py

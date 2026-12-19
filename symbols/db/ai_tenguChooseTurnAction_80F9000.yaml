@@ -1,7 +1,8 @@
-name: sub_80F9000
+name: ai_tenguChooseTurnAction_80F9000
 address: '0x080F9000'
 kind: function
-previous_names: []
+previous_names:
+- sub_80F9000
 status: probable
 summary: 'Proposed name: ai_tenguChooseTurnAction_80F9000. TenguMan AI step: GetPositiveSignedRNG & 0xF
   < 0xE gates the branch (a second roll follows).'
@@ -10,8 +11,8 @@ evidence:
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80F9000:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: bge loc_80F9052, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe; second roll at body
-    line 55
+  result: bge loc_80F9052, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe; second roll
+    at body line 55
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller ai_tenguRunScriptStateStep_80F8FE0 reads the script state and calls the matching
@@ -45,3 +46,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80F9000 -> ai_tenguChooseTurnAction_80F9000
+  where: bn6f d1c840f8
+  tool: tools/rename_symbol.py

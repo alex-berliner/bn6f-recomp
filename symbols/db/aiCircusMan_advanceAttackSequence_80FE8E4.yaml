@@ -1,13 +1,14 @@
-name: sub_80FE8E4
+name: aiCircusMan_advanceAttackSequence_80FE8E4
 address: '0x080FE8E4'
 kind: function
-previous_names: []
+previous_names:
+- sub_80FE8E4
 status: probable
 summary: 'Proposed name: aiCircusMan_advanceAttackSequence_80FE8E4. CircusMan AI step: two GetPositiveSignedRNG
   & 0xF rolls; the first gates an early branch (< 0xE, i.e. almost always taken), the second a further
   branch (< 1?).'
-details: 'Body: cmp r0,#5 guard, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe / bge, then a second
-  GetPositiveSignedRNG & mask at body lines 27-29.'
+details: 'Body: cmp r0,#5 guard, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe / bge,
+  then a second GetPositiveSignedRNG & mask at body lines 27-29.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -42,3 +43,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80FE8E4 -> aiCircusMan_advanceAttackSequence_80FE8E4
+  where: bn6f d1c840f8
+  tool: tools/rename_symbol.py

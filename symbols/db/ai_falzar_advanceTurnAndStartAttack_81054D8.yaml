@@ -1,7 +1,8 @@
-name: sub_81054D8
+name: ai_falzar_advanceTurnAndStartAttack_81054D8
 address: '0x081054D8'
 kind: function
-previous_names: []
+previous_names:
+- sub_81054D8
 status: probable
 summary: 'Proposed name: ai_falzar_advanceTurnAndStartAttack_81054D8. Falzar AI step: state byte at AIState+5,
   then GetPositiveSignedRNG & 0xF < 6 gates the attack.'
@@ -13,11 +14,13 @@ evidence:
   result: strb [r6,#oAIState_Unk_05], bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#6
 - method: runtime
   date: '2026-12-05'
-  detail: 'The attack branch (bl battle_aiStartAttack at 0x08105524, action 0xE) runs once the three counters at AIState +4, +5,
-    +6 have each reached 2 twice with HP < MaxHP/2 (the toggle at +7 flips each time): only scn_hp_r11_falzar reaches it
-    (Falzar''s HP poked to 999 of 2000 at game frame 66900, a Recov300 pile, 18000 frames, 21 custom screens); the routes'' own
-    Falzar fights and the 6000-frame first try (8 custom screens, HP 999 -> 659) do not.'
-  reproduce: 'python3 -c "import json,glob; print([p for p in glob.glob(''build/intervene/exec-maps-spare/*.json'') if str(0x08105524) in json.load(open(p))[''first'']])"'
+  detail: 'The attack branch (bl battle_aiStartAttack at 0x08105524, action 0xE) runs once the three counters
+    at AIState +4, +5, +6 have each reached 2 twice with HP < MaxHP/2 (the toggle at +7 flips each time):
+    only scn_hp_r11_falzar reaches it (Falzar''s HP poked to 999 of 2000 at game frame 66900, a Recov300
+    pile, 18000 frames, 21 custom screens); the routes'' own Falzar fights and the 6000-frame first try
+    (8 custom screens, HP 999 -> 659) do not.'
+  reproduce: python3 -c "import json,glob; print([p for p in glob.glob('build/intervene/exec-maps-spare/*.json')
+    if str(0x08105524) in json.load(open(p))['first']])"
   result: '[''build/intervene/exec-maps-spare/scn_hp_r11_falzar.json'']'
 - method: caller-analysis
   date: '2026-12-19'
@@ -53,3 +56,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_81054D8 -> ai_falzar_advanceTurnAndStartAttack_81054D8
+  where: bn6f d1c840f8
+  tool: tools/rename_symbol.py

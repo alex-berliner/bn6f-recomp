@@ -1,7 +1,8 @@
-name: sub_80FBB34
+name: ai_protoManChooseAggressiveAttack_80FBB34
 address: '0x080FBB34'
 kind: function
-previous_names: []
+previous_names:
+- sub_80FBB34
 status: probable
 summary: 'Proposed name: ai_protoManChooseAggressiveAttack_80FBB34. ProtoMan AI step: GetPositiveSignedRNG
   & 0xF < 0xC gates the branch (a second roll follows).'
@@ -10,8 +11,8 @@ evidence:
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80FBB34:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: bge loc_80FBB78, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xc; second roll at body
-    line 55
+  result: bge loc_80FBB78, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xc; second roll
+    at body line 55
 - method: caller-analysis
   date: '2026-12-19'
   detail: battle_aiDispatchScriptHandler dispatches this per frame as a boss AI script handler, the same
@@ -51,3 +52,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80FBB34 -> ai_protoManChooseAggressiveAttack_80FBB34
+  where: bn6f d1c840f8
+  tool: tools/rename_symbol.py

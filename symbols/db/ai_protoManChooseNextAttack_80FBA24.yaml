@@ -1,7 +1,8 @@
-name: sub_80FBA24
+name: ai_protoManChooseNextAttack_80FBA24
 address: '0x080FBA24'
 kind: function
-previous_names: []
+previous_names:
+- sub_80FBA24
 status: probable
 summary: 'Proposed name: ai_protoManChooseNextAttack_80FBA24. ProtoMan AI step: guard, then GetPositiveSignedRNG
   & 0xF < 0xC gates the attack (a second roll follows later in the body).'
@@ -10,8 +11,8 @@ evidence:
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80FBA24:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: bge loc_80FBA5A, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xc; second roll at body
-    line 39
+  result: bge loc_80FBA5A, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xc; second roll
+    at body line 39
 - method: caller-analysis
   date: '2026-12-19'
   detail: battle_aiDispatchScriptHandler calls this as the per-frame AI script handler for the boss, so
@@ -51,3 +52,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80FBA24 -> ai_protoManChooseNextAttack_80FBA24
+  where: bn6f d1c840f8
+  tool: tools/rename_symbol.py

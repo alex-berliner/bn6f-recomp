@@ -75,8 +75,8 @@ evidence:
   result: 'return:0: display_io@1185 x1248, sound_io@1185 x208'
 - method: assembly-reading
   date: '2026-12-18'
-  detail: Only active chip entries with ID 0xA or 0xB trigger a search for a regular chip slot. The result
-    is stored in selection byte 3, with 0xFF used when the result matches the search slot.
+  detail: Only active chip entries with ID 0xA or 0xB trigger a search for a regular chip slot. The result is stored
+    in selection byte 3, with 0xFF used when the result matches the search slot.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
@@ -103,6 +103,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
   tool: tools/symdoc.py
 coverage:
 - battle

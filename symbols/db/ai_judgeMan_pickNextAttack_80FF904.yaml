@@ -1,12 +1,13 @@
-name: sub_80FF904
+name: ai_judgeMan_pickNextAttack_80FF904
 address: '0x080FF904'
 kind: function
-previous_names: []
+previous_names:
+- sub_80FF904
 status: probable
 summary: 'Proposed name: ai_judgeMan_pickNextAttack_80FF904. JudgeMan AI step: guards (cmp 2, cmp 5) then
   two GetPositiveSignedRNG & 0xF rolls; the first gates an attack branch (< 0xE).'
-details: 'Body: bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe / blt at body lines 17-20; a second
-  roll at lines 27-29.'
+details: 'Body: bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe / blt at body lines 17-20;
+  a second roll at lines 27-29.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -48,6 +49,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_80FF904 -> ai_judgeMan_pickNextAttack_80FF904
+  where: bn6f d1c840f8
+  tool: tools/rename_symbol.py
 signature:
   c: U32Pair sub_80FF904(u8 *r7)
   params:
@@ -69,6 +78,6 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r7'
   - 'r7: captures: 9 calls, field eAIData1+0xa0'
   - 'result: captures at exit: r0 int 0x0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-15'

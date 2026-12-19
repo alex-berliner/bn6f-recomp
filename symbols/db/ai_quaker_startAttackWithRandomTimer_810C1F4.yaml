@@ -1,7 +1,8 @@
-name: sub_810C1F4
+name: ai_quaker_startAttackWithRandomTimer_810C1F4
 address: '0x0810C1F4'
 kind: function
-previous_names: []
+previous_names:
+- sub_810C1F4
 status: probable
 summary: 'Proposed name: ai_quaker_startAttackWithRandomTimer_810C1F4. Quaker AI step: GetPositiveSignedRNG
   & 7, times 10 (0xA), becomes the attack delay via object_setAttack0.'
@@ -44,3 +45,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f af907472
   tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5bfeaa19
+  tool: tools/symdoc.py
+- date: '2026-12-19'
+  what: rename sub_810C1F4 -> ai_quaker_startAttackWithRandomTimer_810C1F4
+  where: bn6f d1c840f8
+  tool: tools/rename_symbol.py
