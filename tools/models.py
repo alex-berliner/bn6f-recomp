@@ -5,13 +5,18 @@ A rung names one model setting:
   haiku | sonnet | opus | claude:MODEL        the Claude Code CLI (`claude -p`, no tools, no settings)
   codex:MODEL:EFFORT                          the Codex CLI (`codex exec`, read-only sandbox in an empty
                                               directory, no user config), e.g. codex:gpt-6-luna:low
+  opencode:MODEL                              OpenCode Go (user, 2026-12-20): OpenAI-style chat completions through
+                                              the local pacer (pi-pacer@opencode, 127.0.0.1:8792, 2 at a time), key
+                                              from ~/.opencodego_key2 (OPENCODE_KEY_FILE), e.g. opencode:glm-5.4
 A ladder is a comma list of rungs, tried in order (tools/claude_convert.py --models).
 
-  python3 tools/models.py usage               both subscriptions' meters (5-hour and weekly, percent used)
+  python3 tools/models.py usage               the subscriptions' meters (5-hour and weekly, percent used; OpenCode
+                                              Go also monthly)
   python3 tools/models.py ask RUNG            one reply to the prompt on stdin (a smoke test)
 
 Every reply carries the same usage record: model (the rung), input (uncached input tokens), cache_write,
-cache_read, output (with reasoning tokens), cost_usd (the Claude CLI's figure; None for codex), seconds."""
+cache_read, output (with reasoning tokens), cost_usd (the Claude CLI's figure, OpenCode's list cost; None for codex),
+seconds. A rung whose subscription answers that its limit is spent raises RungOut (the caller moves on)."""
 from __future__ import annotations
 
 import dataclasses
@@ -21,12 +26,22 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
 CLAUDE = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
 CODEX = os.environ.get("CODEX_BIN", str(Path.home() / ".local/bin/codex"))
 CLAUDE_MODELS = ("haiku", "sonnet", "opus")
+OPENCODE_KEY_FILE = os.environ.get("OPENCODE_KEY_FILE", str(Path.home() / ".opencodego_key2"))
+OPENCODE_API = os.environ.get("OPENCODE_API", "http://127.0.0.1:8792/v1")      # the pacer; upstream opencode.ai/zen/go
+OPENCODE_USAGE = "https://opencode.ai/zen/go/v1/usage"     # not in the docs (anomalyco/opencode#31084); answers since 2026-12-20
+OPENCODE_MAX_TOKENS = int(os.environ.get("OPENCODE_MAX_TOKENS", "32000"))
+
+
+class RungOut(RuntimeError):
+    """The rung's subscription says its limit is spent (HTTP 429): try the next rung."""
 
 # codex exec is an agent; the prompt asks for text only, and the sandbox (read-only, an empty directory) keeps
 # any command it still runs harmless
@@ -43,21 +58,27 @@ class Reply:
 
 @dataclasses.dataclass(frozen=True)
 class Rung:
-    backend: str            # claude | codex
+    backend: str            # claude | codex | opencode
     model: str
     effort: str | None      # codex reasoning effort
 
     def __str__(self) -> str:
-        return f"codex:{self.model}:{self.effort}" if self.backend == "codex" else self.model
+        if self.backend == "codex":
+            return f"codex:{self.model}:{self.effort}"
+        return f"opencode:{self.model}" if self.backend == "opencode" else self.model
 
 
 def parse(rung: str) -> Rung:
-    """`haiku`, `claude:sonnet` or `codex:gpt-6-luna:low`."""
+    """`haiku`, `claude:sonnet`, `codex:gpt-6-luna:low` or `opencode:glm-5.4`."""
     parts = rung.strip().split(":")
     if parts[0] == "codex":
         if len(parts) != 3 or not parts[1] or not parts[2]:
             raise ValueError(f"a codex rung is codex:MODEL:EFFORT, not {rung!r}")
         return Rung("codex", parts[1], parts[2])
+    if parts[0] == "opencode":
+        if len(parts) != 2 or not parts[1]:
+            raise ValueError(f"an opencode rung is opencode:MODEL, not {rung!r}")
+        return Rung("opencode", parts[1], None)
     if parts[0] == "claude" and len(parts) == 2:
         return Rung("claude", parts[1], None)
     if len(parts) == 1 and parts[0]:
@@ -73,7 +94,7 @@ def ladder(spec: str | tuple[str, ...] | list[str]) -> tuple[str, ...]:
 
 def ask(rung: str, system: str, prompt: str, timeout: int = 900) -> Reply:
     r = parse(rung)
-    return (ask_codex if r.backend == "codex" else ask_claude)(r, system, prompt, timeout)
+    return {"codex": ask_codex, "opencode": ask_opencode}.get(r.backend, ask_claude)(r, system, prompt, timeout)
 
 
 def ask_claude(r: Rung, system: str, prompt: str, timeout: int) -> Reply:
@@ -128,6 +149,75 @@ def ask_codex(r: Rung, system: str, prompt: str, timeout: int) -> Reply:
     return Reply(answer, usage, seconds)
 
 
+def opencode_key() -> str:
+    return Path(OPENCODE_KEY_FILE).read_text().strip()
+
+
+def _opencode_get(url: str, body: dict[str, Any] | None, timeout: int) -> dict[str, Any]:
+    req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + opencode_key(),
+                                          "User-Agent": "recomp-models"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        text = e.read().decode(errors="replace")[:300]
+        if e.code == 429:
+            raise RungOut(f"opencode limit (HTTP 429): {text}")
+        raise RuntimeError(f"opencode HTTP {e.code}: {text}")
+
+
+def ask_opencode(r: Rung, system: str, prompt: str, timeout: int) -> Reply:
+    body = {"model": r.model, "max_tokens": OPENCODE_MAX_TOKENS,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}
+    started = time.monotonic()
+    data = _opencode_get(f"{OPENCODE_API}/chat/completions", body, timeout)
+    seconds = round(time.monotonic() - started, 1)
+    if data.get("error"):
+        raise RuntimeError(f"opencode error: {str(data['error'])[:300]}")
+    choice = (data.get("choices") or [{}])[0]
+    text = (choice.get("message") or {}).get("content") or ""
+    u = data.get("usage") or {}
+    cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
+    oc = u.get("opencode") or {}
+    usage = {"model": str(r), "input": max(0, u.get("prompt_tokens", 0) - cached), "cache_write": 0,
+             "cache_read": cached, "output": u.get("completion_tokens", 0),   # reasoning tokens are inside it
+             "cost_usd": oc.get("list_cost", u.get("cost")), "seconds": seconds}
+    return Reply(text, usage, seconds)
+
+
+def opencode_usage(timeout: int = 30) -> dict[str, Any]:
+    """OpenCode Go's meters: rolling (5-hour), weekly and monthly percent used and when each resets (unix seconds).
+    Raises when the endpoint does not answer."""
+    import datetime
+    u = _opencode_get(OPENCODE_USAGE, None, timeout)["usage"]
+    out: dict[str, Any] = {}
+    for key, name in (("rolling", "five_hour"), ("weekly", "weekly"), ("monthly", "monthly")):
+        m = u[key]
+        out[name] = float(m["percent"])
+        out[name + "_resets"] = datetime.datetime.fromisoformat(m["resetsAt"].replace("Z", "+00:00")).timestamp()
+        out[name + "_status"] = m.get("status")
+    return out
+
+
+def month_start(reset: float) -> float:
+    """The start of the monthly period that ends at RESET (unix seconds): one calendar month before it."""
+    import datetime
+    r = datetime.datetime.fromtimestamp(reset, datetime.timezone.utc)
+    y, mo = (r.year, r.month - 1) if r.month > 1 else (r.year - 1, 12)
+    import calendar
+    return r.replace(year=y, month=mo, day=min(r.day, calendar.monthrange(y, mo)[1])).timestamp()
+
+
+def period_budget(reset: float, days: float, now: float | None = None) -> float:
+    """Percent of a meter allowed by now when it is paced evenly over its period: I/D by the end of day I of a
+    period of D days that ends at RESET (the weekly rule, user 2026-12-15; the monthly one, user 2026-12-20)."""
+    now = time.time() if now is None else now
+    start = reset - days * 86400
+    day = min(days, max(1, int((now - start) // 86400) + 1))
+    return 100.0 * day / days
+
+
 # ── the meters ────────────────────────────────────────────────────────────────────────────────────────────
 
 def codex_usage(timeout: int = 30) -> dict[str, Any]:
@@ -170,6 +260,16 @@ def main() -> None:
         c = codex_usage()
         print(f"codex: 5-hour {c['five_hour']}%, weekly {c['weekly']}% "
               f"(resets {time.strftime('%Y-%m-%d %H:%M', time.localtime(c['weekly_resets']))}; plan {c['plan']})")
+        try:
+            o = opencode_usage()
+            days = round((o["monthly_resets"] - month_start(o["monthly_resets"])) / 86400)
+            fmt = lambda t: time.strftime("%Y-%m-%d %H:%M", time.localtime(t))
+            print(f"opencode: 5-hour {o['five_hour']:g}%, weekly {o['weekly']:g}% (resets {fmt(o['weekly_resets'])}; "
+                  f"budget {period_budget(o['weekly_resets'], 7):.0f}%), monthly {o['monthly']:g}% "
+                  f"(resets {fmt(o['monthly_resets'])}; budget {period_budget(o['monthly_resets'], days):.0f}% of a "
+                  f"{days}-day month)")
+        except Exception as e:   # noqa: BLE001
+            print(f"opencode: meter unreadable ({str(e)[:120]})")
         claude = Path(__file__).with_name("claude_usage.sh")
         if claude.exists():
             print("claude:", subprocess.run([str(claude)], capture_output=True, text=True, timeout=120).stdout.strip())

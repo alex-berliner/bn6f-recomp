@@ -268,11 +268,42 @@ def codex_room(rung: str) -> tuple[bool, str]:
     return ok, why
 
 
+def opencode_room(rung: str) -> tuple[bool, str]:
+    """(may the batch use the OpenCode Go rung RUNG, why): its 5-hour meter under limit_5h(), its weekly meter under
+    LIMIT and, with WEEKLY_PACE, under the day's share of its week (I/7 by the end of day I), and its monthly meter
+    under LIMIT and, with WEEKLY_PACE, under the day's share of its month (I/D by the end of day I of a D-day
+    period that ends at the monthly reset: user, 2026-12-20, "the monthly meter should approach 100% like how the
+    weekly budget approaches 100%"). An unreadable meter is no room."""
+    import models as backends
+    try:
+        o = backends.opencode_usage()
+    except Exception as e:   # noqa: BLE001
+        return False, f"opencode meter unreadable ({str(e)[:80]})"
+    week, month = 100.0, 100.0
+    if WEEKLY_PACE:
+        week = backends.period_budget(o["weekly_resets"], 7)
+        days = round((o["monthly_resets"] - backends.month_start(o["monthly_resets"])) / 86400)
+        month = backends.period_budget(o["monthly_resets"], days)
+    why = (f"opencode 5-hour {o['five_hour']:g}%, weekly {o['weekly']:g}% (budget {week:.0f}%), "
+           f"monthly {o['monthly']:g}% (budget {month:.0f}%)")
+    ok = o["five_hour"] < limit_5h() and o["weekly"] < min(LIMIT, week) and o["monthly"] < min(LIMIT, month)
+    return ok, why
+
+
+def sub_room(rung: str) -> tuple[bool, str]:
+    """codex_room() or opencode_room() by the rung's backend."""
+    return opencode_room(rung) if rung.startswith("opencode:") else codex_room(rung)
+
+
+SUBSCRIPTION_PREFIXES = ("codex:", "opencode:")
+
+
 def wait_quota(a: Any = None) -> tuple[int, int, str]:
     """Wait until a backend has room; returns the Claude meters and the batch's ladder (tools/models.py rungs).
     Claude has room while its 5-hour meter is under limit_5h() and its weekly meter under LIMIT and, with
-    WEEKLY_PACE, under the day's budget; --codex RUNG goes first in the ladder while codex_room() allows it, and
-    with Claude out the batch runs on Codex alone. The weekly Claude meter at LIMIT with no Codex rung ends the run."""
+    WEEKLY_PACE, under the day's budget; --codex RUNGS (a comma list of codex: and opencode: rungs) go first in the
+    ladder, in their order, each while its own meters allow it (sub_room()), and with Claude out the batch runs on
+    them alone. The weekly Claude meter at LIMIT with no such rung ends the run."""
     unreadable = 0
     codex = getattr(a, "codex", "") if a is not None else ""
     claude_models = getattr(a, "models", "") or "haiku,sonnet"
@@ -295,8 +326,9 @@ def wait_quota(a: Any = None) -> tuple[int, int, str]:
             claude_why = f"weekly meter at {w}%, today's budget {budget:.0f}% (WEEKLY_PACE)"
         elif s >= limit_5h():
             claude_why = f"5-hour meter at {s}% (limit {limit_5h()}%)"
-        codex_ok, codex_why = codex_room(codex) if codex else (False, "")
-        rungs = ([codex] if codex_ok else []) + ([] if claude_why else claude_models.split(","))
+        subs = [(r, *sub_room(r)) for r in codex.split(",") if r.strip()] if codex else []
+        codex_why = "; ".join(why for _, _, why in subs)
+        rungs = [r for r, ok, _ in subs if ok] + ([] if claude_why else claude_models.split(","))
         if rungs:
             if codex:
                 say(f"ladder {','.join(rungs)} ({codex_why}{'; claude: ' + claude_why if claude_why else ''})")
@@ -1364,11 +1396,11 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
 
 def retry_on_codex(a: Any, want: int, taken: set[str]) -> list[tuple[str, str]]:
     """When the new pool is short (executed, captured, never tried: tools/claude_convert.py candidates) and the
-    batch's ladder starts with a Codex rung: up to WANT functions that failed on every rung tried so far but never
-    on this one. Their old result moves to result.prev-N.json, so convert() runs them again with the full ladder.
+    batch's ladder starts with a Codex or OpenCode rung: up to WANT functions that failed on every rung tried so far
+    but never on this one. Their old result moves to result.prev-N.json, so convert() runs them again with the full ladder.
     Without a Codex rung nothing is retried: the Claude rungs already failed them."""
     rung = LADDER.split(",")[0] if LADDER else ""
-    if want <= 0 or not rung.startswith("codex:") or PLAN_ONLY:
+    if want <= 0 or not rung.startswith(SUBSCRIPTION_PREFIXES) or PLAN_ONLY:
         return []
     out = []
     for n, _, src in pick(["--max-bytes", str(a.max_bytes), "--order", a.order, "--retry-failed"], a.blocked):

@@ -38,7 +38,7 @@ Candidates: lifted functions that a route executes (build/intervene/exec-maps-sp
 yet, have captured calls in build-snapshots, and are at most --max-bytes long; --source picks one bn6f
 assembly file (`ow_player.s`) and --subsystem-prefix names a prefix of the function name.
 
---models is a ladder of tools/models.py rungs (haiku, sonnet, codex:MODEL:EFFORT). Per function, with the
+--models is a ladder of tools/models.py rungs (haiku, sonnet, codex:MODEL:EFFORT, opencode:MODEL). Per function, with the
 rungs tried in order (the first that passes ends it): the farm's first prompt, the
 reply's code through farm.test (captured calls, random inputs, register and leftover checks), one repair
 round with farm.REPAIR when it fails. Files: build-claude-convert/NAME/{prompt.txt, MODEL.attemptN.c,
@@ -274,7 +274,7 @@ def idiomatic_candidates(source: str | None = None, prefix: str | None = None, m
     return sorted(out, key=lambda c: (rank[c.name], c.size, c.source, c.address))
 
 
-# ── the model: tools/models.py (a rung: haiku, sonnet, or codex:MODEL:EFFORT) ───────────────────────────
+# ── the model: tools/models.py (a rung: haiku, sonnet, codex:MODEL:EFFORT or opencode:MODEL) ───────────────────────────
 
 Reply = backends.Reply
 
@@ -768,7 +768,12 @@ def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
         code, report = "", ""
         for number in (1, 2):
             prompt = first if number == 1 else repair_prompt(first, report, code)
-            reply = ask(model, farm.SYSTEM, prompt)
+            try:
+                reply = ask(model, farm.SYSTEM, prompt)
+            except backends.RungOut:
+                if model == models[-1]:
+                    raise
+                break       # its subscription is out (HTTP 429): the next rung takes over
             extracted = farm.extract_code(reply.text)
             record = {"model": model, "round": number, **reply.usage, "tokens": tokens(reply.usage)}
             if extracted is None:
@@ -1425,8 +1430,9 @@ def main() -> None:
     p.add_argument("--order", choices=("unlock", "address"), default="unlock", help="see pick --order")
     p.add_argument("-j", "--jobs", type=int, default=8)
     p.add_argument("--models", default=",".join(DEFAULT_MODELS), help="the Claude rungs, tried in order")
-    p.add_argument("--codex", default="", help="a Codex rung (tools/models.py, e.g. codex:gpt-6.3-astra:low) tried "
-                   "first while the Codex meters have room; with Claude out of room the batch runs on it alone")
+    p.add_argument("--codex", default="", help="subscription rungs, a comma list of codex: and opencode: rungs "
+                   "(tools/models.py, e.g. codex:gpt-6.3-astra:low,opencode:glm-5.4), tried first in that order, each "
+                   "while its own meters have room; with Claude out of room the batch runs on them alone")
     p.add_argument("--plan-only", action="store_true", help="plan one batch, print it, save no state (the mechanical steps still write their results/ files)")
     p.add_argument("--plan-workers", type=int, default=0, help="processes that prepare the mechanical steps' candidates (default: cores - 2; 1: one by one)")
     p.add_argument("--no-reuse", action="store_true", help="prepare candidates again even when a passed result of the same text exists")
