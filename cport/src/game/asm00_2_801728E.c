@@ -2338,9 +2338,8 @@ enum {
  * while the timer runs, and restored once it reaches zero.
  * Returns what the original leaves in r1: the jittered X coordinate while
  * shaking, otherwise the collision data's trigger value. */
-static u32 shake_render_coords(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    call_hideSummonsWhenBlind_80181F6_battle_shakeRenderCoords(obj_addr);
+static u32 shake_render_coords(BattleObject *obj) {
+    call_hideSummonsWhenBlind_80181F6_battle_shakeRenderCoords((u32)(uintptr_t)obj);
 
     if (obj->PreventAnim == 0) {
         /* remember the resting position */
@@ -2367,20 +2366,20 @@ static u32 shake_render_coords(u32 obj_addr) {
 
     /* jitter around the saved X/Z (16.16 fixed point); Y is left as it is */
     u32 saved_x = (u32)obj->ChipID << 16;
-    u32 y = LD32(obj_addr + oBattleObject_Y);
+    u32 y = LD32((u32)(uintptr_t)obj + oBattleObject_Y);
     u32 saved_z = (u32)obj->Z16Save << 16;
     call_AddRandomVarianceToTwoCoords_result jittered =
         call_AddRandomVarianceToTwoCoords(SHAKE_VARIANCE, saved_x, saved_z);
 
-    ST32(obj_addr + oBattleObject_X, jittered.r1);
-    ST32(obj_addr + oBattleObject_Y, y);
-    ST32(obj_addr + oBattleObject_Z, jittered.r3);
+    ST32((u32)(uintptr_t)obj + oBattleObject_X, jittered.r1);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Y, y);
+    ST32((u32)(uintptr_t)obj + oBattleObject_Z, jittered.r3);
     return jittered.r1;
 }
 
 /* battle_shakeRenderCoords(r5 = battle object) -> r1 (r4, r5 as left by the callees) */
 Next battle_shakeRenderCoords(void) {
-    R1 = shake_render_coords(R5);
+    R1 = shake_render_coords(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5197,17 +5196,16 @@ enum {
 
 /* Make a battle object flash invisible: start its invisibility timer and set
  * the matching object flag. */
-static void set_object_invisible(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_object_invisible(BattleObject *object) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
 
     collision->FlashingInvisTimer = INVISIBLE_FRAMES;
-    call_object_setFlag1_battle_setObjectInvisible(OBJECT_FLAG_INVISIBLE, object_addr);
+    call_object_setFlag1_battle_setObjectInvisible(OBJECT_FLAG_INVISIBLE, (u32)(uintptr_t)object);
 }
 
 /* battle_setObjectInvisible(r5 = battle object) */
 Next battle_setObjectInvisible(void) {
-    set_object_invisible(R5);
+    set_object_invisible(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

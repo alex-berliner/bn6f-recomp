@@ -18903,8 +18903,7 @@ typedef struct {
  * position, element and alliance/direction flags from the source object into it, and
  * sets its damage-counter disabler to the value the spawn call returned in r6. */
 static CrackPanelRegs setup_crack_panel_effect(u32 panelX, u32 panelY, u32 element,
-                                               u32 spawnR3, u32 spawnR4, u32 sourceObj_addr) {
-    BattleObject *sourceObj = G(BattleObject, sourceObj_addr);
+                                               u32 spawnR3, u32 spawnR4, BattleObject *sourceObj) {
     call_object_spawnType4_result_battle_setupCrackPanelEffect spawned =
         call_object_spawnType4_battle_setupCrackPanelEffect(0x3F, panelY, element, spawnR3, spawnR4);
     u32 object = spawned.r5;
@@ -18914,7 +18913,7 @@ static CrackPanelRegs setup_crack_panel_effect(u32 panelX, u32 panelY, u32 eleme
     regs.r1 = panelX;
     regs.r2 = panelY;
     regs.r3 = element;
-    regs.r5 = sourceObj_addr;
+    regs.r5 = (u32)(uintptr_t)sourceObj;
 
     if (object != 0) {
         G(BattleObject, object)->PanelX = panelX;
@@ -18930,7 +18929,7 @@ static CrackPanelRegs setup_crack_panel_effect(u32 panelX, u32 panelY, u32 eleme
 /* battle_setupCrackPanelEffect(r0 = panelX, r1 = panelY, r2 = element, r3, r4, r5 = source object)
  * The original's flags come from `mov r0, r5` (ADDS r0, r5, #0), so Z means the spawn failed. */
 Next battle_setupCrackPanelEffect(void) {
-    CrackPanelRegs out = setup_crack_panel_effect(R0, R1, R2, R3, R4, R5);
+    CrackPanelRegs out = setup_crack_panel_effect(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = out.object;
     R1 = out.r1;
     R2 = out.r2;
@@ -20268,8 +20267,7 @@ typedef struct {
     u32 flagRhs;
 } DropSetResult;
 
-static DropSetResult battle_set_drop_entry(u32 value0, u32 index, u32 value2, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static DropSetResult battle_set_drop_entry(u32 value0, u32 index, u32 value2, Toolkit *toolkit) {
     DropSetResult out;
 
     /* Locate the drop slot: toolkit->BattleStatePtr + Drop[index] */
@@ -20297,7 +20295,7 @@ static DropSetResult battle_set_drop_entry(u32 value0, u32 index, u32 value2, u3
 /* battle_setDropEntry(r0 = value0, r1 = index, r2 = value2, r10 = toolkit) */
 Next battle_setDropEntry(void) {
     u32 value0 = R0, value2 = R2;
-    DropSetResult res = battle_set_drop_entry(value0, R1, value2, R10);
+    DropSetResult res = battle_set_drop_entry(value0, R1, value2, G(Toolkit, R10));
     /* The callee may clobber r0 and r2; the original pops them back, so restore them. */
     R0 = value0, R2 = value2;
     R1 = res.resultR1, R3 = res.resultR3, R4 = res.slot;
@@ -43959,21 +43957,20 @@ Next sub_80E979C(void) {
 
 /* ── battle_setRelatedObject1AttackPower ── */
 /* Pointer to the AI data of the battle object's related object 1. */
-static u32 related1_ai_data(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 related1_ai_data(BattleObject *battle_object) {
     BattleObject *related = G(BattleObject, battle_object->RelatedObject1Ptr);
     return related->AIDataPtr;
 }
 
 /* Write the B-button id into the related object 1's AI data. */
-static void set_related1_b_button(u32 battle_object, u8 button) {
+static void set_related1_b_button(BattleObject *battle_object, u8 button) {
     ST8(related1_ai_data(battle_object) + oAIData_BButton, button);
 }
 
 /* Store the attack power, then map the B button for the caller.
  * Buttons 3 and 4 are cleared to 0. Button 0x2C is set to 0x2B.
  * Returns the value the caller expects in r2. */
-static u32 set_related_object1_attack_power(u8 power, u32 battle_object) {
+static u32 set_related_object1_attack_power(u8 power, BattleObject *battle_object) {
     AIData *ai_data = G(AIData, related1_ai_data(battle_object));
     ai_data->BPwrAtk = power;
     u8 button = ai_data->BButton;
@@ -43989,7 +43986,7 @@ static u32 set_related_object1_attack_power(u8 power, u32 battle_object) {
 
 /* battle_setRelatedObject1AttackPower(r1 = attack power, r5 = battle object) -> r2 */
 Next battle_setRelatedObject1AttackPower(void) {
-    R2 = set_related_object1_attack_power((u8)R1, R5);
+    R2 = set_related_object1_attack_power((u8)R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

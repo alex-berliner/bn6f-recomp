@@ -39034,10 +39034,9 @@ typedef struct {
 
 /* Pick the attack's hit element from the tile referenced by its scratch variable.
  * With no tile, the C and V flags stay as they were on entry. */
-static ScratchHitElement set_hit_element_from_scratch_tile(u32 attack_vars_addr, bool carry, bool overflow) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static ScratchHitElement set_hit_element_from_scratch_tile(AIAttackVars *attack_vars, bool carry, bool overflow) {
     ScratchHitElement result;
-    u32 tile = LD32(LD32(attack_vars_addr + oAIAttackVars_ScratchVar));
+    u32 tile = LD32(LD32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar));
 
     if (tile != 0) {
         u32 type = LD8(tile + SCRATCH_TILE_TYPE);
@@ -39058,13 +39057,13 @@ static ScratchHitElement set_hit_element_from_scratch_tile(u32 attack_vars_addr,
         }
     }
 
-    ST16(attack_vars_addr + oAIAttackVars_HitElement, result.element);
+    ST16((u32)(uintptr_t)attack_vars + oAIAttackVars_HitElement, result.element);
     return result;
 }
 
 /* battle_setHitElementFromScratchTile(r7 = attack vars) -> r0 = hit element, flags */
 Next battle_setHitElementFromScratchTile(void) {
-    ScratchHitElement result = set_hit_element_from_scratch_tile(R7, CARRY_FLAG(), OVERFLOW_FLAG());
+    ScratchHitElement result = set_hit_element_from_scratch_tile(G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.element;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);   /* C and V */
     SET_FLAGS_NZ(R0);                                /* N and Z come from the final mov */

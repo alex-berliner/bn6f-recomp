@@ -7290,12 +7290,11 @@ enum {
     FIELD_HIT_FLAG_OFFSET = 0x7D,  /* byte: set to 1 when a field hit is found */
 };
 
-static u32 set_field_hit_flag(u32 obj_addr, u32 r1_in) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    if (LD32(obj_addr + oBattleObject_ExtraVars) != 0)
+static u32 set_field_hit_flag(BattleObject *obj, u32 r1_in) {
+    if (LD32((u32)(uintptr_t)obj + oBattleObject_ExtraVars) != 0)
         return r1_in;
 
-    u32 hit_type = LD8(obj_addr + FIELD_HIT_TYPE_OFFSET);
+    u32 hit_type = LD8((u32)(uintptr_t)obj + FIELD_HIT_TYPE_OFFSET);
     /* Table of word offsets, indexed by hit type. */
     u32 hit_offset = byte_8110108[hit_type];
     CollisionData *collision_data = G(CollisionData, obj->CollisionDataPtr);
@@ -7303,13 +7302,13 @@ static u32 set_field_hit_flag(u32 obj_addr, u32 r1_in) {
     if (LD16((u32)(uintptr_t)collision_data + hit_offset) == 0)
         return (u32)(uintptr_t)collision_data;
 
-    ST8(obj_addr + FIELD_HIT_FLAG_OFFSET, 1);
+    ST8((u32)(uintptr_t)obj + FIELD_HIT_FLAG_OFFSET, 1);
     return 1;
 }
 
 /* battle_setFieldHitFlag(r5 = battle object) -> r1; r5 is preserved. */
 Next battle_setFieldHitFlag(void) {
-    R1 = set_field_hit_flag(R5, R1);
+    R1 = set_field_hit_flag(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -7695,8 +7694,7 @@ Next sub_8110222(void) {
 /* ── battle_setStaminaDamageCounterDisabler ── */
 /* Look up the stamina damage counter disabler for a battle object from the
  * AI data version (table at byte_810FD20), store it in the object, and return it. */
-static u8 set_stamina_damage_counter_disabler(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u8 set_stamina_damage_counter_disabler(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u8 version = ai_data->Version_16;
     u8 disabler = byte_810FD20[version];
@@ -7707,7 +7705,7 @@ static u8 set_stamina_damage_counter_disabler(u32 battle_object_addr) {
 /* battle_setStaminaDamageCounterDisabler(r5 = battle object) -> r0 = disabler, r1 = table address.
  * r4-r7 and lr are preserved; no flags are set. */
 Next battle_setStaminaDamageCounterDisabler(void) {
-    R0 = set_stamina_damage_counter_disabler(R5);
+    R0 = set_stamina_damage_counter_disabler(G(BattleObject, R5));
     R1 = A_byte_810FD20;
     RETURN_TO_CALLER();
 }
@@ -23134,8 +23132,7 @@ Next sub_8114DF2(void) {
 /* ── battle_setStaminaDamageDisablerFromAiVersion ── */
 /* Look up the stamina damage counter disabler for the object's AI version and
  * store it on the battle object. Returns the stored value. */
-static u32 set_stamina_damage_disabler(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 set_stamina_damage_disabler(BattleObject *object) {
     AIData *ai_data = G(AIData, object->AIDataPtr);
     u32 version = ai_data->Version_16;
     u32 disabler = LD8(A_byte_8114758 + version);
@@ -23147,7 +23144,7 @@ static u32 set_stamina_damage_disabler(u32 object_addr) {
 /* battle_setStaminaDamageDisablerFromAiVersion(r5 = battle object)
  *   -> r0 = disabler value, r1 = address of the per-version table */
 Next battle_setStaminaDamageDisablerFromAiVersion(void) {
-    R0 = set_stamina_damage_disabler(R5);
+    R0 = set_stamina_damage_disabler(G(BattleObject, R5));
     R1 = A_byte_8114758;
     RETURN_TO_CALLER();
 }
@@ -26771,23 +26768,22 @@ typedef struct {
 } DirectionFlipResult;
 
 static DirectionFlipResult set_direction_flip_from_closest_object(u32 x, u32 y,
-                                                                  u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+                                                                  BattleObject *object) {
     u32 enemyAlliance = object->Alliance ^ 1;
     u32 closest = call_battleObject_findClosestEnemyBattleObject_80103F8_battle_setDirectionFlipFromClosestObject(
-        enemyAlliance, object_addr).r0;
+        enemyAlliance, (u32)(uintptr_t)object).r0;
     u32 dx = x - LD8(closest + 0x12);
-    u32 direction = call_object_getEnemyDirection(object_addr).r0;
+    u32 direction = call_object_getEnemyDirection((u32)(uintptr_t)object).r0;
 
     /* All rows use the same horizontal facing rule. */
     bool flip = (s32)(dx * direction) > 0;
     object->DirectionFlip = flip;
 
-    return (DirectionFlipResult){ x, y, object_addr };
+    return (DirectionFlipResult){ x, y, (u32)(uintptr_t)object };
 }
 
 Next battle_setDirectionFlipFromClosestObject(void) {
-    DirectionFlipResult result = set_direction_flip_from_closest_object(R0, R1, R5);
+    DirectionFlipResult result = set_direction_flip_from_closest_object(R0, R1, G(BattleObject, R5));
     R0 = result.x;
     R1 = result.y;
     R5 = result.object;
@@ -26813,12 +26809,11 @@ static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_batt
     return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_setSweepSectorTowardEnemy){ R0, R5 };
 }
 
-static void set_sweep_sector_toward_enemy(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u32 direction = call_object_getEnemyDirection_battle_setSweepSectorTowardEnemy(object_addr).r0;
+static void set_sweep_sector_toward_enemy(BattleObject *object) {
+    u32 direction = call_object_getEnemyDirection_battle_setSweepSectorTowardEnemy((u32)(uintptr_t)object).r0;
     u32 enemyAlliance = object->Alliance ^ 1;
     call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_setSweepSectorTowardEnemy closest =
-        call_battleObject_findClosestEnemyBattleObject_80103F8_battle_setSweepSectorTowardEnemy(enemyAlliance, object_addr);
+        call_battleObject_findClosestEnemyBattleObject_80103F8_battle_setSweepSectorTowardEnemy(enemyAlliance, (u32)(uintptr_t)object);
 
     u32 enemyX = LD8(closest.r0 + 0x12);
     u32 enemyY = LD8(closest.r0 + 0x13);
@@ -26843,7 +26838,7 @@ static void set_sweep_sector_toward_enemy(u32 object_addr) {
 
 Next battle_setSweepSectorTowardEnemy(void) {
     u32 savedR0 = R0, savedR1 = R1, object = R5;
-    set_sweep_sector_toward_enemy(object);
+    set_sweep_sector_toward_enemy(G(BattleObject, object));
     R0 = savedR0;
     R1 = savedR1;
     R5 = object;

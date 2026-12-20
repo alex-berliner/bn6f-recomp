@@ -18137,8 +18137,7 @@ static SlideXMoveResult slide_x_result_from_flags(u32 r0, bool negative, bool ze
 }
 
 /* Count down the slide; when the timer runs out, move on to the finishing action. */
-static SlideXMoveResult slide_x_tick_timer(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static SlideXMoveResult slide_x_tick_timer(BattleObject *object) {
     u32 timer = object->Timer;
     SlideXMoveResult result;
 
@@ -18161,23 +18160,22 @@ static SlideXMoveResult slide_x_tick_timer(u32 object_addr) {
 /* Horizontal slide: the first frame plays the sound and sets up the slide; later
  * frames move the object along X, updating its panel, until it either reaches a
  * non-solid panel or the timer expires. */
-static SlideXMoveResult slide_x_move_phase(u32 object_addr, u32 r2) {
-    BattleObject *object = G(BattleObject, object_addr);
+static SlideXMoveResult slide_x_move_phase(BattleObject *object, u32 r2) {
     if (object->CurPhase == 0) {
         object->CurPhase = SLIDE_PHASE_MOVING;
         call_PlaySoundEffect_battle_slideXMovePhase(SFX_SLIDE_X, r2);
 
-        call_battle_slideXStart_result start = call_battle_slideXStart(object_addr);
+        call_battle_slideXStart_result start = call_battle_slideXStart((u32)(uintptr_t)object);
         return slide_x_result_from_flags(start.r0, start.n, start.z, start.c, start.v);
     }
 
     u32 old_panel_x = object->PanelX;
 
-    u32 new_x = object->XVelocity + LD32(object_addr + oBattleObject_X);
-    ST32(object_addr + oBattleObject_X, new_x);
+    u32 new_x = object->XVelocity + LD32((u32)(uintptr_t)object + oBattleObject_X);
+    ST32((u32)(uintptr_t)object + oBattleObject_X, new_x);
 
     call_convertXYToPanelXY_800E258_result panel = call_convertXYToPanelXY_800E258(
-        LD32(object_addr + oBattleObject_X), LD32(object_addr + oBattleObject_Y));
+        LD32((u32)(uintptr_t)object + oBattleObject_X), LD32((u32)(uintptr_t)object + oBattleObject_Y));
 
     /* Off the field, only the timer keeps running. */
     if (call_object_isValidPanel_battle_slideXMovePhase(panel.r0, panel.r1).r0 != 0) {
@@ -18190,17 +18188,17 @@ static SlideXMoveResult slide_x_move_phase(u32 object_addr, u32 r2) {
             return slide_x_result_from_flags(0, false, true, solid.c, solid.v);
         }
 
-        call_object_setPanelsFromCoordinates_battle_slideXMovePhase(object_addr);
+        call_object_setPanelsFromCoordinates_battle_slideXMovePhase((u32)(uintptr_t)object);
         if (object->PanelX != old_panel_x)
-            call_battle_slideXSpawnDimmingRegion(object_addr);
+            call_battle_slideXSpawnDimmingRegion((u32)(uintptr_t)object);
     }
 
-    return slide_x_tick_timer(object_addr);
+    return slide_x_tick_timer(object);
 }
 
 /* battle_slideXMovePhase(r5 = battle object, r2 = passed to the sound call) -> r0, flags */
 Next battle_slideXMovePhase(void) {
-    SlideXMoveResult result = slide_x_move_phase(R5, R2);
+    SlideXMoveResult result = slide_x_move_phase(G(BattleObject, R5), R2);
     R0 = result.r0;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
     SET_FLAGS_NZ(result.flag_value);
@@ -18997,17 +18995,16 @@ static SlidePhaseResult slide_result(u32 r0, u32 flag_value, bool carry, bool ov
 }
 
 /* Battle object phase that slides the object back toward its own side's panels. */
-static SlidePhaseResult slide_to_own_panel(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static SlidePhaseResult slide_to_own_panel(BattleObject *obj) {
     if (obj->CurPhase == 0) {
         /* First frame: set up the slide, play its sound and start the effect */
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         obj->CurAnim = CUR_ANIM_PANEL_MOVE;
 
-        call_battle_slideToOwnPanelSetup_result setup = call_battle_slideToOwnPanelSetup(obj_addr);
+        call_battle_slideToOwnPanelSetup_result setup = call_battle_slideToOwnPanelSetup((u32)(uintptr_t)obj);
         call_PlaySoundEffect_result_battle_slideToOwnPanelPhase sound = call_PlaySoundEffect_battle_slideToOwnPanelPhase(SOUND_SLIDE_TO_OWN_PANEL, setup.r2);
-        call_sub_80E7896_result effect = call_sub_80E7896(sound.r1, sound.r2, sound.r3, 1, obj_addr);
-        ST32(obj_addr + oBattleObject_ExtraVars, effect.r0);
+        call_sub_80E7896_result effect = call_sub_80E7896(sound.r1, sound.r2, sound.r3, 1, (u32)(uintptr_t)obj);
+        ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, effect.r0);
 
         /* The flags are the ones battleObject_spawnLinkedChildObject_80E7896 left */
         u32 effect_flag_value = effect.z ? 0u : (effect.n ? 0x80000000u : 1u);
@@ -19016,13 +19013,13 @@ static SlidePhaseResult slide_to_own_panel(u32 obj_addr) {
 
     /* Move horizontally and update which panel the object is on */
     u32 old_panel_x = obj->PanelX;
-    ST32(obj_addr + oBattleObject_X,
-         obj->XVelocity + LD32(obj_addr + oBattleObject_X));
-    call_object_setPanelsFromCoordinates_battle_slideToOwnPanelPhase(obj_addr);
+    ST32((u32)(uintptr_t)obj + oBattleObject_X,
+         obj->XVelocity + LD32((u32)(uintptr_t)obj + oBattleObject_X));
+    call_object_setPanelsFromCoordinates_battle_slideToOwnPanelPhase((u32)(uintptr_t)obj);
 
     /* Entering a new column spawns the attack region there */
     if (obj->PanelX != old_panel_x)
-        call_battle_spawnOwnPanelAttackRegion(obj_addr);
+        call_battle_spawnOwnPanelAttackRegion((u32)(uintptr_t)obj);
 
     /* Check the current panel against this alliance's pair of panel flag masks */
     u32 panel_x = obj->PanelX;
@@ -19056,7 +19053,7 @@ static SlidePhaseResult slide_to_own_panel(u32 obj_addr) {
 /* battle_slideToOwnPanelPhase(r5 = battle object) -> r0, flags */
 Next battle_slideToOwnPanelPhase(void) {
     u32 saved_r4 = R4;
-    SlidePhaseResult result = slide_to_own_panel(R5);
+    SlidePhaseResult result = slide_to_own_panel(G(BattleObject, R5));
     R4 = saved_r4;
     R0 = result.r0;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
@@ -19170,18 +19167,17 @@ typedef struct {
 /* Spawn type-1 object #0x17 at (x, y, z) and set it up as a child of `owner`.
  * The damage word (r6) and collision data pointer (r7) are the values left by the spawn call. */
 static SpawnedType17Result setup_spawned_type17_object(u32 panelX, u32 panelY, u32 element,
-                                                       u32 z, u32 params, u32 owner_addr) {
-    BattleObject *owner = G(BattleObject, owner_addr);
+                                                       u32 z, u32 params, BattleObject *owner) {
     /* the spawner takes the incoming r1, r2, r3 as x, y, z */
     call_object_spawnType1_result_battle_setupSpawnedType17Object spawn = call_object_spawnType1_battle_setupSpawnedType17Object(0x17, panelY, element, z, params);
     u32 object = spawn.r5;
-    SpawnedType17Result result = { object, panelX, panelY, element, owner_addr, false };
+    SpawnedType17Result result = { object, panelX, panelY, element, (u32)(uintptr_t)owner, false };
 
     if (object != 0) {
         G(BattleObject, object)->PanelX = panelX;
         G(BattleObject, object)->PanelY = panelY;
         G(BattleObject, object)->Element = element;
-        G(BattleObject, object)->RelatedObject1Ptr = owner_addr;
+        G(BattleObject, object)->RelatedObject1Ptr = (u32)(uintptr_t)owner;
         /* face the same way and fight on the same side as the owner */
         G(BattleObject, object)->AllianceAndDirectionFlip = owner->AllianceAndDirectionFlip;
         G(BattleObject, object)->DamageAndStaminaDamageCounterDisabler = spawn.r6;
@@ -19197,7 +19193,7 @@ static SpawnedType17Result setup_spawned_type17_object(u32 panelX, u32 panelY, u
 /* battle_setupSpawnedType17Object(r0 = panel X, r1 = panel Y, r2 = element, r3 = z,
  *                                 r4 = params, r5 = owner) -> r0 = object, Z set if none */
 Next battle_setupSpawnedType17Object(void) {
-    SpawnedType17Result result = setup_spawned_type17_object(R0, R1, R2, R3, R4, R5);
+    SpawnedType17Result result = setup_spawned_type17_object(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = result.object;
     R1 = result.r1;
     R2 = result.panelY;
@@ -19233,9 +19229,8 @@ static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS c
 /* Start a slide toward the column at the far end of the opposing side: set the
  * X velocity in the facing direction and the timer to the number of frames the
  * trip takes. Returns the panel width, which the original leaves in r2. */
-static u32 slide_to_own_panel_setup(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    u32 direction = call_object_getFrontDirection_battle_slideToOwnPanelSetup(obj_addr).r0;
+static u32 slide_to_own_panel_setup(BattleObject *obj) {
+    u32 direction = call_object_getFrontDirection_battle_slideToOwnPanelSetup((u32)(uintptr_t)obj).r0;
     obj->XVelocity = direction * SLIDE_SPEED;
 
     s32 targetX = 6;
@@ -19254,7 +19249,7 @@ static u32 slide_to_own_panel_setup(u32 obj_addr) {
 
 /* battle_slideToOwnPanelSetup(r5 = battle object) -> r1, r2, r3 (r1 and r3 from BIOS Div) */
 Next battle_slideToOwnPanelSetup(void) {
-    R2 = slide_to_own_panel_setup(R5);
+    R2 = slide_to_own_panel_setup(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

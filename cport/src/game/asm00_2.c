@@ -2428,8 +2428,7 @@ static inline call_battle_findPlayer_result_battle_snapshotPlayerHP_800FAE0 call
 
 /* Copy the player's current HP into the battle state's snapshot slot.
  * Returns entry_r4 unchanged (the original restores r4 from the stack). */
-static u32 snapshot_player_hp(u32 entry_r4, u32 battle_obj_base_addr) {
-    Toolkit *battle_obj_base = G(Toolkit, battle_obj_base_addr);
+static u32 snapshot_player_hp(u32 entry_r4, Toolkit *battle_obj_base) {
     BattleState *battle_state = G(BattleState, battle_obj_base->BattleStatePtr);
     u32 alliance = battle_state->PlayerSide;
     u32 player = call_battle_findPlayer_battle_snapshotPlayerHP_800FAE0(alliance).r0;
@@ -2444,7 +2443,7 @@ static u32 snapshot_player_hp(u32 entry_r4, u32 battle_obj_base_addr) {
 /* battle_snapshotPlayerHP_800FAE0: r4 is preserved, r10 is the toolkit pointer.
  * r5 and r6 come from the battle_findPlayer call and are not set here. */
 Next battle_snapshotPlayerHP_800FAE0(void) {
-    R4 = snapshot_player_hp(R4, R10);
+    R4 = snapshot_player_hp(R4, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

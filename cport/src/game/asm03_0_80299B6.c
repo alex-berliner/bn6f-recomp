@@ -12706,8 +12706,7 @@ static inline call_battle_initAllianceEntryDefaults_result call_battle_initAllia
 /* Set up a kind-3 alliance entry for the battle object at `battle`.
  * Clears the entry, then fills it in only if battle_testFlag0x40 reports
  * the flag is set (Z clear). */
-static void setup_alliance_entry_kind3(u32 battle_addr) {
-    BattleObject *battle = G(BattleObject, battle_addr);
+static void setup_alliance_entry_kind3(BattleObject *battle) {
     u8 alliance = battle->Alliance;
     u32 entry = call_getEntryPtr_2036120_1D0_802E070_battle_setupAllianceEntryKind3_802DFC8(alliance).r0;
 
@@ -12727,7 +12726,7 @@ static void setup_alliance_entry_kind3(u32 battle_addr) {
 
 /* battle_setupAllianceEntryKind3_802DFC8: r5 = battle object -> (none) */
 Next battle_setupAllianceEntryKind3_802DFC8(void) {
-    setup_alliance_entry_kind3(R5);
+    setup_alliance_entry_kind3(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

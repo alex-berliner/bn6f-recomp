@@ -6499,9 +6499,8 @@ typedef struct {
     u32 masterTimerOffset; /* offset of the master slow timer in the collision data (0x80) */
 } SlowTickResult;
 
-static SlowTickResult battle_slowTickTimers_typed(u32 battleObject_addr)
+static SlowTickResult battle_slowTickTimers_typed(BattleObject *battleObject)
 {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     SlowTickResult out;
     CollisionData *collData = G(CollisionData, battleObject->CollisionDataPtr);
 
@@ -6528,7 +6527,7 @@ static SlowTickResult battle_slowTickTimers_typed(u32 battleObject_addr)
  * collision data pointer and the master timer offset go out on R0, R2 and R3.
  * R4 is preserved, so it is not touched. */
 Next battle_slowTickTimers(void) {
-    SlowTickResult res = battle_slowTickTimers_typed(R5);
+    SlowTickResult res = battle_slowTickTimers_typed(G(BattleObject, R5));
     R0 = res.unchanged;
     R2 = res.collData;
     R3 = res.masterTimerOffset;

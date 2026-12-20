@@ -4270,15 +4270,14 @@ Next battle_applyBlindStatus(void) {
 #define STATUS_EFFECT_DURATION 0x12C /* 300 frames */
 
 /* Set the timer for the object's current status effect to 300 frames. */
-static void set_status_effect_timer(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void set_status_effect_timer(BattleObject *object) {
     CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     collision->StatusEffectTimer = STATUS_EFFECT_DURATION;
 }
 
 /* battle_setStatusEffectTimer_8013EE6(r5 = battle object) */
 Next battle_setStatusEffectTimer_8013EE6(void) {
-    set_status_effect_timer(R5);
+    set_status_effect_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

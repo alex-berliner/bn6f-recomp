@@ -5535,8 +5535,7 @@ typedef struct {
     u32 flags;
 } BattleFlagsResult;
 
-static BattleFlagsResult set_battle_flags(u32 toolkit_addr, u32 flagBits) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static BattleFlagsResult set_battle_flags(Toolkit *toolkit, u32 flagBits) {
     BattleFlagsResult result;
     result.battleState = toolkit->BattleStatePtr;
     result.flags = LD16(result.battleState + oBattleState_BattleStateFlags) | flagBits;
@@ -5546,7 +5545,7 @@ static BattleFlagsResult set_battle_flags(u32 toolkit_addr, u32 flagBits) {
 
 /* battle_setFlags(r0 = flag bits, r10 = toolkit) -> r1 = battle state, r2 = new flags */
 Next battle_setFlags(void) {
-    BattleFlagsResult result = set_battle_flags(R10, R0);
+    BattleFlagsResult result = set_battle_flags(G(Toolkit, R10), R0);
     R1 = result.battleState;
     R2 = result.flags;
     RETURN_TO_CALLER();
