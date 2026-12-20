@@ -4726,8 +4726,7 @@ typedef struct {
     u16 value;       /* r3: last value written to the second region */
 } InitTablesResult;
 
-static InitTablesResult init_toolkit_display_tables(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static InitTablesResult init_toolkit_display_tables(Toolkit *toolkit) {
     InitTablesResult result;
     u16 offset;
     u16 value;
@@ -4758,7 +4757,7 @@ static InitTablesResult init_toolkit_display_tables(u32 toolkit_addr) {
 
 /* battle_initDisplayTables_8007628(r10 = toolkit base) -> r0-r3, nzcv */
 Next battle_initDisplayTables_8007628(void) {
-    InitTablesResult result = init_toolkit_display_tables(R10);
+    InitTablesResult result = init_toolkit_display_tables(G(Toolkit, R10));
     R0 = result.base_ptr;
     R1 = result.table_end;
     R2 = result.offset;
@@ -5539,8 +5538,7 @@ static void call_clear_enemy_fadein_list(void) {
  * decompressor, optionally loads extra sprite data (unless bit 3 of the
  * battle-effects flags is set), empties the enemy fade-in queue, and
  * writes index 4 so the main loop advances to battle_update_8007A44. */
-static void setup_battle_entry(u32 battle_state_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+static void setup_battle_entry(BattleState *battle_state) {
     call_reset_all_hit_data();
     call_sub_800C8F0();
     call_clear_object_lists();
@@ -5557,12 +5555,12 @@ static void setup_battle_entry(u32 battle_state_addr) {
     call_clear_enemy_fadein_list();
 
     /* Set the phase index to 4 → battle_main dispatches battle_update_8007A44 */
-    ST32(battle_state_addr + oBattleState_Index_00, 4);
+    ST32((u32)(uintptr_t)battle_state + oBattleState_Index_00, 4);
 }
 
 /* battle_initEntry_8007A0C(r5 = *BattleState) -> r0 = 4, r1 from callee, nz/c/v */
 Next battle_initEntry_8007A0C(void) {
-    setup_battle_entry(R5);
+    setup_battle_entry(G(BattleState, R5));
     R0 = 4;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

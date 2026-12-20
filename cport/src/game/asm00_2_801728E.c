@@ -4617,8 +4617,7 @@ static void play_sound(u32 sound) {
  * tally and restart this object's counter timer. If the battle is still running,
  * fire the counter-hit event and play the select sound.
  * saved_r4/saved_r6 are the caller's register values that must survive (push {r4,r6}). */
-static counter_hit_result_t resolve_counter_hit(u32 obj_addr, u32 saved_r4, u32 saved_r6) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static counter_hit_result_t resolve_counter_hit(BattleObject *obj, u32 saved_r4, u32 saved_r6) {
     counter_hit_result_t result = { saved_r4, saved_r6 };
 
     CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
@@ -4629,12 +4628,12 @@ static counter_hit_result_t resolve_counter_hit(u32 obj_addr, u32 saved_r4, u32 
         return result;
     }
 
-    if (battle_flag_0x40_set(obj_addr, (uintptr_t)collision, flags))
-        show_counter_hit_popup(obj->Alliance ^ 1, obj_addr, (uintptr_t)collision, flags);
+    if (battle_flag_0x40_set((u32)(uintptr_t)obj, (uintptr_t)collision, flags))
+        show_counter_hit_popup(obj->Alliance ^ 1, (u32)(uintptr_t)obj, (uintptr_t)collision, flags);
 
     /* Re-read the alliance: the popup spawn ran in between, exactly as the original does. */
     bump_side_tally(obj->Alliance ^ 1, TALLY_COUNTER_HITS, 1,
-                    obj_addr, (uintptr_t)collision, flags);
+                    (u32)(uintptr_t)obj, (uintptr_t)collision, flags);
 
     collision->CounterTimer = 0;
 
@@ -4643,7 +4642,7 @@ static counter_hit_result_t resolve_counter_hit(u32 obj_addr, u32 saved_r4, u32 
 
     /* The original keeps window_updatePanelTimerAndText_801E270's r0 alive across the sound call (push/pop {r0}),
      * but r0 is a clobbered register, so it is not reproduced here. */
-    run_counter_hit_event(obj_addr, (uintptr_t)collision, flags);
+    run_counter_hit_event((u32)(uintptr_t)obj, (uintptr_t)collision, flags);
     play_sound(SOUND_SELECT_86);
     return result;
 }
@@ -4651,7 +4650,7 @@ static counter_hit_result_t resolve_counter_hit(u32 obj_addr, u32 saved_r4, u32 
 /* battle_handleCollisionCrouchSlideReset_801A45C(r5 = battle object) -> r2 (0x40 on early out, else callee leftover),
  * r4/r6 restored, r5/r7-r12 untouched here and left as the callees dropped them. */
 Next battle_handleCollisionCrouchSlideReset_801A45C(void) {
-    counter_hit_result_t result = resolve_counter_hit(R5, R4, R6);
+    counter_hit_result_t result = resolve_counter_hit(G(BattleObject, R5), R4, R6);
     R4 = result.saved_r4;
     R6 = result.saved_r6;
     RETURN_TO_CALLER();
@@ -5345,11 +5344,10 @@ typedef struct {
     u32 r7;
 } AllianceStatHitResult;
 
-static AllianceStatHitResult increment_alliance_stat_on_collision_hit(u32 battleObject_addr, u32 entryR6) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObject *battleObject, u32 entryR6) {
     CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
     call_battle_checkHPDigit4State_801A6E8_result check =
-        call_battle_checkHPDigit4State_801A6E8((u32)(uintptr_t)collisionData, battleObject_addr);
+        call_battle_checkHPDigit4State_801A6E8((u32)(uintptr_t)collisionData, (u32)(uintptr_t)battleObject);
 
     /* Early exit: r6 is unchanged, r7 comes from the collision check. */
     AllianceStatHitResult result = { entryR6, check.r7 };
@@ -5357,14 +5355,14 @@ static AllianceStatHitResult increment_alliance_stat_on_collision_hit(u32 battle
         return result;
 
     u32 currentStat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(
-        NAVI_STAT_ALLIANCE_INDEX, battleObject_addr).r0;
+        NAVI_STAT_ALLIANCE_INDEX, (u32)(uintptr_t)battleObject).r0;
     u32 newStat = currentStat + 1u;
     if ((s32)newStat > NAVI_STAT_ALLIANCE_MAX)
         newStat = NAVI_STAT_ALLIANCE_MAX;
 
     call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4 set =
         call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(
-            NAVI_STAT_ALLIANCE_INDEX, newStat, battleObject_addr);
+            NAVI_STAT_ALLIANCE_INDEX, newStat, (u32)(uintptr_t)battleObject);
     result.r6 = set.r6;
     result.r7 = set.r7;
     return result;
@@ -5374,7 +5372,7 @@ static AllianceStatHitResult increment_alliance_stat_on_collision_hit(u32 battle
 Next battle_incrementAllianceStatOnCollisionHit_801A6B4(void) {
     u32 entryR4 = R4;
     u32 entryR6 = R6;
-    AllianceStatHitResult regs = increment_alliance_stat_on_collision_hit(R5, entryR6);
+    AllianceStatHitResult regs = increment_alliance_stat_on_collision_hit(G(BattleObject, R5), entryR6);
     R6 = regs.r6;
     R7 = regs.r7;
     /* register form: restore the preserved r4 that the wrapper calls overwrite */

@@ -49564,14 +49564,12 @@ static inline call_object_setAttack0_result_battle_initAiAttackVars call_object_
 /* Set up the AI attack state for one battle object: read the AI difficulty tier,
  * flag the vars as initialized, load the attack parameters, install the panel
  * choose callback, and aim at the opposing side's player object. */
-static void init_ai_attack_vars_battle_initAiAttackVars(u32 battleObject_addr, u32 attackVars_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
-    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_battle_initAiAttackVars(battleObject_addr).r0;
+static void init_ai_attack_vars_battle_initAiAttackVars(BattleObject *battleObject, AIAttackVars *attackVars) {
+    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_battle_initAiAttackVars((u32)(uintptr_t)battleObject).r0;
     attackVars->AiDifficultyTier = (u8)difficultyTier;
     attackVars->InitFlag = 1;
 
-    call_battle_loadAiAttackParams_battle_initAiAttackVars(1, battleObject_addr);
+    call_battle_loadAiAttackParams_battle_initAiAttackVars(1, (u32)(uintptr_t)battleObject);
 
     /* Thumb-bit callback address, as stored in the literal pool. */
     attackVars->PanelChooseCallback = A_sub_80F6FD0 + 1;
@@ -49587,7 +49585,7 @@ static void init_ai_attack_vars_battle_initAiAttackVars(u32 battleObject_addr, u
 
 /* battle_initAiAttackVars(r5 = battle object, r7 = AI attack vars); returns to caller. */
 Next battle_initAiAttackVars(void) {
-    init_ai_attack_vars_battle_initAiAttackVars(R5, R7);
+    init_ai_attack_vars_battle_initAiAttackVars(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -57205,8 +57203,7 @@ static inline call_object_getClosestPanelMatchingRowFiltered_result_sub_80F8610 
  * with this object's side's parameters. Returns 0 when no panel was found
  * (the original simply leaves the callee's 0 in r0). The sign of the result
  * depends on which side this object is on. */
-static u32 distance_to_opposing_battler(u32 self_addr) {
-    BattleObject *self = G(BattleObject, self_addr);
+static u32 distance_to_opposing_battler(BattleObject *self) {
     /* Find the battler on the other side of the field. */
     u32 foe_alliance = self->Alliance ^ 1;
     u32 foe = call_battle_findPlayer_sub_80F8610(foe_alliance).r0;
@@ -57231,7 +57228,7 @@ static u32 distance_to_opposing_battler(u32 self_addr) {
 /* battle_getSignedDistanceToOpposingBattler_80F8610(r5 = this BattleObject, r10 = battle state) -> r0, r5 (unchanged) */
 Next battle_getSignedDistanceToOpposingBattler_80F8610(void) {
     u32 self = R5;
-    R0 = distance_to_opposing_battler(self);
+    R0 = distance_to_opposing_battler(G(BattleObject, self));
     R5 = self;                  /* output r5: the original leaves it unchanged */
     RETURN_TO_CALLER();
 }
@@ -62887,8 +62884,7 @@ static inline call_object_highlightPanelRegion_result_battle_highlightPatternPan
     return (call_object_highlightPanelRegion_result_battle_highlightPatternPanels){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-static void highlight_pattern_panels(u32 pattern, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void highlight_pattern_panels(u32 pattern, BattleObject *object) {
     u32 origin = A_byte_80F9C0C + pattern * 2;
     u32 x = LD8(origin);
     u32 y = LD8(origin + 1);
@@ -62906,7 +62902,7 @@ static void highlight_pattern_panels(u32 pattern, u32 object_addr) {
 }
 
 Next battle_highlightPatternPanels(void) {
-    highlight_pattern_panels(R0, R5);
+    highlight_pattern_panels(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -80081,8 +80077,7 @@ static inline call_object_highlightPanelRegion_result_battle_highlightTargetColu
  * If that panel passes the parameter check, highlight a region there.
  * Returns the r1 the original leaves behind after the last row: the panel's r1
  * (restored after the check), or object_highlightPanelRegion's r1 if it ran. */
-static u32 highlight_target_columns(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 highlight_target_columns(BattleObject *object) {
     u32 last_r1 = 0;
     for (u32 row = FIRST_ROW; row <= LAST_ROW; row++) {
         u32 alliance = object->Alliance;
@@ -80108,7 +80103,7 @@ static u32 highlight_target_columns(u32 object_addr) {
 
 /* battle_highlightTargetColumns(r5 = battle object) -> r1 */
 Next battle_highlightTargetColumns(void) {
-    R1 = highlight_target_columns(R5);
+    R1 = highlight_target_columns(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -109141,35 +109136,34 @@ static void reserve_and_hide_panel(u32 panel, u32 level, u32 battleObject) {
     call_object_hidePanel(panel, level);
 }
 
-static void init_big_enemy_hp_and_hide_panels(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static void init_big_enemy_hp_and_hide_panels(BattleObject *battleObject) {
     /* HP is a halfword table indexed by the AI difficulty tier. */
-    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_battle_initBigEnemyHpAndHidePanels(battleObject_addr).r0;
+    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_battle_initBigEnemyHpAndHidePanels((u32)(uintptr_t)battleObject).r0;
     u16 hp = byte_81055CC[difficultyTier];
     battleObject->HP = hp;
     battleObject->MaxHP = hp;
 
     battleObject->CurAnim = BIG_ENEMY_INIT_ANIM;
-    call_sprite_setAnimation(BIG_ENEMY_INIT_ANIM, battleObject_addr);
-    call_sprite_loadAnimationData_result anim = call_sprite_loadAnimationData(battleObject_addr);
+    call_sprite_setAnimation(BIG_ENEMY_INIT_ANIM, (u32)(uintptr_t)battleObject);
+    call_sprite_loadAnimationData_result anim = call_sprite_loadAnimationData((u32)(uintptr_t)battleObject);
 
     /* The linker takes the registers left by the animation load as its inputs. */
     call_battle_linkBigEnemySubobject_result link =
-        call_battle_linkBigEnemySubobject(anim.r1, anim.r2, anim.r3, anim.r4, battleObject_addr);
-    ST32(battleObject_addr + oBattleObject_ExtraVars, link.r0);
+        call_battle_linkBigEnemySubobject(anim.r1, anim.r2, anim.r3, anim.r4, (u32)(uintptr_t)battleObject);
+    ST32((u32)(uintptr_t)battleObject + oBattleObject_ExtraVars, link.r0);
 
     /* Each row's panel id comes from the table selected by the alliance. */
     for (u32 row = 0; row < BIG_ENEMY_PANEL_ROWS; row++) {
         u32 alliance = battleObject->Alliance;
         u32 panel = LD8(A_byte_81055C0 + alliance * 3 + row);
         for (u32 level = 1; level <= BIG_ENEMY_PANEL_LEVELS; level++)
-            reserve_and_hide_panel(panel, level, battleObject_addr);
+            reserve_and_hide_panel(panel, level, (u32)(uintptr_t)battleObject);
     }
 }
 
 /* battle_initBigEnemyHpAndHidePanels(r4, r5 = battle object, lr = return) */
 Next battle_initBigEnemyHpAndHidePanels(void) {
-    init_big_enemy_hp_and_hide_panels(R5);
+    init_big_enemy_hp_and_hide_panels(G(BattleObject, R5));
     SET_FLAGS_CMP(3, 3);
     RETURN_TO_CALLER();
 }
@@ -128979,12 +128973,11 @@ typedef struct {
 
 /* Builds the mask of panel rows with no enemy in the range: starts from the all-rows value
  * the search returns and clears the row of every enemy found. */
-static RowMaskResult get_unoccupied_row_mask(u32 battleObj_addr, u32 savedR4, u32 savedR6,
+static RowMaskResult get_unoccupied_row_mask(BattleObject *battleObj, u32 savedR4, u32 savedR6,
                                              u32 savedR7, u32 buf) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
     u32 alliance = battleObj->Alliance;
     call_object_getEnemyByNameRange_result_battle_getUnoccupiedRowMask found =
-        call_object_getEnemyByNameRange_battle_getUnoccupiedRowMask(buf, 7, 12, alliance, 7, battleObj_addr, savedR6, buf);
+        call_object_getEnemyByNameRange_battle_getUnoccupiedRowMask(buf, 7, 12, alliance, 7, (u32)(uintptr_t)battleObj, savedR6, buf);
 
     u32 mask = found.r4;
     s32 count = found.r0;
@@ -129009,7 +129002,7 @@ Next battle_getUnoccupiedRowMask(void) {
     /* register form: the 16-byte scratch buffer for the enemy list lives on the stack,
      * and its guest address is passed to the callee */
     SP -= 0x10;
-    RowMaskResult res = get_unoccupied_row_mask(R5, R4, R6, R7, SP);
+    RowMaskResult res = get_unoccupied_row_mask(G(BattleObject, R5), R4, R6, R7, SP);
     SP += 0x10;
     R0 = res.mask;
     R4 = res.r4;

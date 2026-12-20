@@ -2631,8 +2631,7 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattle
  *
  * Several callees also return r5, and the original reads r5 after each call,
  * so the stores below use the r5 each callee left behind. */
-static void battle_initFadeToBattleResult_logic(u32 battle_state_addr, u32 r2_in) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
+static void battle_initFadeToBattleResult_logic(BattleState *battle_state, u32 r2_in) {
     if (battle_state->SubPhaseInitFlag == 0) {
         call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result matches;
         call_battle_getStateByteNibbles_800A832_result nibbles;
@@ -2665,7 +2664,7 @@ static void battle_initFadeToBattleResult_logic(u32 battle_state_addr, u32 r2_in
 
 /* r5 = battle state pointer, r2 is passed through to musicGameState. */
 Next battle_initFadeToBattleResult_80094DA(void) {
-    battle_initFadeToBattleResult_logic(R5, R2);
+    battle_initFadeToBattleResult_logic(G(BattleState, R5), R2);
     RETURN_TO_CALLER();
 }
 

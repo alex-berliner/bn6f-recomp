@@ -33012,11 +33012,10 @@ static inline call_sprite_setFlip_result_battle_initSpriteFromRelated call_sprit
  * sprite and its animation data, sets the animation from Param2 and applies the
  * palette and flip. Then it starts the update state with a 0x13-frame timer.
  * Returns CUR_STATE_UPDATE (the original leaves it in r0). */
-static u32 init_sprite_from_related(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 init_sprite_from_related(BattleObject *obj) {
     BattleObject *related = G(BattleObject, obj->RelatedObject1Ptr);
     u32 src = (u32)(uintptr_t)related + 0x34;
-    u32 dst = obj_addr + 0x34;
+    u32 dst = (u32)(uintptr_t)obj + 0x34;
 
     /* Read all three words before writing, as the original's ldmia/stmia pair does. */
     u32 w0 = LD32(src);
@@ -33026,9 +33025,9 @@ static u32 init_sprite_from_related(u32 obj_addr) {
     ST32(dst + 4, w1);
     ST32(dst + 8, w2);
 
-    call_sprite_load_battle_initSpriteFromRelated(0x80, 0x10, 0x53, obj_addr);
-    call_sprite_loadAnimationData_battle_initSpriteFromRelated(obj_addr);
-    call_sprite_noShadow_battle_initSpriteFromRelated(obj_addr);
+    call_sprite_load_battle_initSpriteFromRelated(0x80, 0x10, 0x53, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battle_initSpriteFromRelated((u32)(uintptr_t)obj);
+    call_sprite_noShadow_battle_initSpriteFromRelated((u32)(uintptr_t)obj);
 
     /* Mark the object's header flags with bit 1. */
     u8 flags = obj->Flags;
@@ -33038,12 +33037,12 @@ static u32 init_sprite_from_related(u32 obj_addr) {
     u8 animation = obj->Param2;
     obj->CurAnim = animation;
     obj->CurAnimCopy = animation;
-    call_sprite_setAnimation_battle_initSpriteFromRelated(animation, obj_addr);
-    call_sprite_loadAnimationData_battle_initSpriteFromRelated(obj_addr);
+    call_sprite_setAnimation_battle_initSpriteFromRelated(animation, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battle_initSpriteFromRelated((u32)(uintptr_t)obj);
 
-    call_sprite_setPalette_battle_initSpriteFromRelated(0, obj_addr);
-    u32 flip = call_object_getFlip_battle_initSpriteFromRelated(obj_addr).r0;
-    call_sprite_setFlip_battle_initSpriteFromRelated(flip, obj_addr);
+    call_sprite_setPalette_battle_initSpriteFromRelated(0, (u32)(uintptr_t)obj);
+    u32 flip = call_object_getFlip_battle_initSpriteFromRelated((u32)(uintptr_t)obj).r0;
+    call_sprite_setFlip_battle_initSpriteFromRelated(flip, (u32)(uintptr_t)obj);
 
     obj->Timer = 0x13;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
@@ -33052,7 +33051,7 @@ static u32 init_sprite_from_related(u32 obj_addr) {
 
 /* sub_080E7AFC: r5 = battle object. Result in r0; flags N/Z from that result. */
 Next battle_initSpriteFromRelated(void) {
-    R0 = init_sprite_from_related(R5);
+    R0 = init_sprite_from_related(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -51210,8 +51209,7 @@ typedef struct {
 
 /* Returns slot 0xC when the object's AI is the special actor type (1),
  * AI index 0x12, version 4. Otherwise returns slot 0. */
-static AiMatchResult battle_getSpecialActorSlotIfAiMatches(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static AiMatchResult battle_getSpecialActorSlotIfAiMatches(BattleObject *object) {
     AiMatchResult result;
     AIData *aiData = G(AIData, object->AIDataPtr);
     u32 actorType = aiData->ActorType;
@@ -51228,7 +51226,7 @@ static AiMatchResult battle_getSpecialActorSlotIfAiMatches(u32 object_addr) {
 /* Thin adapter. The original's pop restores r4 and r7 on return,
  * so they are left untouched here. */
 Next battle_getSpecialActorSlotIfAiMatches_80EBB78(void) {
-    AiMatchResult match = battle_getSpecialActorSlotIfAiMatches(R5);
+    AiMatchResult match = battle_getSpecialActorSlotIfAiMatches(G(BattleObject, R5));
     R0 = match.slot;
     R2 = match.version;
     RETURN_TO_CALLER();

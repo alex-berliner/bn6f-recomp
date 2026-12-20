@@ -2320,16 +2320,15 @@ static inline call_sprite_setFlip_result_battle_initObjectDefaultSprite call_spr
  * sprite resources, clear animation state, re-apply its current flip, and
  * hand it over to the normal per-frame update logic. The object pointer
  * lives in r5 throughout and is returned unchanged to the caller. */
-static u32 battle_initObjectDefaultSprite_impl(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 battle_initObjectDefaultSprite_impl(BattleObject *obj) {
     /* Recompute the object's panel coordinates from its x/y position. */
-    call_object_setPanelsFromCoordinates_battle_initObjectDefaultSprite(obj_addr);
+    call_object_setPanelsFromCoordinates_battle_initObjectDefaultSprite((u32)(uintptr_t)obj);
 
     /* Load the default sprite resources (0x80/0x10/0x3D) and animation data,
      * then drop the shadow sprite. */
-    call_sprite_load_battle_initObjectDefaultSprite(0x80, 0x10, 0x3D, obj_addr);
-    call_sprite_loadAnimationData_battle_initObjectDefaultSprite(obj_addr);
-    call_sprite_noShadow_battle_initObjectDefaultSprite(obj_addr);
+    call_sprite_load_battle_initObjectDefaultSprite(0x80, 0x10, 0x3D, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battle_initObjectDefaultSprite((u32)(uintptr_t)obj);
+    call_sprite_noShadow_battle_initObjectDefaultSprite((u32)(uintptr_t)obj);
 
     /* Mark the object header as sprite-initialized (flag bit 1). */
     obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
@@ -2338,24 +2337,24 @@ static u32 battle_initObjectDefaultSprite_impl(u32 obj_addr) {
      * select animation 0, and (re)load its animation data. */
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
-    call_sprite_setAnimation_battle_initObjectDefaultSprite(0, obj_addr);
-    call_sprite_loadAnimationData_battle_initObjectDefaultSprite(obj_addr);
+    call_sprite_setAnimation_battle_initObjectDefaultSprite(0, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battle_initObjectDefaultSprite((u32)(uintptr_t)obj);
 
     /* Keep the object's existing look: default palette index 0 and the
      * flip state it already had. */
-    call_sprite_setPalette_battle_initObjectDefaultSprite(0, obj_addr);
-    u32 flip = call_object_getFlip_battle_initObjectDefaultSprite(obj_addr).r0;
-    call_sprite_setFlip_battle_initObjectDefaultSprite(flip, obj_addr);
+    call_sprite_setPalette_battle_initObjectDefaultSprite(0, (u32)(uintptr_t)obj);
+    u32 flip = call_object_getFlip_battle_initObjectDefaultSprite((u32)(uintptr_t)obj).r0;
+    call_sprite_setFlip_battle_initObjectDefaultSprite(flip, (u32)(uintptr_t)obj);
 
     /* Enter the standard state-machine phase for per-frame updates. */
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    return obj_addr;
+    return (u32)(uintptr_t)obj;
 }
 
 /* battle_initObjectDefaultSprite: (r5 = battle object) -> r5 */
 Next battle_initObjectDefaultSprite(void) {
-    R5 = battle_initObjectDefaultSprite_impl(R5);
+    R5 = battle_initObjectDefaultSprite_impl(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3352,8 +3351,7 @@ static void call_post_init_sub_80B8DA6(u32 tableEntry) {
 
 /* Spawn and initialise a battle-navi sprite from the per-Param1 entry in the
  * navi-sprite table, set animation, palette, arm/velocity offset, and state. */
-static void init_battle_navi_sprite(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void init_battle_navi_sprite(BattleObject *obj) {
     u32 param1 = obj->Param1;
     u32 entry  = NAVI_SPRITE_TABLE + param1 * 5;
 
@@ -3431,7 +3429,7 @@ static void init_battle_navi_sprite(u32 obj_addr) {
 /* battle_initNaviSprite_80B8CF8(obj = R5) -> r0-r3 (from battleObject_syncSpriteFromOwner_80B8DA6), nzcv; preserves caller's r4. */
 Next battle_initNaviSprite_80B8CF8(void) {
     u32 saved_r4 = R4;
-    init_battle_navi_sprite(R5);
+    init_battle_navi_sprite(G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -10640,31 +10638,30 @@ static inline call_sub_8010DF6_result call_sub_8010DF6(u32 r0, u32 r1, u32 r2, u
  * height, load its sprite and first animation, apply palette and facing, then
  * advance it to the update state.
  * Returns the new state word (CUR_STATE_UPDATE). */
-static u32 init_sprite_effect_object(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    call_object_setCoordinatesFromPanels_battle_initSpriteEffectObject(object_addr);
+static u32 init_sprite_effect_object(BattleObject *object) {
+    call_object_setCoordinatesFromPanels_battle_initSpriteEffectObject((u32)(uintptr_t)object);
     object->Z16 = 0;
 
     /* Sprite 0x0E of category 8 */
     call_sprite_decompressTemp_battle_initSpriteEffectObject(8, 0xE);
-    call_sprite_load_battle_initSpriteEffectObject(0x80, 8, 0xE, object_addr);
-    call_sprite_loadAnimationData_battle_initSpriteEffectObject(object_addr);
-    call_sprite_noShadow_battle_initSpriteEffectObject(object_addr);
+    call_sprite_load_battle_initSpriteEffectObject(0x80, 8, 0xE, (u32)(uintptr_t)object);
+    call_sprite_loadAnimationData_battle_initSpriteEffectObject((u32)(uintptr_t)object);
+    call_sprite_noShadow_battle_initSpriteEffectObject((u32)(uintptr_t)object);
 
     /* Start on animation 0 */
     object->CurAnim = 0;
     object->CurAnimCopy = 0;
-    call_sprite_setAnimation_battle_initSpriteEffectObject(0, object_addr);
-    call_sprite_loadAnimationData_battle_initSpriteEffectObject(object_addr);
+    call_sprite_setAnimation_battle_initSpriteEffectObject(0, (u32)(uintptr_t)object);
+    call_sprite_loadAnimationData_battle_initSpriteEffectObject((u32)(uintptr_t)object);
 
-    call_sprite_setPalette_battle_initSpriteEffectObject(0, object_addr);
+    call_sprite_setPalette_battle_initSpriteEffectObject(0, (u32)(uintptr_t)object);
 
     /* Face the same way as the object */
-    u32 flip = call_object_getFlip_battle_initSpriteEffectObject(object_addr).r0;
-    call_sprite_setFlip_battle_initSpriteEffectObject(flip, object_addr);
+    u32 flip = call_object_getFlip_battle_initSpriteEffectObject((u32)(uintptr_t)object).r0;
+    call_sprite_setFlip_battle_initSpriteEffectObject(flip, (u32)(uintptr_t)object);
 
     /* The state is stored through r5 as battle_dispatchSpawnHelperByKind_8010DF6 leaves it */
-    u32 updated_object = call_sub_8010DF6(2, 0xE, 1, object_addr).r5;
+    u32 updated_object = call_sub_8010DF6(2, 0xE, 1, (u32)(uintptr_t)object).r5;
     G(BattleObject, updated_object)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
     return CUR_STATE_UPDATE;
@@ -10672,7 +10669,7 @@ static u32 init_sprite_effect_object(u32 object_addr) {
 
 /* battle_initSpriteEffectObject(r5 = battle object) */
 Next battle_initSpriteEffectObject(void) {
-    R0 = init_sprite_effect_object(R5);
+    R0 = init_sprite_effect_object(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -15334,8 +15331,7 @@ static inline call_highlightPanelIfSomeCondition_8109660_result call_highlightPa
  * (Y + 1). The highlight blinks: it is skipped while bit 2 of Timer2 is set.
  * Returns the value left in r1: 4 (the blink mask) when skipped, otherwise
  * whatever the second highlight call leaves there. */
-static u32 highlight_two_vertical_panels(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 highlight_two_vertical_panels(BattleObject *object) {
     const u32 blinkMask = 4;
     const u32 highlightType = 2;
     u32 panelX, panelY, alliance;
@@ -15343,14 +15339,14 @@ static u32 highlight_two_vertical_panels(u32 object_addr) {
     if (object->Timer2 & blinkMask)
         return blinkMask;
 
-    panelX = LD32(object_addr + (oBattleObject_ExtraVars + 0x14));
-    panelY = LD32(object_addr + (oBattleObject_ExtraVars + 0x18));
+    panelX = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 0x14));
+    panelY = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 0x18));
     alliance = object->Alliance;
     call_highlightPanelIfSomeCondition_8109660(panelX, panelY, highlightType, alliance);
 
     /* read the position again for the lower panel */
-    panelX = LD32(object_addr + (oBattleObject_ExtraVars + 0x14));
-    panelY = LD32(object_addr + (oBattleObject_ExtraVars + 0x18)) + 1;
+    panelX = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 0x14));
+    panelY = LD32((u32)(uintptr_t)object + (oBattleObject_ExtraVars + 0x18)) + 1;
     alliance = object->Alliance;
     return call_highlightPanelIfSomeCondition_8109660(panelX, panelY, highlightType, alliance).r1;
 }
@@ -15358,7 +15354,7 @@ static u32 highlight_two_vertical_panels(u32 object_addr) {
 /* battle_highlightTwoVerticalPanels(r5 = battle object) -> r1
  * r2 and r3 are left as the last highlight call (or the caller) set them. */
 Next battle_highlightTwoVerticalPanels(void) {
-    R1 = highlight_two_vertical_panels(R5);
+    R1 = highlight_two_vertical_panels(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -26284,15 +26280,14 @@ typedef struct {
 /* Illusion "appear" phase: on the first frame, set the appear animation and a
  * 3-frame timer (spawning the illusion objects if Param3 is 1); afterwards count
  * the timer down and move to the next phase when it runs out. */
-static IllusionAppearResult illusion_appear_phase(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static IllusionAppearResult illusion_appear_phase(BattleObject *obj) {
     IllusionAppearResult result;
 
     if (obj->PhaseInitialized == 0) {
         u32 spawnMode;
 
         obj->CurAnim = CUR_ANIM_DESPAWN;
-        call_battle_resetObjectPhaseCounter_80B8E58_battle_illusionAppearPhase(LD32(obj_addr + (oBattleObject_ExtraVars + 8)));
+        call_battle_resetObjectPhaseCounter_80B8E58_battle_illusionAppearPhase(LD32((u32)(uintptr_t)obj + (oBattleObject_ExtraVars + 8)));
         obj->RelatedObject1Ptr = 0;
         obj->Timer = BATTLE_OBJECT_TIMER_STEP_WAIT;
 
@@ -26300,7 +26295,7 @@ static IllusionAppearResult illusion_appear_phase(u32 obj_addr) {
         result.flagLhs = spawnMode;
         result.flagRhs = 1;
         if (spawnMode == 1) {
-            call_battle_spawnIllusionObjects_result_battle_illusionAppearPhase spawn = call_battle_spawnIllusionObjects_battle_illusionAppearPhase(0, obj_addr);
+            call_battle_spawnIllusionObjects_result_battle_illusionAppearPhase spawn = call_battle_spawnIllusionObjects_battle_illusionAppearPhase(0, (u32)(uintptr_t)obj);
 
             /* keep the spawner's carry/overflow: pick operands that recreate them */
             if (spawn.v) {
@@ -26333,7 +26328,7 @@ static IllusionAppearResult illusion_appear_phase(u32 obj_addr) {
 
 /* battle_illusionAppearPhase(r5 = battle object) */
 Next battle_illusionAppearPhase(void) {
-    IllusionAppearResult result = illusion_appear_phase(R5);
+    IllusionAppearResult result = illusion_appear_phase(G(BattleObject, R5));
     R0 = result.r0;
     SET_FLAGS_CMP(result.flagLhs, result.flagRhs);
     SET_FLAGS_NZ(result.r0);
@@ -45891,23 +45886,22 @@ static inline call_sprite_setFlip_result_battle_initEnemy438 call_sprite_setFlip
 /* Set up enemy 438's battle object: line it up in front of its related object, load its sprite
  * (no shadow, animation 0, palette 0, facing its side) and move it to the update state.
  * Returns the state word it stored. */
-static u32 init_enemy438(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    call_battle_alignToRelatedObjectFront_battle_initEnemy438(obj_addr);
+static u32 init_enemy438(BattleObject *obj) {
+    call_battle_alignToRelatedObjectFront_battle_initEnemy438((u32)(uintptr_t)obj);
 
-    call_sprite_load_battle_initEnemy438(0x80, 0, 0xB, obj_addr);
-    call_sprite_loadAnimationData_battle_initEnemy438(obj_addr);
-    call_sprite_noShadow_battle_initEnemy438(obj_addr);
+    call_sprite_load_battle_initEnemy438(0x80, 0, 0xB, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battle_initEnemy438((u32)(uintptr_t)obj);
+    call_sprite_noShadow_battle_initEnemy438((u32)(uintptr_t)obj);
 
     /* start on animation 0 */
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
-    call_sprite_setAnimation_battle_initEnemy438(0, obj_addr);
-    call_sprite_loadAnimationData_battle_initEnemy438(obj_addr);
+    call_sprite_setAnimation_battle_initEnemy438(0, (u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battle_initEnemy438((u32)(uintptr_t)obj);
 
-    call_sprite_setPalette_battle_initEnemy438(0, obj_addr);
-    u32 flip = call_object_getFlip_battle_initEnemy438(obj_addr).r0;
-    call_sprite_setFlip_battle_initEnemy438(flip, obj_addr);
+    call_sprite_setPalette_battle_initEnemy438(0, (u32)(uintptr_t)obj);
+    u32 flip = call_object_getFlip_battle_initEnemy438((u32)(uintptr_t)obj).r0;
+    call_sprite_setFlip_battle_initEnemy438(flip, (u32)(uintptr_t)obj);
 
     obj->NameID = ENEMY438_NAME_ID;
     obj->Param3 = 0;
@@ -45919,7 +45913,7 @@ static u32 init_enemy438(u32 obj_addr) {
 
 /* battle_initEnemy438(r5 = battle object) */
 Next battle_initEnemy438(void) {
-    R0 = init_enemy438(R5);
+    R0 = init_enemy438(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -49971,8 +49965,7 @@ static void hit_flash_keep_carry_overflow(HitFlashResult *result, bool carry, bo
 
 /* Hit flash: play the sound, then blink the object every other frame until
  * the effect timer runs out, and move on to the next phase. */
-static void hit_flash_update(u32 object_addr, u32 sound_arg, HitFlashResult *result) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void hit_flash_update(BattleObject *object, u32 sound_arg, HitFlashResult *result) {
     if (object->PhaseInitialized == 0) {
         object->WobbleOrEffectTimer = HIT_FLASH_DURATION;
         call_PlaySoundEffect_result_battle_hitFlashPhaseHandler sound = call_PlaySoundEffect_battle_hitFlashPhaseHandler(HIT_FLASH_SOUND, sound_arg);
@@ -50014,7 +50007,7 @@ static void hit_flash_update(u32 object_addr, u32 sound_arg, HitFlashResult *res
 /* battle_hitFlashPhaseHandler(r5 = battle object, r2 = passed to PlaySoundEffect) */
 Next battle_hitFlashPhaseHandler(void) {
     HitFlashResult result;
-    hit_flash_update(R5, R2, &result);
+    hit_flash_update(G(BattleObject, R5), R2, &result);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_CMP(result.cmp_a, result.cmp_b);

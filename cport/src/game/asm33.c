@@ -726,8 +726,7 @@ static inline call_battleObject_runAITurnPhase_8123C00_result call_battleObject_
 
 /* Runs when A is not pressed: moves the grid cursor, then the left/right list cursor.
  * Returns the menu pointer (r5) as the original leaves it. */
-static u32 handle_chip_use_cursor(u32 menu, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 handle_chip_use_cursor(u32 menu, Toolkit *toolkit) {
     /* Three timer fields are set to 0x1A. */
     ST16(menu + 0x1E, 0x1A);
     ST16(menu + 0x28, 0x1A);
@@ -778,7 +777,7 @@ static u32 finish_submenu_frame(u32 menu) {
 
 /* Chip-use submenu input: START+B leaves with the exit fade, A confirms the chip,
  * otherwise the cursors move. Returns the menu pointer (r5). */
-static u32 handle_chip_use_submenu_input(u32 menu, u32 entryR2, u32 toolkit) {
+static u32 handle_chip_use_submenu_input(u32 menu, u32 entryR2, Toolkit *toolkit) {
     /* START+B: fade out and play the exit sound. */
     if (!call_IsButtonPressed(JOYPAD_START | JOYPAD_B).z) {
         call_submenu_ConfirmExitAndFade_811FB64_result fade =
@@ -805,7 +804,7 @@ static u32 handle_chip_use_submenu_input(u32 menu, u32 entryR2, u32 toolkit) {
 
 /* sub_81235A4(r2 = entry r2, r5 = menu, r10 = toolkit) -> r5 */
 Next battle_handleChipUseSubmenuInput_81235A4(void) {
-    R5 = handle_chip_use_submenu_input(R5, R2, R10);
+    R5 = handle_chip_use_submenu_input(R5, R2, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

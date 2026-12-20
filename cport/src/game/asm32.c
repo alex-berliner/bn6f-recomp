@@ -7254,14 +7254,13 @@ static inline call_battle_spawnLinkedChild2E_result call_battle_spawnLinkedChild
  * from its panel position and AI data, then spawns the linked child and keeps
  * the child's result in ExtraVars+8.
  * linkArg3/linkArg4 are the caller's r3/r4, passed through to the spawn call. */
-static void init_clone_child(u32 obj_addr, u32 linkArg3, u32 linkArg4) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void init_clone_child(BattleObject *obj, u32 linkArg3, u32 linkArg4) {
     u32 panelX, panelY, aiVersion, childResult;
 
     /* Clear the extra vars and the flag byte at +0x7D. */
-    ST32(obj_addr + oBattleObject_ExtraVars, 0);
-    ST32(obj_addr + oBattleObject_ExtraVars + 0x10, 0);
-    ST8(obj_addr + 0x7D, 0);
+    ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, 0);
+    ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 0x10, 0);
+    ST8((u32)(uintptr_t)obj + 0x7D, 0);
 
     /* Copy the panel position into the clone's own fields. Read both first. */
     panelX = obj->PanelX;
@@ -7272,16 +7271,16 @@ static void init_clone_child(u32 obj_addr, u32 linkArg3, u32 linkArg4) {
 
     /* Store the AI data version byte at +0x7E. */
     aiVersion = G(AIData, obj->AIDataPtr)->Version_16;
-    ST8(obj_addr + 0x7E, aiVersion);
+    ST8((u32)(uintptr_t)obj + 0x7E, aiVersion);
 
     /* Spawn the linked child: r1 = AI version, r2 = 0x65, r3/r4 as given, r5 = obj. */
-    childResult = call_battle_spawnLinkedChild2E(aiVersion, 0x65, linkArg3, linkArg4, obj_addr).r0;
-    ST32(obj_addr + oBattleObject_ExtraVars + 8, childResult);
+    childResult = call_battle_spawnLinkedChild2E(aiVersion, 0x65, linkArg3, linkArg4, (u32)(uintptr_t)obj).r0;
+    ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars + 8, childResult);
 }
 
 /* Thin adapter: the object is in r5, the spawn arguments are in r3 and r4. */
 Next battle_initCloneChild(void) {
-    init_clone_child(R5, R3, R4);
+    init_clone_child(G(BattleObject, R5), R3, R4);
     RETURN_TO_CALLER();
 }
 

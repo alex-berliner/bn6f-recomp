@@ -49,9 +49,8 @@ typedef struct {
     u32 r0, r1, r2, r3, r4, r5, r6, r7;
 } ChipSelection;
 
-static ChipSelection select_chip_for_use(u32 object_addr, u32 entry_r4, u32 entry_r5,
+static ChipSelection select_chip_for_use(BattleObject *object, u32 entry_r4, u32 entry_r5,
                                          u32 entry_r6, u32 entry_r7) {
-    BattleObject *object = G(BattleObject, object_addr);
     ChipSelection out;
     u32 name_id = object->NameID;
     u32 actor_type = call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(name_id).r0;
@@ -74,7 +73,7 @@ static ChipSelection select_chip_for_use(u32 object_addr, u32 entry_r4, u32 entr
         u32 chip_addr = hand + 2 * LD8(hand) + 2;
         call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 bonus =
             call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(LD16(chip_addr), 0, entry_r4,
-                                                         object_addr, entry_r6, chip_addr);
+                                                         (u32)(uintptr_t)object, entry_r6, chip_addr);
 
         /* Stats read through the chip entry the callee left in r7. */
         out.r0 = LD16(bonus.r7);
@@ -91,7 +90,7 @@ static ChipSelection select_chip_for_use(u32 object_addr, u32 entry_r4, u32 entr
 
 /* Thin adapter. The comma expression writes all eight result registers in one statement. */
 Next battle_getSelectedChipForUse_800ED90(void) {
-    ChipSelection out = select_chip_for_use(R0, R4, R5, R6, R7);
+    ChipSelection out = select_chip_for_use(G(BattleObject, R0), R4, R5, R6, R7);
     R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3,
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
     RETURN_TO_CALLER();

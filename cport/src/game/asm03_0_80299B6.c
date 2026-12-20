@@ -8016,8 +8016,7 @@ typedef struct {
     u32 side_offset;  /* r2: PlayerSide * 8 */
 } StateTableLookup;
 
-static StateTableLookup find_state_table_entry(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static StateTableLookup find_state_table_entry(Toolkit *toolkit) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 player_side = battle_state->PlayerSide;
     u32 side_offset = player_side * 8;
@@ -8030,7 +8029,7 @@ static StateTableLookup find_state_table_entry(u32 toolkit_addr) {
 
 /* battle_getStateTableEntryPtr_802C8EA: r10 = toolkit -> r0 = entry, r2 = offset */
 Next battle_getStateTableEntryPtr_802C8EA(void) {
-    StateTableLookup lookup = find_state_table_entry(R10);
+    StateTableLookup lookup = find_state_table_entry(G(Toolkit, R10));
     R0 = lookup.entry;
     R2 = lookup.side_offset;
     RETURN_TO_CALLER();
